@@ -3,13 +3,13 @@
 **TIDE**
 Built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments), GPL-3.0
 
-The editor's **PATCHES** tab (GLOBAL column) is a library for the patch slots on your unit (128 on DUELL, 175 on TIDE b12 and newer). You can keep patches in files, move them between units, copy and swap slots, and bring in DX7 voices. It needs DUELL 0.2.19 or newer on the unit (the editor tells you if yours is older). Try it without a unit: open the editor with `?mock=1` (a TIDE b12 unit; `?mock=128` is the older 128-slot bank).
+The editor's **PATCHES** tab (GLOBAL column) is a library for the patch slots on your unit (128 on DUELL, 178 on TIDE 1.3.0, 175 on TIDE b12 to 1.2.0). You can keep patches in files, move them between units, copy and swap slots, and bring in DX7 voices. It needs DUELL 0.2.19 or newer on the unit (the editor tells you if yours is older). Try it without a unit: open the editor with `?mock=1` (a TIDE b12 unit; `?mock=128` is the older 128-slot bank).
 
 A slot holds either a patch you saved or the factory sound of that place; saving over a slot replaces what it holds, and **Restore** brings the factory sound back.
 
-## With TIDE: USER slots and 175 slots
+## With TIDE: USER slots and 178 slots
 
-On a TIDE unit with b12 or newer the editor works on **175 slots**. Every factory sound has a slot now, so every one of them can be edited, saved, exported and restored. The list reads:
+On a TIDE unit with 1.3.0 the editor works on **178 slots** (175 on b12 to 1.2.0). Every factory sound has a slot now, so every one of them can be edited, saved, exported and restored. The list reads:
 
 - **#1 to #124**, the first 124 factory sounds.
 - **U1 to U4**, the USER slots. Until you save into one it is listed as `USER EMPTY` and holds no factory sound: loading it into a part changes nothing, and the editor reads it as a blank default sound. **Restore** on a saved USER slot empties it again.
@@ -32,7 +32,7 @@ An older TIDE unit (before b12) still shows **128 slots**, numbered 1 to 128, an
 
 ## The list and the wide view
 
-The list shows all the slots of the unit (128, or 175 with TIDE b12): the number, the name, the engine and the type. Patches you saved are in bold. Click a slot to select it; Shift selects a range, Ctrl (or Cmd) adds one. The arrow keys move through the list, Space or Enter selects.
+The list shows all the slots of the unit (128, 175 with TIDE b12 to 1.2.0, or 178 with TIDE 1.3.0): the number, the name, the engine and the type. Patches you saved are in bold. Click a slot to select it; Shift selects a range, Ctrl (or Cmd) adds one. The arrow keys move through the list, Space or Enter selects.
 
 **Wide view** opens all the slots on the full width of the page, 16 to a row (11 rows for 175 slots). It is for dragging a patch from one slot to another. Esc closes it.
 

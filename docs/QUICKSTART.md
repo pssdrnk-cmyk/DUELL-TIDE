@@ -90,7 +90,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
    - STYLE DUB is the default.
 
    To hear it: twist K1 on AUTO TIDE right (stopped, this starts PLAY too): the parts evolve by themselves. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
-4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #171, and four USER slots.
+4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #174, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
    - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last.
@@ -103,12 +103,12 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
    **Tip:** a short press of SAVE opens the SAVE page you used last, with its list where you left it. From a sequencer page (STEP, PARAMETER LOCKS) it opens PATTERNS; the first press after power-on opens MULTIS in LAYER and PATCHES in DUEL and STEREO. SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Hold SAVE on PATTERNS or MULTIS saves over the slot you picked ("SAVE OVER <name>?", OCT+ yes); an empty multi slot asks for a name first.
 
 ## Saving things
-- **PATCHES**: one list of 175 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 43 more (#129 to #171, the last eight are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #171), and any can be marked FAV.
-  - **The list order:** all the factory sounds (#1 to #124, then #125 to #171), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
+- **PATCHES**: one list of 178 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 46 more (#129 to #174; #164 to #171 are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #174), and any can be marked FAV.
+  - **The list order:** all the factory sounds (#1 to #124, then #125 to #174), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
   - A slot holds the sound you saved there, or else its factory sound.
   - Knob 1 steps the slots, knob 2 filters by type, knob 3 marks favourites, knob 4 RESTORE brings the factory sound back (the card is not shown when the slot holds the factory sound already).
   - **SAVE > TOOLS** has RESTORE ALL (every slot gets its factory sound).
-  - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 42 is #171, programs 124 to 127 are #125 to #128).
+  - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 45 is #174, programs 124 to 127 are #125 to #128).
   - Saving needs the transport stopped.
 - **PATTERNS**: 32 named, overwritable step patterns (P01 to P32). With TIDE P29 to P32 are USER slots (empty until saved); the default patterns they stand in for stay listed after them, read-only. The picked entry is opened with a preview of its 16 steps (or NO SEQUENCE). The page always opens with LOAD picked: knob 1 to the pattern, OCT+ loads it (knob 3 picks SAVE instead). **To save a pattern**, hold SAVE on the PATTERNS page: the picked slot is offered over itself ("SAVE OVER ... ?"), OCT+ writes it and OCT- cancels. Saving does not need STOP: the pattern is kept at once, and it goes to flash when nothing plays.
 - **MULTIS**: 27 slots (M01 to M26, and M27 EMPTY, a blank template) that hold both parts, effects, arps, patterns, mode and morph settings. The page always opens with LOAD picked.
@@ -131,7 +131,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - **Back up before you update, and before you switch between the stable and the beta build.**
 - The backup includes TIDE's own settings (the TIDE SETTINGS rows, since `1.0.0-b1`). A restore brings them back; a backup made by an older build holds none of them and leaves the unit's TIDE settings as they are.
 - The FM6 voice bank (SLOT B1 to B32) is in the backup, too. A backup made by an older build has none of it and leaves the unit's bank as it is.
-- A restore reports every object that failed and still restores the others. A full patch store (with TIDE 126 saved in #1 to #128, or 24 in #125 to #171) reads **STORE FULL**.
+- A restore reports every object that failed and still restores the others. A full patch store (with TIDE 126 saved in #1 to #128, or 24 in #125 to #174) reads **STORE FULL**.
 
 ## Playing and modulation
 - **ARP**, **SEQ**, **PLAY/STOP**, **REC**:
