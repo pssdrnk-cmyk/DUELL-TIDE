@@ -1,12 +1,14 @@
 # TIDE roadmap
 
-Updated 22 November 2026. What is already built is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md). Older roadmaps are in [history/](history/); the audits of 8 November in [audits/2026-11-08/](audits/2026-11-08/); the firmware review of 9 November in [audits/2026-11-09/firmware-review/](audits/2026-11-09/firmware-review/REPORT.md); the musical review of TIDE and the multis in [audits/2026-11-09/musical-review/](audits/2026-11-09/musical-review/REPORT.md).
+Updated 30 November 2026. What is already built is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md). Older roadmaps are in [history/](history/); the audits of 8 November in [audits/2026-11-08/](audits/2026-11-08/); the firmware review of 9 November in [audits/2026-11-09/firmware-review/](audits/2026-11-09/firmware-review/REPORT.md); the musical review of TIDE and the multis in [audits/2026-11-09/musical-review/](audits/2026-11-09/musical-review/REPORT.md).
 
 State words on this page: Released in bN, Ready (built and tested, waiting for a release), Built (waits for the FM-1 test), In progress, Planned (brief written, not built), Next, Later, Waiting on you.
 
-## Now: 1.2.0, the third stable (B16, B17)
+## Now: 1.3.0, the fourth stable (B18)
 
-The unit runs **TIDE 1.2.0** since 22 November (jam11 `a6ca3858`): the owner's notes N1 to N3, N5 and N7, and the code cleanup N6. It is published as `tide-1.2.0` (the Latest release) and the `stable` branch points at it. Open: N4 (the "EGM" prefix, not reproduced) and N8 (the clearer "OCT- + K1" hint), both for the next beta. The full Host tests run is the gate before any beta (`python work/tools/ci_full.py <sha>`); PR CI does not run all groups.
+The unit runs **TIDE 1.3.0** since 30 November (jam11 `17e91ad0`): 1.3.0-b1 with only the version changed, after the owner played it from 27 to 30 November ("all is good"). It is published as `tide-1.3.0` (the Latest release) and the `stable` branch points at it. The README and site pictures are re-shot on it (PR 180). Open: N4 (the "EGM" prefix, not reproduced), N8 (the clearer "OCT- + K1" hint) and K9 (the ACID filter's CPU cost on the unit). The next feature that adds code needs flash room first (224 B left).
+
+**Before it, 1.2.0 (B16, B17):** the unit ran TIDE 1.2.0 from 22 to 27 November (jam11 `a6ca3858`): the owner's notes N1 to N3, N5 and N7, and the code cleanup N6. It is published as `tide-1.2.0`. The full Host tests run is the gate before any beta (`python work/tools/ci_full.py <sha>`); PR CI does not run all groups.
 
 On 13 November jam11 was squashed into one commit (`512f97d`); the step-by-step history is kept in the tag `backup/jam11-history-2026-11-13`, and the commit ids quoted on this page (`54f0516`, `98c8a38` and others) are from that history.
 
@@ -19,8 +21,8 @@ On 13 November jam11 was squashed into one commit (`512f97d`); the step-by-step 
 
 | What | State |
 |---|---|
-| WAVE ACID and ACSQ as a TB-303: the 303's diode ladder (full bass at high RES, 5 kHz top), its accent (sharp at low RES, a swell that stacks at high RES, +7 dB), ENV MOD that lowers the resting cutoff, the 303 square; an ACID category with six 303s (#5, #6, #27, new #172 DIRTY 303, #173 TALK 303, #174 DEEP 303); M09 to M11 retuned (owner, 27 November: the acid sounded thin and sharp) | On the unit: 1.3.0-b1 (jam11 `a7ec17cb`) flashed 27 November 12:56, his patches restored; the backup tool counts 178 slots since PR 178. Measured within 1.4 to 2.6 dB of Open303's harmonics, as loud as 1.2.0 |
-| The owner hears the 303s on the unit (M09, M10, M11 and the six ACID sounds) | Waiting on you: the unit has it since 27 November |
+| WAVE ACID and ACSQ as a TB-303: the 303's diode ladder (full bass at high RES, 5 kHz top), its accent (sharp at low RES, a swell that stacks at high RES, +7 dB), ENV MOD that lowers the resting cutoff, the 303 square; an ACID category with six 303s (#5, #6, #27, new #172 DIRTY 303, #173 TALK 303, #174 DEEP 303); M09 to M11 retuned (owner, 27 November: the acid sounded thin and sharp) | Released in 1.3.0 (30 November). First on the unit as 1.3.0-b1 (jam11 `a7ec17cb`), flashed 27 November; the backup tool counts 178 slots since PR 178. Measured within 1.4 to 2.6 dB of Open303's harmonics, as loud as 1.2.0 |
+| The owner hears the 303s on the unit (M09, M10, M11 and the six ACID sounds) | Done: the owner tested it and said "all is good" (30 November) |
 | ACID's filter cost on the unit: the host model counts it at 135 a sample (the 24 dB filter 123); read the unit's counter on M10 TWO 303 (K9) | Open: the measuring build (DUELL_MEASURE) does not fit any more: 624 B over the slot, and with USB audio off still 48 B short of the 8192 B pool headroom (27 November, one try each, nothing flashed). Needs flash room found first (the row below) |
 | Flash room: 224 bytes left in the image after b18 (581340 of 581564) | Note: the next feature that adds code needs room found first |
 
@@ -70,7 +72,7 @@ The owner's two tracks from the roadmap review of 12 November (room on the unit,
 
 ## On the unit
 
-The unit runs TIDE 1.0.0 (see Now). Everything built since b7 (b7, b8, b9, b10 rc2 to rc6.8) is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md); the old per-beta tables of this page, every row word for word, are kept in [history/ROADMAP_built_b7-b10.md](history/ROADMAP_built_b7-b10.md). What was only partly done, open, or left to the ear stays here:
+The unit runs TIDE 1.3.0 (see Now). Everything built since b7 (b7, b8, b9, b10 rc2 to rc6.8) is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md); the old per-beta tables of this page, every row word for word, are kept in [history/ROADMAP_built_b7-b10.md](history/ROADMAP_built_b7-b10.md). What was only partly done, open, or left to the ear stays here:
 
 | What | State |
 |---|---|
