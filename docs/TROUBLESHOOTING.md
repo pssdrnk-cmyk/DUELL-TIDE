@@ -22,7 +22,7 @@ Symptom, then fix. For a failed or interrupted flash read [RECOVERY.md](RECOVERY
 | A sound does not change when I turn SELECT | SELECT switches sub-pages and moves rows; knobs 1-4 adjust. See [QUICKSTART.md](QUICKSTART.md). |
 | MIDI notes play the wrong part | Part 1 listens on channel 1 and part 2 on channel 2. In LAYER, channel 1 plays both parts. |
 | SAVE ERROR | The flash failed to write: try again, and report it if it repeats. |
-| STORE FULL | With TIDE the patch store holds 126 saved patches among #1 to #128 and 24 among #125 to #171. A save past that is refused and nothing is written. Overwriting a saved slot always works; RESTORE a saved slot to make room ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). |
+| STORE FULL | With TIDE the patch store holds 126 saved patches among #1 to #128 and 24 among #125 to #174. A save past that is refused and nothing is written. Overwriting a saved slot always works; RESTORE a saved slot to make room ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). |
 | The tide does not move | It moves only while the transport plays: press PLAY (STOP pauses it). Twist knob 1 on AUTO TIDE to start a glide. If you moved the fader by hand, that stopped the glide. See [TIDE_GUIDE.md](TIDE_GUIDE.md). |
 | ARC (or STYLE's pattern feel) does nothing | It acts only while the tide runs by itself on a pattern: MODE EVOLVE or TRAVEL, TARGET SEQ or BOTH, the music playing. With the tide stopped, or TARGET SOUND, your pattern plays as written. |
 | TIDE SETTINGS shows STYLE CUSTOM | You changed one of the rows a style sets; your values are kept. Pick a style again to set them all. |
