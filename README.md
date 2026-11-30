@@ -27,11 +27,11 @@ A fresh unit comes up ready: multi **M02 DUB CHORD**, AUTO TIDE on EVOLVE, both 
 
 ## How it works
 
-Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.1.0`, shot from the web emulator with music playing. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
+Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
 
 ### AUTO TIDE: the glide
 
-<img align="right" src="docs/tide/auto-tide.png" width="240" alt="AUTO TIDE, the water page, mid-glide: part 1's steps in sea glass above and part 2's in coral below, each standing in water that is rising toward B; knob 1's line reads RISE TO B 10/16, and MODE EVOLVE, TIME 16 BARS and WAIT 2 BARS are under the water">
+<img align="right" src="docs/tide/auto-tide.png" width="240" alt="AUTO TIDE, the water page, mid-glide: part 1's steps in sea glass above and part 2's in coral below, each standing in water that is rising toward B; knob 1's line shows the A-B rail and RISE TO B 10/16, and MODE EVOLVE, TIME 16 BARS and WAIT 2 BARS are under the water">
 
 AUTO TIDE moves the sound and the pattern from A to B and back, bar by bar, while the music plays. It is the page you live on, and it looks like a tide.
 - **What you see:** each part's steps stand in water, part 1 in sea glass above and part 2 in coral below. The water is **low at A and high at B** and rises and falls as the glide goes. While the tide waits at an end (WAIT) the water rolls slowly in moonlight; armed (waiting for PLAY) it holds still, dashed; stopped it holds still and dim. A take that is recording turns it red.
@@ -44,7 +44,7 @@ More: [AUTO TIDE in the guide](docs/TIDE_GUIDE.md#2-auto-tide-the-page-you-live-
 
 ### TIDE SETTINGS: set and forget
 
-<img align="right" src="docs/tide/tide-settings.png" width="240" alt="TIDE SETTINGS: STYLE DUB, MODE EVOLVE, TARGET BOTH, ARC RISE, KNOBS AUTO, AMOUNT 15 %, with OCT- OCT+ CHANGE THE VALUE under the list">
+<img align="right" src="docs/tide/tide-settings.png" width="240" alt="TIDE SETTINGS: STYLE DUB, MODE EVOLVE, TARGET BOTH and ARC RISE, with two lines about the picked row (STYLE) and OCT- OCT+ CHANGE THE VALUE under the list">
 
 How the tide behaves. **Knob 1** picks a row, **OCT+** and **OCT-** change its value (knobs 2 to 4 turn it too). A value that does nothing in the present setup is dim. The rows:
 - **STYLE:** one pick for the whole feel: DUB, DEEP, MINIMAL, AMBIENT, PEAK or DRONE. It sets MODE, TIME, WAIT and ARC and how the pattern varies. Changing any of those by hand makes it CUSTOM.
@@ -59,7 +59,7 @@ More: [TIDE SETTINGS in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-fo
 
 ### MORPH: the hand page
 
-<img align="right" src="docs/tide/morph.png" width="240" alt="The MORPH page while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line reads MORPH 126 TO B 16/16 and the footer shows SND, FDBK and TIME">
+<img align="right" src="docs/tide/morph.png" width="240" alt="The MORPH page while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
 
 HOME's first page, for your hands. **Knob 1** is the MORPH fader from A to B; knobs 2 to 4 are the macros of the loaded multi's genre (a single sound: FILTER, RESONANCE, ECHO). Most of the page shows the sound itself as waves, like an oscilloscope: a held note stands still, a chord beats.
 - **Hold OCT+ and click knob 1:** End B becomes a new random roll.
@@ -103,7 +103,7 @@ More: [ANSWER and REC in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-f
 
 ### SWELL and RIPPLE: make the answer again
 
-<img align="right" src="docs/tide/swell-next.png" width="240" alt="The sequence tools (SEQ held): CLEAR, REVERSE, SHIFT, SWELL, RIPPLE, TRANS, and G4 KEEP; the header says SWELL NEXT PASS (REC is armed)">
+<img align="right" src="docs/tide/swell-next.png" width="240" alt="The sequence tools (SEQ held): CLEAR, REVERSE, SHIFT, SWELL, RIPPLE, TRANS, and G4 KEEP; the header says SWELL NEXT PASS (REC is armed), with OCT- + PRESETS: UNDO under the tools">
 
 Not happy with the answer? Hold **SEQ** and press **C4: SWELL** for a whole new answer, or **D4: RIPPLE** to move a few of its notes and keep its rhythm. It lands at the start of the next loop; the header says `SWELL  NEXT LOOP` until then (`NEXT PASS` while REC is armed), and a second press replaces the waiting one. Every press is one undo step: **OCT-** and a turn of **PRESETS**. **G4: KEEP** (also with SEQ held) makes what you hear the part's own, sound and pattern.<br clear="right">
 
