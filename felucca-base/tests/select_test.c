@@ -1118,6 +1118,43 @@ static void sweep_rec_hold_layer(void)
     frames(600);
     song.sel = 0;
 }
+/* the CLEAR dialog (QUICK REC, K4) under HOLD ALL: the latched chord ends with the pattern (it was forgotten without a note-off: it sounded on
+ * with an empty pattern, HOLD off too); the other part's notes stay */
+static void test_clear_under_hold(void)
+{
+    uint32_t i;
+    ui_power_on();
+    song.rec = 0;
+    go_title("AMP ENV");
+    frames(64);
+    duell_mode_force(DM_LAYER); ui_mode_set = ui.mode_seen = DM_LAYER;
+    trk[0].p[P_AMODE] = trk[1].p[P_AMODE] = AM_OFF;
+    trk[0].p[P_AHOLD] = trk[1].p[P_AHOLD] = 2;
+    trk[0].p[P_CHRD] = trk[1].p[P_CHRD] = 0;
+    trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = 0;          /* (POLY: one voice a key) */
+    song.sel = 0;
+    frames(64);
+    for (i = 0; i < 4; i++)
+        events_block(CTL);
+    kb_prev = 0;
+    sr_keys((1u << 0) | (1u << 4) | (1u << 7));
+    sr_keys(0);
+    for (i = 0; i < 4; i++)
+        events_block(CTL);
+    expect("CLEAR under HOLD ALL: (the chord is latched on both parts, the keys are up)", sr_gated(&trk[0]) == 3 && trk[0].nheld == 3 && sr_gated(&trk[1]) == 3);
+    confirm_open(CF_CLEAR_SEQ, 0); frames(16);
+    press(B_OCTUP);
+    frames(64);
+    for (i = 0; i < 4; i++)
+        events_block(CTL);
+    expect("  .. OCT+: the pattern is cleared and part 1's latched chord has ended", !ui.confirm && trk[0].nheld == 0 && sr_gated(&trk[0]) == 0);
+    expect("  .. part 2's chord sounds on", sr_gated(&trk[1]) == 3 && trk[1].nheld == 3);
+    trk[0].p[P_AHOLD] = trk[1].p[P_AHOLD] = 0;
+    for (i = 0; i < 4; i++)
+        events_block(CTL);
+    expect("  .. HOLD off: nothing sounds on either part", sr_gated(&trk[0]) == 0 && sr_gated(&trk[1]) == 0);
+}
+
 
 /* 0.2.9: REC is the HOLD switch on every page but the sequencer's (arp on: OFF <-> ARP; arp off: OFF <-> ALL); on SEQ's pages (STEP, AUTOMATION) it records as ever */
 static void sweep_rec_hold(void)
@@ -1868,6 +1905,7 @@ int main(void)
     sweep_footstrip();
     sweep_rec_hold();
     sweep_rec_hold_layer();
+    test_clear_under_hold();
     sweep_quick();
     sweep_mixer();
     test_page_order();

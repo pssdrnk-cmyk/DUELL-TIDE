@@ -2188,8 +2188,7 @@ static void confirm_do(uint32_t kind)
         load_begin(t, UNDO_PAT);
         track_defaults_steps(t);
         load_end(t);
-        t->nheld = 0;                           /* and the latched arp chord */
-        t->arp_phys = 0;
+        panic_req |= (uint8_t)(1u << trk_index(t));   /* and the latched chord, its voices too (HOLD ALL: forgotten without a note-off they sounded on) */
         if (kind != CF_CLEAR_TRK)
             ui_message("PATTERN CLEARED");
     }
