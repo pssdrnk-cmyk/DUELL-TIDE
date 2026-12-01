@@ -2877,8 +2877,10 @@ static void cols_browse(void)
     up_slot_label(sl, k < UP_VSLOTS ? k : 0u);
     draw_column(0, "PATCH", k < UP_VSLOTS ? sl : "--", "", VAL(0u), cur < total && total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : -1, ICON_NONE);
     if (CARD_SEG_ON) {                             /* (TEMPLATE 9: TYPE is a CHOICE of the list's kinds: the segment line) */
-        cell_seg_n = (uint8_t)LIST_N;
-        cell_seg_i = (uint8_t)list_mode();
+        uint8_t o[LIST_N];
+        uint32_t at;
+        cell_seg_n = (uint8_t)list_types(o, &at);
+        cell_seg_i = (uint8_t)at;
     }
     draw_column(1, "TYPE", list_name(list_mode()), "", VAL(1u), -1, ICON_X_FOLDER);
     cell_seg_n = cell_seg_i = 0;

@@ -16,7 +16,7 @@
  *   GLO > MODULES' ARP SEQ SENDS PART FX, a set bit = OFF (ui.c mods_*; every value valid, nothing to check); bit 5 MENU > CONTROL > PERF LEAVE, set = KEEP (clear = FADE, the default; ui.c perf_keep); bit 6 (builds with KEY SENSE) MENU > CONTROL > KEY VELOCITY, set = OFF (clear = ON, the default; ui.c keyvel_on); bit 7 AFTERTOUCH OFF (set = OFF); [15][22] bits 0..2 / 3..5 the KEY VELOCITY / AFTERTOUCH curve type + 1 (0 = NORMAL; ui.c ui_sense_type);
  * [15][12..13]: the MORPH's TARGET (bit 7 of [12]; reserved, kept as stored, never read) and each part's AMOUNT (bits 0-6: 1 + %, 0 = the default, 15 %;
  * ui.c ui_morph_set, ui_input.c morph_settings: read on any change, so an import needs nothing here);
- * [15][11]: PATCHES > TYPE (1..CAT_N-1 a category, CAT_N + e only the engine e's patches; ui.c ui_lcat:
+ * [15][11]: PATCHES > TYPE (1..CAT_N-1 a category; CAT_N and up: an engine filter of 1.3.0 and older, read as none; ui.c ui_lcat:
  * 0 none = ALL / FAV as favorites.filter says);
  * [15][14..23]: the bytes of a removed FX layer's key map (16 white keys x 5 bits): not read or written
  * (an older record's bytes are carried through unchanged), never reused.
@@ -100,7 +100,7 @@ static int settings_import(persist_t *p, int n)
         p->favorites.factory[15][22] = 0;              /* KEY VELOCITY / AFTERTOUCH types (DUELL 1.1, ui.c ui_sense_type): unknown = both NORMAL */
     if (p->favorites.factory[15][27] > 7u)         /* SCREEN OFF (ui.c SCR_CODE): unknown = 0 */
         p->favorites.factory[15][27] = 0;
-    if (p->favorites.factory[15][11] > CAT_N + 14u) /* PATCHES TYPE (ui.c ui_lcat): a category CAT_*, or CAT_N + an engine; unknown = none */
+    if (p->favorites.factory[15][11] >= CAT_N)     /* PATCHES TYPE (ui.c ui_lcat): a category CAT_*; an older build's engine filter, unknown = none */
         p->favorites.factory[15][11] = 0;
     /* [15][26] HOME: read by nothing, kept as saved */
     p->magic = PERSIST_MAGIC;

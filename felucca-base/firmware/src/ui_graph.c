@@ -2156,7 +2156,7 @@ static void graph_browse(void)
                 list5_note("NO FAVORITES", "TYPE ALL TO ADD SOUNDS");
                 return;
             }
-            str_cpy(b, "NO ", sizeof b);                /* a type with no sound (an engine whose slots were all saved over) */
+            str_cpy(b, "NO ", sizeof b);                /* a type with no sound (its last one was erased or given another category) */
             str_cpy(b + 3, list_name(list_mode()), sizeof b - 3);
             str_cpy(b + str_len(b), " SOUNDS", sizeof b - str_len(b));
             list5_note(b, "[K2] ANOTHER TYPE");

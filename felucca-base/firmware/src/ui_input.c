@@ -1295,10 +1295,11 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->graph == GR_BROWSE) {                         /* PATCHES: KNOB 1 the patch (the slot), KNOB 2 TYPE, */
         if (slot != 0u)
             pl_commit();                                  /* (a waiting accelerated step loads before another knob acts) */
-        if (slot == 0u) {                                 /* KNOB 3 SAVE (a turn right opens the save window), KNOB 4 FAV. No engine here: TYPE filters */
+        if (slot == 0u) {                                 /* KNOB 3 SAVE (a turn right opens the save window), KNOB 4 FAV. No engine here */
             pl_step(EN_K1, steps);                        /* (KNOB ACCEL ON: by the turn speed, the sound it ends on loads: ui.c pl_step) */
-        } else if (slot == 1u) {                          /* TYPE: ALL FAV BASS .. OTHER, then one engine each (ui.c list_mode), no wrap */
-            uint32_t m = (uint32_t)clamp((int32_t)list_mode() + steps, 0, (int32_t)LIST_N - 1);
+        } else if (slot == 1u) {                          /* TYPE: ALL FAV BASS ACID .. FX (ui.c list_types), no wrap */
+            uint8_t o[LIST_N];
+            uint32_t at, n = list_types(o, &at), m = o[clamp((int32_t)at + steps, 0, (int32_t)n - 1)];
             if (m != list_mode()) {
                 list_set(m);
                 ui_refresh();
