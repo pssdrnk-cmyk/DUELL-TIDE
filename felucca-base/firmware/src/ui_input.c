@@ -1297,7 +1297,7 @@ static void edit_param(uint32_t slot, int32_t steps)
             pl_commit();                                  /* (a waiting accelerated step loads before another knob acts) */
         if (slot == 0u) {                                 /* KNOB 3 SAVE (a turn right opens the save window), KNOB 4 FAV. No engine here */
             pl_step(EN_K1, steps);                        /* (KNOB ACCEL ON: by the turn speed, the sound it ends on loads: ui.c pl_step) */
-        } else if (slot == 1u) {                          /* TYPE: ALL FAV BASS ACID .. FX (ui.c list_types), no wrap */
+        } else if (slot == 1u) {                          /* TYPE: ALL BASS ACID .. FX FAV (ui.c list_types), no wrap */
             uint8_t o[LIST_N];
             uint32_t at, n = list_types(o, &at), m = o[clamp((int32_t)at + steps, 0, (int32_t)n - 1)];
             if (m != list_mode()) {

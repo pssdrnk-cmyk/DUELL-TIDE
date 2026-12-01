@@ -1803,8 +1803,8 @@ static void select_engine(uint32_t e)
  * the editor and backups); the PRESETS knob and page browse that list. The filters look at what the slots hold now */
 #define ui_lcat (favorites.factory[15][11])
 #define LIST_N (1u + CAT_N)                              /* ALL, FAV and the categories */
-static const uint8_t LIST_ORDER[LIST_N] = {              /* KNOB 2's order; the last two only while a sound is in them (the factory bank has none there) */
-    0, 1, 1 + CAT_BASS, 1 + CAT_ACID, 1 + CAT_LEAD, 1 + CAT_PAD, 1 + CAT_PLUCK, 1 + CAT_KEYS, 1 + CAT_FX, 1 + CAT_PERC, 1 + CAT_OTHER};
+static const uint8_t LIST_ORDER[LIST_N] = {              /* KNOB 2's order, FAV last; PERC and OTHER only while a sound is in them (the factory bank has none there) */
+    0, 1 + CAT_BASS, 1 + CAT_ACID, 1 + CAT_LEAD, 1 + CAT_PAD, 1 + CAT_PLUCK, 1 + CAT_KEYS, 1 + CAT_FX, 1 + CAT_PERC, 1 + CAT_OTHER, 1};
 static uint32_t list_mode(void) { return favorites.filter ? 1u : ui_lcat && ui_lcat < LIST_N - 1u ? 1u + ui_lcat : 0u; }
 static void list_set(uint32_t m)
 {
@@ -1823,7 +1823,7 @@ static uint32_t list_types(uint8_t *o, uint32_t *at)
     uint32_t i, k, n = 0, m = list_mode();
     for (i = *at = 0; i < LIST_N; i++) {
         uint32_t t = LIST_ORDER[i];
-        if (i >= LIST_N - 2u && t != m) {                /* PERC, OTHER */
+        if ((t == 1u + CAT_PERC || t == 1u + CAT_OTHER) && t != m) {
             for (k = 0; k < UP_VSLOTS && (UP_EMPTY_USER(k) || sl_cat(k) != t - 1u); k++)
                 ;
             if (k == UP_VSLOTS)

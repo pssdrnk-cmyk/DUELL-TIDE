@@ -1362,7 +1362,7 @@ int PATCH_TEST_MAIN(void)
     turn(EN_K4, -1);
     (void)sl_restore(12u);                              /* (the record out of the way for the checks below) */
     {
-        static const char *const WANT[9] = {"ALL", "FAV", "BASS", "ACID", "LEAD", "PAD", "PLUCK", "KEYS", "FX"};
+        static const char *const WANT[9] = {"ALL", "BASS", "ACID", "LEAD", "PAD", "PLUCK", "KEYS", "FX", "FAV"};
         uint32_t eng0 = TSEL->eng_req, at;
         uint8_t o[LIST_N];
         up_rec_t r;
@@ -1371,8 +1371,8 @@ int PATCH_TEST_MAIN(void)
             ok &= !strcmp(list_name(list_mode()), WANT[i]);
             turn(EN_K2, 1);
         }
-        ck("K2 TYPE: ALL FAV BASS ACID LEAD PAD PLUCK KEYS FX and no further: no engines, no PERC or OTHER (no sound is in them); the part keeps its engine",
-           ok && !strcmp(list_name(list_mode()), "FX") && TSEL->eng_req == eng0);
+        ck("K2 TYPE: ALL BASS ACID LEAD PAD PLUCK KEYS FX FAV and no further: no engines, no PERC or OTHER (no sound is in them); the part keeps its engine",
+           ok && !strcmp(list_name(list_mode()), "FAV") && TSEL->eng_req == eng0);
         for (i = 0; i < 40u && list_mode(); i++)
             turn(EN_K2, -1);
         ck("  K2 back to ALL", !list_mode());
@@ -1382,21 +1382,23 @@ int PATCH_TEST_MAIN(void)
         up_set_cat(&r, CAT_OTHER);
         ok &= up_put(12u, &r) == 0 && sl_cat(12u) == CAT_OTHER;
         n = list_types(o, &at);
-        ok &= n == 10u && o[8] == 1u + CAT_FX && o[9] == 1u + CAT_OTHER;
+        ok &= n == 10u && o[7] == 1u + CAT_FX && o[8] == 1u + CAT_OTHER && o[9] == 1u;
         up_set_cat(&r, CAT_PERC);
         ok &= up_put(12u, &r) == 0;
         n = list_types(o, &at);
-        ok &= n == 10u && o[9] == 1u + CAT_PERC;
-        ck("  a saved sound in OTHER (then in PERC) brings that type in after FX", ok);
+        ok &= n == 10u && o[8] == 1u + CAT_PERC && o[9] == 1u;
+        ck("  a saved sound in OTHER (then in PERC) brings that type in after FX, FAV stays last", ok);
         for (i = 0; i < 20u; i++)
             turn(EN_K2, 1);
+        ok = list_mode() == 1u;
+        turn(EN_K2, -1);
         (void)preset_pos(&total);
-        ok = list_mode() == 1u + CAT_PERC && total >= 1u && list_keep(12u);
+        ok &= list_mode() == 1u + CAT_PERC && total >= 1u && list_keep(12u);
         (void)sl_restore(12u);
         n = list_types(o, &at);
-        ok &= n == 10u && at == 9u;                       /* (picked: it stays until the knob leaves it) */
+        ok &= n == 10u && at == 8u;                       /* (picked: it stays until the knob leaves it) */
         turn(EN_K2, -1);
-        ok &= list_mode() == 1u + CAT_FX && list_types(o, &at) == 9u && at == 8u;
+        ok &= list_mode() == 1u + CAT_FX && list_types(o, &at) == 9u && at == 7u;
         ck("  its last sound gone: the picked type stays until K2 leaves it to FX, then it is hidden", ok);
         ui_lcat = CAT_N + 3u;
         ck("  an engine filter kept by 1.3.0 reads as ALL", list_mode() == 0u);
