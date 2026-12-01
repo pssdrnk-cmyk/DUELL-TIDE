@@ -6,7 +6,7 @@ State words on this page: Released in bN, Ready (built and tested, waiting for a
 
 ## Now: 1.3.0, the fourth stable (B18)
 
-The unit runs **TIDE 1.3.0** since 30 November (jam11 `17e91ad0`): 1.3.0-b1 with only the version changed, after the owner played it from 27 to 30 November ("all is good"). It is published as `tide-1.3.0` (the Latest release) and the `stable` branch points at it. The README and site pictures are re-shot on it (PR 180). Open: N4 (the "EGM" prefix, not reproduced), N8 (the clearer "OCT- + K1" hint) and K9 (the ACID filter's CPU cost on the unit). The next feature that adds code needs flash room first (132 B left after B19).
+The unit runs the beta **1.4.0-b1** since 1 December (jam11 `03d10825`, not published; see B19). Before it, it ran **TIDE 1.3.0** from 30 November (jam11 `17e91ad0`): 1.3.0-b1 with only the version changed, after the owner played it from 27 to 30 November ("all is good"). It is published as `tide-1.3.0` (the Latest release) and the `stable` branch points at it. The README and site pictures are re-shot on it (PR 180). Open: N4 (the "EGM" prefix, not reproduced), N8 (the clearer "OCT- + K1" hint) and K9 (the ACID filter's CPU cost on the unit). The next feature that adds code needs flash room first (132 B left after B19).
 
 **Before it, 1.2.0 (B16, B17):** the unit ran TIDE 1.2.0 from 22 to 27 November (jam11 `a6ca3858`): the owner's notes N1 to N3, N5 and N7, and the code cleanup N6. It is published as `tide-1.2.0`. The full Host tests run is the gate before any beta (`python work/tools/ci_full.py <sha>`); PR CI does not run all groups.
 
@@ -21,9 +21,9 @@ On 13 November jam11 was squashed into one commit (`512f97d`); the step-by-step 
 
 | What | State |
 |---|---|
-| PATCHES > TYPE: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, FAV (no engines; PERC and OTHER only while a sound is in them) (owner) | Built (waits for the FM-1 test): in 1.4.0-b1, PR 183 |
-| A note held with empty patterns while playing (owner, 1 December): under AUTO TIDE a part with no arp, no steps and HOLD off stays silent; a HOLD ALL part keeps TIDE's chord (the owner's choice) | Built (waits for the FM-1 test): in 1.4.0-b1, PR 184. Reproduced in the host test, not confirmed on the unit as the cause |
-| The CLEAR dialog under HOLD ALL left the latched chord sounding | Built (waits for the FM-1 test): in 1.4.0-b1, PR 184 |
+| PATCHES > TYPE: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, FAV (no engines; PERC and OTHER only while a sound is in them) (owner) | On the unit since 1 December, waiting for the owner's test: 1.4.0-b1, PR 183 |
+| A note held with empty patterns while playing (owner, 1 December): under AUTO TIDE a part with no arp, no steps and HOLD off stays silent; a HOLD ALL part keeps TIDE's chord (the owner's choice) | On the unit since 1 December, waiting for the owner's test: 1.4.0-b1, PR 184. Reproduced in the host test, not confirmed on the unit as the cause |
+| The CLEAR dialog under HOLD ALL left the latched chord sounding | On the unit since 1 December, waiting for the owner's test: 1.4.0-b1, PR 184 |
 | Other ways a note could stay on, found by reading the code, not reproduced: an engine change while TIDE's chord sounds (its queued notes); STEP PREVIEW (off by default) stopped on an external clock; a switch to ARP SEQ, or a TAKE undo that does it, during a tied note; LAYER part 2's latch count (`arp_phys`); a loop cut down to ties only; a part 2 note-off while a late core 1 job renders | Planned: reproduce each in a host test first, then fix what is real (guessed at 8 to 20 B each where there is a guess). The details are in the workspace notes |
 | Flash room: 132 bytes left in the image after B19 | Note: the fixes above share it |
 
@@ -82,7 +82,7 @@ The owner's two tracks from the roadmap review of 12 November (room on the unit,
 
 ## On the unit
 
-The unit runs TIDE 1.3.0 (see Now). Everything built since b7 (b7, b8, b9, b10 rc2 to rc6.8) is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md); the old per-beta tables of this page, every row word for word, are kept in [history/ROADMAP_built_b7-b10.md](history/ROADMAP_built_b7-b10.md). What was only partly done, open, or left to the ear stays here:
+The unit runs 1.4.0-b1 (see Now). Everything built since b7 (b7, b8, b9, b10 rc2 to rc6.8) is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md); the old per-beta tables of this page, every row word for word, are kept in [history/ROADMAP_built_b7-b10.md](history/ROADMAP_built_b7-b10.md). What was only partly done, open, or left to the ear stays here:
 
 | What | State |
 |---|---|
