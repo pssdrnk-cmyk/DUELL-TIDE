@@ -1362,18 +1362,47 @@ int PATCH_TEST_MAIN(void)
     turn(EN_K4, -1);
     (void)sl_restore(12u);                              /* (the record out of the way for the checks below) */
     {
-        uint32_t eng0 = TSEL->eng_req;
-        for (i = 0; i < 40u && list_mode() <= CAT_N; i++)
+        static const char *const WANT[9] = {"ALL", "BASS", "ACID", "LEAD", "PAD", "PLUCK", "KEYS", "FX", "FAV"};
+        uint32_t eng0 = TSEL->eng_req, at;
+        uint8_t o[LIST_N];
+        up_rec_t r;
+        ok = !list_mode();
+        for (i = 0; i < 9u; i++) {
+            ok &= !strcmp(list_name(list_mode()), WANT[i]);
             turn(EN_K2, 1);
-        ok = list_mode() > CAT_N && TSEL->eng_req == eng0;
-        n = list_mode() - CAT_N - 1u;
-        (void)preset_pos(&total);
-        for (i = 0; i < total; i++)
-            ok &= sl_engine(preset_at(i)) == eng_vis(n);
-        ck("K2 TYPE: past the categories one entry per engine; a filter only (the part keeps its engine), the list holds the slots of that engine", ok && total > 0u);
+        }
+        ck("K2 TYPE: ALL BASS ACID LEAD PAD PLUCK KEYS FX FAV and no further: no engines, no PERC or OTHER (no sound is in them); the part keeps its engine",
+           ok && !strcmp(list_name(list_mode()), "FAV") && TSEL->eng_req == eng0);
         for (i = 0; i < 40u && list_mode(); i++)
             turn(EN_K2, -1);
         ck("  K2 back to ALL", !list_mode());
+        ok = list_types(o, &at) == 9u && at == 0u;
+        ok &= up_patch_save_part(0, 12u) == 0 || up_used(12);
+        r = *up_rec(12);
+        up_set_cat(&r, CAT_OTHER);
+        ok &= up_put(12u, &r) == 0 && sl_cat(12u) == CAT_OTHER;
+        n = list_types(o, &at);
+        ok &= n == 10u && o[7] == 1u + CAT_FX && o[8] == 1u + CAT_OTHER && o[9] == 1u;
+        up_set_cat(&r, CAT_PERC);
+        ok &= up_put(12u, &r) == 0;
+        n = list_types(o, &at);
+        ok &= n == 10u && o[8] == 1u + CAT_PERC && o[9] == 1u;
+        ck("  a saved sound in OTHER (then in PERC) brings that type in after FX, FAV stays last", ok);
+        for (i = 0; i < 20u; i++)
+            turn(EN_K2, 1);
+        ok = list_mode() == 1u;
+        turn(EN_K2, -1);
+        (void)preset_pos(&total);
+        ok &= list_mode() == 1u + CAT_PERC && total >= 1u && list_keep(12u);
+        (void)sl_restore(12u);
+        n = list_types(o, &at);
+        ok &= n == 10u && at == 8u;                       /* (picked: it stays until the knob leaves it) */
+        turn(EN_K2, -1);
+        ok &= list_mode() == 1u + CAT_FX && list_types(o, &at) == 9u && at == 7u;
+        ck("  its last sound gone: the picked type stays until K2 leaves it to FX, then it is hidden", ok);
+        ui_lcat = CAT_N + 3u;
+        ck("  an engine filter kept by 1.3.0 reads as ALL", list_mode() == 0u);
+        list_set(0);
     }
     go_title("PATCHES");
     sl_load(5u);
@@ -1541,7 +1570,7 @@ int PATCH_TEST_MAIN(void)
             sound_name(&trk[0], nm3);
             ck("  .. sound_name is the sound's, not USER EMPTY", !str_eq(nm3, "USER EMPTY") && nm3[0]);
         }
-        ck("  every list but FAV shows the empty USER slots (ALL, one category, one engine)", ({ uint32_t m, seen = 0; for (m = 0; m < LIST_N; m++) { list_set(m); seen += m == 1u ? !list_keep(UP_USER0) : list_keep(UP_USER0); } list_set(0); seen == LIST_N; }));
+        ck("  every list but FAV shows the empty USER slots (ALL, one category)", ({ uint32_t m, seen = 0; for (m = 0; m < LIST_N; m++) { list_set(m); seen += m == 1u ? !list_keep(UP_USER0) : list_keep(UP_USER0); } list_set(0); seen == LIST_N; }));
         song.sel = 0;
         ui.svs = (uint8_t)UP_USER0;
         trk[0].user = 0;
@@ -1668,7 +1697,7 @@ int PATCH_TEST_MAIN(void)
         turn(EN_K1, 1);
         ok &= preset_at(pl_cursor(&tot)) == UP_USER0 + 2u;
         ck("  K1 steps on from #13 to U1, then U3; the empty U2 is the next place", ok && preset_at(pl_cursor(&tot) + 1u) == UP_USER0 + 1u);
-        /* every category: the saved sounds are the list's last places; likewise one engine; likewise FAV */
+        /* every category: the saved sounds are the list's last places; likewise FAV */
         ok = 1;
         for (m = 2u; m < LIST_N; m++) {
             uint32_t n, seen_saved = 0, seen_empty = 0;
@@ -1684,16 +1713,16 @@ int PATCH_TEST_MAIN(void)
                 else
                     ok &= !seen_saved && !seen_empty;     /* (no factory sound after a saved sound or an empty USER slot) */
             }
-            for (i = 0; i < 3u; i++) {                    /* (each saved sound is in the list of its own category / engine, at the end of it) */
+            for (i = 0; i < 3u; i++) {                    /* (each saved sound is in the list of its own category, at the end of it) */
                 static const uint8_t SV[3] = {UP_USER0, 12u, UP_USER0 + 2u};
-                uint32_t kk = SV[i], in = m > CAT_N ? sl_engine(kk) == eng_vis(m - CAT_N - 1u) : sl_cat(kk) == m - 1u, found = 0, j;
+                uint32_t kk = SV[i], in = sl_cat(kk) == m - 1u, found = 0, j;
                 for (j = 0; j < n; j++)
                     found |= preset_at(j) == kk;
                 ok &= found == in;
             }
         }
         list_set(0);
-        ck("  every category and every engine: its factory sounds, then its saved sounds, then the empty USER slots", ok);
+        ck("  every category: its factory sounds, then its saved sounds, then the empty USER slots", ok);
         cat = sl_cat(UP_USER0);
         list_set(cat + 1u);
         (void)preset_pos(&tot);

@@ -110,8 +110,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     12,                          /* FM6 */
     2, 3, 5, 6, 7, 9,            /* PHASE LOFI VOICE TRIO WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
-    14,                          /* WAVE (DUELL; last: PATCHES > TYPE keeps an engine filter as its place in this list,
-                                  * ui.c ui_lcat, so the engines before keep their places) */
+    14,                          /* WAVE (DUELL) */
 };
 
 /* the engines one can pick (never a retired one), in ENGINE_ORDER: eng_ok(e), the n-th of them
@@ -121,7 +120,7 @@ static int eng_ok(uint32_t e)
     return e < NENGINES && !ENGI_RETIRED(e);
 }
 /* the engine a sound that names e plays on: e itself; a retired one (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) is the silent placeholder:
- * no engine filter lists it (PATCHES > TYPE), ALL and its category do */
+ * PATCHES lists it under ALL and its category */
 static uint32_t eng_safe(uint32_t e)
 {
     return e % NENGINES;
