@@ -6,7 +6,7 @@ A morph that plays and evolves by itself. Firmware for the M-VAVE FM-1.
 
 TIDE for FM-1 by pssdrnk. Built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments). GPL-3.0. Not made or endorsed by OSCILL/R or M-VAVE.
 
-[Install](#install) · [Try it in the browser](https://pssdrnk-cmyk.github.io/DUELL-TIDE/emu/) · [Play it](docs/TIDE_GUIDE.md) · [All documents](docs/DOCS_INDEX.md) · [Issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues)
+[Install](#install) · [Try it in the browser](https://pssdrnk-cmyk.github.io/DUELL-TIDE/emu/) · [Web editor](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/) · [Play it](docs/TIDE_GUIDE.md) · [All documents](docs/DOCS_INDEX.md) · [Issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues)
 
 ## What TIDE is
 
@@ -135,6 +135,7 @@ Use the **installer page** (Chrome or Edge): <https://pssdrnk-cmyk.github.io/DUE
 |---|---|
 | Install or update | [docs/INSTALL.md](docs/INSTALL.md) |
 | Play it | [docs/QUICKSTART.md](docs/QUICKSTART.md), [docs/TIDE_GUIDE.md](docs/TIDE_GUIDE.md), [docs/TIDE_QUICK_TABLE.md](docs/TIDE_QUICK_TABLE.md) |
+| Edit sounds on the computer | The [web editor](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/) (Chrome or Edge, USB data cable): edit sounds, sort your patches and save them as files. [Try it without a unit](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/?mock=1). Guide: [docs/EDITOR_LIBRARIAN.md](docs/EDITOR_LIBRARIAN.md) |
 | Fix a problem or recover | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), [docs/RECOVERY.md](docs/RECOVERY.md) |
 | Know the limits | [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md), [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
 | See what changed | [CHANGELOG-TIDE.md](CHANGELOG-TIDE.md), [what TIDE changes from DUELL 1.1](docs/WHAT_CHANGED.md) |
