@@ -599,24 +599,32 @@ static void test_hold_ghost(void)
     CHECK("hold ghost: PLAY again: the ghost chord comes back", song.playing && TIDE_GH_ON(0) && a->nheld >= 1u && a->nheld <= 4u);
     transport_req = 2u; run(500);
     CHECK("hold ghost: STOP: the ghost chord ends, no hung voice", !song.playing && !a->nheld && !TIDE_GH_ON(0));
-    {   /* a plain key part (HOLD OFF, no arp, no steps: M10's and M14's pads): the ghost chord, a key ends it and the part is the player's until the next PLAY */
+    {   /* a plain key part (HOLD OFF, no arp, no steps; a cleared pattern, M27 EMPTY): silent under AUTO TIDE (owner, 1 December 2026), a key plays as ever;
+         * HOLD ALL switched on while it plays brings the chord, switched off ends it */
+        uint32_t any = 0;
         a->p[P_AHOLD] = 0; a->nheld = a->arp_phys = 0;
         gl.on = gl.armed = 0;
         glide_launch(1u, 3u, 0u);
-        for (i = 0; i < 400u && !TIDE_GH_ON(0); i++)
+        for (i = 0; i < 600u; i++) {
             run(16);
+            any |= TIDE_GH_ON(0) | gated(a, 200u);
+        }
+        CHECK("hold ghost: a plain key part (HOLD OFF, no steps) under AUTO TIDE: silent", song.playing && glide_tide_on() && !any && !a->nheld);
+        a->p[P_AHOLD] = 2;
         run(160);
-        CHECK("hold ghost: a plain key part (HOLD OFF): the ghost chord sounds, one voice a note, nothing latched", song.playing && TIDE_GH_ON(0) && gated(a, 200u) >= 1u && !a->nheld);
+        CHECK("hold ghost:   HOLD ALL switched on while it plays: the ghost chord", TIDE_GH_ON(0) && a->nheld >= 1u && gated(a, 200u) == a->nheld);
+        a->p[P_AHOLD] = 0;
+        run(500);
+        CHECK("hold ghost:   HOLD off again: it ends and stays away, no hung voice", song.playing && !TIDE_GH_ON(0) && !a->nheld && gated(a, 200u) == 0u);
         input_on(a, 50, 100);
-        CHECK("hold ghost:   a key ends the ghost chord before its note starts: that note alone", gated(a, 200u) == 1u && gated(a, 50u) == 1u && !TIDE_GH_ON(0));
+        run(48);
+        CHECK("hold ghost:   a key plays that note alone", gated(a, 200u) == 1u && gated(a, 50u) == 1u && !TIDE_GH_ON(0));
         input_off(a, 50);
-        run(1500);
-        CHECK("hold ghost:   let go: the part stays the player's (no ghost chord back)", gated(a, 200u) == 0u && !TIDE_GH_ON(0));
+        run(500);
         transport_req = 2u; run(500);
         transport_req = 1u; run(1500);
-        CHECK("hold ghost:   the next PLAY: the ghost chord again", TIDE_GH_ON(0) && gated(a, 200u) >= 1u);
+        CHECK("hold ghost:   the next PLAY: still silent", song.playing && !TIDE_GH_ON(0) && gated(a, 200u) == 0u);
         transport_req = 2u; run(500);
-        CHECK("hold ghost:   STOP: it ends, no hung voice", !song.playing && !TIDE_GH_ON(0) && gated(a, 200u) == 0u);
         a->p[P_AHOLD] = 2;
     }
     {   /* a classic arp with nothing held: silent without AUTO TIDE, the ghost chord under it, a key takes over, STOP ends it */

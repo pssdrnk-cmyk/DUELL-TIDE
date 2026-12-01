@@ -98,9 +98,9 @@ static void tide_seq_ghost_start(void)
         }
 }
 
-/* Main loop (tide_poll): while AUTO TIDE plays, a part that would wait for keys (no arp, no steps: a HOLD ALL pad or a plain key part) with no note
- * sounding on it plays TIDE's ghost chord (the part's CHRD from C4, as the ARP SEQ stand-in is built): the notes are started as keys would start them (input_on), and on a
- * HOLD ALL part latched like a chord let go. A real key or MIDI note ends the ghost chord first (tide_ghost_real, from input_on: the old notes end before the new one starts,
+/* Main loop (tide_poll): while AUTO TIDE plays, a HOLD ALL part that would wait for keys (no arp, no steps) with no note sounding on it plays TIDE's
+ * ghost chord (the part's CHRD from C4, as the ARP SEQ stand-in is built): the notes are started as keys would start them (input_on) and latched like a
+ * chord let go. A part with HOLD off and no steps stays silent (an empty pattern is silence). A real key or MIDI note ends the ghost chord first (tide_ghost_real, from input_on: the old notes end before the new one starts,
  * so nothing doubles) and the part is the player's until the next PLAY; STOP, the end of AUTO TIDE, and a load or STOP ALL that took the voices end it here.
  * (A classic arp with nothing held gets the stand-in from tide_seq_ghost / tide_seq_chord, which also remember the player's last chord.) */
 
@@ -157,7 +157,7 @@ static void tide_ghost_poll(void)
                 tide_gh_end(t, p);
             continue;
         }
-        if (!on || TIDE_GH_HAND(p) || arp_mode(t) || t->nheld || t->arp_phys || tide_gh_steps(t) || tide_gh_gated(t))
+        if (!on || TIDE_GH_HAND(p) || !hold_all_keys(t) || t->nheld || t->arp_phys || tide_gh_steps(t) || tide_gh_gated(t))
             continue;
         {
             uint8_t o[CHORD_MAX];
@@ -174,8 +174,7 @@ static void tide_ghost_poll(void)
                     input_on(t, o[i], 100u);
             }
             tide_gh &= (uint8_t)~TIDE_GH_IN;
-            if (hold_all_keys(t))
-                t->arp_phys = 0;                         /* (the notes are down no more: a latched chord, which the next key replaces) */
+            t->arp_phys = 0;                             /* (the notes are down no more: a latched chord, which the next key replaces) */
             if (n)
                 tide_gh |= (uint8_t)(1u << p);
         }

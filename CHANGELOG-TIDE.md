@@ -11,6 +11,7 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
 - **Changed (owner, 2026-12-01):** PATCHES > TYPE lists kinds of sounds, then the favourites: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, FAV (9 entries, it had 21). The engines are gone from it (the footer names the engine, and the web editor still filters by it). PERC and OTHER come in between FX and FAV only while a sound is in them; the factory bank has none. Numbers, favourites, saved categories and MIDI program change are as before; a TYPE left on an engine reads as ALL.
+- **Changed (owner, 2026-12-01: "a note gets held even with an empty note track"):** under AUTO TIDE a part with no arp, no steps and HOLD off stays silent. It played TIDE's own chord on C until STOP, so a cleared pattern or M27 EMPTY was not silent. A HOLD ALL part without steps still plays the chord, and an arp with nothing held and ARP SEQ are as before. M01 to M26 have steps on every part: no change. Test `tidecontrols`.
 - **Fixed (owner, 2026-12-01):** clearing a pattern with the CLEAR dialog while HOLD ALL holds a chord on that part ends the chord. It sounded on with an empty pattern, also after HOLD was switched off. The other part plays on. Test `select`.
 
 ## 1.3.0
