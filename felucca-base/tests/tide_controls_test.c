@@ -913,6 +913,65 @@ static void test_box_glide(void)
     run(48);
 }
 
+/* owner's rig (2026-12-07): the TR-6S clocks the box, the box passes the clock to the FM-1 but no Start, so the FM-1 stays stopped. A box glide
+ * still moves on that clock (from the next beat), waits while no clock comes, and AUTO TIDE's own trips still need PLAY */
+static uint32_t ck_pulse;
+static void run_clock(uint32_t ms, uint32_t on)
+{
+    for (uint32_t i = 0; i < ms / 16u; i++) {
+        uint32_t due = (fm1_ms + 16u) * 48u / 1000u;    /* (120 BPM: 48 pulses a second) */
+        while (on && ck_pulse < due) {
+            midi_enqueue(0xFu | 0xF8u << 8, 1u);
+            ck_pulse++;
+        }
+        if (!on)
+            ck_pulse = (fm1_ms + 16u) * 48u / 1000u;
+        run(16);
+    }
+}
+static void test_box_glide_clock(void)
+{
+    uint32_t ch, e0, e, fk, k, s1 = 0, s2 = 0, f1 = 0, f2 = 0, mid;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; gl.target = GT_BOTH;
+    song.g[G_BPM] = 120;
+    song.g[G_CLOCK] = 1;                                 /* (the USB clock, as from the box) */
+    ck_pulse = fm1_ms * 48u / 1000u;
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    for (k = 0; k < UP_BANK && !s2; k++) {
+        if (up_used(k) || !sl_fac(k, &e, &fk) || eng_safe(e) != e0 || fk == trk[0].preset)
+            continue;
+        if (!s1) s1 = k + 1u, f1 = fk;
+        else if (fk != f1) s2 = k + 1u, f2 = fk;
+    }
+    run_clock(1000, 1);
+    CHECK("box glide, clock only: (the FM-1 stopped, an external clock arriving)", !song.playing && clock_src() && midi_clock.have_pulse && s1 && s2);
+    box_pc(ch, 1, s1 - 1u);
+    CHECK("box glide, clock only: an armed PC is taken (new sound on End B), nothing loaded", gl.on && gl_box && morph_to_of(0, 1u) == (int32_t)f1 && trk[0].eng_req == e0);
+    run_clock(1500, 1);
+    mid = morph_fader_of(0);
+    CHECK("box glide, clock only:   it moves on the clock, without a Start", !song.playing && mid > 0u && mid < 127u);
+    run_clock(2500, 1);
+    CHECK("box glide, clock only:   and arrives at B, one trip", !gl.on && morph_fader_of(0) == 127u);
+    box_pc(ch, 1, s2 - 1u);
+    run_clock(3000, 0);
+    CHECK("box glide, clock only: no clock: it waits where it is", gl.on && morph_fader_of(0) == 127u && morph_to_of(0, 0u) == (int32_t)f2);
+    run_clock(4000, 1);
+    CHECK("box glide, clock only:   the clock back: it goes on and arrives at A", !gl.on && morph_fader_of(0) == 0u);
+    glide_launch(1u, morph_mask(0), 0);
+    run_clock(3000, 1);
+    CHECK("box glide, clock only: AUTO TIDE's own trip still waits for PLAY (no Start: it does not move)", gl.on && !gl_box && morph_fader_of(0) == 0u);
+    glide_stop();
+    song.g[G_CLOCK] = 0;
+    run(48);
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
 int main(void)
 {
     uint32_t q[MQ_N], n;
@@ -1005,6 +1064,7 @@ int main(void)
     }
     test_glide_transport();
     test_box_glide();
+    test_box_glide_clock();
     test_twist_stop();
     test_oct_reset_style();
     test_knob_steps();
