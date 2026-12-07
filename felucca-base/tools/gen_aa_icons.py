@@ -104,9 +104,11 @@ EXTRA = {
 FIT_TO = {"system_battery_0": "system_battery_4"}
 
 # new icons that are also needed at 12 px (list rows, menu values)
-SMALL_EXTRA = ["x_star", "x_lock", "x_cog", "x_usb", "x_warn", "x_folder", "x_left", "x_right",
-               "x_mixer", "x_pattern", "x_song", "x_motion", "x_motion_rec", "x_motion_del",
-               "x_hpf", "x_repeat", "x_reverse", "x_tstop", "x_freeze"]
+# (b20 flash room: only the ones firmware/src names; x_cog x_usb x_warn x_left x_song x_motion_del x_hpf x_reverse
+# x_tstop x_freeze had cells no screen drew. Their enum ids stay, with no cell: AI12_IDX 0xFF)
+SMALL_EXTRA = ["x_star", "x_lock", "x_folder", "x_right",
+               "x_mixer", "x_pattern", "x_motion", "x_motion_rec",
+               "x_repeat"]
 # legacy names no screen draws (1.1): kept in the enum (assets/icons.json's order), not rasterised (no cell)
 NOT_DRAWN = []   # (tape, slice, loop: gone in DUELL 0.2.14; sample, drum too)
 
@@ -215,7 +217,9 @@ def main():
     ap.add_argument("out", nargs="?")
     ap.add_argument("--font", default=str(ROOT / "web" / "fukiai.ttf"))
     ap.add_argument("--json", default=str(ROOT / "assets" / "icons.json"), help="legacy icon names (order = enum)")
-    ap.add_argument("--sizes", default="12,16,24")
+    ap.add_argument("--sizes", default="12")   # (b20 flash room: 12 only. The firmware draws every icon at 12 px; the one 16 px call (ui_draw.c,
+    #                                             the header's lock) had no 16 px cell and drew its 12 px one, and nothing drew at 24: the 16 and 24 px
+    #                                             cells, 3,039 B, were never on a screen. --sizes 12,16,24 still makes them, for a preview)
     ap.add_argument("--big", default=",".join(BIG_DEFAULT))
     ap.add_argument("--gamma", type=float, default=1.0)
     ap.add_argument("--prefix", default="ICON_", help="enum prefix (the preview uses XI_ next to the firmware's ICON_)")
