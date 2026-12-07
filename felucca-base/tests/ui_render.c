@@ -322,7 +322,7 @@ static void hk_icon(int32_t x, int32_t y, uint32_t size, uint32_t id)
     const uint8_t *c;
     uint8_t cell[24 * 24];
     if (!al_n || (k = icon_cell(&size, id)) < 0) return;
-    c = size == 24u ? AI24_DATA + AI24_OFF[k] : size == 16u ? AI16_DATA + AI16_OFF[k] : AI12_DATA + AI12_OFF[k];
+    c = AI12_DATA + AI12_OFF[k];                        /* (icons.c icon_cell: 12 px cells only) */
     icon_unpack(c, cell, size * size);
     for (i = 0; i < size * size; i++)
         if (cell[i]) {
