@@ -1529,10 +1529,9 @@ int PATCH_TEST_MAIN(void)
         set_engine_of(t, 0u);
         t->p[P_DKCRV] = 1;
         up_load(52u);
-        ck("  after a power cycle a load keeps the part's ducker (owner 2026-12-07: the pump is the part's, ui.c param_kept): EXP stays", t->p[P_DKCRV] == 1);
-        t->p[P_DKCRV] = 0;
+        ck("  after a power cycle the LIN patch loads LIN (an old patch does not change)", t->p[P_DKCRV] == 0);
         up_load(53u);
-        ck("  and LIN stays", t->p[P_DKCRV] == 0);
+        ck("  and the EXP patch loads EXP", t->p[P_DKCRV] == 1);
         ck("  the decoded LIN record reads LIN, the EXP one EXP (up_rec)", up_value(up_rec(52u), P_DKCRV) == 0 && up_value(up_rec(53u), P_DKCRV) == 1);
         up_put(52u, 0);
         up_put(53u, 0);

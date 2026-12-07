@@ -1097,7 +1097,8 @@ static uint32_t duck_ctx_id(const track_t *t)
 }
 /* DUCK SRC OFF: the ducker does nothing and its other cards (RATE / THR, DEPTH, ATK, RLS, CURVE) are hidden (ui_draw.c card_hidden_vp) */
 static int duck_off(const track_t *t) { return t->p[P_DKSRC] == 3; }
-/* id is one of the ducker's (SRC, RATE, THR, DEPTH, ATTACK, RELEASE, CURVE): the part's, not the sound's (ui.c param_kept, morph_tide.c morph_to_sound) */
+/* id is one of the ducker's (SRC, RATE, THR, DEPTH, ATTACK, RELEASE, CURVE): no factory sound sets one, so a factory sound keeps the part's
+ * (ui.c apply_preset_to, morph_tide.c morph_to_sound: a load, a box glide, TRAVEL); a saved sound loads its own */
 static int duck_param(uint32_t i)
 {
     return i == P_DKSRC || i == P_DKRATE || i == P_DKTHR || i == P_DKDEP || i == P_DKATK || i == P_DKRLS || i == P_DKCRV;

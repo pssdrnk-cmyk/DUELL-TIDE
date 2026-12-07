@@ -512,9 +512,9 @@ static void t_savenote(void)
     }
 }
 
-/* b13 (KNOWN_ISSUES, MORPH TO and DUCK SRC): a MORPH TO end whose target ducks from another source than the Original keeps that source at B
- * through a patch save and load and a multi save and load, as the live morph plays it; a block without DUCK SRC (every block saved before b13) leaves
- * B on the Original's source */
+/* b13 (KNOWN_ISSUES, MORPH TO and DUCK SRC), changed 2026-12-07 (owner: "pump should be applied considerably"): a MORPH TO end (a factory sound,
+ * none has a ducker) keeps the part's ducker at B, so TRAVEL and the box's glide never turn the pump off; through a patch save and load and a multi
+ * save and load as the live morph plays it; a block without DUCK SRC (every block saved before b13) leaves B on the Original's source */
 static int src_at(uint32_t v) { int16_t x[EXT_P_LEN]; fader(v); morph_view_all(0, x); return x[P_DKSRC]; }
 static void t_dksrc(void)
 {
@@ -534,17 +534,17 @@ static void t_dksrc(void)
     morph_to_sound(0, 1u, (uint32_t)sound_b);
     mph[0].sm_r = 32768;
     printf("tidekeep: DUCK SRC Original %d, target %d; live at A %d, at B %d\n", sa, sb, src_at(0), src_at(127));
-    CHECK("DUCK SRC: the live morph plays the Original's at A and the target's at B", src_at(0) == sa && src_at(127) == sb);
+    CHECK("DUCK SRC: the live morph keeps the part's at A and at B (not the target's)", src_at(0) == sa && src_at(127) == sa && sb != sa);
     CHECK("DUCK SRC: patch saved", up_patch_save_part(0, 6) == 0);
     other_sound();
     CHECK("DUCK SRC: patch loaded", up_load(6) == 0);
     frames(16);
-    CHECK("DUCK SRC: the patch loaded plays the Original's at A, the target's at B", src_at(0) == sa && src_at(127) == sb);
+    CHECK("DUCK SRC: the patch loaded plays the part's at A and B", src_at(0) == sa && src_at(127) == sa);
     CHECK("DUCK SRC: multi saved", project_save(4) == 0);
     other_sound();
     project_load(4);
     frames(16);
-    CHECK("DUCK SRC: the multi loaded plays the Original's at A, the target's at B", src_at(0) == sa && src_at(127) == sb);
+    CHECK("DUCK SRC: the multi loaded plays the part's at A and B", src_at(0) == sa && src_at(127) == sa);
     memset(old_blk, 0, sizeof old_blk);                  /* a block with no value of End B's (the bit for DUCK SRC clear, as every block before b13) */
     old_blk[0] = MBV_W4;
     morph_ldv = old_blk;

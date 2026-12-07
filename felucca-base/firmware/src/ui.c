@@ -1570,11 +1570,10 @@ static void pslot_save_ui(uint32_t k, const char *name)
 }
 /* the track's settings, not the sound's: what a sound load (factory or user preset, an engine jump,
  * TOOLS INIT) leaves alone. The mix (LEVEL, PAN, MUTE: the MIXER; LEVEL is the player's mixer level, the sound's loudness is P_TRIM, which a load sets), the arpeggiator (ARP, ARP 2),
- * the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are the sound's), the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE),
- * and the ducker (owner 2026-12-07, the Blipbrain box: "pump should be applied considerably": the pump is the groove's, a sound change keeps it; duck_param) */
+ * the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are the sound's), the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE) */
 static int param_kept(uint32_t i)
 {
-    return i == P_LEVEL || i == P_PAN || i == P_MUTE || duck_param(i) || (i >= P_AMODE && i <= P_SGATE && i != P_KTRK && i != P_RES2 && i != P_DRV2 && i != P_TRANS) ||   /* (TRANSPOSE, id 28, is the PATCH's: a load sets it, a save stores it, undo swaps it) */   /* (id 27 is the multimode filter's KEY TRK: part of the sound; ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE: part of the sound too) */
+    return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE && i != P_KTRK && i != P_RES2 && i != P_DRV2 && i != P_TRANS) ||   /* (TRANSPOSE, id 28, is the PATCH's: a load sets it, a save stores it, undo swaps it) */   /* (id 27 is the multimode filter's KEY TRK: part of the sound; ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE: part of the sound too) */
            i == P_CHRD || i == P_VOIC || i == P_SQNT;
 }
 
@@ -2049,10 +2048,20 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         }
     }
     song.sel = (uint8_t)pi;
-    if (sl_load(prog)) {
+    {                                                /* a PC of a factory sound (none has a ducker) keeps the part's ducker (owner 2026-12-07, the box: "pump should
+                                                      * be applied considerably"); a saved sound loads its own */
+        int16_t dk[P_COUNT];
+        uint32_t i, fac = !up_used(prog);
+        for (i = 0; i < P_COUNT; i++)
+            dk[i] = trk[pi].p[i];
+        if (sl_load(prog)) {
+            for (i = 0; fac && i < P_COUNT; i++)
+                if (duck_param(i))
+                    trk[pi].p[i] = dk[i];
         char b[24];
         sound_label(TSEL, b);
         ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+        }
     }
     song.sel = (uint8_t)was;
     sync_reload = 1;
