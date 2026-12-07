@@ -557,6 +557,9 @@ static void __attribute__((noinline)) midi_map_cc(uint32_t ch, track_t *ct, uint
     }
 }
 
+/* TIDE (owner 2026-12-07, the Blipbrain box): CC119 1..127 arms the channel's next PROGRAM CHANGE to glide into its sound (ui.c pc_recall,
+ * morph_glide.c glide_box), 0 disarms; a bit per channel, one-shot (midi_pc takes it). CC119 is outside the default map */
+static uint16_t midi_glide_arm;
 static void midi_control(uint32_t ch, uint32_t cc, uint32_t value)
 {
     midi_channel_t *c = midi_channel(ch);
@@ -621,6 +624,12 @@ static void midi_control(uint32_t ch, uint32_t cc, uint32_t value)
             midi_expression_channel(ch);
         }
         break;
+    case 119:                                      /* (a learn waiting for a CC hears it as any other: default) */
+        if (!(ml_io && ml_arm)) {
+            midi_glide_arm = (uint16_t)(value ? midi_glide_arm | 1u << ch : midi_glide_arm & ~(1u << ch));
+            break;
+        }
+        /* fall through */
     default:
         midi_map_cc(ch, midi_track(ch), cc, value);
         break;
@@ -642,7 +651,8 @@ static volatile uint8_t pcq_w, pcq_r;                      /* (the ISR writes pc
 static void __attribute__((noinline)) midi_pc(uint32_t ch, uint32_t prog)
 {
     const midi_channel_t *c = midi_channel(ch);
-    uint32_t bank = (uint32_t)c->bank_msb << 7 | c->bank_lsb, pi = trk_index(midi_track(ch)), w = pcq_w;
+    uint32_t bank = (uint32_t)c->bank_msb << 7 | c->bank_lsb, pi = trk_index(midi_track(ch)), w = pcq_w, g = (midi_glide_arm >> ch) & 1u;
+    midi_glide_arm &= (uint16_t)~(1u << ch);              /* (one-shot: this PC takes the arm, whatever it does) */
     if (duell_mode == DM_LAYER) {
         if (bank || prog >= MU_SHOWN)
             return;
@@ -652,7 +662,7 @@ static void __attribute__((noinline)) midi_pc(uint32_t ch, uint32_t prog)
     }
     if ((uint8_t)(w - pcq_r) >= PCQ_N)
         return;
-    pcq_buf[w % PCQ_N] = pi | prog << 8 | bank << 16;
+    pcq_buf[w % PCQ_N] = pi | prog << 8 | bank << 16 | g << 31;   /* (bit 31: armed by CC119) */
     pcq_w = (uint8_t)(w + 1u);
 }
 
