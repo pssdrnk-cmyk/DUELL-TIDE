@@ -6,7 +6,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 
 ## Open in TIDE
 
-- **The MORPH hint "OCT- + K1: ORIGINAL" is terse:** hold OCT- and click knob 1 to bring back the multi's own sound and pattern. A clearer wording is planned.
+- **The MORPH hint "OCT- + K1: ORIGINAL" is terse:** hold OCT- and click knob 1 to bring back the multi's own sound and pattern.
 - **The new ACID filter's CPU cost** is not measured on the unit; by the computer model it costs about 10 % more than the 24 dB filter.
 - **Whether the analog output stays clean at the louder level (+8 dB at the jacks)** is not checked yet.
 - **Delay TIME changes sweep slowly** with the delay's wobble on: a big TIME change glides for about a second (up to five for a bar's worth). Small steps settle in about a tenth of a second.
