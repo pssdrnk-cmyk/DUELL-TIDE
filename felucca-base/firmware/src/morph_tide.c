@@ -146,8 +146,8 @@ static int morph_to_sound(uint32_t pi, uint32_t x, uint32_t k)
             continue;
         g = morph_tag(e, mp->base, id, duell_stereo);
         h = morph_tag(e, v8, id, duell_stereo);
-        if (!((g.flags | h.flags) & (MF_NEVER | MF_ARP | MF_GONE)) && (!((g.flags | h.flags) & MF_PIT) || (morph.cfg & MC_PIT)))
-            end[id] = tv;                                /* (a switch, a route, TRIM too: morph_build flips what does not blend at the middle) */
+        if (!((g.flags | h.flags) & (MF_NEVER | MF_ARP | MF_GONE)) && (!((g.flags | h.flags) & MF_PIT) || (morph.cfg & MC_PIT)) && !duck_param(id))
+            end[id] = tv;                                /* (a switch, a route, TRIM too: morph_build flips what does not blend at the middle; the ducker stays the part's) */
     }
     {                                                    /* TRAVEL does not keep the part's mix: the destination brings its
                                                           * own AMP ENV, SAT, sends, SPREAD, INSERT and EQ; the CPU it costs is met by the two cores and the ring (work/b15/cpu/cores) */

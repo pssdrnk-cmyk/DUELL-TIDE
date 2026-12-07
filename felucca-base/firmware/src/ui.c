@@ -1570,10 +1570,11 @@ static void pslot_save_ui(uint32_t k, const char *name)
 }
 /* the track's settings, not the sound's: what a sound load (factory or user preset, an engine jump,
  * TOOLS INIT) leaves alone. The mix (LEVEL, PAN, MUTE: the MIXER; LEVEL is the player's mixer level, the sound's loudness is P_TRIM, which a load sets), the arpeggiator (ARP, ARP 2),
- * the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are the sound's), the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE) */
+ * the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are the sound's), the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE),
+ * and the ducker (owner 2026-12-07, the Blipbrain box: "pump should be applied considerably": the pump is the groove's, a sound change keeps it; duck_param) */
 static int param_kept(uint32_t i)
 {
-    return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE && i != P_KTRK && i != P_RES2 && i != P_DRV2 && i != P_TRANS) ||   /* (TRANSPOSE, id 28, is the PATCH's: a load sets it, a save stores it, undo swaps it) */   /* (id 27 is the multimode filter's KEY TRK: part of the sound; ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE: part of the sound too) */
+    return i == P_LEVEL || i == P_PAN || i == P_MUTE || duck_param(i) || (i >= P_AMODE && i <= P_SGATE && i != P_KTRK && i != P_RES2 && i != P_DRV2 && i != P_TRANS) ||   /* (TRANSPOSE, id 28, is the PATCH's: a load sets it, a save stores it, undo swaps it) */   /* (id 27 is the multimode filter's KEY TRK: part of the sound; ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE: part of the sound too) */
            i == P_CHRD || i == P_VOIC || i == P_SQNT;
 }
 

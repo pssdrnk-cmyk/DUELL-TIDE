@@ -972,6 +972,50 @@ static void test_box_glide_clock(void)
     run(48);
 }
 
+/* owner 2026-12-07: "pump should be applied considerably, maybe over midi, kick pump -> yes definitely". The ducker is the part's: a sound load and a
+ * box glide keep it (SRC MIDI, DEPTH 60 % here), and the kick note on the SIDECHAIN channel ducks the part */
+static uint32_t duck_busy(uint32_t p) { return duck_st[p].ph != 0u || duck_st[p].dn != 0; }
+static void test_box_pump(void)
+{
+    uint32_t ch, e0, e, fk, k, s1 = 0, s2 = 0, f1 = 0, i, quiet = 1;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0;
+    song.g[G_BPM] = 120;
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    for (k = 0; k < UP_BANK && !s2; k++) {
+        if (up_used(k) || !sl_fac(k, &e, &fk) || eng_safe(e) != e0 || fk == trk[0].preset)
+            continue;
+        if (!s1) s1 = k + 1u, f1 = fk;
+        else if (fk != f1) s2 = k + 1u;
+    }
+    trk[0].p[P_DKSRC] = 2; trk[0].p[P_DKDEP] = 60;       /* (DUCK SRC MIDI, DEPTH 60 %: the owner's part) */
+    sc_midi[0] = 9; sc_midi[1] = 36;                     /* (SIDECHAIN P1: channel 10, note 36: the defaults) */
+    box_pc(ch, 0, s1 - 1u);
+    run(200);
+    CHECK("box pump: a plain sound load keeps the part's ducker (SRC MIDI, DEPTH 60)", trk[0].preset == f1 && trk[0].p[P_DKSRC] == 2 && trk[0].p[P_DKDEP] == 60);
+    transport_req = 1u; run(500);
+    box_pc(ch, 1, s2 - 1u);
+    run(3000);
+    CHECK("box pump: mid-glide the ducker is still the part's", gl.on && gl_box && morph_view(0, P_DKSRC) == 2 && morph_view(0, P_DKDEP) == 60);
+    run(3500);
+    CHECK("box pump: after the glide too", !gl.on && morph_fader_of(0) == 127u && morph_view(0, P_DKSRC) == 2 && morph_view(0, P_DKDEP) == 60);
+    for (i = 0; i < 40u; i++) {
+        run(16);
+        quiet &= !duck_busy(0);
+    }
+    midi_enqueue(0x9u | 0x99u << 8 | 36u << 16 | 100u << 24, 1u);   /* (the box's kick: channel 10, note 36) */
+    run(16);
+    CHECK("box pump: no kick, no duck (SRC MIDI); the kick note on channel 10 ducks part 1", quiet && duck_busy(0));
+    transport_req = 2u; run(48);
+    trk[0].p[P_DKSRC] = 3; trk[0].p[P_DKDEP] = 0;
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
 int main(void)
 {
     uint32_t q[MQ_N], n;
@@ -1065,6 +1109,7 @@ int main(void)
     test_glide_transport();
     test_box_glide();
     test_box_glide_clock();
+    test_box_pump();
     test_twist_stop();
     test_oct_reset_style();
     test_knob_steps();
