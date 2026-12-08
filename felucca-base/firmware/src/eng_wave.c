@@ -427,7 +427,7 @@ static void wv_recipe(uint32_t tb, int32_t x, int32_t *a)
             break;
         }
         case 29: {                                           /* FORMT: the vowel A's three formants (VOWEL's) moved together x 0.5 -> 2.5 */
-            int64_t sum = 4096, s = wv_exp2((x * 152170) >> 16) >> 1;   /* (2^(2.32 x) / 2): a formant shift, the size of the voice */
+            int64_t sum = 8192, s = wv_exp2((int32_t)(((int64_t)x * 152170) >> 16)) >> 1;   /* (2^(2.32 x) / 2): a formant shift, the size of the voice */
             for (j = 0; j < 3u; j++)                         /* changing, not the vowel; a faint saw under it */
                 sum += ((int64_t)WV_VOW_A[j] * wv_res(((int64_t)k << 16) - WV_VOW[0][j] * 501 * s / 65536, WV_VOW_BW[j] * 501 * s / 65536)) >> 16;
             v = (int32_t)(sum * 8 / (8 + (int32_t)k));

@@ -1340,6 +1340,7 @@ static BENCH_FN void bench_reset_phases(void)
         track_t *t = &trk[p];
         memset(&t->lfo1, 0, sizeof t->lfo1);           /* LFO 1 and LFO 2: phase, value, fade, S&H, previous */
         memset(&t->lfo2, 0, sizeof t->lfo2);
+        lchaos_reset(t);                               /* (CHAOS / CHAOS STEP: the attractor from the part's own point, voice.c) */
         t->rngs = 0;                                   /* the part's own voice-stage generator */
         t->rr = 0;                                     /* POLY ROTATE */
         t->sp_alt = 0;                                 /* SPREAD: the side of the next voice */
