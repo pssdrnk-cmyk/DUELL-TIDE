@@ -972,52 +972,52 @@ static void test_dest027(void)
     }
     check("LEVEL, INSERT A B C MIX, EQ LOW MID HIGH, DUCK DEPTH, ENV 2 ATK..REL FLT SHP, RES: each moves its own value, by the rule", ok);
 
-    /* the engine slots: WAVE's POS moves, its TABLE never (no rebuild), E7 (STEPS, cloud job F) moves, an unused slot, FM6's SLOT: skipped */
+    /* the engine slots: WAVE's POS moves, its TABLE never (no rebuild), E7 (STEPS, cloud job F) and E8 (POSITION SPREAD, PR 189) move, FM6's SLOT: skipped */
     fresh(ENGI_WAVE, 0);
     wave_build_now(t);
     t->mw = 127;
     slot(t, 0, MS_MODW, MD_E1 + 1, 40);
     slot(t, 1, MS_MODW, MD_E1, 63);
     slot(t, 2, MS_MODW, MD_E1 + 6, 63);
+    slot(t, 3, MS_MODW, MD_E1 + 7, 63);
     {
-        int16_t pos = t->p[P_E1], tab = t->p[P_E0];
+        int16_t pos = t->p[P_E1], tab = t->p[P_E0], spr = t->p[P_E7];
         const wv_mem_t *w = (const wv_mem_t *)ENG_MEM(0);
         uint32_t want = w->h.want, b;
         mod_begin(t);
         ok = t->p[P_E1] == clamp(pos + want_off(MS_MODW, 127 * 258, 40, 127), 0, 127) && t->p[P_E1] != pos && t->p[P_E0] == tab &&
-             t->p[P_E6] > 10;                           /* (E7 is STEPS: the route moves the count; was an unused slot) */
+             t->p[P_E6] > 10 && t->p[P_E7] > spr;       /* (E7 is STEPS: the route moves the count; E8 POSITION SPREAD since PR 189: both were unused slots) */
         mod_end(t);
         trk_note_on(t, 60, 100);
         for (b = 0; b < 200u; b++)
             mix_block(out_buf, CTL);
         ok &= w->h.want == want && w->h.have == want && !w->h.fade && t->p[P_E0] == tab;
-        check("WAVE: MODW -> POS and -> E7 (STEPS) move them; -> TABLE (REBUILD) does nothing: no table change, no rebuild", ok);
-        check("  the MATRIX page: TABLE faded REBUILD, E7 (STEPS) and POS live (E8 faded UNUSED); its line \"DEST: WAVE POSITION\"",
-              str_eq(mod_dst_why(t, MD_E1), "REBUILD") && !mod_dst_why(t, MD_E1 + 6) && str_eq(mod_dst_why(t, MD_E1 + 7), "UNUSED") && !mod_dst_why(t, MD_E1 + 1));
+        check("WAVE: MODW -> POS, -> E7 (STEPS) and -> E8 (POSITION SPREAD) move them; -> TABLE (REBUILD) does nothing: no table change, no rebuild", ok);
+        check("  the MATRIX page: TABLE faded REBUILD, POS, E7 (STEPS) and E8 (POSITION SPREAD) live; its line \"DEST: WAVE POSITION\"",
+              str_eq(mod_dst_why(t, MD_E1), "REBUILD") && !mod_dst_why(t, MD_E1 + 6) && !mod_dst_why(t, MD_E1 + 7) && !mod_dst_why(t, MD_E1 + 1));
         {
             char b2[32];
             const char *more;
             mod_dst_line(t, MD_E1 + 1, b2, &more);
             ok = str_eq(b2, "DEST: WAVE POSITION") && !more;   /* (DUELL 1.1: POSITION in full) */
             mod_dst_line(t, MD_E1 + 7, b2, &more);
-            check("  .. \"DEST: WAVE POSITION\"; the unused slot \"DEST: WAVE EDIT 2 KNOB 4\" + NOT USED BY THIS ENGINE",
-                  ok && str_eq(b2, "DEST: WAVE EDIT 2 KNOB 4") && more && str_eq(more, "NOT USED BY THIS ENGINE"));
+            check("  .. \"DEST: WAVE POSITION\"; E8 \"DEST: WAVE POSITION SPREAD\", nothing against it", ok && str_eq(b2, "DEST: WAVE POSITION SPREAD") && !more);
             mod_dst_line(t, MD_E1 + 6, b2, &more);
             check("  .. E7: \"DEST: WAVE STEPS\", nothing against it", str_eq(b2, "DEST: WAVE STEPS") && !more);
         }
     }
     {   /* a faded slot does nothing: the phrase bit for bit as with no route (FM6 SLOT, a retired engine's slot (SAMPLE, GRAIN, SLICE:
-         * DUELL 0.2.9, silent, every slot "-"), WAVE TABLE and E8; E7 is STEPS since cloud job F) */
-        static const uint8_t EK[6][2] = {{ENGI_FM6, 7}, {13, 0}, {4, 0}, {8, 3}, {ENGI_WAVE, 0}, {ENGI_WAVE, 7}};
-        static const char *const WHY[6] = {"LOADS", "UNUSED", "UNUSED", "UNUSED", "REBUILD", "UNUSED"};
-        for (k = 0, ok = 1; k < 6u; k++) {
+         * DUELL 0.2.9, silent, every slot "-"), WAVE TABLE; WAVE's E7 is STEPS since cloud job F, E8 POSITION SPREAD since PR 189) */
+        static const uint8_t EK[5][2] = {{ENGI_FM6, 7}, {13, 0}, {4, 0}, {8, 3}, {ENGI_WAVE, 0}};
+        static const char *const WHY[5] = {"LOADS", "UNUSED", "UNUSED", "UNUSED", "REBUILD"};
+        for (k = 0, ok = 1; k < 5u; k++) {
             uint64_t h0 = route_child(EK[k][0], 0, 0), h1 = route_child(EK[k][0], MD_E1 + EK[k][1], 63);
             fresh(EK[k][0], 0);
             ok &= h0 && h0 == h1 && mod_dst_why(t, MD_E1 + EK[k][1]) && str_eq(mod_dst_why(t, MD_E1 + EK[k][1]), WHY[k]);
             if (h0 != h1)
                 printf("mod:   engine %u slot %u: the route changes the sound\n", EK[k][0], EK[k][1]);
         }
-        check("faded engine slots do nothing (FM6 SLOT, a retired engine's (SAMPLE GRAIN SLICE: UNUSED), WAVE TABLE, WAVE E8: bit for bit)", ok);
+        check("faded engine slots do nothing (FM6 SLOT, a retired engine's (SAMPLE GRAIN SLICE: UNUSED), WAVE TABLE: bit for bit)", ok);
     }
 
     /* a slot keeps its destination over an engine change: then it is the new engine's slot of that index (named, or faded) */
