@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The TIDE pages tell the truth (audit 2026-11-04, lane C: C5, C6, C10 and B03 / C1 / C2), on the real sources with the stubs of tests/ui_test.c:
  *   STEP      the roll's playhead is the step the sequencer plays: an ARP SEQ part at another rate than its steps (every note-on of the arp is a step
- *             with its own note; the page drawn right after it has the playhead on that step's column), and the steps past POLY's shortened loop
+ *             with its own note; the page drawn right after it has the playhead on that step's column), and the steps past the loop (SLEN)
  *             are drawn dim (they do not play now)
- *   CUSTOM    TIDE SETTINGS > STYLE: one OCT- off CUSTOM and one OCT+ back leaves the nine values the player had
- *   INERT     TURNS / POLY / SYNC / ARC do nothing outside automatic MUSIC WNDR / JRNY with the SEQ gliding: their values are dim and knob 1's
+ *   CUSTOM    TIDE SETTINGS > STYLE: one OCT- off CUSTOM and one OCT+ back leaves the values the player had
+ *   INERT     ARC does nothing outside automatic EVOLVE / TRAVEL: its value is dim and knob 1's
  *             line names what is missing; with the setup right the values are in the theme colour and nothing is named
  *   ARC       AUTO TIDE's status keeps the trip ("B 5/16") while the ARC shape ("RISE 3/6") is shown
  * Built and run by host_tests.sh (name uitruth). */
@@ -98,7 +98,7 @@ static void test_roll_playhead(void)
     transport_req = 2u; frame(); frame();
 }
 
-/* ---- STEP: the steps past POLY's loop are dim ---- */
+/* ---- STEP: the steps past the loop (SLEN) are dim (b21: POLY's shortened loop went) ---- */
 static void test_roll_poly_dim(void)
 {
     uint32_t i, a, b, c, d;
@@ -114,16 +114,15 @@ static void test_roll_poly_dim(void)
     ui.cursor = 0; ui.bank = 0;
     x13 = PR_X0 + 13 * PR_CW;
     x3 = PR_X0 + 3 * PR_CW;
-    poly_len[0] = 0;
     ui.force = 1; frame();
     a = col_sum(x13 + 1, x13 + PR_CW, PR_WY0 + 4, PR_WY1 - 4);
     c = col_sum(x3 + 1, x3 + PR_CW, PR_WY0 + 4, PR_WY1 - 4);
-    poly_len[0] = 12;
+    trk[0].p[P_SLEN] = 12;
     ui.force = 1; frame();
     b = col_sum(x13 + 1, x13 + PR_CW, PR_WY0 + 4, PR_WY1 - 4);
     d = col_sum(x3 + 1, x3 + PR_CW, PR_WY0 + 4, PR_WY1 - 4);
-    poly_len[0] = 0;
-    CHECK("STEP: step 14 past a 12-step POLY loop is dimmer than at full length", a != b);
+    trk[0].p[P_SLEN] = 16;
+    CHECK("STEP: step 14 past a 12-step loop is dimmer than at full length", a != b);
     CHECK("STEP: step 4 inside the loop is unchanged", c == d);
 }
 
@@ -134,23 +133,22 @@ static void test_style_custom(void)
     transport_req = 2u; frame(); frame();
     gl.on = gl.armed = 0;
     tide_style_apply(STY_DUB);
-    gl.mode = GM_WANDER; gl.time = 2; gl.wait = 1; sqm_vary_all = 1; sqm_poly = 2; sqm_sync = 2; sqm_arc = 2; morph_wlvl = 3;
+    gl.mode = GM_WANDER; gl.time = 2; gl.wait = 1; sqm_arc = 2; morph_wlvl = 3;
     frame();
     CHECK("CUSTOM: a hand edit turns STYLE to CUSTOM", tide_style == STY_CUSTOM);
     jl_sel = JL_STYLE;
     tide_list_oct(1u);                                       /* OCT-: CUSTOM -> DRONE (the last style) */
-    CHECK("CUSTOM: OCT- picks DRONE and applies it", tide_style == STY_DRONE && gl.mode == GM_WANDER && gl.time == 6u && sqm_poly == 0u);
+    CHECK("CUSTOM: OCT- picks DRONE and applies it", tide_style == STY_DRONE && gl.mode == GM_WANDER && gl.time == 6u && sqm_arc == 0u);
     tide_list_oct(2u);                                       /* OCT+: back onto CUSTOM */
     CHECK("CUSTOM: OCT+ is CUSTOM again", tide_style == STY_CUSTOM);
-    CHECK("CUSTOM:   with the player's nine values back", gl.mode == GM_WANDER && gl.time == 2u && gl.wait == 1u && sqm_vary_all == 1u &&
-                                                        sqm_poly == 2u && sqm_sync == 2u && sqm_arc == 2u && (morph_wlvl & 3u) == 3u);
+    CHECK("CUSTOM:   with the player's five values back", gl.mode == GM_WANDER && gl.time == 2u && gl.wait == 1u && sqm_arc == 2u && (morph_wlvl & 3u) == 3u);
     tide_list_oct(1u); tide_list_oct(1u); tide_list_oct(2u); tide_list_oct(2u);   /* DRONE, PEAK, DRONE, CUSTOM */
-    CHECK("CUSTOM: and again after two presets in between", tide_style == STY_CUSTOM && gl.mode == GM_WANDER && sqm_poly == 2u && sqm_arc == 2u && (morph_wlvl & 3u) == 3u);
+    CHECK("CUSTOM: and again after two presets in between", tide_style == STY_CUSTOM && gl.mode == GM_WANDER && gl.time == 2u && sqm_arc == 2u && (morph_wlvl & 3u) == 3u);
     frame();
     CHECK("CUSTOM: it stays CUSTOM (the values are not a preset's)", tide_style == STY_CUSTOM);
 }
 
-/* ---- TIDE SETTINGS: rows that do nothing (1.0.0-b7, MR8: ARC needs WNDR / JRNY and the SEQ, not ROLL TYPE MUSIC; ROLL TYPE does nothing under JOURNEY) ---- */
+/* ---- TIDE SETTINGS: rows that do nothing (1.0.0-b7, MR8: ARC needs WNDR / JRNY, not ROLL TYPE MUSIC; b21: no SEQ lane to need) ---- */
 static int inert_look(uint32_t row, uint32_t line)       /* row's value with STYLE picked: 1 theme colour, 2 dim (0 neither); then row `line` picked for knob 1's line */
 {
     uint32_t sel = row + 1u, top = sel >= 4u ? sel - 3u : 0u;   /* (B16: the list shows 4 rows; pick the row after `row`, so `row` is in view and not picked) */
@@ -169,20 +167,18 @@ static void test_inert_rows(void)
     transport_req = 2u; frame(); frame();
     gl.on = gl.armed = 0;
     go_title("TIDE SETTINGS");
-    gl.mode = GM_WANDER; morph_musical = 1; gl.target = GT_BOTH;
-    CHECK("INERT: WNDR, MUSIC, BOTH: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
-    CHECK("INERT:   and knob 1's line names nothing", !rows_has(0, 80, "NEEDS EVOLVE") && !rows_has(0, 80, "NEEDS SEQ") && !rows_has(0, 80, "NOT TRVL"));
+    gl.mode = GM_WANDER; morph_musical = 1;
+    CHECK("INERT: WNDR, MUSIC: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
+    CHECK("INERT:   and knob 1's line names nothing", !rows_has(0, 80, "NEEDS EVOLVE") && !rows_has(0, 80, "NOT TRVL"));
     gl.mode = GM_ONCE;
     CHECK("INERT: MODE ONCE: ARC's value is dim", inert_look(JL_ARC, JL_ARC) == 2);
     CHECK("INERT:   knob 1's line says NEEDS EVOLVE", rows_has(0, 80, "NEEDS EVOLVE"));
     gl.mode = GM_WANDER; morph_musical = 0;
     CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && !rows_has(0, 80, "NEEDS EVOLVE"));
-    morph_musical = 1; gl.target = GT_SOUND;
-    CHECK("INERT: TARGET SOUND: ARC dims, NEEDS SEQ is named", inert_look(JL_ARC, JL_ARC) == 2 && rows_has(0, 80, "NEEDS SEQ"));
-    gl.target = GT_BOTH; gl.mode = GM_JOURNEY;
+    morph_musical = 1; gl.mode = GM_JOURNEY;
     CHECK("INERT: TRAVEL: KNOBS acts, knob 1's line names nothing", inert_look(JL_KNOB, JL_KNOB) == 1 && !rows_has(0, 80, "NOT TRVL"));
     CHECK("INERT:   .. ARC acts", inert_look(JL_ARC, JL_GMODE) == 1);
-    CHECK("INERT: a row that always acts (MODE) names nothing", !rows_has(0, 80, "NOT TRVL") && !rows_has(0, 80, "NEEDS SEQ") && !rows_has(0, 80, "NEEDS EVOLVE"));
+    CHECK("INERT: a row that always acts (MODE) names nothing", !rows_has(0, 80, "NOT TRVL") && !rows_has(0, 80, "NEEDS EVOLVE"));
     gl.mode = GM_WANDER;
 }
 
@@ -191,18 +187,18 @@ static void test_list_knobs(void)
 {
     ui_power_on(); frame();
     go_title("TIDE SETTINGS");
-    gl.target = GT_SOUND;
-    jl_sel = JL_TARGET;
+    sqm_arc = 0;
+    jl_sel = JL_ARC;                                         /* (b21: ARC, three values, as TARGET was) */
     tide_knob(1u, 1);
-    CHECK("LIST: knob 2 right is the next value", gl.target == GT_SEQ);
+    CHECK("LIST: knob 2 right is the next value", sqm_arc == 1u);
     tide_knob(3u, 7);
-    CHECK("LIST: knob 4 right, a step an event", gl.target == GT_BOTH);
+    CHECK("LIST: knob 4 right, a step an event", sqm_arc == 2u);
     tide_knob(2u, 1);
-    CHECK("LIST: it stops at the last value", gl.target == GT_BOTH);
+    CHECK("LIST: it stops at the last value", sqm_arc == 2u);
     tide_knob(2u, -3);
-    CHECK("LIST: knob 3 left is the one before", gl.target == GT_SEQ && jl_sel == JL_TARGET);
+    CHECK("LIST: knob 3 left is the one before", sqm_arc == 1u && jl_sel == JL_ARC);
     CHECK("LIST: the row names say what they do (D9)", !strcmp(JL_NAME[JL_KNOB], "KNOBS") && !strcmp(JL_NAME[JL_GMODE], "MODE") && !strcmp(jl_vname(JL_GMODE, 0), "EVOLVE") && !strcmp(jl_vname(JL_GMODE, 1), "TRAVEL") &&
-          !strcmp(jl_vname(JL_TARGET, 2), "BOTH") && !strcmp(jl_vname(JL_KNOB, 0), "AUTO") && !strcmp(jl_vname(JL_ARC, 1), "RISE"));
+          !strcmp(jl_vname(JL_KNOB, 0), "AUTO") && !strcmp(jl_vname(JL_ARC, 1), "RISE"));
     sqm_arc = 1; sqm_auto = 0;
     CHECK("LIST: a hand drop with no automatic tide says what it needs", !strcmp(tarc_drop_hand(), "DROP NEEDS EVOLVE/TRAVEL"));
     sqm_arc = 0;
@@ -221,7 +217,7 @@ static void test_arc_trip(void)
     ui_power_on(); frame();
     transport_req = 2u; frame(); frame();
     song.playing = 1;
-    gl.on = 3; gl.mask = 3; gl.armed = 0; gl.hold = 0; gl.mode = GM_JOURNEY; gl.to = 1; gl.prog = 0; gl.time = 2;
+    gl.on = 1; gl.mask = 3; gl.armed = 0; gl.hold = 0; gl.mode = GM_JOURNEY; gl.to = 1; gl.prog = 0; gl.time = 2;
     sqm_arc = 1; sqm_auto = 3; tarc.run = 1; tarc.phase = AP_RISE; tarc.len = 6; tarc.left = 4; tarc.hand = 0;
     tide_status(l);
     CHECK("ARC: the shape stays (RISE 3/6)", !strncmp(l, "RISE 3/6", 8));

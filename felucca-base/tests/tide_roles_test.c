@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* TIDE roles (design spec work/design/TIDE_ROLES_AND_MULTIS_SPEC.md, task T2, metrics 4.1 - 4.5): the sixteen factory multis, each 64 bars under its own STYLE and under its
  * neighbour's (Appendix B), loaded with project_load, PLAY with no key held (a part with a classic arp gets a C minor chord held: the arp plays nothing else), TIDE as the unit
- * runs it: the style's nine rows, TARGET SND+SEQ, ROLL MUSIC, the glide launched with PLAY (glide_launch). What a part plays is read off its voices (a voice started: its note and
+ * runs it: the style's rows, ROLL MUSIC (b21: TIDE varies no notes, so the note rules hold the stored patterns), the glide launched with PLAY (glide_launch). What a part plays is read off its voices (a voice started: its note and
  * the step the part is on), so these are the notes as the unit sounds them (LAYER sends no MIDI out for part 2, so the ring cannot be used). Everything is run with PITCH OFF
  * and PITCH ON, each run from the boot state in a forked child (ui_power_on() leaves voices, arcs and held keys behind). Time: about 10 s.
  *   4.1 lane      every note started lies in the Original's lane: [lowest, highest + 12] of the notes the multi plays on PLAY alone with TIDE idle (16 bars, the same load: b10, a slow pad loop shows all its steps),
@@ -200,7 +200,7 @@ typedef struct {
     double jsum;
     uint32_t jn;
     uint32_t loopn;                                    /* the Original's loop in bars (8 at most): all its steps visited */
-    uint32_t bass, bpoly, bnote, pbreak;               /* B1: a bass part (sqm_bassm); its bars with a POLY stretch; its notes the Original's steps do not hold; BREAK bars with a stretch */
+    uint32_t bass, bnote;                              /* B1: a bass part (its role BASS); its notes the Original's steps do not hold */
 } res_t;
 typedef struct { int32_t lo, hi; uint32_t loopn; } lane_t;   /* the Original's lane: [lo, hi] (lo > hi: none), and its loop in bars */
 
@@ -226,7 +226,7 @@ static uint32_t cur_idx(uint32_t p, int *steps)        /* the step part p is on 
         *steps = 1;
         if (t->arp_idx == 0xFFFFFFFFu)
             return 99;
-        i = tide_arp_idx(t, t->arp_idx, full);
+        i = t->arp_idx % full;
         return i < 64u ? i : 99u;
     }
     if (arp_mode(t))
@@ -263,7 +263,7 @@ static void play(uint32_t row, uint32_t style, uint32_t pitch, uint32_t tide, ui
         res[p].anch_kept = res[p].anch_need = 0;
         onote[p][0] = onote[p][1] = 0;
         for (orig[p] = 0, i = 0; i < len; i++)
-            if (sqm_hit(&trk[p].step[i])) {
+            if (trk[p].step[i].time == ST_NOTE && trk[p].step[i].n) {
                 orig[p] |= 1ull << i;
                 for (uint32_t k = 0; k < trk[p].step[i].n && k < 4u; k++)
                     onote[p][trk[p].step[i].note[k] >> 6 & 1u] |= 1ull << (trk[p].step[i].note[k] & 63u);
@@ -271,7 +271,6 @@ static void play(uint32_t row, uint32_t style, uint32_t pitch, uint32_t tide, ui
     }
     if (tide) {
         tide_style_apply(style);
-        gl.target = GT_BOTH;
         morph_musical = 1;
         morph.cfg = (uint8_t)(pitch ? morph.cfg | MC_PIT : morph.cfg & ~MC_PIT);
     }
@@ -294,26 +293,23 @@ static void play(uint32_t row, uint32_t style, uint32_t pitch, uint32_t tide, ui
             started = 1;
             curbar = sqm_bar;
             for (p = 0; p < 2u; p++)
-                drop[p][0] = TARC_DROP_BAR((uint32_t)sqm_bar + sqm_bar_turn);
+                drop[p][0] = 0;                              /* (b21: TIDE drops no notes) */
         } else if ((uint32_t)sqm_bar != curbar) {
             for (p = 0; p < 2u; p++) {
                 hist[p][bars_done] = cur[p];
                 if (getenv("TIDEROLES_DUMP") && bars_done < (uint32_t)atoi(getenv("TIDEROLES_DUMP")))
                     printf("  dump tide %u bar %u p%u: ons %u visited %016llx played %016llx orig %016llx slen %d sdiv %d arate %d drop %u\n", tide, bars_done, p + 1u, cur[p].ons, (unsigned long long)cur[p].visited, (unsigned long long)cur[p].played, (unsigned long long)orig[p], (int)trk[p].p[P_SLEN], (int)trk[p].p[P_SDIV], (int)trk[p].p[P_ARATE], (unsigned)drop[p][bars_done]);
             }
-            if (tide) {
+            if (tide)
                 for (p = 0; p < 2u; p++)
-                    if ((sqm_bassm >> p) & 1u)
-                        res[p].bass = 1, res[p].bpoly += poly_len[p] != 0u;
-                res[0].pbreak += sqm_arc && sqm_auto && tarc.phase == AP_BREAK && (poly_len[0] | poly_len[1]);
-            }
+                    res[p].bass = TR[row].role[p] == R_BASS;
             bars_done++;
             if (bars_done >= nbars)
                 break;
             curbar = sqm_bar;
             memset(cur, 0, sizeof cur);
             for (p = 0; p < 2u; p++)
-                drop[p][bars_done] = TARC_DROP_BAR((uint32_t)sqm_bar + sqm_bar_turn);
+                drop[p][bars_done] = 0;
         }
         for (p = 0; p < 2u; p++) {
             int steps;
@@ -343,7 +339,7 @@ static void play(uint32_t row, uint32_t style, uint32_t pitch, uint32_t tide, ui
                 seen_on[p] = 1;
                 lastblk[p] = blk;
                 if (tide) {
-                    if (((sqm_bassm >> p) & 1u) && !arp_mode(&trk[p]) && !(onote[p][n >> 6 & 1] >> (n & 63) & 1u)) {
+                    if (TR[row].role[p] == R_BASS && !arp_mode(&trk[p]) && !(onote[p][n >> 6 & 1] >> (n & 63) & 1u)) {
                         res[p].bnote++;
                         viol(row, style, pitch, p, "bass note not in the Original", bars_done, steps ? (int)idx : -1, n, "");
                     }
@@ -520,7 +516,7 @@ static void music(uint32_t row, uint32_t nbars)
     }
 }
 
-/* B1 (tide-morph audit): under DUB and MINIMAL a bass part keeps its loop length (no POLY) and its notes (no VOIC octave), and no BREAK bar has a stretch */
+/* B1 (tide-morph audit): under DUB and MINIMAL a bass part keeps its notes (b21: TIDE varies no notes at all) */
 static void bass_lock(uint32_t row, uint32_t nbars)
 {
     static const uint32_t ST[2] = {STY_DUB, STY_MINIMAL};
@@ -529,16 +525,14 @@ static void bass_lock(uint32_t row, uint32_t nbars)
     for (uint32_t si = 0; si < 2u; si++) {
         res_t r[2];
         play_iso(row, ST[si], 0, 1, nbars, keys, 0, r);
-        printf("tideroles: M%02u %-12s %s B1: bass parts %u%u, POLY bars %u/%u, notes off the Original %u/%u, BREAK bars with POLY %u\n", TR[row].slot, TR[row].name, SN[ST[si]], r[0].bass, r[1].bass,
-               r[0].bpoly, r[1].bpoly, r[0].bnote, r[1].bnote, r[0].pbreak);
+        printf("tideroles: M%02u %-12s %s B1: bass parts %u%u, notes off the Original %u/%u\n", TR[row].slot, TR[row].name, SN[ST[si]], r[0].bass, r[1].bass,
+               r[0].bnote, r[1].bnote);
         for (uint32_t p = 0; p < 2u; p++) {
             if (!r[p].bass)
                 continue;
-            snprintf(msg, sizeof msg, "M%02u %s %s p%u: B1 the bass part: %u bars with a POLY stretch, %u notes outside the Original's", TR[row].slot, TR[row].name, SN[ST[si]], p + 1u, r[p].bpoly, r[p].bnote);
-            CHECK(msg, !r[p].bpoly && !r[p].bnote);
+            snprintf(msg, sizeof msg, "M%02u %s %s p%u: B1 the bass part: %u notes outside the Original's", TR[row].slot, TR[row].name, SN[ST[si]], p + 1u, r[p].bnote);
+            CHECK(msg, !r[p].bnote);
         }
-        snprintf(msg, sizeof msg, "M%02u %s %s: B1 %u BREAK bars with a POLY stretch", TR[row].slot, TR[row].name, SN[ST[si]], r[0].pbreak);
-        CHECK(msg, !r[0].pbreak);
     }
 }
 
@@ -579,7 +573,7 @@ static void render(uint32_t row, uint32_t mode, rend_t *r)
     fm1_in.notes = kmask;
     if (mode == 2) {
         tide_style_apply(TR[row].style);
-        gl.mode = GM_JOURNEY, gl.time = 0, gl.wait = 0, gl.target = GT_BOTH;
+        gl.mode = GM_JOURNEY, gl.time = 0, gl.wait = 0;
         morph_musical = 1;
         glide_launch(1u, 3u, 0u);
     } else if (mode || pat) {

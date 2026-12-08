@@ -81,7 +81,7 @@ static void map_unmap(uint32_t cc, uint32_t restore)
 static const char *const MAP_ACT_NAME[MAP_T_ACT_END - MAP_T_MORPH] = {
     "MORPH", "ROLL A", "ROLL B", "-", "ROLL", "MORPH AMOUNT", "MORPH TARGET", "MORPH SMART", "MORPH ARP", "MORPH PITCH", "MODE", "-", "XFADE",
     "SPLIT NOTE", "CUTOFF", "RESONANCE"
-    , "GLIDE", "SEQ MORPH"
+    , "GLIDE", "-"
 };
 static const char *const MAP_X_NAME[NX] = {"ROUTE", "LINK", "TWIN KEY TRK", "ENV TO TWIN CUTOFF", "LFO 1 TO TWIN CUTOFF", "LFO 2 TO TWIN CUTOFF", "SUB LEVEL",
                                            "SUB OCTAVE", "SUB WAVE", "SUB HARMONICS", "CYCLE MODE", "CYCLE RISE", "CYCLE FALL", "CYCLE CURVE",
@@ -118,7 +118,7 @@ static void map_name(uint32_t l, char *b)
 /* 1: a target code the table may hold (a part value, an extension slot, an action, a global value) */
 static int map_code_ok(uint32_t code)
 {
-    return code < P_COUNT || (code >= XW_BASE && code < XW_BASE + NX) || (code >= MAP_T_MORPH && code < MAP_T_ACT_END && code != MAP_T_SPARE_BAL && code != MAP_T_SPARE_UNDO) ||   /* (every slot, X27 STRUM too, as CHRD / VOIC are; BALANCE's and UNDO's codes are spares) */
+    return code < P_COUNT || (code >= XW_BASE && code < XW_BASE + NX) || (code >= MAP_T_MORPH && code < MAP_T_ACT_END && code != MAP_T_SPARE_BAL && code != MAP_T_SPARE_UNDO && code != MAP_T_SPARE_SEQ) ||   /* (every slot, X27 STRUM too, as CHRD / VOIC are; BALANCE's, UNDO's and the SEQ fader's codes are spares) */
            (code >= MAP_T_G0 && code < MAP_T_G0 + G_COUNT);
 }
 /* the part rules the target may have: the generator's table (tools/gen_midi_map.py) */

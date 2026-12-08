@@ -1,36 +1,35 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* TIDE (JAM before): GLIDE. A launched fader travels by itself from where it is to an end (A or B) over a number of bars, along an
- * S-curve. Generic lanes: a lane is a 0..127 value of a part set with a getter and a setter; the MORPH fader and the SEQ
- * MORPH fader are the two lanes today.
+ * S-curve. A lane is a 0..127 value of a part set with a getter and a setter; the MORPH fader is the one lane (b21: the SEQ
+ * MORPH fader and TARGET are gone with the generative sequencing: the glide moves the sound).
  *
  * Time: bars of the musical clock only (the internal tempo or an external MIDI clock: the beats the sequencer counts,
  * perf_beat, plus the position inside the beat): a glide moves while the transport plays, never on its own.
  * Launched while playing it starts on the next downbeat; a panel launch while stopped starts PLAY and the trip with its first
  * bar (an external clock, a REC armed or a MIDI launch: it waits for PLAY). STOP pauses it where it is, to the sample of the
  * beat; PLAY goes on from there.
- * MODE, at each arrival (the end left is silent there: its weight is 0), for each lane TARGET moves:
+ * MODE, at each arrival (the end left is silent there: its weight is 0):
  *   ONCE     stops.
- *   LOOP     turns back: the same two ends (the SEQ comes home each trip).
- *   DRIFT    the end left is rolled again from the Original: the sound and the pattern vary around themselves.
- *   WANDER   the end left walks on from the end reached (morph_music.c mm_walk; seq_morph.c seqm_wander_gen): always computed
- *            from the Original, within AMOUNT / SEQ AMT, nothing pulls it home.
+ *   LOOP     turns back: the same two ends.
+ *   DRIFT    the end left is rolled again from the Original: the sound varies around itself.
+ *   WANDER   the end left walks on from the end reached (morph_music.c mm_walk): always computed
+ *            from the Original, within AMOUNT, nothing pulls it home.
  *   JOURNEY  the end left becomes the next target (tide_ui.c tide_journey): a sound of the same engine and kind, never the
- *            other part's; the pattern a WANDER generation, each part its own.
+ *            other part's.
  * WAIT holds each arrival that many bars before the next trip. WANDER and JOURNEY follow the phrase grid: the bars run (gl.wbars)
  * give each generation the tier of the largest boundary crossed since the last (morph_music.c mm_tier: 16, 32, 64, 128 bars).
  * A hand on a fader (its knob, a MIDI CC) takes that part's lane over; 8 untouched bars later, on the next 4-bar phrase (sqm_bar), the
- * lane picks it up again from where the hand left it. Only the touched part waits; the lane, the pattern's own
- * evolution (sqm_auto) and ARC go on. A sound load (mm_loads) still stops the lane for good, as STOP, HOME and K1 do.
+ * lane picks it up again from where the hand left it. Only the touched part waits; the lane and ARC go on. A sound load (mm_loads)
+ * still stops the lane for good, as STOP, HOME and K1 do.
  * Context: main loop only (glide_poll from ui_input); it writes through the morphs' own actions, nothing in the
  * interrupt changes. */
 
-enum { GT_SOUND, GT_SEQ, GT_BOTH };                      /* TARGET */
 enum { GM_ONCE, GM_LOOP, GM_DRIFT, GM_WANDER, GM_JOURNEY };   /* MODE (JOURNEY: each arrival, the end left the next target, tide_ui.c tide_journey) */
 #define GLIDE_WAITS 6u
 static const uint8_t GLIDE_WAIT_BARS[GLIDE_WAITS] = {0, 1, 2, 4, 8, 16};
 #define GLIDE_TIMES 7u
 static const uint8_t GLIDE_BARS[GLIDE_TIMES] = {1, 2, 4, 8, 16, 32, 64};
-#define GLIDE_LANES 2u
+#define GLIDE_LANES 1u
 #define GLIDE_Q 16                                       /* progress in Q16 */
 
 typedef struct {
@@ -50,34 +49,13 @@ static void gl_sound_roll(uint32_t pi, uint32_t mask, uint32_t end)
     mbu_auto = 0;
     mm_walk = 0;
 }
-static void gl_seq_set(uint32_t pi, uint32_t mask, uint32_t v)
-{
-    uint32_t k;
-    (void)pi;
-    for (k = 0; k < NSHOWN; k++)
-        if ((mask >> k) & 1u)
-            seqm_set_fader(k, v);
-}
-static void gl_seq_roll(uint32_t pi, uint32_t mask, uint32_t end)
-{
-    uint32_t k;
-    (void)pi;
-    for (k = 0; k < NSHOWN; k++)
-        if ((mask >> k) & 1u) {
-            if (gl_wander)
-                seqm_wander_gen(k, end, (uint32_t)mm_tier);
-            else if (end == 1u)                          /* (DRIFT: End A is the Original pattern) */
-                seqm_roll(k);
-        }
-}
 static const glide_lane_t GLIDE_LANE[GLIDE_LANES] = {
     {morph_fader_of, gl_sound_set, gl_sound_roll},
-    {seqm_fader_of, gl_seq_set, gl_seq_roll},
 };
 
 static struct {
-    uint8_t target, mode, time;                          /* the settings: GT_*, GM_*, an index of GLIDE_BARS */
-    uint8_t on;                                          /* lanes running, a bit each */
+    uint8_t mode, time;                                  /* the settings: GM_*, an index of GLIDE_BARS */
+    uint8_t on;                                          /* the lane running */
     uint8_t armed;                                       /* waiting for the next downbeat */
     uint8_t to;                                          /* the end it goes to: 0 A, 1 B */
     uint8_t pi;                                          /* the part whose faders it reads; mask: the parts it moves */
@@ -91,39 +69,21 @@ static struct {
     uint32_t bq, run;                                    /* Q16 beats: run before the last STOP; run in this stretch (as last seen) */
     uint32_t prog;                                       /* progress 0..1 << GLIDE_Q, for the page */
     uint8_t wait;                                        /* WAIT: an index of GLIDE_WAIT_BARS */
-    uint8_t hw[GLIDE_LANES], bar_seen;                   /* the parts a hand holds on each lane; sqm_bar as last counted (in the padding: RAM is tight) */
+    uint8_t hw[GLIDE_LANES], bar_seen;                   /* the parts a hand holds; sqm_bar as last counted (in the padding: RAM is tight) */
     uint16_t wbars, wlast;                               /* WANDER, JOURNEY: the bars run since its start, at the last arrival (16 bits: 36 hours at 120 BPM; RAM is tight) */
     uint8_t hold;                                        /* holding an arrival WAIT bars (the faders still) */
     uint8_t tt;                                          /* the TIME the running trip took at its start (TIME lands at the next turn) */
     uint8_t hq[NSHOWN];                                  /* each held part's untouched bars (in the padding: RAM is tight) */
-} gl = {.target = GT_BOTH, .mode = GM_WANDER, .time = 4u, .wait = 2u};
-static uint8_t gl_box;                                   /* the trip running is the box's (glide_box): ONCE, the SOUND lane alone
+} gl = {.mode = GM_WANDER, .time = 4u, .wait = 2u};
+static uint8_t gl_box;                                   /* the trip running is the box's (glide_box): ONCE, the sound lane */
 /* the clock a trip moves on: PLAY; a box trip also an external MIDI clock that runs without a Start (the owner's rig, 2026-12-07: the TR-6S clocks
  * the box, which passes the clock on but not its Start, so the FM-1 stays stopped). With no Start the FM-1 knows no bar: such a trip starts on the
  * next beat (the box arms it in the beat before its line) */
-static int glide_clock(void) { return song.playing || (gl_box && clock_src() && midi_clock.have_pulse && !midi_clock.stopped); }   /* the defaults (no TIDE record yet): the showcase, BOTH, JRNY, 16 bars,
+static int glide_clock(void) { return song.playing || (gl_box && clock_src() && midi_clock.have_pulse && !midi_clock.stopped); }   /* the defaults (no TIDE record yet): the showcase, JRNY, 16 bars,
                                                                             * WAIT 2 bars */
 
-static void glide_shape_follow(void)
-{
-    for (uint32_t k = 0; k < NSHOWN; k++) {
-        uint32_t span = 0;
-        if (gl.on == 3u && gl.mode == GM_WANDER && MM_ON() && ((gl.mask >> k) & 1u)) {
-            morph_part_t *mp = morph_ready(k);
-            if (morph_isfm(mp)) {
-                int32_t shape = fm_shape_value(mp->base, morph_view(k, P_DEC));
-                if (shape > 0) span = (uint32_t)(1 + shape * 7 / 400);
-            }
-        }
-        if (sqm[k].hold != span) {
-            sqm[k].hold = (uint8_t)span;
-            sqm_refresh(k, 1);
-        }
-    }
-}
 static uint32_t glide_bars(void) { return GLIDE_BARS[gl.time < GLIDE_TIMES ? gl.time : 3u]; }   /* the TIME setting (the page's TIME) */
 static uint32_t glide_trip_bars(void) { return GLIDE_BARS[gl.tt < GLIDE_TIMES ? gl.tt : 3u]; }   /* the running trip's length */
-static uint32_t glide_lanes_of(uint32_t target) { return target == GT_BOTH ? 3u : 1u << target; }
 
 /* the S-curve 3p^2 - 2p^3, Q16 */
 static uint32_t glide_ease(uint32_t p)
@@ -133,14 +93,13 @@ static uint32_t glide_ease(uint32_t p)
 }
 
 /* the faders of lane l on every part it moves, as seen now; a hand on any of them (BOTH: the other part's too) takes the lane over,
- * and so does a sound load on the SOUND lane even where the fader was at A already */
+ * and so does a sound load even where the fader was at A already */
 static void glide_seen(uint32_t l)
 {
     for (uint32_t k = 0; k < NSHOWN; k++)
         if ((gl.mask >> k) & 1u) {
             gl.last[l][k] = (uint8_t)GLIDE_LANE[l].get(k);
-            if (l == GT_SOUND)
-                gl.loads[k] = mm_loads[k];
+            gl.loads[k] = mm_loads[k];
         }
 }
 static uint32_t glide_touched(uint32_t l)               /* the parts a hand moved; 0x80: a sound load */
@@ -150,7 +109,7 @@ static uint32_t glide_touched(uint32_t l)               /* the parts a hand move
         if ((gl.mask >> k) & 1u) {
             if (GLIDE_LANE[l].get(k) != gl.last[l][k])
                 m |= 1u << k;
-            if (l == GT_SOUND && mm_loads[k] != gl.loads[k])
+            if (mm_loads[k] != gl.loads[k])
                 m |= 0x80u;
         }
     return m;
@@ -160,7 +119,7 @@ static __attribute__((noinline)) void glide_hand(uint32_t l)
 {
     uint32_t t = glide_touched(l);
     if (t & 0x80u) {
-        gl.on &= (uint8_t)~(1u << l);
+        gl.on = 0;
         return;
     }
     if (!t)
@@ -184,7 +143,7 @@ static __attribute__((noinline)) void glide_back(void)
     e = gl.hold ? 0u : glide_ease(gl.prog);
     r = (1u << GLIDE_Q) - e;
     for (k = 0; k < NSHOWN; k++) {
-        if (!(((gl.hw[0] | gl.hw[1]) >> k) & 1u) || ++gl.hq[k] < 8u || (sqm_bar & 3u) || !r)
+        if (!((gl.hw[0] >> k) & 1u) || ++gl.hq[k] < 8u || (sqm_bar & 3u) || !r)
             continue;
         for (l = 0; l < GLIDE_LANES; l++)
             if ((gl.hw[l] >> k) & 1u) {
@@ -212,7 +171,7 @@ static void glide_begin_lanes(void)
 }
 
 /* launch towards end `to` (0 A, 1 B) on the parts of mask, read from part pi */
-static void tide_journey(uint32_t mask, uint32_t x, uint32_t snd, uint32_t seq);
+static void tide_journey(uint32_t mask, uint32_t x, uint32_t snd);
 static void jh_clear(uint32_t k);
 static void glide_start(uint32_t to, uint32_t mask, uint32_t pi)
 {
@@ -226,16 +185,14 @@ static void glide_start(uint32_t to, uint32_t mask, uint32_t pi)
                                                          * where the fader is at A: End B is heard elsewhere, the first trip goes to the B that is there) */
         for (uint32_t k = 0; k < NSHOWN; k++)
             if (((mask >> k) & 1u) && !morph_fader_of(k))
-                tide_journey(1u << k, 1u, (uint32_t)(((glide_lanes_of(gl.target) >> GT_SOUND) & 1u) && morph_to_of(k, 1u) < 0) << k, 0u);
-    if (gl.mode >= GM_WANDER && (glide_lanes_of(gl.target) & (1u << GT_SEQ)))
-        rhythm_begin(mask);
+                tide_journey(1u << k, 1u, (uint32_t)(morph_to_of(k, 1u) < 0) << k);
     gl_box = 0;
     gl.to = (uint8_t)(to & 1u);
     gl.mask = (uint8_t)mask;
     gl.pi = (uint8_t)pi;
-    gl.on = (uint8_t)glide_lanes_of(gl.target);
+    gl.on = 1;
     gl.armed = 1;                                        /* (the next downbeat; stopped: the first one PLAY gives) */
-    gl.hw[0] = gl.hw[1] = 0;
+    gl.hw[0] = 0;
     glide_begin_lanes();
 }
 /* A panel launch (the TIDE page's K1, PERFORM's GLIDE TO) while stopped starts PLAY too, whatever the glide moves (the glide and PLAY go together).
@@ -250,8 +207,8 @@ static void glide_launch(uint32_t to, uint32_t mask, uint32_t pi)
     }
 }
 /* TIDE (owner 2026-12-07): the Blipbrain box triggers, the FM-1 glides. A PROGRAM CHANGE the box armed (CC119, ui.c pc_recall) with factory sound k of
- * the engine part pi plays: k goes on the end its MORPH fader is not at (morph_to_sound, as TRAVEL's targets), and one trip there, the SOUND lane alone,
- * as ONCE, whatever MODE and TARGET are: AUTO TIDE's TIME and the STYLE's wash, from the next downbeat (it waits for PLAY). Parts armed before the
+ * the engine part pi plays: k goes on the end its MORPH fader is not at (morph_to_sound, as TRAVEL's targets), and one trip there,
+ * as ONCE, whatever MODE is: AUTO TIDE's TIME and the STYLE's wash, from the next downbeat (it waits for PLAY). Parts armed before the
  * same downbeat towards the same end go together. 0: not taken (AUTO TIDE's own trip runs, or a box trip already moves or goes the other way):
  * the PC loads as ever */
 static int morph_to_sound(uint32_t pi, uint32_t x, uint32_t k);
@@ -267,16 +224,16 @@ static int glide_box(uint32_t pi, uint32_t k)
         gl.to = (uint8_t)x;
         gl.mask = 0;
         gl.pi = (uint8_t)pi;
-        gl.on = 1u << GT_SOUND;
+        gl.on = 1;
         gl.armed = 1;
         gl.hold = 0;
-        gl.hw[0] = gl.hw[1] = 0;
+        gl.hw[0] = 0;
     }
     gl.mask |= (uint8_t)(1u << pi);
     glide_begin_lanes();
     return 1;
 }
-static void glide_stop(void) { gl.on = 0, gl.armed = 0, gl.hold = 0, gl.hw[0] = gl.hw[1] = 0; }   /* (morph_gliding follows at the next glide_poll, a pass later: clearing it here costs 4 B) */
+static void glide_stop(void) { gl.on = 0, gl.armed = 0, gl.hold = 0, gl.hw[0] = 0; }   /* (morph_gliding follows at the next glide_poll, a pass later: clearing it here costs 4 B) */
 static int glide_running(void) { return gl.on != 0; }
 
 /* progress of the glide now, Q16 (0 at the start .. 1 at the end) */
@@ -313,7 +270,7 @@ static void glide_arrive(void)
         gl.wlast = gl.wbars;
     }
     if (gl.mode == GM_JOURNEY)                           /* JOURNEY: the end left the next target (a sound of the same kind, the next slot); not on a part a hand holds (that end may be heard) */
-        tide_journey(gl.mask, left, (gl.on >> GT_SOUND) & 1u ? gl.mask & ~gl.hw[GT_SOUND] : 0u, (gl.on >> GT_SEQ) & 1u ? gl.mask & ~gl.hw[GT_SEQ] : 0u);
+        tide_journey(gl.mask, left, gl.mask & ~gl.hw[0]);
     else if (gl.mode >= GM_DRIFT)                        /* DRIFT: rolled again from the Original; WANDER: walked on */
         for (l = 0; l < GLIDE_LANES; l++)
             if (((gl.on >> l) & 1u) && (gl.mask & ~gl.hw[l]))
@@ -356,30 +313,18 @@ static void glide_motion(int on)
                 mxs[k].mms = (uint16_t)fm1_ms;
             }
         }
-        mxs[k].follow = (uint8_t)(gl.on && ((gl.on >> GT_SOUND) & 1u) && (((gl.mask & ~gl.hw[GT_SOUND]) >> k) & 1u));   /* (the transition rides the trip itself; a hand's fader is its own) */
+        mxs[k].follow = (uint8_t)(gl.on && (((gl.mask & ~gl.hw[0]) >> k) & 1u));   /* (the transition rides the trip itself; a hand's fader is its own) */
     }
 }
-/* the trip is an automatic WNDR / JRNY on the SEQ lane, whatever ROLL TYPE is, the transport aside: seq_arc.c keeps its arc through a STOP while this holds */
-static uint32_t glide_tide_on(void) { return (gl.on & (1u << GT_SEQ)) && gl.mode >= GM_WANDER && (gl.mask & 3u); }
+/* the trip is an automatic EVOLVE / TRAVEL (not the box's), whatever ROLL TYPE is, the transport aside: seq_arc.c keeps its arc through a STOP while this
+ * holds, and a HOLD ALL part without steps plays the ghost chord (tide_seq.c) */
+static uint32_t glide_tide_on(void) { return gl.on && !gl_box && gl.mode >= GM_WANDER && (gl.mask & 3u); }
 static void glide_poll(void)
 {
     morph_gliding = gl.on != 0;                      /* (morph.c: the blend every other block, budget.c: the FM6 crossing's charge) */
     uint32_t l, k, e, end;
     uint8_t b = perf_beat;
-    if (sqm_restart) {                                   /* a load (tide_loaded) put the SEQ fader at A: a running trip starts again from there, towards B */
-        sqm_restart = 0;
-        if (gl.on) {
-            gl.to = 1;
-            gl.hold = 0;
-            gl.wbars = gl.wlast = 0;
-            glide_begin_lanes();
-            for (k = 0; k < NSHOWN; k++)
-                gl.from[GT_SEQ][k] = 0;
-        }
-    }
-    sqm_auto = (uint8_t)(glide_tide_on() && song.playing && !song.rec && !gl.armed ? gl.mask & 3u : 0u);   /* (automatic MUSIC WNDR / JRNY: TURNS, POLY) */
-    rhythm_poll(sqm_auto);
-    glide_shape_follow();
+    sqm_auto = (uint8_t)(glide_tide_on() && song.playing && !song.rec && !gl.armed ? gl.mask & 3u : 0u);   /* (automatic EVOLVE / TRAVEL: ARC) */
     if (!gl.on) {
         glide_motion(0);
         return;
@@ -423,9 +368,9 @@ static void glide_poll(void)
         gl.beats += nb;
     }
     gl.prog = glide_progress();
-    glide_motion(!gl.hold && ((gl.on >> GT_SOUND) & 1u));   /* (the SOUND lane only: on BOTH a load stops it and the SEQ lane goes on; the new sound does not move) */
+    glide_motion(!gl.hold);
     for (l = 0; l < GLIDE_LANES; l++)                    /* a hand (or a load) on any part it moves, moving or held */
-        if ((gl.on >> l) & 1u)
+        if (gl.on)
             glide_hand(l);
     glide_back();
     if (gl.hold) {                                       /* WAIT: the faders still */
@@ -440,7 +385,7 @@ static void glide_poll(void)
     end = gl.to ? 127u : 0u;
     for (l = 0; l < GLIDE_LANES; l++) {
         uint32_t v[NSHOWN], any = 0;
-        if (!((gl.on >> l) & 1u))
+        if (!gl.on)
             continue;
         {                                                /* (rounded to the nearer step either way: C's division truncates toward 0, so a
                                                          * +half rounded a trip down only from above and 127 -> 0 ended at 1; the end itself, exactly) */

@@ -598,10 +598,9 @@ static void k2_pill(int32_t x, const char *s, uint16_t edge, uint16_t fill, uint
  * the part's grid, its loop's length); none for a loop shorter than a bar or longer than 8. draw_head draws the header again each beat while they show.
  * On every part page, playing or stopped. Stopped: the loop's full length (a stretch ends at PLAY: tide_poly_start),
  * the bar PLAY starts from (the first) lit, the others dim */
-static uint32_t tk_spb(const track_t *t);
 static uint32_t head_dot_len(uint32_t k)               /* the loop's length the dots show: the one playing, or stopped the whole loop */
 {
-    return song.playing ? TIDE_PLAY_LEN(&trk[k]) : (uint32_t)clamp(trk[k].p[P_SLEN], 1, NSTEP);
+    return (uint32_t)clamp(trk[k].p[P_SLEN], 1, NSTEP);
 }
 static uint32_t head_dot_n(uint32_t k)                 /* the part's dots: a bar each, none under a bar or over 8 */
 {
@@ -1969,7 +1968,7 @@ static uint32_t foot_playhead(const track_t *t)
         uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u;
         if (!t->nheld || t->arp_idx == 0xFFFFFFFFu)
             return 0xFFu;
-        k = TIDE_ARP_IDX(t, t->arp_idx, len);   /* (TIDE: a POLY stretch shortens the loop) */
+        k = t->arp_idx % len;
     } else {
         if (!song.playing)
             return 0xFFu;
