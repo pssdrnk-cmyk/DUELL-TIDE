@@ -200,7 +200,7 @@ const ENGINE_COMMON = {
   MLVL: "MOD LEVEL", MRAT: "MOD RATIO", MEG: "MOD ENV", VMOD: "VELOCITY MOD", DTUN: "DETUNE", SLOT: "SOURCE", TABLE: "TABLE",
 };
 const ENGINE_BY = {
-  WAVE: { POS: "POSITION", BEND: "PHASE BEND", SYNC: "HARD SYNC" },
+  WAVE: { POS: "POSITION", WARP: "WARP AMOUNT", WMODE: "WARP MODE", PSPRD: "POSITION SPREAD", SYNC: "HARD SYNC" },   // (b21: BEND is WARP MODE's amount)
   PHYS: { BEND: "PITCH DROP" },                        // (owner 2026-10-25: POSITION on both unit and editor; BEND is PITCH DROP on the DRUM model, as the unit; WAVE keeps its BEND)
   PHYSICAL: { BEND: "PITCH DROP" },                    // (the engine's shown name: layout.js engineLabel)
   VOICE: { RAND: "RANDOM VOWEL" },
@@ -217,7 +217,10 @@ const ENGINE_TIP = {
     SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
   },
   WAVE: { TABLE: "The wavetable this part plays: a factory table, or USER 1 to 3 (your own, imported from a WAV file on the WAVETABLES tab; an empty one is marked EMPTY).",
-          STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan." },
+          STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan.",
+          WMODE: "What WARP AMOUNT does to the read of the table: BEND skews the cycle (a pulse width for any wave), MIRROR reads it forward then back (hollow), FM pushes the read with a sine at the note's pitch, QUANT holds it in 64 down to 2 steps (digital), FOLD folds the wave over itself (brighter, buzzy).",
+          WARP: "How much WARP MODE warps the table's read. 0 is the plain table in every mode.",
+          PSPRD: "UNISON only: each unison voice reads the table at its own position, spread evenly around POSITION by this amount (127: the whole table), so one key plays several frames at once. Does nothing outside UNISON." },
 };
 // the engine names the screen shows where the stored (wire) name is not the word (owner 2026-10-25): PHYS is PHYSICAL on the unit (params.c eng_shown) and here. The stored name stays the key (layout.json, the unit's engine list, patches)
 export const ENGINE_SHOWN = { PHYS: "PHYSICAL" };
@@ -255,7 +258,7 @@ export const VALUE_NAMES = {
   g14: { "OWN CH": "PART CHANNEL", SELECTED: "ANY CHANNEL" },
   g15: { DIGI: "DIGITAL", PING: "PING-PONG", RAND: "RANDOM", "OCT+": "OCTAVE UP", "OCT UP": "OCTAVE UP" },
   g24: { SHIM: "SHIMMER", RESO: "RESONATOR" },
-  wave: { USR1: "USER 1", USR2: "USER 2", USR3: "USER 3", SAWSQ: "SQUARE SAW", HARM: "HARMONICS", ODD: "SQR SWEEP", RESO: "FILTER SWEEP", DIGI: "FM", HOOVR: "HOOVER", WOBBL: "WOBBLE" },   // (owner 2026-10-25: the WAVE table names; the stored names stay the keys)
+  wave: { USR1: "USER 1", USR2: "USER 2", USR3: "USER 3", SAWSQ: "SQUARE SAW", HARM: "HARMONICS", ODD: "SQR SWEEP", RESO: "FILTER SWEEP", DIGI: "FM", HOOVR: "HOOVER", WOBBL: "WOBBLE", FORMT: "FORMANT", BASIC: "BASIC SHAPES", STACK: "CHORD STACK" },   // (owner 2026-10-25: the WAVE table names; the stored names stay the keys)
   lofi: { "4BIT": "4 BIT", "4B/2": "4 BIT HALF RATE", "8BIT": "8 BIT", "1BIT": "1 BIT", STEP: "CHIP", MAJ: "MAJOR", MIN: "MINOR", PLS: "PULSE", TRI: "TRIANGLE", SIN: "SINE" },   // (owner 2026-10-25: LOFI's BITS list and ARP list, as the unit; item 165 (owner): its WAVE list's PULSE, TRIANGLE, SINE in full, as the unit)
 };
 // the scales as the unit shows them (owner 2026-10-25; params.c VAL_SHOWN SCALE; the stored names stay the keys of roll.js SCALES)

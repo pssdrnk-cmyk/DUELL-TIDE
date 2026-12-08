@@ -30,11 +30,21 @@
  * fast, the second half stretched: a pulse width for any wave); SYNC hard sync, the read restarting at each cycle of the
  * note at 1 .. 8 x its speed (three octaves), each restart's step smoothed (a two-sample polyBLEP); both choose the level for
  * the fastest part (the band-limit holds there) and a DC tracker takes the mean they make off;
- * DTN a second read DTN cents up (with its own SYNC), mixed half and half. No filter of its own: the multimode filter
+ * DTN a second read DTN cents up (with its own SYNC), mixed half and half.
+ * WARP MODE (E5, b21; stored 0 = BEND, so every sound of before plays as it did) says what the E3 knob (WARP AMOUNT, the stored BEND) does: BEND
+ * the skew above; MIRROR the cycle read forward then back (twice as fast: a hollow, odd-harmonic wave) blended in over the plain read at equal
+ * power; FM the read phase pushed by a sine at the note's own frequency (ratio 1: every note stays harmonic, Serum's FM from B in spirit), the
+ * amount the depth, up to 0.74 of a cycle; QUANT the read phase held in S steps a cycle, S 64 down to 2 (never more than 5.5 k steps a second),
+ * moving to the next step over a quarter of a step (4 x as fast: no hard edge); FOLD the read folded (a triangle fold) at a gain of 1 .. 8 before
+ * the filter, the gain at most 4 kHz / the note. Each chooses the level for its fastest read as BEND does (MIRROR for 4 x, its turning points
+ * being corners; FOLD for 4 x the gain), measured to alias no more than BEND at the same amount (tests/wave_test.c 11); the DC tracker follows
+ * them; at AMOUNT 0 every mode is
+ * the plain read. POSITION SPREAD (E8): in UNISON the unison voices read the table at their own POS, spread evenly around POS over the amount
+ * (127: the whole scan); outside UNISON it does nothing. No filter of its own: the multimode filter
  * (voice.c uf_run; ufilt). Our own code: the approach (band-limited levels of a wavetable, a polyBLEP at sync resets) is the
  * textbook one.
  *
- * USER TABLES: after the 26 factory tables, TABLE 26..28 are three user slots USR1..USR3 (wtab.c stores them in flash, the
+ * USER TABLES: after the 26 factory tables, TABLE 26..28 are three user slots USR1..USR3 (b21's factory tables FORMT BASIC STACK follow at 29..31) (wtab.c stores them in flash, the
  * editor writes them: EDITOR_PROTOCOL "User wavetables"). A slot holds a table as the recipe's own source data: for each of the WV_F frames the
  * harmonics 1 .. 64, ONE BYTE each (wt_obj_t), a log amplitude relative to the frame's strongest: 0 off, b >= 1 -> 2^(-(255 - b) / 16)
  * (wt_q16, a 16 entry table and a shift). The build is the factory one: wv_frame takes the harmonics from wv_user instead of wv_recipe
@@ -49,10 +59,15 @@ static const char *const N_WV_TABLE[] = {"SAWSQ", "PWM", "HARM", "ODD", "ORGAN",
                                          /* classic digital tables (in the spirit of the 1980s wavetable synths), then modern ones */
                                          "BAND", "DUAL", "THIN", "PIPE", "REESE", "HOOVR", "GROWL", "WOBBL", "YELL", "METAL", "STAIR", "AIR",
                                          /* the user slots: the shown name is the user's (wt_names: up to 8 characters, EMPTY when unused) */
-                                         wv_uname[0], wv_uname[1], wv_uname[2]};
+                                         wv_uname[0], wv_uname[1], wv_uname[2],
+                                         /* b21: factory tables after the user slots (TABLE 29..31: the stored numbers keep their meaning, the editor writes the slots at
+                                          * 26..28). 31 is the last: TABLE is stored in 5 bits (upreset.c: a value in the bits of its range) */
+                                         "FORMT", "BASIC", "STACK"};
 #define WV_NT NELEM(N_WV_TABLE)
-#define WV_NTF 26u               /* the factory tables; TABLE WV_NTF .. WV_NT - 1 are the user slots */
+#define WV_NTF 26u               /* the factory tables before the user slots; TABLE WV_NTF .. WV_NTF + WV_NU - 1 are the user slots, then factory ones again */
 #define WV_NU 3u                 /* user slots */
+#define WV_ISU(tb) ((uint32_t)(tb) - WV_NTF < WV_NU)   /* table tb is a user slot */
+_Static_assert(WV_NT <= 32u, "TABLE is stored in 5 bits");
 #define WV_F 19u                 /* frames a table */
 #define WV_NL 5u                 /* levels a frame */
 #define WV_H 64u                 /* harmonics of level 0 */
@@ -164,7 +179,7 @@ static void wt_changed(uint32_t u)
 {
     wv_uver[u]++;
     wt_names();
-    if (wvj.on && wvj.table >= WV_NTF)
+    if (wvj.on && WV_ISU(wvj.table))
         wvj.on = 0;
 }
 
@@ -195,6 +210,21 @@ static const uint16_t WV_FBW[2][3] = {{60, 80, 120}, {90, 110, 300}};     /* the
 static const uint8_t WV_FG[2][4] = {{4, 64, 48, 24}, {3, 32, 64, 96}};   /* the saw under them, then each peak's gain (Q4) */
 /* STEPS: a frame's steps a cycle */
 static const uint8_t WV_STEPS[WV_F] = {64, 48, 40, 32, 26, 22, 19, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3};
+/* STACK: the harmonic series' chord tones in the order they enter: octaves and fifths (1 2 3 4 6), the major third (5), then each again an
+ * octave up, the major seventh (15) among them: a major chord stacked in the spectrum, one tone a frame */
+static const uint8_t WV_STACK[WV_F] = {1, 2, 3, 4, 6, 5, 8, 12, 10, 16, 15, 24, 20, 32, 30, 48, 40, 64, 60};
+/* BASIC's shapes, harmonic k of shape s (Q16, the fundamental about 1): SINE, TRIANGLE, SAW, SQUARE, a 25 % PULSE */
+static int32_t wv_basic(uint32_t s, uint32_t k)
+{
+    int32_t v = 65536 / (int32_t)k;
+    if (!s)
+        return k == 1u ? 65536 : 0;
+    if (s == 1u)
+        return k & 1u ? ((k >> 1) & 1u ? -v : v) / (int32_t)k : 0;
+    if (s == 3u)
+        return k & 1u ? v : 0;
+    return s == 2u ? v : wv_sin(k * 8192u) * 3 / (int32_t)k;   /* (the pulse: sin(pi k / 4) / k, its fundamental ~1) */
+}
 /* a resonance's level (Q16) d (Q16 harmonics) from its centre, its width w (at least one harmonic): w^2 / (w^2 + d^2) */
 static int32_t wv_res(int64_t d16, int64_t w16)
 {
@@ -271,6 +301,10 @@ static void wv_recipe(uint32_t tb, int32_t x, int32_t *a)
         }
         return;
     }
+    case 31:                                                 /* STACK: the chord tones come in one a frame (1 -> 19 of them), each softer */
+        for (j = 0; j < WV_F; j++)                           /* than the one before, the signs alternating (no peak of all in phase) */
+            a[WV_STACK[j]] = (int32_t)(((int64_t)(j & 1u ? -524288 : 524288) / (int32_t)(8u + j) * wv_step(65536 + x * 18, j + 1u)) >> 16);
+        return;
     default:
         break;
     }
@@ -385,6 +419,16 @@ static void wv_recipe(uint32_t tb, int32_t x, int32_t *a)
             v = (int32_t)((((int64_t)1 << 32) / (den ? den : 1)) / (int32_t)k);   /* the wobble bass's filter, along the scan */
             break;
         }
+        case 29: {                                           /* FORMT: the vowel A's three formants (VOWEL's) moved together x 0.5 -> 2.5 */
+            int64_t sum = 4096, s = wv_exp2((x * 152170) >> 16) >> 1;   /* (2^(2.32 x) / 2): a formant shift, the size of the voice */
+            for (j = 0; j < 3u; j++)                         /* changing, not the vowel; a faint saw under it */
+                sum += ((int64_t)WV_VOW_A[j] * wv_res(((int64_t)k << 16) - WV_VOW[0][j] * 501 * s / 65536, WV_VOW_BW[j] * 501 * s / 65536)) >> 16;
+            v = (int32_t)(sum * 8 / (8 + (int32_t)k));
+            break;
+        }
+        case 30:                                             /* BASIC: sine -> triangle -> saw -> square -> pulse, faded between */
+            v = wv_basic(i4, k) + (int32_t)(((int64_t)(wv_basic(i4 + 1u, k) - wv_basic(i4, k)) * f4) >> 16);
+            break;
         case 24: {                                           /* STEPS: a sine held in S steps a cycle (S 64 -> 3, one a frame): */
             uint32_t s = WV_STEPS[((uint32_t)x * (WV_F - 1u) + 32768u) >> 16], r = k % s;   /* the harmonics n S +- 1 at */
             v = r == 1u || r == s - 1u ? ((k + 1u) / s & 1u ? -v : v) : 0;   /* (-1)^n / k: a low sample rate's sound */
@@ -433,7 +477,7 @@ static void wv_frame(uint32_t tb, uint32_t f, int8_t *out)
     int32_t *a = wvj.a, *oe = wvj.oe, big = 0;
     uint32_t l, k, n, at = 0, top = 0;
     uint64_t pk = 0, ss = 0, g;
-    if (tb >= WV_NTF)                                       /* a user slot's bytes are the recipe's levels */
+    if (WV_ISU(tb))                                         /* a user slot's bytes are the recipe's levels */
         wv_user(tb - WV_NTF, f, a);
     else
         wv_recipe(tb, (int32_t)((f * 65536u) / (WV_F - 1u)), a);
@@ -506,7 +550,7 @@ static int wave_service(void)
                 wvj.table = (uint8_t)(w->h.want - 1u);
                 wvj.frame = 0;
                 wvj.gen = wv_gen[p];
-                if (wvj.table >= WV_NTF && wvj.table - WV_NTF < WV_NU)
+                if (WV_ISU(wvj.table))
                     wv_bver[p] = wv_uver[wvj.table - WV_NTF];   /* (the user table this build is made from) */
             }
         }
@@ -543,7 +587,7 @@ static void wave_block(track_t *t)
         w->h.have = 0;
         wv_gen[p]++;
     }
-    if (tb > WV_NTF && w->h.want == tb && w->h.have == tb && !w->h.fade && wv_bver[p] != wv_uver[tb - 1u - WV_NTF])
+    if (WV_ISU(tb - 1u) && w->h.want == tb && w->h.have == tb && !w->h.fade && wv_bver[p] != wv_uver[tb - 1u - WV_NTF])
         w->h.fade = WV_FADE;                             /* the slot's table was stored again: out, then built anew */
     if (w->h.want != tb) {
         w->h.want = (uint8_t)tb;
@@ -636,7 +680,7 @@ static void wv_lvl(const int8_t *tab, uint32_t l, const uint32_t *rp, int32_t fp
     else
         wv_read_sine(tab, rp, fp, dfp, dst, n);
 }
-static void wv_osc(const int8_t *tab, uint32_t l, int32_t lw, const uint32_t *rp, int32_t fp, int32_t dfp, int32_t *dst,
+static inline __attribute__((always_inline)) void wv_osc(const int8_t *tab, uint32_t l, int32_t lw, const uint32_t *rp, int32_t fp, int32_t dfp, int32_t *dst,
                    uint32_t n)
 {
     wv_lvl(tab, l, rp, fp, dfp, dst, n);
@@ -652,7 +696,9 @@ static void wv_osc(const int8_t *tab, uint32_t l, int32_t lw, const uint32_t *rp
 /* BEND: the read phase warped, the cycle's first half squeezed into b of it, the second half stretched over the rest (a skew,
  * like a pulse width for any wave). The squeezed half is read s times as fast, s = 10^(BEND / 127): 1 .. 10 in even steps of
  * pitch (b = 1 / 2s: 1/2 .. 1/20), as SYNC's ratio. 20-bit phase in, the slopes so the products stay in 32 bits */
-typedef struct { uint32_t b, k1, k2, slope; } wv_warp_t;
+typedef struct { uint32_t b, k1, k2, slope, mode; } wv_warp_t;   /* (WARP MODE's other modes use b and k1: wv_speed) */
+enum { WM_BEND, WM_MIRROR, WM_FM, WM_QUANT, WM_FOLD, WM_N };    /* WARP MODE (E5, P_E4): append-only */
+static const char *const N_WV_WMODE[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD"};
 static void wv_warp_set(wv_warp_t *wp, int32_t bend)
 {
     uint32_t s = (uint32_t)wv_exp2(bend * 217706 / 127), b = (0x80000000u / s) << 4;   /* s Q16 (log2 10 = 3.32); b = 2^35 / s, Q20 */
@@ -729,8 +775,57 @@ static void wv_blep(int32_t *s, uint32_t n, const uint8_t *ev, const uint16_t *e
     }
 }
 
+/* WARP MODE's phase maps (FM, QUANT; BEND is wv_warp, MIRROR and FOLD map nothing), in place. Out of line, in RAM range Z (tools/ram_fns_z.py), as
+ * what follows (wv_wpost, wv_wend, wv_wset, wv_spread) */
+static __attribute__((noinline)) void wv_wmap(const wv_warp_t *wp, uint32_t *rp, uint32_t n)
+{
+    uint32_t i, b = wp->b, d = wp->k1;
+    if (wp->mode == WM_FM)                               /* p + I sin(2 pi p): b = I in phase per unit of the Q15 sine */
+        for (i = 0; i < n; i++)
+            rp[i] += (uint32_t)sine_i(rp[i]) * b;
+    else if (wp->mode == WM_QUANT)                       /* b steps a cycle (d = 2^32 / b each): held at the step's start for 3/8 of it, */
+        for (i = 0; i < n; i++) {                        /* to the next over the middle quarter, held there for the last 3/8; half a */
+            uint32_t q = (rp[i] >> 8) * b;               /* step on (the holds then sit between a sine-phase wave's zeros) */
+            int32_t c = ((int32_t)(q & 0xFFFFFFu) - 6291456) * 4;
+            c = c < 0 ? 0 : c > 16777216 ? 16777216 : c;
+            rp[i] = (q >> 24) * d + (uint32_t)(c >> 8) * (d >> 16) + (d >> 1);
+        }
+}
+/* .. and what MIRROR and FOLD do after the read (dst, read at the phases rp): MIRROR a second read at the mirrored phases (2p, then 2 - 2p) mixed
+ * in at equal power (b: the plain read's weight, k1 the mirrored one's, Q15); FOLD the read times b (Q8, 1 .. 8) folded into +-32768 (a triangle) */
+static __attribute__((noinline)) void wv_wpost(const int8_t *tab, const wv_warp_t *wp, uint32_t l, int32_t lw, const uint32_t *rp, int32_t fp,
+                                                int32_t dfp, int32_t *dst, uint32_t n)
+{
+    uint32_t i;
+    if (wp->mode == WM_MIRROR) {
+        uint32_t mp[CTL];
+        int32_t s[CTL], a = (int32_t)wp->b, c = (int32_t)wp->k1;
+        for (i = 0; i < n; i++)
+            mp[i] = rp[i] << 1 ^ (uint32_t)((int32_t)rp[i] >> 31);
+        wv_osc(tab, l, lw, mp, fp, dfp, s, n);
+        for (i = 0; i < n; i++)
+            dst[i] = ((dst[i] * a) >> 15) + ((s[i] * c) >> 15);
+    } else if (wp->mode == WM_FOLD) {
+        int32_t g = (int32_t)wp->b;
+        for (i = 0; i < n; i++) {
+            uint32_t m = ((uint32_t)((dst[i] * g) >> 8) + 32768u) & 0x1FFFFu;
+            dst[i] = m < 65536u ? (int32_t)m - 32768 : 98304 - (int32_t)m;
+        }
+    }
+}
+/* SYNC's restart with a WARP MODE other than BEND: the step the restart makes (the mapped read at the free phase's wrap, pe, less the one at 0) */
+static __attribute__((noinline)) int32_t wv_wend(const int8_t *tab, const wv_warp_t *wp, uint32_t l, uint32_t pe, int32_t fp)
+{
+    uint32_t r[2] = {pe, 0};
+    int32_t s[2];
+    wv_wmap(wp, r, 2);
+    wv_osc(tab, l, 0, r, fp, 0, s, 2);
+    wv_wpost(tab, wp, l, 0, r, fp, 0, s, 2);
+    return s[0] - s[1];
+}
+
 #ifdef WV_TEST_HOOKS
-static uint8_t wv_test_l0, wv_test_noblep;               /* tests/wave_test.c: always level 0; no SYNC correction (to measure them) */
+static uint8_t wv_test_l0, wv_test_noblep;              /* tests/wave_test.c: always level 0; no SYNC correction (to measure them) */
 #endif
 /* the level for an increment ie (with what multiplies the read's speed), *lw the cross-fade into the next one (Q12) */
 static uint32_t wv_level(uint64_t ie, int32_t *lw)
@@ -764,37 +859,83 @@ static void wv_line(const wv_mem_t *w, voice_t *v, uint32_t k, uint32_t inc, uin
     uint16_t et[CTL];
     ne = wv_phases(&v->ph[k], &sp, inc, r16, rp, ev, et, n);
     v->s[4u + k] = (int32_t)sp;
-    if (wp)
+    if (wp && wp->mode)                                  /* (WARP MODE: BEND is wv_warp, the others out of line) */
+        wv_wmap(wp, rp, n);
+    else if (wp)
         wv_warp(wp, rp, n);
     wv_osc(w->tab, l, lw, rp, fp, dfp, dst, n);
+    if (wp && wp->mode)
+        wv_wpost(w->tab, wp, l, lw, rp, fp, dfp, dst, n);
     if (r16 > 65536u
 #ifdef WV_TEST_HOOKS
         && !wv_test_noblep
 #endif
     ) {
         uint32_t pe = (r16 & 0xFFFFu) << 16;              /* the synced phase at the free one's wrap: r mod 1 */
-        if (wp)
+        int32_t fe = fp + dfp * (int32_t)(ne ? ev[0] : 0u);
+        if (wp && !wp->mode)
             wv_warp(wp, &pe, 1);
-        wv_blep(dst, n, ev, et, ne, ne ? wv_read1(w->tab, l, pe, fp + dfp * (int32_t)ev[0]) : 0, &v->s[2u + k]);
+        wv_blep(dst, n, ev, et, ne, !ne ? 0 : wp && wp->mode ? wv_wend(w->tab, wp, l, pe, fe) : wv_read1(w->tab, l, pe, fe), &v->s[2u + k]);
     } else {
         v->s[2u + k] = 0;
     }
 }
 
+/* WARP MODE's other modes, once a block: their figures in wp (b, k1) and the read's fastest speed (ie times it). In RAM range Z
+ * (tools/ram_fns_z.py) */
+static __attribute__((noinline)) uint64_t wv_wset(wv_warp_t *wp, uint64_t ie, int32_t a)
+{
+    uint32_t m = wp->mode, e = (uint32_t)wv_exp2(m == WM_QUANT ? (127 - a) * 2580 : a * 1548);   /* QUANT 2^(5 (127 - a) / 127), FOLD 2^(3 a / 127), Q16 */
+    if (m == WM_MIRROR) {                                /* twice as fast, read as 4 x (the corners); the weights cos / sin of a quarter cycle x amount */
+        wp->b = (uint32_t)sine_i((uint32_t)(127 - a) * 8454660u);
+        wp->k1 = (uint32_t)sine_i((uint32_t)a * 8454660u);
+        return ie * 4u;
+    }
+    if (m == WM_FM) {                                    /* I = amount^2 x 6 / 2^17 cycles (0 .. 0.74); the steepest: 1 + 2 pi I */
+        wp->b = (uint32_t)(a * a * 6);
+        return ie + ((ie * wp->b * 201u) >> 22);
+    }
+    if (m == WM_QUANT) {                                 /* S = 2 e: 64 -> 2 steps, at most a step every 8 samples */
+        uint32_t s = (e + 16384u) >> 15, lim = ie < 0x20000000u ? 0x20000000u / (uint32_t)(ie | 1u) : 0u;
+        s = s > lim ? lim : s;
+        wp->b = s < 2u ? 2u : s;
+        wp->k1 = 0xFFFFFFFFu / wp->b;
+        return ie * 4u;
+    }
+    {                                                    /* FOLD: the gain, Q8 (1 .. 8), at most 4 kHz / the note (a fold's harmonics */
+        uint32_t lim = 390000000u / (uint32_t)((ie >> 8 | 1u) & 0xFFFFFFFFu);   /* reach about gain x the note's: no more fold than */
+        e >>= 8;                                         /* the band allows); the level for 4 x gain */
+        wp->b = e < lim ? e : lim < 256u ? 256u : lim;
+    }
+    return (ie * wp->b) >> 6;
+}
 /* SYNC's ratio (*r16), BEND's warp (*wp) and the level they read at (*lw its cross-fade): once a block and voice, out of line (in
  * the flash; this keeps their divides and 64-bit compares (0.3 KB) out of the hot block, which DTN's smoothing uses) */
-static __attribute__((noinline)) uint32_t wv_speed(uint32_t inc, int32_t sync, int32_t bend, uint32_t *r16, wv_warp_t *wp, int32_t *lw)
+static __attribute__((noinline)) uint32_t wv_speed(uint32_t inc, int32_t sync, int32_t bend, uint32_t mode, uint32_t *r16, wv_warp_t *wp,
+                                                   int32_t *lw)
 {
     uint64_t ie = inc;
     if (sync > 0) {
         *r16 = (uint32_t)wv_exp2(sync * 3 * 65536 / 127);
         ie = (ie * *r16) >> 16;
     }
-    if (bend > 0) {
-        wv_warp_set(wp, bend);
-        ie = (ie * wp->slope) >> 16;
+    if (bend > 0) {                                      /* WARP AMOUNT (the stored BEND) in WARP MODE mode: the fastest read */
+        wp->mode = mode < WM_N ? mode : WM_BEND;
+        if (wp->mode == WM_BEND) {
+            wv_warp_set(wp, bend);
+            ie = (ie * wp->slope) >> 16;
+        } else {
+            ie = wv_wset(wp, ie, bend);
+        }
     }
     return wv_level(ie, lw);
+}
+/* POSITION SPREAD (E8) in UNISON: voice v's offset on POS (Q8), the voices evenly from -amount / 2 to +amount / 2 (mono_play's order) */
+static uint32_t trk_nvoice(const track_t *t);
+static __attribute__((noinline)) int32_t wv_spread(const track_t *t, const voice_t *v)
+{
+    int32_t nv = (int32_t)trk_nvoice(t);
+    return nv > 1 ? (2 * (int32_t)(v - t->v) - (nv - 1)) * t->p[P_E7] * 128 / (nv - 1) : 0;
 }
 /* DTN's share moving from d0 to d1 (of WV_DF) over the block: s1 = the oscillator + share x (DTN - it) / 2 (at WV_DF: (s1 + s2) / 2, as
  * the steady mix; out of line: it runs only for WV_DF blocks after DTN leaves or reaches 0) */
@@ -829,7 +970,7 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     if (!g0 && !g1)
         return;
     /* POS: the knob plus the SHP routes (64 << 8 the centre), over the whole scan */
-    pq = clamp((p[P_E1] << 8) + (m->shape - (64 << 8)), 0, 127 << 8);
+    pq = clamp((p[P_E1] << 8) + (m->shape - (64 << 8)) + (p[P_E7] > 0 && p[P_VOICE] == V_UNISON ? wv_spread(t, v) : 0), 0, 127 << 8);   /* (+ POSITION SPREAD) */
     fp1 = (pq * WV_FPQ) >> 10;                           /* the whole scan, Q16 frames (32-bit: no 64-bit divide on the device) */
     fp1 = fp1 > WV_FPMAX ? WV_FPMAX : fp1;
     fp0 = v->s[0] < 0 ? fp1 : v->s[0];
@@ -837,7 +978,7 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     v->s[0] = fp0 + dfp * (int32_t)n;
     /* SYNC: the read's ratio to the note, 1 .. 8 (three octaves, even steps of pitch); BEND: the warp. Both read faster than the
      * note: the level is chosen for the fastest part (the band-limit holds there) */
-    l = wv_speed(inc, sync, bend, &r16, &wp, &lw);
+    l = wv_speed(inc, sync, bend, (uint32_t)p[P_E4], &r16, &wp, &lw);   /* (and WARP MODE's other modes: wv_speed) */
     wv_line(w, v, 0, inc, r16, bend > 0 ? &wp : 0, l, lw, fp0, dfp, s1, n);
     d1 = dtn ? (d0 < (int32_t)WV_DF ? d0 + 1 : (int32_t)WV_DF) : (d0 ? d0 - 1 : 0);   /* (DTN's share: on, off, or on its way) */
     v->s[7] = d1 << 16;
@@ -895,7 +1036,7 @@ static __attribute__((noinline)) void wave_steps(track_t *t, voice_t *v, vmod_t 
 
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
 static const preset_t WAVE_PRESETS[] = {
-    /* name, {TABLE, POS, BEND, SYNC, -, DTN, STEPS, -}, {A D S R}, fenv, mono: the host tests' renders and costs (tests/regress.c);
+    /* name, {TABLE, POS, WARP (BEND), SYNC, WMODE, DTN, STEPS, PSPRD}, {A D S R}, fenv, mono: the host tests' renders and costs (tests/regress.c);
      * DUELL's factory sounds are tools/duell_sounds.py's. The last one is the costliest voice: SYNC, BEND and DTN at once */
     {"SAW PAD", {0, 10, 0, 0, 0, 9, 0, 0}, {40, 90, 100, 70}, 0, 0, FX(0, 40, 20, 50), PAT(5)},
     {"PWM STRING", {1, 40, 0, 0, 0, 0, 0, 0}, {30, 90, 100, 60}, 0, 0, FX(0, 50, 20, 60), PAT(5)},
@@ -909,7 +1050,8 @@ static const preset_t WAVE_PRESETS[] = {
 };
 #endif
 
-static const uint8_t WAVE_UIORD[8] = {0, 1, 6, 3, 5, 2, 4, 7};   /* card position -> E index: ENGINE TABLE POS STEPS (K4: it sits with POSITION under the picture); EDIT 1 SYNC DTN BEND and the unused SUB slot (hidden); the stored ids never move */
+static const uint8_t WAVE_UIORD[8] = {0, 1, 6, 3, 5, 2, 4, 7};   /* card position -> E index: ENGINE TABLE POS STEPS (K4: it sits with POSITION under the picture); EDIT 1 SYNC DTN WARP (AMOUNT) WARP MODE;
+                                                                   * EDIT 2 POSITION SPREAD; the stored ids never move */
 
 static const engine_t ENG_WAVE = {
     .name = "WAVE",
@@ -917,12 +1059,12 @@ static const engine_t ENG_WAVE = {
     .edit = {
         {"TABLE", F_ENUM, 0, 0, WV_NT - 1, 0, N_WV_TABLE},
         {"POS", F_PCT, 0, 0, 127, 0, 0},
-        {"BEND", F_PCT, 0, 0, 127, 0, 0},
+        {"WARP", F_PCT, 0, 0, 127, 0, 0},            /* WARP AMOUNT (b21; BEND before WARP MODE: the stored id is the same) */
         {"SYNC", F_PCT, 0, 0, 127, 0, 0},
-        {"-", F_INT, 0, 0, 0, 0, 0},                 /* unused: the global SUB LAYER is chain_sub.c */
+        {"WMODE", F_ENUM, 0, 0, WM_N - 1, 0, N_WV_WMODE},   /* WARP MODE (b21; the SUB of before is the global SUB LAYER, chain_sub.c) */
         {"DTN", F_INT, U_CT, 0, 127, 0, 0},
         {"STEPS", F_ENUM, 0, 0, 18, 0, N_WV_STEPS},
-        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"PSPRD", F_PCT, 0, 0, 127, 0, 0},           /* POSITION SPREAD (b21): UNISON only */
     },
 #if DUELL_PRESETS
     .presets = WAVE_PRESETS,

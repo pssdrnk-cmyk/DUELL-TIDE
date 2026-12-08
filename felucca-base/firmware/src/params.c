@@ -1218,6 +1218,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"QNTZ", "QUANTIZE"}, {"ARP", "ARPEGGIO"}, {"PW", "PULSE WIDTH"}, {"POS", "POSITION"}, {"PERC", "PERCUSSION"}, {"CLICK", "KEY\nCLICK"}, {"TALK", "TALK\nTIME"}, {"SHIFT", "FORMANT\nSHIFT"}, {"Q", "RESONANCE"},   /* (WHEEL, PHYSICAL, VOICE) */ {"DAMP", "DAMPING"}, {"HARM", "HARMONICS"},
     {"SYMP", "STRINGS"}, {"INS A", "INSERT A"}, {"INS B", "INSERT B"}, {"INS C", "INSERT C"}, {"ROUT", "ROUTING"},
     {"CRS", "COARSE"}, {"STG", "STAGE"},                                 /* FM6's operator pages (ui_fm6op.c) */
+    {"WMODE", "WARP\nMODE"}, {"PSPRD", "POSITION\nSPREAD"},             /* WAVE (b21) */
 };
 /* The option texts a card shows where the stored name is a code. Keyed by the card's stored label and the stored name (the stored names stay the
  * keys: the factory sound tool, the tests, the editor's value tables); the editor spells the same words (labels.js VALUE_NAMES). Note values (8T, 1/16, 2BAR) stay (NAMING_RULES 8) */
@@ -1243,6 +1244,7 @@ static const char *const VAL_SHOWN[][3] = {
     {"WAVE", "2xPULSE+TRI", "2xPULSE+\nTRI"}, {"WAVE", "2xSAW+TRI", "2xSAW+\nTRI"}, {"WAVE", "PULSE&SAW", "PULSE&\nSAW"}, {"WAVE", "PULSE&NOISE", "PULSE&\nNOISE"},   /* TRIO's WAVE: too wide for its card in one line */
     {"TABLE", "SAWSQ", "SQUARE\nSAW"}, {"TABLE", "HARM", "HARMONICS"}, {"TABLE", "ODD", "SQR\nSWEEP"}, {"TABLE", "RESO", "FILTER\nSWEEP"}, {"TABLE", "DIGI", "FM"},
     {"TABLE", "HOOVR", "HOOVER"}, {"TABLE", "WOBBL", "WOBBLE"}, {"TABLE", "USR1", "USER 1"}, {"TABLE", "USR2", "USER 2"}, {"TABLE", "USR3", "USER 3"},   /* WAVE (the stored names stay the keys) */
+    {"TABLE", "FORMT", "FORMANT"}, {"TABLE", "BASIC", "BASIC\nSHAPES"}, {"TABLE", "STACK", "CHORD\nSTACK"},   /* (b21) */
     /* the scales (full words; the stored names are the keys; GLOBAL SCALE card, the piano roll title) */
     {"SCALE", "CHR", "CHROMATIC"}, {"SCALE", "MAJ", "MAJOR"}, {"SCALE", "MIN", "MINOR"}, {"SCALE", "DOR", "DORIAN"}, {"SCALE", "MIX", "MIXOLYDIAN"},
     {"SCALE", "PEN", "MAJOR\nPENTATONIC"}, {"SCALE", "MPEN", "MINOR\nPENTATONIC"}, {"SCALE", "HARM", "HARMONIC\nMINOR"}, {"SCALE", "PHRY", "PHRYGIAN"},
@@ -1306,8 +1308,8 @@ static const char *desc_shown(const param_desc_t *d)
             return TS[i].name;
     if (d == &PHYS_D_BEND)                            /* PHYSICAL's DRUM model: the pitch falls after the strike; WAVE's BEND (a phase bend) keeps its name */
         return "PITCH\nDROP";
-    if (d == &ENG_WAVE.edit[2])                       /* WAVE's BEND is a bend of the phase; PHYSICAL's DRUM BEND is PITCH DROP above */
-        return "PHASE\nBEND";
+    if (d == &ENG_WAVE.edit[2])                       /* WAVE's WARP (the stored BEND) is WARP MODE's amount (b21) */
+        return "WARP\nAMOUNT";
     if (d == &ENG_ANALOG.edit[4])                     /* ANALOG's PW (PWM's width, audit P09): PULSE WIDTH is too wide for the AUTOMATION list and MIDI LEARN's line; LOFI's and TRIO's keep it */
         return "PWM";
     if (d == &ENG_WAVE.edit[3])                       /* WAVE's SYNC is a hard sync of the table's phase */
