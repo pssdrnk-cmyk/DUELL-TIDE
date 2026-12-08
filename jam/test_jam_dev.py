@@ -94,6 +94,28 @@ class Base(unittest.TestCase):
         return files[0]
 
 
+class PatchRecordW4(unittest.TestCase):
+    """A record of today's firmware carries PTF_W4 (64; flags 0xCA / 0xEA): ANALOG's WAVE (0..8) in 4 bits, in the values and in End B (MBV_W4).
+    Written by web/editor/patchrecord.js buildRecord: ANALOG, WAVE 8, End B WAVE 7 + id 1 at 90."""
+    REC = bytes.fromhex("41000000ca00005734205445535400000000000100000000000000000000000000008000000000000808410200000000000000000000000000800000000000da03")
+
+    def test_current_record_is_taken(self):
+        self.assertEqual(self.REC[4], 0xCA)
+        self.assertIsNone(jd.record_problem(self.REC))
+
+    def test_w4_sets_the_wave_width(self):
+        self.assertEqual(jd._wid_bits(0, jd.P_E0), 4)
+        self.assertEqual(jd._wid_bits(0, jd.P_E0, False), 3)
+        mb = jd._record_layout(self.REC)[0]["mb"]   # End B carries MBV_W4 and is sized with WAVE in 4 bits
+        self.assertEqual(self.REC[mb] & jd.MBV_W4, jd.MBV_W4)
+        self.assertEqual(jd._end_b_size(self.REC, mb, len(self.REC) - mb, 0), len(self.REC) - mb)
+
+    def test_unknown_flag_refused(self):
+        bad = bytearray(self.REC)
+        bad[4] |= 16
+        self.assertEqual(jd.record_problem(bytes(bad)), "The record has flags this editor does not know")
+
+
 class Encodings(unittest.TestCase):
     def test_u32(self):
         for n in (0, 1, 127, 128, 3840, 2 ** 28 - 1, 2 ** 28, 0xCBF43926, 0xFFFFFFFF):

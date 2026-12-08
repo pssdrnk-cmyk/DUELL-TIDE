@@ -18,7 +18,7 @@ HOME's round, one tap of **HOME** each: **MORPH → AUTO TIDE → TIDE SETTINGS*
 
 **The A-B rail.** On MORPH and AUTO TIDE, knob 1's line shows the fader as a rail: `A`, a track, `B`. The track fills in the part's colour from A to where the fader is, one track for each part knob 1 moves (two, part 1 above, when ALGORITHM is in the middle). A letter is white while the fader sits at that end, and in the accent colour while the glide is heading there.
 
-**Genre knobs.** A twist of a genre knob (K2 to K4 on HOME page 1, with KNOBS set) keeps its short name on the row and toasts the full name and value over the title, for example `BLOOM 2.1ms`.
+**Genre knobs.** A twist of a genre knob (K2 to K4 on HOME page 1, with KNOBS set) keeps its short name on the row and toasts the full name and value over the title, for example `BLOOM 2.1ms`. On a WAVE part K4 is WARP AMOUNT (`WRP`) instead of the set's third macro; with both parts selected, a WAVE part gets WARP and the other part the macro.
 
 **ALGORITHM and the play mode** (1.0.0-b7). On MORPH, TIDE SETTINGS, AUTO TIDE and in PERFORM it has three positions, a click each: PART 1, the middle, PART 2. The middle selects both parts and plays the mode the **PLAY MODE** row of TIDE SETTINGS is set to, and it is named after it: PART 1, LAYER, PART 2 (or PART 1, STEREO, PART 2; PART 1, DUEL, PART 2).
 

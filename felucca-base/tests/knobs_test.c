@@ -7,6 +7,8 @@
  *   PUMP      a ducker that is OFF starts as PUMP when the knob goes up, and OCT- puts the OFF back
  *   AUTO      the set comes from the first word of the music's name (DUB HSE TECH ACID ELEC AMB); any other first word: STD; a set picked on the KNOBS row wins
  *   RECORD    an older settings record (the byte ROLL TYPE had, 0 or 1) reads as AUTO; a stored set is kept; the KNOBS row's values and names
+ *   WARP      b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro, the row's K4 column WRP; OCT- + K4 puts it back; BOTH: the WAVE part
+ *             gets WARP, the other part the macro (a global once); a part on another engine: the macro as before
  * Built and run by DUELL/host_tests.sh (name: knobs): the UI sources against ui_test.c's stub display and knobs. */
 #define UI_TEST_NO_MAIN 1
 #define UI_TEXT_CAPTURE 1
@@ -95,6 +97,82 @@ static int macro_exact(uint32_t set, uint32_t knob, int32_t det, const char *tag
     }
     snprintf(w, sizeof w, "%s: set %s knob %u, %d detents: exactly the macro's parameters move, by their factors", tag, KN_L[set][knob], knob + 2u, det);
     return expect(w, ok && moved >= 1u);
+}
+/* b21: the K4 column of the MORPH row holds s (the knob's name or its value)? */
+static int krow_has(const char *str)
+{
+    uint32_t i;
+    screen_read();
+    for (i = 0; i < txt_n; i++)
+        if (txt_log[i].y0 >= MROW_Y && txt_log[i].y1 <= MROW_Y + MROW_H && !strcmp(txt_log[i].s, str))
+            return 1;
+    return 0;
+}
+/* setup() with part w on WAVE (WARP AMOUNT 40, taken as the sound's), the other part on another engine; part 0 selected */
+static void setup_wave(uint32_t set, uint32_t both, uint32_t w)
+{
+    setup(set, both);
+    if (trk[w ^ 1u].eng_req == ENGI_WAVE)
+        set_engine_of(&trk[w ^ 1u], 0u);
+    set_engine_of(&trk[w], ENGI_WAVE);
+    frames(32);
+    trk[w].p[P_E2] = 40;
+    h1_take(0);
+    h1_take(1);
+    ui.force = 1;
+    frames(32);
+}
+static void t_warp(void)
+{
+    const param_desc_t *dw;
+    int16_t b[2][KN_NID], a[2][KN_NID];
+    char v[PV_LEN + 4];
+    uint32_t k, ok;
+    /* the selected part on WAVE: K4 moves WARP AMOUNT six steps, no macro parameter of either part moves; the row shows WRP and the card's value */
+    setup_wave(KS_STD, 0, 0);
+    dw = track_desc(&trk[0], P_E2);
+    snap(b);
+    turn(EN_K4, 6);
+    snap(a);
+    for (k = 0, ok = 1; k < KN_NID; k++)
+        ok &= a[0][k] == b[0][k] && a[1][k] == b[1][k];
+    expect("b21 WAVE: K4 turns WARP AMOUNT six steps (as on the WAVE page), no macro parameter of either part moves", trk[0].eng_req == ENGI_WAVE &&
+           trk[0].p[P_E2] == walk(dw, 40, 6) && ok);
+    settle();
+    ui.force = 1;
+    frames(4);
+    h1_wval(&trk[0], v);
+    expect("  .. the row's K4 column reads WRP and WARP AMOUNT's value as its card shows it; no ECH", krow_has("WRP") && krow_has(v) && !krow_has("ECH"));
+    btn_down(B_OCTDN);
+    frame();
+    turn(EN_K4, 1);
+    btn_up(B_OCTDN);
+    frames(64);
+    expect("  .. OCT- + K4: WARP AMOUNT back to the sound's (40)", trk[0].p[P_E2] == 40);
+    settle();
+    /* the selected part on another engine (part 0; part 1 on WAVE, not selected): K4 is the macro as before */
+    setup_wave(KS_STD, 0, 1);
+    snap(b);
+    turn(EN_K4, 6);
+    snap(a);
+    settle();
+    ui.force = 1;
+    frames(4);
+    expect("b21 another engine: K4 is the set's macro (STD ECH on the selected part 0, six steps), the WAVE part's WARP AMOUNT and ECH untouched, the row reads ECH",
+           a[0][K_DLY] == walk(desc(K_DLY), b[0][K_DLY], 6) && a[1][K_DLY] == b[1][K_DLY] && trk[1].p[P_E2] == 40 && krow_has("ECH") && !krow_has("WRP"));
+    /* BOTH, DUB (K4: TIME, a global): the WAVE part gets WARP, the other part the macro, TIME once */
+    setup_wave(KS_DB, 1, 0);
+    snap(b);
+    turn(EN_K4, 8);
+    snap(a);
+    expect("b21 BOTH (DUB K4): the WAVE part's WARP AMOUNT 8 steps, the delay's TIME once (a quarter step a detent: 2), part 0's own macro parameters unmoved",
+           trk[0].p[P_E2] == walk(dw, 40, 8) && a[0][K_TIM] == walk(desc(K_TIM), b[0][K_TIM], 2) && a[0][K_DLY] == b[0][K_DLY]);
+    setup_wave(KS_STD, 1, 0);
+    snap(b);
+    turn(EN_K4, 6);
+    snap(a);
+    expect("b21 BOTH (STD K4): part 0 (WAVE) WARP AMOUNT 6 steps and its ECH unmoved, part 1 ECH 6 steps", trk[0].p[P_E2] == walk(dw, 40, 6) && a[0][K_DLY] == b[0][K_DLY] &&
+           a[1][K_DLY] == walk(desc(K_DLY), b[1][K_DLY], 6));
 }
 /* the design's table (work/b9/QUICK_KNOBS_DESIGN.md v2) as parameters, factors in quarter steps and signs, written out here on its own so the macro table cannot drift from it unseen */
 static const struct { uint8_t id; int8_t mul; } SPEC[KS_N][3][3] = {
@@ -276,6 +354,7 @@ int main(void)
         tide_seen_ok = 0;
         tide_settings();
     }
+    t_warp();
     printf("knobs: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;
 }

@@ -60,7 +60,7 @@ More: [TIDE SETTINGS in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-fo
 
 <img align="right" src="docs/tide/morph.png" width="240" alt="The MORPH page while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
 
-HOME's first page, for your hands. **Knob 1** is the MORPH fader from A to B; knobs 2 to 4 are the macros of the loaded multi's genre (a single sound: FILTER, RESONANCE, ECHO). Most of the page shows the sound itself as waves, like an oscilloscope: a held note stands still, a chord beats.
+HOME's first page, for your hands. **Knob 1** is the MORPH fader from A to B; knobs 2 to 4 are the macros of the loaded multi's genre (a single sound: FILTER, RESONANCE, ECHO). On a WAVE sound knob 4 is WARP AMOUNT instead (WRP), the wavetable's warp; WARP MODE stays on the WAVE page. Most of the page shows the sound itself as waves, like an oscilloscope: a held note stands still, a chord beats.
 - **Hold OCT+ and click knob 1:** End B becomes a new random roll.
 - **Hold OCT- and turn a knob:** knob 1 goes back to your original sound; knobs 2 to 4 go back to the value the sound had.
 - Move the fader by hand and TIDE holds only that part; 8 bars after you let go it takes the part back from where you left it. **Hold SAVE** saves the patch.
