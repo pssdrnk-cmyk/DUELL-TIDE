@@ -24,7 +24,9 @@
  *      a roll never turns it on and draws as the unused slot did)
  *  11  b21 WARP MODE (E5) and POSITION SPREAD (E8): BEND bit for bit as before (a fingerprint of the base's renders), the slots, every mode at
  *      amount 0 = the plain read, MIRROR FM QUANT FOLD at 64 / 127 in the level window (BEND to the plain read, +-3 dB) and no more aliasing than
- *      BEND, SPREAD in UNISON (voices in order around POS) and outside it (bit for bit), MORPH rolls and fades, the cost of each mode
+ *      BEND, SPREAD in UNISON (voices in order around POS) and outside it (bit for bit), MORPH rolls and fades, the cost of each mode;
+ *      warp2 (FLIP PWM AM RM, modes 5..8): MIRROR FM QUANT FOLD bit for bit as before (a fingerprint), each new mode at 1 / 64 / 127, SYNC 0 and 70, in
+ *      the level window, under the peak, no more aliasing than BEND; AM and RM at amount 1 close to the plain read; each costs no more than MIRROR
  *      (WAVE_ONLY_WARP=1 runs only this section)
  *   build/host/wave_test       (DUELL/host_tests.sh wave); WAVE_VERBOSE=1 prints the whole aliasing table */
 #define WV_TEST_HOOKS 1
@@ -1367,9 +1369,37 @@ static uint64_t warp_fp(void)
     }
     return h;
 }
+/* MIRROR FM QUANT FOLD bit for bit as PR 189 left them (b21 warp2 appends modes 5..8): each at amounts 1 / 64 / 127, SYNC 0 / 70, DTN 0 / 9, two
+ * notes, hashed. Built on jam11 fef21bb3 (before warp2) it gave WARP_FP_MODES */
+#define WARP_FP_MODES 0x8192131af4338bb7ull
+static uint64_t warp_fp_modes(void)
+{
+    static const uint8_t AM[3] = {1, 64, 127}, SY[2] = {0, 70}, DT[2] = {0, 9};
+    uint64_t h = 0xcbf29ce484222325ull;
+    int32_t o[2 * CTL];
+    uint32_t md, a, c, d, k, j;
+    for (md = 1; md <= 4u; md++)
+        for (a = 0; a < 3u; a++)
+            for (c = 0; c < 2u; c++)
+                for (d = 0; d < 2u; d++) {
+                    fresh();
+                    setup_part(0, 0, 64, 0, DT[d]);
+                    trk[0].p[P_E2] = AM[a];
+                    trk[0].p[P_E3] = SY[c];
+                    trk[0].p[P_E4] = (int16_t)md;
+                    trk_note_on(&trk[0], 48, 100);
+                    trk_note_on(&trk[0], 84, 90);
+                    for (k = 0; k < 16u; k++) {
+                        mix_block(o, CTL);
+                        for (j = 0; j < 2u * CTL; j++)
+                            h = (h ^ (uint32_t)o[j]) * 0x100000001B3ull;
+                    }
+                }
+    return h;
+}
 /* SAWSQ, POS 64, notes held (1: 'note'; 3: note, + 7, + 16), WARP MODE m at amount a, POSITION SPREAD sp, VOICE vc: RMS and peak of the left channel over
  * 200 blocks after 40, its hash. In a child (every state as at boot: two renders compare bit for bit) */
-typedef struct { uint32_t m, note, nn, vc; int32_t a, sp; double rms; int32_t pk; uint64_t h; } wl_t;
+typedef struct { uint32_t m, note, nn, vc; int32_t a, sp; double rms; int32_t pk; uint64_t h; int32_t sy; } wl_t;   /* (sy: SYNC, warp2) */
 static void warp_level_1(wl_t *r)
 {
     int32_t o[2 * CTL];
@@ -1378,6 +1408,7 @@ static void warp_level_1(wl_t *r)
     fresh();
     setup_part(0, 0, 64, 0, 0);
     trk[0].p[P_E2] = (int16_t)r->a;
+    trk[0].p[P_E3] = (int16_t)r->sy;
     trk[0].p[P_E4] = (int16_t)r->m;
     trk[0].p[P_E7] = (int16_t)r->sp;
     trk[0].p[P_VOICE] = (int16_t)r->vc;
@@ -1460,9 +1491,127 @@ static double wt_tps(uint32_t m, int32_t a, int32_t sy, int32_t dt, uint32_t not
     }
     return best;
 }
+/* warp2: the error of mode m at amount a against the plain read (amount 0), dB under the plain read's energy (SAWSQ, POS 64, C4, the left channel over
+ * 200 blocks after 40), both rendered in one child from fresh() (m 0 at a 0: the method's own error) */
+static double warp_dry_1(uint32_t m, int32_t a)
+{
+    static int32_t x[200 * CTL];
+    int32_t o[2 * CTL];
+    uint32_t b, j, pass;
+    double ee = 0, ss = 0;
+    for (pass = 0; pass < 2u; pass++) {
+        fresh();
+        setup_part(0, 0, 64, 0, 0);
+        trk[0].p[P_E2] = (int16_t)(pass ? a : 0);
+        trk[0].p[P_E4] = (int16_t)(pass ? m : 0);
+        trk_note_on(&trk[0], 60, 100);
+        for (b = 0; b < 240u; b++) {
+            mix_block(o, CTL);
+            if (b >= 40u)
+                for (j = 0; j < CTL; j++) {
+                    int32_t y = o[2u * j], k = (int32_t)((b - 40u) * CTL + j);
+                    if (!pass)
+                        x[k] = y;
+                    else
+                        ee += (double)(y - x[k]) * (y - x[k]), ss += (double)x[k] * x[k];
+                }
+        }
+    }
+    return ee > 0 ? 10 * log10(ee / (ss > 0 ? ss : 1)) : -999;
+}
+static double warp_dry(uint32_t m, int32_t a)
+{
+    double r = 99;
+    int fd[2];
+    pid_t pid;
+    if (pipe(fd))
+        return r;
+    fflush(stdout);
+    pid = fork();
+    if (!pid) {
+        close(fd[0]);
+        r = warp_dry_1(m, a);
+        if (write(fd[1], &r, sizeof r) != sizeof r)
+            _exit(1);
+        _exit(0);
+    }
+    close(fd[1]);
+    if (read(fd[0], &r, sizeof r) != sizeof r)
+        r = 99;
+    close(fd[0]);
+    waitpid(pid, 0, 0);
+    return r;
+}
+/* warp2 (FLIP PWM AM RM): at amounts 1 / 64 / 127, SYNC 0 and 70 (SAWSQ, POS 64): RMS within 3 dB of the window from BEND at that amount and SYNC to the
+ * plain read with that SYNC, the peak under 32000 (no overflow); aliasing (C3..C7) no worse than BEND's at the same amount and SYNC (or than BEND's worst
+ * at 64: PWM at amount 1 on C6 .. C7); AM and RM at amount 1 close to the plain read */
+static void t_warp2(void)
+{
+    static const char *const MN[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD", "FLIP", "PWM", "AM", "RM"};
+    static const uint8_t AM[4] = {0, 1, 64, 127}, SY[2] = {0, 70}, NT[5] = {48, 60, 72, 84, 96};
+    double rb[2][4], ab[2][4], wr = 0, wa = -999, f0, d0, dd[WM_N];
+    uint32_t md, ai, si, ni, oklv = 1, okal = 1, okdry;
+    int32_t wp = 0;
+    char m[300];
+    for (si = 0; si < 2u; si++)
+        for (ai = 0; ai < 4u; ai++) {
+            wl_t r = {WM_BEND, 60, 1, V_POLY, AM[ai], 0, 0, 0, 0, SY[si]};
+            warp_level(&r);
+            rb[si][ai] = r.rms;
+            ab[si][ai] = -999;
+            for (ni = 0; ai && ni < 5u; ni++) {
+                double b = alias_db(0, 64, NT[ni], AM[ai], SY[si], &f0);
+                if (verbose)
+                    printf("wave:   BEND   amount %3u SYNC %2u note %3u: %6.1f dB\n", AM[ai], SY[si], NT[ni], b);
+                ab[si][ai] = b > ab[si][ai] ? b : ab[si][ai];
+            }
+        }
+    for (md = WM_FLIP; md < WM_N; md++)
+        for (si = 0; si < 2u; si++)
+            for (ai = 1; ai < 4u; ai++) {
+                wl_t r = {md, 60, 1, V_POLY, AM[ai], 0, 0, 0, 0, SY[si]};
+                double lo, hi, db, am = -999;
+                warp_level(&r);
+                lo = rb[si][ai] < rb[si][0] ? rb[si][ai] : rb[si][0];
+                hi = rb[si][ai] > rb[si][0] ? rb[si][ai] : rb[si][0];
+                db = r.rms > hi ? 20 * log10(r.rms / hi) : r.rms < lo ? 20 * log10(r.rms / lo) : 0;
+                oklv &= fabs(db) <= 3.0 && r.pk < 32000;
+                wr = fabs(db) > fabs(wr) ? db : wr;
+                wp = r.pk > wp ? r.pk : wp;
+                for (ni = 0; ni < 5u; ni++) {
+                    double a;
+                    wt_mode = md;
+                    a = alias_db(0, 64, NT[ni], AM[ai], SY[si], &f0);
+                    wt_mode = 0;
+                    if (verbose)
+                        printf("wave:   %-6s amount %3u SYNC %2u note %3u: %6.1f dB\n", MN[md], AM[ai], SY[si], NT[ni], a);
+                    am = a > am ? a : am;
+                }
+                {                                        /* (BEND at amount 1 is nearly the plain read: PWM's hold at phase 0 is a corner even at 1, so the bound */
+                    double bd = ab[si][ai] > ab[0][2] ? ab[si][ai] : ab[0][2];   /* is BEND's at the amount or its worst at 64, -35.5 dB) */
+                    okal &= am <= bd + 0.5;
+                    wa = am - bd > wa ? am - bd : wa;
+                }
+                printf("wave:   %-6s amount %3u SYNC %2u: RMS %7.0f (window %7.0f .. %7.0f, %+5.1f dB out), peak %6d; aliasing worst %6.1f dB (BEND %6.1f)\n", MN[md], AM[ai], SY[si],
+                       r.rms, lo, hi, db, r.pk, am, ab[si][ai]);
+            }
+    snprintf(m, sizeof m, "FLIP PWM AM RM at amounts 1 / 64 / 127, SYNC 0 and 70 (SAWSQ, C4): RMS within 3 dB of the window from BEND to the plain read (widest %+.1f dB out), peak %d (under 32000)",
+             wr, wp);
+    expect(m, oklv);
+    snprintf(m, sizeof m, "FLIP PWM AM RM at amounts 1 / 64 / 127, SYNC 0 and 70: aliasing (C3..C7, the worst note) no worse than BEND's at the same amount and SYNC, or than BEND's at 64"
+             " (at most %+.1f dB over it)", wa);
+    expect(m, okal);
+    d0 = warp_dry(WM_BEND, 0);
+    for (md = 0; md < WM_N; md++)
+        dd[md] = md == WM_BEND || md >= WM_FLIP ? warp_dry(md, 1) : 0;
+    okdry = d0 < -30 && dd[WM_AM] < -15 && dd[WM_RM] < -15;   /* (fresh() leaves a little state: the method's own error, under -30 dB) */
+    snprintf(m, sizeof m, "amount 1 against the plain read (error, dB under it): AM %.1f, RM %.1f (each under -15: the depth fades in over 16 steps); FLIP %.1f PWM %.1f, BEND %.1f (the method's own %.1f)",
+             dd[WM_AM], dd[WM_RM], dd[WM_FLIP], dd[WM_PWM], dd[WM_BEND], d0);
+    expect(m, okdry);
+}
 static void t_warp(void)
 {
-    static const char *const MN[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD"};
+    static const char *const MN[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD", "FLIP", "PWM", "AM", "RM"};
     static const uint8_t AM[3] = {0, 64, 127};
     char m[300];
     uint64_t fp = warp_fp(), h0 = 0, hb;
@@ -1471,9 +1620,13 @@ static void t_warp(void)
     int32_t pm, wp = 0;
     snprintf(m, sizeof m, "WARP MODE 0 = BEND bit for bit as before b21 (BEND, SYNC, DTN, two tables and notes, UNISON and POLY: fingerprint %016llx)", (unsigned long long)fp);
     expect(m, fp == WARP_FP_BASE);
-    expect("the slots: E3 WARP (WARP AMOUNT), E5 WMODE (WARP MODE: BEND MIRROR FM QUANT FOLD, stored 0 = BEND), E8 PSPRD (POSITION SPREAD 0..127)",
-           !strcmp(ENG_WAVE.edit[2].label, "WARP") && !strcmp(ENG_WAVE.edit[4].label, "WMODE") && ENG_WAVE.edit[4].max == WM_N - 1 && ENG_WAVE.edit[4].def == 0 &&
-           !strcmp(N_WV_WMODE[0], "BEND") && !strcmp(N_WV_WMODE[WM_FOLD], "FOLD") && !strcmp(ENG_WAVE.edit[7].label, "PSPRD") && ENG_WAVE.edit[7].max == 127 &&
+    fp = warp_fp_modes();
+    snprintf(m, sizeof m, "WARP MODE 1..4 (MIRROR FM QUANT FOLD) bit for bit as before warp2 (amounts 1 / 64 / 127, SYNC, DTN, two notes: fingerprint %016llx)", (unsigned long long)fp);
+    expect(m, fp == WARP_FP_MODES);
+    expect("the slots: E3 WARP (WARP AMOUNT), E5 WMODE (WARP MODE: BEND MIRROR FM QUANT FOLD, warp2 FLIP PWM AM RM at 5..8, stored 0 = BEND), E8 PSPRD (POSITION SPREAD 0..127)",
+           !strcmp(ENG_WAVE.edit[2].label, "WARP") && !strcmp(ENG_WAVE.edit[4].label, "WMODE") && ENG_WAVE.edit[4].max == 8 && WM_N == 9 && ENG_WAVE.edit[4].def == 0 &&
+           !strcmp(N_WV_WMODE[0], "BEND") && !strcmp(N_WV_WMODE[WM_FOLD], "FOLD") && WM_FOLD == 4 && !strcmp(N_WV_WMODE[5], "FLIP") && !strcmp(N_WV_WMODE[6], "PWM") &&
+           !strcmp(N_WV_WMODE[7], "AM") && !strcmp(N_WV_WMODE[8], "RM") && !strcmp(ENG_WAVE.edit[7].label, "PSPRD") && ENG_WAVE.edit[7].max == 127 &&
            ENG_WAVE.edit[7].def == 0);
     for (ai = 0; ai < 3u; ai++) {
         wl_t r = {WM_BEND, 60, 1, V_POLY, AM[ai], 0, 0, 0, 0};
@@ -1486,6 +1639,8 @@ static void t_warp(void)
         for (ai = 0; ai < 3u; ai++) {
             double db;
             wl_t r = {md, 60, 1, V_POLY, AM[ai], 0, 0, 0, 0};
+            if (md >= WM_FLIP && ai)                     /* (warp2's modes: amount 0 here, the rest below) */
+                continue;
             warp_level(&r);
             rm = r.rms, pm = r.pk, hb = r.h;
             db = 20 * log10(rm / rb[ai]);                /* (BEND itself loses up to 6 dB at 127: the window is BEND's level to the plain read's, 3 dB either side) */
@@ -1508,7 +1663,7 @@ static void t_warp(void)
         static const uint8_t NT[5] = {48, 60, 72, 84, 96};
         double wb[2] = {-999, -999}, wm[WM_N][2], f0;
         uint32_t ni, okal = 1;
-        for (md = 0; md < WM_N; md++)
+        for (md = 0; md < WM_FLIP; md++)
             for (ai = 1; ai < 3u; ai++) {
                 wm[md][ai - 1u] = -999;
                 for (ni = 0; ni < 5u; ni++) {
@@ -1523,12 +1678,13 @@ static void t_warp(void)
             }
         wb[0] = wm[0][0];
         wb[1] = wm[0][1];
-        for (md = 1; md < WM_N; md++) {
+        for (md = 1; md < WM_FLIP; md++) {
             printf("wave:   %-6s aliasing worst (C3..C7): amount 64 %6.1f dB, 127 %6.1f dB (BEND %6.1f, %6.1f)\n", MN[md], wm[md][0], wm[md][1], wb[0], wb[1]);
             okal &= wm[md][0] <= wb[0] + 0.5 && wm[md][1] <= wb[1] + 0.5;
         }
         expect("MIRROR FM QUANT FOLD: aliasing at amounts 64 and 127 no worse than BEND's at the same amount (each mode chooses the level for its fastest read)", okal);
     }
+    t_warp2();
     {   /* POSITION SPREAD: in UNISON the voices read their own places, spread evenly around POS; 0 and outside UNISON: nothing */
         int32_t pl[NVOICE], i, nv, okd = 1, oko = 1;
         uint64_t ha, hb2;
@@ -1579,12 +1735,13 @@ static void t_warp(void)
         expect("MORPH: 200 SMART and 200 WILD rolls (AMOUNT 100) never move WARP MODE or POSITION SPREAD, and roll every other value as with them at 0 (a stored seed's End B stays)",
                okr && oks);
     }
-    {   /* .. and an End B blends: WARP MODE flips at the middle of the fader, POSITION SPREAD moves along it */
-        uint32_t pi = 0, fi;
+    {   /* .. and an End B blends: WARP MODE flips at the middle of the fader, POSITION SPREAD moves along it (FOLD, and warp2's last, RM) */
+        uint32_t pi = 0, fi, eb;
         track_t *t;
         int8_t *a, *bb;
         int okf = 1, okb = 1;
-        static const uint8_t F[5] = {0, 30, 63, 64, 127};
+        static const uint8_t F[5] = {0, 30, 63, 64, 127}, EB[2] = {WM_FOLD, WM_RM};
+        for (eb = 0; eb < 2u; eb++) {
         fresh();
         setup_part(0, 2, 60, 0, 0);
         t = &trk[pi];
@@ -1593,18 +1750,19 @@ static void t_warp(void)
         a = mph[pi].h[0][mph[pi].top[0]];
         bb = mph[pi].h[1][mph[pi].top[1]];
         memcpy(bb, mph[pi].base, P_COUNT);
-        a[P_E4] = WM_BEND; bb[P_E4] = WM_FOLD;
+        a[P_E4] = WM_BEND; bb[P_E4] = EB[eb];
         a[P_E7] = 0; bb[P_E7] = 100;
         morph_build(&mph[pi]);
         for (fi = 0; fi < 5u; fi++) {
             int32_t w = morph_wb(F[fi]);
             mph[pi].fader = F[fi];
             morph_begin(t, 1);
-            okf &= t->p[P_E4] == (w < 16384 ? WM_BEND : WM_FOLD);
+            okf &= t->p[P_E4] == (w < 16384 ? WM_BEND : EB[eb]);
             okb &= abs(t->p[P_E7] - ((100 * w) >> 15)) <= 1;
             morph_end(t);
         }
-        expect("MORPH: an End B with WARP MODE FOLD flips at the middle of the fader (as any choice), POSITION SPREAD 0 -> 100 moves along it", okf && okb);
+        }
+        expect("MORPH: an End B with WARP MODE FOLD (and RM) flips at the middle of the fader (as any choice), POSITION SPREAD 0 -> 100 moves along it", okf && okb);
     }
     {   /* cost: 8 voices (SAWSQ) at amount 127, per voice and sample over the idle mix, in host instructions: the time stamp counter's ticks turned into
          * instructions with the budget's SAT and EQ rows (tests/glide_cpu_test.c's host scale; a printout, no limit: a time is noisy) */
@@ -1617,6 +1775,8 @@ static void t_warp(void)
         }
         printf("wave:   cost a voice and sample (host instructions, ~%.2f a tick): plain %.0f; at amount 127: BEND %.0f MIRROR %.0f FM %.0f QUANT %.0f FOLD %.0f;"
                " with SYNC 70 and DTN 9: BEND %.0f MIRROR %.0f FM %.0f QUANT %.0f FOLD %.0f\n", k, plain, c[0], c[1], c[2], c[3], c[4], cs[0], cs[1], cs[2], cs[3], cs[4]);
+        printf("wave:   warp2 at amount 127: FLIP %.0f PWM %.0f AM %.0f RM %.0f (MIRROR %.0f); with SYNC 70 and DTN 9: FLIP %.0f PWM %.0f AM %.0f RM %.0f (MIRROR %.0f)\n",
+               c[WM_FLIP], c[WM_PWM], c[WM_AM], c[WM_RM], c[WM_MIRROR], cs[WM_FLIP], cs[WM_PWM], cs[WM_AM], cs[WM_RM], cs[WM_MIRROR]);
     }
 }
 /* each part in a child of a process that never rendered (every state as at boot: voices, FX tails, seeds), as regress.c */

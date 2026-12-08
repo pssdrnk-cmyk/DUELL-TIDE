@@ -12,9 +12,10 @@
 /* WAVE STEPS: est. +0.3 a sample and voice (5 to 10 instructions a block): 2 for the part's 8 voices (the table's unit is the whole instruction) */
 #define BD_STEPS 2u
 /* WAVE WARP MODE (b21): what a mode reads above BEND, a voice and a read (DTN is a second read); tests/wave_test.c section 11 (host ticks scaled by BD_SAT / BD_EQ):
- * MIRROR +29 / +60 with SYNC and DTN, FM +9 / +28, QUANT +9 / +24, FOLD none */
+ * MIRROR +29 / +60 with SYNC and DTN, FM +9 / +28, QUANT +9 / +24, FOLD none; warp2 (b21): FLIP +5 / +37 (as FM), PWM none (as FOLD), AM and RM +17 / +38 */
 #define BD_WMIR 30u
 #define BD_WFMQ 12u
+#define BD_WAMR 20u
 /* TWIN cost rows, host instructions a sample and voice, in the Mac bench's units. Measured with uf_test's TWIN rows (valgrind callgrind instruction counts, the Linux host has no
  * counter: worst of PHASE and ANALOG, 8 voices, filter 1 running and bypassed), times the Mac / Linux ratio of filter 1 12 dB (46.6 / 69.0 = 0.675), plus 10 %, rounded up: (lin ratio).
  * The design table (30..36, 45..55, 16..22, 12..16, +2..4, 0.2..0.3 points) is an estimate, about half of what was measured */
@@ -99,7 +100,7 @@ static void bd_feat(const track_t *t, bd_part_t *r, const bd_tw_t *wm)
     /* WAVE STEPS (job F): the rounding of the scan place, a voice, on WAVE with STEPS above OFF */
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E6] > 0)
         r->misc += BD_STEPS;
-    /* WAVE WARP MODE (b21): MIRROR, FM and QUANT with an amount, a voice (the live values: no factory sound uses a mode) */
-    if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E2] > 0 && p[P_E4] > 0 && p[P_E4] < 4)
-        r->eng += (p[P_E4] == 1 ? BD_WMIR : BD_WFMQ) << (p[P_E5] > 0);
+    /* WAVE WARP MODE (b21): MIRROR, FM, QUANT, FLIP, AM and RM with an amount, a voice (the live values: no factory sound uses a mode; FOLD and PWM cost what BEND does) */
+    if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E2] > 0 && p[P_E4] > 0 && p[P_E4] != 4 && p[P_E4] != 6)
+        r->eng += (p[P_E4] == 1 ? BD_WMIR : p[P_E4] >= 7 ? BD_WAMR : BD_WFMQ) << (p[P_E5] > 0);
 }

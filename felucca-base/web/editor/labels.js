@@ -218,7 +218,7 @@ const ENGINE_TIP = {
   },
   WAVE: { TABLE: "The wavetable this part plays: a factory table, or USER 1 to 3 (your own, imported from a WAV file on the WAVETABLES tab; an empty one is marked EMPTY).",
           STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan.",
-          WMODE: "What WARP AMOUNT does to the read of the table: BEND skews the cycle (a pulse width for any wave), MIRROR reads it forward then back (hollow), FM pushes the read with a sine at the note's pitch, QUANT holds it in 64 down to 2 steps (digital), FOLD folds the wave over itself (brighter, buzzy).",
+          WMODE: "What WARP AMOUNT does to the read of the table: BEND skews the cycle (a pulse width for any wave), MIRROR reads it forward then back (hollow), FM pushes the read with a sine at the note's pitch, QUANT holds it in 64 down to 2 steps (digital), FOLD folds the wave over itself (brighter, buzzy), FLIP turns the wave upside down from a point in the cycle (an octave-up bounce near the middle), PWM squeezes the cycle into part of the period and rests (a pulse width for any wave), AM trembles the wave with a sine at 1 to 8 times the note, RM rings it with that sine (bells, metal).",
           WARP: "How much WARP MODE warps the table's read. 0 is the plain table in every mode.",
           PSPRD: "UNISON only: each unison voice reads the table at its own position, spread evenly around POSITION by this amount (127: the whole table), so one key plays several frames at once. Does nothing outside UNISON." },
 };

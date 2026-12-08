@@ -1306,7 +1306,7 @@ The wavetable engine (firmware `src/eng_wave.c`, SPEC.md 2.6). `INFO` lists its 
 | 1 | 120 | POS | 1 PCT | 0..127, 0 | the place in the table's scan |
 | 2 | 121 | WARP | 1 PCT | 0..127, 0 | WARP AMOUNT, the amount of WARP MODE (BEND before b21; 0: none) |
 | 3 | 122 | SYNC | 1 PCT | 0..127, 0 | hard sync, 1 .. 8 x (0: none) |
-| 4 | 123 | WMODE | 8 ENUM | 0..4, 0: BEND MIRROR FM QUANT FOLD | WARP MODE (b21; SUB before, now the global SUB LAYER); 0 = BEND, the warp of every sound before b21 |
+| 4 | 123 | WMODE | 8 ENUM | 0..8, 0: BEND MIRROR FM QUANT FOLD FLIP PWM AM RM (5..8: b21 warp2) | WARP MODE (b21; SUB before, now the global SUB LAYER); 0 = BEND, the warp of every sound before b21 |
 | 5 | 124 | DTN | 0 INT, unit `ct` | 0..127, 0 | a second read DTN cents up (0: none) |
 | 6 | 125 | STEPS | 8 ENUM | 0..18, 0: OFF 2..19 | the scan's position rounded to that many places |
 | 7 | 126 | PSPRD | 1 PCT | 0..127, 0 | POSITION SPREAD (b21): each UNISON voice reads its own place around POS; nothing outside UNISON |

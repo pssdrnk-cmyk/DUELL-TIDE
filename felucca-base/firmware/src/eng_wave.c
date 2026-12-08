@@ -38,7 +38,14 @@
  * moving to the next step over a quarter of a step (4 x as fast: no hard edge); FOLD the read folded (a triangle fold) at a gain of 1 .. 8 before
  * the filter, the gain at most 4 kHz / the note. Each chooses the level for its fastest read as BEND does (MIRROR for 4 x, its turning points
  * being corners; FOLD for 4 x the gain), measured to alias no more than BEND at the same amount (tests/wave_test.c 11); the DC tracker follows
- * them; at AMOUNT 0 every mode is
+ * them. warp2 (b21, appended 5..8, owner "Yes, build them" after Serum / Shrub): FLIP the read's polarity flipped from a point to the cycle's end, the
+ * point from the end (amount 1) to 1/16 of the cycle (127), each change a ramp at least 4 samples and 1/32 cycle wide, the level made up to 1.5 x as
+ * the point nears the middle (a sine-phase table's flipped half bounces like a full-wave rectifier there); PWM the whole cycle read in the first w of
+ * the period, then phase 0 (every table's 0) for the rest, w = 1 .. 1/10 in even steps of pitch as BEND (at most 4 kHz / the note), the level
+ * for 2 x the narrowed read (the stop at phase 0 is a corner), its level made up by w^-1/4; AM and RM the read times a sine on the read phase at
+ * the ratio 1 .. 8 to it (a cross-fade from n to n + 1: always harmonic, no click as it turns), the depth in over the first 16 steps, the ratio
+ * kept so the top sideband stays under 20 kHz (SYNC), the level for (ratio + 2) x the read: RM s (1 - d + 2 d m), AM s (1 + d (2 (1 + m) / 3 - 1)).
+ * At AMOUNT 0 every mode is
  * the plain read. POSITION SPREAD (E8): in UNISON the unison voices read the table at their own POS, spread evenly around POS over the amount
  * (127: the whole scan); outside UNISON it does nothing. No filter of its own: the multimode filter
  * (voice.c uf_run; ufilt). Our own code: the approach (band-limited levels of a wavetable, a polyBLEP at sync resets) is the
@@ -696,9 +703,9 @@ static inline __attribute__((always_inline)) void wv_osc(const int8_t *tab, uint
 /* BEND: the read phase warped, the cycle's first half squeezed into b of it, the second half stretched over the rest (a skew,
  * like a pulse width for any wave). The squeezed half is read s times as fast, s = 10^(BEND / 127): 1 .. 10 in even steps of
  * pitch (b = 1 / 2s: 1/2 .. 1/20), as SYNC's ratio. 20-bit phase in, the slopes so the products stay in 32 bits */
-typedef struct { uint32_t b, k1, k2, slope, mode; } wv_warp_t;   /* (WARP MODE's other modes use b and k1: wv_speed) */
-enum { WM_BEND, WM_MIRROR, WM_FM, WM_QUANT, WM_FOLD, WM_N };    /* WARP MODE (E5, P_E4): append-only */
-static const char *const N_WV_WMODE[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD"};
+typedef struct { uint32_t b, k1, k2, slope, mode; } wv_warp_t;   /* (WARP MODE's other modes: their figures in these, wv_wset) */
+enum { WM_BEND, WM_MIRROR, WM_FM, WM_QUANT, WM_FOLD, WM_FLIP, WM_PWM, WM_AM, WM_RM, WM_N };    /* WARP MODE (E5, P_E4): append-only */
+static const char *const N_WV_WMODE[WM_N] = {"BEND", "MIRROR", "FM", "QUANT", "FOLD", "FLIP", "PWM", "AM", "RM"};
 static void wv_warp_set(wv_warp_t *wp, int32_t bend)
 {
     uint32_t s = (uint32_t)wv_exp2(bend * 217706 / 127), b = (0x80000000u / s) << 4;   /* s Q16 (log2 10 = 3.32); b = 2^35 / s, Q20 */
@@ -775,12 +782,17 @@ static void wv_blep(int32_t *s, uint32_t n, const uint8_t *ev, const uint16_t *e
     }
 }
 
-/* WARP MODE's phase maps (FM, QUANT; BEND is wv_warp, MIRROR and FOLD map nothing), in place. Out of line, in RAM range Z (tools/ram_fns_z.py), as
+/* WARP MODE's phase maps (FM, QUANT, PWM; BEND is wv_warp, MIRROR FOLD FLIP AM RM map nothing), in place. Out of line, in RAM range Z (tools/ram_fns_z.py), as
  * what follows (wv_wpost, wv_wend, wv_wset, wv_spread) */
 static __attribute__((noinline)) void wv_wmap(const wv_warp_t *wp, uint32_t *rp, uint32_t n)
 {
     uint32_t i, b = wp->b, d = wp->k1;
-    if (wp->mode == WM_FM)                               /* p + I sin(2 pi p): b = I in phase per unit of the Q15 sine */
+    if (wp->mode == WM_PWM)                              /* the whole cycle read in the first b of it (Q20, d = 2^32 / b), then phase 0 (every table */
+        for (i = 0; i < n; i++) {                        /* starts and ends at 0: a silent rest, no step) */
+            uint32_t p = rp[i] >> 12;
+            rp[i] = p < b ? p * d : 0u;
+        }
+    else if (wp->mode == WM_FM)                          /* p + I sin(2 pi p): b = I in phase per unit of the Q15 sine */
         for (i = 0; i < n; i++)
             rp[i] += (uint32_t)sine_i(rp[i]) * b;
     else if (wp->mode == WM_QUANT)                       /* b steps a cycle (d = 2^32 / b each): held at the step's start for 3/8 of it, */
@@ -810,6 +822,25 @@ static __attribute__((noinline)) void wv_wpost(const int8_t *tab, const wv_warp_
         for (i = 0; i < n; i++) {
             uint32_t m = ((uint32_t)((dst[i] * g) >> 8) + 32768u) & 0x1FFFFu;
             dst[i] = m < 65536u ? (int32_t)m - 32768 : 98304 - (int32_t)m;
+        }
+    } else if (wp->mode == WM_FLIP) {                   /* the read times a gain (Q15): +G, from b (16-bit phase) a ramp down to -G (k1: its slope, Q8 a unit), -G, from */
+        int32_t a = (int32_t)wp->b, e = (int32_t)wp->k2, k = (int32_t)wp->k1, g = (int32_t)wp->slope;   /* k2 a ramp back up to +G at the wrap: the */
+        for (i = 0; i < n; i++) {                        /* larger of the two ramps, clamped (G = slope: 1 .. 1.5, wv_wset) */
+            int32_t p = (int32_t)(rp[i] >> 16), d = g - (((p - a) * k) >> 8), u = (((p - e) * k) >> 8) - g;
+            d = d > u ? d : u;
+            d = d > g ? g : d < -g ? -g : d;
+            dst[i] = (dst[i] * d) >> 15;
+        }
+    } else if (wp->mode == WM_PWM) {                    /* the narrowed cycle's level made up (k2: 1 / w^(1/4), Q12) */
+        int32_t g = (int32_t)wp->k2;
+        for (i = 0; i < n; i++)
+            dst[i] = (dst[i] * g) >> 12;
+    } else if (wp->mode >= WM_AM) {                     /* AM and RM: the read times c0 + c1 m (k2, slope: Q15), m = sin(2 pi b p) cross-faded into */
+        uint32_t nb = wp->b, nc = nb + 1u;               /* sin(2 pi (b + 1) p) by k1 (Q15): always harmonic, smooth as the amount turns */
+        int32_t f = (int32_t)wp->k1, c0 = (int32_t)wp->k2, c1 = (int32_t)wp->slope;
+        for (i = 0; i < n; i++) {
+            int32_t m1 = sine_i(rp[i] * nb), m = m1 + (((sine_i(rp[i] * nc) - m1) * f) >> 15);
+            dst[i] = (dst[i] * ((c0 + ((m * c1) >> 15)) >> 1)) >> 14;
         }
     }
 }
@@ -885,7 +916,36 @@ static void wv_line(const wv_mem_t *w, voice_t *v, uint32_t k, uint32_t inc, uin
  * (tools/ram_fns_z.py) */
 static __attribute__((noinline)) uint64_t wv_wset(wv_warp_t *wp, uint64_t ie, int32_t a)
 {
-    uint32_t m = wp->mode, e = (uint32_t)wv_exp2(m == WM_QUANT ? (127 - a) * 2580 : a * 1548);   /* QUANT 2^(5 (127 - a) / 127), FOLD 2^(3 a / 127), Q16 */
+    uint32_t m = wp->mode, e;
+    if (m == WM_FLIP) {                                  /* the flip point from the cycle's end (amount 1) to 1/16 of it (127); each ramp at least 4 */
+        uint32_t w = (uint32_t)(ie >> 14), f = 65536u - (uint32_t)a * 61440u / 127u, t = 2u * f > 65536u ? 2u * f - 65536u : 65536u - 2u * f;
+        w = w < 2048u ? 2048u : w > 16384u ? 16384u : w; /* (samples and 1/32 cycle wide, at most 1/4 (16-bit phase)) */
+        wp->b = f;                                       /* G: 1 + (1 - |2 f - 1|) / 2, up to 1.5 with the flip point in the middle, where a sine-phase */
+        wp->slope = 32768u + ((32768u * (65536u - t)) >> 17);   /* table's flipped half turns its zero crossing into a full-wave rectifier's */
+        wp->k1 = wp->slope * 512u / w;                   /* bounce (a sine -7 dB, a square all DC): its level made up halfway; k1 2 G / w, Q8 */
+        wp->k2 = 65536u - w;
+        return ie + (ie >> 1);                           /* (the ramps' corners, near a saw's steep edge at the wrap from amount 1: the level for 1.5 x) */
+    }
+    if (m == WM_PWM) {                                   /* w = 1 / s, s = 10^(amount / 127) as BEND's: the read s times as fast */
+        uint32_t s = (uint32_t)wv_exp2(a * 217706 / 127), lim = 390000000u / (uint32_t)((ie >> 16 | 1u) & 0xFFFFFFFFu);   /* the narrowed read at */
+        s = s < lim ? s : lim < 65536u ? 65536u : lim;  /* most 4 kHz (as FOLD) */
+        wp->b = (0x80000000u / s) << 5;                  /* 2^36 / s: w, Q20 */
+        wp->k1 = 0xFFFFFFFFu / wp->b;
+        wp->k2 = (uint32_t)wv_exp2(a * 54426 / 127) >> 4;   /* s^(1/4), Q12: the narrowed cycle's level made up halfway (in dB) */
+        return (ie * s) >> 15;                           /* the level for 2 x the narrowed read: its cut at phase 0 is a corner (in a saw's steep edge) */
+    }
+    if (m >= WM_AM) {                                    /* the ratio x = 1 .. 8 over the amount: b = floor(x), k1 the fraction (Q15); the depth d */
+        uint32_t x = 65536u + (uint32_t)(a - 1) * 458752u / 126u, d = (uint32_t)(a < 16 ? a : 16) * 2048u;   /* fades in over 16 steps (Q15) */
+        uint32_t lim = 1948000000u / (uint32_t)((ie >> 16 | 1u) & 0xFFFFFFFFu);   /* (x + 2) x the read's speed at most 20 kHz: the modulator and the */
+        lim = lim > 196608u ? lim - 131072u : 65536u;   /* top sideband stay under Nyquist (SYNC reads up to 8 x the note) */
+        x = x < lim ? x : lim;
+        wp->b = x >> 16;
+        wp->k1 = (x & 0xFFFFu) >> 1;
+        wp->k2 = m == WM_AM ? 32768u - d / 3u : 32768u - d;   /* AM: s (1 - d / 3 + 2 d m / 3), s (1 + m) 2 / 3 at full depth (the half's 4.3 dB */
+        wp->slope = m == WM_AM ? d * 2u / 3u : d * 2u;  /* made up by 2.5); RM: s (1 - d + 2 d m) */
+        return ie + ((ie * d * (wp->b + 1u)) >> 15);     /* the level for the read's speed x (1 + d (b + 1)): the top harmonic h f moves to (h + b + 1) f */
+    }
+    e = (uint32_t)wv_exp2(m == WM_QUANT ? (127 - a) * 2580 : a * 1548);   /* QUANT 2^(5 (127 - a) / 127), FOLD 2^(3 a / 127), Q16 */
     if (m == WM_MIRROR) {                                /* twice as fast, read as 4 x (the corners); the weights cos / sin of a quarter cycle x amount */
         wp->b = (uint32_t)sine_i((uint32_t)(127 - a) * 8454660u);
         wp->k1 = (uint32_t)sine_i((uint32_t)a * 8454660u);
