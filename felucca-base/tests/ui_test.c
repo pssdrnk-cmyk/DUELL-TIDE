@@ -10057,13 +10057,13 @@ static int test_item165(void)
     {
         static const char *const AN[7] = {"SAW", "SQUARE", "TRIANGLE", "SINE", "PWM", "SYNC", "SUB"};
         static const char *const LO[15] = {"PULSE", "TRIANGLE", "SAW", "NOISE", "SINE", "SAW 2", "BASS 1", "BASS 2", "ORGAN", "HOLLOW", "AH", "OH", "EE", "BUZZ", "STAIR"};
-        static const char *const LF[5] = {"SINE", "TRIANGLE", "SAW", "SQUARE", "S&H"};   /* (b4, UI audit 7: the LFO in full words too) */
+        static const char *const LF[7] = {"SINE", "TRIANGLE", "SAW", "SQUARE", "S&H", "CHAOS", "CHAOS STEP"};   /* (b4, UI audit 7: the LFO in full words too) */
         int ok = 1, ok_face = 1;
         char vb[PV_LEN];
         const char *u;
         for (k = 0; k < 7u; k++) { param_format(&ENG_ANALOG.edit[0], (int16_t)k, vb, &u); ok &= !strcmp(vb, AN[k]); }
         for (k = 0; k < 15u; k++) { param_format(&ENG_LOFI.edit[1], (int16_t)k, vb, &u); ok &= !strcmp(vb, LO[k]); }
-        for (k = 0; k < 5u; k++) { param_format(&TP[P_LWAVE], (int16_t)k, vb, &u); ok &= !strcmp(vb, LF[k]); }
+        for (k = 0; k < 7u; k++) { param_format(&TP[P_LWAVE], (int16_t)k, vb, &u); ok &= !strcmp(vb, LF[k]); }
         param_format(&XTP[X_SUBWAVE], 1, vb, &u);
         ok &= !strcmp(vb, "TRI");
         {   /* on the pages: ANALOG's WAVE card (76 px) SQUARE in Bold 23 with its letters tightened (b11 text sizes; Bold 15 before), TRIANGLE in Bold 15 (too wide even 2 px a letter tighter), LOFI's WAVE cell TRIANGLE / BASS 1 in Bold 23 */
