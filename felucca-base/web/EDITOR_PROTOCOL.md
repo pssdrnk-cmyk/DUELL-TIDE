@@ -1302,13 +1302,14 @@ The wavetable engine (firmware `src/eng_wave.c`, SPEC.md 2.6). `INFO` lists its 
 
 | E | id (`P_E0` + E) | label | fmt | range, default | meaning |
 | --- | --- | --- | --- | --- | --- |
-| 0 | 119 | TABLE | 8 ENUM | 0..28, 0: SAWSQ PWM HARM ODD ORGAN VOWEL BRASS BOWED RESO COMB DIGI GLASS CHIME ROUGH BAND DUAL THIN PIPE REESE HOOVR GROWL WOBBL YELL METAL STEPS AIR (append-only; 14..25 since 0.2.7), then USR1 USR2 USR3 (26..28, DUELL 0.2.14: the user wavetables, below; named as the user named them on the unit) | which table; a change builds the table: the track's notes fade out, are silent for the build (a few hundredths of a second), fade in |
+| 0 | 119 | TABLE | 8 ENUM | 0..31, 0: SAWSQ PWM HARM ODD ORGAN VOWEL BRASS BOWED RESO COMB DIGI GLASS CHIME ROUGH BAND DUAL THIN PIPE REESE HOOVR GROWL WOBBL YELL METAL STEPS AIR (append-only; 14..25 since 0.2.7), then USR1 USR2 USR3 (26..28, DUELL 0.2.14: the user wavetables, below; named as the user named them on the unit), then FORMT BASIC STACK (29..31, b21: factory tables after the user slots) | which table; a change builds the table: the track's notes fade out, are silent for the build (a few hundredths of a second), fade in |
 | 1 | 120 | POS | 1 PCT | 0..127, 0 | the place in the table's scan |
-| 2 | 121 | BEND | 1 PCT | 0..127, 0 | the read's warp (0: none) |
+| 2 | 121 | WARP | 1 PCT | 0..127, 0 | WARP AMOUNT, the amount of WARP MODE (BEND before b21; 0: none) |
 | 3 | 122 | SYNC | 1 PCT | 0..127, 0 | hard sync, 1 .. 8 x (0: none) |
-| 4 | 123 | SUB | 1 PCT | 0..127, 0 | a sine an octave below |
+| 4 | 123 | WMODE | 8 ENUM | 0..4, 0: BEND MIRROR FM QUANT FOLD | WARP MODE (b21; SUB before, now the global SUB LAYER); 0 = BEND, the warp of every sound before b21 |
 | 5 | 124 | DTN | 0 INT, unit `ct` | 0..127, 0 | a second read DTN cents up (0: none) |
-| 6, 7 | 125, 126 | `-` | 0 INT | 0..0 | unused |
+| 6 | 125 | STEPS | 8 ENUM | 0..18, 0: OFF 2..19 | the scan's position rounded to that many places |
+| 7 | 126 | PSPRD | 1 PCT | 0..127, 0 | POSITION SPREAD (b21): each UNISON voice reads its own place around POS; nothing outside UNISON |
 
 The multimode filter (45..48: CUT RES MODE SLOPE, 0.2.9) applies to WAVE (as to PHASE). The SHP depths (ENV 1 / ENV 2 / LFO 1 / LFO 2
 DEST SHP, the matrix's SHP) move POS. Its factory sounds are listed by `FAV_GET` / the browser under engine 14 (factory index

@@ -27,7 +27,7 @@ import os
 GROUPS = {
     "FM6": ["fm6_sync", "fm6_block", "morph_fm6", "fm6_done", "fm6_env_advance", "morph_fm_v", "atg_fm6",
             "fm6_penv_advance", "fm_byte", "morph_stale"],
-    "WAVE": ["wv_speed", "wave_block", "wv_dmix"],
+    "WAVE": ["wv_speed", "wave_block", "wv_dmix", "wv_wmap", "wv_wset", "wv_wpost", "wv_wend", "wv_spread"],   # (b21: WARP MODE (the phase maps, the mode's figures, MIRROR / FOLD, the SYNC step) and POSITION SPREAD)
     "WHEEL": ["wheel_render", "wheel_block", "drw_tilt", "drw_level"],
     "VOICE LOOP": ["part_voice", "lfo_tick", "uf_edge", "esync_one", "atg_voice", "lfo_wave_of", "esync_coefs", "atgt_bits",
                    "lfo_sync_inc", "esync_coef", "esync2_coef", "spread_sum", "acid_lad", "acid_coef", "osc_acsq_n"],

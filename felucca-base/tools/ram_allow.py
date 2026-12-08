@@ -428,3 +428,7 @@ ALLOW.update({
     "eq_hz_q8": "event rate: eq_design's helper, only when a band is designed again (~78 B; b5 RAM room)",
     "__divdi3": "event rate from RAM: reached only through eq_q28 / eq_taylor (a band designed again); the other callers are UI and morph code in the flash (~76 B; b5 RAM room)",
 })
+# ---- b21: a false edge of the WAVE build's layout (WARP MODE and POSITION SPREAD themselves are in range Z, tools/ram_fns_z.py)
+ALLOW.update({
+    "motion_find": "UI only (SEQ > PARAMETER LOCKS, ui_events.c / motion.c motion_move): a false edge, a word of the byte table TRIO_SETS equals its address in the b21 build (<-[TRIO_SETS]- trio_render); never called from audio code",
+})

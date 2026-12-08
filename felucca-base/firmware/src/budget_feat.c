@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* NOTES budget: the new features' items (budget_feat.h). Sections: SUB, CYCLE, WAVE STEPS, TWIN; add to r->eng (a voice's cost), r->ext (a voice's extras) or r->misc (the part's fixed cost) */
+/* NOTES budget: the new features' items (budget_feat.h). Sections: SUB, CYCLE, WAVE STEPS and WARP MODE, TWIN; add to r->eng (a voice's cost), r->ext (a voice's extras) or r->misc (the part's fixed cost) */
 /* SUB: host instructions a sample a voice (the unit of the other rows). The figures of SUB_AND_CYCLE_DESIGN A3, calibrated on WAVE's own SINE sub (+22, measured, SPEC 2.6);
  * the COST-CAL rows below are measured (the host instruction counter of tests/uf_test.c is Apple's) */
 #define BD_SUB_PLS 72u          /* SQUARE and PULSE (polyBLEP at the edges): COST-CAL, SQ 71.9 (GOOD, 8 runs), PULSE 67.4 */
@@ -11,6 +11,10 @@
 #define BD_CYCLE 6u              /* COST-CAL: a slot reading CYCLE 5.7 a voice (GOOD) */
 /* WAVE STEPS: est. +0.3 a sample and voice (5 to 10 instructions a block): 2 for the part's 8 voices (the table's unit is the whole instruction) */
 #define BD_STEPS 2u
+/* WAVE WARP MODE (b21): what a mode reads above BEND, a voice and a read (DTN is a second read); tests/wave_test.c section 11 (host ticks scaled by BD_SAT / BD_EQ):
+ * MIRROR +29 / +60 with SYNC and DTN, FM +9 / +28, QUANT +9 / +24, FOLD none */
+#define BD_WMIR 30u
+#define BD_WFMQ 12u
 /* TWIN cost rows, host instructions a sample and voice, in the Mac bench's units. Measured with uf_test's TWIN rows (valgrind callgrind instruction counts, the Linux host has no
  * counter: worst of PHASE and ANALOG, 8 voices, filter 1 running and bypassed), times the Mac / Linux ratio of filter 1 12 dB (46.6 / 69.0 = 0.675), plus 10 %, rounded up: (lin ratio).
  * The design table (30..36, 45..55, 16..22, 12..16, +2..4, 0.2..0.3 points) is an estimate, about half of what was measured */
@@ -95,4 +99,7 @@ static void bd_feat(const track_t *t, bd_part_t *r, const bd_tw_t *wm)
     /* WAVE STEPS (job F): the rounding of the scan place, a voice, on WAVE with STEPS above OFF */
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E6] > 0)
         r->misc += BD_STEPS;
+    /* WAVE WARP MODE (b21): MIRROR, FM and QUANT with an amount, a voice (the live values: no factory sound uses a mode) */
+    if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E2] > 0 && p[P_E4] > 0 && p[P_E4] < 4)
+        r->eng += (p[P_E4] == 1 ? BD_WMIR : BD_WFMQ) << (p[P_E5] > 0);
 }

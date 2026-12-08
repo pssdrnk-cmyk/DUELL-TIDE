@@ -38,8 +38,11 @@ static uint64_t xv_roll_hash(void)
                     o[id] = 0;
                     continue;
                 }
-                if (en == &ENG_WAVE && id == P_E6)
-                    lo = hi = 0;                               /* (WAVE's E7 as it was when the hash was made, an unused slot: STEPS has a range now; a roll draws it as it did, morph.c MORPH_E7_OLD) */
+                if (en == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7))
+                    lo = hi = 0;                               /* (WAVE's E7 as it was when the hash was made, an unused slot: STEPS has a range now; a roll draws it as it did, morph.c MORPH_E7_OLD;
+                                                                * b21: E5 WARP MODE and E8 POSITION SPREAD likewise, never rolled) */
+                if (en == &ENG_WAVE && id == P_E0)
+                    hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
                 if (en == &ENG_ANALOG && id == P_E0)
                     hi = 6;                                    /* (ANALOG's WAVE as it was when the hash was made, 0..6: ACID / ACSQ (7, 8, b8) are not in an Original here, and a roll draws 0..6, morph.c MORPH_AW_OLD) */
                 if (id >= P_M1SRC && id <= P_M8AMT) {
