@@ -118,7 +118,6 @@ int main(int argc, char **argv)
     fm1_in.notes = chord_mask(KEYS_MIN, 3u);
     if (cs == 'w') {
         tide_style_apply(TR[row].style);
-        gl.target = GT_BOTH;
         morph_musical = 1;
         morph.cfg |= MC_PIT;
         glide_launch(1u, 3u, 0u);

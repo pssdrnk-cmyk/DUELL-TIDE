@@ -2591,7 +2591,7 @@ static void morph_set_cfg(uint32_t bit, uint32_t on)      /* v2: SMART (on = bit
  * part from MIDI), BOTH every shown part (morph_mask). MIDI arrives in the audio ISR (events_block): a roll is too
  * heavy for it and the actions take the lock, so the ISR only queues (morph_push) and the main loop runs the queue in
  * order (morph_pop, ui_input.c morph_poll). */
-enum { MQ_FADER, MQ_AMOUNT, MQ_TARGET, MQ_ROLL, MQ_SMART, MQ_ARP, MQ_PITCH, MQ_GLIDE, MQ_SEQF };   /* MQ_GLIDE, MQ_SEQF: TIDE hook (GLIDE, the SEQ fader: tide_ui.c tide_midi). No KEEP, no UNDO. RAM only, never stored */
+enum { MQ_FADER, MQ_AMOUNT, MQ_TARGET, MQ_ROLL, MQ_SMART, MQ_ARP, MQ_PITCH, MQ_GLIDE };   /* MQ_GLIDE: TIDE hook (GLIDE: tide_ui.c tide_midi). No KEEP, no UNDO. RAM only, never stored */
 #define MQ_N 16u
 static uint32_t mq_buf[MQ_N];                            /* kind | part << 8 | value << 16 */
 static volatile uint8_t mq_w, mq_r;                      /* (the ISR writes mq_w, the main loop mq_r) */
@@ -2611,9 +2611,9 @@ static uint32_t morph_seed_of(uint32_t pi, uint32_t e)  /* end e's seed, 0: no r
 }
 
 /* ---- the ROLL's undo. The player's roll (OCT+ held + K1 on MORPH, MIDI ROLL A / B, the console) keeps the end
- * it replaces, one copy a part; OCT- held + a PRESETS turn left puts it back, right the roll again: the gesture, the one step and the "newest edit" rule of the load undo and the takes
- * (tide.h TIDE_TAKE_UNDO, from ui_input.c load_undo_gate). The roll is the newest edit until something else is: a take or a SWELL / RIPPLE step (tk_fresh_v moves off mbu_tf), a load,
- * a lock edit or a SEQ tool (TIDE_TAKE_STALE), a sound load, HOME or KEEP (morph_rebase_part), or anything that changes that end since (TIDE's own rolls, MORPH TO, a hand edit of
+ * it replaces, one copy a part; OCT- held + a PRESETS turn left puts it back, right the roll again: the gesture, the one step and the "newest edit" rule of the load undo
+ * (tide.h TIDE_ROLL_UNDO, from ui_input.c load_undo_gate). The roll is the newest edit until something else is: a load,
+ * a lock edit or a SEQ tool (TIDE_ROLL_STALE), a sound load, HOME or KEEP (morph_rebase_part), or anything that changes that end since (TIDE's own rolls, MORPH TO, a hand edit of
  * End B: mbu_sig). TIDE's glide rolls (mbu_auto) take no copy. An edit of the sound (End A) since stays on both ends (the ends are offsets on the live values). Main loop only; the pool ---- */
 typedef struct {
     int8_t h[P_COUNT], hx[NX];
@@ -2623,7 +2623,7 @@ typedef struct {
 } mbu_end_t;
 static mbu_end_t mbu[NSHOWN] __attribute__((section(".pool")));
 static uint32_t mbu_sig[NSHOWN] __attribute__((section(".pool")));   /* the end as the roll (or the undo) left it */
-static uint8_t mbu_mask __attribute__((section(".pool"))), mbu_x __attribute__((section(".pool"))), mbu_tf __attribute__((section(".pool")));
+static uint8_t mbu_mask __attribute__((section(".pool"))), mbu_x __attribute__((section(".pool")));
 static uint8_t mbu_auto;                                 /* (morph_glide.c: a roll of TIDE's own) */
 static void ui_say(const char *a, const char *b);        /* (ui.c) */
 static uint32_t mbu_hash(uint32_t h, const void *p, uint32_t n)
@@ -2685,17 +2685,13 @@ static void morph_bu_seal(void)                          /* .. after it: the rol
     for (pi = 0; pi < NSHOWN; pi++)
         if ((mbu_mask >> pi) & 1u)
             mbu_sig[pi] = mbu_now(pi);
-    mbu_tf = tk_fresh_v ? 2u : 0u;                       /* (a take standing before the roll stays undoable after it, 2 is still "fresh"; a new take step writes 1: the roll is not the newest) */
-    tk_fresh_v = mbu_tf;
     mbu_st = 1;
 }
 static void morph_bu_stale(void) { mbu_st = 0; }
-/* OCT- held + a PRESETS turn (tide.h TIDE_TAKE_UNDO): dir < 0 the end before the roll back, dir > 0 the roll again; 1 when the gesture was this one's */
+/* OCT- held + a PRESETS turn (tide.h TIDE_ROLL_UNDO): dir < 0 the end before the roll back, dir > 0 the roll again; 1 when the gesture was this one's */
 static uint32_t morph_bu_undo(int32_t dir)
 {
     uint32_t pi;
-    if (mbu_st && tk_fresh_v != mbu_tf)
-        mbu_st = 0;
     for (pi = 0; pi < NSHOWN && mbu_st; pi++)
         if (((mbu_mask >> pi) & 1u) && mbu_now(pi) != mbu_sig[pi])
             mbu_st = 0;
@@ -2705,7 +2701,7 @@ static uint32_t morph_bu_undo(int32_t dir)
         ui_say("NOTHING TO REDO", "");
         return 1;
     }
-    if (dir < 0 && mbu_st == 2u)                         /* (undone: the older edits' turn, the takes', then the load undo's) */
+    if (dir < 0 && mbu_st == 2u)                         /* (undone: the older edits' turn, the load undo's) */
         return 0;
     for (pi = 0; pi < NSHOWN; pi++)
         if ((mbu_mask >> pi) & 1u) {
@@ -2754,7 +2750,6 @@ static uint32_t morph_do(uint32_t kind, uint32_t mask, uint32_t v)
     if (kind == MQ_ROLL) {
         morph_bu_seal();
         morph.seed = (uint16_t)seed;
-        TIDE_TAKE_ROLL(mask, seed);                      /* TIDE hook: the part that holds a take's answer writes it again with this seed */
     }
     return seed;
 }
@@ -2764,7 +2759,7 @@ static uint32_t morph_do(uint32_t kind, uint32_t mask, uint32_t v)
 static void morph_push(uint32_t kind, uint32_t pi, uint32_t v)
 {
     uint32_t w = mq_w, e = kind | pi << 8 | v << 16;
-    if (w != mq_r && (kind == MQ_FADER || kind == MQ_AMOUNT || kind == MQ_SEQF) && (mq_buf[(w - 1u) % MQ_N] & 0xFFFFu) == (kind | pi << 8)) {
+    if (w != mq_r && (kind == MQ_FADER || kind == MQ_AMOUNT) && (mq_buf[(w - 1u) % MQ_N] & 0xFFFFu) == (kind | pi << 8)) {
         mq_buf[(w - 1u) % MQ_N] = e;                     /* (the main loop takes the queue with the ISR off) */
         return;
     }

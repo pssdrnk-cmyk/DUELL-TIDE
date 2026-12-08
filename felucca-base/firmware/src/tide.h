@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE: the plug between DUELL and TIDE, the generative auto-morph (the fork's own code).
+/* TIDE: the plug between DUELL and TIDE, the sound's auto-morph (the fork's own code).
  * Every place where a DUELL file calls into TIDE is a hook below, marked "TIDE hook" at its call site, so the next
  * upstream merge finds them all with one grep.
  * (TIDE is the only firmware, and the hooks are plain code.) Included once, at the end of core.h. */
@@ -13,80 +13,39 @@
 #define UP_PTR_EMPTY(k) (UP_SLOTS + 1u + (k) - UP_USER0)   /* t->user of a part pointed at the empty USER slot k (SAVE offers it): past UP_SLOTS, so it is no record */
 #define UP_REC_USER(t) ((t)->user && (t)->user <= UP_SLOTS)   /* the part plays a stored record (a pointer at an empty USER slot still plays its factory sound); plain arithmetic: every TU that includes morph.c has it */
 
-/* H2 (seq.c, audio path): a step as it plays, the Original's or the SEQ MORPH's variation (tide_seq.c). The
- * compound literal is the variation's room, alive for the enclosing block. The editor and pages read the Original
- * (seq_steps), never this */
-static const step_t *tide_play_step(const track_t *t, uint32_t idx, step_t *buf);
-#define TIDE_PLAY_STEP(t, idx) tide_play_step((t), (idx), &(step_t){.n = 0})
-/* H2b (seq.c, audio path): ARP SEQ with no key held plays on PLAY from a stand-in, the part's last chord or C4 (the steps as written) */
+/* H2b (seq.c, audio path): ARP SEQ with no key held plays on PLAY from a stand-in, the part's last chord or C4 (the steps as written). Since b21
+ * (owner, 8 December 2026) TIDE varies no notes: every part plays its stored pattern as stored */
 static int tide_seq_ghost(const track_t *t);
 static uint32_t tide_seq_chord(const track_t *t, uint32_t *list, uint32_t n);
 #define TIDE_SEQ_GHOST(t) tide_seq_ghost(t)
+#define TIDE_SEQ_CHORD(t, list, n) tide_seq_chord((t), (list), (n))
 /* H2c (seq.c arp_step): a SEQ arp is the part's sequencer, so a plain STOP stops it too, also on a chord HOLD keeps:
  * no step while the transport is stopped and no key is down; the latched chord stays for PLAY (STOP ALL ends it) */
 static int tide_arp_paused(const track_t *t);
 #define TIDE_ARP_PAUSED(t) tide_arp_paused(t)
-static uint32_t tide_seq_voice(const track_t *t, uint32_t *list, uint32_t n);   /* (seq_voicelead.c: the chord bed's ARC voicing on the arp's chord) */
-#define TIDE_SEQ_CHORD(t, list, n) tide_seq_voice((t), (list), tide_seq_chord((t), (list), (n)))
-/* H3 (seq.c, audio path): VARY BARS' bar count since PLAY and the bar turning in this block; the patterns' completed loops (the
- * phrase lifecycle, seq_rhythm.c). Counted here, read by tide_seq.c and the pages */
-static volatile uint8_t sqm_bar, sqm_bar_turn, sqm_bar_soon;   /* (soon: the bar's last 32nd, the bar an ARP SEQ step plays in: its clock runs a little ahead of the beat's) */
-static volatile uint8_t tide_seq_loops[NTRK];
+/* H3 (seq.c, audio path): the bars since PLAY (4 beats of the clock each), counted here; read by AUTO TIDE's glide, ARC and the pages */
+static volatile uint8_t sqm_bar;
+#define TIDE_SEQ_START() (sqm_bar = 0, tide_seq_ghost_start())     /* (the bars from the top; MIDI CONTINUE keeps them) */
+static void tide_seq_ghost_start(void);
+#define TIDE_BEAT() do { if (!beat_n && song.playing) sqm_bar++; } while (0)
 /* H3c (perform.c perf_filter, audio path): ARC's master filter (seq_arc.c tarc_flt_of, main loop), K3 FILTER's value while the player's K3 is at rest: 0 none */
 static volatile int8_t tarc_flt;
-/* H3b (seq.c, audio path): POLY (seq_poly.c): the loop's length now, the step after seq_idx, the arp step k, an arp step started */
-static void tide_poly_start(void);
-static uint32_t tide_slen(const track_t *t);
-static uint32_t tide_seq_next(track_t *t);
-static int tide_seq_wrapping(const track_t *t, uint32_t len);
-static uint32_t tide_arp_idx(const track_t *t, uint32_t k, uint32_t len);
-static void tide_arp_tick(track_t *t);
-static int tide_poly_on(const track_t *t);
 static uint32_t tide_play_idx(const track_t *t);
-static uint32_t tide_play_len(const track_t *t);
-static uint32_t tide_swing_par(const track_t *t);
-#define TIDE_SWING_PAR(t) tide_swing_par(t)   /* (in a stretch a step swings by the full loop's step parity) */
-#define TIDE_PLAY_IDX(t) tide_play_idx(t)   /* (the pages: the step playing now, the loop's length it plays) */
-#define TIDE_PLAY_LEN(t) tide_play_len(t)
-#define TIDE_SLEN(t) tide_slen(t)
-#define TIDE_SEQ_NEXT(t, len) tide_seq_next(t)
-#define TIDE_SEQ_RELEN(t, len) ((len) = tide_slen(t))   /* (a stretch began or ended at this step) */
-#define TIDE_ARP_IDX(t, k, len) tide_arp_idx((t), (k), (len))
-#define TIDE_ARP_TICK(t) tide_arp_tick(t)
-#define TIDE_SEQ_START() (sqm_bar = sqm_bar_turn = sqm_bar_soon = 0, tide_poly_start(), tide_seq_ghost_start())     /* (the phrase from the top; MIDI CONTINUE keeps it) */
-static void tide_seq_ghost_start(void);
-#define TIDE_BEAT_BLOCK(adv) (sqm_bar_turn = (uint8_t)(beat_n == 3u && beat_pos + (adv) >= beat_samples()), sqm_bar_soon = (uint8_t)(beat_n == 3u && beat_pos + (adv) + (beat_samples() >> 3) >= beat_samples()))
-#define TIDE_BEAT() do { if (!beat_n && song.playing) sqm_bar++; } while (0)
-#define TIDE_SEQ_LOOP(t, len) do { if (tide_seq_wrapping((t), (len)) && (t)->seq_pos < 0x7FFFFFFFu) tide_seq_loops[trk_index(t)]++; } while (0)   /* (the startup sentinel is no loop) */
-/* H3c (seq.c, audio path): the chance rolls the TIDE page shows (tide_seq.c): a step's (seq_play) and the SEQ arp's PROB (arp_fire); each returns the miss / hit it is given */
-static int tide_chance_roll(const track_t *t, uint32_t idx, uint32_t chance, int miss);
-static int tide_aroll(const track_t *t, int hit);
-#define TIDE_CHANCE(t, idx, s, miss) tide_chance_roll((t), (idx), step_chance(s) < 100u, (miss))
-#define TIDE_APROB(t, hit) tide_aroll((t), (hit))
-static uint32_t tide_arp_out(const track_t *t, uint8_t *out, uint32_t m, uint32_t *vel);
-#define TIDE_ARP_OUT(t, out, m, vel) tide_arp_out((t), (out), (m), (vel))   /* (seq.c arp_seq_notes: TIDE's dynamics on an ARP SEQ step; a thinned chord's two voices) */
+#define TIDE_PLAY_IDX(t) tide_play_idx(t)   /* (the pages: the step playing now, an ARP SEQ part's arp step) */
 /* H20 (seq.c): live recording into an ARP SEQ part and the MIDI hooks. TIDE_LIVEREC: the sections of seq.c only TIDE has (rec_put, arp_dur, rec_arp_note ..); a hook that returns, returns from the function it stands in */
 #define TIDE_LIVEREC 1
-/* TAKE + ANSWER (tide_take.c). tk_fresh_v: the newest edit is a take or a roll (ui.c clears it when a load or a lock edit takes the undo copy); tk_said: a roll
- * wrote its own header message (ui_input.c morph_act then leaves "ROLLED A" out) */
-static uint8_t tk_fresh_v __attribute__((section(".pool"))), tk_reset_v __attribute__((section(".pool"))), tk_roll_mask __attribute__((section(".pool")));   /* (the pool: zero at power-on, and the RAM rule's .bss line has no room)
- */
-static uint16_t tk_roll_seed __attribute__((section(".pool")));   /* (tk_reset_v: a multi / project loaded: the history of takes is of another music: tide_take.c take_poll drops it) */
-static uint32_t project_key(void);                   /* (multi.c) */
-static uint32_t take_undo(int32_t dir);
-/* B16: the player's ROLL has one undo on the same gesture (morph.c morph_bu_undo): back, the roll first, then the takes; forward, the takes first, then the roll. While a roll is the
- * newest edit tk_fresh_v may read 2 (a take that stood before it, still undoable); a new take step writes 1, which ends the roll's turn */
+/* B16: the player's ROLL has one undo on the load undo's gesture (morph.c morph_bu_undo): OCT- held + PRESETS, back the roll, forward the roll again */
 static void morph_bu_stale(void);
 static uint32_t morph_bu_undo(int32_t dir);
-#define TIDE_TAKE_STALE() (tk_fresh_v = 0, morph_bu_stale())
-#define TIDE_TAKE_UNDO(s) ((s) < 0 ? (morph_bu_undo(-1) || take_undo(-1)) : (take_undo(1) || morph_bu_undo(1)))
-#define TIDE_TAKE_ROLL(mask, seed) (tk_roll_mask |= (uint8_t)(mask), tk_roll_seed = (uint16_t)(seed))   /* (morph_do, any context: take_poll writes the answer again in the main loop) */
+#define TIDE_ROLL_STALE() morph_bu_stale()                 /* (a load, a lock edit or a SEQ tool is the newest edit: the roll's undo is over) */
+#define TIDE_ROLL_UNDO(s) morph_bu_undo((s) < 0 ? -1 : 1)
+static uint32_t project_key(void);                   /* (multi.c) */
 #define TIDE_REC_VARS static volatile uint8_t tide_rec_replace; static uint32_t rec_key[NSHOWN][4];   /* (tide_rec_replace: TIDE SETTINGS REC, 0 ADD, 1 REPLACE; rec_key: the keys of an armed ARP SEQ part that went straight to the voices) */
 static int arp_rec_fire(track_t *t);
 #define TIDE_REC_ARP_ON(t) (rec_on(t) && (t)->p[P_AMODE] != AM_SEQ_ID)   /* (the arp records what it plays, except on an ARP SEQ part) */
 #define TIDE_ARP_SEQ_PRE(t) do { \
         if ((t)->p[P_AMODE] == AM_SEQ && !(mods_off & MODS_SEQ))   /* the step's locks and automation on the step the arp plays (seq_play leaves them) */ \
-            motion_step((t), TIDE_ARP_IDX((t), (t)->arp_idx, seq_len(t)), &motion, 1u); \
+            motion_step((t), (t)->arp_idx % seq_len(t), &motion, 1u); \
         if ((t)->p[P_AMODE] == AM_SEQ && arp_rec_fire(t)) \
             return;                                     /* live recording put a key into this step already: it sounds, the step does not play again */ \
     } while (0)
@@ -96,7 +55,7 @@ static int arp_rec_fire(track_t *t);
     } while (0)
 #define TIDE_REC_ARP_RELEASE(t) do { \
         if (arp_mode(t) == AM_SEQ_ID) {                 /* an ARP SEQ part's hold runs on the arp's steps (rec_arp_note) */ \
-            if ((t)->rh_ties && (t)->arp_pos < 0x8000000u && TIDE_ARP_IDX((t), (t)->arp_idx, seq_len(t)) == (t)->rh_last && \
+            if ((t)->rh_ties && (t)->arp_pos < 0x8000000u && (t)->arp_idx % seq_len(t) == (t)->rh_last && \
                 before_half((t)->arp_pos, arp_dur(t))) \
                 (t)->step[(t)->rh_last] = (t)->rh_bak; \
             return; \
@@ -130,7 +89,7 @@ static int arp_rec_fire(track_t *t);
 #define TIDE_REC_KEYS_CLEAR() memset(rec_key, 0, sizeof rec_key)
 #define TIDE_MIDI_SEL_POLL() do { if (song.sel != midi_sel_was) midi_sel_change(); } while (0)
 #define TIDE_FORGET_MIDI(keep) (!(keep))
-/* H13 (ui_input.c, main loop): once a frame, after morph_poll: GLIDE, the SEQ MORPH's ends, the settings */
+/* H13 (ui_input.c, main loop): once a frame, after morph_poll: GLIDE, ARC, the settings */
 static void tide_poll(void);
 static void tide_ghost_poll(void);   /* (tide_seq.c: the ghost chord of a part that waits for keys under AUTO TIDE; called by tide_poll) */
 static void tide_ghost_stop(void);   /* (seq.c seq_stop: the ghost chords end) */
@@ -180,7 +139,6 @@ static uint32_t tide_sig(void);
 static uint32_t tide_list_sig(void);
 static void tide_knob(uint32_t slot, int32_t s);
 static int tide_reset(uint32_t k);
-static void tide_link(uint32_t mask, uint32_t v);
 static void tide_midi(uint32_t kind, uint32_t mask, uint32_t v, uint32_t pi);
 static int tide_list_on(void);
 static void tide_pick_mode(void);
@@ -203,15 +161,9 @@ static void tide_part_name(uint32_t pi, char *b);
 static void tide_loaded(uint32_t mask);                  /* (seq_arc.c) */
 #define TIDE_LOADED(mask) tide_loaded(mask)
 static int32_t tarc_bright(void);                        /* ARC's brightness lean for the next sound (seq_arc.c) */
-static void tide_roll_ghosts(const track_t *t, uint32_t base, uint32_t ncol);
-static uint32_t tide_roll_sig(const track_t *t);
 #define TIDE_FOOT_NAME(t, b) do { if (tide_foot_parts()) tide_part_name(trk_index(t), (b)); else sound_label((t), (b)); } while (0)
 static int tide_foot_two(void);
 #define TIDE_FOOT_PART(sel) (tide_foot_two() ? 1u : (sel))   /* the part footer row 2 names: on TIDE and TIDE SET part 2 (row 1: part 1) */
-static const char *tide_tl_swell(track_t *t, uint32_t ripple);   /* (tide_take.c: SEQ held + C4 SWELL / D4 RIPPLE) */
-static uint32_t tide_sw_pending(void);                    /* (tide_take.c: 1 a SWELL waits for the loop start, 2 a RIPPLE, 0 none) */
-static uint32_t tl_sw_apply(track_t *t, uint32_t ripple, uint32_t seed, uint32_t live);   /* (ui_tools.c; live: the part is playing, the result is built in a scratch copy and written with the interrupt off) */
-static int32_t tk_poff(const track_t *t);                /* (tide_take.c: what a step note of the part sounds at) */
 #define OBJ_TIDE (OBJ_PATCHX0 + 15u)                     /* patch chunk 21's object: where earlier TIDE builds kept the settings (read once, never written: tide_store.c) */
 #define TIDE_PT_NCH 25u                                  /* the patch store's chunks with TIDE: 0..20 and 21..24 (objects 55..58 at 0xF4000): 150 saved patches at most (126 + 24: TIDE_PT_NOLD) */
 #define TIDE_PT_NEXT(k) ((k) + 1u == TIDE_PT_NOLD * 6u ? UP_BANK : (k) + 1u)   /* (the tests: the slots a full store holds, in order: 1..126, then 129..152) */
@@ -221,8 +173,7 @@ static int32_t tk_poff(const track_t *t);                /* (tide_take.c: what a
 #define TIDE_MG_N 5u                                     /* ui.mg's gestures: MORPH's, GLO's and GLIDE's (tide_ui.c TIDE_G_GLIDE) */
 #define TIDE_PAGE(pg) ((pg)->scope == SC_TIDE)
 #define TIDE_WAVE_PAGE(pg) ((pg)->graph == GR_MORPH)      /* the MORPH page is a template 9 page: MORPH on one line, the part's real sound in the big area (ui_scope.c), FILTER / RESONANCE / ECHO on the slim row */
-#define TIDE_LINK(kind, mask, v) do { if ((kind) == MQ_FADER) tide_link((mask), (v)); } while (0)   /* LINK: the SEQ fader follows */
-#define TIDE_MQ_ROUTE(kind, mask, v, pi) ((kind) >= MQ_GLIDE ? (tide_midi((kind), (mask), (v), (pi)), 1) : 0)   /* GLIDE, the SEQ fader */
+#define TIDE_MQ_ROUTE(kind, mask, v, pi) ((kind) == MQ_GLIDE ? (tide_midi((kind), (mask), (v), (pi)), 1) : 0)   /* GLIDE */
 #define TIDE_LIST_ON() tide_list_on()
 #define TIDE_LIST_OCT(oct) tide_list_oct(oct)
 #define TIDE_GRAPH_CASES
@@ -234,9 +185,6 @@ static void tide_graph(uint32_t graph);                 /* (tide_ui.c) ui_graph.
 #define TIDE_CARD_LIFT() (tide_foot_two() ? TIDE_LIFT : 0)
 #define TIDE_FOOT_FULL() tide_foot_two()
 static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c graph_sig: what the TIDE page's picture shows, folded into h */
-#ifndef TIDE_HOME_ANSWER
-#define TIDE_HOME_ANSWER 1                               /* .. the answer on knob 1's line (tide_ui.c tide_answer_line; the take's header message is not repeated there, tide_take.c); 0 drops it */
-#endif
 #define TIDE_HOME_NAME "MORPH"                           /* MENU > CONTROL > HOME OPENS: the first page of the round (MORPH, as stock; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
 #define TIDE_HOME_MODE_NAME "SETTINGS"                  /* (HOME OPENS' second value names the page it opens, TIDE SETTINGS; MULTI LOAD keeps or sets the PLAY MODE row) */
 #define TIDE_MLOAD_NAMES {"KEEPS PLAY MODE", "SETS PLAY MODE"}

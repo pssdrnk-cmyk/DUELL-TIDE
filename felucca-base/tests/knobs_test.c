@@ -243,7 +243,7 @@ int main(void)
         expect("a stored 0 (an older record's ROLL TYPE MUSIC) is AUTO", kn_cur() == KS_TC && jl_get(JL_KNOB) == 0u);
     }
     /* the KNOBS row: AUTO, STD, DB .. AM, where ROLL TYPE was; it never dims */
-    expect("the row: KNOBS, 8 values, after ARC and before AMOUNT, never dim", JL_KNOB == 4u && str_eq(JL_NAME[JL_KNOB], "KNOBS") && jl_n(JL_KNOB) == 8u && !jl_dimmed(JL_KNOB) && JL_AMOUNT == JL_KNOB + 1u);
+    expect("the row: KNOBS, 8 values, after ARC and before AMOUNT, never dim", JL_KNOB == 3u && str_eq(JL_NAME[JL_KNOB], "KNOBS") && jl_n(JL_KNOB) == 8u && !jl_dimmed(JL_KNOB) && JL_AMOUNT == JL_KNOB + 1u);
     {
         static const char *const V[8] = {"AUTO", "STD", "DUB", "HSE", "TECH", "ACID", "ELEC", "AMB"};
         uint32_t ok = 1;
@@ -257,10 +257,10 @@ int main(void)
     }
     /* the settings record: an older one (the byte was ROLL TYPE's MUSIC / SMART, 1 / 0) reads as AUTO; a stored set comes back; a byte out of range reads the default */
     {
-        static const uint8_t R[4][TS_N] = {{GM_WANDER, 4, GT_BOTH, 2, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: ROLL TYPE MUSIC) */
-                                           {GM_WANDER, 4, GT_BOTH, 2, 1, 0, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: SMART) */
-                                           {GM_WANDER, 4, GT_BOTH, 2, 1, 5, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (KNOBS AC) */
-                                           {GM_WANDER, 4, GT_BOTH, 2, 1, 200, 3, 1, 1, 1, 0, STY_CUSTOM, 0}};   /* (damaged) */
+        static const uint8_t R[4][TS_N] = {{GM_WANDER, 4, 2, 2, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: ROLL TYPE MUSIC) */
+                                           {GM_WANDER, 4, 2, 2, 1, 0, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: SMART) */
+                                           {GM_WANDER, 4, 2, 2, 1, 5, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (KNOBS AC) */
+                                           {GM_WANDER, 4, 2, 2, 1, 200, 3, 1, 1, 1, 0, STY_CUSTOM, 0}};   /* (damaged) */
         static const int WANT[4] = {1, 0, 5, 1};
         uint8_t keep[TIDE_TAIL_N];
         memcpy(keep, tide_tail, sizeof keep);

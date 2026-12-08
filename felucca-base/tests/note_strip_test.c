@@ -6,7 +6,7 @@
  *   2 one distinct note: 8 px
  *   3 the range edges (a TRN or TRANS + / - that pushed the notes to 0 and 127): 6 and 11 px (a note 0 is a note, not "none"; the lowest is AUTO TIDE's 6, not a rest's 3)
  *   4 an ARP SEQ part sounds note[0] only (seq.c arp_seq_notes): its chord C3 + E5 is ranked by C3; a SEQ part's by E5 (its top)
- *   5 AUTO TIDE: an added note (a stored rest that plays a note now) is ranked by the note it plays, not drawn at the minimum
+ *   5 AUTO TIDE: the page's steps (tide_views) are ranked on its own scale, 6 .. 9 (b21: the steps as stored, no added notes)
  * Built and run by host_tests.sh (name notestrip). */
 #define UI_TEST_NO_MAIN 1
 #include <stdlib.h>
@@ -72,16 +72,17 @@ int main(void)
     t->p[P_AMODE] = 0;
     ns_states(st, t, 0);
     ns_check(ns_h(st[2], NS_HMAX) > ns_h(st[9], NS_HMAX), "SEQ part: the chord C3 + E5 by its top, over a lone C4", ns_h(st[2], NS_HMAX), ns_h(st[9], NS_HMAX));
-    /* 5 AUTO TIDE: an added note */
+    /* 5 AUTO TIDE: the page's steps on its 6 .. 9 scale */
     ns_clear(t);
-    ns_put(&t->step[2], 1, 48, 0);                      /* (step 5 is a stored rest) */
+    ns_put(&t->step[2], 1, 48, 0);
+    ns_put(&t->step[5], 1, 84, 0);
     memset(tv, 0, sizeof tv);
     for (i = 0; i < 16u; i++)
         tv[i].k = TV_REST;
     tv[2].k = TV_HIT, tv[2].n = 1, tv[2].top = 48 + 1;
-    tv[5].k = TV_ADD, tv[5].n = 1, tv[5].top = 84 + 1;  /* (TIDE's variation plays C6 on the rest) */
+    tv[5].k = TV_HIT, tv[5].n = 1, tv[5].top = 84 + 1;
     tide_strip_states(t, tv, 0, st);
-    ns_check(ns_h(st[5], 9) == 9 && ns_h(st[2], 9) == 6, "AUTO TIDE: an added C6 over a C3 is the tallest (9), the C3 a whole note (6)", ns_h(st[5], 9), ns_h(st[2], 9));
+    ns_check(ns_h(st[5], 9) == 9 && ns_h(st[2], 9) == 6, "AUTO TIDE: a C6 over a C3 is the tallest (9), the C3 a whole note (6)", ns_h(st[5], 9), ns_h(st[2], 9));
     printf("notestrip: %s: the strip's heights follow the pitch each step sounds (%d failed)\n", ns_fails ? "FAIL" : "ok", ns_fails);
     return ns_fails != 0;
 }

@@ -5834,7 +5834,7 @@ static int test_seq_tools(void)
     ok &= !memcmp(TSEL->step, ref, sizeof ref);
     bad += check("  OCT-: the track as the layer opened (steps, locks, LEN); KNOB 1..4 LEN DIV SWING GATE", ok);
 
-    /* SWELL (was RANDOM) / RIPPLE (was COOK) on a melodic track (b11: a seed per press, each press one step of the take history): the rhythm stays, the notes in the scale, near the middle */
+    /* SWELL (was RANDOM) / RIPPLE (was COOK) on a melodic track (b11: a seed per press; b21: one undo): the rhythm stays, the notes in the scale, near the middle */
     ok = okc = 1;
     for (seed = 1; seed <= 40u; seed++) {
         ui_power_on();
@@ -5860,12 +5860,11 @@ static int test_seq_tools(void)
     }
     bad += check("  C4 SWELL (melodic): the rhythm kept, new notes in the scale near the middle (40 seeds)", ok);
     bad += check("  D4 RIPPLE x12: each press changes it, the rhythm and the scale kept, the header says RIPPLE", okc);
-    {
-        uint32_t p0 = tk_pos;                           /* (the panel gesture itself: OCT- held, a PRESETS turn to the left) */
+    {                                                   /* (the panel gesture itself: OCT- held, a PRESETS turn to the left; b21: the tools' undo, the take history went) */
         btn_down(B_OCTDN); frame();
         turn(EN_PRESET, -1); frame();
         btn_up(B_OCTDN); frames(400);
-        bad += check("  OCT- + PRESETS after RIPPLEs: the last one undone only (the take history, one step a press)", tk_pos + 1u == p0 && !memcmp(TSEL->step, mid, sizeof mid));
+        bad += check("  OCT- + PRESETS after RIPPLEs: the last one undone", !memcmp(TSEL->step, mid, sizeof mid));
     }
     ui_power_on();
     track_defaults_steps(TSEL);

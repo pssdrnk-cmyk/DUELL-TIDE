@@ -51,7 +51,7 @@ static void walk_cls(uint32_t e, uint32_t j, uint32_t n, uint32_t cls, uint32_t 
     morph.gen = 5150u + e * 64u + j; fm1_ms = 0;
     for (i = 0; i < n; i++, x ^= 1u) {
         int32_t t;
-        tide_journey(1u, x, 1u, 0u);
+        tide_journey(1u, x, 1u);
         t = morph_to_of(0, x);
         if (t < 0 || (uint32_t)t >= ds_count(e))
             continue;
@@ -70,7 +70,7 @@ static void walk32(const char *name, uint32_t *flagged, uint32_t *unflagged, uin
     morph.gen = 4242u + j; fm1_ms = 0;
     for (i = 0; i < 32u; i++, x ^= 1u) {
         int32_t t;
-        tide_journey(1u, x, 1u, 0u);
+        tide_journey(1u, x, 1u);
         t = morph_to_of(0, x);
         if (t < 0 || (uint32_t)t >= ds_count(e))
             continue;
@@ -130,7 +130,7 @@ int main(void)
             morph.gen = 77u + j; fm1_ms = 0;
             for (i = 0; i < 24u; i++, x ^= 1u) {
                 int32_t t;
-                tide_journey(1u, x, 1u, 0u);
+                tide_journey(1u, x, 1u);
                 t = morph_to_of(0, x);
                 if (t < 0)
                     continue;
@@ -163,7 +163,7 @@ int main(void)
             morph.gen = 91u + e; fm1_ms = 0;
             for (i = 0; i < 24u; i++, x ^= 1u) {
                 int32_t t;
-                tide_journey(1u, x, 1u, 0u);
+                tide_journey(1u, x, 1u);
                 t = morph_to_of(0, x);
                 if (t < 0)
                     continue;
@@ -277,7 +277,7 @@ int main(void)
                 morph.gen = 301u + j; fm1_ms = 0;
                 for (i = 0; i < 24u; i++, x ^= 1u) {
                     int32_t t;
-                    tide_journey(1u, x, 1u, 0u);
+                    tide_journey(1u, x, 1u);
                     t = morph_to_of(0, x);
                     if (t >= 0 && (uint32_t)t < ds_count(e))
                         reached[DS_ENG_AT[e] + (uint32_t)t] = 1u;

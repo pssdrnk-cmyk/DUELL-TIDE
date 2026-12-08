@@ -77,12 +77,6 @@ static void power_cycle(void)                        /* the RAM is gone; the fla
     uint32_t k;
     dead = 0;
     cut_bytes = -1;
-    {   /* (TIDE's SEQ MORPH is RAM only: after a power cycle it starts as on a new unit, not from an earlier section's ends and fader) */
-        static const sqm_part_t SQM0 = {0};
-        for (k = 0; k < NSHOWN; k++)
-            sqm[k] = SQM0;
-        memset(sqm_pat, 0, sizeof sqm_pat);
-    }
     ui_power_on();
     for (k = 0; k < NTRK; k++)                       /* (the patches too: another sound than any saved) */
         memset(fm6_patch[k], 0, sizeof fm6_patch[k]);

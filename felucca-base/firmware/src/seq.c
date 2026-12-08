@@ -350,7 +350,7 @@ static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list
 static uint32_t arp_seq_notes(track_t *t, const uint32_t *list, uint32_t n, uint8_t *out, uint32_t *vel)
 {
     uint32_t len = seq_len(t), k = t->arp_idx, i, j, m = 0, nt, lo = 127, oc;
-    const step_t *s = TIDE_PLAY_STEP(t, TIDE_ARP_IDX(t, k, len));   /* TIDE hooks (H2, H3b) */
+    const step_t *s = &t->step[k % len];
     int32_t off;
     if (s->time != ST_NOTE || !s->n)
         return 0;                                   /* a rest */
@@ -369,14 +369,14 @@ static uint32_t arp_seq_notes(track_t *t, const uint32_t *list, uint32_t n, uint
             out[m++] = (uint8_t)nt;
     }
     *vel = (s->flags & SF_ACCENT) ? 127u : arp_vel(t);
-    return TIDE_ARP_OUT(t, out, m, vel);             /* TIDE hook (D1, MR4): its velocity with the dynamics, a thinned chord's two voices */
+    return m;
 }
 
 /* whether SEQ's step k is a TIE (it holds the note before it: arp_seq lengthens that note, arp_fire leaves it sounding) */
 static uint32_t arp_seq_tie(track_t *t, uint32_t k)
 {
     uint32_t len = seq_len(t);
-    return TIDE_PLAY_STEP(t, TIDE_ARP_IDX(t, k, len))->time == ST_TIE;
+    return t->step[k % len].time == ST_TIE;
 }
 
 static __attribute__((noinline)) void arp_seq(track_t *t, const uint32_t *list, uint32_t n, uint32_t period)
@@ -596,7 +596,6 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
         return;
     }
     t->arp_idx++;
-    TIDE_ARP_TICK(t);                               /* TIDE hook (H3b) */
     TIDE_ARP_SEQ_PRE(t);                            /* TIDE hook (H20) */
     if (atgt_bits(t)) {                             /* ARP TARGET: the units move, no note (atg_fire) */
         atg_fire(t, list, cnt, len, period);
@@ -608,7 +607,7 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
             return;                                 /* a TIE: the note before it goes on (its length was set with it) */
         if (ARP_UP(t))
             arp_off(t);
-        if (TIDE_APROB(t, arp_roll(t)))   /* TIDE hook (H3c) */
+        if (arp_roll(t))
             arp_seq(t, list, cnt, period);
         return;
     }
@@ -712,7 +711,7 @@ static void arp_tick(track_t *t, uint32_t n) { arp_step(t, n, n); }
 static uint32_t step_samples(const track_t *t, uint32_t period, uint32_t idx)
 {
     int32_t sw = DIV_TRIPLET(t->p[P_SDIV]) ? 0 : sw_len(sw_ex(t->p[P_SSWING]) + sw_ex(song.g[G_SWING]), period);   /* the track's + the global, at most 75 % (not on a triplet) */
-    return period + (uint32_t)(((idx ^ TIDE_SWING_PAR(t)) & 1u) ? -sw : sw);   /* TIDE hook (H3b): POLY swings on the full loop's parity */
+    return period + (uint32_t)((idx & 1u) ? -sw : sw);
 }
 
 /* NUDGE (1.2, #162): a note `off` samples from the start of the step it goes into, in 1/NUDGE_DIV of the step (period),
@@ -884,7 +883,7 @@ static void rec_release(track_t *t, uint32_t note)
 #if TIDE_LIVEREC
 /* ARP SEQ, live recording: the pattern keeps playing from its stand-in, a key sounds directly (no transpose, the arp
  * does not hear it) and goes into the arp's step nearest to it, as a step offset from the stand-in's root, so the pattern plays it back as played.
- * The step is the one the arp plays (tide_arp_idx), the next one when the key came past the middle of the playing one. REC = ADD / REPLACE as rec_note;
+ * The step is the one the arp plays (arp_idx), the next one when the key came past the middle of the playing one. REC = ADD / REPLACE as rec_note;
  * a key always sets the step's note, in both modes and in POLY too (ARP SEQ plays note[0] only: a step holds one note, rec_put) */
 static int rec_arp_keys(const track_t *t)
 {
@@ -905,7 +904,7 @@ static __attribute__((noinline)) void rec_arp_note(track_t *t, uint32_t note, ui
     uint32_t len = seq_len(t), list[64], cnt = 0, root = 127, i, k = t->arp_idx, idx, oc;
     if (t->arp_pos >= 0x8000000u || past_half(t->arp_pos, arp_dur(t)))
         k++;                                        /* the next arp step (or the first, which has not started yet) */
-    idx = TIDE_ARP_IDX(t, k, len);
+    idx = k % len;
     if (arp_list(t, list, &cnt) && cnt) {
         for (i = 0; i < cnt; i++)
             root = list[i] < root ? list[i] : root; /* the lowest note of the chord the stand-in plays (arp_seq_notes moves every note by the same offset) */
@@ -924,10 +923,10 @@ static __attribute__((noinline)) void rec_arp_note(track_t *t, uint32_t note, ui
 /* an ARP SEQ part's arp step starts: the pass's marks, the hold's ties, and (returns 1) the step a key was put into already, left out */
 static __attribute__((noinline)) int arp_rec_fire(track_t *t)
 {
-    uint32_t len = seq_len(t), idx = TIDE_ARP_IDX(t, t->arp_idx, len), hit = t->arp_skip == t->arp_idx + 1u;
+    uint32_t len = seq_len(t), idx = t->arp_idx % len, hit = t->arp_skip == t->arp_idx + 1u;
     if (t->arp_skip && (t->arp_skip <= t->arp_idx + 1u || !rec_on(t)))   /* (the step it was put into has come, or is past, or REC is off) */
         t->arp_skip = 0;
-    rec_hold(t, idx, tide_play_len(t));             /* (seq_tick leaves an ARP SEQ part's hold to the arp; the loop it walks is POLY's, when a stretch shortens it) */
+    rec_hold(t, idx, len);                          /* (seq_tick leaves an ARP SEQ part's hold to the arp) */
     if (!hit)
         return 0;
     if (ARP_UP(t))
@@ -1400,8 +1399,8 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     uint32_t i, j, gate = period * (uint32_t)t->p[P_SGATE] / 128u;
     uint32_t vel = (s->flags & SF_ACCENT) ? 127u : (s->vel ? s->vel : 96u);
     uint32_t slide_in = t->seq_hold && t->seq_n && !(skip & SEQ_REP);
-    uint32_t len = TIDE_SLEN(t) ? TIDE_SLEN(t) : 1u;   /* TIDE hook (H3b) */
-    uint32_t next_tie = TIDE_PLAY_STEP(t, (idx + 1u) % len)->time == ST_TIE;   /* TIDE hook (H2) */
+    uint32_t len = seq_len(t);
+    uint32_t next_tie = t->step[(idx + 1u) % len].time == ST_TIE;
     uint32_t hits = step_ratchet(s);
     uint8_t nn[4], vv[4];                           /* the notes it plays */
     uint32_t m = 0, sk = 0;
@@ -1485,7 +1484,7 @@ static __attribute__((noinline)) void seq_audition(void)
  * The step is read again: an edit to fewer parts (or another source in a song) ends the repeats */
 static __attribute__((noinline)) void seq_ratchet(track_t *t, uint32_t period)
 {
-    const step_t *s = TIDE_PLAY_STEP(t, t->seq_idx);   /* TIDE hook (H2) */
+    const step_t *s = &t->step[t->seq_idx];
     uint32_t hits = step_ratchet(s);
     if (t->rat_left >= hits) {
         t->rat_left = 0;
@@ -1526,14 +1525,14 @@ static __attribute__((noinline)) void seq_mods_off(track_t *t)
  * already sounds left out (rskip), then its notes. On its start, or (NUDGE) at its start + its nudge */
 static __attribute__((noinline)) void seq_play(track_t *t, uint32_t idx, uint32_t period)
 {
-    const step_t *s = TIDE_PLAY_STEP(t, idx);   /* TIDE hook (H2) */
+    const step_t *s = &t->step[idx];
     const motion_store_t *m = &motion;
     uint32_t skip = SEQ_ROLLED, i, k;
     if (mods_off & MODS_SEQ) {                      /* GLO > MODULES SEQ OFF: no stored step plays, neither its notes nor its */
         seq_mods_off(t);                            /* locks nor the automation (the transport, the arp and the LFO sync run on) */
         return;
     }
-    if (TIDE_CHANCE(t, idx, s, step_chance(s) < 100u && rng() % 100u >= step_chance(s)))   /* TIDE hook (H3c) */
+    if (step_chance(s) < 100u && rng() % 100u >= step_chance(s))
         skip = SEQ_MISS;
     if (TIDE_STEP_MOTION(t))                        /* TIDE hook (H20; an ARP SEQ part's locks play on the arp's steps: arp_fire) */
     motion_step(t, idx, m, skip == SEQ_ROLLED);
@@ -1582,12 +1581,12 @@ static __attribute__((noinline)) void seq_nd_start(track_t *t, uint32_t period, 
     t->nd_early = ND_NONE;
     if (t->nd_fired == t->seq_idx + 1u)
         ;                                           /* (it played early) */
-    else if ((d = seq_nudge(t, TIDE_PLAY_STEP(t, t->seq_idx))) > 0)   /* TIDE hook (H2) */
+    else if ((d = seq_nudge(t, &t->step[t->seq_idx])) > 0)
         t->nd_late = (uint32_t)d * period / NUDGE_DIV + 1u;
     else
         seq_play(t, t->seq_idx, period);
     t->nd_fired = 0;
-    if ((d = seq_nudge(t, TIDE_PLAY_STEP(t, nx))) < 0) {   /* TIDE hook (H2) */
+    if ((d = seq_nudge(t, &t->step[nx])) < 0) {
         uint32_t at = step_samples(t, period, t->seq_idx), back = (uint32_t)-d * period / NUDGE_DIV;
         at = (at > back ? at - back : 0u) + 1u;
         t->nd_early = at < t->nd_late ? t->nd_late : at;   /* (never before this step's own late play) */
@@ -1607,8 +1606,7 @@ static void seq_tick(track_t *t, uint32_t n)
     if (!song.playing)
         return;
     period = div_samples((uint32_t)t->p[P_SDIV]);
-    len = TIDE_SLEN(t);                            /* TIDE hook (H3b) */
-    len = len ? len : 1u;
+    len = seq_len(t);
     t->seq_pos += n;
     for (;;) {
         uint32_t cur_len = step_samples(t, period, t->seq_idx);
@@ -1616,10 +1614,8 @@ static void seq_tick(track_t *t, uint32_t n)
             seq_nd_due(t, period, len, cur_len, n);
         if (t->seq_pos < cur_len && t->seq_pos != 0x7FFFFFFFu + n)
             break;
-        TIDE_SEQ_LOOP(t, len);                    /* TIDE hook (H3) */
         t->seq_pos = t->seq_pos >= 0x7FFFFFFFu ? 0u : t->seq_pos - cur_len;   /* (the pattern loops: % len below) */
-        t->seq_idx = (uint16_t)TIDE_SEQ_NEXT(t, len);   /* TIDE hook (H3b) */
-        TIDE_SEQ_RELEN(t, len);
+        t->seq_idx = (uint16_t)((t->seq_idx + 1u) % len);
         if (TIDE_REC_HOLD_ON(t))                    /* TIDE hook (H20; an ARP SEQ part's holds and marks run on its arp steps: arp_rec_fire) */
             rec_hold(t, t->seq_idx, len);
         if (t->p[P_SQNT] && !t->nd_fired)
@@ -2071,7 +2067,6 @@ static void events_block(uint32_t n)
     if (aud_req)
         seq_audition();                               /* (STEP PREVIEW: a step sounds, stopped) */
     uint32_t beat_adv = clock_mode ? midi_grid_advance(&midi_beat_grid, arp_n, 0u) : arp_n;
-    TIDE_BEAT_BLOCK(beat_adv);                         /* TIDE hook (H3) */
     uint32_t armed = clock_mode && song.playing && !midi_clock.have_pulse;   /* Start waits: step 0 (and the click) go with the first clock (midi_clock_pulse) */
     for (i = 0; i < NSHOWN && !armed; i++)            /* (tracks 3, 4: never step) */
         seq_tick(&trk[i], seq_n);

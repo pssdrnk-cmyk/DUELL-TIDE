@@ -1050,9 +1050,9 @@ static void t_mode_rows(void)
     frames(64);
     mode_page();
     frames(32);
-    expect("TIDE SETTINGS (1.0.0-b7, MR8 and page 1; b10 round 8: ANSWER, ANSWER ON): STYLE, MODE, TARGET, ARC, KNOBS, AMOUNT, REC, ANSWER, ANSWER ON, PLAY MODE, XFADE, SPLIT", JL_N == 12u &&
-           str_eq(JL_NAME[0], "STYLE") && str_eq(JL_NAME[1], "MODE") && str_eq(JL_NAME[2], "TARGET") && str_eq(JL_NAME[3], "ARC") && str_eq(JL_NAME[4], "KNOBS") &&
-           str_eq(JL_NAME[5], "AMOUNT") && str_eq(JL_NAME[6], "REC") && str_eq(JL_NAME[7], "ANSWER") && str_eq(JL_NAME[8], "ANSWER ON") && str_eq(JL_NAME[JL_MODE], "PLAY MODE") && JL_MODE == 9u && str_eq(JL_NAME[JL_XFADE], "XFADE") && str_eq(JL_NAME[JL_SPLIT], "SPLIT") && JL_SPLIT == JL_N - 1u);
+    expect("TIDE SETTINGS (1.0.0-b7, MR8 and page 1; b21: TARGET, ANSWER and ANSWER ON gone): STYLE, MODE, ARC, KNOBS, AMOUNT, REC, PLAY MODE, XFADE, SPLIT", JL_N == 9u &&
+           str_eq(JL_NAME[0], "STYLE") && str_eq(JL_NAME[1], "MODE") && str_eq(JL_NAME[2], "ARC") && str_eq(JL_NAME[3], "KNOBS") &&
+           str_eq(JL_NAME[4], "AMOUNT") && str_eq(JL_NAME[5], "REC") && str_eq(JL_NAME[JL_MODE], "PLAY MODE") && JL_MODE == 6u && str_eq(JL_NAME[JL_XFADE], "XFADE") && str_eq(JL_NAME[JL_SPLIT], "SPLIT") && JL_SPLIT == JL_N - 1u);
     expect("  .. MODE offers two (b9): EVOLVE (was WANDER) and TRAVEL (was JOURNEY)", jl_n(JL_GMODE) == 2u && str_eq(jl_vname(JL_GMODE, 0), "EVOLVE") && str_eq(jl_vname(JL_GMODE, 1), "TRAVEL"));
     expect("  .. HOME's round has no MODE page: PAGES has no MODE row (1.0.0-b4: the hidden row is gone)", page_of("MODE") == NPAGES);
     for (i = 0; i < 5u; i++) {
@@ -1168,16 +1168,16 @@ static void t_mode_rows(void)
     frames(64);
     expect("STYLE stays DUB (not CUSTOM) after MODE, XFADE and SPLIT change", tide_style == STY_DUB && tide_style_holds());
     {   /* 1.0.0-b7 (MR1): a unit that stored STYLE DUB (JOURNEY) or AMBIENT (POLY GENTLE) under b6 reads them as DUB / AMBIENT with this build's rows, not CUSTOM */
-        static const uint8_t B6[2][TS_N] = {{GM_JOURNEY, 4, GT_BOTH, 2, 0, 1, 0, 2, 1, 1, 1, STY_DUB, 0},
-                                            {GM_JOURNEY, 6, GT_BOTH, 4, 0, 1, 3, 0, 1, 0, 0, STY_AMBIENT, 0}};
+        static const uint8_t B6[2][TS_N] = {{GM_JOURNEY, 4, 2, 2, 0, 1, 0, 2, 1, 1, 1, STY_DUB, 0},
+                                            {GM_JOURNEY, 6, 2, 4, 0, 1, 3, 0, 1, 0, 0, STY_AMBIENT, 0}};
         uint8_t keep[TIDE_TAIL_N];
         memcpy(keep, tide_tail, sizeof keep);
         for (i = 0; i < 2u; i++) {
             tide_store_mark(B6[i], TS_N);
             tide_seen_ok = 0;
             tide_settings();
-            expect(i ? "a b6 AMBIENT record: AMBIENT, POLY OFF" : "a b6 DUB record: DUB, WANDER", tide_style == (i ? STY_AMBIENT : STY_DUB) && tide_style_holds() &&
-                   gl.mode == (i ? GM_JOURNEY : GM_WANDER) && sqm_poly == (i ? 0u : 1u));
+            expect(i ? "a b6 AMBIENT record: AMBIENT (its TARGET and POLY bytes read and ignored, b21)" : "a b6 DUB record: DUB, WANDER", tide_style == (i ? STY_AMBIENT : STY_DUB) && tide_style_holds() &&
+                   gl.mode == (i ? GM_JOURNEY : GM_WANDER));
         }
         memcpy(tide_tail, keep, sizeof keep);
         tide_store_dirty = 0;
@@ -1221,17 +1221,13 @@ static void t_mode_rows(void)
      * dim under JOURNEY) never dims; jl_dimmed is the draw's rule */
     {
         uint32_t ok_mode = 1, ok_lay = 1, ok_duel = 1;
-        uint8_t km = gl.mode, kt = gl.target, kr = morph_musical;
-        gl.target = GT_BOTH;
+        uint8_t km = gl.mode, kr = morph_musical;
         gl.mode = GM_ONCE;
         expect("dimming: ARC dims under ONCE, says NEEDS EVOLVE; KNOBS acts", jl_dimmed(JL_ARC) && str_eq(jl_needs(JL_ARC), "NEEDS EVOLVE") && !jl_dimmed(JL_KNOB));
         gl.mode = GM_WANDER; morph_musical = 0;
         expect("  .. WANDER, ROLL TYPE SMART: ARC acts (no roll gate), KNOBS acts", !jl_dimmed(JL_ARC) && !jl_dimmed(JL_KNOB));
         gl.mode = GM_JOURNEY; morph_musical = 1;
         expect("  .. TRAVEL: ARC acts, KNOBS acts (no gate)", !jl_dimmed(JL_ARC) && !jl_dimmed(JL_KNOB) && !jl_needs(JL_KNOB));
-        gl.target = GT_SOUND;
-        expect("  .. TARGET SOUND: ARC dims, says NEEDS SEQ", jl_dimmed(JL_ARC) && str_eq(jl_needs(JL_ARC), "NEEDS SEQ"));
-        gl.target = GT_BOTH;
         for (i = 0; i < 3u; i++) {
             duell_mode_req = (uint8_t)(i == 0u ? DM_LAYER : i == 1u ? DM_STEREO : DM_SPLIT);
             ok_mode &= !jl_dimmed(JL_MODE);
@@ -1249,8 +1245,8 @@ static void t_mode_rows(void)
         expect("  .. XFADE and SPLIT do not dim in LAYER", ok_lay);
         expect("  .. XFADE dims in STEREO and DUEL; SPLIT too with one part selected, acts with both (TIDE_PLAYSEL)", ok_duel);
         gl.mode = GM_ONCE;
-        expect("  .. STYLE, MODE, TARGET and REC never dim", !jl_dimmed(JL_STYLE) && !jl_dimmed(JL_GMODE) && !jl_dimmed(JL_TARGET) && !jl_dimmed(JL_REC) && jl_needs(JL_REC) == 0);
-        gl.mode = km, gl.target = kt, morph_musical = kr;
+        expect("  .. STYLE, MODE and REC never dim", !jl_dimmed(JL_STYLE) && !jl_dimmed(JL_GMODE) && !jl_dimmed(JL_REC) && jl_needs(JL_REC) == 0);
+        gl.mode = km, morph_musical = kr;
         duell_mode_req = DM_LAYER;
     }
     sig = tide_list_sig();
