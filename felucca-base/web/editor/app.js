@@ -83,6 +83,29 @@ function editX(p, k, v) {
   guardWrite(() => u.writeX(p, k, v));
   app.undo.record(p, `x${k}`, was, u.parts[p].x?.[k]);
 }
+// WAVE EDIT 2 K2 / K3 (b21-wenv): FILTER ENV TO WARP / TO POSITION are the AMOUNT of the part's matrix slot FILTER ENV (ENV2) to E3 (WARP AMOUNT) / to TIMBRE (POS), as on the
+// unit (firmware mod.c mod_wv_slot): the slot found; a change with none takes the first empty slot, else the last at amount 0 (a preselected pair); a full matrix: it stays 0
+function wvSlot(p, k, claim) {
+  const u = app.unit, q = u.parts[p].p, S = ID.P_M1SRC, src = L.TP[S].names.indexOf("ENV2"), dst = k ? L.MD.SHP : L.MD.E1 + 2;
+  for (let i = 0; i < 8; i++) if (q[S + 3 * i] === src && q[S + 3 * i + 1] === dst) return S + 3 * i + 2;
+  if (!claim) return null;
+  let fr = -1;
+  for (let i = 0; i < 8 && fr < 0; i++) if (!q[S + 3 * i] && !q[S + 3 * i + 1] && !q[S + 3 * i + 2]) fr = i;
+  for (let i = 7; i >= 0 && fr < 0; i--) if (!q[S + 3 * i + 2]) fr = i;
+  if (fr < 0) return null;
+  guardWrite(() => { u.writeParam(p, S + 3 * fr + 1, dst); u.writeParam(p, S + 3 * fr, src); });   // (its AMOUNT is 0 already: nothing heard until the amount moves)
+  return S + 3 * fr + 2;
+}
+const wvE2D = {};                                         // (one descriptor per name: longDesc memoizes by the object)
+function wvE2Cell(p, k) {
+  const u = () => app.unit, short = k ? "E2POS" : "E2WRP";
+  return reg(new Cell({
+    desc: () => longDesc(wvE2D[short] ??= { ...L.TP[ID.P_M1AMT], label: short }, "e:WAVE"),
+    value: () => { const id = wvSlot(p, k, false); return id == null ? 0 : u().parts[p].p[id]; },
+    set: (v) => { const id = wvSlot(p, k, true); if (id == null) say(`${k ? "FILTER ENV TO POSITION" : "FILTER ENV TO WARP"}: the matrix is full (8 slots in use).`, "warn"); else edit(p, id, v); },
+    inert: () => null, tip: (d) => tipOf("e:WAVE", d), whyText,
+  }, { knob: k + 2 }));
+}
 // WAVE's TABLE list: an empty USER table says so and cannot be picked (0.2.25, owner: USER 2 picked, the unit said "user table is empty" and the sound kept on)
 function waveTableOpts(p) {
   const isWave = () => engineLabel(app.unit.parts[p].eng) === "WAVE", user = (v) => { const d = descOf(app.unit.parts[p], P_E0); return v - (d.max - 2); };
@@ -350,7 +373,9 @@ function buildPartTab(p, tab) {
       if (own) ids.push(...pageIds(p, [own], seen));      // (ANALOG's FILTER TYPE: its own filter's, in the engine's card; T0229, the list 4.3)
       const t = e.titles[0];
       const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
-      add(card(ENGINE_CARD[e.name] ?? ENGINE_TITLES[t] ?? t ?? "ENGINE", cellsOf(p, ids, {}, kn)));
+      const cells = cellsOf(p, ids, {}, kn);
+      if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv)
+      add(card(ENGINE_CARD[e.name] ?? ENGINE_TITLES[t] ?? t ?? "ENGINE", cells));
     }
     if (e?.name === "WAVE") readTables();                 // (the TABLE list marks an empty USER table)
     seen.add(ID.P_TRIM);                                  // (0.2.25 layout round: PATCH LEVEL is in the column's PATCH block, not on the VOICE card)

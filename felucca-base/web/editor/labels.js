@@ -200,7 +200,7 @@ const ENGINE_COMMON = {
   MLVL: "MOD LEVEL", MRAT: "MOD RATIO", MEG: "MOD ENV", VMOD: "VELOCITY MOD", DTUN: "DETUNE", SLOT: "SOURCE", TABLE: "TABLE",
 };
 const ENGINE_BY = {
-  WAVE: { POS: "POSITION", WARP: "WARP AMOUNT", WMODE: "WARP MODE", PSPRD: "POSITION SPREAD", SYNC: "HARD SYNC" },   // (b21: BEND is WARP MODE's amount)
+  WAVE: { POS: "POSITION", WARP: "WARP AMOUNT", WMODE: "WARP MODE", PSPRD: "POSITION SPREAD", SYNC: "HARD SYNC", E2WRP: "FILTER ENV TO WARP", E2POS: "FILTER ENV TO POSITION" },   // (b21: BEND is WARP MODE's amount)
   PHYS: { BEND: "PITCH DROP" },                        // (owner 2026-10-25: POSITION on both unit and editor; BEND is PITCH DROP on the DRUM model, as the unit; WAVE keeps its BEND)
   PHYSICAL: { BEND: "PITCH DROP" },                    // (the engine's shown name: layout.js engineLabel)
   VOICE: { RAND: "RANDOM VOWEL" },
@@ -220,6 +220,8 @@ const ENGINE_TIP = {
           STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan.",
           WMODE: "What WARP AMOUNT does to the read of the table: BEND skews the cycle (a pulse width for any wave), MIRROR reads it forward then back (hollow), FM pushes the read with a sine at the note's pitch, QUANT holds it in 64 down to 2 steps (digital), FOLD folds the wave over itself (brighter, buzzy), FLIP turns the wave upside down from a point in the cycle (an octave-up bounce near the middle), PWM squeezes the cycle into part of the period and rests (a pulse width for any wave), AM trembles the wave with a sine at 1 to 8 times the note, RM rings it with that sine (bells, metal).",
           WARP: "How much WARP MODE warps the table's read. 0 is the plain table in every mode.",
+          E2WRP: "How far the FILTER ENV (ENV 2) moves WARP AMOUNT, up or (below 0) down: set the envelope's shape on the FILTER ENV page, then turn this. It is the amount of the MOD matrix slot FILTER ENV to WARP (the first change sets one up), so it follows the newest note's envelope; 0 is off.",
+          E2POS: "How far each note's FILTER ENV (ENV 2) moves POSITION through the table, up or (below 0) down: a scan that follows the envelope. It is the amount of the MOD matrix slot FILTER ENV to TIMBRE (the first change sets one up); 0 is off.",
           PSPRD: "UNISON only: each unison voice reads the table at its own position, spread evenly around POSITION by this amount (127: the whole table), so one key plays several frames at once. Does nothing outside UNISON." },
 };
 // the engine names the screen shows where the stored (wire) name is not the word (owner 2026-10-25): PHYS is PHYSICAL on the unit (params.c eng_shown) and here. The stored name stays the key (layout.json, the unit's engine list, patches)

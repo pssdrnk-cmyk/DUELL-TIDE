@@ -1791,6 +1791,95 @@ int PATCH_TEST_MAIN(void)
            trk[0].user == UP_PTR_EMPTY(UP_USER0) && !UP_REC_USER(&trk[0]) && (ui.svs = (uint8_t)UP_USER0, patch_save_do(0), UP_REC_USER(&trk[0])));
     }
 
+    /* b21-wenv: WAVE EDIT 2 K2 / K3, FILTER ENV TO WARP / TO POSITION: the AMOUNT of the part's matrix slot FILTER ENV to E3 / to TIMBRE (params.c wv_e2_card, mod.c mod_wv_slot) */
+    {
+        track_t *t;
+        uint32_t i, e2 = NPAGES, nw = 0, np = 0, sw = 0, sp = 0;
+        int ok;
+        int16_t keep[3 * NMSLOT];
+        song.sel = 0;
+        t = TSEL;
+        for (i = 0; i < NPAGES; i++)
+            if (PAGES[i].scope == SC_ENGINE && PAGES[i].id[0] == P_E7)
+                e2 = i;
+        set_engine_of(t, ENGI_WAVE);
+        apply_preset_to(t, 0u);
+        for (i = 0; i < NMSLOT; i++) {                  /* (the factory sound's matrix as it loads: its routes, the preselected pairs at 0) */
+            keep[3u * i] = t->p[MSLOT_ID(i)];
+            keep[3u * i + 1u] = t->p[MSLOT_ID(i) + 1u];
+            keep[3u * i + 2u] = t->p[MSLOT_ID(i) + 2u];
+            nw += t->p[MSLOT_ID(i)] == MS_ENV2 && t->p[MSLOT_ID(i) + 1u] == MD_E1 + 2;
+            np += t->p[MSLOT_ID(i)] == MS_ENV2 && t->p[MSLOT_ID(i) + 1u] == MD_SHP;
+        }
+        ui.page = (uint8_t)e2;
+        page_entered();
+        frame();
+        {
+            int16_t *vp, *vp2;
+            const param_desc_t *d1 = page_desc(&PAGES[e2], 1u, &vp), *d2 = page_desc(&PAGES[e2], 2u, &vp2);
+            ok = e2 < NPAGES && nw == 0u && np == 0u && d1 && d2 && str_eq(d1->label, "E2WRP") && str_eq(d2->label, "E2POS") && vp && *vp == 0 && vp2 && *vp2 == 0 &&
+                 pg_id(&PAGES[e2], 0) == P_E0 + 7u && pg_id(&PAGES[e2], 3) == 0xFFu;
+        }
+        ck("WAVE EDIT 2: PSPRD, then E2WRP and E2POS (FILTER ENV TO WARP / TO POSITION), both 0 on a sound with no such matrix slot", ok);
+        for (i = 0; i < 6u; i++)
+            turn(EN_K1 + 1u, 1);
+        for (i = 0; i < 4u; i++)
+            turn(EN_K1 + 2u, -1);
+        for (i = 0; i < NMSLOT; i++) {
+            if (t->p[MSLOT_ID(i)] == MS_ENV2 && t->p[MSLOT_ID(i) + 1u] == MD_E1 + 2)
+                sw = i + 1u;
+            if (t->p[MSLOT_ID(i)] == MS_ENV2 && t->p[MSLOT_ID(i) + 1u] == MD_SHP)
+                sp = i + 1u;
+        }
+        ok = sw && sp && t->p[MSLOT_ID(sw - 1u) + 2u] > 0 && t->p[MSLOT_ID(sp - 1u) + 2u] < 0;
+        for (i = 0; i < NMSLOT; i++)                    /* every other slot as it was */
+            if (i + 1u != sw && i + 1u != sp)
+                ok &= t->p[MSLOT_ID(i)] == keep[3u * i] && t->p[MSLOT_ID(i) + 1u] == keep[3u * i + 1u] && t->p[MSLOT_ID(i) + 2u] == keep[3u * i + 2u];
+        printf("patch:   K2 turned to %d (slot %u), K3 to %d (slot %u)\n", sw ? t->p[MSLOT_ID(sw - 1u) + 2u] : 0, sw, sp ? t->p[MSLOT_ID(sp - 1u) + 2u] : 0, sp);
+        ck("  K2 / K3 turned: a matrix slot FILTER ENV to E3 (up) and one FILTER ENV to TIMBRE (down) hold the amounts; the other slots unchanged", ok);
+        {
+            int16_t *vp;
+            (void)page_desc(&PAGES[e2], 1u, &vp);
+            ok = sw && vp == &t->p[MSLOT_ID(sw - 1u) + 2u] && pg_id(&PAGES[e2], 1) == MSLOT_ID(sw - 1u) + 2u;
+            for (i = 0; i < 3u; i++)
+                turn(EN_K1 + 1u, 1);
+            ok &= sw && t->p[MSLOT_ID(sw - 1u) + 2u] == *vp && mod_wv_slot(t, 0, 0) == MSLOT_ID(sw - 1u) + 2u;
+            ck("  the card is that slot's AMOUNT: a further turn moves the same slot (no second one)", ok);
+        }
+        {
+            int16_t w = sw ? t->p[MSLOT_ID(sw - 1u) + 2u] : 0, q = sp ? t->p[MSLOT_ID(sp - 1u) + 2u] : 0;
+            up_store_trk(t, 46u, "WENV", 0);
+            apply_preset_to(t, 0u);
+            ok = mod_wv_slot(t, 0, 0) == WV_E2_NONE;
+            up_load(46u);
+            ok &= mod_wv_slot(t, 0, 0) != WV_E2_NONE && t->p[mod_wv_slot(t, 0, 0)] == w && mod_wv_slot(t, 1, 0) != WV_E2_NONE && t->p[mod_wv_slot(t, 1, 0)] == q;
+            ck("  saved with the sound and loaded back (the matrix's own store)", ok);
+            project_save(3u);
+            apply_preset_to(t, 0u);
+            project_load(3u);
+            ck("  .. and with a multi", mod_wv_slot(&trk[0], 0, 0) != WV_E2_NONE && trk[0].p[mod_wv_slot(&trk[0], 0, 0)] == w && trk[0].p[mod_wv_slot(&trk[0], 1, 0)] == q);
+        }
+        song.sel = 0;
+        t = TSEL;
+        for (i = 0; i < NMSLOT; i++) {                  /* a full matrix: eight slots with amounts, none of them FILTER ENV to E3 */
+            t->p[MSLOT_ID(i)] = MS_LFO;
+            t->p[MSLOT_ID(i) + 1u] = MD_PAN;
+            t->p[MSLOT_ID(i) + 2u] = 10;
+        }
+        ui.page = (uint8_t)e2;
+        page_entered();
+        turn(EN_K1 + 1u, 3);
+        ok = mod_wv_slot(t, 0, 0) == WV_E2_NONE && msg_is("MATRIX FULL");
+        for (i = 0; i < NMSLOT; i++)
+            ok &= t->p[MSLOT_ID(i)] == MS_LFO && t->p[MSLOT_ID(i) + 2u] == 10;
+        ck("  a full matrix: the turn takes no slot, changes none and says MATRIX FULL", ok);
+        set_engine_of(t, 6u);                           /* (TRIO: engines.c ENGINES[6]) */
+        ui.page = (uint8_t)e2;
+        page_entered();
+        ck("  another engine (TRIO): EDIT 2 has its eighth card alone", pg_id(&PAGES[e2], 1) == 0xFFu && pg_id(&PAGES[e2], 2) == 0xFFu && !wv_e2_card(&PAGES[e2], 1));
+        set_engine_of(t, ENGI_WAVE);
+    }
+
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }

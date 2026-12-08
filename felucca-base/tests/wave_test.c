@@ -1782,6 +1782,127 @@ static void t_warp(void)
     }
 }
 /* each part in a child of a process that never rendered (every state as at boot: voices, FX tails, seeds), as regress.c */
+/* ------------------------------------------------------------------- 13 b21-wenv: FILTER ENV TO WARP / TO POSITION (EDIT 2 K2 / K3) --- */
+/* part 0 on WAVE (MIRROR at WARP 40, POS 50, ENV 2 with a shape). ms: matrix slots written by hand (src, dst, amt) at slots 0 and 1; the first two slots after them hold
+ * preselected-style pairs at amount 0. wrp / pos (when not NOCARD): the cards' amounts, through mod_wv_slot's claim (what a turn of K2 / K3 does: params.c wv_e2_card) */
+#define NOCARD (-1000)
+static void wenv_part(int32_t wrp, int32_t pos, const int16_t ms[2][3])
+{
+    track_t *t = &trk[0];
+    uint32_t k;
+    fresh();
+    setup_part(0, 2, 50, 0, 0);
+    t->p[P_E2] = 40;
+    t->p[P_E4] = WM_MIRROR;
+    t->p[P_E2ATK] = 30;
+    t->p[P_E2DEC] = 60;
+    t->p[P_E2SUS] = 40;
+    t->p[P_E2REL] = 50;
+    for (k = 0; k < NMSLOT; k++)
+        t->p[MSLOT_ID(k)] = t->p[MSLOT_ID(k) + 1u] = t->p[MSLOT_ID(k) + 2u] = 0;
+    for (k = 0; ms && k < 2u; k++) {
+        t->p[MSLOT_ID(k)] = ms[k][0];
+        t->p[MSLOT_ID(k) + 1u] = ms[k][1];
+        t->p[MSLOT_ID(k) + 2u] = ms[k][2];
+    }
+    for (k = 2; k < 4u; k++) {                         /* (two pairs at amount 0, as mod_preselect leaves them: AFTERTOUCH -> SATURATION, AMP ENV -> REVERB SEND) */
+        t->p[MSLOT_ID(k)] = k == 2u ? MS_AT : MS_ENV;
+        t->p[MSLOT_ID(k) + 1u] = k == 2u ? MD_DIST : MD_REV;
+    }
+    if (wrp != NOCARD)
+        t->p[mod_wv_slot(t, 0, 1)] = (int16_t)wrp;
+    if (pos != NOCARD)
+        t->p[mod_wv_slot(t, 1, 1)] = (int16_t)pos;
+}
+static uint64_t wenv_run(void)                     /* two notes 40 blocks apart (each its own ENV 2), held, then let go: the whole render's fingerprint */
+{
+    uint64_t h = 0;
+    trk_note_on(&trk[0], 48, 100);
+    render(40, 0);
+    h = h * 31u + tfnv(rec, 40u * CTL * sizeof rec[0]);
+    trk_note_on(&trk[0], 55, 90);
+    render(120, 0);
+    h = h * 31u + tfnv(rec, 120u * CTL * sizeof rec[0]);
+    trk_note_off(&trk[0], 48);
+    trk_note_off(&trk[0], 55);
+    render(60, 0);
+    return h * 31u + tfnv(rec, 60u * CTL * sizeof rec[0]);
+}
+/* the setup and its render in a child of this one (fresh() is not a whole reset: the slews, the voices' counters and the random streams run on), so two setups start from the same state */
+static uint64_t wenv_hash(int32_t wrp, int32_t pos, const int16_t ms[2][3])
+{
+    int fd[2];
+    pid_t pid;
+    uint64_t h = 0;
+    if (pipe(fd))
+        return 0;
+    fflush(stdout);
+    pid = fork();
+    if (!pid) {
+        close(fd[0]);
+        wenv_part(wrp, pos, ms);
+        h = wenv_run();
+        if (write(fd[1], &h, sizeof h) != (ssize_t)sizeof h)
+            _exit(2);
+        _exit(0);
+    }
+    close(fd[1]);
+    if (pid < 0 || read(fd[0], &h, sizeof h) != (ssize_t)sizeof h)
+        h = 0;
+    close(fd[0]);
+    if (pid > 0)
+        waitpid(pid, 0, 0);
+    return h;
+}
+static void t_wenv(void)
+{
+    static const int32_t D[4] = {-64, -40, 25, 63};
+    uint32_t i;
+    int same_w = 1, same_p = 1, same_b = 1, moved = 1, claim = 1;
+    uint64_t plain = wenv_hash(NOCARD, NOCARD, 0);
+    expect("(the method: one setup rendered twice gives the same fingerprint)", plain != 0 && plain == wenv_hash(NOCARD, NOCARD, 0));
+    for (i = 0; i < 4u; i++) {
+        const int16_t mw[2][3] = {{MS_ENV2, MD_E1 + 2, (int16_t)D[i]}, {0, 0, 0}}, mp[2][3] = {{MS_ENV2, MD_SHP, (int16_t)D[i]}, {0, 0, 0}},
+                      mb[2][3] = {{MS_ENV2, MD_E1 + 2, (int16_t)D[i]}, {MS_ENV2, MD_SHP, (int16_t)(-D[i] / 2)}};
+        uint64_t a, b;
+        a = wenv_hash(D[i], NOCARD, 0);
+        b = wenv_hash(NOCARD, NOCARD, mw);
+        same_w &= a == b && a != 0;
+        moved &= a != plain;
+        a = wenv_hash(NOCARD, D[i], 0);
+        b = wenv_hash(NOCARD, NOCARD, mp);
+        same_p &= a == b && a != 0;
+        moved &= a != plain;
+        a = wenv_hash(D[i], -D[i] / 2, 0);
+        b = wenv_hash(NOCARD, NOCARD, mb);
+        same_b &= a == b && a != 0;
+        if (verbose)
+            printf("wave:   wenv depth %d: W %d P %d B %d\n", (int)D[i], same_w, same_p, same_b);
+    }
+    expect("FILTER ENV TO WARP at -64 / -40 / +25 / +63 (the slot K2 takes) renders bit for bit as a matrix slot FILTER ENV to E3 at that amount set by hand (two notes, held, let go)", same_w);
+    expect("FILTER ENV TO POSITION at the same depths renders bit for bit as a matrix slot FILTER ENV to TIMBRE (POS, each note's own ENV 2)", same_p);
+    expect("both knobs at once render as the two matrix slots", same_b);
+    expect("each depth off 0 changes the render (the routes act)", moved);
+    expect("both knobs at 0 (their slots taken, amount 0) render bit for bit as the sound without them", wenv_hash(0, 0, 0) == plain);
+    {                                                  /* the claim: an empty slot first (after the used ones), else the last pair at amount 0; an existing slot is found, not doubled */
+        track_t *t = &trk[0];
+        uint32_t k;
+        wenv_part(NOCARD, NOCARD, 0);
+        claim &= mod_wv_slot(t, 0, 0) == WV_E2_NONE && mod_wv_slot(t, 0, 1) == MSLOT_ID(0u) + 2u && mod_wv_slot(t, 0, 1) == MSLOT_ID(0u) + 2u;
+        claim &= mod_wv_slot(t, 1, 1) == MSLOT_ID(1u) + 2u && t->p[MSLOT_ID(2u)] == MS_AT && t->p[MSLOT_ID(3u)] == MS_ENV;
+        for (k = 4; k < NMSLOT; k++) {
+            t->p[MSLOT_ID(k)] = MS_LFO;
+            t->p[MSLOT_ID(k) + 1u] = MD_PAN;
+        }
+        t->p[MSLOT_ID(0u) + 1u] = MD_PAN;              /* (slot 1 no longer FILTER ENV to E3: no empty slot left; the last amount-0 one is slot 8) */
+        claim &= mod_wv_slot(t, 0, 1) == MSLOT_ID(7u) + 2u && t->p[MSLOT_ID(7u)] == MS_ENV2 && t->p[MSLOT_ID(7u) + 1u] == MD_E1 + 2 && t->p[MSLOT_ID(7u) + 2u] == 0;
+        for (k = 0; k < NMSLOT; k++)
+            t->p[MSLOT_ID(k) + 2u] = 5;
+        t->p[MSLOT_ID(7u) + 1u] = MD_PAN;
+        claim &= mod_wv_slot(t, 0, 1) == WV_E2_NONE;
+    }
+    expect("the slot a knob takes: found when there, else the first empty one, else the last at amount 0 (a preselected pair); a full matrix: none", claim);
+}
 static int sub_run(void (*fn)(void))
 {
     pid_t pid;
@@ -1835,6 +1956,8 @@ int main(void)
         return sub_run(t_warp);
     if (getenv("WAVE_ONLY_FORMT"))                      /* (section 12 alone) */
         return sub_run(t_formt);
+    if (getenv("WAVE_ONLY_WENV"))                       /* (b21-wenv: section 13 alone) */
+        return sub_run(t_wenv);
     nbad += sub_run(t_build);
     nbad += sub_run(t_list);
     nbad += sub_run(t_user);
@@ -1850,6 +1973,7 @@ int main(void)
     nbad += sub_run(t_steps);
     nbad += sub_run(t_warp);
     nbad += sub_run(t_formt);
+    nbad += sub_run(t_wenv);
     printf("wave: %s\n", nbad ? "FAILED" : "all ok");
     return nbad != 0;
 }
