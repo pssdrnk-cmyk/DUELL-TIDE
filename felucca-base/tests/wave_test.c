@@ -28,6 +28,8 @@
  *      warp2 (FLIP PWM AM RM, modes 5..8): MIRROR FM QUANT FOLD bit for bit as before (a fingerprint), each new mode at 1 / 64 / 127, SYNC 0 and 70, in
  *      the level window, under the peak, no more aliasing than BEND; AM and RM at amount 1 close to the plain read; each costs no more than MIRROR
  *      (WAVE_ONLY_WARP=1 runs only this section)
+ *  12  FORMT (TABLE 29): the formants move up frame by frame, the centre of the spectrum rising at every one of the 19 (the shift's
+ *      x * 152170 overflowed 32 bits from frame 4: frames 4..18 fell back and forth; WAVE_ONLY_FORMT=1 runs only this section)
  *   build/host/wave_test       (DUELL/host_tests.sh wave); WAVE_VERBOSE=1 prints the whole aliasing table */
 #define WV_TEST_HOOKS 1
 #define main hostsim_main
@@ -1800,12 +1802,39 @@ static int sub_run(void (*fn)(void))
     return WEXITSTATUS(st) != 0;
 }
 static void t_alias_cost(void) { t_alias(); }
+static void t_formt(void)
+{
+    static int32_t a[WV_H + 1u];
+    double c, prev = 0, lo = 0, hi = 0;
+    uint32_t f, k, up = 1;
+    char m[200];
+    for (f = 0; f < WV_F; f++) {
+        double num = 0, den = 0;
+        wv_recipe(29, (int32_t)((f * 65536u) / (WV_F - 1u)), a);   /* (as wv_frame reads the recipe) */
+        for (k = 1; k <= WV_H; k++) {
+            double e = (double)a[k] * a[k];
+            num += k * e;
+            den += e;
+        }
+        c = den > 0 ? num / den : 0;
+        if (verbose)
+            printf("wave:   FORMT frame %2u: centre harmonic %.2f\n", f, c);
+        up &= f == 0 || c > prev;
+        lo = f == 0 ? c : lo;
+        hi = c;
+        prev = c;
+    }
+    snprintf(m, sizeof m, "FORMT: the centre of the spectrum rises at every frame (harmonic %.1f -> %.1f, at least x 2.5)", lo, hi);
+    expect(m, up && hi >= 2.5 * lo);
+}
 int main(void)
 {
     int nbad = 0;
     verbose = getenv("WAVE_VERBOSE") != 0;
     if (getenv("WAVE_ONLY_WARP"))                       /* (b21: section 11 alone) */
         return sub_run(t_warp);
+    if (getenv("WAVE_ONLY_FORMT"))                      /* (section 12 alone) */
+        return sub_run(t_formt);
     nbad += sub_run(t_build);
     nbad += sub_run(t_list);
     nbad += sub_run(t_user);
@@ -1820,6 +1849,7 @@ int main(void)
     nbad += sub_run(t_empty_and_kill);
     nbad += sub_run(t_steps);
     nbad += sub_run(t_warp);
+    nbad += sub_run(t_formt);
     printf("wave: %s\n", nbad ? "FAILED" : "all ok");
     return nbad != 0;
 }

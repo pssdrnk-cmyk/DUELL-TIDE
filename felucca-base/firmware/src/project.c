@@ -373,6 +373,7 @@ static int project_restore_runtime(const project_t *input)
         fm6_set_patch(k, fv[k]);                        /* the project's own FM6 patch, never reloaded from SLOT: F n if it is that */
         fm6_env_look(k, FM6_LOOK_KEEP);                 /* (its own AMP ENV knobs stay; the numbers its patch gives are noted) */
         fm6_own_ok &= (uint8_t)~(1u << k);              /* factory patch, else OWN (fm6_adopt, done above) */
+        lchaos_reset(t);                                /* (the CHAOS LFOs from the part's own point: the same at every load, voice.c) */
         if (e == ENGI_FM6)
             t->p[P_E7] = (int16_t)fslot[k];
         fm6_slot[k] = (uint8_t)fslot[k];

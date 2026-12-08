@@ -1298,8 +1298,8 @@ static int up_load(uint32_t k)
     r = up_rec(k);
     up_values(r, v);
     load_begin(t, UNDO_SOUND);                          /* (ui.c: the copy for the undo) */
+    panic_keep |= (uint8_t)(1u << song.sel);            /* (a patch load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; before panic_req: the ISR takes both together) */
     panic_req |= (uint8_t)(1u << song.sel);
-    panic_keep |= (uint8_t)(1u << song.sel);            /* (a patch load: ARP KEEPS RUNNING may keep the arp's note list, seq.c) */
     {
         fm1_irq_off();                                  /* the audio ISR must not see half a sound */
         t->eng_req = r->engine;
@@ -1310,6 +1310,7 @@ static int up_load(uint32_t k)
             XV(t, i) = up_xval(r, i);
         duck_set_part(trk_index(t));                    /* (DUCK SRC PART on one part only: the other part's ducker goes OFF, params.c) */
         t->preset = 0;
+        lchaos_reset(t);                                /* (the CHAOS LFOs from the part's own point: the same at every load, ui.c) */
         fm1_irq_on();
         upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
     }

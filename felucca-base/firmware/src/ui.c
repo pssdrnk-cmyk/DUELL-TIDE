@@ -1151,11 +1151,13 @@ static void load_end(track_t *t)
 {
     if (--undo_depth)
         return;
+    fm1_irq_off();                                /* (the matrix moves slots: the audio ISR sees it before or after) */
     if (load_mo & 1u) {                           /* a sound load: the routes of the older DEST cards move into the matrix (same sound), then the empty slots show the preselected pairs at amount 0 (mod.c) */
         (void)mod_legacy_move(t);
         mod_preselect(t);
     }
     mod_compact(t);                               /* (a sound with gaps in its matrix is packed as it loads, before the morph's ends are taken: sound-identical) */
+    fm1_irq_on();
     if (load_mo & 1u) {                           /* a sound load: the motion on the common parameters stays */
         morph_rebase(t);                          /* the MORPH's ends belong to the sound before (morph.c) */
         (void)motion_sound_loaded(t, load_from, t->eng_req);
@@ -1655,14 +1657,25 @@ static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov:
 
 /* the engine's factory sound pi (sounds.c; pi modulo its count), or INIT for an engine that has none: the sound only
  * (not the steps, not param_kept: the mixer LEVEL stays; but the factory sound's TRIM, its loudness, and its arp: ds_arp) */
-static void apply_preset_to(track_t *t, uint32_t pi)
+static void preset_load(track_t *t, uint32_t pi, uint32_t ei);
+static void apply_preset_to(track_t *t, uint32_t pi) { preset_load(t, pi, NENGINES); }
+/* ei < NENGINES: the part changes to that engine first (init_engine_of). The values are written with the audio IRQ off, as
+ * up_load does: the ISR sees the sound before or the new one, never the defaults half way (a PC from the box while it plays) */
+static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
 {
-    uint32_t en = t->eng_req % NENGINES, n = ds_count(en), i;
-    const engine_t *e = ENGINES[en];
+    uint32_t en, n, i;
+    const engine_t *e;
     const ds_sound_t *s;
     load_begin(t, UNDO_SOUND);
+    panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; set before
+                                                       * panic_req: the ISR takes both together) */
     panic_req |= (uint8_t)(1u << trk_index(t));       /* MONO/POLY may change: release what sounds */
-    panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c) */
+    fm1_irq_off();
+    if (ei < NENGINES)
+        t->eng_req = (uint8_t)ei;
+    en = t->eng_req % NENGINES;
+    n = ds_count(en);
+    e = ENGINES[en];
     t->user = 0;
     if (t == TSEL)
         sync_reload = 1;
@@ -1678,9 +1691,11 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         ds_put(s, t->p, 0);
     ds_arp(t, s, 0);
     ds_keys(t, s, 0);
+    lchaos_reset(t);                                  /* (the CHAOS LFOs start from the part's own point: a sound sounds the same at every load) */
+    fm6_track_loaded(t);                              /* FM6: the sound's patch (its SLOT; with the values, as set_engine_of) */
+    fm1_irq_on();
     if (!ds_kept && !(mods_keep & MODK_SEQ))
         ds_seq_back(t);                               /* (a lent sequencer pattern back: upreset.c; not while the arp or SEQ KEEPS RUNNING) */
-    fm6_track_loaded(t);                              /* FM6: the sound's patch (its SLOT) */
     load_end(t);
 }
 
@@ -1688,20 +1703,10 @@ static void apply_preset_to(track_t *t, uint32_t pi)
  * its values or the new one with its own (voice.c engine_block), never one with the other's */
 static void init_engine_of(track_t *t, uint32_t ei)
 {
-    const engine_t *e = ENGINES[ei % NENGINES];
-    uint32_t i;
     /* an unavailable engine (core.h ENGI_RETIRED: INIT on such a part, the editor's ENG): ANALOG, its first preset */
     if (!eng_ok(ei % NENGINES))
         ei = 0u;
-    e = ENGINES[ei % NENGINES];
-    load_begin(t, UNDO_SOUND);
-    fm1_irq_off();
-    t->eng_req = (uint8_t)(ei % NENGINES);
-    for (i = 0; i < 8u; i++)
-        t->p[P_E0 + i] = e->edit[i].def;
-    apply_preset_to(t, 0);
-    fm1_irq_on();
-    load_end(t);
+    preset_load(t, 0, ei % NENGINES);               /* (the engine and its first preset in one IRQ-off write) */
 }
 /* An ENGINE CHANGE (the ENGINE page's K1, the editor's engine list) keeps the sound's common settings: everything below P_E0 (the envelopes, the multimode
  * filter and KEY TRK, the LFOs, the matrix, the sends, INSERT, SAT (DIST), EQ, DUCK, LEVEL / PAN / TRIM, the arp, CHORD) and the slot the sound came from stay as they are; only the
@@ -2056,9 +2061,11 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         for (i = 0; i < P_COUNT; i++)
             dk[i] = trk[pi].p[i];
         if (sl_load(prog)) {
+            fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
                 if (duck_param(i))
                     trk[pi].p[i] = dk[i];
+            fm1_irq_on();
         char b[24];
         sound_label(TSEL, b);
         ui_say(pi ? MSG_PC2 : MSG_PC1, b);

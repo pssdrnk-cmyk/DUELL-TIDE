@@ -43,6 +43,10 @@ static int32_t lfo_wave_of(int32_t wave, uint32_t rnd, uint32_t ph)
  * cost. A part whose LFO plays another wave never ticks it, so every other sound renders as before */
 typedef struct { int32_t x, y, z, hold; } lchaos_t;
 static lchaos_t lchaos[NTRK][2];
+static void lchaos_reset(const track_t *t)              /* a sound load (audio IRQ off: a half-cleared state could sit on the z axis): both LFOs restart */
+{                                                        /* from the part's own point (lchaos_tick), so a sound moves the same at every load */
+    memset(lchaos[(uint32_t)(t - trk) % NTRK], 0, sizeof lchaos[0]);
+}
 static void lchaos_step(lchaos_t *c, int32_t dt)        /* dt: Q16 units of the system's time */
 {
     int32_t dx = 10 * (c->y - c->x);
