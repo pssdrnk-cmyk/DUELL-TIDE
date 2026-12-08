@@ -415,7 +415,7 @@ def _layout_counts() -> tuple[int, int]:
 
 P_COUNT, NENGINES = _layout_counts()
 MUSIC_P_COUNT = 127
-PTF = {"PAT": 1, "TR": 2, "FM6": 4, "MB": 8, "XB": 16, "AK": 32, "BM": 64, "CB": 128}
+PTF = {"PAT": 1, "TR": 2, "FM6": 4, "MB": 8, "XB": 16, "AK": 32, "W4": 64, "CB": 128}   # W4 (b9): ANALOG's WAVE takes 4 bits in the record's values (upreset.c PTF_W4)
 XB_VER, XB_MAX = 1, 32
 PS_REC, PS_PER, PS_SLOTS, PS_HDR, PS_OBJ_MAX = 596, 11, 32, 8, 3584
 WT_OBJ, WT_HDR, WT_NAME = 12 + 19 * 64, 12, 8
@@ -456,26 +456,30 @@ def _layout_json() -> dict:
     return _LAYOUT
 
 
-REC_VB, REC_NX, XW_BASE = 20, 28, 128
-PTF_ALL = 175
+REC_VB, REC_NX, XW_BASE, P_E0 = 20, 28, 128, 119   # P_E0: the first engine edit id (core.h)
+PTF_ALL = 239   # upreset.c PTF_ALL: PAT TR FM6 MB AK CB W4
+MBV_W4 = 8   # morph.c MBV_W4: the End B block's own width flag
 MBV_HDR, MBV_FMN, PIN_BYTES, NFM = 22, 57, 20, 65
 # the wide values End B never differs in (patchrecord.js NEVER, morph.c mbv_never)
-MBV_NEVER = {0, 5, 21, 22, 23, 24, 29, 30, 31, 32, 40, 81, 82, 86, 94, 105, 111, 112, 115, 116, 117, 118, 149, 153, 154, 155}
+MBV_NEVER = {0, 5, 21, 22, 23, 24, 29, 30, 31, 32, 40, 81, 82, 86, 94, 105, 112, 115, 116, 117, 118, 149, 153, 154, 155}
 
 
 def _wid_ok(w: int) -> bool:
     return 0 <= w < 127 or XW_BASE <= w < XW_BASE + REC_NX
 
 
-def _wid_bits(eng: int, w: int) -> int:
-    """patchrecord.js widBits: the bits of the stored range of wide id w (layout.json is written from the unit's own tables)."""
+def _wid_bits(eng: int, w: int, w4: bool = True) -> int:
+    """patchrecord.js widBits (morph.c wv_bitsl): the bits of the stored range of wide id w (layout.json is written from the unit's own tables);
+    w4 False = a record / block saved before b8 (no PTF_W4 / MBV_W4): ANALOG's WAVE in 3 bits."""
+    if not w4 and eng == 0 and w == P_E0:
+        return 3
     L = _layout_json()
     if w == 127:
         r = {"min": 0, "max": 0}
     elif w >= XW_BASE:
         r = L["XTP"][w - XW_BASE]
     else:
-        r = L["ENG"][eng]["edit"][w - 119] if w >= 119 else L["TP"][w]
+        r = L["ENG"][eng]["edit"][w - P_E0] if w >= P_E0 else L["TP"][w]
     n, b = r["max"] - r["min"] + 1, 0
     while b < 16 and (1 << b) < n:
         b += 1
@@ -485,14 +489,14 @@ def _wid_bits(eng: int, w: int) -> int:
 def _end_b_size(b: bytes, at: int, avail: int, eng: int) -> int:
     """patchrecord.js endBSize (morph.c morph_bv_size): the End B block's length at b[at:], 0 when it is no block."""
     fm6 = next((i for i, e in enumerate(_layout_json()["ENG"]) if e["name"] == "FM6"), -1)
-    if avail < MBV_HDR or eng >= NENGINES or b[at] & ~7 or b[at + 1] > 101 or (b[at] & 6 and eng != fm6):
+    if avail < MBV_HDR or eng >= NENGINES or b[at] & ~15 or b[at + 1] > 101 or (b[at] & 6 and eng != fm6):
         return 0
     nb = 0
     for w in range(160):
         if b[at + 2 + (w >> 3)] >> (w & 7) & 1:
             if not _wid_ok(w) or w in MBV_NEVER:
                 return 0
-            nb += _wid_bits(eng, w)
+            nb += _wid_bits(eng, w, bool(b[at] & MBV_W4))
     n = MBV_HDR + (nb + 7 >> 3)
     if b[at] & 1:
         if n + PIN_BYTES > avail:
@@ -524,7 +528,7 @@ def _record_layout(b: bytes) -> tuple[dict[str, int], int]:
     at["pr"] = o
     if o + REC_VB > ln or eng >= NENGINES:
         return at, o + 65536
-    nb = sum(_wid_bits(eng, w) for w in range(REC_VB * 8) if b[o + (w >> 3)] >> (w & 7) & 1 and _wid_ok(w))
+    nb = sum(_wid_bits(eng, w, bool(f & PTF["W4"])) for w in range(REC_VB * 8) if b[o + (w >> 3)] >> (w & 7) & 1 and _wid_ok(w))
     o += REC_VB + (nb + 7 >> 3)
     at["mb"] = o
     if f & PTF["MB"]:
