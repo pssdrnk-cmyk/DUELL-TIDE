@@ -1129,11 +1129,25 @@ static int duck_forced(const track_t *t)
     return p < 2u && trk[p ^ 1u].p[P_DKSRC] == 1 && (t->p[P_DKSRC] != 1 || p > 0u);
 }
 
+/* WAVE EDIT 2 (b21-wenv, owner 2026-12-08): K2 FILTER ENV TO WARP and K3 FILTER ENV TO POSITION, next to POSITION SPREAD. Each is the AMOUNT of the part's matrix slot
+ * FILTER ENV (ENV 2) to E3 (WARP AMOUNT) / to TIMBRE (POS on WAVE): the matrix's own route, so the sound is a matrix slot's by construction, and it is stored, morphed,
+ * rolled and edited as the matrix is (no stored value of its own). mod.c mod_wv_slot finds the slot; a turn with none takes a free one (an empty slot, else one of the
+ * preselected pairs at amount 0, the last first); a full matrix: the card stays 0 and says MATRIX FULL. Not on any other engine (EDIT 2 shows its eighth card alone) */
+#define WV_E2_NONE 0xFEu                                    /* (pg_id: the card while the part has no such slot; it shows 0) */
+static uint32_t mod_wv_slot(track_t *t, uint32_t k, int claim);   /* mod.c: k 0 WARP, 1 POS; the slot's AMOUNT id, WV_E2_NONE */
+static const param_desc_t WV_E2D[2] = {{"E2WRP", F_BIPCT, 0, -64, 63, 0, 0}, {"E2POS", F_BIPCT, 0, -64, 63, 0, 0}};
+static int16_t wv_e2_zero;                                  /* (the value shown while there is no slot) */
+static int wv_e2_card(const page_t *pg, uint32_t slot)
+{
+    return pg->scope == SC_ENGINE && pg->id[0] == P_E7 && (slot == 1u || slot == 2u) && pg->id[slot] == 0xFFu && eng_idx(TSEL->eng_req) == ENGI_WAVE;
+}
 /* the parameter id of card `slot` of page pg: the page table's, except EDIT 1 / EDIT 2 of an engine that shows its E slots in another order (engine_t.uiord, FM6:
  * SLOT first). The stored ids never move; only which card shows which */
 static uint32_t pg_id(const page_t *pg, uint32_t slot)
 {
     uint32_t id = pg->id[slot & 3u];
+    if (wv_e2_card(pg, slot))                               /* WAVE EDIT 2 K2 / K3: the matrix slot's AMOUNT (mod.c mod_wv_slot), WV_E2_NONE while the part has none */
+        return mod_wv_slot(TSEL, slot - 1u, 0);
     if (pg->scope == SC_ENGINE && id >= P_E0 && id < P_E0 + 8u) {
         const uint8_t *o = ENGINES[TSEL->eng_req % NENGINES]->uiord;
         uint32_t k = id - P_E0;
@@ -1160,6 +1174,11 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         pg->scope == SC_SCALE || pg->scope == SC_PERF || pg->scope == SC_MODS) {
         *valp = 0;
         return 0;
+    }
+    if (wv_e2_card(pg, slot)) {                           /* WAVE EDIT 2 K2 / K3: the slot's AMOUNT under its own name */
+        wv_e2_zero = 0;
+        *valp = id < P_COUNT ? &TSEL->p[id] : &wv_e2_zero;
+        return &WV_E2D[slot - 1u];
     }
     if (pg->scope == SC_GLOBAL) {
         *valp = id == G_BM ? &song.bm : id >= G_WD ? &song.ms[0] : id > G_BM ? &song.cp[(id - G_CT) & 3u] : &song.g[id];   /* (G_BM, G_CT .. G_CL, G_WD: past the stored globals) */
@@ -1219,6 +1238,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"SYMP", "STRINGS"}, {"INS A", "INSERT A"}, {"INS B", "INSERT B"}, {"INS C", "INSERT C"}, {"ROUT", "ROUTING"},
     {"CRS", "COARSE"}, {"STG", "STAGE"},                                 /* FM6's operator pages (ui_fm6op.c) */
     {"WMODE", "WARP\nMODE"}, {"PSPRD", "POSITION\nSPREAD"},             /* WAVE (b21) */
+    {"E2WRP", "FILTER ENV\nTO WARP"}, {"E2POS", "FILTER ENV\nTO POSITION"},   /* WAVE EDIT 2 (b21-wenv): ENV 2 is shown as FILTER ENV (its page's title) */
 };
 /* The option texts a card shows where the stored name is a code. Keyed by the card's stored label and the stored name (the stored names stay the
  * keys: the factory sound tool, the tests, the editor's value tables); the editor spells the same words (labels.js VALUE_NAMES). Note values (8T, 1/16, 2BAR) stay (NAMING_RULES 8) */

@@ -475,6 +475,32 @@ static int mod_compact(track_t *t)
     }
     return moved;
 }
+/* WAVE EDIT 2's K2 / K3 (params.c wv_e2_card): the slot FILTER ENV to E3 (k 0: WARP AMOUNT) / to TIMBRE (k 1: POS), its AMOUNT id; WV_E2_NONE when the part has none. claim: take
+ * one when there is none: the first empty slot (packed: the first after the used ones), else the last slot whose AMOUNT is 0 (a preselected pair: mod_preselect fills the empty
+ * ones at every load), its SRC and DST set, AMOUNT 0 (nothing heard until the knob moves it); none of them: WV_E2_NONE (a full matrix) */
+static uint32_t mod_wv_slot(track_t *t, uint32_t k, int claim)
+{
+    int16_t *p = t->p;
+    const int16_t dst = (int16_t)(k ? MD_SHP : MD_E1 + 2u);
+    uint32_t i, fr = NMSLOT;
+    for (i = 0; i < NMSLOT; i++)
+        if (p[MSLOT_ID(i)] == MS_ENV2 && p[MSLOT_ID(i) + 1u] == dst)
+            return MSLOT_ID(i) + 2u;
+    if (!claim)
+        return WV_E2_NONE;
+    for (i = 0; i < NMSLOT && fr == NMSLOT; i++)
+        if (!p[MSLOT_ID(i)] && !p[MSLOT_ID(i) + 1u] && !p[MSLOT_ID(i) + 2u])
+            fr = i;
+    for (i = NMSLOT; i-- > 0u && fr == NMSLOT;)
+        if (!p[MSLOT_ID(i) + 2u])
+            fr = i;
+    if (fr == NMSLOT)
+        return WV_E2_NONE;
+    p[MSLOT_ID(fr) + 2u] = 0;                           /* (AMOUNT first: the ISR never sees the new pair with an old amount) */
+    p[MSLOT_ID(fr) + 1u] = dst;
+    p[MSLOT_ID(fr)] = MS_ENV2;
+    return MSLOT_ID(fr) + 2u;
+}
 /* is id a slot's SRC (the knob / the editor just wrote it: a 0 compacts) */
 static int mod_is_src(uint32_t id) { return id >= P_M1SRC && id <= P_M4AMT ? (id - P_M1SRC) % 3u == 0u : id >= P_M5SRC && id <= P_M8AMT ? (id - P_M5SRC) % 3u == 0u : 0; }
 

@@ -1277,6 +1277,10 @@ static void edit_param(uint32_t slot, int32_t steps)
         if (slot > 3u)
             return;
     }
+    if (steps && wv_e2_card(pg, slot) && mod_wv_slot(TSEL, slot - 1u, 1) == WV_E2_NONE) {   /* WAVE EDIT 2 K2 / K3 (params.c): the matrix slot it turns, taken now */
+        ui_message("MATRIX FULL");                   /* (8 slots with amounts: the knob takes none) */
+        return;
+    }
     if (pg->graph == GR_TEMPO && slot == TEMPO_TAP_SLOT) {   /* TEMPO's KNOB 2 TAP: a detent either way is one tap (external clock: no card, no tap) */
         if (!clock_src())
             tempo_tap();
