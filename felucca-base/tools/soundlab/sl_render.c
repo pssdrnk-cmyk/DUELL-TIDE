@@ -447,7 +447,6 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
             gl.mode = GM_WANDER;
         else if (o->tide == 2)
             gl.mode = GM_JOURNEY;
-        gl.target = GT_BOTH;
         morph_musical = 1;
         if (o->pitch)
             morph.cfg |= MC_PIT;

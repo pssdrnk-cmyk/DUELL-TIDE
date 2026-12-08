@@ -262,9 +262,9 @@ static void t_keep(void)
         frames(16);
         CHECK("  .. SAVE held (undo): the Original sound back", !memcmp(fp0, fm6_patch[0], FP_SIZE) && !memcmp(p0, trk[0].p, P_COUNT * sizeof p0[0]));
     }
-    /* the pattern half (from JAM's t_keep): the SEQ MORPH's variation becomes the pattern, one undo */
+    /* the pattern half (b21: TIDE varies no notes): a pattern with the sound at A is nothing to keep, and stays as stored */
     {
-        static step_t want_s[NSTEP], before[NSTEP];
+        static step_t before[NSTEP];
         uint32_t len = 16;
         track_t *t;
         fresh();
@@ -275,16 +275,8 @@ static void t_keep(void)
             t->step[i] = (step_t){{(uint8_t)(60 + i % 7u)}, 1, ST_NOTE, 0, 100, 0};
         t->p[P_SLEN] = (int16_t)len;
         memcpy(before, t->step, sizeof before);
-        seqm_set_amount(0, 80);
-        seqm_roll(0);
-        seqm_set_fader(0, 127);
-        for (i = 0; i < len; i++)
-            want_s[i] = *seq_play_step(t, i, &want_s[i]);
         tools_key(TL_KEEP);
-        CHECK("KEEP: the pattern is what played, the SEQ fader at A", msg_is("SEQ KEPT") && !memcmp(want_s, t->step, len * sizeof want_s[0]) &&
-              seqm_fader_of(0) == 0u && memcmp(before, t->step, sizeof before));
-        undo_swap();
-        CHECK("  .. undo: the pattern as before", !memcmp(before, t->step, sizeof before));
+        CHECK("KEEP with a pattern, the sound at A: NOTHING TO KEEP, the pattern as stored", msg_is("NOTHING TO KEEP") && !memcmp(before, t->step, sizeof before));
     }
 }
 

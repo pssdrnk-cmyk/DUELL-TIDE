@@ -1,41 +1,23 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE's sequencer side (tide.h H1-H3), included at the end of seq.c: SEQ MORPH (seq_morph.c) with the phrase lifecycle
- * (seq_rhythm.c, seq_phrase.c), the scale-degree walk (seq_evolve.c), voice leading (seq_voicelead.c) and the peer
- * prediction (seq_dialogue.c), from the JAM fork. DUELL 1.1 has no held-note continuations (the fork's
- * step_t.cont): a hold is a tie here, so no step is a continuation of the one before.
- * Contexts: tide_play_step in the audio path; everything else in the main loop. */
-static uint32_t step_cont(const step_t *s) { (void)s; return 0u; }   /* (no per-note continuations in DUELL 1.1: ties instead) */
-static const step_t *seq_play_step(const track_t *t, uint32_t idx, step_t *buf);   /* (seq_dialogue.c reads it before seq_morph.c has it) */
-/* The chance rolls the TIDE page shows: a bit a step of the last roll's miss (a step's CHANCE in seq_play, or, on an ARP SEQ part, the arp's PROB
- * in arp_fire), set or cleared where the sequencer rolls, cleared at PLAY. A step has rolled in the pass when it is at or behind the playhead:
- * the page reads the bit then, and shows the step undecided before. Audio path writes, main loop reads */
-static volatile uint32_t tide_miss[NSHOWN][2];
-#include "seq_morph.c"
-#include "seq_poly.c"
-#include "seq_answer.c"
+/* TIDE's sequencer side (tide.h H2b, H3), included at the end of seq.c. Since b21 (owner, 8 December 2026: the Blipbrain box plays the
+ * notes, the FM-1 is the sound) TIDE varies no notes: a part plays its stored pattern as stored. What stays here: the bar count, the step
+ * a part plays now (the pages), the ARP SEQ stand-in, the ghost chord of a HOLD ALL part under AUTO TIDE, and ARC, the sound-only arc (seq_arc.c).
+ * Contexts: the stand-in in the audio path; everything else in the main loop. */
+static volatile uint8_t sqm_auto;                       /* the parts in automatic EVOLVE / TRAVEL, a bit each (morph_glide.c glide_poll, main loop): ARC follows them */
+static volatile uint8_t sqm_arc;                         /* ARC: 0 OFF, 1 RISE, 2 DROP (tide_ui.c, TIDE SETTINGS; seq_arc.c) */
+static uint32_t glide_tide_on(void);                     /* (morph_glide.c) */
 #include "seq_arc.c"
 
-static void tide_miss_put(const track_t *t, uint32_t idx, int miss)
+/* the pages (main loop): the step part t plays now (the sequencer's seq_idx; an ARP SEQ part: the arp's step; 0xFFFFFFFF: none yet) */
+static uint32_t tide_play_idx(const track_t *t)
 {
-    uint32_t pi = trk_index(t);
-    if (pi < NSHOWN && idx < NSTEP)
-        tide_miss[pi][idx >> 5] = (tide_miss[pi][idx >> 5] & ~(1u << (idx & 31u))) | (uint32_t)(miss != 0) << (idx & 31u);
+    return arp_mode(t) != AM_SEQ_ID ? (uint32_t)t->seq_idx : t->arp_idx == 0xFFFFFFFFu ? 0xFFFFFFFFu : t->arp_idx % seq_len(t);
 }
-static int tide_chance_roll(const track_t *t, uint32_t idx, uint32_t chance, int miss)
+/* steps in a bar on the part's grid (16 at 1/16): the sequencer's division, or on an ARP SEQ part the arp's rate (seq.c arp_dur) */
+static uint32_t tk_spb(const track_t *t)
 {
-    if (chance && arp_mode(t) != AM_SEQ_ID)               /* (an ARP SEQ part's steps do not play: its rolls are the arp's) */
-        tide_miss_put(t, idx, miss);
-    return miss;
-}
-static int tide_aroll(const track_t *t, int hit)
-{
-    tide_miss_put(t, tide_arp_idx(t, t->arp_idx, tide_poly_full(t)), !hit);
-    return hit;
-}
-
-static const step_t *tide_play_step(const track_t *t, uint32_t idx, step_t *buf)
-{
-    return seq_play_step(t, idx, buf);
+    uint32_t period = div_samples((uint32_t)t->p[arp_mode(t) == AM_SEQ_ID ? P_ARATE : P_SDIV]), n = period ? (4u * click_beat_len() + period / 2u) / period : 16u;
+    return n < 4u ? 4u : n > 64u ? 64u : n;
 }
 
 /* ARP SEQ on PLAY with no key held (the steps are offsets on held keys, so it would be silent): the arp plays from a
@@ -108,7 +90,7 @@ static int tide_gh_steps(const track_t *t)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN];
     for (i = 0; i < len && i < NSTEP; i++)
-        if (sqm_hit(&t->step[i]))
+        if (t->step[i].time == ST_NOTE && t->step[i].n)
             return 1;
     return 0;
 }

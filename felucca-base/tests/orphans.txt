@@ -5,7 +5,6 @@ compat_old_write_test.c    same
 erase_reset_test.c         needs the installer's erase frames as its argument
 graindelay_test.c          does not build on Windows (mkdir arity); runs on Linux/macOS; a Felucca CHOMPI reverb/delay comparison, not wired to a group
 revcompare_test.c          same
-poly_probe_test.c          a probe for POLY (needs fork(), so not on Windows); not in a group
 ota_test.c                 needs a .fwsc package as its argument
 click_test.c               does not build (uses the removed `chain`); Felucca's, stale
 fm6bank_test.c             same

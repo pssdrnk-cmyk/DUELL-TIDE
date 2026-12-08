@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* B16 (owner note 5, 2026-11-19): the ways back to the original, each through the panel as the player does it, on a factory multi with the transport playing and a glide moving.
- *   K1 MORPH    OCT- held + K1 on HOME's MORPH page: the glide stops, the fader at A, End A the Original, End B the one the multi loaded, the pattern's variation gone, BACK TO ORIGINAL
+ *   K1 MORPH    OCT- held + K1 on HOME's MORPH page: the glide stops, the fader at A, End A the Original, End B the one the multi loaded, the pattern as loaded, BACK TO ORIGINAL
  *   K1 TIDE     the same on AUTO TIDE
  *   K2..K4      OCT- held + K2 / K3 / K4 on MORPH: the knob's parameters back to the loaded sound's
- *   TAKES       OCT- held + a PRESETS turn on MORPH: back along the last 2 takes (left), forward (right)
- *   RELOAD      the multi loaded again: End A, End B as stored, the variation gone
- *   ROLL UNDO   OCT+ held + K1 rolls End B; OCT- held + a PRESETS turn left puts the End B before back, right the roll again; a lock edit or a take after the roll is the newest edit then
+ *   RELOAD      the multi loaded again: End A, End B as stored, the pattern as stored
+ *   ROLL UNDO   OCT+ held + K1 rolls End B; OCT- held + a PRESETS turn left puts the End B before back, right the roll again; a lock edit or a SEQ tool after the roll is the newest edit then
+ *   (b21: TAKE + ANSWER and the SEQ fader went with the generative sequencing; the TAKES case with them)
  * Host group "backorig". */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
@@ -52,7 +52,7 @@ static void power(void)
     frame();
     transport_req = 2u; run(48);
     song.rec = 0;
-    tk_reset_v = 1; frame();
+    frame();
 }
 static void load_multi(uint32_t slot) { project_load(MIDX(slot)); run(200); }
 
@@ -111,7 +111,6 @@ static void moved(void)
     glide_launch(1u, 1u, 0u);
     run(3000);
     morph_do(MQ_ROLL, 1u, 0u);
-    seqm_set_fader(0, 90u);
     run(200);
 }
 
@@ -125,8 +124,8 @@ static void k1_home(int on_tide)
     steps0 = steps_sig(&trk[0]);
     moved();
     ends_of(0, &now);
-    CHECK(on_tide ? "AUTO TIDE: (set-up) the glide runs, the fader is off A, End A rolled, the SEQ fader off A" : "MORPH: (set-up) the glide runs, the fader is off A, End A rolled, the SEQ fader off A",
-          gl.on && now.fader && !a_is_original(0) && sqm[0].fader);
+    CHECK(on_tide ? "AUTO TIDE: (set-up) the glide runs, the fader is off A, End A rolled" : "MORPH: (set-up) the glide runs, the fader is off A, End A rolled",
+          gl.on && now.fader && !a_is_original(0));
     if (on_tide) {
         go_title("AUTO TIDE"); frames(32);
     }
@@ -135,13 +134,12 @@ static void k1_home(int on_tide)
         frame();
     ends_of(0, &now);
     steps1 = steps_sig(&trk[0]);
-    printf("backorig: %s OCT- + K1: glide %s, fader %u, End A %s, End B %s, SEQ fader %u, steps %s\n", on_tide ? "AUTO TIDE" : "MORPH", gl.on ? "runs" : "stopped", now.fader,
-           a_is_original(0) ? "the Original" : "moved", end_same(&now, &ld, 1) ? "as the multi loaded it" : "NOT the multi's", (unsigned)sqm[0].fader, steps1 == steps0 ? "as loaded" : "changed");
+    printf("backorig: %s OCT- + K1: glide %s, fader %u, End A %s, End B %s, steps %s\n", on_tide ? "AUTO TIDE" : "MORPH", gl.on ? "runs" : "stopped", now.fader,
+           a_is_original(0) ? "the Original" : "moved", end_same(&now, &ld, 1) ? "as the multi loaded it" : "NOT the multi's", steps1 == steps0 ? "as loaded" : "changed");
     CHECK(on_tide ? "AUTO TIDE OCT- + K1: the glide stops, the fader at A, End A the Original" : "MORPH OCT- + K1: the glide stops, the fader at A, End A the Original",
           !gl.on && now.fader == 0u && a_is_original(0));
     CHECK(on_tide ? "AUTO TIDE OCT- + K1: End B is the one the multi loaded" : "MORPH OCT- + K1: End B is the one the multi loaded", end_same(&now, &ld, 1));
-    CHECK(on_tide ? "AUTO TIDE OCT- + K1: the pattern as loaded, no variation (SEQ fader at A)" : "MORPH OCT- + K1: the pattern as loaded, no variation (SEQ fader at A)",
-          steps1 == steps0 && sqm[0].fader == 0u && !sqm[0].aon);
+    CHECK(on_tide ? "AUTO TIDE OCT- + K1: the pattern as loaded" : "MORPH OCT- + K1: the pattern as loaded", steps1 == steps0);
     CHECK(on_tide ? "AUTO TIDE OCT- + K1: the header says BACK TO ORIGINAL" : "MORPH OCT- + K1: the header says BACK TO ORIGINAL", said("BACK TO ORIGINAL"));
     transport_req = 2u; run(100);
 }
@@ -174,53 +172,6 @@ static void k2_k4(void)
     CHECK("MORPH OCT- + K2 / K3 / K4: each knob's parameters back to the loaded sound's", ok);
 }
 
-/* a take on part 1 (REC armed, a few notes, REC off): the answer lands at the next bar line */
-static void land(void) { uint32_t n = 0; while (tk_pend && n++ < 300u) run(16); run(32); }
-static void at_step(track_t *t, uint32_t idx) { uint32_t n = 0; while (t->seq_idx != idx && n++ < 1000u) run(16); }
-static void take(uint32_t base)
-{
-    static const uint8_t ST[4] = {2, 6, 10, 14};
-    uint32_t i;
-    song.rec = 1; run(100);
-    for (i = 0; i < 4u; i++) {
-        at_step(&trk[0], ST[i]);
-        input_on(&trk[0], base + 2u * i, 100); run(60); input_off(&trk[0], base + 2u * i);
-    }
-    at_step(&trk[0], 15);
-    song.rec = 0; run(48); land();
-}
-static void empty_part0(void)
-{
-    memset(trk[0].step, 0, sizeof trk[0].step);
-    trk[0].p[P_SLEN] = 16; trk[0].p[P_SDIV] = 2; trk[0].p[P_AMODE] = 0; trk[0].p[P_VOICE] = V_POLY; trk[0].p[P_CHRD] = 0;
-}
-static void takes(void)
-{
-    uint32_t s0, s1, s2;
-    power();
-    load_multi(0);
-    go_title("MORPH"); frames(32);
-    SEL_BOTH = 0; song.sel = 0;
-    tide_answer = TA_BASS; tide_answer_on = 1;
-    empty_part0();
-    s0 = steps_sig(&trk[0]);
-    transport_req = 1u; run(64);
-    take(60); s1 = steps_sig(&trk[0]);
-    take(67); s2 = steps_sig(&trk[0]);
-    transport_req = 2u; run(100);
-    CHECK("TAKES: (set-up) two takes, two history steps", tk_cnt == 2u && s1 != s0 && s2 != s1);
-    oct_minus_presets(-1);
-    CHECK("TAKES OCT- + PRESETS left: the take before (UNDO TAKE 2)", steps_sig(&trk[0]) == s1 && said("UNDO TAKE"));
-    rest();
-    oct_minus_presets(-1);
-    CHECK("TAKES .. left again: before the first take", steps_sig(&trk[0]) == s0 && said("UNDO TAKE"));
-    rest();
-    oct_minus_presets(1);
-    rest();
-    oct_minus_presets(1);
-    CHECK("TAKES .. right twice: the last take back (REDO TAKE)", steps_sig(&trk[0]) == s2 && said("REDO TAKE"));
-    rest();
-}
 
 static void reload(void)
 {
@@ -234,14 +185,14 @@ static void reload(void)
     load_multi(0);
     ends_of(0, &now);
     CHECK("RELOAD: the fader at A, End A the Original, End B as the multi stores it", now.fader == 0u && a_is_original(0) && end_same(&now, &ld, 1));
-    CHECK("RELOAD: the pattern as stored, the variation gone (SEQ fader at A)", steps_sig(&trk[0]) == steps0 && sqm[0].fader == 0u);
+    CHECK("RELOAD: the pattern as stored", steps_sig(&trk[0]) == steps0);
     transport_req = 2u; run(100);
 }
 
 static void roll_undo(void)
 {
     ends_t ld, r1, now;
-    uint32_t sa, i;
+    uint32_t sa, i, s0, s1;
     power();
     load_multi(0);
     go_title("MORPH"); frames(32);
@@ -291,46 +242,18 @@ static void roll_undo(void)
     oct_minus_presets(-1);
     CHECK("a sound load after the roll: OCT- + PRESETS is the load undo (the sound before back), not the roll's", trk[0].preset == sa && !said("UNDO ROLL"));
     rest();
-    /* a take after the roll is the newest: the take first, then the roll */
+    /* a SEQ tool after the roll is the newest: OCT- + PRESETS takes the tool back, not the roll (b21: it was a take) */
     load_multi(0);
     go_title("MORPH"); frames(32);
-    tide_answer = TA_BASS; tide_answer_on = 1;
-    empty_part0();
-    ends_of(0, &ld);
     oct_plus_k1();
     ends_of(0, &r1);
-    transport_req = 1u; run(64);
-    take(60);
-    transport_req = 2u; run(100);
-    oct_minus_presets(-1);
-    ends_of(0, &now);
-    CHECK("a take after the roll: OCT- + PRESETS undoes the take first, End B stays the rolled one", said("UNDO TAKE") && end_same(&now, &r1, 1));
+    s0 = steps_sig(&trk[0]);
+    tools_key(TL_RANDOM); frames(16);
+    s1 = steps_sig(&trk[0]);
     rest();
     oct_minus_presets(-1);
     ends_of(0, &now);
-    CHECK("  .. the roll is not undone under the take any more (the take was newer)", !said("UNDO ROLL") && end_same(&now, &r1, 1));
-    rest();
-    /* a roll after a take: the roll first, then the take */
-    load_multi(0);
-    go_title("MORPH"); frames(32);
-    empty_part0();
-    transport_req = 1u; run(64);
-    take(60);
-    transport_req = 2u; run(100);
-    ends_of(0, &ld);
-    oct_plus_k1();
-    oct_minus_presets(-1);
-    ends_of(0, &now);
-    CHECK("a roll after a take: the roll is undone first", said("UNDO ROLL B") && end_same(&now, &ld, 1));
-    rest();
-    oct_minus_presets(-1);
-    CHECK("  .. then the take (UNDO TAKE)", said("UNDO TAKE"));
-    rest();
-    oct_minus_presets(1);
-    rest();
-    oct_minus_presets(1);
-    ends_of(0, &now);
-    CHECK("  .. right twice: the take, then the roll again", said("REDO ROLL B") && !end_same(&now, &ld, 1));
+    CHECK("a SWELL after the roll: OCT- + PRESETS takes the SWELL back, End B stays the rolled one", s1 != s0 && steps_sig(&trk[0]) == s0 && !said("UNDO ROLL") && end_same(&now, &r1, 1));
     rest();
     /* an edit of End B by hand after the roll: the B is the player's, no roll undo */
     load_multi(0);
@@ -377,7 +300,6 @@ int main(void)
     k1_home(0);
     k1_home(1);
     k2_k4();
-    takes();
     reload();
     roll_undo();
     printf("backorig: %u checks, %u failures\n", checks, failures);

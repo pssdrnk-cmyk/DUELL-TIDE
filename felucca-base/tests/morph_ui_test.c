@@ -868,7 +868,7 @@ static void t_amount_keep(void)
         frames(32);
         expect("a factory multi load keeps both parts' AMOUNT", mph[0].amount == a0 && mph[1].amount == a1 && a0 != 15u);
     }
-    gl.on = 3u;
+    gl.on = 1u;
     gl.mode = GM_JOURNEY;
     expect("1.0.0-b7: the AMOUNT row is not dim while JOURNEY runs (it still shapes a hand's roll)", !jl_dimmed(JL_AMOUNT));
     gl.on = 0;

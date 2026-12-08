@@ -1,11 +1,11 @@
-tide_settings 6577bdfd
-knobs_row a2ffcbbb
+tide_settings 7738633d
+knobs_row 21a4856f
 multis_m03 91770f1e
 glo 6af30886
 usb_audio_off f9498479
 usb_audio_on 343ee3ef
-knobs_ELEC_row f2e10f78
-knobs_AMB_row 4efac702
+knobs_ELEC_row fa13eb98
+knobs_AMB_row ea6b871b
 colr_lfo 8d086bcf
 colr_lfo_off b88fd32f
 multis_m19 12b8078f

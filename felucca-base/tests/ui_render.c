@@ -1018,8 +1018,8 @@ static void setup(int s)
     case S_HOME_IDLE: song.playing = 0; song.batt_raw = 570; ui.hot_col = 1; ui.hot_t = 30; break;
     case S_MESSAGE: ui_say("LOADED ", "07 A VERY LONG PATTERN NAME"); break;
     case S_MESSAGE_KEY: ui_message("[SAVE] HOLD TO UNDO"); break;            /* a message with a keycap */
-    case S_SWELL_NEXT: go_home(); song.playing = 1; tk_fresh = 1; tk_cnt = tk_pos = 1; tk_who = 1; tk_sw_k = 1; tk_sw_p = 2; ui_say("SWELL  NEXT LOOP", ""); break;                  /* b11: a SWELL waits for the loop start */
-    case S_SWELL_LANDED: go_home(); tk_sw_k = 0; tk_fresh = 0; tk_cnt = tk_pos = 0; tk_who = 0; ui_say("SWELL  BASS LINE  C MINOR", ""); break;
+    case S_SWELL_NEXT: go_home(); song.playing = 1; ui_say("SWELL  3 STEPS", ""); tide_hold(); break;   /* (b21: a SWELL lands at once; the header holds what it changed) */
+    case S_SWELL_LANDED: go_home(); ui_say("RIPPLE  1 STEP", ""); break;
     case S_MESSAGE_NOFILE:                          /* a part on a retired engine (ui_input.c gone_notice): NO ENGINE */
         eng_retired(4); memset(snd_said, 0, sizeof snd_said); gone_notice(); break;
     case S_PRESETS: favorite_set(NENGINES, 4, 1); favorite_set(NENGINES, 5, 1); go_page(GR_BROWSE); break;
@@ -1358,11 +1358,10 @@ static void setup(int s)
         go_title("AUTO TIDE");
         if (run) {
             song.playing = 1;
-            gl.on = 3u; gl.to = 1u; gl.mask = (uint8_t)(both ? 3u : 1u); gl.pi = 0; gl.from[0][0] = gl.from[0][1] = gl.from[1][0] = gl.from[1][1] = 10u;
+            gl.on = 1u; gl.to = 1u; gl.mask = (uint8_t)(both ? 3u : 1u); gl.pi = 0; gl.from[0][0] = gl.from[0][1] = 10u;
             gl.prog = (3u << GLIDE_Q) / 8u; gl.hold = (uint8_t)(s == S_TIDE_WAIT);
             if (s != S_TIDE_BOTH_GLIDE) sqm_arc = 0;   /* (ARC off: the status line names the glide, "EVOLVING TO B  3/8", "WAITING  1/2"; BOTH gliding keeps ARC's "RISE 1/6") */
             morph_do(MQ_FADER, gl.mask, 60u);
-            for (k = 0; k < 2u; k++) if ((gl.mask >> k) & 1u) seqm_set_fader(k, k ? 90u : 52u);
         }
         ui.force = 1;
         break;
@@ -2705,9 +2704,9 @@ int main(int argc, char **argv)
         boxf = fopen(ap, "w");
     }
     {   /* TIDE's header messages: each must fit the title room (a long one wrapped onto a second line and overlapped the first) */
-        static const char *const M[] = {"BACK TO ORIGINAL", "PARTS LEAD IN TURNS", "PARTS VARY TOGETHER", "TARGET BOTH", "DROP NEEDS EVOLVE/TRAVEL",
-            "DROP CANCELLED", "VARY EVERY 4TH", "VARY EVERY BAR", "STYLE AMBIENT", "STYLE MINIMAL", "GLIDE STOPPED", "NOTHING TO KEEP", "PARTS TAKE TURNS", "GLIDE TO B", "WASH HIGH", "SEQ KEPT", "SOUND KEPT",
-            "SEQ + SOUND KEPT", "STEP 64 CLEARED", "STEP EMPTY", "SWELL  64 STEPS", "RIPPLE  64 STEPS", "NOTHING CHANGED", "TOO FEW NOTES TO ANSWER", "NO NOTE TO MOVE", "BASS LINE  C# MAJ GUESSED", "CHORDS  F# MIN GUESSED"};   /* (B16 lane A: the SEQ tools' words) */
+        static const char *const M[] = {"BACK TO ORIGINAL", "DROP NEEDS EVOLVE/TRAVEL",
+            "DROP CANCELLED", "STYLE AMBIENT", "STYLE MINIMAL", "GLIDE STOPPED", "NOTHING TO KEEP", "GLIDE TO B", "WASH HIGH", "SOUND KEPT",
+            "STEP 64 CLEARED", "STEP EMPTY", "SWELL  64 STEPS", "RIPPLE  64 STEPS", "NOTHING CHANGED", "NOTHING TO RIPPLE"};   /* (B16 lane A: the SEQ tools' words; b21: the take's and the SEQ lane's went) */
         uint32_t m;
         for (m = 0; m < sizeof M / sizeof M[0]; m++) {
             setup(S_HOME); pal(UI_DEFAULT_INDEX); song.rec = 0; usb.config = 0;
@@ -2738,17 +2737,16 @@ int main(int argc, char **argv)
                 t->seq_idx = (uint16_t)(7u + 4u * k);
             }
             song.playing = sc >= 2 && sc != 3 && sc != 7 && (sc < 11 || sc == 16);
-            gl.on = 0; gl.armed = 0; gl.hold = 0; gl.wait = 2; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; poly_len[0] = 0;
-            if (sc >= 2 && sc != 7 && (sc < 11 || sc == 16)) { gl.on = 3; gl.mask = (uint8_t)(sc == 16 ? 1 : 3); gl.to = 1; gl.prog = 1u << (GLIDE_Q - 1); gl.mode = GM_JOURNEY; gl.time = 6; }
+            gl.on = 0; gl.armed = 0; gl.hold = 0; gl.wait = 2; sqm_arc = 0; tarc.run = 0; tarc.hand = 0;
+            if (sc >= 2 && sc != 7 && (sc < 11 || sc == 16)) { gl.on = 1; gl.mask = (uint8_t)(sc == 16 ? 1 : 3); gl.to = 1; gl.prog = 1u << (GLIDE_Q - 1); gl.mode = GM_JOURNEY; gl.time = 6; }
             if (sc == 3) gl.armed = 1;
             if (sc == 4 || sc == 10) { sqm_arc = 2; sqm_auto = 3; tarc.run = 1; tarc.phase = 4; tarc.len = 2; tarc.left = 1; tarc.hand = sc == 4; }
             if (sc == 5) { gl.hold = 1; gl.wait = 5; gl.prog = (1u << GLIDE_Q) - 1u; }
-            if (sc == 8) { poly_len[0] = 12; }
             if (sc == 9) { gl.on = 0; gl.mode = GM_DRIFT; }
             if (sc == 7 || (sc >= 11 && sc < 16)) { for (pg = 0; pg < NPAGES && strcmp(PAGES[pg].title, "TIDE SETTINGS"); pg++) ; jl_sel = (uint8_t)(sc == 11 ? JL_ARC : sc == 13 ? JL_STYLE : sc == 14 ? JL_XFADE : JL_SPLIT);   /* (7 ts_bottom, 15 ts_split_duel: the SPLIT row) */ }
             if (sc == 14 || sc == 15) { duell_mode_req = sc == 14 ? DM_LAYER : DM_SPLIT; mix_xf = 50; mix_split = 67; }   /* (the last rows, MODE XFADE SPLIT: in LAYER they act, in DUEL the XFADE and SPLIT values dim and knob 1's line says LAYER ONLY) */
-            if (sc == 13) { tide_style = STY_CUSTOM; gl.target = GT_BOTH; morph_musical = 1; sqm_vary_all = 0; }   /* (the README's TIDE SETTINGS picture: the top of the list) */
-            if (sc == 11 || sc == 12) { gl.mode = sc == 11 ? GM_WANDER : GM_JOURNEY; morph_musical = sc == 12; gl.target = GT_SOUND; }
+            if (sc == 13) { tide_style = STY_CUSTOM; morph_musical = 1; }   /* (the README's TIDE SETTINGS picture: the top of the list) */
+            if (sc == 11 || sc == 12) { gl.mode = sc == 11 ? GM_WANDER : GM_JOURNEY; morph_musical = sc == 12; }
             ui.page = (uint8_t)pg;
             ui.force = 1;
             cur_name = NM[sc];
@@ -2758,7 +2756,7 @@ int main(int argc, char **argv)
             pal(UI_GREY_INDEX); ui.force = 1; draw(-1); lint(); write_ppm(out, "GREY", NM[sc]);
             if (sc < 2u || sc == 6u || sc == 9u || sc == 16u) { pal(UI_BW_INDEX); ui.force = 1; draw(-1); lint(); write_ppm(out, "MONO", NM[sc]); }
         }
-        song.playing = 0; gl.on = 0; gl.armed = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; poly_len[0] = 0; jl_sel = 0; morph_musical = 1; sqm_auto = 0; tide_style = STY_DUB;
+        song.playing = 0; gl.on = 0; gl.armed = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; jl_sel = 0; morph_musical = 1; sqm_auto = 0; tide_style = STY_DUB;
     }
     {   /* B16 (owner 2026-11-22): TIDE SETTINGS' help under its four rows, every row picked, in every palette: the lint over each, and each
          * text two lines at most (M, 212 px: tide_ui.c JL_HELP_W), clear of the keycap line under it */

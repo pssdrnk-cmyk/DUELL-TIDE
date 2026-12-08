@@ -407,7 +407,7 @@ static void tools_key(uint32_t p)
     if (!(m = tl_do(TSEL, p)))
         return;
     (void)n;
-    if (*m)                                              /* ("": SWELL / RIPPLE said it themselves, tide_take.c) */
+    if (*m)                                              /* ("": SWELL / RIPPLE said it themselves, ui_tools.c tl_swell) */
         ui_message(m);
     lys.loaded = 1;
     ui_redraw();
@@ -863,7 +863,7 @@ static const uint8_t LQ_SPLIT[4] = {3, 2, 2, 4};       /* the first card of the 
 static uint32_t qa_step(const track_t *t)
 {
     const uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u;
-    return !t->nheld || t->arp_idx == 0xFFFFFFFFu ? 0xFFu : TIDE_ARP_IDX(t, t->arp_idx, len);
+    return !t->nheld || t->arp_idx == 0xFFFFFFFFu ? 0xFFu : t->arp_idx % len;
 }
 static void layer_quick(uint32_t q, int32_t y, int32_t h)
 {
@@ -923,12 +923,12 @@ static const char *const TL_NAME[TL_N] = {"CLEAR", "REVERSE", "SHIFT <", "SHIFT 
 static void layer_seq(void)
 {
     box_t b[8];
-    uint32_t p, pend = tide_sw_pending();
+    uint32_t p;
     for (p = 0; p < 8u; p++) {
         b[p].name = p < TL_N ? TL_NAME[p] : "";
         b[p].key = W_NOTE[p];
         b[p].big = (uint8_t)((TL_BIG >> p) & 1u);
-        b[p].state = (pend && p == (pend == 2u ? TL_COOK : TL_RANDOM)) ? LS_WAIT : LS_OFF;   /* (the SWELL / RIPPLE that waits for the loop start is lit) */
+        b[p].state = LS_OFF;
     }
     box_grid(UT_BOX_QS_Y0, 2u, 4u, UT_BOX_QS_DY, UT_BOX_QS_H, b);
     int32_t ay, ah;
@@ -1003,7 +1003,7 @@ static void draw_layer(void)
     else if (l == LAYER_REC)
         sig += (uint32_t)ui_rec_prefs * 31u + (uint32_t)rec_clearable() * 5u + song.sel * 977u;
     else if (l == LAYER_SEQ)
-        sig += song.sel * 977u + steps_sig(TSEL) * 31u + tide_sw_pending() * 4099u;   /* (the steps and a waiting SWELL / RIPPLE are in the picture) */
+        sig += song.sel * 977u + steps_sig(TSEL) * 31u;   /* (the steps are in the picture) */
     else if (ly_q(l) == 3u && grid_on == 1)             /* QUICK ARP's steps (SEQ mode) and their playhead */
         sig += song.sel * 977u + steps_sig(TSEL) * 31u + qa_step(TSEL) * 4099u + (uint32_t)arp_mode(TSEL) * 65537u;
     else if (l == LAYER_EDIT)
