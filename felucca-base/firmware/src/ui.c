@@ -2017,9 +2017,11 @@ static void preset_go(uint32_t n)                    /* load place n of the list
  * right); a multi "LOADED M05" (multi.c project_load, pc_multi) in the title's white. Never an engine name */
 static uint8_t pc_multi;                             /* 1 while pc_recall runs a multi load (multi.c: its LOADED message in the title's face) */
 static void sound_label(const track_t *t, char *b);  /* (ui_draw.c: "#12 FOLD BASS") */
+static int glide_box(uint32_t pi, uint32_t k);       /* (morph_glide.c) */
 static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
 {
-    uint32_t was = song.sel;
+    uint32_t was = song.sel, glide = bank >> 15;
+    bank &= 0x7FFFu;
     if (pi == PCQ_MULTI) {
         if (prog < MU_SHOWN && project_used(prog)) {
             pc_multi = 1;
@@ -2032,11 +2034,34 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         prog = prog >= UP_USER0 && prog < UP_BANK ? prog + UP_NUSER : prog + UP_BANK + UP_NUSER;
     if (pi >= NSHOWN || bank > 2u || prog >= (bank == 2u ? UP_VSLOTS : UP_BANK))
         return;
+    {                                                /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part
+                                                      * plays glides in (morph_glide.c glide_box); anything else loads as ever */
+        uint32_t e, fk;
+        char b[24];
+        if (glide && !up_used(prog) && sl_fac(prog, &e, &fk) && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
+            up_slot_label(b, prog);
+            b[str_len(b) + 1u] = 0;
+            b[str_len(b)] = ' ';
+            sl_name(prog, b + str_len(b));
+            ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+            return;
+        }
+    }
     song.sel = (uint8_t)pi;
-    if (sl_load(prog)) {
+    {                                                /* a PC of a factory sound (none has a ducker) keeps the part's ducker (owner 2026-12-07, the box: "pump should
+                                                      * be applied considerably"); a saved sound loads its own */
+        int16_t dk[P_COUNT];
+        uint32_t i, fac = !up_used(prog);
+        for (i = 0; i < P_COUNT; i++)
+            dk[i] = trk[pi].p[i];
+        if (sl_load(prog)) {
+            for (i = 0; fac && i < P_COUNT; i++)
+                if (duck_param(i))
+                    trk[pi].p[i] = dk[i];
         char b[24];
         sound_label(TSEL, b);
         ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+        }
     }
     song.sel = (uint8_t)was;
     sync_reload = 1;
@@ -2047,7 +2072,7 @@ static void pc_poll(void)                            /* every main-loop pass: th
     while (pcq_r != pcq_w) {
         uint32_t q = pcq_buf[pcq_r % PCQ_N];
         pcq_r = (uint8_t)(pcq_r + 1u);
-        pc_recall(q & 0xFFu, (q >> 8) & 0x7Fu, q >> 16);
+        pc_recall(q & 0xFFu, (q >> 8) & 0x7Fu, q >> 16);  /* (bit 15 of the bank: armed by CC119) */
     }
 }
 

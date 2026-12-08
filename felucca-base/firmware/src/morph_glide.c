@@ -96,7 +96,12 @@ static struct {
     uint8_t hold;                                        /* holding an arrival WAIT bars (the faders still) */
     uint8_t tt;                                          /* the TIME the running trip took at its start (TIME lands at the next turn) */
     uint8_t hq[NSHOWN];                                  /* each held part's untouched bars (in the padding: RAM is tight) */
-} gl = {.target = GT_BOTH, .mode = GM_WANDER, .time = 4u, .wait = 2u};   /* the defaults (no TIDE record yet): the showcase, BOTH, JRNY, 16 bars,
+} gl = {.target = GT_BOTH, .mode = GM_WANDER, .time = 4u, .wait = 2u};
+static uint8_t gl_box;                                   /* the trip running is the box's (glide_box): ONCE, the SOUND lane alone
+/* the clock a trip moves on: PLAY; a box trip also an external MIDI clock that runs without a Start (the owner's rig, 2026-12-07: the TR-6S clocks
+ * the box, which passes the clock on but not its Start, so the FM-1 stays stopped). With no Start the FM-1 knows no bar: such a trip starts on the
+ * next beat (the box arms it in the beat before its line) */
+static int glide_clock(void) { return song.playing || (gl_box && clock_src() && midi_clock.have_pulse && !midi_clock.stopped); }   /* the defaults (no TIDE record yet): the showcase, BOTH, JRNY, 16 bars,
                                                                             * WAIT 2 bars */
 
 static void glide_shape_follow(void)
@@ -201,7 +206,7 @@ static void glide_begin_lanes(void)
     gl.beats = 0;
     gl.beat_seen = perf_beat;
     gl.bq = gl.run = 0;
-    gl.playing = song.playing != 0;
+    gl.playing = (uint8_t)glide_clock();
     gl.prog = 0;
     gl.tt = gl.time;                                     /* (every trip start: launch, the downbeat, an arrival, a WAIT's end) */
 }
@@ -224,6 +229,7 @@ static void glide_start(uint32_t to, uint32_t mask, uint32_t pi)
                 tide_journey(1u << k, 1u, (uint32_t)(((glide_lanes_of(gl.target) >> GT_SOUND) & 1u) && morph_to_of(k, 1u) < 0) << k, 0u);
     if (gl.mode >= GM_WANDER && (glide_lanes_of(gl.target) & (1u << GT_SEQ)))
         rhythm_begin(mask);
+    gl_box = 0;
     gl.to = (uint8_t)(to & 1u);
     gl.mask = (uint8_t)mask;
     gl.pi = (uint8_t)pi;
@@ -243,6 +249,33 @@ static void glide_launch(uint32_t to, uint32_t mask, uint32_t pi)
         gl.armed = 2;
     }
 }
+/* TIDE (owner 2026-12-07): the Blipbrain box triggers, the FM-1 glides. A PROGRAM CHANGE the box armed (CC119, ui.c pc_recall) with factory sound k of
+ * the engine part pi plays: k goes on the end its MORPH fader is not at (morph_to_sound, as TRAVEL's targets), and one trip there, the SOUND lane alone,
+ * as ONCE, whatever MODE and TARGET are: AUTO TIDE's TIME and the STYLE's wash, from the next downbeat (it waits for PLAY). Parts armed before the
+ * same downbeat towards the same end go together. 0: not taken (AUTO TIDE's own trip runs, or a box trip already moves or goes the other way):
+ * the PC loads as ever */
+static int morph_to_sound(uint32_t pi, uint32_t x, uint32_t k);
+static int glide_box(uint32_t pi, uint32_t k)
+{
+    uint32_t x = morph_fader_of(pi) < 64u;
+    if (gl.on && !(gl_box && gl.armed && gl.to == x))
+        return 0;
+    if (!morph_to_sound(pi, x, k))
+        return 0;
+    if (!gl.on) {
+        gl_box = 1;
+        gl.to = (uint8_t)x;
+        gl.mask = 0;
+        gl.pi = (uint8_t)pi;
+        gl.on = 1u << GT_SOUND;
+        gl.armed = 1;
+        gl.hold = 0;
+        gl.hw[0] = gl.hw[1] = 0;
+    }
+    gl.mask |= (uint8_t)(1u << pi);
+    glide_begin_lanes();
+    return 1;
+}
 static void glide_stop(void) { gl.on = 0, gl.armed = 0, gl.hold = 0, gl.hw[0] = gl.hw[1] = 0; }   /* (morph_gliding follows at the next glide_poll, a pass later: clearing it here costs 4 B) */
 static int glide_running(void) { return gl.on != 0; }
 
@@ -250,7 +283,7 @@ static int glide_running(void) { return gl.on != 0; }
 static uint32_t glide_progress(void)
 {
     uint64_t total_beats = (uint64_t)(gl.hold ? GLIDE_WAIT_BARS[gl.wait % GLIDE_WAITS] : glide_trip_bars()) * 4u, p;
-    if (song.playing) {                                  /* (this stretch: its whole beats and the position in the beat) */
+    if (glide_clock()) {                                 /* (this stretch: its whole beats and the position in the beat) */
         uint32_t bs = beat_samples(), pos = beat_pos;
         gl.run = (gl.beats << GLIDE_Q) + (uint32_t)(((uint64_t)(pos < bs ? pos : bs) << GLIDE_Q) / (bs ? bs : 1u));
     }
@@ -264,7 +297,7 @@ static uint32_t glide_progress(void)
 static void glide_arrive(void)
 {
     uint32_t l, left = gl.to ^ 1u;
-    if (gl.mode == GM_ONCE) {
+    if (gl.mode == GM_ONCE || gl_box) {
         gl.on = 0;
         return;
     }
@@ -362,7 +395,7 @@ static void glide_poll(void)
     {
         uint32_t nb = (uint8_t)(b - gl.beat_seen);
         gl.beat_seen = b;
-        if (!song.playing) {                             /* STOP: it pauses where it is and waits for PLAY */
+        if (!glide_clock()) {                            /* STOP: it pauses where it is and waits for PLAY (a box trip: for the clock) */
             if (gl.playing) {
                 gl.bq += gl.run;
                 gl.beats = gl.run = 0;
@@ -377,8 +410,8 @@ static void glide_poll(void)
         }
         if (gl.armed) {
             gl.playing = 1;
-            if (!nb || beat_n != 0u)
-                return;                                  /* (from the next downbeat; PLAY's own start is one) */
+            if (!nb || (beat_n != 0u && song.playing))
+                return;                                  /* (from the next downbeat; PLAY's own start is one; a box trip on a clock with no Start: the next beat) */
             gl.armed = 0;
             glide_begin_lanes();
             return;

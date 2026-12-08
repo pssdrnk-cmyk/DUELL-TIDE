@@ -837,6 +837,185 @@ static void test_journey_away_from_a(void)
     CHECK("J2: from fader 0 JOURNEY still picks End B at the launch", !k0);
 }
 
+/* owner 2026-12-07, the Blipbrain box: CC119 then a PROGRAM CHANGE on a part's channel (DUEL, the part's own channel). A factory sound of the
+ * engine the part plays goes on the other MORPH end and one AUTO TIDE trip (TIME, from the next downbeat) glides there, notes kept, MODE and
+ * TARGET untouched; the next armed one glides back. Unarmed, another engine, CC119 0, or AUTO TIDE's own trip running: the PC loads as ever */
+static void box_pc(uint32_t ch, uint32_t arm, uint32_t slot)
+{
+    midi_control(ch, 0, 0);
+    midi_control(ch, 32, 1);
+    if (arm)
+        midi_control(ch, 119, 4);
+    midi_pc(ch, slot);
+    run(32);
+}
+static void test_box_glide(void)
+{
+    uint32_t ch, e0, e, fk, k, s1 = 0, s2 = 0, so = 0, f1 = 0, f2 = 0, mid;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; gl.target = GT_BOTH;   /* (the owner's AUTO TIDE settings: they must not change) */
+    song.g[G_BPM] = 120;                                 /* (1 bar: 2 s) */
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    for (k = 0; k < UP_BANK && (!s2 || !so); k++) {      /* two factory slots on part 1's engine (not its sound now), one on another engine */
+        if (up_used(k) || !sl_fac(k, &e, &fk))
+            continue;
+        if (eng_safe(e) == e0 && fk != trk[0].preset) {
+            if (!s1) s1 = k + 1u, f1 = fk;
+            else if (!s2 && fk != f1) s2 = k + 1u, f2 = fk;
+        } else if (eng_safe(e) != e0 && !so)
+            so = k + 1u;
+    }
+    CHECK("box glide: (the slots for the test: two on part 1's engine, one on another)", s1 && s2 && so && duell_mode == DM_SPLIT);
+    transport_req = 1u; run(500);
+    input_on(&trk[0], 60, 100);
+    run(32);
+    box_pc(ch, 1, s1 - 1u);
+    CHECK("box glide: armed PC, same engine: queued for the next downbeat, the new sound on End B, nothing loaded, the note sounds",
+          gl.on && gl_box && gl.mask == 1u && gl.to == 1u && morph_fader_of(0) == 0u && morph_to_of(0, 1u) == (int32_t)f1 &&
+          trk[0].eng_req == e0 && gated(&trk[0], 60) == 1u);
+    CHECK("box glide:   AUTO TIDE's MODE and TARGET stay", gl.mode == GM_JOURNEY && gl.target == GT_BOTH);
+    run(2000 + 1000);
+    mid = morph_fader_of(0);
+    CHECK("box glide:   from the downbeat it moves, the note still sounding", mid > 0u && mid < 127u && gated(&trk[0], 60) == 1u);
+    run(3000);
+    CHECK("box glide:   one trip (TIME 1 bar): at B and stopped, the note still sounding, the engine the same",
+          !gl.on && morph_fader_of(0) == 127u && gated(&trk[0], 60) == 1u && trk[0].eng_req == e0);
+    box_pc(ch, 1, s2 - 1u);
+    CHECK("box glide: the next armed PC goes back: its sound on End A", gl.on && gl_box && gl.to == 0u && morph_to_of(0, 0u) == (int32_t)f2);
+    run(6000);
+    CHECK("box glide:   at A, stopped", !gl.on && morph_fader_of(0) == 0u && gated(&trk[0], 60) == 1u);
+    input_off(&trk[0], 60);
+    box_pc(ch, 0, s1 - 1u);
+    run(64);
+    CHECK("box glide: an unarmed PC loads as ever (the part plays that sound, no trip)", !gl.on && trk[0].preset == f1 && trk[0].eng_req == e0);
+    midi_control(ch, 119, 9);
+    midi_control(ch, 119, 0);
+    box_pc(ch, 0, s2 - 1u);
+    run(64);
+    CHECK("box glide: CC119 0 disarms: a load", !gl.on && trk[0].preset == f2);
+    box_pc(ch, 1, so - 1u);
+    run(600);
+    CHECK("box glide: armed, another engine: a load (no trip)", !gl.on && trk[0].eng_req != e0);
+    box_pc(ch, 0, s1 - 1u);
+    run(600);
+    glide_launch(1u, morph_mask(0), 0);
+    run(32);
+    box_pc(ch, 1, s2 - 1u);
+    run(64);
+    CHECK("box glide: AUTO TIDE's own trip running: the armed PC loads, the trip is not the box's", !gl_box && trk[0].preset == f2);
+    glide_stop();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
+/* owner's rig (2026-12-07): the TR-6S clocks the box, the box passes the clock to the FM-1 but no Start, so the FM-1 stays stopped. A box glide
+ * still moves on that clock (from the next beat), waits while no clock comes, and AUTO TIDE's own trips still need PLAY */
+static uint32_t ck_pulse;
+static void run_clock(uint32_t ms, uint32_t on)
+{
+    for (uint32_t i = 0; i < ms / 16u; i++) {
+        uint32_t due = (fm1_ms + 16u) * 48u / 1000u;    /* (120 BPM: 48 pulses a second) */
+        while (on && ck_pulse < due) {
+            midi_enqueue(0xFu | 0xF8u << 8, 1u);
+            ck_pulse++;
+        }
+        if (!on)
+            ck_pulse = (fm1_ms + 16u) * 48u / 1000u;
+        run(16);
+    }
+}
+static void test_box_glide_clock(void)
+{
+    uint32_t ch, e0, e, fk, k, s1 = 0, s2 = 0, f1 = 0, f2 = 0, mid;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; gl.target = GT_BOTH;
+    song.g[G_BPM] = 120;
+    song.g[G_CLOCK] = 1;                                 /* (the USB clock, as from the box) */
+    ck_pulse = fm1_ms * 48u / 1000u;
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    for (k = 0; k < UP_BANK && !s2; k++) {
+        if (up_used(k) || !sl_fac(k, &e, &fk) || eng_safe(e) != e0 || fk == trk[0].preset)
+            continue;
+        if (!s1) s1 = k + 1u, f1 = fk;
+        else if (fk != f1) s2 = k + 1u, f2 = fk;
+    }
+    run_clock(1000, 1);
+    CHECK("box glide, clock only: (the FM-1 stopped, an external clock arriving)", !song.playing && clock_src() && midi_clock.have_pulse && s1 && s2);
+    box_pc(ch, 1, s1 - 1u);
+    CHECK("box glide, clock only: an armed PC is taken (new sound on End B), nothing loaded", gl.on && gl_box && morph_to_of(0, 1u) == (int32_t)f1 && trk[0].eng_req == e0);
+    run_clock(1500, 1);
+    mid = morph_fader_of(0);
+    CHECK("box glide, clock only:   it moves on the clock, without a Start", !song.playing && mid > 0u && mid < 127u);
+    run_clock(2500, 1);
+    CHECK("box glide, clock only:   and arrives at B, one trip", !gl.on && morph_fader_of(0) == 127u);
+    box_pc(ch, 1, s2 - 1u);
+    run_clock(3000, 0);
+    CHECK("box glide, clock only: no clock: it waits where it is", gl.on && morph_fader_of(0) == 127u && morph_to_of(0, 0u) == (int32_t)f2);
+    run_clock(4000, 1);
+    CHECK("box glide, clock only:   the clock back: it goes on and arrives at A", !gl.on && morph_fader_of(0) == 0u);
+    glide_launch(1u, morph_mask(0), 0);
+    run_clock(3000, 1);
+    CHECK("box glide, clock only: AUTO TIDE's own trip still waits for PLAY (no Start: it does not move)", gl.on && !gl_box && morph_fader_of(0) == 0u);
+    glide_stop();
+    song.g[G_CLOCK] = 0;
+    run(48);
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
+/* owner 2026-12-07: "pump should be applied considerably, maybe over midi, kick pump -> yes definitely". The ducker is the part's: a sound load and a
+ * box glide keep it (SRC MIDI, DEPTH 60 % here), and the kick note on the SIDECHAIN channel ducks the part */
+static uint32_t duck_busy(uint32_t p) { return duck_st[p].ph != 0u || duck_st[p].dn != 0; }
+static void test_box_pump(void)
+{
+    uint32_t ch, e0, e, fk, k, s1 = 0, s2 = 0, f1 = 0, i, quiet = 1;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0;
+    song.g[G_BPM] = 120;
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    for (k = 0; k < UP_BANK && !s2; k++) {
+        if (up_used(k) || !sl_fac(k, &e, &fk) || eng_safe(e) != e0 || fk == trk[0].preset)
+            continue;
+        if (!s1) s1 = k + 1u, f1 = fk;
+        else if (fk != f1) s2 = k + 1u;
+    }
+    trk[0].p[P_DKSRC] = 2; trk[0].p[P_DKDEP] = 60;       /* (DUCK SRC MIDI, DEPTH 60 %: the owner's part) */
+    sc_midi[0] = 9; sc_midi[1] = 36;                     /* (SIDECHAIN P1: channel 10, note 36: the defaults) */
+    box_pc(ch, 0, s1 - 1u);
+    run(200);
+    CHECK("box pump: a plain sound load keeps the part's ducker (SRC MIDI, DEPTH 60)", trk[0].preset == f1 && trk[0].p[P_DKSRC] == 2 && trk[0].p[P_DKDEP] == 60);
+    transport_req = 1u; run(500);
+    box_pc(ch, 1, s2 - 1u);
+    run(3000);
+    CHECK("box pump: mid-glide the ducker is still the part's", gl.on && gl_box && morph_view(0, P_DKSRC) == 2 && morph_view(0, P_DKDEP) == 60);
+    run(3500);
+    CHECK("box pump: after the glide too", !gl.on && morph_fader_of(0) == 127u && morph_view(0, P_DKSRC) == 2 && morph_view(0, P_DKDEP) == 60);
+    for (i = 0; i < 40u; i++) {
+        run(16);
+        quiet &= !duck_busy(0);
+    }
+    midi_enqueue(0x9u | 0x99u << 8 | 36u << 16 | 100u << 24, 1u);   /* (the box's kick: channel 10, note 36) */
+    run(16);
+    CHECK("box pump: no kick, no duck (SRC MIDI); the kick note on channel 10 ducks part 1", quiet && duck_busy(0));
+    transport_req = 2u; run(48);
+    trk[0].p[P_DKSRC] = 3; trk[0].p[P_DKDEP] = 0;
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
 int main(void)
 {
     uint32_t q[MQ_N], n;
@@ -928,6 +1107,9 @@ int main(void)
         screen("build/tide-about.ppm");
     }
     test_glide_transport();
+    test_box_glide();
+    test_box_glide_clock();
+    test_box_pump();
     test_twist_stop();
     test_oct_reset_style();
     test_knob_steps();
