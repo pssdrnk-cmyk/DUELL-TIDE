@@ -93,7 +93,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #174, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
-   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last.
+   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those under ALL only, not in a TYPE).
    - **Hold SAVE** asks "OVERWRITE #12 \<name\>?" — the slot your sound came from.
      - Turn **knob 1** in the dialog to pick another slot.
      - Turn **knob 2 (RENAME)** to give the sound a new name first: the NAME screen opens; OCT+ there brings you back to the dialog with the new name. OCT+ says yes.

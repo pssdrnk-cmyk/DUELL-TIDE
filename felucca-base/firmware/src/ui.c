@@ -1846,8 +1846,9 @@ static int list_fav(uint32_t k)
 static int list_keep(uint32_t k)
 {
     uint32_t m = list_mode();
-    if (UP_EMPTY_USER(k))                                /* U1: an empty USER slot is in every list but FAV, so it is always at hand */
-        return m != 1u;
+    if (UP_EMPTY_USER(k))                                /* U1: an empty USER slot is in ALL only (owner, 2026-12-08: in every TYPE it was in the way); ALL
+                                                         * keeps it at hand for a SAVE */
+        return m == 0u;
     return m == 1u ? list_fav(k) : m ? sl_cat(k) == m - 1u : 1;
 }
 /* the category of the sound track t plays: its slot's, else its factory sound's (the editor's default) */
