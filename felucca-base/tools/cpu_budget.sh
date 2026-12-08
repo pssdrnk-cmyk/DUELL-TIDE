@@ -19,7 +19,7 @@ python3 tools/gen_duell_multis.py build/gen_test/duell_multis.h --test-mode > /d
 python3 tools/gen_midi_map.py build/gen/midi_map_defaults.h > /dev/null || exit 1
 FV=$(sed -n 's/^#define DUELL_VERSION_STR "\(.*\)"/\1/p' build/gen/duell_version.h)
 DEFS=""
-grep -q 'sqm_auto;' firmware/src/seq_morph.c && DEFS="$DEFS -DHAVE_SQM_AUTO"
+grep -q 'sqm_auto;' firmware/src/seq_morph.c 2>/dev/null && DEFS="$DEFS -DHAVE_SQM_AUTO"
 grep -q 'sqm_turns;' firmware/src/*.c firmware/src/*.h 2>/dev/null && DEFS="$DEFS -DHAVE_TURNS"
 grep -q 'sqm_poly;' firmware/src/*.c firmware/src/*.h 2>/dev/null && DEFS="$DEFS -DHAVE_POLY"
 python3 tools/cpu_budget_patch.py tests/cpu_scenarios_test.c build/cb/cpuscen_bb.c || exit 1

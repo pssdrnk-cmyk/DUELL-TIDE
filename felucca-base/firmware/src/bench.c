@@ -1687,7 +1687,7 @@ static BENCH_FN void bench_tl_tick(void)  /* every ui_input pass (bench_main_tic
         return;
     if (bench_tg.pending && btl.state == TS_RUN && btl.h >= bench_tg.after_h) {
         bench_tg.pending = 0;
-        gl.mode = GM_ONCE, gl.target = GT_SOUND, gl.wait = 0, gl.time = bench_tg.time;
+        gl.mode = GM_ONCE, gl.wait = 0, gl.time = bench_tg.time;
         glide_launch(1u, 3u, 0u);
     }
     kb_boot_hold = 1;                                  /* (as a row: the keys silent, the screen awake, nothing reaches the flash) */
@@ -2140,7 +2140,7 @@ static BENCH_FN void bench_con_tide(const char *p)
             bench_say("OK tide glide armed", 0, 0);
             return;
         }
-        gl.mode = GM_ONCE, gl.target = GT_SOUND, gl.wait = 0, gl.time = (uint8_t)n;
+        gl.mode = GM_ONCE, gl.wait = 0, gl.time = (uint8_t)n;
         glide_launch(1u, 3u, 0u);
         bench_say("OK tide glide on", 0, 0);
     } else if (bench_ieq(x, "force")) {

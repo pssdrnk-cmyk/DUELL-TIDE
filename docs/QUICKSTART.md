@@ -79,17 +79,17 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
    - Knob 4 is ECHO (the delay send).
    - Their values sit on the row under the picture.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
-   - **Back to the original:** hold **OCT-** and turn knob 1. The sound and pattern go back to how the multi loaded them and the glide stops (the same on AUTO TIDE). Your knob edits stay: OCT- + knobs 2 to 4 put those knobs back to the loaded values.
+   - **Back to the original:** hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops (the same on AUTO TIDE). Your knob edits stay: OCT- + knobs 2 to 4 put those knobs back to the loaded values.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
    - The middle selects both parts (every knob moves both, each from its own value, both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
-   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has twelve rows:
-   - STYLE, MODE, TARGET, ARC, KNOBS, AMOUNT, then REC, ANSWER, ANSWER ON, PLAY MODE, XFADE and SPLIT.
+   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has nine rows:
+   - STYLE, MODE, ARC, KNOBS, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
    - KNOBS picks which knob set HOME page 1 plays. AUTO follows the tag, the first word of the multi's name: DUB, HSE (house), TECH (techno), ACID, ELEC (electro) or AMB (ambient).
    - AMOUNT is how far a roll goes.
    - STYLE DUB is the default.
 
-   To hear it: twist K1 on AUTO TIDE right (stopped, this starts PLAY too): the parts evolve by themselves. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
+   To hear it: twist K1 on AUTO TIDE right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
 4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #174, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
@@ -158,10 +158,9 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 
   A key held for a whole loop on a part without an arp fills the pattern with that note.
 
-  On TIDE the answer to a take is yours to re-roll: hold **SEQ** and press **C4 SWELL** (a whole new wave) or **D4 RIPPLE** (a few notes move); it lands at the start of the next loop (the header says SWELL  NEXT LOOP until then) and **OCT-** + a PRESETS turn takes it back.
-  With ANSWER OFF (or ANSWER ON OFF) they change the part you press them on, at once, and leave the other part as it plays. The header says how many steps changed (RIPPLE  3 STEPS).
+  On TIDE, hold **SEQ** and press **C4 SWELL** (a whole new wave) or **D4 RIPPLE** (a few notes move): it changes the part you press it on, at once, and leaves the other part as it plays; **OCT-** + a PRESETS turn takes it back. The header says how many steps changed (RIPPLE  3 STEPS).
 
-  Holding **SEQ** shows the SEQ tools (QUICK SEQ  PART 1 or PART 2: the part they act on). Every tool is one undo: hold **OCT-** and turn **PRESETS**. **G4 KEEP** makes what TIDE plays now the part's own.
+  Holding **SEQ** shows the SEQ tools (QUICK SEQ  PART 1 or PART 2: the part they act on). Every tool is one undo: hold **OCT-** and turn **PRESETS**. **G4 KEEP** makes the sound TIDE plays now the part's own.
 
   **Clear one step:** on the SEQ > STEP page move the cursor with knob 1 (or PRESETS) and tap **EDIT**. The step and its parameter locks are cleared (STEP 5 CLEARED) and the cursor moves on; hold **OCT-** and turn **PRESETS** to bring it back. To clear the whole sequence, hold SEQ and press **F3 CLEAR**, or hold REC and turn knob 4.
 

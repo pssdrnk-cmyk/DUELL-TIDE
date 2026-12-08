@@ -40,7 +40,7 @@ static void test_glide_transport(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_ONCE; gl.target = GT_SOUND; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
+    gl.mode = GM_ONCE; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;                                 /* (1 bar: 2 s) */
     glide_launch(1u, morph_mask(0), 0);
     CHECK("glide/PLAY: a panel launch while stopped asks for PLAY, whatever it moves (SOUND)", transport_req == 1u && gl.armed == 2u);
@@ -74,7 +74,7 @@ static void test_wait_off_in_hold(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_LOOP; gl.target = GT_SOUND; gl.time = 0; gl.wait = 1; gl.on = gl.armed = 0;
+    gl.mode = GM_LOOP; gl.time = 0; gl.wait = 1; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     glide_launch(1u, morph_mask(0), 0);
     for (i = 0; i < 400u && !gl.hold; i++) run(16);
@@ -95,7 +95,7 @@ static void test_time_mid_trip(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_LOOP; gl.target = GT_SOUND; gl.time = 2; gl.wait = 0; gl.on = gl.armed = 0;   /* (4 bars) */
+    gl.mode = GM_LOOP; gl.time = 2; gl.wait = 0; gl.on = gl.armed = 0;   /* (4 bars) */
     song.g[G_BPM] = 120;
     glide_launch(1u, morph_mask(0), 0);
     run(4000);                                           /* (about 2 bars of 4) */
@@ -121,7 +121,7 @@ static void test_time_mid_trip(void)
     CHECK("TIME mid-trip:   the next trip runs the new TIME (x/1)", strlen(st) > 2u && !strcmp(st + strlen(st) - 2u, "/1"));
     for (i = 0; i < 400u && gl.to == 0u; i++) run(16);
     CHECK("TIME mid-trip:   and takes 1 bar", gl.to == 1u && i > 100u && i < 150u);
-    sqm_poly = 0; sqm_sync = 0; sqm_arc = 0; sqm_vary_all = 0; morph_wlvl = 0;
+    sqm_arc = 0; morph_wlvl = 0;
     glide_stop(); transport_req = 2u; run(48);
 }
 
@@ -133,7 +133,7 @@ static void test_wait_off_paused(void)
         ui_power_on(); frame();
         transport_req = 2u; run(48);
         song.sel = 0; SEL_BOTH = 0;
-        gl.mode = GM_LOOP; gl.target = GT_SOUND; gl.time = 0; gl.wait = 1; gl.on = gl.armed = 0;
+        gl.mode = GM_LOOP; gl.time = 0; gl.wait = 1; gl.on = gl.armed = 0;
         song.g[G_BPM] = 120;
         glide_launch(1u, 1u, 0);
         for (i = 0; i < 400u && !gl.hold; i++) run(16);
@@ -160,7 +160,7 @@ static void test_both_takeover(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_ONCE; gl.target = GT_SOUND; gl.time = 2; gl.wait = 0; gl.on = gl.armed = 0;
+    gl.mode = GM_ONCE; gl.time = 2; gl.wait = 0; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     morph_do(MQ_FADER, 3u, 35u); frame();
     glide_launch(1u, 3u, 0);
@@ -170,7 +170,7 @@ static void test_both_takeover(void)
     run(32);
     f0 = morph_fader_of(0);
     run(2000);
-    CHECK("both:   part 2's hand holds part 2 only", (gl.on & (1u << GT_SOUND)) && gl.hw[GT_SOUND] == 2u);
+    CHECK("both:   part 2's hand holds part 2 only", gl.on && gl.hw[0] == 2u);
     CHECK("both:   part 2 stays where the hand left it", morph_fader_of(1) == 100u);
     CHECK("both:   part 1 goes on", morph_fader_of(0) > f0);
     gl.on = gl.armed = 0;
@@ -184,7 +184,7 @@ static void test_both_apart(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_ONCE; gl.target = GT_SOUND; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
+    gl.mode = GM_ONCE; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     morph_do(MQ_FADER, 1u, 0u); morph_do(MQ_FADER, 2u, 100u); frame();
     glide_launch(1u, 3u, 0);
@@ -216,13 +216,13 @@ static void test_multi_keeps_roll_rows(void)
     morph.cfg = 0;
 }
 
-/* a glide of target / mode / WAIT on the parts of mask, read from part pi, 1-bar trips at 120 BPM, playing */
-static void r0_launch(uint32_t pi, uint32_t mask, uint32_t target, uint32_t mode, uint32_t wait)
+/* a glide of mode / WAIT on the parts of mask, read from part pi, 1-bar trips at 120 BPM, playing */
+static void r0_launch(uint32_t pi, uint32_t mask, uint32_t mode, uint32_t wait)
 {
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = (uint8_t)pi; SEL_BOTH = 0;
-    gl.mode = (uint8_t)mode; gl.target = (uint8_t)target; gl.time = 0; gl.wait = (uint8_t)wait; gl.on = gl.armed = 0;
+    gl.mode = (uint8_t)mode; gl.time = 0; gl.wait = (uint8_t)wait; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     glide_launch(1u, mask, pi);
     run(96);
@@ -237,7 +237,7 @@ static void test_wait_edit_running(void)
 {
     for (uint32_t reset = 0; reset < 2u; reset++) {
         uint32_t n0, n1, s0, s1;
-        r0_launch(0, 1u, GT_SOUND, GM_DRIFT, 1u);
+        r0_launch(0, 1u, GM_DRIFT, 1u);
         r0_hold();
         CHECK("running WAIT: a DRIFT reaches a held arrival at B", gl.on && gl.hold && gl.to == 0u && morph_fader_of(0) == 127u);
         n0 = mph[0].n[0]; s0 = mph[0].seed[0][mph[0].top[0]];
@@ -254,48 +254,41 @@ static void test_wait_edit_running(void)
     }
 }
 
-/* R0b: a BOTH-parts glide taken over on either part, from either launching part, on each lane, moving or held */
+/* R0b: a BOTH-parts glide taken over on either part, from either launching part, moving or held (b21: one lane, the sound) */
 static void test_takeover_symmetric(void)
 {
-    static const char *const NAME[2][2] = {{"takeover: part 1 launches, part 2 SOUND", "takeover: part 1 launches, part 2 SEQ"},
-                                           {"takeover: part 2 launches, part 1 SOUND", "takeover: part 2 launches, part 1 SEQ"}};
+    static const char *const NAME[2] = {"takeover: part 1 launches, part 2 SOUND", "takeover: part 2 launches, part 1 SOUND"};
     for (uint32_t pi = 0; pi < 2u; pi++)
-        for (uint32_t lane = 0; lane < 2u; lane++)
-            for (uint32_t held = 0; held < 2u; held++) {
-                uint32_t other = pi ^ 1u, keep = lane ^ 1u, still;
-                char label[96];
-                r0_launch(pi, 3u, GT_BOTH, GM_LOOP, held ? 1u : 0u);
-                if (held) r0_hold(); else run(800);
-                CHECK(NAME[pi][lane], gl.on == 3u && (!held || gl.hold));
-                if (lane == GT_SOUND) morph_do(MQ_FADER, 1u << other, 100u); else seqm_set_fader(other, 100u);
-                run(32);
-                still = GLIDE_LANE[lane].get(pi);
-                snprintf(label, sizeof label, "%s%s: the touched part waits, the launcher's not", NAME[pi][lane], held ? " (held)" : "");
-                CHECK(label, ((gl.on >> lane) & 1u) && gl.hw[lane] == (1u << other));
-                snprintf(label, sizeof label, "%s%s:   the other lane goes on", NAME[pi][lane], held ? " (held)" : "");
-                CHECK(label, (gl.on >> keep) & 1u);
-                run(2400);
-                snprintf(label, sizeof label, "%s%s:   the hand's value stays, the launcher moves", NAME[pi][lane], held ? " (held)" : "");
-                CHECK(label, GLIDE_LANE[lane].get(other) == 100u && GLIDE_LANE[lane].get(pi) != still);
-                glide_stop(); transport_req = 2u; run(48);
-            }
+        for (uint32_t held = 0; held < 2u; held++) {
+            uint32_t other = pi ^ 1u, still;
+            char label[96];
+            r0_launch(pi, 3u, GM_LOOP, held ? 1u : 0u);
+            if (held) r0_hold(); else run(800);
+            CHECK(NAME[pi], gl.on && (!held || gl.hold));
+            morph_do(MQ_FADER, 1u << other, 100u);
+            run(32);
+            still = morph_fader_of(pi);
+            snprintf(label, sizeof label, "%s%s: the touched part waits, the launcher's not", NAME[pi], held ? " (held)" : "");
+            CHECK(label, gl.on && gl.hw[0] == (1u << other));
+            run(2400);
+            snprintf(label, sizeof label, "%s%s:   the hand's value stays, the launcher moves", NAME[pi], held ? " (held)" : "");
+            CHECK(label, morph_fader_of(other) == 100u && morph_fader_of(pi) != still);
+            glide_stop(); transport_req = 2u; run(48);
+        }
 }
 
 /* R0b: MIDI on the other part, selecting the other part, and a patch load on it (also one that leaves the fader where it was) */
 static void test_takeover_routes(void)
 {
     uint32_t f;
-    r0_launch(0, 3u, GT_BOTH, GM_LOOP, 0u);
+    r0_launch(0, 3u, GM_LOOP, 0u);
     run(800);
     song.sel = 1; run(320);
-    CHECK("takeover: selecting part 2 alone cancels nothing", gl.on == 3u);
+    CHECK("takeover: selecting part 2 alone cancels nothing", gl.on);
     song.sel = 0;
-    morph_push(MQ_FADER, 1u, 90u); run(32);
-    CHECK("takeover: a MIDI MORPH on part 2, TARGET BOTH: LINK moves its SEQ fader too, part 2 waits on both lanes",
-          gl.on == 3u && gl.hw[0] == 2u && gl.hw[1] == 2u && morph_fader_of(1) == 90u && seqm_fader_of(1) == 90u);
     glide_stop(); transport_req = 2u; run(48);
 
-    r0_launch(0, 3u, GT_SOUND, GM_LOOP, 0u);
+    r0_launch(0, 3u, GM_LOOP, 0u);
     run(800);
     morph_push(MQ_FADER, 1u, 90u); run(32);
     f = morph_fader_of(0);
@@ -303,13 +296,8 @@ static void test_takeover_routes(void)
     CHECK("takeover: a MIDI MORPH on part 2 holds part 2 of a SOUND glide, part 1 goes on", gl.on && gl.hw[0] == 2u && morph_fader_of(1) == 90u && morph_fader_of(0) != f);
     glide_stop(); transport_req = 2u; run(48);
 
-    r0_launch(1, 3u, GT_BOTH, GM_LOOP, 0u);
-    run(800);
-    morph_push(MQ_SEQF, 0u, 90u); run(32);
-    CHECK("takeover: a MIDI SEQ fader on part 1 holds part 1 of the SEQ lane", gl.on == 3u && !gl.hw[0] && gl.hw[1] == 1u && seqm_fader_of(0) == 90u);
-    glide_stop(); transport_req = 2u; run(48);
 
-    r0_launch(0, 3u, GT_SOUND, GM_LOOP, 0u);
+    r0_launch(0, 3u, GM_LOOP, 0u);
     run(800);
     apply_preset_to(&trk[1], 3u); run(64);
     CHECK("takeover: a patch load on part 2 stops the SOUND lane", !gl.on && morph_fader_of(1) == 0u);
@@ -318,14 +306,14 @@ static void test_takeover_routes(void)
     CHECK("takeover:   part 1 stays where it stopped", morph_fader_of(0) == f);
     glide_stop(); transport_req = 2u; run(48);
 
-    r0_launch(0, 3u, GT_BOTH, GM_JOURNEY, 0u);           /* (the glide's own arrivals and targets are no load) */
+    r0_launch(0, 3u, GM_JOURNEY, 0u);           /* (the glide's own arrivals and targets are no load) */
     run(12000);
-    CHECK("takeover: a JOURNEY's own arrivals never take it over (6 trips)", gl.on == 3u);
+    CHECK("takeover: a JOURNEY's own arrivals never take it over (6 trips)", gl.on);
     glide_stop(); transport_req = 2u; run(48);
 
     for (uint32_t p = 0; p < 2u; p++) {                  /* a held arrival at A: the load leaves the fader at 0 */
         char label[80];
-        r0_launch(p, 3u, GT_SOUND, GM_LOOP, 1u);
+        r0_launch(p, 3u, GM_LOOP, 1u);
         r0_hold();                                       /* (at B) */
         gl.wait = 0; run(96);
         gl.wait = 1;
@@ -349,7 +337,7 @@ static void test_twist_stop(void)
     CHECK("twist: the TIDE page exists", pg < pages);
     ui.page = pg; ui.cursor = ui.bank = 0; page_entered();
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_ONCE; gl.target = GT_SOUND; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
+    gl.mode = GM_ONCE; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     run(480);
     tide_knob(0, 1);
@@ -573,7 +561,7 @@ static void test_hold_ghost(void)
     CHECK("hold ghost: PLAY without AUTO TIDE: the pad waits for keys as ever", song.playing && !a->nheld && !TIDE_GH_ON(0));
     transport_req = 2u; run(500);
     tide_style_apply(STY_DUB);
-    gl.target = GT_BOTH; morph_musical = 1; morph.cfg = (uint8_t)(morph.cfg & ~MC_PIT);
+    morph_musical = 1; morph.cfg = (uint8_t)(morph.cfg & ~MC_PIT);
     glide_launch(1u, 3u, 0u);
     for (i = 0; i < 1000u && !(TIDE_GH_ON(0) && heard_b); i++) {   /* (16 s: more than 4 bars of M10's 97 BPM) */
         run(16);
@@ -660,7 +648,7 @@ static void test_settings_flicker(void)
     while (tp < pages && PAGES[tp].graph != GR_TIDE) tp++;
     ui.page = pg; ui.cursor = ui.bank = 0; page_entered(); run(320);
     memcpy(ref, host_screen, sizeof ref);
-    gl.mode = GM_WANDER; gl.target = GT_SOUND; gl.time = 0; gl.wait = 0;
+    gl.mode = GM_WANDER; gl.time = 0; gl.wait = 0;
     glide_launch(1u, morph_mask(0), 0); run(500);
     for (i = 0; i < 120u; i++) { host_fl_begin(); run(16); fl += host_fl_end(0, 240); }
     CHECK("settings flicker: gliding, the page never flashes", glide_running() && fl == 0u);
@@ -670,8 +658,8 @@ static void test_settings_flicker(void)
     CHECK("settings flicker: back from AUTO TIDE, no card left in the card row", !memcmp(host_screen + 142 * 240, ref + 142 * 240, 2u * 240u * 66u));
 }
 
-/* MR7 (owner 2026-11-09): a hand at bar 20 of a WANDER glide (BOTH, 16-bar trips, ARC on); TIDE takes the fader back on the phrase after
- * 8 untouched bars (bar 28) from where the hand left it; meanwhile the pattern keeps evolving (sqm_auto) and ARC keeps its place */
+/* MR7 (owner 2026-11-09): a hand at bar 20 of a WANDER glide (16-bar trips, ARC on); TIDE takes the fader back on the phrase after
+ * 8 untouched bars (bar 28) from where the hand left it; meanwhile the part stays in automatic EVOLVE (sqm_auto) and ARC keeps its place */
 static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
 {
     uint32_t bar = 0, moved = 0, held = 0, autos = 0, f;
@@ -680,7 +668,7 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
     memset(&tarc, 0, sizeof tarc); morph.seed = 0x5EEDu;  /* (both runs from the same arc) */
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_WANDER; gl.target = GT_BOTH; gl.time = 4u; gl.wait = 0; gl.on = gl.armed = 0;
+    gl.mode = GM_WANDER; gl.time = 4u; gl.wait = 0; gl.on = gl.armed = 0;
     sqm_arc = 1;
     song.g[G_BPM] = 120;
     glide_launch(1u, 1u, 0);
@@ -690,7 +678,7 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
             continue;
         bar = sqm_bar;
         ph[bar] = tarc.phase; cnt[bar] = tarc.cnt; fad[bar] = morph_fader_of(0);
-        if (getenv("MR7_V")) printf("bar %u touch %d fad %u seq %u on %u hw %u/%u hq %u to %u prog %u from %d ph %u cnt %u run %u\n", (unsigned)bar, touch, (unsigned)fad[bar], (unsigned)seqm_fader_of(0), gl.on, gl.hw[0], gl.hw[1], gl.hq[0], gl.to, (unsigned)(gl.prog >> 10), gl.from[0][0], tarc.phase, tarc.cnt, tarc.run);
+        if (getenv("MR7_V")) printf("bar %u touch %d fad %u on %u hw %u hq %u to %u prog %u from %d ph %u cnt %u run %u\n", (unsigned)bar, touch, (unsigned)fad[bar], gl.on, gl.hw[0], gl.hq[0], gl.to, (unsigned)(gl.prog >> 10), gl.from[0][0], tarc.phase, tarc.cnt, tarc.run);
         autos += sqm_auto == 1u;
         if (touch && bar == 20u) {
             f = morph_fader_of(0);
@@ -701,9 +689,9 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
                 ui.page = 0; while (PAGES[ui.page].graph != GR_TIDE) ui.page++;   /* (as the MIDI run: AUTO TIDE's page) */
                 page_entered();
             } else
-                morph_push(MQ_FADER, 0u, f > 30u ? f - 30u : f + 30u);   /* (a hand pulls it back: MIDI, so LINK moves SEQ too) */
+                morph_push(MQ_FADER, 0u, f > 30u ? f - 30u : f + 30u);   /* (a hand pulls it back: MIDI) */
             run(32);
-            held = gl.on == 3u && gl.hw[0] == 1u && gl.hw[1] == 1u;
+            held = gl.on && gl.hw[0] == 1u;
         }
     }
     if (touch) {
@@ -712,9 +700,9 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
             if (fad[b] != fad[21])
                 back = b;
         moved = back;
-        CHECK("MR7: the hand holds the part on both lanes", held);
+        CHECK("MR7: the hand holds the part", held);
     }
-    CHECK("MR7: the pattern keeps evolving (sqm_auto every bar)", autos >= 38u);
+    CHECK("MR7: the part stays in automatic EVOLVE (sqm_auto every bar): ARC follows it", autos >= 38u);
     glide_stop(); transport_req = 2u; run(48);
     return moved;
 }
@@ -724,12 +712,12 @@ static void test_page1_no_hold(void)
     ui_power_on(); frame();
     transport_req = 2u; run(48);
     song.sel = 0; SEL_BOTH = 0;
-    gl.mode = GM_WANDER; gl.target = GT_SOUND; gl.time = 4u; gl.wait = 0;
+    gl.mode = GM_WANDER; gl.time = 4u; gl.wait = 0;
     glide_launch(1u, 1u, 0); run(2000);
     ui.page = 0; while (PAGES[ui.page].graph != GR_MORPH) ui.page++;
     ui.cursor = ui.bank = 0; page_entered(); frame();
     turn(EN_K2, 2); turn(EN_K3, 2); turn(EN_K4, 2); run(64);
-    CHECK("page 1: FILTER, RESONANCE, ECHO turned during a glide do not hold it", song.playing && glide_running() && !gl.hw[0] && !gl.hw[1]);
+    CHECK("page 1: FILTER, RESONANCE, ECHO turned during a glide do not hold it", song.playing && glide_running() && !gl.hw[0]);
     turn(EN_K1, 3); run(64);
     CHECK("  .. MORPH (knob 1) does", gl.hw[0] == 1u);
     glide_stop(); transport_req = 2u; run(48);
@@ -757,7 +745,7 @@ static void test_hand_returns(void)
         char st[48];                                     /* the page says so */
         ui_power_on(); frame();
         transport_req = 2u; run(48);
-        song.sel = 0; gl.mode = GM_WANDER; gl.target = GT_SOUND; gl.time = 4u; gl.wait = 0;
+        song.sel = 0; gl.mode = GM_WANDER; gl.time = 4u; gl.wait = 0;
         glide_launch(1u, 1u, 0); run(4000);
         morph_do(MQ_FADER, 1u, 20u); run(32);
         tide_status(st);
@@ -784,7 +772,7 @@ static double j2_launch(uint32_t fader, int *kept)
     int32_t p1 = 0, p2 = 0;
     ui_power_on(); frame();
     project_load(MIDX(1));                                     /* M02 */
-    gl.mode = GM_JOURNEY; gl.target = GT_BOTH; gl.time = 4u; gl.wait = 2u; gl.on = gl.armed = 0;
+    gl.mode = GM_JOURNEY; gl.time = 4u; gl.wait = 2u; gl.on = gl.armed = 0;
     song.sel = 0; SEL_BOTH = 0;
     song.master_q12 = 2048;                              /* (MASTER at its default position, main.c) */
     morph_do(MQ_FADER, 1u, fader); frame();
@@ -839,7 +827,7 @@ static void test_journey_away_from_a(void)
 
 /* owner 2026-12-07, the Blipbrain box: CC119 then a PROGRAM CHANGE on a part's channel (DUEL, the part's own channel). A factory sound of the
  * engine the part plays goes on the other MORPH end and one AUTO TIDE trip (TIME, from the next downbeat) glides there, notes kept, MODE and
- * TARGET untouched; the next armed one glides back. Unarmed, another engine, CC119 0, or AUTO TIDE's own trip running: the PC loads as ever */
+ * untouched; the next armed one glides back. Unarmed, another engine, CC119 0, or AUTO TIDE's own trip running: the PC loads as ever */
 static void box_pc(uint32_t ch, uint32_t arm, uint32_t slot)
 {
     midi_control(ch, 0, 0);
@@ -856,7 +844,7 @@ static void test_box_glide(void)
     transport_req = 2u; run(48);
     ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
     run(48);
-    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; gl.target = GT_BOTH;   /* (the owner's AUTO TIDE settings: they must not change) */
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY;   /* (the owner's AUTO TIDE settings: they must not change) */
     song.g[G_BPM] = 120;                                 /* (1 bar: 2 s) */
     ch = trk_midi_ch(0);
     e0 = trk[0].eng_req;
@@ -877,7 +865,7 @@ static void test_box_glide(void)
     CHECK("box glide: armed PC, same engine: queued for the next downbeat, the new sound on End B, nothing loaded, the note sounds",
           gl.on && gl_box && gl.mask == 1u && gl.to == 1u && morph_fader_of(0) == 0u && morph_to_of(0, 1u) == (int32_t)f1 &&
           trk[0].eng_req == e0 && gated(&trk[0], 60) == 1u);
-    CHECK("box glide:   AUTO TIDE's MODE and TARGET stay", gl.mode == GM_JOURNEY && gl.target == GT_BOTH);
+    CHECK("box glide:   AUTO TIDE's MODE stays", gl.mode == GM_JOURNEY);
     run(2000 + 1000);
     mid = morph_fader_of(0);
     CHECK("box glide:   from the downbeat it moves, the note still sounding", mid > 0u && mid < 127u && gated(&trk[0], 60) == 1u);
@@ -936,7 +924,7 @@ static void test_box_glide_clock(void)
     transport_req = 2u; run(48);
     ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
     run(48);
-    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; gl.target = GT_BOTH;
+    gl.on = gl.armed = 0; gl.time = 0; gl.wait = 0; gl.mode = GM_JOURNEY; 
     song.g[G_BPM] = 120;
     song.g[G_CLOCK] = 1;                                 /* (the USB clock, as from the box) */
     ck_pulse = fm1_ms * 48u / 1000u;
@@ -1024,19 +1012,17 @@ int main(void)
     ui_power_on(); frame();
     song.playing = song.rec = 0;
     SEL_BOTH = 0;
-    gl.mode = GM_ONCE; gl.target = GT_SOUND; gl.on = gl.armed = 0;
+    gl.mode = GM_ONCE; gl.on = gl.armed = 0;
     mq_r = mq_w = 0;
     memset(midi_tide_fired, 0, sizeof midi_tide_fired);
-    CHECK("new targets append to stock IDs", MAP_T_GLIDE == MAP_T_RES_SMART + 1u && MAP_T_SEQ == MAP_T_GLIDE + 1u);
+    CHECK("new targets append to stock IDs (b21: SEQ's code a spare)", MAP_T_GLIDE == MAP_T_RES_SMART + 1u && MAP_T_SPARE_SEQ == MAP_T_GLIDE + 1u);
     CHECK("GLIDE can be assigned to part 2", map_set(80, MAP_T_GLIDE, MAP_R_PART2, MAP_W_TYPED, 1, 0) == MAP_OK);
-    CHECK("SEQ can be assigned to part 2", map_set(81, MAP_T_SEQ, MAP_R_PART2, MAP_W_TYPED, 1, 0) == MAP_OK);
+    CHECK("the old SEQ code is refused (b21)", map_set(81, MAP_T_SPARE_SEQ, MAP_R_PART2, MAP_W_TYPED, 1, 0) != MAP_OK);
     CHECK("GLIDE rejects a global rule", !map_rule_ok(MAP_T_GLIDE, MAP_R_GLOBAL));
     map_name(MAP_LINE(MAP_T_GLIDE, MAP_R_PART2, MAP_W_TYPED), name);
     CHECK("GLIDE has a map label", !strcmp(name, "GLIDE"));
     map_target_info(MAP_T_GLIDE, &trk[1], &info);
     CHECK("GLIDE is advertised as an action", info.kind == MAP_K_ACTION);
-    map_target_info(MAP_T_SEQ, &trk[1], &info);
-    CHECK("SEQ is advertised as continuous", info.kind == MAP_K_CONTINUOUS);
 
     midi_map_cc(3, &trk[0], 80, 0);
     midi_map_cc(3, &trk[0], 80, 20);
@@ -1055,13 +1041,6 @@ int main(void)
     CHECK("crossing directly back to A retriggers", n == 1 && (q[0] >> 16) == 0);
     midi_map_cc(4, &trk[0], 80, 42);
     CHECK("zone latches are independent per channel", morph_pop(q) == 1);
-    midi_map_cc(3, &trk[0], 81, 87);
-    midi_map_cc(3, &trk[0], 81, 93);
-    n = morph_pop(q);
-    CHECK("a queued SEQ stream coalesces to its latest value", n == 1 && (q[0] & 255u) == MQ_SEQF && (q[0] >> 16) == 93);
-    midi_map_cc(3, &trk[0], 81, 89);
-    morph_poll();
-    CHECK("SEQ dispatch moves part 2's sequence fader", seqm_fader_of(1) == 89);
 
     CHECK("GLIDE can also be assigned to part 1", map_set(82, MAP_T_GLIDE, MAP_R_PART1, MAP_W_TYPED, 1, 0) == MAP_OK);
     midi_map_cc(3, &trk[0], 82, 42);
@@ -1097,7 +1076,6 @@ int main(void)
             trk[0].step[k].note[0]=(uint8_t)(60+k/2);
             trk[0].step[k].vel=100;
         }
-        seqm_roll(0); seqm_set_fader(0,127);
         ui.force=1; frame();
         if (shot) screen("build/tide-step.ppm");
     }

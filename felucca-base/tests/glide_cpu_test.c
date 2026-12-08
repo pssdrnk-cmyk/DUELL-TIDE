@@ -159,7 +159,7 @@ static void ends_cost(uint32_t slot, uint32_t pi, double k, uint32_t ablate)
     uint32_t e, isfm, id;
     morph_part_t *mp;
     load(slot);
-    tide_style_apply(3); gl.mode = GM_LOOP; gl.target = GT_BOTH; gl.time = 4; morph_musical = 1; song.g[G_BPM] = 240;
+    tide_style_apply(3); gl.mode = GM_LOOP; gl.time = 4; morph_musical = 1; song.g[G_BPM] = 240;
     for (e = 0; e < 24u; e++) block_step();
     glide_launch(1u, 3u, 0u);
     for (e = 0; e < 400u; e++) { block_step(); mix_block(ob, CTL); while (wave_service()) ; }
@@ -221,7 +221,7 @@ static void run_multi(uint32_t slot, uint32_t style, uint32_t mode, uint32_t nbl
     load(slot);
     tide_style_apply(style);
     gl.mode = GM_LOOP;
-    gl.target = GT_BOTH;
+   
     gl.time = getenv("GLIDECPU_TIME") ? (uint8_t)atoi(getenv("GLIDECPU_TIME")) : 4;   /* 16 bars: the motion at its full depth */
     morph_musical = 1;
     song.g[G_BPM] = 240;
@@ -480,7 +480,7 @@ static void ease_run(uint32_t slot, uint32_t lvl, uint32_t kind, int32_t *rec, u
     load(slot);
     tide_style_apply(0);
     gl.mode = GM_LOOP;
-    gl.target = GT_BOTH;
+   
     gl.time = 4;
     morph_musical = 1;
     song.g[G_BPM] = 240;

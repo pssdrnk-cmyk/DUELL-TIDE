@@ -327,7 +327,7 @@ static uint32_t motion_arp_idx(const track_t *t, uint32_t len, uint32_t half)
         return 0xFFFFFFFFu;
     if (half ? t->arp_pos >= 0x8000000u || t->arp_pos > arp_dur(t) / 2u : k == 0xFFFFFFFFu)
         k++;                                    /* (the next step; before the first: step 1) */
-    return tide_arp_idx(t, k, len);
+    return k % len;
 }
 #define MOTION_ARP_IDX(t, len, half) motion_arp_idx((t), (len), (half))
 static int motion_knob_lock(track_t *t, uint32_t id, int16_t value)
