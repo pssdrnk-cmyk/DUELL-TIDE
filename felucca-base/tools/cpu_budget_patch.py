@@ -53,16 +53,16 @@ static void tide_setup(void)
 #ifdef HAVE_POLY
     sqm_poly = (uint8_t)g_t_poly;
 #endif
-#endif
     for (p = 0; p < 2u; p++) {
         seqm_set_amount(p, 80);
         seqm_roll(p);
         seqm_set_fader(p, 127);
     }
     seqm_poll();
+#endif
     seq_start();
     song.playing = 1;
-    gl.on = 3, gl.mode = g_t_jrny ? GM_JOURNEY : GM_WANDER, gl.mask = 3, gl.armed = 0;
+    gl.on = 1, gl.mode = g_t_jrny ? GM_JOURNEY : GM_WANDER, gl.mask = 3, gl.armed = 0;
     morph_musical = 1;
 }
 typedef struct { double avg; uint64_t pkh, pkb, ml_max, ml_n; double ml_avg; uint32_t vb; uint64_t hist[8]; } zres_t;

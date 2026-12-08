@@ -16,13 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "felucca-base", "firmware", "src")
 bad = []
 
-# the names of each STY column, in the order of the C table (mode, time idx, wait idx, vary, poly, sync, arc, wash; TURNS went in 1.0.0-b8)
+# the names of each STY column, in the order of the C table (mode, time idx, wait idx, arc, wash; TURNS went in 1.0.0-b8, VARY, POLY and SYNC (OFFBEAT) in b21)
 MODE = {"GM_ONCE": "ONCE", "GM_LOOP": "LOOP", "GM_DRIFT": "DRIFT", "GM_WANDER": "EVOLVE", "GM_JOURNEY": "TRAVEL"}   # (1.0.0-b9, K5: the two modes the unit offers are named EVOLVE and TRAVEL; the enum keeps the old names)
 TIME = ["1", "2", "4", "8", "16", "32", "64"]
 WAIT = ["OFF", "1", "2", "4", "8", "16"]
-VARY = ["EVERY 4TH", "EVERY BAR"]
-POLY = ["OFF", "GENTLE", "WIDE"]
-SYNC = ["OFF", "SOFT", "PUSH"]
 ARC = ["OFF", "RISE", "DROP"]
 WASH = ["OFF", "LOW", "MID", "HIGH"]
 NAMES = ["DUB", "DEEP", "MINIMAL", "AMBIENT", "PEAK", "DRONE"]
@@ -30,13 +27,12 @@ NAMES = ["DUB", "DEEP", "MINIMAL", "AMBIENT", "PEAK", "DRONE"]
 
 def code_styles():
     text = open(os.path.join(SRC, "tide_ui.c"), encoding="utf-8").read()
-    m = re.search(r"STY\[6\]\[\d+\]\s*=\s*\{(.*?)\};", text, re.S)
+    m = re.search(r"STY\[6\]\[(?:\d+|STY_N)\]\s*=\s*\{(.*?)\};", text, re.S)
     rows = re.findall(r"\{([^{}]*)\}", m.group(1))
     out = []
     for r in rows:
         v = [x.strip() for x in r.split(",")]
-        out.append([MODE[v[0]], TIME[int(v[1])], WAIT[int(v[2])], VARY[int(v[3])],
-                    POLY[int(v[4])], SYNC[int(v[5])], ARC[int(v[6])], WASH[int(v[7])]])
+        out.append([MODE[v[0]], TIME[int(v[1])], WAIT[int(v[2])], ARC[int(v[3])], WASH[int(v[4])]])
     return out
 
 
@@ -45,7 +41,7 @@ def norm(cell):
 
 
 def doc_styles(path):
-    """rows of the table whose first cell is a STYLE name: README has nine columns, the guide one cell of nine values"""
+    """rows of the table whose first cell is a STYLE name: the guide has one cell of the values (MODE, TIME, WAIT, ARC, wash)"""
     found = {}
     for line in open(os.path.join(ROOT, path), encoding="utf-8"):
         if not line.startswith("|"):
@@ -144,7 +140,7 @@ if cheat_rows is None:
     bad.append("cheat sheet: no TIDE SETTINGS section")
 else:
     cheat_rows -= {"K1 picks the row"}
-    # the cheat sheet may group rows on one line ("TURNS / POLY / SYNC / ARC"), never rename or drop one
+    # the cheat sheet may group rows on one line ("ARC / KNOBS"), never rename or drop one
     if cheat_rows != code_rows:
         bad.append("cheat sheet: TIDE SETTINGS rows %s, the rows are %s" % (sorted(cheat_rows), sorted(code_rows)))
 guide_knobs = set(re.findall(r"^\| [1-4] \| \*\*([A-Z]+)\*\* \|", guide[guide.index("## 2. AUTO TIDE"):guide.index("## 3. TIDE SETTINGS")], re.M))

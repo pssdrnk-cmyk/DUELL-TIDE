@@ -40,7 +40,7 @@ static uint32_t walk(uint32_t seed, int hist, int *seq, uint32_t *same_as_curren
         int32_t cur = morph_to_of(0, x ^ 1u);
         if (!hist)
             jh_clear(0);
-        tide_journey(1u, x, 1u, 0u);
+        tide_journey(1u, x, 1u);
         seq[i] = morph_to_of(0, x);
         if (seq[i] < 0)
             return i;
@@ -158,13 +158,13 @@ int main(void)
     for (e = 0; e < NENGINES && !(eng_ok(e) && ds_count(e) > 6u); e++)
         ;
     setup(e, fam_of(ds_cat_of(e, 0)));
-    tide_journey(1u, 1u, 1u, 0u);
+    tide_journey(1u, 1u, 1u);
     CHECK("jrny memory: a pick is remembered", jh[0][0] != 0 && jh_eng[0] == e);
-    gl.mode = GM_JOURNEY; gl.on = gl.armed = 0; gl.target = GT_SEQ;
+    gl.mode = GM_JOURNEY; gl.on = gl.armed = 0;
     glide_start(0u, 1u, 0u);
     CHECK("jrny memory: a new session starts it empty", !jh[0][0] && !jh[0][3]);
     gl.on = gl.armed = 0;
-    tide_journey(1u, 1u, 1u, 0u);
+    tide_journey(1u, 1u, 1u);
     tide_home(1u);
     CHECK("jrny memory: HOME clears it", !jh[0][0]);
     /* B18: a JRNY start gives End B a target on each part that has none, decided per part (part 2 already has one) */
@@ -173,7 +173,7 @@ int main(void)
     morph_to_sound(1, 1, 1);
     {
         int32_t keep = morph_to_of(1, 1);
-        gl.mode = GM_JOURNEY; gl.on = gl.armed = 0; gl.target = GT_SOUND;
+        gl.mode = GM_JOURNEY; gl.on = gl.armed = 0;
         glide_start(1u, 3u, 0u);
         CHECK("jrny: a start with part 2 already targeted still targets part 1 (B18)", keep >= 0 && morph_to_of(0, 1) >= 0 && morph_to_of(1, 1) == keep);
     }

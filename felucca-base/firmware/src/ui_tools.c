@@ -3,7 +3,7 @@
 /* Felucca 1.2: the SEQ TOOLS layer's actions (ui_layer.c: SEQ held, on every page). Included by ui_layer.c. The white
  * keys from F3 (TL_*):
  *   F3 CLEAR  G3 REVERSE  A3 SHIFT <  B3 SHIFT >       the whole sequence
- *   C4 SWELL  D4 RIPPLE                                  a whole new wave / a few notes move (tide_take.c tide_tl_swell takes them for TIDE)
+ *   C4 SWELL  D4 RIPPLE                                  a whole new wave / a few notes move (TIDE's rules: tl_swell)
  *   E4 TRANS + F4 TRANS -                                every note of the pattern one semitone up / down per press (clamped to 1..127)
  * Each works on the selected track's steps 1..LEN (the steps past LEN stay) and is one undo: OCT- held and a PRESETS turn swap back
  * the copy taken just before it (ui.c undo, UNDO_PAT; unlike a load the track's automation stays), so after a few
@@ -22,6 +22,7 @@ static uint32_t tl_len(const track_t *t) { return (uint32_t)clamp(t->p[P_SLEN], 
 static uint32_t tl_sd __attribute__((section(".pool"))), tl_ms __attribute__((section(".pool"))), tl_rt __attribute__((section(".pool")));
 static int32_t tl_off __attribute__((section(".pool")));                                    /* with the multi's key: what the part's steps sound above their notes (TRN, an ARP SEQ part's stand-in) */
 static step_t *tl_dst __attribute__((section(".pool")));                                     /* the steps SWELL / RIPPLE write: the track's, or a scratch copy (tl_sw_apply) */   /* (the pool: the RAM rule's .bss has no room; tl_rules sets the key before every press) */
+static step_t tl_scr[NSTEP] __attribute__((section(".pool")));                               /* .. the scratch copy of a playing part (tl_sw_apply) */
 static uint32_t tl_rr(void)
 {
     if (!tl_sd)
@@ -31,7 +32,35 @@ static uint32_t tl_rr(void)
 }
 static uint32_t tl_rnd(uint32_t n) { return n ? tl_rr() % n : 0u; }
 static uint32_t project_key(void);
-static uint32_t tk_genre(void);
+/* what a step note of the part sounds at: its TRN, and on an ARP SEQ part the steps are offsets from the stand-in's lowest note (seq.c rec_arp_note): + (that note - 60) */
+static int32_t tl_poff(const track_t *t)
+{
+    uint32_t i, list[16], cnt = 0, root = 127;
+    int32_t off = t->p[P_TRANS];
+    if (arp_mode(t) == AM_SEQ_ID) {
+        if (arp_list(t, list, &cnt) && cnt)
+            for (i = 0; i < cnt && i < 16u; i++)
+                root = list[i] < root ? list[i] : root;
+        else
+            root = 60;
+        off += (int32_t)root - 60;
+    }
+    return off;
+}
+static uint32_t tl_genre(void)                           /* DUB HSE TECH ACID ELEC AMB: the multi's name, else STYLE */
+{
+    static const char *const G[6] = {"DUB", "HSE", "TECH", "ACID", "ELEC", "AMB"};
+    char b[16];
+    uint32_t g, k;
+    project_cur_name(b);
+    for (g = 0; g < 6u; g++) {
+        for (k = 0; G[g][k] && b[k] == G[g][k]; k++)
+            ;
+        if (!G[g][k] && b[k] == ' ')
+            return g;
+    }
+    return tide_style == STY_DUB ? 0u : tide_style == STY_DEEP ? 1u : tide_style == STY_PEAK ? 4u : tide_style == STY_AMBIENT || tide_style == STY_DRONE ? 5u : 2u;
+}
 static void tl_rules(const track_t *t)                  /* the key of this press: the part's SCL, else the multi's key byte (DF_KEY: root | minor << 4), else chromatic */
 {
     uint32_t k = project_key();
@@ -41,7 +70,7 @@ static void tl_rules(const track_t *t)                  /* the key of this press
     if (tl_ms == 0xFFFu && k != 0xFFu) {
         tl_rt = k & 15u;
         tl_ms = (k >> 4) ? 0x5ADu : 0xAB5u;
-        tl_off = tk_poff(t);                            /* (the key is about what sounds) */
+        tl_off = tl_poff(t);                            /* (the key is about what sounds) */
     }
 }
 /* a semitone, major seventh or minor ninth between note n at step i of t and what the other part sounds there (a NOTE step, or the NOTE a run of ties belongs to) */
@@ -59,7 +88,7 @@ static int tl_rub(const track_t *t, uint32_t i, int32_t n)
     if (o->step[j].time != ST_NOTE)
         return 0;
     for (k = 0; k < o->step[j].n && k < 4u; k++) {
-        int32_t d = (n + tk_poff(t)) - ((int32_t)o->step[j].note[k] + tk_poff(o));          /* (what both parts sound: TRN, an ARP SEQ part's stand-in) */
+        int32_t d = (n + tl_poff(t)) - ((int32_t)o->step[j].note[k] + tl_poff(o));          /* (what both parts sound: TRN, an ARP SEQ part's stand-in) */
         d = d < 0 ? -d : d;
         if (d < 24 && (d % 12 == 1 || d % 12 == 11))
             return 1;
@@ -74,7 +103,7 @@ static int tl_cell(uint32_t p) { return p < TL_N; }
 static void tl_undo_take(track_t *t)
 {
     uint32_t i = trk_index(t);
-    TIDE_TAKE_STALE();                                  /* (the newest edit is not a take / SWELL: OCT- + PRESETS undoes this one) */
+    TIDE_ROLL_STALE();                                  /* (the newest edit is not the roll: OCT- + PRESETS undoes this one) */
     undo.trk = (uint8_t)(i + 1u);
     undo.what = UNDO_PAT;
     undo.keep = 0;                                      /* (the next load or action takes its own copy) */
@@ -189,7 +218,7 @@ static void tl_random_notes(track_t *t, uint32_t len)
         c /= (int32_t)g;
     } else {                                            /* no rhythm: the genre's feel (DUB HSE TECH ACID ELEC AMB), sixteen steps repeated over LEN, always step 1 */
         static const char TL_RB[6][17] = {"x.....x...x.....", "x.x.x.x.x.x.x.x.", "x..x..x...x.x...", "x.xx.x.xx.xx.x.x", "x..x..x.x..x..x.", "x......x........"};
-        uint32_t gn = tk_genre();
+        uint32_t gn = tl_genre();
         c = 60 + (int32_t)tl_rt;
         c -= c > 66 ? 12 : 0;
         for (i = 0; i < len; i++) {
@@ -314,9 +343,9 @@ static uint32_t tl_sw_apply(track_t *t, uint32_t ripple, uint32_t seed, uint32_t
         ui_message("NOTHING TO RIPPLE");
         return 0;
     }
-    if (live) {                                         /* a part that plays (the loop wrap): built in a copy, written whole with the interrupt off (as tk_land) */
-        memcpy(tk_out, t->step, sizeof tk_out);
-        tl_dst = tk_out;
+    if (live) {                                         /* a part that plays: built in a copy, written whole with the interrupt off */
+        memcpy(tl_scr, t->step, sizeof tl_scr);
+        tl_dst = tl_scr;
     } else {
         tl_dst = t->step;
     }
@@ -328,7 +357,7 @@ static uint32_t tl_sw_apply(track_t *t, uint32_t ripple, uint32_t seed, uint32_t
     tl_sd = 0;
     if (live) {
         fm1_irq_off();
-        memcpy(t->step, tk_out, sizeof t->step);
+        memcpy(t->step, tl_scr, sizeof t->step);
         fm1_irq_on();
     }
     tl_dst = 0;
@@ -336,6 +365,33 @@ static uint32_t tl_sw_apply(track_t *t, uint32_t ripple, uint32_t seed, uint32_t
     for (i = 0, n = 0; i < NSTEP; i++)
         n += fnv(2166136261u, &t->step[i], sizeof t->step[i]) != h[i];
     return n;
+}
+
+/* SEQ held + C4 SWELL / D4 RIPPLE: the pressed part at once with TIDE's rules and a fresh seed, one undo (OCT- + PRESETS). The header says how many
+ * steps changed ("RIPPLE  3 STEPS") for 4 bars; "" said, 0 nothing happened (said why) */
+static const char *tl_swell(track_t *t, uint32_t ripple)
+{
+    char b[24], d[8];
+    uint32_t len = tl_len(t), i, n = 0, seed = (rng() & 0x7FFFu) | 1u;   /* (a press, a fresh seed) */
+    for (i = 0; i < len; i++)
+        n += (uint32_t)tl_gate(&t->step[i]);
+    if (ripple && !n) {                                 /* (nothing there: nothing to ripple, no undo copy) */
+        ui_message("NOTHING TO RIPPLE");
+        return 0;
+    }
+    tl_undo_take(t);
+    n = tl_sw_apply(t, ripple, seed, song.playing);
+    if (!n) {
+        ui_message("NOTHING CHANGED");
+        return 0;
+    }
+    str_cpy(b, ripple ? "RIPPLE  " : "SWELL  ", sizeof b);
+    fmt_int(d, (int32_t)n);
+    str_cpy(b + str_len(b), d, sizeof b - str_len(b));
+    str_cpy(b + str_len(b), n == 1u ? " STEP" : " STEPS", sizeof b - str_len(b));
+    ui_say(b, "");
+    tide_hold();
+    return "";
 }
 
 /* ------------------------------------------------------------ actions --- */
@@ -347,8 +403,8 @@ static const char *tl_do(track_t *t, uint32_t p)
     const char *msg = 0;
     if (p == TL_KEEP)                                    /* TIDE hook: KEEP (tide_ui.c) */
         return tide_tl_keep(t, was, len);
-    if (p == TL_RANDOM || p == TL_COOK)                  /* TIDE hook: SWELL / RIPPLE (tide_take.c) */
-        return tide_tl_swell(t, p == TL_COOK);
+    if (p == TL_RANDOM || p == TL_COOK)                  /* TIDE: SWELL / RIPPLE with TIDE's rules */
+        return tl_swell(t, p == TL_COOK);
     tl_rules(t);
     tl_dst = t->step;
     if (p == TL_TUP || p == TL_TDN) {                   /* (no note in 1..LEN: nothing to transpose, no undo copy) */
@@ -363,14 +419,6 @@ static const char *tl_do(track_t *t, uint32_t p)
             return 0;
         }
     }
-    if (p == TL_COOK) {                                 /* (nothing there: nothing to cook, no undo copy) */
-        for (i = 0; i < len; i++)
-            n += (uint32_t)tl_gate(&t->step[i]);
-        if (!n) {
-            ui_message("NOTHING TO RIPPLE");
-            return 0;
-        }
-    }
     tl_undo_take(t);
     switch (p) {
     case TL_CLEAR:
@@ -381,14 +429,6 @@ static const char *tl_do(track_t *t, uint32_t p)
     case TL_REV: tl_reverse(t, len); msg = "REVERSED"; break;
     case TL_LEFT: tl_shift(t, len, len - 1u); msg = "SHIFTED LEFT"; break;
     case TL_RIGHT: tl_shift(t, len, 1u); msg = "SHIFTED RIGHT"; break;
-    case TL_RANDOM:
-        tl_random_notes(t, len);
-        msg = "SWELL";
-        break;
-    case TL_COOK:
-        tl_cook_notes(t, len, n);
-        msg = "RIPPLE";
-        break;
     case TL_TUP: tl_trans(t, len, 1); msg = "TRANSPOSED +1"; break;
     case TL_TDN: tl_trans(t, len, -1); msg = "TRANSPOSED -1"; break;
     default:

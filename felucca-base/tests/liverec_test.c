@@ -256,7 +256,7 @@ static void rec_row(void)
     memset(tide_tail, 0, TIDE_TAIL_N); tide_tail_new = 0;
     tide_settings();                                     /* no record: the defaults */
     CHECK("REC row: with no record it is ADD", tide_rec_replace == 0u && jl_get(JL_REC) == 0u && !strcmp(jl_vname(JL_REC, 0), "ADD") && !strcmp(jl_vname(JL_REC, 1), "REPLACE"));
-    CHECK("REC row: after AMOUNT (1.0.0-b7; ROLL TYPE before it), before PLAY MODE, with two values; PLAY MODE, XFADE, SPLIT stay the last three", JL_REC == JL_AMOUNT + 1u && JL_AMOUNT == JL_KNOB + 1u && JL_ANS == JL_REC + 1u && JL_ANSON == JL_ANS + 1u && JL_MODE == JL_ANSON + 1u && JL_SPLIT == JL_N - 1u && jl_n(JL_REC) == 2u && !strcmp(JL_NAME[JL_REC], "REC"));
+    CHECK("REC row: after AMOUNT (1.0.0-b7; ROLL TYPE before it), before PLAY MODE, with two values; PLAY MODE, XFADE, SPLIT stay the last three", JL_REC == JL_AMOUNT + 1u && JL_AMOUNT == JL_KNOB + 1u && JL_MODE == JL_REC + 1u && JL_SPLIT == JL_N - 1u && jl_n(JL_REC) == 2u && !strcmp(JL_NAME[JL_REC], "REC"));
     jl_put(JL_STYLE, STY_PEAK); tide_settings();
     jl_put(JL_REC, 1); tide_settings();
     CHECK("REC row: set to REPLACE, the STYLE stays PEAK (not CUSTOM)", tide_rec_replace == 1u && tide_style == STY_PEAK);
@@ -486,15 +486,14 @@ static void r6(void)
     CHECK("R6: ... SLEN 5 set mid-pass: a pass later the key still replaces (one note, B4)", t->step[3].n == 1u && t->step[3].note[0] == 71u);
     song.rec = 0; stop();
 
-    /* ARP SEQ in a POLY stretch (loop 4 of 16): the REPLACE marks of the steps the arp walks clear 2 behind IT, not 2 behind SLEN (review R2) */
+    /* ARP SEQ: the REPLACE marks of the steps the arp walks clear 2 behind IT (review R2; b21: the POLY stretch went, the arp's count wraps on SLEN) */
     boot(); tide_rec_replace = 1; setup(0, AM_SEQ_ID, V_POLY);
-    poly_len[0] = 4; poly_base[0] = 0;
-    t->arp_idx = 4u; t->arp_skip = 0;                    /* (idx 0 of the stretch) */
+    t->arp_idx = 16u + 4u; t->arp_skip = 0;              /* (its second pass: step 4) */
     t->rec_wr[0] = (1u << 2) | (1u << 3) | (1u << 14) | (1u << 15);
     arp_rec_fire(t);
-    CHECK("R6 (R2): POLY stretch of 4 in 16, the arp enters its step 0: the mark of step 2 (two behind, in the stretch) clears and step 3 stays", !(t->rec_wr[0] & (1u << 2)) && (t->rec_wr[0] & (1u << 3)));
-    CHECK("R6 (R2): ... steps 14 and 15 (outside the stretch) are not touched", (t->rec_wr[0] & ((1u << 14) | (1u << 15))) == ((1u << 14) | (1u << 15)));
-    poly_len[0] = 0; t->rec_wr[0] = 0; tide_rec_replace = 0;
+    CHECK("R6 (R2): the arp enters step 4 on its second pass: the mark of step 2 (two behind) clears and step 3 stays", !(t->rec_wr[0] & (1u << 2)) && (t->rec_wr[0] & (1u << 3)));
+    CHECK("R6 (R2): ... steps 14 and 15 are not touched", (t->rec_wr[0] & ((1u << 14) | (1u << 15))) == ((1u << 14) | (1u << 15)));
+    t->rec_wr[0] = 0; tide_rec_replace = 0;
 
     /* ARP SEQ part, a key held (the keyboard's way: key_on, key_off through kb_trk): transport stop / disarm / another part selected / STOP ALL, then the key up:
      * a voice is held just before it (so the check cannot pass with nothing sounding), none after, the mark cleared */

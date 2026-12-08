@@ -87,7 +87,7 @@ static int16_t mm_dv[NSHOWN][2][MDL_N];                   /* each end's dials (W
 static int8_t mm_dir[NSHOWN][MDL_N];                      /* WANDER: each dial's way */
 static uint8_t mm_loads[NSHOWN];                          /* each part's sound loads (morph_rebase_part): GLIDE sees a load that left the fader as it was */
 
-/* WANDER's dial walk, one for the sound's dials (morph_roll_musical) and the pattern's (seq_morph.c seqm_wander_gen): dial v a step of
+/* WANDER's dial walk for the sound's dials (morph_roll_musical): dial v a step of
  * move (+1 / -1) on, bouncing at lim (its way, *dir, turns there) */
 static int32_t tide_walk(int32_t v, int8_t *dir, int32_t move, int32_t step, int32_t lim)
 {
