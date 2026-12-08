@@ -262,7 +262,7 @@ static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x)
     uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC, ph = (uint32_t)t->p[r + 2u] << 25;
     int32_t cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, uni = t->p[s + 2u] != 0, z = uni ? cy + a : cy;
     int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * LV_LFO_STEP);
-    if (t->p[r + 1u] == 4)
+    if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)          /* (S&H, CHAOS STEP) */
         w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
     return uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
 }

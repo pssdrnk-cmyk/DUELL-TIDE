@@ -111,7 +111,7 @@ static void graph_lfo(const track_t *t, uint16_t c)
     cv_rect(PANEL_X0, z, PANEL_W, 1, GR_GUIDE);
     for (x = 0; x < PANEL_W; x++) {                  /* two cycles (the wave of the page's LFO) */
         int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * (0xFFFFFFFFu / (PANEL_W / 2u))), y;
-        if (t->p[r + 1u] == 4)
+        if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)      /* (S&H, CHAOS STEP: a held value a cycle) */
             w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
         y = uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
         if (x)

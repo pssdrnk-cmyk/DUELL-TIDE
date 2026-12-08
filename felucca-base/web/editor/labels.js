@@ -226,7 +226,7 @@ export function engineLong(engName, short) { return ENGINE_BY[engName]?.[short] 
 export function engineTip(engName, short) { return ENGINE_TIP[engName]?.[short] ?? `${engName} engine: ${engineLong(engName, short).toLowerCase()}.`; }
 
 // ---- value names: [short, long] by parameter id (part) or "g<id>" (global); the long list keeps the order and the length of the firmware's
-const WAVES = { SIN: "SINE", TRI: "TRIANGLE", SAW: "SAW", SQR: "SQUARE", "S&H": "SAMPLE AND HOLD" };
+const WAVES = { SIN: "SINE", TRI: "TRIANGLE", SAW: "SAW", SQR: "SQUARE", "S&H": "SAMPLE AND HOLD", CHAOS: "CHAOS", CSTEP: "CHAOS STEP" };
 const TRIGS = { NOTE: "FIRST NOTE", FREE: "FREE RUNNING" };   // (owner 2026-10-25: the LFO restarts only when a note starts with no other key held, so not EVERY NOTE; the unit says FIRST NOTE too)
 const POLS = { BI: "BIPOLAR", UNI: "UNIPOLAR" };
 export const VALUE_NAMES = {
