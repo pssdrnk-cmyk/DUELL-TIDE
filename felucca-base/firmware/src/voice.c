@@ -25,10 +25,51 @@ static int32_t lfo_wave_of(int32_t wave, uint32_t rnd, uint32_t ph)
     case 3:
         return ph < 0x80000000u ? 32767 : -32767;
     case 4:
+    case 6:                                             /* (CHAOS STEP's picture: a held value a cycle, as S&H's; lfo_tick plays the curve's) */
         return (int32_t)(rnd >> 16) - 32768;
+    case 5:                                             /* (CHAOS's picture on the LFO pages: two sines that never line up; lfo_tick plays the curve) */
+        return (osc_sine(ph) * 5 + osc_sine(ph * 3u + (ph >> 1)) * 3) >> 3;
     default:
         return osc_sine(ph);
     }
+}
+
+/* CHAOS and CHAOS STEP (owner 2026-12-08: "the chaos lfo"): the LFO WAVEs 5 and 6 follow the Lorenz system (sigma 10, rho 28,
+ * beta 8/3), x, y, z in Q16, one Euler step a block (two when the step would pass 0.01), the curve's time running at the LFO's
+ * speed: a cycle of RATE or SYNC is one unit of the system's time, about one turn round a wing, so a slow RATE drifts and a fast
+ * one churns, and the curve never repeats. CHAOS plays x (x = +-20 is full scale); CHAOS STEP holds x at each cycle's start, a
+ * new value a cycle that never forms a loop. Each part and each LFO starts the system from its own point, so no two curves move
+ * together. TRIG and PHS move the phase (the step's moment), not the curve, which runs free. Integer only, per block: no per-voice
+ * cost. A part whose LFO plays another wave never ticks it, so every other sound renders as before */
+typedef struct { int32_t x, y, z, hold; } lchaos_t;
+static lchaos_t lchaos[NTRK][2];
+static void lchaos_step(lchaos_t *c, int32_t dt)        /* dt: Q16 units of the system's time */
+{
+    int32_t dx = 10 * (c->y - c->x);
+    int32_t dy = (int32_t)(((int64_t)c->x * ((28 << 16) - c->z)) >> 16) - c->y;
+    int32_t dz = (int32_t)(((int64_t)c->x * c->y) >> 16) - c->z * 8 / 3;
+    c->x += (int32_t)(((int64_t)dx * dt) >> 16);
+    c->y += (int32_t)(((int64_t)dy * dt) >> 16);
+    c->z += (int32_t)(((int64_t)dz * dt) >> 16);
+}
+static int32_t lchaos_out(int32_t x) { return clamp((int32_t)(((int64_t)x * 51) >> 11), -32767, 32767); }   /* (x / 40.2: +-20 full scale) */
+static int32_t lchaos_tick(track_t *t, uint32_t li, uint32_t inc, int wrap, int32_t wave)
+{
+    lchaos_t *c = &lchaos[(uint32_t)(t - trk) % NTRK][li & 1u];
+    int32_t dt = (int32_t)(inc >> 16);
+    if (!c->x && !c->y && !c->z) {                      /* (a start point a part and an LFO of its own, on the attractor's side) */
+        c->x = (int32_t)(65536u + (uint32_t)(t - trk) * 47000u + li * 23000u);
+        c->y = 65536;
+        c->z = 20 << 16;
+    }
+    if (dt > 655) {                                     /* (Euler stays on the attractor up to about 0.01 a step) */
+        lchaos_step(c, dt >> 1);
+        dt -= dt >> 1;
+    }
+    lchaos_step(c, dt);
+    if (wrap || !c->hold)
+        c->hold = lchaos_out(c->x);
+    return wave == 6 ? c->hold : lchaos_out(c->x);
 }
 
 /* the S&H value of a new LFO cycle (the previous value is a part's own state) */
@@ -66,16 +107,22 @@ static uint32_t lfo2_rand(uint32_t s)
 static void lfo_tick(track_t *t, lfo_t *l, uint32_t r, uint32_t s, int lfo1)
 {
     const int16_t *p = t->p;
-    uint32_t old = l->ph;
-    l->ph += p[s] ? lfo_sync_inc((uint32_t)p[s]) : LFO_INC[p[r] & 127];
+    uint32_t old = l->ph, inc = p[s] ? lfo_sync_inc((uint32_t)p[s]) : LFO_INC[p[r] & 127];
+    int32_t ch = 0, wa = p[r + 1u], wb = MXF(t).on && MXF(t).w[lfo1 ? MX_LWAVE : MX_L2WAVE] ? MXF(t).b[lfo1 ? MX_LWAVE : MX_L2WAVE] : -1;
+    l->ph += inc;
     if (l->ph < old) {
         l->prev = (int16_t)(l->rnd ? (int32_t)(l->rnd >> 16) - 32768 : 0);   /* (mod.c mod_sh: SLEW glides on from there) */
         l->rnd = lfo1 ? lfo_rand(t) : lfo2_rand(l->rnd);
     }
-    l->val = lfo_wave_of(p[r + 1u], l->rnd, l->ph);
-    if (MXF(t).on && MXF(t).w[lfo1 ? MX_LWAVE : MX_L2WAVE]) {   /* DUELL MORPH: the other end's WAVE runs too, cross-faded */
+    if (wa >= 5 || wb >= 5)                             /* CHAOS / CHAOS STEP on either MORPH end: the curve moves (one tick, both ends read it) */
+        ch = lchaos_tick(t, lfo1 ? 0u : 1u, inc, l->ph < old, wa >= 5 ? wa : wb);
+    l->val = wa >= 5 ? ch : lfo_wave_of(wa, l->rnd, l->ph);
+    if (wb >= 0) {                                      /* DUELL MORPH: the other end's WAVE runs too, cross-faded */
         uint32_t x = lfo1 ? MX_LWAVE : MX_L2WAVE;
-        l->val += ((lfo_wave_of(MXF(t).b[x], l->rnd, l->ph) - l->val) * (int32_t)MXF(t).w[x]) >> 15;
+        int32_t vb = wb == wa ? l->val : wb >= 5 ? (wb == 6 ? lchaos[(uint32_t)(t - trk) % NTRK][lfo1 ? 0u : 1u].hold
+                                                                : lchaos_out(lchaos[(uint32_t)(t - trk) % NTRK][lfo1 ? 0u : 1u].x))
+                                                    : lfo_wave_of(wb, l->rnd, l->ph);
+        l->val += ((vb - l->val) * (int32_t)MXF(t).w[x]) >> 15;
     }
     if (p[s + 2u])                                      /* UNI: 0..+1 (the depths reach as far, one way only) */
         l->val = (l->val + 32768) >> 1;

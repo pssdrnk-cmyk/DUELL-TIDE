@@ -816,6 +816,91 @@ static void t_pages(void)
     }
 }
 
+/* CHAOS and CHAOS STEP (owner 2026-12-08, voice.c lchaos_tick): the Lorenz curve stays in range and bounded over 10 minutes at the
+ * fastest RATE, swings both ways, never repeats, is the same from the same start, differs between the parts and the two LFOs;
+ * CHAOS STEP changes only at a cycle's start (and with SYNC on the tempo); an LFO on another wave never ticks it */
+static void chaos_run(track_t *t, int wave, int rate, uint32_t n, int32_t *mn, int32_t *mx, int32_t *zmax, int32_t *held, uint32_t nh,
+                      uint32_t *nheld, uint32_t *offcycle)
+{
+    uint32_t b, k = 0;
+    t->p[P_LWAVE] = (int16_t)wave; t->p[P_LRATE] = (int16_t)rate; t->p[P_LSYNC] = 0; t->p[P_LFADE] = 0;
+    *mn = 32767; *mx = -32767; *zmax = 0; *offcycle = 0;
+    for (b = 0; b < n; b++) {
+        uint32_t ph = t->lfo_ph;
+        int32_t v0 = t->lfo_val;
+        lfo_tick(t, &t->lfo1, P_LRATE, P_LSYNC, 1);
+        if (t->lfo_val < *mn) *mn = t->lfo_val;
+        if (t->lfo_val > *mx) *mx = t->lfo_val;
+        if (lchaos[t - trk][0].z > *zmax) *zmax = lchaos[t - trk][0].z;
+        if (t->lfo_ph < ph) {
+            if (held && k < nh) held[k] = t->lfo_val;
+            k++;
+        } else if (b && t->lfo_val != v0)
+            (*offcycle)++;
+    }
+    if (nheld) *nheld = k;
+}
+static void t_chaos(void)
+{
+    static int32_t ha[3000], hb[3000];
+    track_t *t = &trk[0];
+    int32_t mn, mx, zmax, i, lag, run, rep = 0;
+    uint32_t n, off, blocks = 600u * FS / CTL;
+    fresh(0, 0);
+    memset(lchaos, 0, sizeof lchaos);
+    chaos_run(t, 5, 127, blocks, &mn, &mx, &zmax, 0, 0, 0, &off);
+    ck("CHAOS at the fastest RATE for 10 minutes: in range, both ways past half scale, bounded (z under 60)",
+       mn >= -32767 && mx <= 32767 && mn < -16384 && mx > 16384 && zmax < (60 << 16) && zmax > 0);
+    fresh(0, 0);
+    memset(lchaos, 0, sizeof lchaos);
+    chaos_run(t, 6, 100, blocks, &mn, &mx, &zmax, ha, 3000u, &n, &off);
+    for (lag = 1; lag < 1500; lag++) {                   /* (no lag at which 12 held values in a row come back) */
+        for (i = 0, run = 0; i + lag < (int32_t)(n < 3000u ? n : 3000u) && run < 12; i++)
+            run = ha[i] == ha[i + lag] ? run + 1 : 0;
+        rep |= run >= 12;
+    }
+    ck("CHAOS STEP: a new value only at a cycle's start, and no loop over the first 3000 cycles", n > 2000u && off == 0u && !rep);
+    fresh(0, 0);
+    memset(lchaos, 0, sizeof lchaos);
+    chaos_run(t, 6, 100, 200000u, &mn, &mx, &zmax, hb, 3000u, &n, &off);
+    for (i = 0, rep = 0; i < 3000 && i < (int32_t)n; i++)
+        rep |= ha[i] != hb[i];
+    ck("CHAOS: the same from the same start (deterministic)", !rep);
+    {
+        int32_t a[2];
+        fresh(0, 0);
+        memset(lchaos, 0, sizeof lchaos);
+        trk[1].p[P_LWAVE] = 5; trk[1].p[P_LRATE] = 100; trk[1].p[P_LSYNC] = 0;
+        t->p[P_LWAVE] = 5; t->p[P_LRATE] = 100; t->p[P_LSYNC] = 0;
+        t->p[P_L2WAVE] = 5; t->p[P_L2RATE] = 100; t->p[P_L2SYNC] = 0;
+        for (i = 0; i < 5000; i++) {
+            lfo_tick(t, &t->lfo1, P_LRATE, P_LSYNC, 1);
+            lfo_tick(t, &t->lfo2, P_L2RATE, P_L2SYNC, 0);
+            lfo_tick(&trk[1], &trk[1].lfo1, P_LRATE, P_LSYNC, 1);
+        }
+        a[0] = t->lfo_val - trk[1].lfo_val; a[1] = t->lfo_val - t->lfo2.val;
+        ck("CHAOS: part 1 and part 2, LFO 1 and LFO 2 each follow a curve of their own", a[0] != 0 && a[1] != 0);
+    }
+    fresh(0, 0);
+    memset(lchaos, 0, sizeof lchaos);
+    song.g[G_BPM] = 120;
+    t->p[P_LWAVE] = 6; t->p[P_LSYNC] = 5;
+    {
+        int32_t last = 0;
+        uint32_t ch = 0;
+        for (n = 0; n < 4u * FS / CTL; n++) {
+            lfo_tick(t, &t->lfo1, P_LRATE, P_LSYNC, 1);
+            ch += n && t->lfo_val != last;
+            last = t->lfo_val;
+        }
+        ck("CHAOS STEP with SYNC 1/4 at 120 BPM: 8 new values in 4 s (+-1)", ch >= 7u && ch <= 9u);
+    }
+    fresh(0, 0);
+    memset(lchaos, 0, sizeof lchaos);
+    chaos_run(t, 0, 100, 5000u, &mn, &mx, &zmax, 0, 0, 0, &off);
+    ck("an LFO on SINE never moves the chaos curve (every other sound as before)", !lchaos[0][0].x && !lchaos[0][0].z);
+}
+
 int main(void)
 {
     t_layout();
@@ -827,6 +912,7 @@ int main(void)
     t_env2();
     t_slow_release();
     t_lfo2();
+    t_chaos();
     t_pages();
     t_cost();
     printf("%s\n", bad3 ? "STEP 3 TEST FAILED" : "step 3 test passed");
