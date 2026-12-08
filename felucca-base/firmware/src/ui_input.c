@@ -718,7 +718,7 @@ static void morph_knob(uint32_t slot, int32_t s)
 {
     uint32_t pi = song.sel, n = song.both ? NSHOWN : 1u, k, p, j, et = ui.enc_t[EN_K1 + slot];
     const kn_e *en = KN_E[kn_cur()][slot ? slot - 1u : 0u];
-    int32_t d = slot ? 0 : accel(EN_K1, s, 127) * 2, st[3] = {0, 0, 0};
+    int32_t d = slot ? 0 : accel(EN_K1, s, 127) * 2, st[3] = {0, 0, 0}, gdone = 0;
     for (j = 0; slot && j < 3u && en[j].mul; j++) {      /* (the steps of each entry, once: every part gets the same) */
         int32_t a = kn_acc[slot - 1u][j] + s * en[j].mul;
         st[j] = a / 4;
@@ -731,13 +731,21 @@ static void morph_knob(uint32_t slot, int32_t s)
             continue;
         }
         song.sel = (uint8_t)p;
+        if (slot == 3u && h1_wrp(&trk[p])) {             /* (b21: a WAVE part's K4 is WARP AMOUNT, turned as on the WAVE page; BOTH: the other part keeps the macro) */
+            ui.enc_t[EN_K1 + slot] = et;
+            H1_PG.id[slot] = P_E2;
+            page_over = &H1_PG;
+            edit_param(slot, s);
+            page_over = 0;
+            continue;
+        }
         for (j = 3; j--;) {
             uint32_t id = KN_ID[en[j].ix];
             if (!en[j].mul || !st[j])
                 continue;
             ui.enc_t[EN_K1 + slot] = et;
             if (en[j].ix >= KN_NP) {
-                if (!k && !card_hidden_vp(&song.g[id]))
+                if (!gdone && !card_hidden_vp(&song.g[id]))   /* (once, with the first part the macro moves) */
                     song.g[id] = (int16_t)param_turn(glob_desc(id), song.g[id], accel(EN_K1 + slot, st[j], glob_desc(id)->max - glob_desc(id)->min));
                 continue;
             }
@@ -748,9 +756,14 @@ static void morph_knob(uint32_t slot, int32_t s)
             edit_param(slot, st[j]);
             page_over = 0;
         }
+        gdone = 1;
     }
     song.sel = (uint8_t)pi;
-    if (slot) {                                          /* the knob's whole name and the value its row shows, over the title ("BLOOM 2.1ms"; the row keeps the short names) */
+    if (slot == 3u && h1_wrp(TSEL)) {
+        char v[PV_LEN + 4];
+        h1_wval(TSEL, v);
+        ui_say("WARP AMOUNT ", v);
+    } else if (slot) {                                          /* the knob's whole name and the value its row shows, over the title ("BLOOM 2.1ms"; the row keeps the short names) */
         static const char *const KN_FULL[KS_N][3] = {{"FILTER ", "RESONANCE ", "ECHO "}, {"SEND ", "FEEDBACK ", "TIME "}, {"FILTER ", "PUMP ", "REVERB "},
                                                      {"TENSION ", "DECAY ", "WASH "}, {"SQUELCH ", "BITE ", "DIRT "}, {"FILTER ", "GRIT ", "GLITCH "},
                                                      {"BLOOM ", "DRIFT ", "SPACE "}};
@@ -1487,15 +1500,25 @@ static void tide_home(uint32_t mask);                  /* (tide_ui.c) */
  * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (ECHO with SENDS OFF): nothing (2) */
 static int reset_morph(uint32_t k)
 {
-    uint32_t mask = morph_mask(song.sel), p, j;
+    uint32_t mask = morph_mask(song.sel), p, j, wm = 0;
     const kn_e *en = KN_E[kn_cur()][(k - 1u) % 3u];
     if (k == 0u) {
         tide_home(mask);
         ui_message("BACK TO ORIGINAL");
         return 1;
     }
-    if (en[0].ix < KN_NP ? card_hidden_vp(&TSEL->p[KN_ID[en[0].ix]]) : card_hidden_vp(&song.g[KN_ID[en[0].ix]]))
-        return 2;
+    for (p = 0; k == 3u && p < NSHOWN; p++)              /* (b21: a WAVE part's K4 is WARP AMOUNT: back to the sound's, morph.c h1_worig) */
+        if (((mask >> p) & 1u) && h1_wrp(&trk[p])) {
+            wm |= 1u << p;
+            trk[p].p[P_E2] = h1_worig[p];
+            motion_capture(&trk[p], P_E2, trk[p].p[P_E2]);
+            ml_knob(&trk[p], P_E2);
+        }
+    mask &= ~wm;
+    if (!mask)
+        return 1;
+    if (en[0].ix < KN_NP ? card_hidden_vp(&trk[(wm >> song.sel) & 1u ? song.sel ^ 1u : song.sel].p[KN_ID[en[0].ix]]) : card_hidden_vp(&song.g[KN_ID[en[0].ix]]))
+        return wm ? 1 : 2;
     for (j = 0; j < 3u; j++) {                           /* (all of the macro's parameters back to the sound's; the lead's learn last) */
         uint32_t ix = en[2u - j].ix, id = KN_ID[ix];
         if (!en[2u - j].mul)

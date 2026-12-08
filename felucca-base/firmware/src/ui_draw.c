@@ -2536,11 +2536,26 @@ static int k1_home_hint(void)
     return ((k1_rail & 1u) && tide_sound_moved(0)) || ((k1_rail & 2u) && tide_sound_moved(1));
 }
 /* the value v of the macro parameter ix (knob_sets.h KN_ID's place) as part t shows it (its card's form; a global as its page shows it), the cutoff's unit short ("2.4k", "880") */
-static void h1_val(uint32_t ix, const track_t *t, int32_t v, char *out)
+static void h1_fmt(const param_desc_t *d, int32_t v, char *out)
 {
     const char *unit;
-    param_format(ix < KN_NP ? track_desc(t, KN_ID[ix]) : glob_desc(KN_ID[ix]), v, out, &unit);
+    param_format(d, v, out, &unit);
     str_cpy(out + str_len(out), str_eq(unit, "Hz") ? "" : str_eq(unit, "kHz") ? "k" : unit, 4);
+}
+static void h1_val(uint32_t ix, const track_t *t, int32_t v, char *out)
+{
+    h1_fmt(ix < KN_NP ? track_desc(t, KN_ID[ix]) : glob_desc(KN_ID[ix]), v, out);
+}
+/* b21: a WAVE part's K4, WARP AMOUNT (morph.c h1_wrp), as its card shows it */
+static void h1_wval(const track_t *t, char *out) { h1_fmt(track_desc(t, P_E2), card_vv(&t->p[P_E2]), out); }
+/* .. its column's left end: the set's K4 place, or as far left as WRP and its widest value (127's) need to end by x 237 (a fixed place: the name never moves) */
+static int32_t h1_wrp_x(uint32_t set, const track_t *t)
+{
+    char b[PV_LEN + 4];
+    int32_t lim;
+    h1_fmt(track_desc(t, P_E2), 127, b);
+    lim = 237 - text_w(&AF_S, "WRP") - 5 - text_w(&AF_S, b);
+    return KN_X[set][2] < lim ? KN_X[set][2] : lim;
 }
 static void morph_row(void)
 {
@@ -2549,18 +2564,20 @@ static void morph_row(void)
     const int hint = ui.save_t0 != 0u, dim = h1_echo_why() != 0;
     const int32_t ty = UT_TY(S, MROW_BASE);             /* (the row's label baseline: the face's box, descenders included, ends on the canvas's last row) */
     const uint32_t set = kn_cur();
+    const int wrp = h1_wrp(TSEL);                       /* (b21: the selected part on WAVE: K4's column is WRP, WARP AMOUNT) */
     uint32_t i, ix;
     int32_t nv[3];
     for (i = 0; i < 3u; i++) {                          /* (each knob's first parameter: the selected part's, as its card shows it; a global's as it is) */
         ix = KN_E[set][i][0].ix;
-        nv[i] = ix < KN_NP ? card_vv(&TSEL->p[KN_ID[ix]]) : song.g[KN_ID[ix]];
+        nv[i] = i == 2u && wrp ? card_vv(&TSEL->p[P_E2]) : ix < KN_NP ? card_vv(&TSEL->p[KN_ID[ix]]) : song.g[KN_ID[ix]];
     }
     key[0] = (char)('a' + hint);
     key[1] = (char)('a' + (ui.hot_t ? ui.hot_col % 4u : 4u));
     key[2] = (char)('a' + dim);
     key[3] = (char)('a' + ux.pal % 26u);
     key[4] = (char)('a' + set);
-    key[5] = 0;
+    key[5] = (char)('a' + wrp);
+    key[6] = 0;
     for (i = 0; i < 3u; i++) {
         fmt_int(key + str_len(key), nv[i]);             /* (each -64..127: the key fits) */
         str_cpy(key + str_len(key), ",", 2);
@@ -2575,12 +2592,17 @@ static void morph_row(void)
         cv_text_in(0, ty, 240, &AF_S, "HOLD SAVE = SAVE PATCH", T_DIM, T_BG);
     else
         for (i = 0; i < 3u; i++) {
-            const char *nm = KN_L[set][i];
+            const int w = i == 2u && wrp;
+            const char *nm = w ? "WRP" : KN_L[set][i];
             ix = KN_E[set][i][0].ix;
-            const int hot = ui.hot_t && ui.hot_col == i + 1u, d = dim && (ix == K_DLY || ix == K_FDB || ix == K_TIM);   /* (a macro led by the echo does nothing while the delay does nothing) */
-            h1_val(ix, TSEL, nv[i], v);
-            cv_text_on(KN_X[set][i], ty, &AF_S, nm, d ? T_DIM : hot ? T_ACCENT : T_TEXT, T_BG);
-            cv_text_on(KN_X[set][i] + text_w(&AF_S, nm) + 5, ty, &AF_S, v, d ? T_DIM : VAL(i + 1u), T_BG);   /* (the value in the knob-1 line's colour, beside its name) */
+            const int hot = ui.hot_t && ui.hot_col == i + 1u, d = !w && dim && (ix == K_DLY || ix == K_FDB || ix == K_TIM);   /* (a macro led by the echo does nothing while the delay does nothing) */
+            if (w)
+                h1_fmt(track_desc(TSEL, P_E2), nv[i], v);
+            else
+                h1_val(ix, TSEL, nv[i], v);
+            const int32_t x0 = w ? h1_wrp_x(set, TSEL) : KN_X[set][i];
+            cv_text_on(x0, ty, &AF_S, nm, d ? T_DIM : hot ? T_ACCENT : T_TEXT, T_BG);
+            cv_text_on(x0 + text_w(&AF_S, nm) + 5, ty, &AF_S, v, d ? T_DIM : VAL(i + 1u), T_BG);   /* (the value in the knob-1 line's colour, beside its name) */
         }
     cv_blit(0, MROW_Y);
 }

@@ -874,7 +874,8 @@ static void t_amount_keep(void)
     gl.on = 0;
 }
 /* the slim row (owner on the unit, 2026-11-10; b9: every genre set, knob_sets.h): every value each column can show, in every form (the engine and ENV SYNC loops are left from when K4 was LEN),
- * fits its column: the name, 5 px, the widest value, then 12 px or more before the next column; the last ends by x 237 */
+ * fits its column: the name, 5 px, the widest value, then 12 px or more before the next column; the last ends by x 237. b21: a WAVE part's K4, WRP and WARP
+ * AMOUNT, ends by x 237 too, moved left where it must (ui_draw.c h1_wrp_x), 8 px or more after K3's widest */
 static int h1_fits(void)
 {
     uint32_t set, i, f, v, ok = 1;
@@ -900,8 +901,25 @@ static int h1_fits(void)
         for (i = 0; i < 3u; i++) {
             x = KN_X[set][i] + text_w(&AF_S, KN_L[set][i]) + 5 + w[i];
             ok &= x + (i < 2u ? 12 : 0) <= (i < 2u ? KN_X[set][i + 1u] : 237);
-            if (set == 0u)
+            if (getenv("MUI_ALL") || set == 0u)
                 printf("morphui: row column %s: widest value %d px, ends at x %d\n", KN_L[set][i], w[i], x);
+        }
+        {                                               /* (b21: a WAVE part's K4 column, WRP and WARP AMOUNT's values) */
+            track_t t = trk[0];
+            char b[PV_LEN + 4];
+            int32_t ww = 0;
+            t.eng_req = ENGI_WAVE;
+            for (v = 0; v <= 127u; v++) {
+                h1_fmt(track_desc(&t, P_E2), (int32_t)v, b);
+                ww = text_w(&AF_S, b) > ww ? text_w(&AF_S, b) : ww;
+            }
+            {
+                int32_t x0 = h1_wrp_x(set, &t), e2 = KN_X[set][1] + text_w(&AF_S, KN_L[set][1]) + 5 + w[1];
+                x = x0 + text_w(&AF_S, "WRP") + 5 + ww;
+                ok &= x <= 237 && x0 >= e2 + 8;          /* (moved left where the set's K4 place is too far right: 8 px or more after K3's widest) */
+                if (getenv("MUI_ALL") || set == 0u)
+                    printf("morphui: row column WRP (a WAVE part's K4): widest value %d px, from x %d (K3 ends by %d), ends at x %d\n", ww, x0, e2, x);
+            }
         }
     }
     tide_knobs = keep;
