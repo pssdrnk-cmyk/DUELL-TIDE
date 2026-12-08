@@ -1570,7 +1570,7 @@ int PATCH_TEST_MAIN(void)
             sound_name(&trk[0], nm3);
             ck("  .. sound_name is the sound's, not USER EMPTY", !str_eq(nm3, "USER EMPTY") && nm3[0]);
         }
-        ck("  every list but FAV shows the empty USER slots (ALL, one category)", ({ uint32_t m, seen = 0; for (m = 0; m < LIST_N; m++) { list_set(m); seen += m == 1u ? !list_keep(UP_USER0) : list_keep(UP_USER0); } list_set(0); seen == LIST_N; }));
+        ck("  only ALL shows the empty USER slots (not FAV, not a TYPE: owner 2026-12-08)", ({ uint32_t m, seen = 0; for (m = 0; m < LIST_N; m++) { list_set(m); seen += m == 0u ? list_keep(UP_USER0) : !list_keep(UP_USER0); } list_set(0); seen == LIST_N; }));
         song.sel = 0;
         ui.svs = (uint8_t)UP_USER0;
         trk[0].user = 0;
@@ -1722,13 +1722,13 @@ int PATCH_TEST_MAIN(void)
             }
         }
         list_set(0);
-        ck("  every category: its factory sounds, then its saved sounds, then the empty USER slots", ok);
+        ck("  every list: its factory sounds, then its saved sounds, then the empty USER slots (ALL only)", ok);
         cat = sl_cat(UP_USER0);
         list_set(cat + 1u);
         (void)preset_pos(&tot);
         for (i = tot; i && sl_empty_user(preset_at(i - 1u)); i--)
             ;
-        ck("  a category: the saved sound of it is its last place before the empty USER slots U2, U4", i >= 1u && tot - i == 2u && sl_cat(preset_at(i - 1u)) == cat && up_used(preset_at(i - 1u)));
+        ck("  a category: the saved sound of it is its last place, no empty USER slot in it (owner 2026-12-08: those are in ALL only)", i >= 1u && tot == i && sl_cat(preset_at(i - 1u)) == cat && up_used(preset_at(i - 1u)));
         list_set(0);
         trk[0].user = 0;
         sl_load(UP_USER0);
