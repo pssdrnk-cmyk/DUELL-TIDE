@@ -41,7 +41,10 @@ enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_COUNT };
 #define PHYS_POLY 3
 /* output: model 1.0 -> this (VOICE_FS scale), then a soft knee; per model (a strike of all the modes in
  * phase peaks high but is short) */
-static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 90000, 12000};
+static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 50600, 12000};
+/* .. and after the knee, 1/32 more each (b22: the four models within 7 dB of each other at the same knobs; they were 16 apart, STRING quiet, MEMB loud). After it, so a
+ * plucked attack bends no more than it did; 40383, the knee's top, times 51/32 stays under voice_amp's 65536 */
+static const uint8_t PHYS_POST[PM_COUNT] = {0, 19, 0, 11};
 
 typedef struct {
     uint8_t model;               /* PM_* the state belongs to */
@@ -148,7 +151,7 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     int32_t damp = p[P_E3] * 516, pos = p[P_E4], exc = Q15_FROM_127(p[P_E7]);   /* exc Q15 */
     int32_t bow = p[P_E6] * 206;                         /* BOW: Dust at up to 0.4 (DaisySP's sustain: 1) */
     int32_t acc = clamp(p[P_E5] * v->vel * 4 + m->cutoff * 2, 0, 65536);   /* + the accent (velocity over 110): the model's own accent, up to 0.19 */   /* ACC at full velocity, Q16 */
-    int32_t g = PHYS_GAIN[md];
+    int32_t g = PHYS_GAIN[md], post = PHYS_POST[md];
     if (!S)
         return;
     if (n > CTL)
@@ -194,7 +197,7 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
             a = 24000 + (softclip(clamp(a - 24000, 0, 1 << 20) * 2) >> 1);
             s = s < 0 ? -a : a;
         }
-        out[i] += voice_amp(s, m, i) * 2;
+        out[i] += voice_amp(s + ((s * post) >> 5), m, i) * 2;
     }
 }
 

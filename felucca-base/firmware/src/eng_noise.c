@@ -32,16 +32,17 @@ static const uint32_t NOISE_TAPS[8] = {0x420000u, 0x90000u, 1u << 16 | 1u << 13,
 
 /* META: one period of a register's output bit (bit i of the words, from the state 1), its length,
  * and the levels of a 1 and a 0 (no DC, the larger at 16384). 7-bit taps 0x60 and 0x78, the 15-bit
- * register with its feedback from bits 0 and 6 (period 93), 6-bit 0x30 and 0x2D, 5-bit, 4-bit, 3-bit */
-static const struct { uint32_t w[4]; uint8_t len; int16_t hi, lo; } NOISE_SEQ[8] = {
-    {{0xD13C50C1u, 0x91C2F95Cu, 0xA58DED6Cu, 0x01FD533Bu}, 127, 16128, -16384},
-    {{0xDBD165F1u, 0x9E46A1FDu, 0x84C15692u, 0x019B1CEBu}, 127, 16128, -16384},
-    {{0x41008001u, 0x00492402u, 0x00824824u, 0x00000000u}, 93, 16384, -3404},
-    {{0x27179461u, 0x03F566EDu, 0x00000000u, 0x00000000u}, 63, 15872, -16384},
-    {{0x75A6C487u, 0x02FCA8CFu, 0x00000000u, 0x00000000u}, 63, 15872, -16384},
-    {{0x05763E69u, 0x00000000u, 0x00000000u, 0x00000000u}, 31, 15360, -16384},
-    {{0x00000F59u, 0x00000000u, 0x00000000u, 0x00000000u}, 15, 14336, -16384},
-    {{0x0000001Du, 0x00000000u, 0x00000000u, 0x00000000u}, 7, 12288, -16384},
+ * register with its feedback from bits 0 and 6 (period 93), 6-bit 0x30 and 0x2D, 5-bit, 4-bit, 3-bit.
+ * mk: the make-up's extra for it, 1/256 octave (93 is mostly near zero, so quiet: +4 dB) */
+static const struct { uint32_t w[4]; uint8_t len, mk; int16_t hi, lo; } NOISE_SEQ[8] = {
+    {{0xD13C50C1u, 0x91C2F95Cu, 0xA58DED6Cu, 0x01FD533Bu}, 127, 0, 16128, -16384},
+    {{0xDBD165F1u, 0x9E46A1FDu, 0x84C15692u, 0x019B1CEBu}, 127, 0, 16128, -16384},
+    {{0x41008001u, 0x00492402u, 0x00824824u, 0x00000000u}, 93, 170, 16384, -3404},
+    {{0x27179461u, 0x03F566EDu, 0x00000000u, 0x00000000u}, 63, 0, 15872, -16384},
+    {{0x75A6C487u, 0x02FCA8CFu, 0x00000000u, 0x00000000u}, 63, 0, 15872, -16384},
+    {{0x05763E69u, 0x00000000u, 0x00000000u, 0x00000000u}, 31, 0, 15360, -16384},
+    {{0x00000F59u, 0x00000000u, 0x00000000u, 0x00000000u}, 15, 0, 14336, -16384},
+    {{0x0000001Du, 0x00000000u, 0x00000000u, 0x00000000u}, 7, 0, 12288, -16384},
 };
 
 static const param_desc_t *noise_desc(const track_t *t, uint32_t k)
@@ -79,6 +80,21 @@ static void noise_note_on(track_t *t, voice_t *v)
     v->ph[2] = 0;
 }
 
+/* the make-up, 1/256 octave (noise_render), most of what the filter takes from white noise back (less for pink and brown), +12 dB for DUST; and (b22) the four modes level at the
+ * same knobs: pink takes 6 dB from white noise but lifts a slow clock's steps by up to 12, so COLR (full from 64 on) gives the noise 4.7 dB back and takes from DIGITAL 1.3 dB for
+ * each octave its clock is under the top. In range Z (tools/ram_fns_z.py): range X is full */
+static __attribute__((noinline)) int32_t noise_mk(const int16_t *p, const vmod_t *m, uint32_t mode, uint32_t sel, int32_t colr, int32_t cut, int32_t d16)
+{
+    int32_t wf = 32767 - ((colr * 230) >> 8), mk = 214 + (((((127 << 8) - cut) >> 8) * 7) * wf >> 15), cq = colr < (64 << 8) ? colr : 64 << 8;
+    if (mode <= NZ_DUST)
+        mk += ((200 * cq) >> 14) + (mode == NZ_DUST ? 512 : 0);
+    else if (mode == NZ_LFSR)
+        mk -= (((clamp(2040 - (m->pitch16 + p[P_E7] * 16 + d16), 0, 1300) * 7) >> 5) * cq) >> 14;
+    else
+        mk += NOISE_SEQ[sel].mk;
+    return mk > 1279 ? 1279 : mk;
+}
+
 static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -110,11 +126,8 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         wand = (d16 * 3093) >> 8;
     {   /* level: make up most of what the filter takes from white noise (less for pink and brown), +12 dB for
          * the sparse DUST, the drift's level; Q12, mk in 1/256 octave: 2^(mk / 256), at most x 16 */
-        int32_t wf = 32767 - ((colr * 230) >> 8), mk = (((((127 << 8) - cut) >> 8) * 7) * wf) >> 15;
-        mk += 214 + (mode == NZ_DUST ? 512 : 0);
-        if (mk > 1279)
-            mk = 1279;
-        gq = (4096 + ((mk & 255) << 4)) << (mk >> 8);
+        int32_t mk = noise_mk(p, m, mode, sel, colr, cut, d16);
+        gq = ((4096 + ((mk & 255) << 4)) << ((mk >> 8) + 1)) >> 1;   /* (DIGITAL's low clocks: mk down to -64) */
         gq = (gq * (gain >> 3)) >> 12;
         if (gq > 65535)
             gq = 65535;
