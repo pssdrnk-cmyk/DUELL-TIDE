@@ -45,6 +45,8 @@ static uint64_t xv_roll_hash(void)
                     hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
                 if (en == &ENG_ANALOG && id == P_E0)
                     hi = 6;                                    /* (ANALOG's WAVE as it was when the hash was made, 0..6: ACID / ACSQ (7, 8, b8) are not in an Original here, and a roll draws 0..6, morph.c MORPH_AW_OLD) */
+                if (id == P_LWAVE || id == P_L2WAVE)
+                    hi = 4;                                    /* (the LFOs' WAVE as it was when the hash was made, 0..4: CHAOS / CSTEP (5, 6, ac80f392) are not in an Original here; the roll still draws them, see the pin) */
                 if (id >= P_M1SRC && id <= P_M8AMT) {
                     uint32_t k = (id - P_M1SRC) % 3u;
                     lo = 0;
