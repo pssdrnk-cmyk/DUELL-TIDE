@@ -214,7 +214,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     }
     g1 = mulq15(g1, S->fade);
     /* the shares of the sub and of the tank; the bend of the sub */
-    sg1 = 5500 + mulq15(18500, r) + mulq15(3000, op);
+    sg1 = 5500 + mulq15(18500, r) + mulq15(6000, op);
     tg1 = mulq15(32767 - mulq15(r, 31500), 24000);
     ix1 = mulq15(tone + (tone >> 7), tone + (tone >> 7));
     ix1 = mulq15(ix1, 9000 + mulq15(15000, g1) + mulq15(a, S->dx >> 3));   /* (20861 = 1 rad) */

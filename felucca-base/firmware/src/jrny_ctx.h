@@ -4,7 +4,7 @@
  * (B = log2 Hz - 6, 0..7) in its class's pattern (tests/jrny_ctx.c): what TIDE JOURNEY reads to stay near the Original (tide_ui.c jctx_near). */
 #ifndef JRNY_CTX_H
 #define JRNY_CTX_H
-static const uint8_t JRNY_CTX[174] = {
+static const uint8_t JRNY_CTX[178] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
     155,   /* 0 1 SQUARE 303: -18.2 dB, 527 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
@@ -179,9 +179,13 @@ static const uint8_t JRNY_CTX[174] = {
     212,   /* 14 25 BOTTLE TAP: -11.4 dB, 1346 Hz */
     212,   /* 14 26 SAND THROAT: -10.5 dB, 988 Hz */
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
+     72,   /* 15 0 WAREHOUSE: -28.3 dB, 77 Hz */
+     72,   /* 15 1 HYPNO TUNNEL: -27.7 dB, 48 Hz */
+     72,   /* 15 2 PSY RUNNER: -27.9 dB, 37 Hz */
+    145,   /* 15 3 BEDROCK: -18.8 dB, 163 Hz */
 };
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174, 174};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174, 178};
 #endif

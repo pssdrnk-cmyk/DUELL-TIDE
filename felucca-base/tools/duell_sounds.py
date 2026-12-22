@@ -2273,28 +2273,28 @@ SOUNDS = [
     # The warehouse rumble: RUN at 0 (all tail), dark, driven, long. End B is the same room rolling: the MORPH fader goes from the rumble to the 16ths.
     dict(engine='GROUND', idx=0, name='WAREHOUSE', cat='BASS', bseed=21517, bamt=20,  # #175
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 100, 'E1': 0, 'E2': 34, 'E3': 62, 'E4': 70, 'E5': 88,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 105, 'E1': 0, 'E2': 34, 'E3': 62, 'E4': 70, 'E5': 88,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 84, 'E2': 46, 'E5': 70}),
     # Hypnotic: half rumble, half 16ths, so the roll shows through the tail; little drive, the band pulls it about. End B: tighter and a little brighter.
     dict(engine='GROUND', idx=1, name='HYPNO TUNNEL', cat='BASS', bseed=30211, bamt=20,  # #176
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 100, 'E1': 62, 'E2': 44, 'E3': 34, 'E4': 90, 'E5': 74,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 107, 'E1': 62, 'E2': 44, 'E3': 34, 'E4': 90, 'E5': 74,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 100, 'E2': 56, 'E5': 50}),
     # The psy roll: RUN high, short notes, the sub clean with an edge on top. End B: the growl.
     dict(engine='GROUND', idx=2, name='PSY RUNNER', cat='BASS', bseed=41233, bamt=20,  # #177
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 100, 'E1': 120, 'E2': 72, 'E3': 48, 'E4': 40, 'E5': 24,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 104, 'E1': 120, 'E2': 72, 'E3': 48, 'E4': 40, 'E5': 24,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E2': 98, 'E3': 80, 'E5': 40}),
     # The drone under everything: the tail as long as it goes, ALIVE high (the band and the slow drift do the moving), a little of the hall. A texture. End B: brighter and rougher.
     dict(engine='GROUND', idx=3, name='BEDROCK', cat='FX', text=True, bseed=52361, bamt=20,  # #178
          p={
-            'ATK': 60, 'DEC': 100, 'SUS': 127, 'REL': 96, 'KTRK': 0, 'TRIM': 100, 'REV': 20, 'E1': 0, 'E2': 52, 'E3': 40, 'E4': 118, 'E5': 127,
+            'ATK': 60, 'DEC': 100, 'SUS': 127, 'REL': 96, 'KTRK': 0, 'TRIM': 104, 'REV': 20, 'E1': 0, 'E2': 52, 'E3': 40, 'E4': 118, 'E5': 127,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E2': 78, 'E3': 76, 'REV': 40}),
