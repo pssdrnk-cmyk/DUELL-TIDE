@@ -136,6 +136,8 @@ static inline int32_t osc_acsq(uint32_t ph, uint32_t inc)
 }
 static __attribute__((noinline)) int32_t osc_acsq_n(uint32_t ph, uint32_t inc) { return osc_acsq(ph, inc); }   /* (one copy, in range Z: analog_osc's loop keeps its size) */
 
+static __attribute__((noinline)) int32_t acid_edge(uint32_t ph, uint32_t inc, int32_t jh) { return mulq15(blep(ph, inc), jh); }   /* (in range Z too) */
+
 /* WAVE 0..4, ACID and ACSQ (the loop as it always was, less its filter) */
 static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t *v, int32_t *out, uint32_t n,
                                                              const vmod_t *m)
@@ -155,6 +157,8 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
     int32_t nz = noise * 200, drv = p[P_E6];
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
     int32_t nst = v->s[2];
+    /* DRV on a 303 wave alone (OSC 2 and the noise silent): the plain wave is driven and the finished edge band-limited (b22), jh its half height (the saw falls, the square rises); driving the band-limited wave made the edge hard again */
+    int32_t jh = wave >= ACID_WAVE && drv && !m2 && !nz ? an_drive(wave == AW_ACSQ ? m1 : -m1, drive, drv) : 0;
     for (i = 0; i < n; i++) {
         int32_t a, b, s;
         switch (wave) {
@@ -175,21 +179,23 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
             b = osc_pulse(ph1, inc2, pw);
             break;
         case AW_ACSQ:
-            a = osc_acsq_n(ph0, inc1);
+            a = osc_acsq_n(ph0, jh ? 0 : inc1);
             b = m2 ? osc_acsq_n(ph1, inc2) : 0;              /* (a 303 sound's OSC 2 is silent, MIX 0: not worked out) */
             break;
         default:
-            a = osc_saw(ph0, inc1);
+            a = osc_saw(ph0, jh ? 0 : inc1);
             b = osc_saw(ph1, inc2);
             break;
         }
-        ph0 += inc1;
-        ph1 += inc2;
         s = mulq15(a, m1) + mulq15(b, m2);
         if (nz)
             s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
         if (drv)
             s = an_drive(s, drive, drv);
+        if (jh)
+            s += acid_edge(ph0, inc1, jh);
+        ph0 += inc1;
+        ph1 += inc2;
         out[i] += voice_amp(s, m, i) * 2;
     }
     v->ph[0] = ph0;
