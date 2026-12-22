@@ -113,6 +113,7 @@ static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, 
                                              "TRIO", "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
+                                             "GROUND", /* 15 (TIDE) */
 };
 
 /* ARP TARGET's names (atgt_bits below) */

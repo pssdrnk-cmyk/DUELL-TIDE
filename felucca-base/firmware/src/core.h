@@ -41,6 +41,7 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
                                   * editor protocol hold them: append, never renumber) */
 #define ENGI_WAVE 14u            /* DUELL: the wavetable engine (eng_wave.c) */
 #define ENGI_GROUND 15u          /* TIDE: the deep layer (eng_ground.c, ground_run.c) */
+#define ENGI_NO_COMB(e) ((e) == ENGI_WAVE || (e) == ENGI_PHYS || (e) == ENGI_GROUND)   /* filter 2's COMB keeps its line in the part's engine memory, which these use */
 /* Reserved engine numbers. The engine numbers never move (the stores and the editor protocol hold them), so an unused engine keeps its
  * number as a reserved one: DIGITAL (1), SAMPLE (4), GRAIN (8), the DRUM kit (10) and SLICE (13).
  * They have no code and no presets (engines.c: the silent placeholder "-"), are never selectable
@@ -51,8 +52,8 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define NENG_RETIRED 5
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_BANK 128u             /* the bank of 128 (program change bank 0 / 1, the favorites' slot bits): #1..#124 and the USER slots U1..U4 (tide.h) */
-#define UP_SLOTS 178u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
-                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#174); each holds its saved record, else its factory sound */
+#define UP_SLOTS 182u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
+                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#178); each holds its saved record, else its factory sound */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
 /* The velocity ACCENT LIFT (release_drafts/VELOCITY_AFTERTOUCH_V1.md): above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
  * (cutoff += envq15 x ACCENT_MAX >> 7). A step lift made sounds QUIETER at a harder key (up to 5 dB), so it grows

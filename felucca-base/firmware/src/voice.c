@@ -175,7 +175,7 @@ _Static_assert(NPART > 2 || NPART * NVOICE <= VPOOL, "voice.c: with two parts a 
 #if DUELL_VCAP
 static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cpu_scenarios_test.c CPU_SCEN=P: the heaviest sound, its voices) */
     {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_LOFI, 24}, {&ENG_FORMANT, 60}, {&ENG_TRIO, 44}, {&ENG_WHEEL, 59},
-    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
+    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 44},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
 };
 #endif
 /* voices the engine may use (POLY and UNISON): its cap, else all of them; and the part's VOICE CAP; and the part's NOTES
@@ -290,7 +290,7 @@ static inline uint32_t acid_on(const track_t *t) { return !t->engine && t->p[P_E
 /* the part's voice mode: P_VOICE */
 static uint32_t trk_vmode(const track_t *t)
 {
-    return t->engine == ENGI_GROUND ? V_POLY : (uint32_t)t->p[P_VOICE];   /* (GROUND: one voice whatever VOICE says, ground_run.c) */
+    return (uint32_t)t->p[P_VOICE];
 }
 
 /* ------------------------------------------------- the shared voice budget --- */
@@ -707,7 +707,7 @@ static void mono_remove(track_t *t, uint32_t note)
 
 static void trk_note_on_x(track_t *t, uint32_t note, uint32_t vel)
 {
-    uint32_t any = 0, i, mode = trk_vmode(t);
+    uint32_t any = 0, i, mode = t->engine == ENGI_GROUND ? V_POLY : trk_vmode(t);   /* (GROUND: one voice whatever VOICE says, ground_run.c) */
     if (t->p[P_MUTE])
         return;
     if (t->xf_on || t->eng_req != t->engine) {          /* engine switch under way: after the fade */

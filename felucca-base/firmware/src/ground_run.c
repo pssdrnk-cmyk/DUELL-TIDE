@@ -156,10 +156,10 @@ static __attribute__((noinline)) void ground_tick(void)
     uint32_t p, i;
     for (p = 0; p < NSHOWN; p++) {
         track_t *t = &trk[p];
-        ground_t *S = ground_of(t);
         voice_t *v = &t->v[0];
+        ground_t *S;
         uint32_t on, beat;
-        if (!S)
+        if (t->engine != ENGI_GROUND || !(S = ground_of(t)))
             continue;
         on = song.playing && clk_pos != CLK_START;
         if (S->was && !song.playing)
