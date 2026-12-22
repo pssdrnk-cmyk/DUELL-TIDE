@@ -1441,7 +1441,7 @@ static void sweep_quick(void)
             n++;
             ok &= qp->id[0] == P_FREEA && qp->id[1] == P_FREEB && qp->id[2] == P_FREEC && qp->id[3] == P_REL && ENGINES[k]->ufilt;
         }
-        expect("QUICK FILTER: CUT RES MODE (ids 45..47) + REL on all ten engines, one mapping", ok && n == 10u);
+        expect("QUICK FILTER: CUT RES MODE (ids 45..47) + REL on all eleven engines, one mapping", ok && n == 11u);
         set_engine_of(TSEL, 0u);                         /* ANALOG: K3 is the multimode MODE (ANALOG's own TYPE switch is retired: id 101 is the TWIN FILTER's BLEND, which stays) */
         {
             int16_t ft = TSEL->p[P_BLEND], m0 = TSEL->p[P_FREEC];
