@@ -128,7 +128,7 @@ _Static_assert(BUDGET_LIMIT + BUDGET_PEAK == 90u, "budget.c: the limit and the p
 
 static uint32_t bd_slope(const engine_t *e, const int16_t *p)  /* filter 1, the multimode filter, on every engine: 0 bypassed or none, 1 12 dB, 2 24 dB, 3 ACID's diode ladder */
 {
-    uint32_t i, mc = 0;
+    uint32_t i, mc = e == &ENG_ANALOG && p[P_E0] >= (int16_t)ACID_WAVE;   /* (ACID's ladder runs at the open end too) */
     for (i = 0; i < NMSLOT; i++)
         mc |= p[MSLOT_ID(i)] && p[MSLOT_ID(i) + 1] == MD_CUT && p[MSLOT_ID(i) + 2];
     if (!e->ufilt || (p[P_FREEA] >= (int16_t)UF_STEPS && p[P_FREEC] <= 0 && !p[P_KTRK] &&   /* (as voice.c's real bypass, the effective cut at the open end: */
