@@ -37,9 +37,10 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #error "DUELL_CORE1_PROBE (BENCH-B's synthetic core 1 rows) is not in this line: two-core stage 1 brings core 1 (twocore.c)"
 #endif
 #define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (a key waits 0..1 half, then plays 1 half later) */
-#define NENGINES 15              /* DUELL: WAVE (14) appended after SLICE (13); the engine numbers never move (the stores and the
+#define NENGINES 16              /* DUELL: WAVE (14) appended after SLICE (13), GROUND (15) after it; the engine numbers never move (the stores and the
                                   * editor protocol hold them: append, never renumber) */
 #define ENGI_WAVE 14u            /* DUELL: the wavetable engine (eng_wave.c) */
+#define ENGI_GROUND 15u          /* TIDE: the deep layer (eng_ground.c, ground_run.c) */
 /* Reserved engine numbers. The engine numbers never move (the stores and the editor protocol hold them), so an unused engine keeps its
  * number as a reserved one: DIGITAL (1), SAMPLE (4), GRAIN (8), the DRUM kit (10) and SLICE (13).
  * They have no code and no presets (engines.c: the silent placeholder "-"), are never selectable

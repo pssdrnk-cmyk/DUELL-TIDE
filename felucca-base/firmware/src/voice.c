@@ -41,22 +41,11 @@ static int32_t lfo_wave_of(int32_t wave, uint32_t rnd, uint32_t ph)
  * new value a cycle that never forms a loop. Each part and each LFO starts the system from its own point, so no two curves move
  * together. TRIG and PHS move the phase (the step's moment), not the curve, which runs free. Integer only, per block: no per-voice
  * cost. A part whose LFO plays another wave never ticks it, so every other sound renders as before */
-typedef struct { int32_t x, y, z, hold; } lchaos_t;
 static lchaos_t lchaos[NTRK][2];
 static void lchaos_reset(const track_t *t)              /* a sound load (audio IRQ off: a half-cleared state could sit on the z axis): both LFOs restart */
 {                                                        /* from the part's own point (lchaos_tick), so a sound moves the same at every load */
     memset(lchaos[(uint32_t)(t - trk) % NTRK], 0, sizeof lchaos[0]);
 }
-static void lchaos_step(lchaos_t *c, int32_t dt)        /* dt: Q16 units of the system's time */
-{
-    int32_t dx = 10 * (c->y - c->x);
-    int32_t dy = (int32_t)(((int64_t)c->x * ((28 << 16) - c->z)) >> 16) - c->y;
-    int32_t dz = (int32_t)(((int64_t)c->x * c->y) >> 16) - c->z * 8 / 3;
-    c->x += (int32_t)(((int64_t)dx * dt) >> 16);
-    c->y += (int32_t)(((int64_t)dy * dt) >> 16);
-    c->z += (int32_t)(((int64_t)dz * dt) >> 16);
-}
-static int32_t lchaos_out(int32_t x) { return clamp((int32_t)(((int64_t)x * 51) >> 11), -32767, 32767); }   /* (x / 40.2: +-20 full scale) */
 static int32_t lchaos_tick(track_t *t, uint32_t li, uint32_t inc, int wrap, int32_t wave)
 {
     lchaos_t *c = &lchaos[(uint32_t)(t - trk) % NTRK][li & 1u];

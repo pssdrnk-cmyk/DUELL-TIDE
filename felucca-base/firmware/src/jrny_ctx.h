@@ -182,6 +182,6 @@ static const uint8_t JRNY_CTX[174] = {
 };
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
-#define JRNY_CTX_NE 15u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174};
+#define JRNY_CTX_NE 16u
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174, 174};
 #endif

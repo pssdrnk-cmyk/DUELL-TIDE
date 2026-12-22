@@ -98,6 +98,19 @@ static uint32_t part_rand(track_t *t, uint32_t *st)
     return *st = xs32(&s);
 }
 
+/* the CHAOS LFO's system (voice.c lchaos_tick says what it is); GROUND's slow drift steps one of its own (eng_ground.c) */
+typedef struct { int32_t x, y, z, hold; } lchaos_t;
+static void lchaos_step(lchaos_t *c, int32_t dt)        /* dt: Q16 units of the system's time */
+{
+    int32_t dx = 10 * (c->y - c->x);
+    int32_t dy = (int32_t)(((int64_t)c->x * ((28 << 16) - c->z)) >> 16) - c->y;
+    int32_t dz = (int32_t)(((int64_t)c->x * c->y) >> 16) - c->z * 8 / 3;
+    c->x += (int32_t)(((int64_t)dx * dt) >> 16);
+    c->y += (int32_t)(((int64_t)dy * dt) >> 16);
+    c->z += (int32_t)(((int64_t)dz * dt) >> 16);
+}
+static int32_t lchaos_out(int32_t x) { return clamp((int32_t)(((int64_t)x * 51) >> 11), -32767, 32767); }   /* (x / 40.2: +-20 full scale) */
+
 /* Trapezoidal SVF (A. Simper), unconditionally stable. Coefficients per block: the state update is
  * v1 = ic1 + ((b1 ic1 + a2 v3) >> sh), v2 = ic2 + ((a2 ic1 + a3 v3) >> sh), v3 = in - ic2 (b1 = a1 - 1, the damping term, small
  * at low cutoffs). Below ~1 kHz the coefficients are tiny (a3 = g^2 / den: 0 in Q13 under 100 Hz), so sh = 13 + s gives them s more bits,

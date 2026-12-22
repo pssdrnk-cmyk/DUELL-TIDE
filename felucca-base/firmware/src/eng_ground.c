@@ -1,0 +1,308 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+/* GROUND (b22): the deep layer. One voice that plays a techno rumble (RUN 0) which turns into a rolling 16th sub (RUN 127), locked to the kick. What it hears and when it plays is
+ * ground_run.c (the ears, the latch, the root); this file is the sound, driven by the few words ground_run.c leaves in ground_t.
+ *
+ * The whole signal is below a few kHz, so it is made at a quarter of the sample rate (GR_FS = 11,025 Hz, 8 samples a block) and drawn in straight lines to the full rate at the end: the
+ * diffusion's memory lasts four times as long and the engine costs about as much as a plain oscillator.
+ *
+ *   sub     one sine whose phase never restarts (so its pitch is exact and nothing clicks), bent by itself (TONE: a growl of low harmonics) for the direct path, plain into the diffusion
+ *   burst   a kick opens an envelope on that sine and on brown noise; velocity sets how hard
+ *   tank    four allpasses, then two crossed delay lines, each with a damping pole and an allpass (0.18 and 0.20 s): what comes out is the uneven tail. Its level is evened out against what
+ *           went in (a slow ratio), because a root that meets one of its resonances would else be 10 dB louder than the next
+ *   drive   DIRT: tanh with the level kept
+ *   dip     AFTER the diffusion and the drive: 0 to 0.75 of a 16th pressed down, then a swell to full by the next 16th. RUN mixes that curve with the 16th gate, in which the kick's own 16th
+ *           is empty and the one after it quieter. Both curves run on one clock (`pos`, in 16ths since the kick), so no value of RUN jumps
+ *   tone    two low-pass poles, 90 Hz .. 1.8 kHz
+ * Everything the player or the listener moves is smoothed here. No division and no call per sample. */
+#define GR_FS_DIV 4u
+#define GR_M (CTL / GR_FS_DIV)                          /* samples of a block at the low rate */
+#define GR_A0 113u                                      /* the allpasses and the lines, in samples at the low rate (primes: no two repeat together) */
+#define GR_A1 167u
+#define GR_A2 241u
+#define GR_A3 337u
+#define GR_A4 397u
+#define GR_L0 1987u
+#define GR_A5 563u
+#define GR_L1 2239u
+#define GR_16TH (1 << 20)                               /* `pos`: one 16th */
+#define GR_BAR (16 * GR_16TH)
+typedef struct {
+    /* the ears and the latch (ground_run.c writes them in the events stage, before the parts render) */
+    uint32_t held[4];                                   /* the notes held on the part now */
+    int32_t busy;                                       /* the band: notes in the last bar, leaky, Q12 */
+    uint8_t cnt[12];                                    /* this bar's notes below C4, by pitch class */
+    uint8_t root;                                       /* the root now, as a note 24..35 */
+    uint8_t last;                                       /* the note that started it */
+    uint8_t run;                                        /* 1: plays on without a key */
+    uint8_t stop;                                       /* 1: fades out in 40 ms and ends */
+    uint8_t kick;                                       /* a kick for the next block: its velocity, 0 none */
+    uint8_t kseen;                                      /* a kick note was heard since the transport started (else the clock's beat stands in) */
+    uint8_t clk, was, skey, vel;                        /* the last 16th seen, the transport as last seen, the unit's key that stopped it, the velocity it started with */
+    /* the sound */
+    lchaos_t ch;                                        /* the slow drift (never the same twice) */
+    int32_t chacc, dx, dz;
+    int32_t ps[5];                                      /* E1..E5, smoothed, Q8 */
+    int32_t pos;                                        /* 16ths since the kick, Q20 */
+    int32_t open, ke, sw, kv;                           /* the breakdown, the burst's envelope, the swell's decay, the kick's velocity (Q15) */
+    int32_t lev, bri, bz, fade;                         /* the band's effect on level (Q12) and tone, the smoothed busy, the stop's fade (Q15) */
+    int32_t ex, g, sg, tg, ix, ni, no;                  /* smoothed per sample or block: the burst, the dip, the sub's and the tank's share, the bend; the tank's level in and out */
+    uint32_t ph, inc;
+    int32_t rng, n1, n2, nh, la, lb, z1, z2, y;
+    uint16_t at[8];
+    int16_t d[GR_A0 + GR_A1 + GR_A2 + GR_A3 + GR_A4 + GR_L0 + GR_A5 + GR_L1];
+} ground_t;
+ENG_MEM_FITS("GROUND", sizeof(ground_t));
+static uint32_t div_samples(uint32_t div);              /* (fx.c) */
+
+/* TONE 0, 16 .. 128 -> the coefficient of a pole at GR_FS, Q15: the output's 90 Hz .. 1.8 kHz, the noise's 95 .. 620 Hz */
+static const uint16_t GR_KOUT[10] = {1639, 2353, 3365, 4786, 6756, 9437, 12976, 17447, 22758, 22758};
+static const uint16_t GR_KNZ[10] = {1727, 2175, 2734, 3427, 4282, 5330, 6601, 8126, 9930, 9930};
+static int32_t gr_tab(const uint16_t *k, int32_t t8)    /* t8: 0..127 << 8 */
+{
+    int32_t i = t8 >> 12;
+    return k[i] + (((k[i + 1] - k[i]) * (t8 & 4095)) >> 12);
+}
+static inline int32_t gr_sm(int32_t x)                  /* 3 x^2 - 2 x^3, Q15 */
+{
+    int32_t q = mulq15(x, x);
+    return mulq15(q, 98301 - 2 * x);
+}
+
+static void ground_note_on(track_t *t, voice_t *v)
+{
+    ground_t *S = ENG_MEM((uint32_t)(t - trk));
+    uint32_t i;
+    if (!S || (v->active && v->env))                     /* (a voice that still sounds keeps its tail) */
+        return;
+    memset(&S->ps, 0, sizeof *S - __builtin_offsetof(ground_t, ps));
+    for (i = 0; i < 5u; i++)
+        S->ps[i] = t->p[P_E0 + i] << 8;
+    S->rng = 0x51F15EED;
+    S->fade = 32767;
+    S->lev = 4096;
+    S->sw = 32767;
+    S->pos = 4 * GR_16TH;
+    S->ni = S->no = 4096;
+    S->open = song.playing || S->kseen ? 0 : 32767;      /* no clock, no kick: a drone at once */
+}
+
+/* one allpass over the block: d its line of len samples, *at its place (len > GR_M: every read is older than the block) */
+static inline __attribute__((always_inline)) void gr_ap(int16_t *d, uint32_t len, uint16_t *at, int32_t *x)
+{
+    uint32_t a = *at, i;
+    for (i = 0; i < GR_M; i++) {
+        int32_t r = d[a], w = x[i] - ((r * 19661) >> 15);
+        w = w > 32767 ? 32767 : w < -32767 ? -32767 : w;
+        d[a] = (int16_t)w;
+        x[i] = r + ((w * 19661) >> 15);
+        if (++a >= len)
+            a = 0;
+    }
+    *at = (uint16_t)a;
+}
+
+/* the curve of the dip and the gate this block, Q15: pos in 16ths since the kick (Q20), r RUN (Q15), len the notes' length (Q15 of a 16th) */
+static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
+{
+    int32_t p = S->pos, d = 4200 - mulq15(2200, S->kv), gr, gg = 0, x = (p & (GR_16TH - 1)) >> 5, k = p >> 20;
+    if (p < GR_16TH * 3 / 4)
+        gr = d;
+    else if (p < GR_16TH * 8 / 5)
+        gr = d + mulq15(32767 - d, gr_sm((p - GR_16TH * 3 / 4) / 28));
+    else
+        gr = S->sw;
+    if (k && x < len) {
+        gg = 32767 - (x >> 2);                           /* (each note falls a little as it sounds) */
+        if (len - x < 3277)
+            gg = mulq15(gg, (len - x) * 10);
+        if (k == 1)
+            gg = mulq15(gg, 25000);
+    }
+    return gr + mulq15(gg - gr, r);
+}
+
+static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    ground_t *S = ENG_MEM((uint32_t)(t - trk));
+    int32_t x[GR_M], u[GR_M], w[GR_M], rd[2][GR_M];
+    int32_t r, a, op, tone, g1, sg1, tg1, ex1, ix1, dg, dpos, fb, kd, ko, kn, c, len, i, tail;
+    int16_t *d;
+    if (!S || n != CTL)
+        return;
+    (void)v;
+    /* ---- the block's values */
+    {
+        int32_t l16 = (int32_t)div_samples(2);
+        dpos = (int32_t)((CTL * (uint32_t)GR_16TH) / (uint32_t)(l16 < 256 ? 256 : l16));
+    }
+    if (S->kick) {
+        S->kv = S->kick * 258;
+        S->kick = 0;
+        S->pos = 0;
+        S->sw = 32767;
+        S->ke = 14000 + mulq15(18767, S->kv);
+        S->open = 0;                                     /* (the kick is back: tight on this very hit; the dip hides the change) */
+    } else {
+        S->pos += dpos;
+        if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
+            S->pos -= GR_BAR;
+    }
+    for (i = 0; i < 5; i++)
+        S->ps[i] += ((t->p[P_E0 + i] << 8) - S->ps[i]) / 4;
+    r = S->ps[0];                                        /* (0..127 << 8: Q15 but for the last 1 %) */
+    r += r >> 7;
+    a = S->ps[3] + (S->ps[3] >> 7);
+    tail = S->ps[4] + (S->ps[4] >> 7);
+    if ((song.playing || S->kseen) ? S->pos > GR_BAR : S->pos > 4 * GR_16TH) {
+        S->open += dpos >> 8;                            /* two beats to the full drone */
+        S->open = S->open > 32767 ? 32767 : S->open;
+    }
+    op = song.playing || S->kseen ? mulq15(S->open, a > 8191 ? 32767 : a * 4) : S->open;   /* (ALIVE 0: the kick only, it does not open) */
+    S->ke -= (S->ke * (dpos >> 5)) >> 15;                /* the burst: e^-1 in a 16th */
+    if (S->pos > GR_16TH * 8 / 5) {                      /* the swell falls: TAIL 0 17 dB a 16th, 127 nearly not at all */
+        int32_t q = 32767 - tail;
+        S->sw -= (int32_t)(((int64_t)S->sw * (dpos >> 4) * (mulq15(q, q) + 400)) >> 30);
+    }
+    /* the slow drift: the CHAOS LFO's system (dsp.c), a turn of it in about 8 bars */
+    S->chacc += dpos;
+    if (S->chacc > GR_16TH / 4) {
+        S->chacc -= GR_16TH / 4;
+        if (!S->ch.x && !S->ch.y) {
+            S->ch.x = 65536 + (int32_t)(t - trk) * 47000;
+            S->ch.y = 65536;
+            S->ch.z = 20 << 16;
+        }
+        lchaos_step(&S->ch, 96);
+    }
+    S->dx += (lchaos_out(S->ch.x) - S->dx) >> 7;
+    S->dz += (clamp((S->ch.z - (24 << 16)) >> 5, -32767, 32767) - S->dz) >> 7;
+    /* the band: busy thins and darkens, a gap brings it back */
+    S->bz += (clamp(S->busy >> 1, 0, 32767) - S->bz) >> 6;   /* (16 notes a bar: full) */
+    S->lev = 4096 + (mulq15(a, 900 - mulq15(3000, S->bz) + (S->dz >> 5)) );
+    S->bri = mulq15(a, (12 << 8) - mulq15(44 << 8, S->bz) + (S->dx >> 3) + mulq15(op, 22 << 8));
+    tone = clamp(S->ps[1] + m->shape - (64 << 8) + S->bri, 0, 127 << 8);
+    ko = gr_tab(GR_KOUT, tone);
+    kn = gr_tab(GR_KNZ, tone);
+    kd = 6000 + (tone >> 2);
+    /* the dip and the gate, opened by the breakdown */
+    len = 15000 + (tail >> 2) + (tail >> 3);
+    g1 = gr_curve(S, r, len);
+    g1 += mulq15(24000 + (S->dz >> 3) - g1, op);
+    if (S->stop) {
+        S->fade -= 32767 / 55;                           /* 40 ms */
+        S->fade = S->fade < 0 ? 0 : S->fade;
+    } else if (S->fade < 32767) {
+        S->fade = S->fade > 32767 - 1200 ? 32767 : S->fade + 1200;
+    }
+    g1 = mulq15(g1, S->fade);
+    /* the shares of the sub and of the tank; the bend of the sub */
+    sg1 = 5500 + mulq15(18500, r) + mulq15(3000, op);
+    tg1 = mulq15(32767 - mulq15(r, 31500), 24000);
+    ix1 = mulq15(tone + (tone >> 7), tone + (tone >> 7));
+    ix1 = mulq15(ix1, 9000 + mulq15(15000, g1) + mulq15(a, S->dx >> 3));   /* (20861 = 1 rad) */
+    ex1 = S->ke + mulq15(op, 9000);
+    ex1 = ex1 > 32767 ? 32767 : ex1;
+    fb = 9000 + mulq15(19500, tail) + mulq15(op, 1500);
+    if (S->pos < GR_16TH && !op)
+        fb -= fb >> 3;
+    /* ---- the burst into the tank; the direct sub in w */
+    for (i = 0; i < (int32_t)GR_M; i++) {
+        int32_t s, q;
+        S->inc += (uint32_t)((int32_t)(m->inc * GR_FS_DIV - S->inc) >> 7);   /* the glide to a new root, 12 ms */
+        if (!S->ph && !S->inc)
+            S->inc = m->inc * GR_FS_DIV;
+        S->ph += S->inc;
+        s = sine_i(S->ph);
+        S->ix += (ix1 - S->ix) >> 6;
+        w[i] = (sine_i(S->ph + (uint32_t)(s * S->ix)) * 3 + s) >> 2;   /* (the plain root stays the strongest partial at any TONE) */
+        q = (int32_t)(noise32(&S->rng) >> 16) - 32768;
+        S->n1 += ((q - S->n1) * kn) >> 15;
+        S->n2 += ((S->n1 - S->n2) * kn) >> 15;
+        S->nh += ((S->n2 << 4) - S->nh) >> 6;
+        q = S->n2 - (S->nh >> 4);
+        S->ex += (ex1 - S->ex) >> 4;
+        x[i] = mulq15((s >> 4) + (s >> 5) + q * 2, S->ex);
+        S->ni += ((x[i] < 0 ? -x[i] : x[i]) * 64 - S->ni) >> 13;
+    }
+    /* ---- the diffusion */
+    d = S->d;
+    gr_ap(d, GR_A0, &S->at[0], x), d += GR_A0;
+    gr_ap(d, GR_A1, &S->at[1], x), d += GR_A1;
+    gr_ap(d, GR_A2, &S->at[2], x), d += GR_A2;
+    gr_ap(d, GR_A3, &S->at[3], x), d += GR_A3;
+    {
+        int16_t *l0 = d + GR_A4, *l1 = l0 + GR_L0 + GR_A5;
+        uint32_t p0 = S->at[5], p1 = S->at[7], j;
+        for (j = 0; j < GR_M; j++) {                     /* what the two lines give now, each into the other */
+            rd[0][j] = l0[p0];
+            rd[1][j] = l1[p1];
+            p0 = p0 + 1u >= GR_L0 ? 0 : p0 + 1u;
+            p1 = p1 + 1u >= GR_L1 ? 0 : p1 + 1u;
+        }
+        for (j = 0; j < GR_M; j++) {
+            S->la += ((x[j] + ((rd[1][j] * fb) >> 15) - S->la) * kd) >> 15;
+            S->lb += ((x[j] + ((rd[0][j] * fb) >> 15) - S->lb) * kd) >> 15;
+            u[j] = S->la;
+            x[j] = (x[j] >> 1) + rd[0][j] + rd[1][j];
+            rd[0][j] = S->lb;
+        }
+        gr_ap(d, GR_A4, &S->at[4], u);
+        gr_ap(l0 + GR_L0, GR_A5, &S->at[6], rd[0]);
+        for (p0 = S->at[5], p1 = S->at[7], j = 0; j < GR_M; j++) {
+            l0[p0] = (int16_t)clamp(u[j], -32767, 32767);
+            l1[p1] = (int16_t)clamp(rd[0][j], -32767, 32767);
+            p0 = p0 + 1u >= GR_L0 ? 0 : p0 + 1u;
+            p1 = p1 + 1u >= GR_L1 ? 0 : p1 + 1u;
+        }
+        S->at[5] = (uint16_t)p0;
+        S->at[7] = (uint16_t)p1;
+    }
+    /* ---- the mix, the drive, the dip, the tone; then the full rate */
+    {
+        int32_t q = mulq15(S->ps[2] + (S->ps[2] >> 7), S->ps[2] + (S->ps[2] >> 7));
+        dg = 4096 + q + (q >> 2);                        /* DIRT: 1 .. 11 x, Q12 */
+        c = (int32_t)((4096u * 4096u) / (uint32_t)(4096 + ((dg - 4096) * 5 >> 5)));
+        c = (c * S->lev) >> 12;
+        c += (c * (32767 - tone)) >> 17;                 /* (a dark TONE takes some of the root with it) */
+        q = clamp(S->ni * 9 / ((S->no >> 6) + 8), 60, 900);   /* the tank's level against its input, Q6 */
+        tg1 = (tg1 * q) >> 6;
+    }
+    for (i = 0; i < (int32_t)GR_M; i++) {
+        int32_t s, j, y0 = S->y;
+        S->no += ((x[i] < 0 ? -x[i] : x[i]) * 64 - S->no) >> 13;
+        S->tg += (tg1 - S->tg) >> 6;
+        S->sg += (sg1 - S->sg) >> 6;
+        S->g += (g1 - S->g) >> 5;                        /* 3 ms: no click at the kick */
+        s = mulq15(w[i], S->sg) + clamp((x[i] * (S->tg >> 5)) >> 10, -60000, 60000);
+        s = softclip((s * (dg >> 4)) >> 8);
+        s = (s * c) >> 12;
+        s = mulq15(s, S->g);
+        S->z1 += ((s - S->z1) * ko) >> 15;
+        S->z2 += ((S->z1 - S->z2) * ko) >> 15;
+        S->y = clamp(S->z2, -32767, 32767);
+        for (j = 0; j < (int32_t)GR_FS_DIV; j++)
+            out[i * (int32_t)GR_FS_DIV + j] += voice_amp(y0 + (((S->y - y0) * (j + 1)) >> 2), m, (uint32_t)(i * (int32_t)GR_FS_DIV + j));
+    }
+}
+
+static const engine_t ENG_GROUND = {
+    .name = "GROUND",
+    .page_title = {"DEEP", "TAIL"},
+    .edit = {
+        {"RUN", F_PCT, 0, 0, 127, 0, 0},                /* rumble .. rolling 16ths (not ROLL: that is the MORPH page's word) */
+        {"TONE", F_PCT, 0, 0, 127, 40, 0},
+        {"DIRT", F_PCT, 0, 0, 127, 40, 0},
+        {"ALIVE", F_PCT, 0, 0, 127, 64, 0},
+        {"TAIL", F_PCT, 0, 0, 127, 80, 0},
+        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"-", F_INT, 0, 0, 0, 0, 0},
+    },
+    .note_on = ground_note_on,
+    .render = ground_render,
+    .knob = {P_E0, P_E1, P_E2, P_E3},
+    .poly = 1,
+    .mem = sizeof(ground_t),
+    .ufilt = 1,                  /* no filter of its own: the multimode filter */
+};

@@ -30,6 +30,7 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_noise.c"
 #include "eng_fm6.c"            /* FM6: 6-operator FM, msfa ported (fm6_core.c, Apache-2.0) */
+#include "eng_ground.c"         /* GROUND (TIDE): the deep layer, a rumble that turns into a rolling sub; its ears are ground_run.c */
 #include "eng_wave.c"           /* WAVE (DUELL): the wavetable engine, its tables built from recipes into the part's engine memory */
 
 /* The placeholder of the retired DIGITAL, SAMPLE, GRAIN, DRUM and SLICE (1, 4, 8, 10, 13; core.h ENGI_RETIRED). No code, no presets, never
@@ -69,6 +70,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
     &ENG_RETIRED,                /* 13: reserved (SLICE; WAVE keeps 14) */
     &ENG_WAVE,                   /* 14 (ENGI_WAVE) */
+    &ENG_GROUND,                 /* 15 (ENGI_GROUND) */
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -111,6 +113,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     2, 3, 5, 6, 7, 9,            /* PHASE LOFI VOICE TRIO WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
     14,                          /* WAVE (DUELL) */
+    15,                          /* GROUND (TIDE) */
 };
 
 /* the engines one can pick (never a retired one), in ENGINE_ORDER: eng_ok(e), the n-th of them
