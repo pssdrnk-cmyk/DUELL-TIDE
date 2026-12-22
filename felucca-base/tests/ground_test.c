@@ -21,6 +21,8 @@ static uint32_t now;                                    /* samples since the tak
 static int kicks = 1, band;                             /* the band: 0 none, else the notes in a bar (up to 32), on channel 6 (no part's) */
 static uint32_t band_note = 84;
 static uint32_t band_i;
+static int ext;                                         /* 1: the clock comes in as MIDI pulses (24 a beat) */
+static double t_pulse;
 
 static ground_t *gs(void) { return (ground_t *)ENG_MEM(0); }
 static void sound(int run, int tone, int dirt, int alive, int tail)   /* part 1 on GROUND, everything after it off */
@@ -49,13 +51,26 @@ static void rig(int run, int tone, int dirt, int alive, int tail)
     kicks = 1;
     band = 0;
     band_i = 0;
+    ext = 0;
+    song.g[G_CLOCK] = 0;
+    memset(&midi_clock, 0, sizeof midi_clock);
     t_kick = 0;
 }
-static void go(void) { seq_start(); t_kick = t_on = now; band_i = 0; }
+static void go(void)
+{
+    t_kick = t_on = t_pulse = now;
+    band_i = 0;
+    if (ext)
+        midi_enqueue(0xFu | 0xFAu << 8, 1u);
+    else
+        seq_start();
+}
 static void play(double beats)                          /* the take goes on: kicks on the beat (ch 10 note 36), the band */
 {
     uint32_t n = (uint32_t)(beats * BEAT / CTL + 0.5);
     while (n--) {
+        for (; ext && now >= t_pulse; t_pulse += BEAT / 24)
+            fm1_ms = (uint32_t)(t_pulse * 1000 / FS), midi_enqueue(0xFu | 0xF8u << 8, 1u);
         if (song.playing && now >= t_kick) {
             if (kicks)
                 midi(0x90, 9, 36, 110), midi(0x80, 9, 36, 0);
@@ -105,11 +120,12 @@ static int32_t peak(uint32_t a, uint32_t b)
         m = abs(rec_l[a]) > m ? abs(rec_l[a]) : m;
     return m;
 }
-static double power_at(uint32_t at, uint32_t n, double f)   /* the power at f Hz, Hann window */
+static double dec[MAXB * CTL / 32];                     /* the take at FS / 32 (the search below is slow otherwise) */
+static double power_at(uint32_t n, double f)            /* the power at f Hz, Hann window */
 {
     double c = 0, s = 0;
     for (uint32_t i = 0; i < n; i++) {
-        double w = (.5 - .5 * cos(2 * M_PI * i / n)) * rec_l[at + i], p = 2 * M_PI * f * i / FS;
+        double w = (.5 - .5 * cos(2 * M_PI * i / n)) * dec[i], p = 2 * M_PI * f * i * 32 / FS;
         c += w * cos(p), s += w * sin(p);
     }
     return c * c + s * s;
@@ -117,15 +133,22 @@ static double power_at(uint32_t at, uint32_t n, double f)   /* the power at f Hz
 static double strongest(uint32_t at, uint32_t n)        /* the strongest partial from 25 Hz to 400 Hz */
 {
     double f, bf = 0, b = 0, d = (double)FS / n / 2;
+    uint32_t i;
+    n /= 32;
+    for (i = 0; i < n; i++) {
+        dec[i] = 0;
+        for (uint32_t k = 0; k < 32; k++)
+            dec[i] += rec_l[at + 32 * i + k];
+    }
     for (f = 25; f < 400; f += d) {
-        double p = power_at(at, n, f);
+        double p = power_at(n, f);
         if (p > b)
             b = p, bf = f;
     }
     for (; d > .001; d /= 2)
-        if (power_at(at, n, bf + d) > power_at(at, n, bf))
+        if (power_at(n, bf + d) > power_at(n, bf))
             bf += d;
-        else if (power_at(at, n, bf - d) > power_at(at, n, bf))
+        else if (power_at(n, bf - d) > power_at(n, bf))
             bf -= d;
     return bf;
 }
@@ -161,10 +184,287 @@ static void t_space(void)
         }
     }
 }
+
+static uint32_t root_now(void) { return gs()->root % 12u; }
+static uint32_t r_in;                                   /* the root on the bar's last note */
+static void seq4(const uint8_t *n, uint32_t ch)         /* a bar of four notes on channel ch */
+{
+    for (int i = 0; i < 4; i++) {
+        midi(0x90, ch, n[i], 100);
+        play(.5);
+        r_in = root_now();
+        midi(0x80, ch, n[i], 0);
+        play(.5);
+    }
+}
+static void t_root(void)
+{
+    static const uint8_t AACA[4] = {45, 57, 48, 33}, TIE[4] = {40, 45, 40, 45}, HIGH[4] = {76, 76, 76, 72}, DDDD[4] = {38, 38, 38, 38};
+    uint32_t r0, r1, a;
+    int32_t st;
+    double f;
+    rig(127, 40, 40, 64, 80);
+    go();
+    midi(0x90, midi_pch[0], 40, 100);
+    midi(0x80, midi_pch[0], 40, 0);
+    play(.25);
+    r0 = root_now();
+    play(3.8);                                          /* (the band plays a hair after the beat: a note before it belongs to the bar before) */
+    seq4(AACA, 5);
+    r1 = r_in;
+    a = rec_n;
+    play(4);
+    f = strongest(a + (uint32_t)BEAT, (uint32_t)(3 * BEAT));
+    GATE(r0 == 4 && r1 == 4 && root_now() == 9, "ROOT    E, then a band A A C A: the root E to the bar's end (%u), A after it (%u)", r1, root_now());
+    GATE(fabs(1200 * log2(f / hz(33))) < 5, "ROOT    and the sound is A: %.2f Hz (55.00)", f);
+    st = step_max(a - 4000, a + 8000);
+    GATE(st <= step_max(a + (uint32_t)BEAT, a + (uint32_t)(4 * BEAT)) * 3 / 2, "ROOT    the change's largest step %d, the music's own %d", st, step_max(a + (uint32_t)BEAT, a + (uint32_t)(4 * BEAT)));
+    seq4(TIE, 5), play(.1);
+    GATE(root_now() == 9, "ROOT    a tie E A E A keeps A (%u)", root_now());
+    play(3.9);
+    seq4(HIGH, 5), play(.1);
+    GATE(root_now() == 9, "ROOT    notes from C4 up do not count (%u)", root_now());
+    play(7.9);
+    GATE(root_now() == 9, "ROOT    two bars of nothing keep it (%u)", root_now());
+    seq4(DDDD, 9), play(.1);
+    GATE(root_now() == 9, "ROOT    the drum channel does not count (%u)", root_now());
+    play(3.9);
+    rec_n = 0;
+    a = rec_n;
+    midi(0x90, midi_pch[0], 48, 100);
+    play(.02);
+    GATE(root_now() == 0, "ROOT    a C held on its own part: C at once (%u)", root_now());
+    play(3.98);
+    f = strongest(a + (uint32_t)(BEAT / 4), (uint32_t)(3 * BEAT));
+    GATE(fabs(1200 * log2(f / hz(24))) < 5, "ROOT    and the sound is C: %.2f Hz (%.2f)", f, hz(24));
+    seq4(DDDD, 5), play(.1);
+    GATE(root_now() == 0, "ROOT    held, it wins over the band's D (%u)", root_now());
+    midi(0x80, midi_pch[0], 48, 0);
+    play(3.9);
+    trk_note_on(&trk[1], 43, 100), trk_note_off(&trk[1], 43);
+    play(4);
+    GATE(root_now() == 7, "ROOT    the other part's keys count: G (%u)", root_now());
+}
+
+static double quiet_ms(uint32_t a)                      /* from a on: the time until the sound stays under -70 dB: the span of each 5 ms, as the mix's DC blocker settles for 0.3 s after any stop (ANALOG's the same) */
+{
+    uint32_t i, k, last = a;
+    for (i = a; i + 220 < rec_n; i += 110) {
+        int32_t lo = rec_l[i], hi = lo;
+        for (k = 0; k < 220; k++)
+            lo = rec_l[i + k] < lo ? rec_l[i + k] : lo, hi = rec_l[i + k] > hi ? rec_l[i + k] : hi;
+        if (hi - lo > 20)
+            last = i + 220;
+    }
+    return (last - a) * 1000.0 / FS;
+}
+static void t_latch(void)
+{
+    static const char *const W[7] = {"the transport stops", "CC 123 all notes off", "CC 120 all sound off", "the part muted", "a sound load", "the unit's own key again", "MIDI Stop, on the external clock"};
+    int w;
+    for (w = 0; w < 7; w++) {
+        uint32_t a;
+        double before, ms;
+        rig(0, 40, 40, 64, 127);
+        trk[0].p[P_REL] = 100;                          /* (a long RELEASE: the stop does not wait for it) */
+        if (w == 6) {
+            song.g[G_CLOCK] = 1;
+            ext = 1;
+        }
+        go();
+        in_key = w == 5 ? 3 : 0;
+        if (w == 5)
+            trk_note_on(&trk[0], 45, 100);
+        else
+            midi(0x90, midi_pch[0], 45, 100);
+        in_key = 0;
+        play(.5);
+        if (w == 5)
+            trk_note_off(&trk[0], 45);
+        else
+            midi(0x80, midi_pch[0], 45, 0);
+        play(7.95);                                     /* (0.45 into a beat: the swell, not the dip) */
+        before = lev(rec_n - BEAT / 4, BEAT / 4);
+        a = rec_n;
+        switch (w) {
+        case 0: seq_stop(); break;
+        case 1: midi(0xB0, midi_pch[0], 123, 0); break;
+        case 2: midi(0xB0, midi_pch[0], 120, 0); break;
+        case 3: trk[0].p[P_MUTE] = 1; break;
+        case 4: trk_all_off(&trk[0]); lchaos_reset(&trk[0]); break;   /* (what ui.c's load does to the voices) */
+        case 5: in_key = 3; trk_note_on(&trk[0], 45, 100); trk_note_off(&trk[0], 45); in_key = 0; break;
+        case 6: midi_enqueue(0xFu | 0xFCu << 8, 1u); break;
+        }
+        play(4);
+        ms = quiet_ms(a);
+        GATE(before > -30 && ms < 100, "LATCH   on after the note-off (%.1f dB); %s: silent after %.0f ms (< 100)", before, W[w], ms);
+    }
+    rig(0, 40, 40, 64, 80);                             /* no clock: held, a drone; let go, over */
+    midi(0x90, midi_pch[0], 45, 100);
+    play(8);
+    {
+        double on = lev(rec_n - BEAT, BEAT);
+        uint32_t a = rec_n;
+        midi(0x80, midi_pch[0], 45, 0);
+        play(8);
+        GATE(on > -30 && quiet_ms(a) < 1000 && !trk[0].v[0].active, "LATCH   no clock: a drone while held (%.1f dB), gone %.0f ms after the note-off", on, quiet_ms(a));
+    }
+    rig(127, 40, 40, 64, 80);                           /* a MIDI note repeated every bar is no toggle; an old key-off no stop */
+    go();
+    midi(0x90, midi_pch[0], 45, 100), midi(0x80, midi_pch[0], 45, 0);
+    play(4);
+    midi(0x90, midi_pch[0], 45, 100), midi(0x80, midi_pch[0], 45, 0);
+    play(4);
+    GATE(gs()->run && lev(rec_n - 2 * BEAT, 2 * BEAT) > -30, "LATCH   the same MIDI note every bar keeps it going (%.1f dB)", lev(rec_n - 2 * BEAT, 2 * BEAT));
+}
+
+static double bright(uint32_t at, uint32_t n)           /* the level over ~250 Hz against the whole, dB (a one-pole high-pass, twice) */
+{
+    double a = 0, b = 0, s = 0, t = 0, k = 1 - exp(-2 * M_PI * 250 / FS);
+    for (uint32_t i = 0; i < n; i++) {
+        double x = rec_l[at + i], y;
+        a += k * (x - a), y = x - a;
+        b += k * (y - b), y -= b;
+        s += x * x, t += y * y;
+    }
+    return 10 * log10(t / s);
+}
+static int32_t keep_l[MAXB * CTL];
+static void t_alive(void)
+{
+    double l[4], l2[4], op, op2, lo, hi, lev_q, br_q, lev_b, br_b;
+    uint32_t n, a, d = 0;
+    int i, r;
+    for (r = 0; r <= 127; r += 127) {
+        rig(r, 50, 40, 100, 60);
+        go();
+        midi(0x90, midi_pch[0], 33, 100);
+        play(8);
+        sixteenths(4 * BEAT, 4, l);
+        kicks = 0;
+        play(12);                                       /* 3 bars without */
+        op = lev(8 * BEAT + 7 * BEAT, BEAT);
+        op2 = lev(8 * BEAT + 11 * BEAT, BEAT);
+        lo = 0, hi = -99;
+        for (i = 0; i < 16; i++) {
+            double x = lev((8 + 7 + i / 4.0) * BEAT, BEAT / 4);
+            lo = x < lo ? x : lo, hi = x > hi ? x : hi;
+        }
+        kicks = 1;
+        play(8);
+        sixteenths(20 * BEAT, 1, l2);
+        GATE(op > max3(l) - 6 && fabs(op - op2) < 3 && hi - lo < 6,
+             "ALIVE   RUN %3d, no kick for 2 bars: opens to %.1f dB and holds (%.1f, 16ths %.1f..%.1f); the beat before: %.1f %.1f %.1f %.1f", r, op, op2, lo, hi, l[0], l[1], l[2], l[3]);
+        GATE(max3(l2) - l2[0] >= 12, "ALIVE   RUN %3d, the kick back: its own 16th %.1f, then %.1f %.1f %.1f in the same beat", r, l2[0], l2[1], l2[2], l2[3]);
+    }
+    rig(0, 60, 40, 127, 80);
+    go();
+    midi(0x90, midi_pch[0], 33, 100);
+    play(24);
+    a = (uint32_t)(8 * BEAT), n = (uint32_t)(16 * BEAT);
+    lev_q = lev(a, n), br_q = bright(a, n);
+    rig(0, 60, 40, 127, 80);
+    band = 16;
+    go();
+    midi(0x90, midi_pch[0], 33, 100);
+    play(24);
+    lev_b = lev(a, n), br_b = bright(a, n);
+    GATE(lev_q - lev_b > 2 && br_q - br_b > 2, "ALIVE   a busy band: %.1f dB, over 250 Hz %.1f; a silent one: %.1f dB, %.1f (thinner and darker by 2 dB)", lev_b, br_b, lev_q, br_q);
+    for (i = 0; i < 2; i++) {
+        rig(0, 60, 40, 0, 80);
+        band = i * 16;
+        go();
+        midi(0x90, midi_pch[0], 33, 100);
+        play(16);
+        if (!i)
+            memcpy(keep_l, rec_l, sizeof keep_l);
+    }
+    for (n = 0; n < rec_n; n++)
+        d += keep_l[n] != rec_l[n];
+    GATE(d == 0, "ALIVE   ALIVE 0: %u samples differ between a busy band and none", d);
+}
+static void t_pitch(void)
+{
+    int r, n;
+    for (r = 0; r <= 127; r += 127) {
+        double w = 0;
+        for (n = 24; n < 36; n++) {
+            double c;
+            rig(r, 64, 64, 64, 80);
+            go();
+            midi(0x90, midi_pch[0], n + 12, 100);
+            play(9);
+            c = 1200 * log2(strongest((uint32_t)BEAT, (uint32_t)(7.5 * BEAT)) / hz(n));
+            w = fabs(c) > fabs(w) ? c : w;
+        }
+        GATE(fabs(w) < 5, "PITCH   RUN %3d, C1..B1: the strongest partial at most %+.2f cents off (< 5)", r, w);
+    }
+}
+static void t_clicks(void)
+{
+    static const int V[3] = {0, 64, 127};
+    int32_t ref = 0, m = 0, pk = 0;
+    int k, i, wk = 0, wi = 0;
+    for (i = 0; i < 6; i++) {                           /* the factory ANALOG sounds, two octaves up from GROUND's floor: the range of a bass */
+        rig(0, 40, 40, 64, 80);
+        host_preset(&trk[0], eng_of("ANALOG"), i);
+        go();
+        midi(0x90, midi_pch[0], 36, 110);
+        play(2);
+        ref = step_max(100, rec_n) > ref ? step_max(100, rec_n) : ref;
+    }
+    for (k = 0; k < 5; k++)
+        for (i = 0; i < 3; i++) {
+            int v[5] = {0, 40, 40, 64, 80};
+            int32_t s;
+            v[k] = V[i];
+            rig(v[0], v[1], v[2], v[3], v[4]);
+            go();
+            midi(0x90, midi_pch[0], 33, 110);
+            play(9);
+            s = step_max(100, rec_n);
+            pk = peak(0, rec_n) > pk ? peak(0, rec_n) : pk;
+            if (s > m)
+                m = s, wk = k, wi = i;
+            /* a click: a step far over the same take's ordinary ones, at the kick or a note's edge */
+        }
+    GATE(m <= ref, "CLICKS  every knob 0 / 64 / 127: the largest step %d (E%d at %d); ANALOG's basses %d", m, wk + 1, V[wi], ref);
+    GATE(pk < 32000, "CLICKS  the highest sample %d", pk);
+}
+static void t_ears(void)                                /* it only listens: the other part's samples with GROUND on part 1 (silent) and with ANALOG there */
+{
+    uint32_t i, d = 0;
+    int k;
+    for (k = 0; k < 2; k++) {
+        rig(0, 40, 40, 127, 80);
+        if (k)
+            host_preset(&trk[0], eng_of("ANALOG"), 0), trk[0].p[P_CHOR] = trk[0].p[P_DLY] = trk[0].p[P_REV] = 0, mblk(4), rec_n = 0;
+        else
+            mblk(4), rec_n = 0;
+        host_preset(&trk[1], eng_of("ANALOG"), 3);
+        vage = 0, mod_seed = 0x2545F491u;
+        go();
+        midi(0x90, midi_pch[1], 48, 100);
+        play(1);
+        midi(0x90, midi_pch[1], 55, 80), midi(0x80, midi_pch[1], 48, 0);
+        play(2);
+        if (!k)
+            memcpy(keep_l, rec_l, sizeof keep_l);
+    }
+    for (i = 0; i < rec_n; i++)
+        d += keep_l[i] != rec_l[i];
+    GATE(d == 0, "EARS    part 2's take is the same with GROUND listening on part 1 (%u samples differ)", d);
+}
 int main(int argc, char **argv)
 {
     (void)argc, (void)argv;
     t_space();
+    t_root();
+    t_latch();
+    t_alive();
+    t_pitch();
+    t_clicks();
+    t_ears();
     printf("ground: %d checks, %d failed\n", ncheck, bad);
     return bad != 0;
 }
