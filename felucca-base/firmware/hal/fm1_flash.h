@@ -160,7 +160,9 @@ RAMINL int fl_wait_ready(uint32_t max_us, uint32_t *took_us)
 
 /* ---- entry points: IRQs OFF, args/buffers in RAM ---- */
 
-static RAMFN uint32_t fl_jedec_ram(void)                 /* expect 0x856014 */
+/* The FM-1's two 1 MiB parts: 0x856014 (Puya, the first units) and 0xB36014 (UC25HQ80, the units sold since autumn
+ * 2026; Felucca 1.8.2, commit 74355171). Same size, same commands (06, 05 / 35, 20, 02, 0B, 9F); project.c persist_boot takes both */
+static RAMFN uint32_t fl_jedec_ram(void)
 {
     fl_saved_t s; uint32_t id;
     if (fl_enter(&s)) return 0;

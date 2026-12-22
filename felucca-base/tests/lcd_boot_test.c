@@ -54,7 +54,8 @@ static int dark(uint32_t pa_out, uint32_t pa_dir) { return !(pa_dir & BL) && (pa
 
 int main(void)
 {
-    static const uint8_t SEQ_CMDS[] = {0x01, 0x11, 0x3A, 0x36, 0x21, 0x13, 0x2A, 0x2B, 0x2C, 0x29};
+    static const uint8_t SEQ_CMDS[] = {0x01, 0x28, 0x11, 0xB2, 0xB7, 0xBB, 0xC0, 0xC2, 0xC3, 0xC4, 0xC6, 0xD0, 0xE0, 0xE1,
+                                       0x36, 0x3A, 0xE7, 0x51, 0x21, 0x13, 0x2A, 0x2B, 0x2C, 0x29};
     uint8_t cmds[32];
     uint32_t i, nc = 0, black = 0, all_dark = 1, all_lit = 1, after_dispon = 0;
     int late = FM1_LCD_BL_LATE;
@@ -78,7 +79,7 @@ int main(void)
     }
     nbytes_black_before_dispon = black;
     printf("lcdboot: build %s, %u SPI transfers, %u commands\n", late ? "FM1_LCD_BL_LATE 1 (main firmware)" : "default (update loader)", nlg, nc);
-    check("the panel commands: SWRESET SLPOUT COLMOD MADCTL INVON NORON, the window, RAMWR, DISPON last",
+    check("the panel commands: SWRESET DISPOFF SLPOUT, the panel's setup (newer FM-1s), MADCTL COLMOD INVON NORON, the window, RAMWR, DISPON last",
           nc == sizeof SEQ_CMDS && !memcmp(cmds, SEQ_CMDS, sizeof SEQ_CMDS));
     check("the black frame is whole (57,600 pixels) and sent before DISPON", black == 57600u && dispon_at == nlg - 1u && after_dispon == 0);
     check("lcd_busy clear at the end (DISPON waited for the fill's last transfer)", lcd_busy == 0);
