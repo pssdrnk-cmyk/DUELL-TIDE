@@ -1187,6 +1187,22 @@ static void t_stable(void)
                E[k], ratio_worst, ref, peak_all(0));
     }
     expect("RES 127 at every CUT, MODE and SLOPE (loud chords, 1.5 s): bounded (no runaway: the second half never above the first by a quarter)", ok);
+    {   /* b22: nearly shut, both states of the filter can pass 0 under a sounding note; the start's charge fired again there: a click of up to the signal's size */
+        static const int32_t CC[3] = {3, 5, 9}, RR[2] = {90, 127};
+        int32_t step = 0, d;
+        for (k = 0; k < 4u; k++)
+            for (i = 0; i < 3u; i++)
+                for (m = 0; m < 2u; m++) {
+                    sf(CC[i], RR[m], 0, 1);
+                    render(eng_named(E[k]), set_f, 127);
+                    for (s = FS / 4u; s + 1u < rec_n; s++) {
+                        d = rec_l[s + 1u] - rec_l[s];
+                        step = d > step ? d : -d > step ? -d : step;
+                    }
+                }
+        printf("uf:   nearly shut (CUT 3 5 9, RES 90 127, LP 12 dB) under a held chord: the largest step from one sample to the next is %d (it was 602)\n", step);
+        expect("  .. nearly shut under a held chord: no click (no step above 100 from one sample to the next)", step <= 100);
+    }
 }
 
 /* ------------------------------------------------------------------ 9 MIGRATE --- */

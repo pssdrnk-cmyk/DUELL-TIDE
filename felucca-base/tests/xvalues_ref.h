@@ -27,7 +27,7 @@ static uint64_t xv_roll_hash(void)
     for (e = 0; e < NENGINES; e++) {
         const engine_t *en = ENGINES[e];
         int8_t o[P_COUNT], end[P_COUNT];
-        if (ENGI_RETIRED(e))
+        if (ENGI_RETIRED(e) || e > 14u)                      /* (the engines the hash was made with: GROUND, id 15, came in b22 and has no stored seed from before) */
             continue;
         for (seed = 1; seed <= 24u; seed++) {
             uint32_t rs = seed * 7919u + e * 104729u;

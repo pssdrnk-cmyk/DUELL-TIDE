@@ -1274,8 +1274,9 @@ static __attribute__((noinline)) void uf_run(voice_t *v, int32_t *buf, uint32_t 
     } else if (!blend && !v->msl && v->uft != 1u + s24) {   /* (a morph that already faded the second stage out: no second fade at its rounded end) */
         fd = s24 ? 1 : -1;                              /* SLOPE turned while sounding: the second stage fades in (out) over the block */
     }
-    if (!cx && !a1 && !a2)
-        a2 = buf[0] >> 1;                               /* (no high-pass share: the low-pass charged with the signal, no step at the start) */
+    if (!cx && !a1 && !a2 && (!v->uft || (uint32_t)(buf[0] + 32) <= 64u))
+        a2 = buf[0] >> 1;                               /* (no high-pass share: the low-pass charged with the signal, no step at the start. At the start only, or while there is next to no signal (a slow
+                                                         * attack): nearly shut, both states can pass 0 under a sounding note, and the charge was then a click, b22) */
     if ((s24 || blend) && v->uft != 2u) {               /* the second stage starts: charged with the first's low-pass */
         b1 = 0;
         b2 = a2;

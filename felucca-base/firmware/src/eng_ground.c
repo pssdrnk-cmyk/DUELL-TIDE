@@ -30,7 +30,6 @@
 typedef struct {
     /* the ears and the latch (ground_run.c writes them in the events stage, before the parts render) */
     uint32_t held[4];                                   /* the notes held on the part now */
-    int32_t busy;                                       /* the band: notes in the last bar, leaky, Q12 */
     uint8_t cnt[12];                                    /* this bar's notes below C4, by pitch class */
     uint8_t root;                                       /* the root now, as a note 24..35 */
     uint8_t last;                                       /* the note that started it */
@@ -46,7 +45,7 @@ typedef struct {
     int32_t chacc, dx, dz;
     int32_t ps[5];                                      /* E1..E5, smoothed, Q8 */
     int32_t ke, sw;                                     /* the burst's envelope, the swell's decay (Q15) */
-    int32_t lev, bri, bz, fade;                         /* the band's effect on level (Q12) and tone, the smoothed busy, the stop's fade (Q15) */
+    int32_t lev, bri, fade;                             /* ALIVE's level (Q12) and tone, the stop's fade (Q15) */
     int32_t ex, g, sg, tg, ix, ni, no;                  /* smoothed per sample or block: the burst, the dip, the sub's and the tank's share, the bend; the tank's level in and out */
     uint32_t ph, inc;
     int32_t rng, n1, n2, nh, la, lb, z1, z2, y;
@@ -195,10 +194,9 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     }
     S->dx += (lchaos_out(S->ch.x) - S->dx) >> 7;
     S->dz += (clamp((S->ch.z - (24 << 16)) >> 5, -32767, 32767) - S->dz) >> 7;
-    /* the band: busy thins and darkens, a gap brings it back */
-    S->bz += (clamp(S->busy >> 1, 0, 32767) - S->bz) >> 6;   /* (16 notes a bar: full) */
-    S->lev = 4096 + (mulq15(a, 900 - mulq15(3000, S->bz) + (S->dz >> 5)) );
-    S->bri = mulq15(a, (12 << 8) - mulq15(44 << 8, S->bz) + (S->dx >> 3) + mulq15(op, 22 << 8));
+    /* ALIVE: the slow drift, and the breakdown brightens it */
+    S->lev = 4096 + mulq15(a, 900 + (S->dz >> 5));
+    S->bri = mulq15(a, (12 << 8) + (S->dx >> 3) + mulq15(op, 22 << 8));
     tone = clamp(S->ps[1] + m->shape - (64 << 8) + S->bri, 0, 127 << 8);
     ko = gr_tab(GR_KOUT, tone);
     kn = gr_tab(GR_KNZ, tone);

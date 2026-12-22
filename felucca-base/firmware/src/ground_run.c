@@ -123,9 +123,8 @@ static void ground_fresh(const track_t *t)              /* a sound load (voice.c
         memset(&S->ch, 0, sizeof S->ch), S->chacc = S->dx = S->dz = 0;
 }
 
-static void ground_band(ground_t *S, uint32_t note)     /* a note of the band */
+static void ground_band(ground_t *S, uint32_t note)     /* a note of the band: for the root only, it never changes the level or the tone (the owner, 2026-12-22: the kick is the one thing to react to) */
 {
-    S->busy += 4096;
     if (note < 60u && S->cnt[note % 12u] < 255u)
         S->cnt[note % 12u]++;
 }
@@ -197,7 +196,6 @@ static __attribute__((noinline)) void ground_tick(void)
             S->clk = (uint8_t)clk_step;
         if (beat && !S->kseen)
             S->kick = 100;
-        S->busy -= S->busy / (int32_t)(1u + 16u * div_samples(2) / CTL);   /* forgets in a bar: it stands at the notes a bar */
         if (beat && S->run && !t->p[P_MUTE] && !t->xf_on && (!v->active || !v->gate)) {   /* unmuted, or its voice was taken (the CPU guard): it goes on at this beat, under the kick */
             S->stop = 0;
             trk_note_on_now(t, S->root, S->vel);

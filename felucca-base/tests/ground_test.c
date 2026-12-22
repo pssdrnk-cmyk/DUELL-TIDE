@@ -7,7 +7,7 @@
  *   ROLLING RUN 127: three hits a beat (6 dB down between them); RUN 0: no 16th more than 3 dB over the swell's mean
  *   ROOT    a band A A C A below C4: A from the next bar on; a C held on its own part: C at once; a tie, an empty bar, the drum channel, its own channel: no change; no step on a change
  *   LATCH   with the clock it goes on after the note-off; transport stop, CC 123, CC 120, MUTE, a sound load, the key again: silent within 100 ms; without the clock it ends with the note
- *   ALIVE   no kick for 2 bars: it opens and holds; the kick back: tight in that beat; a busy band: thinner and darker than a silent one; ALIVE 0: the same samples with and without a band
+ *   ALIVE   no kick for 2 bars: it opens and holds; the kick back: tight in that beat; a busy band changes no sample, whatever ALIVE is (only its root is taken)
  *   MUTE    silent within 100 ms, back on the first beat after the unmute with the right root (also a start or a root played while muted); what stops it, stops it muted too
  *   BREAKDOWN  the factory sounds and RUN 0 / 64 / 127: no 16th from the last kick's swell on more than 6 dB under the usual loudest; the drone there at the bar's end; a skipped kick, half time: no
  *   SPEAKER HYPNO TUNNEL, PSY RUNNER: 8 .. 15 % of the energy at 120 .. 400 Hz
@@ -322,17 +322,6 @@ static void t_latch(void)
     GATE(gs()->run && lev(rec_n - 2 * BEAT, 2 * BEAT) > -30, "LATCH   the same MIDI note every bar keeps it going (%.1f dB)", lev(rec_n - 2 * BEAT, 2 * BEAT));
 }
 
-static double bright(uint32_t at, uint32_t n)           /* the level over ~250 Hz against the whole, dB (a one-pole high-pass, twice) */
-{
-    double a = 0, b = 0, s = 0, t = 0, k = 1 - exp(-2 * M_PI * 250 / FS);
-    for (uint32_t i = 0; i < n; i++) {
-        double x = rec_l[at + i], y;
-        a += k * (x - a), y = x - a;
-        b += k * (y - b), y -= b;
-        s += x * x, t += y * y;
-    }
-    return 10 * log10(t / s);
-}
 static int32_t keep_l[MAXB * CTL];
 static void ds_rig(int k)                               /* factory sound k of GROUND */
 {
@@ -448,8 +437,8 @@ static void t_mute(void)
 }
 static void t_alive(void)
 {
-    double l[4], l2[4], op, op2, lo, hi, lev_q, br_q, lev_b, br_b;
-    uint32_t n, a, d = 0;
+    double l[4], l2[4], op, op2, lo, hi;
+    uint32_t n, d;
     int i, r;
     for (r = 0; r <= 127; r += 127) {
         rig(r, 50, 40, 100, 60);
@@ -473,31 +462,20 @@ static void t_alive(void)
              "ALIVE   RUN %3d, no kick for 2 bars: opens to %.1f dB and holds (%.1f, 16ths %.1f..%.1f); the beat before: %.1f %.1f %.1f %.1f", r, op, op2, lo, hi, l[0], l[1], l[2], l[3]);
         GATE(max3(l2) - l2[0] >= 12, "ALIVE   RUN %3d, the kick back: its own 16th %.1f, then %.1f %.1f %.1f in the same beat", r, l2[0], l2[1], l2[2], l2[3]);
     }
-    rig(0, 60, 40, 127, 80);
-    go();
-    midi(0x90, midi_pch[0], 33, 100);
-    play(24);
-    a = (uint32_t)(8 * BEAT), n = (uint32_t)(16 * BEAT);
-    lev_q = lev(a, n), br_q = bright(a, n);
-    rig(0, 60, 40, 127, 80);
-    band = 16;
-    go();
-    midi(0x90, midi_pch[0], 33, 100);
-    play(24);
-    lev_b = lev(a, n), br_b = bright(a, n);
-    GATE(lev_q - lev_b > 2 && br_q - br_b > 2, "ALIVE   a busy band: %.1f dB, over 250 Hz %.1f; a silent one: %.1f dB, %.1f (thinner and darker by 2 dB)", lev_b, br_b, lev_q, br_q);
-    for (i = 0; i < 2; i++) {
-        rig(0, 60, 40, 0, 80);
-        band = i * 16;
-        go();
-        midi(0x90, midi_pch[0], 33, 100);
-        play(16);
-        if (!i)
-            memcpy(keep_l, rec_l, sizeof keep_l);
+    for (r = 0; r <= 127; r += 127) {
+        for (i = 0, d = 0; i < 2; i++) {
+            rig(0, 60, 40, r, 80);
+            band = i * 16;
+            go();
+            midi(0x90, midi_pch[0], 33, 100);
+            play(16);
+            if (!i)
+                memcpy(keep_l, rec_l, sizeof keep_l);
+        }
+        for (n = 0; n < rec_n; n++)
+            d += keep_l[n] != rec_l[n];
+        GATE(d == 0, "ALIVE   ALIVE %3d: %u samples differ between a busy band and none (it reacts to the kick only)", r, d);
     }
-    for (n = 0; n < rec_n; n++)
-        d += keep_l[n] != rec_l[n];
-    GATE(d == 0, "ALIVE   ALIVE 0: %u samples differ between a busy band and none", d);
 }
 static void t_speaker(void)
 {

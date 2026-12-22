@@ -2292,7 +2292,7 @@ SOUNDS = [
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E2': 114, 'E3': 122, 'E5': 40}),
-    # The drone under everything: the tail as long as it goes, ALIVE high (the band and the slow drift do the moving), a little of the hall. A texture. End B: brighter and rougher.
+    # The drone under everything: the tail as long as it goes, ALIVE high (the kick and the slow drift do the moving), a little of the hall. A texture. End B: brighter and rougher.
     dict(engine='GROUND', idx=3, name='BEDROCK', cat='FX', text=True, bseed=973, bamt=20,  # #178
          p={
             'ATK': 60, 'DEC': 100, 'SUS': 127, 'REL': 96, 'KTRK': 0, 'TRIM': 104, 'REV': 20, 'E1': 0, 'E2': 52, 'E3': 40, 'E4': 118, 'E5': 127,

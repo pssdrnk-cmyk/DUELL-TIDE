@@ -1775,6 +1775,8 @@ static uint32_t seeds_hash(void)
     static const uint16_t SD[6] = {1, 2, 777, 4242, 40000, 65535};
     static const uint8_t AM[3] = {15, 50, 100};
     uint32_t list[16], ne = engines_used(list), k, s, a, c, h = 2166136261u, pre;
+    while (ne && list[ne - 1u] > 14u)                    /* (the engines the hash was made with: GROUND, id 15, came in b22 and has no stored seed from before) */
+        ne--;
     for (k = 0; k < ne; k++)
         for (pre = 0; pre < 3u; pre++) {
             fresh(list[k], ENGINES[list[k]]->npresets ? pre % ENGINES[list[k]]->npresets : 0u);

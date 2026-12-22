@@ -9,6 +9,8 @@
 # hidden parts draw from their own), so a silent part's LFO no longer advances the shared sequence the sounds below draw their note-on seeds / S&H values from:
 # preset/PHYS/02_PLUCK, preset/PHYS/08_HARP, sound/ANALOG/15_GLASS_SHARDS, sound/PHASE/05_CRYSTAL_CAVE, sound/TRIO/05_CIRCUIT_BEND, sound/PHYS/02_GHOST_HARP, 03_NYLON_GUT, 06_RAIN_CHIMES,
 # 10_FAUX_HARPSI, 11_PLUCK_BASS, sound/NOISE/09_MODEM, sound/FM6/07_ALIEN_CHIMES. Every other render is unchanged.
+# b22, the nearly shut filter's click (voice.c uf_run), on purpose, 3 of the 262: the low-pass is charged with the signal at a note's start only, no longer whenever both its states pass 0. Compared sample by sample:
+# sound/PHASE/15_TAPE_CLOUD (at most 17 of 32767 apart), sound/NOISE/11_DUST_BED (20), sound/NOISE/08_GEIGER (one tick, 1.5 ms into the first note). Every other render is unchanged.
 # hunt1 (release_drafts/CLICK_HUNT1.md), on purpose, 28 of the 210: LFO 1 and LFO 2 for their own depths glide at most MX_SLEW a block
 # (voice.c track_render, mod.c mx_slew): a saw's or a square's edge, an S&H step or a note's restart of the LFO is a glide of 5 to 10 blocks,
 # not a step. The sounds with such an edge on a used depth: sound/ANALOG/05_TORCH_SONG 06_RAZORWIRE 07_FUNFARE 09_SILK_CHORUS 11_VELVET_BOW,
@@ -153,7 +155,7 @@ sound/PHASE/11_AIR_SHIMMER 807575c00c292775
 sound/PHASE/12_STAR_FIELD fd1dc9ffd1a7dbfd
 sound/PHASE/13_MELLOW_EP 2bfc7a86d43785a7
 sound/PHASE/14_DEEP_BLUE 192904a824277587
-sound/PHASE/15_TAPE_CLOUD 539f4f2f2fdb07c0
+sound/PHASE/15_TAPE_CLOUD 28d6253b065c2de5
 sound/PHASE/16_ICE_STAB 90fa8d175c24c518
 sound/PHASE/17_SOFT_EP 6e74de73ce8b7036
 sound/LOFI/00_CARTRIDGE 01580d133d4a50fc
@@ -222,10 +224,10 @@ sound/NOISE/04_MOOR_WIND c73e06fb2f82bbaf
 sound/NOISE/05_STEEL_NOISE d8e6fc2500a4e9c9
 sound/NOISE/06_NIGHT_WIND eeada58a6e6ff5f6
 sound/NOISE/07_RETRO_ZAP 5ed90989988e306a
-sound/NOISE/08_GEIGER 6ae1a8eb9f055166
+sound/NOISE/08_GEIGER 1210c45704acc74c
 sound/NOISE/09_MODEM b2d3678117341485
 sound/NOISE/10_REV_CYMBAL a99700dcc64586a5
-sound/NOISE/11_DUST_BED 6f36bebfaa41ea77
+sound/NOISE/11_DUST_BED c68913dc9e08180d
 sound/NOISE/12_TAPE_HISS 081749c2fc1e05fc
 sound/FM6/00_SLAP_DOCTOR 418afe42a8f72078
 sound/FM6/01_HAN_SOLO c53d6de5dd7ee1cd
