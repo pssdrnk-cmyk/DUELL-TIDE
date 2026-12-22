@@ -34,7 +34,8 @@ int main(void)
 {
     uint32_t i, p0, page0;
     setvbuf(stdout, NULL, _IONBF, 0);
-    expect("MENU > COLOR has four themes, TIDE (the default) PAPER GREY MONO (b10, owner 2026-11-12)", !strcmp(UI_PALETTES[UI_DEFAULT_INDEX].name, "TIDE") && NPALETTES == 4u &&
+    expect("MENU > COLOR: TIDE (the default) PAPER GREY MONO keep their ids (b10, owner 2026-11-12), the pink unit's three come after them", !strcmp(UI_PALETTES[UI_DEFAULT_INDEX].name, "TIDE") && NPALETTES == 7u && !strcmp(UI_PALETTES[4].name, "PINK MINT") &&
+           !strcmp(UI_PALETTES[5].name, "PINK GOLD") && !strcmp(UI_PALETTES[6].name, "PINK ICE") &&
            UI_DEFAULT_INDEX == 0u && !strcmp(UI_PALETTES[1].name, "PAPER") && UI_GREY_INDEX == 2u && UI_BW_INDEX == 3u);
     expect("a fresh unit (settings blank) starts in TIDE", (settings.magic = 0, settings_init(), settings.palette == UI_DEFAULT_INDEX));
     expect("a unit with GREY saved keeps GREY", palette_from_stored(palette_to_stored(UI_GREY_INDEX)) == UI_GREY_INDEX);
