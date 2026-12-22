@@ -2270,29 +2270,30 @@ SOUNDS = [
          bend={'FREEA': 30, 'FREEB': 70, 'E2FLT': 20}),
     # GROUND (b22; eng_ground.c, ground_run.c): the deep layer. Four corners of one engine. A note starts it, it runs with the transport, the kick (the part's SIDECHAIN channel and
     # note) shapes it, the band moves it. All dry but the drone (a low end wants no room), one voice, the envelope only opens and closes it. Aftertouch on TONE: press to growl.
+    # (On TIDE End B is the MUSICAL roll of 'bseed', morph_music.c MM_ENG: the seeds are picked for more roll, brighter, shorter; 'bend' is what plain DUELL loads.)
     # The warehouse rumble: RUN at 0 (all tail), dark, driven, long. End B is the same room rolling: the MORPH fader goes from the rumble to the 16ths.
-    dict(engine='GROUND', idx=0, name='WAREHOUSE', cat='BASS', bseed=21517, bamt=20,  # #175
+    dict(engine='GROUND', idx=0, name='WAREHOUSE', cat='BASS', bseed=1421, bamt=20,  # #175
          p={
             'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 105, 'E1': 0, 'E2': 34, 'E3': 62, 'E4': 70, 'E5': 88,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 84, 'E2': 46, 'E5': 70}),
     # Hypnotic: half rumble, half 16ths, so the roll shows through the tail; TONE open enough for a small speaker (8 to 10 % of it at 120 .. 400 Hz), the band pulls it about. End B: tighter and a little brighter.
-    dict(engine='GROUND', idx=1, name='HYPNO TUNNEL', cat='BASS', bseed=30211, bamt=20,  # #176
+    dict(engine='GROUND', idx=1, name='HYPNO TUNNEL', cat='BASS', bseed=1421, bamt=20,  # #176
          p={
             'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 106, 'E1': 62, 'E2': 62, 'E3': 44, 'E4': 90, 'E5': 74,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 100, 'E2': 76, 'E5': 50}),
     # The psy roll: RUN high, short notes; the drive high, so the sub has the harmonics a small speaker plays (about 9 % of it at 120 .. 400 Hz). End B: the growl.
-    dict(engine='GROUND', idx=2, name='PSY RUNNER', cat='BASS', bseed=41233, bamt=20,  # #177
+    dict(engine='GROUND', idx=2, name='PSY RUNNER', cat='BASS', bseed=1639, bamt=20,  # #177
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 110, 'E1': 120, 'E2': 92, 'E3': 104, 'E4': 40, 'E5': 24,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 114, 'E1': 120, 'E2': 92, 'E3': 104, 'E4': 40, 'E5': 24,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E2': 114, 'E3': 122, 'E5': 40}),
     # The drone under everything: the tail as long as it goes, ALIVE high (the band and the slow drift do the moving), a little of the hall. A texture. End B: brighter and rougher.
-    dict(engine='GROUND', idx=3, name='BEDROCK', cat='FX', text=True, bseed=52361, bamt=20,  # #178
+    dict(engine='GROUND', idx=3, name='BEDROCK', cat='FX', text=True, bseed=973, bamt=20,  # #178
          p={
             'ATK': 60, 'DEC': 100, 'SUS': 127, 'REL': 96, 'KTRK': 0, 'TRIM': 104, 'REV': 20, 'E1': 0, 'E2': 52, 'E3': 40, 'E4': 118, 'E5': 127,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,

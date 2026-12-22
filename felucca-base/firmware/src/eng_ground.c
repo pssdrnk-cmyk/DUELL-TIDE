@@ -206,7 +206,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     /* the dip and the gate, opened by the breakdown */
     len = 15000 + (tail >> 2) + (tail >> 3);
     g1 = gr_curve(S, r, len);
-    g1 += mulq15(24000 + (S->dz >> 3) - g1, op);
+    g1 += mulq15((song.playing || S->kseen ? 24000 : 31000) + (S->dz >> 3) - g1, op);   /* (a note held with no clock is a plain bass note: as loud as the others) */
     if (S->stop) {
         S->fade -= 32767 / 55;                           /* 40 ms */
         S->fade = S->fade < 0 ? 0 : S->fade;

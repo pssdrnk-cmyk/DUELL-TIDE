@@ -665,7 +665,8 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - **SHP:** TONE.
 - Small speakers: 120 to 400 Hz carries them; DIRT makes those harmonics, TONE lets them through (HYPNO TUNNEL and PSY RUNNER have about 9 % of their energy there on A).
 - Suits: warehouse rumble (RUN 0, TONE 25..40, DIRT 50..70, TAIL 80..100), hypnotic roll (RUN 50..80), psy and rolling techno bass (RUN 110..127, TONE 80..95, DIRT 90..110, TAIL 15..35), drones (TAIL 127, ALIVE high). Not for melodies: it has one octave.
-- Factory sounds: WAREHOUSE (End B: the same room rolling), HYPNO TUNNEL, PSY RUNNER, BEDROCK.
+- MORPH rolls RUN and TONE together and TAIL against them (more roll: brighter, shorter); DIRT and ALIVE stay the player's. RUN itself, by hand or by CC, is the way from rumble to roll: a roll moves it by up to 17.
+- Factory sounds: WAREHOUSE (End B: a little roll in the room), HYPNO TUNNEL (End B: tighter, brighter), PSY RUNNER (End B: looser, darker), BEDROCK.
 
 ## Engines by recipe category (summary)
 - **BASS:** ANALOG (Moog, 303, sub, Reese, pluck), TRIO (fat chip bass), LOFI (wave bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).

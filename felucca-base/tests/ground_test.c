@@ -11,6 +11,7 @@
  *   MUTE    silent within 100 ms, back on the first beat after the unmute with the right root (also a start or a root played while muted); what stops it, stops it muted too
  *   BREAKDOWN  the factory sounds and RUN 0 / 64 / 127: no 16th from the last kick's swell on more than 6 dB under the usual loudest; the drone there at the bar's end; a skipped kick, half time: no
  *   SPEAKER HYPNO TUNNEL, PSY RUNNER: 8 .. 15 % of the energy at 120 .. 400 Hz
+ *   MORPH   the unit's roll (MUSICAL) of each factory sound: the fader at B moves RUN, and the engine follows
  *   PITCH   the strongest partial within 5 cents of the root, at every root, RUN 0 and 127
  *   CLICKS  every knob at 0 / 64 / 127, and a root change: the largest step of a sample against ANALOG's bass; no sample at full scale
  *   EARS    what the parts play is the same with a GROUND part or without (the notes and the other part's samples) */
@@ -517,6 +518,24 @@ static void t_speaker(void)
         GATE(mid / all >= .08 && mid / all <= .15, "SPEAKER %-12s on A: %.1f %% of the energy at 120 .. 400 Hz (8 .. 15)", ds_name(ENGI_GROUND, (uint32_t)k), 100 * mid / all);
     }
 }
+static void t_morph(void)
+{
+    for (uint32_t k = 0; k < ds_count(ENGI_GROUND); k++) {
+        int a, b, was = morph_musical;
+        ds_rig((int)k);
+        morph_musical = 1;                              /* (as the unit; the harness clears it) */
+        morph_rebase_part(0);
+        morph_musical = (uint8_t)was;
+        go();
+        midi(0x90, midi_pch[0], 33, 100);
+        play(2);
+        a = gs()->ps[0] >> 8;
+        mph[0].fader = 127;
+        play(4);
+        b = gs()->ps[0] >> 8;
+        GATE(abs(b - a) >= 8, "MORPH   %-12s fader A to B: RUN %d to %d in the engine", ds_name(ENGI_GROUND, k), a, b);
+    }
+}
 static void t_pitch(void)
 {
     int r, n;
@@ -668,6 +687,7 @@ int main(int argc, char **argv)
     t_alive();
     t_breakdown();
     t_speaker();
+    t_morph();
     t_pitch();
     t_clicks();
     t_ears();
