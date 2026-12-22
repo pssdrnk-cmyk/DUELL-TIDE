@@ -54,6 +54,8 @@
 # Audit P09, on purpose, 9 renders: ANALOG's PW card is E4, the slot that held the old VCF's CUT; the test scenes S13, S14 and the spare X06 still store a CUT value there on a PWM part, which now sets its width.
 # D31 (audit G14, 2026-11-05), on purpose, 45 of the 108: the sixteen factory multis are in the curated dub / house order (BASIC CHORD, DUB CHORD, CELLAR TAPE, NIGHT ORGAN, ORGAN SKANK, WARM ECHO, MINIMAL 12, TINE DUB, DEEP 332, then the owner's PAD SPLIT .. FINAL REEL), six of them new: every M01..M16 render but M13 COLD CHAPEL (which keeps its slot) is another record; DUB CHORD's TIDAL SUB line is an octave up and its LEVEL 4 lower. The scenes and the spare renders are unchanged.
 # b10 Later 19 (2026-11-12), on purpose, 8 of the 108: the MUSIC roll moves an FM6 carrier envelope once (morph_fm_shape.c), so the End B records of M02 M04 M06 M16 were rolled again (tools/factory_multis.py build): their fader 63 and 127 renders re-made; the others are unchanged.
+# b22 engine audit, on purpose, 18 test scenes' renders (no factory multi): PHYS MODAL on the key (a98c217a) S07 S17 X07; FM6 TIMBRE (3291cd10) S15 X06 X13 X14 at mid and End B; NOISE levels (ba21c040) S05 S16 X07.
+# Made in WSL, where the runs of the commit before each had the old values. S07 f63 and f127 differ in WSL from this file since before b22: theirs come from the Linux CI.
 M01 f0 65396cca464d6267
 M01 f63 8bb6ff32c3cd6af3
 M01 f127 d45e30bc9770fa8d
@@ -115,12 +117,12 @@ S04_WIRED_SNAIL f0 2ddec2b5f26e65b9
 S04_WIRED_SNAIL f63 0970603cd79a35dc
 S04_WIRED_SNAIL f127 44ebb65cdd94fc4b
 S05_DEAD_BUFFER f0 a81ab46af67d4d05
-S05_DEAD_BUFFER f63 b4b8a1f20562c482
-S05_DEAD_BUFFER f127 ad31259b5edee762
+S05_DEAD_BUFFER f63 4f6282b9183de7fb
+S05_DEAD_BUFFER f127 2bce166ff832fe43
 S06_ACID_ETHER f0 7772d77d40648121
 S06_ACID_ETHER f63 c8b9c3bc909c7ce8
 S06_ACID_ETHER f127 1983c93e56c211b1
-S07_COLD_CHAPEL f0 af1f528b98a5e53c
+S07_COLD_CHAPEL f0 293f0cd4f9fe4d01
 S07_COLD_CHAPEL f63 95e57cafbc5002a2
 S07_COLD_CHAPEL f127 f441e4a393178955
 S08_GARGLE_ACID f0 7cb3097604bab4aa
@@ -139,26 +141,26 @@ S14_TEST_2_PHASE f0 2266f66edfb7b733
 S14_TEST_2_PHASE f63 41a6861981ebc068
 S14_TEST_2_PHASE f127 fde0d38ab8d3d62e
 S15_TEST_3_HEAVY f0 b52c05d51ff64ad9
-S15_TEST_3_HEAVY f63 cbab41963c99c588
-S15_TEST_3_HEAVY f127 b27220cbf1431fca
-S16_TEST_4_MIX f0 3b83dcd5d34d20bd
-S16_TEST_4_MIX f63 767c5129bc3fffbb
-S16_TEST_4_MIX f127 829728ea6c6bb912
+S15_TEST_3_HEAVY f63 00c6666718f2cd6c
+S15_TEST_3_HEAVY f127 25192905d31ebb28
+S16_TEST_4_MIX f0 6b439afc98f9613b
+S16_TEST_4_MIX f63 836e9f6a015fb50a
+S16_TEST_4_MIX f127 0b9522aaa9353863
 X06_TINE_STRINGS f0 8d3eac7e82a61b7c
 X06_TINE_STRINGS f63 17db4c27b4f77f20
-X06_TINE_STRINGS f127 cecda329636641cf
-X07_BOWL_AND_WIND f0 65ea3ad5dbeeddaf
-X07_BOWL_AND_WIND f63 a92d37c73dde8913
-X07_BOWL_AND_WIND f127 007058a79bc01623
+X06_TINE_STRINGS f127 be269b0cd30405f7
+X07_BOWL_AND_WIND f0 9d895a974e1a53c3
+X07_BOWL_AND_WIND f63 189095c0c16ec57e
+X07_BOWL_AND_WIND f127 3946817e408d2135
 X14_SEVENOAKS f0 4454751400cbf7e4
-X14_SEVENOAKS f63 4b1a955fb60e78b7
-X14_SEVENOAKS f127 dee91cb7712e9350
+X14_SEVENOAKS f63 fc892c83af5ae36b
+X14_SEVENOAKS f127 53d91a6cf9a311e4
 X13_BASILDON f0 5be942ecbac534d6
-X13_BASILDON f63 06eee8b7665ff341
-X13_BASILDON f127 8196590825d3ff20
+X13_BASILDON f63 4c6de840b1017dab
+X13_BASILDON f127 e064b5de6f43bb9a
 X08_MONO_DUEL f0 79f9fc9a7beb1c9a
 X08_MONO_DUEL f63 aa9c1817b2e5ab38
 X08_MONO_DUEL f127 1313ee2f606ac520
 S17_STRESS_TEST f0 34fa2425118575d0
-S17_STRESS_TEST f63 3c711b8f54709bc7
-S17_STRESS_TEST f127 d2509a00f2060a94
+S17_STRESS_TEST f63 3f252e21bd370d1c
+S17_STRESS_TEST f127 b85c469f9a353bd4
