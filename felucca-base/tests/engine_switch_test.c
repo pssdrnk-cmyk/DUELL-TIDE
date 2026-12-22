@@ -144,7 +144,7 @@ int main(void)
             memcpy(TSEL->p, want, P_E0 * sizeof want[0]);
         }
     }
-    expect("all nine other engines visited", n == 9u);
+    expect("all ten other engines visited", n == 10u);
     printf("engswitch: after the switches: fader %u, AMOUNT %u, live %d\n", morph_fader_of(song.sel), morph_amount_of(song.sel), morph_view_on(song.sel));
     expect("the morph: AMOUNT as before; the fader at A with a fresh End B (the old B was rolled for the old engine's own eight: another engine is another sound for the morph, SPEC 3.5: a loaded sound starts at A)",
            morph_amount_of(song.sel) == 37u && morph_fader_of(song.sel) == 0u && morph_view_on(song.sel));
