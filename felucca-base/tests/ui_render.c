@@ -2146,7 +2146,7 @@ static uint32_t kc_sweep(void)
     const int32_t oy0 = cv_oy;
     uint32_t h = 2166136261u, p, id, s, c, i;
     cv_oy = 0;
-    for (p = 0; p < NPALETTES; p++) {
+    for (p = 0; p < 4u; p++) {   /* (the four themes the hash was pinned on: the pink ones after them must not move it) */
         pal(p);
         for (id = 0; id < KC_COUNT; id++)
             for (s = 0; s < 6u; s++)
@@ -3219,7 +3219,7 @@ int main(int argc, char **argv)
     }
     {
         const uint32_t h = kc_sweep();
-        printf("ui_render: keycap pills: %u x 6 states x 5 places x %u palettes, hash %08x (b5's %08x)\n", (unsigned)KC_COUNT, (unsigned)NPALETTES, h, KC_SWEEP_HASH);
+        printf("ui_render: keycap pills: %u x 6 states x 5 places x %u palettes, hash %08x (b5's %08x)\n", (unsigned)KC_COUNT, 4u, h, KC_SWEEP_HASH);
         if (h != KC_SWEEP_HASH) { fprintf(stderr, "ui_render: the keycap pills are not b5's pixels (hash %08x, want %08x)\n", h, KC_SWEEP_HASH); nfind++; }
     }
     al_off = 0;
