@@ -188,7 +188,7 @@ static __attribute__((noinline)) void ground_tick(void)
         if (beat && !S->kseen)
             S->kick = 100;
         S->busy -= S->busy / (int32_t)(1u + 16u * div_samples(2) / CTL);   /* forgets in a bar: it stands at the notes a bar */
-        if (S->run && !S->stop && !t->xf_on && (!v->active || !v->gate))
-            trk_note_on_now(t, S->root, S->vel);        /* (its voice was taken, the CPU guard: it goes on) */
+        if (beat && S->run && !S->stop && !t->xf_on && (!v->active || !v->gate))
+            trk_note_on_now(t, S->root, S->vel);        /* (its voice was taken, the CPU guard: it goes on at the next beat, under the kick) */
     }
 }

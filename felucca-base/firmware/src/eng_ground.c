@@ -236,7 +236,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         q = (int32_t)(noise32(&S->rng) >> 16) - 32768;
         S->n1 += ((q - S->n1) * kn) >> 15;
         S->n2 += ((S->n1 - S->n2) * kn) >> 15;
-        S->nh += ((S->n2 << 4) - S->nh) >> 6;
+        S->nh += (S->n2 * 16 - S->nh) >> 6;
         q = S->n2 - (S->nh >> 4);
         S->ex += (ex1 - S->ex) >> 4;
         x[i] = mulq15((s >> 4) + (s >> 5) + q * 2, S->ex);
@@ -303,6 +303,14 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     }
 }
 
+/* {RUN, TONE, DIRT, ALIVE, TAIL} */
+#if DUELL_PRESETS                                     /* (the host tests' own two: the unit has the factory sounds of sounds.c only) */
+static const preset_t GROUND_PRESETS[] = {
+    {"RUMBLE", {0, 40, 50, 64, 80, 0, 0, 0}, {0, 100, 127, 40}, 0, 1, FX(0, 0, 0, 0), PAT(3)},
+    {"ROLLING", {120, 70, 45, 64, 30, 0, 0, 0}, {0, 100, 127, 40}, 0, 1, FX(0, 0, 0, 0), PAT(3)},
+};
+#endif
+
 static const engine_t ENG_GROUND = {
     .name = "GROUND",
     .page_title = {"DEEP", "TAIL"},
@@ -319,6 +327,10 @@ static const engine_t ENG_GROUND = {
     .note_on = ground_note_on,
     .render = ground_render,
     .block = ground_block,
+#if DUELL_PRESETS
+    .presets = GROUND_PRESETS,
+    .npresets = NELEM(GROUND_PRESETS),
+#endif
     .knob = {P_E0, P_E1, P_E2, P_E3},
     .poly = 1,
     .mem = sizeof(ground_t),
