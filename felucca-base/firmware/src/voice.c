@@ -42,9 +42,16 @@ static int32_t lfo_wave_of(int32_t wave, uint32_t rnd, uint32_t ph)
  * together. TRIG and PHS move the phase (the step's moment), not the curve, which runs free. Integer only, per block: no per-voice
  * cost. A part whose LFO plays another wave never ticks it, so every other sound renders as before */
 static lchaos_t lchaos[NTRK][2];
+/* GROUND (ground_run.c, included by seq.c): a note-on or note-off it takes (1: the voice code is done with it), all notes off, a sound load, what the other part plays */
+static int ground_on(track_t *t, uint32_t note, uint32_t vel);
+static int ground_off(track_t *t, uint32_t note);
+static void ground_all_off(track_t *t);
+static void ground_fresh(const track_t *t);
+static void ground_part(const track_t *t, uint32_t note);
 static void lchaos_reset(const track_t *t)              /* a sound load (audio IRQ off: a half-cleared state could sit on the z axis): both LFOs restart */
 {                                                        /* from the part's own point (lchaos_tick), so a sound moves the same at every load */
     memset(lchaos[(uint32_t)(t - trk) % NTRK], 0, sizeof lchaos[0]);
+    ground_fresh(t);
 }
 static int32_t lchaos_tick(track_t *t, uint32_t li, uint32_t inc, int wrap, int32_t wave)
 {
@@ -283,7 +290,7 @@ static inline uint32_t acid_on(const track_t *t) { return !t->engine && t->p[P_E
 /* the part's voice mode: P_VOICE */
 static uint32_t trk_vmode(const track_t *t)
 {
-    return (uint32_t)t->p[P_VOICE];
+    return t->engine == ENGI_GROUND ? V_POLY : (uint32_t)t->p[P_VOICE];   /* (GROUND: one voice whatever VOICE says, ground_run.c) */
 }
 
 /* ------------------------------------------------- the shared voice budget --- */
@@ -795,6 +802,9 @@ static int vs_sounding(const track_t *t, uint32_t note)
 static void trk_note_on_1(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t p = (uint32_t)(t - trk);
+    ground_part(t, note);                               /* (GROUND on the other part hears it) */
+    if (t->engine == ENGI_GROUND && ground_on(t, note, vel))
+        return;
     if (p < NTRK && !t->p[P_MUTE] && !(trk_vmode(t) == V_POLY && vs_sounding(t, note))) {
         if (trk_vmode(t) == V_POLY && (vs_qn[p] || vs_n[p] >= VS_MAX) && vs_qn[p] < VS_QN) {
             vs_ent_t *e = &vs_q[p][vs_qn[p]++];         /* (in order behind the ones already waiting) */
@@ -864,6 +874,8 @@ static void trk_note_off_1(track_t *t, uint32_t note)
             t->xp_vel[k++] = t->xp_vel[i];
         }
     t->xp_n = (uint8_t)k;
+    if (t->engine == ENGI_GROUND && ground_off(t, note))
+        return;
     mono_remove(t, note);                              /* a mode change must not retain a released key */
     if (mode != V_POLY) {
         uint32_t nv = mode == V_UNISON ? trk_nvoice(t) : 1u;
@@ -891,6 +903,7 @@ static void trk_note_off_1(track_t *t, uint32_t note)
 static void trk_all_off_1(track_t *t)
 {
     uint32_t i;
+    ground_all_off(t);
     for (i = 0; i < NVOICE; i++) {
         t->v[i].gate = 0;
         t->v[i].stage = !t->v[i].active ? 0 : t->v[i].stage == 4u ? 4 : 3;   /* (a voice already fading out (voice_kill: STOP ALL, CC120, a steal, the NOTES trim) keeps

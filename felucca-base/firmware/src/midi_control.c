@@ -694,6 +694,8 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
 {
     if (st == 0xB0u && midi_map_global(d1, d2))
         return;                                    /* (DUELL step 5: the MODE, the global lines, any channel) */
+    if (st == 0x90u && d2)
+        ground_hear(ch, d1, d2);                          /* (GROUND's ears: before the routing, every channel) */
     if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
         duck_note(ch, d1, st == 0x90u && d2, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
         return;
@@ -701,9 +703,11 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
         return;
     if (duell_mode == DM_LAYER && song.g[G_ROUTE] != 1 && ch != midi_pch[0])
         return;                                    /* (LAYER: part 2's channel is not heard; part 1's plays both) */
-    if (st == 0x90u || st == 0x80u)
+    if (st == 0x90u || st == 0x80u) {
+        gr_midi = 1;                               /* (GROUND has heard it) */
         midi_note_event(ch, d1, st == 0x90u ? d2 : 0);
-    else if (st == 0xE0u) {
+        gr_midi = 0;
+    } else if (st == 0xE0u) {
         midi_channel(ch)->bend = (int16_t)((int32_t)(d1 | (d2 << 7)) - 8192);
         midi_expression_channel(ch);
     } else if (st == 0xB0u) {

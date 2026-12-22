@@ -39,12 +39,13 @@ typedef struct {
     uint8_t kick;                                       /* a kick for the next block: its velocity, 0 none */
     uint8_t kseen;                                      /* a kick note was heard since the transport started (else the clock's beat stands in) */
     uint8_t clk, was, skey, vel;                        /* the last 16th seen, the transport as last seen, the unit's key that stopped it, the velocity it started with */
+    int32_t pos, dpos;                                  /* 16ths since the kick, Q20, and a block's step of it */
+    int32_t open, kv;                                   /* the breakdown, the kick's velocity (Q15) */
     /* the sound */
     lchaos_t ch;                                        /* the slow drift (never the same twice) */
     int32_t chacc, dx, dz;
     int32_t ps[5];                                      /* E1..E5, smoothed, Q8 */
-    int32_t pos;                                        /* 16ths since the kick, Q20 */
-    int32_t open, ke, sw, kv;                           /* the breakdown, the burst's envelope, the swell's decay, the kick's velocity (Q15) */
+    int32_t ke, sw;                                     /* the burst's envelope, the swell's decay (Q15) */
     int32_t lev, bri, bz, fade;                         /* the band's effect on level (Q12) and tone, the smoothed busy, the stop's fade (Q15) */
     int32_t ex, g, sg, tg, ix, ni, no;                  /* smoothed per sample or block: the burst, the dip, the sub's and the tank's share, the bend; the tank's level in and out */
     uint32_t ph, inc;
@@ -82,9 +83,9 @@ static void ground_note_on(track_t *t, voice_t *v)
     S->fade = 32767;
     S->lev = 4096;
     S->sw = 32767;
-    S->pos = 4 * GR_16TH;
     S->ni = S->no = 4096;
-    S->open = song.playing || S->kseen ? 0 : 32767;      /* no clock, no kick: a drone at once */
+    if (!song.playing && !S->kseen)
+        S->open = 32767;                                 /* no clock, no kick: a drone at once */
 }
 
 /* one allpass over the block: d its line of len samples, *at its place (len > GR_M: every read is older than the block) */
@@ -122,6 +123,38 @@ static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
     return gr + mulq15(gg - gr, r);
 }
 
+/* once a block and part, sounding or not: the place since the last kick, the breakdown; a stop that has faded out ends the voice */
+static void ground_block(track_t *t)
+{
+    ground_t *S = ENG_MEM((uint32_t)(t - trk));
+    voice_t *v = &t->v[0];
+    uint32_t l16 = div_samples(2), clk = song.playing || (S && S->kseen);
+    if (!S)
+        return;
+    S->dpos = (int32_t)((CTL * (uint32_t)GR_16TH) / (l16 < 256u ? 256u : l16));
+    if (S->kick) {
+        S->kv = S->kick * 258;
+        S->kick = 0;
+        S->pos = 0;
+        S->sw = 32767;
+        S->ke = 14000 + mulq15(18767, S->kv);
+        S->open = 0;                                     /* (the kick is back: tight on this very hit; the dip hides the change) */
+    } else {
+        S->pos += S->dpos;
+        if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
+            S->pos -= GR_BAR;
+    }
+    if (S->pos > (clk ? GR_BAR : 4 * GR_16TH)) {
+        S->open += S->dpos >> 8;                         /* two beats to the full drone */
+        S->open = S->open > 32767 ? 32767 : S->open;
+    }
+    if (S->stop && !(v->active && S->fade)) {
+        S->stop = 0;
+        v->active = v->gate = v->stage = 0;
+        v->env = v->env_out = 0;
+    }
+}
+
 static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     ground_t *S = ENG_MEM((uint32_t)(t - trk));
@@ -132,32 +165,13 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         return;
     (void)v;
     /* ---- the block's values */
-    {
-        int32_t l16 = (int32_t)div_samples(2);
-        dpos = (int32_t)((CTL * (uint32_t)GR_16TH) / (uint32_t)(l16 < 256 ? 256 : l16));
-    }
-    if (S->kick) {
-        S->kv = S->kick * 258;
-        S->kick = 0;
-        S->pos = 0;
-        S->sw = 32767;
-        S->ke = 14000 + mulq15(18767, S->kv);
-        S->open = 0;                                     /* (the kick is back: tight on this very hit; the dip hides the change) */
-    } else {
-        S->pos += dpos;
-        if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
-            S->pos -= GR_BAR;
-    }
+    dpos = S->dpos;
     for (i = 0; i < 5; i++)
         S->ps[i] += ((t->p[P_E0 + i] << 8) - S->ps[i]) / 4;
     r = S->ps[0];                                        /* (0..127 << 8: Q15 but for the last 1 %) */
     r += r >> 7;
     a = S->ps[3] + (S->ps[3] >> 7);
     tail = S->ps[4] + (S->ps[4] >> 7);
-    if ((song.playing || S->kseen) ? S->pos > GR_BAR : S->pos > 4 * GR_16TH) {
-        S->open += dpos >> 8;                            /* two beats to the full drone */
-        S->open = S->open > 32767 ? 32767 : S->open;
-    }
     op = song.playing || S->kseen ? mulq15(S->open, a > 8191 ? 32767 : a * 4) : S->open;   /* (ALIVE 0: the kick only, it does not open) */
     S->ke -= (S->ke * (dpos >> 5)) >> 15;                /* the burst: e^-1 in a 16th */
     if (S->pos > GR_16TH * 8 / 5) {                      /* the swell falls: TAIL 0 17 dB a 16th, 127 nearly not at all */
@@ -262,7 +276,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     {
         int32_t q = mulq15(S->ps[2] + (S->ps[2] >> 7), S->ps[2] + (S->ps[2] >> 7));
         dg = 4096 + q + (q >> 2);                        /* DIRT: 1 .. 11 x, Q12 */
-        c = (int32_t)((4096u * 4096u) / (uint32_t)(4096 + ((dg - 4096) * 5 >> 5)));
+        c = (int32_t)((4096u * 3700u) / (uint32_t)(4096 + ((dg - 4096) * 5 >> 5)));
         c = (c * S->lev) >> 12;
         c += (c * (32767 - tone)) >> 17;                 /* (a dark TONE takes some of the root with it) */
         q = clamp(S->ni * 9 / ((S->no >> 6) + 8), 60, 900);   /* the tank's level against its input, Q6 */
@@ -280,7 +294,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         s = mulq15(s, S->g);
         S->z1 += ((s - S->z1) * ko) >> 15;
         S->z2 += ((S->z1 - S->z2) * ko) >> 15;
-        S->y = clamp(S->z2, -32767, 32767);
+        S->y = soft_knee(S->z2, 22000);
         for (j = 0; j < (int32_t)GR_FS_DIV; j++)
             out[i * (int32_t)GR_FS_DIV + j] += voice_amp(y0 + (((S->y - y0) * (j + 1)) >> 2), m, (uint32_t)(i * (int32_t)GR_FS_DIV + j));
     }
@@ -301,6 +315,7 @@ static const engine_t ENG_GROUND = {
     },
     .note_on = ground_note_on,
     .render = ground_render,
+    .block = ground_block,
     .knob = {P_E0, P_E1, P_E2, P_E3},
     .poly = 1,
     .mem = sizeof(ground_t),
