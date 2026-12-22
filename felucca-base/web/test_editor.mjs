@@ -26,9 +26,9 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(uncoveredPages().length === 0, `layout: every page of PAGES[] is on a tab, a duplicate or in the not-editable list (${uncoveredPages().join(",") || "none missing"})`);
   const titles = new Set(L.PAGES.map((p) => p.title));
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
-  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 11, "layout: 127 parameters, engine parameters from 119, 27 globals, 15 engines, 10 pickable");
+  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 11, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 11 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
-  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 10 && pageByTitle("MULTI FILTER 2/2").engines.length === 10 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all ten engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
+  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 11 && pageByTitle("MULTI FILTER 2/2").engines.length === 11 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all eleven engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
 }
 // ---- descriptors that follow the sound
@@ -526,7 +526,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   b.m.log.length = 0; await b.u.sreq(CMD.UP_LIST, [160, 16]);
   ok(b.m.log.join() === "cmd 90,cmd 16", "b12: a slot command for a slot past 127 is sent with SLOT_HI right before it");
   const r128 = parseUpList(await b.u.sreq(CMD.UP_LIST, [128, 16]), 128), r170 = parseUpList(await b.u.sreq(CMD.UP_LIST, [170, 16]), 170);
-  ok(r128.count === 16 && r128.slots[0].name === br[128].name && r170.count === 8 && r170.slots.at(-1).name === br[177].name, "b12: UP_LIST from 128 gives 16 slots, from 170 it is clipped at 177 (8 slots)");
+  ok(r128.count === 16 && r128.slots[0].name === br[128].name && r170.count === 12 && r170.slots.at(-1).name === br[181].name, "b12: UP_LIST from 128 gives 16 slots, from 170 it is clipped at 181 (12 slots)");
   b.m.log.length = 0; await b.u.sreq(CMD.UP_LIST, [32, 16]);
   ok(b.m.log.join() === "cmd 16", "b12: a slot under 128 goes without SLOT_HI");
   ok(await rejects(() => o.u.sreq(CMD.UP_GET, [140]), /no slot 141/), "b12: a unit without the bit refuses a slot past 127 in the editor (nothing is sent)");
