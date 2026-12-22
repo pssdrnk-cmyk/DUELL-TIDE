@@ -440,7 +440,7 @@ static void test_cards(void)
     goto_page("TWIN FILTER");
     frames(64);
 
-    /* WAVE's STEPS card (job F: the engine's own edit slot E7 = P_E6) is the ENGINE page's K4; b21: EDIT 1 ends with WARP AMOUNT and WARP MODE, EDIT 2 is POSITION SPREAD */
+    /* WAVE's STEPS card (job F: the engine's own edit slot E7 = P_E6) is the ENGINE page's K4; b21: EDIT 1 ends with WARP AMOUNT and WARP MODE, EDIT 2 is POSITION SPREAD and, since b21-wenv 37bb6c9c (meant, CHANGELOG-TIDE.md), FILTER ENV TO WARP / TO POSITION */
     fresh(ENGI_WAVE);
     goto_page("EDIT 1");
     TSEL->p[P_E6] = 0;
@@ -448,7 +448,7 @@ static void test_cards(void)
     expect("(c) WAVE EDIT 1 (b21): HARD SYNC, DETUNE, WARP AMOUNT, WARP MODE (BEND)", cards_are("HARD SYNC|", "DETUNE|", "WARP AMOUNT|", "WARP MODE|BEND"));
     goto_page("EDIT 2");
     frames(64);
-    expect("(c) WAVE EDIT 2 (b21): POSITION SPREAD alone", cards_are("POSITION SPREAD|", "", "", ""));
+    expect("(c) WAVE EDIT 2 (b21-wenv): POSITION SPREAD, FILTER ENV TO WARP, FILTER ENV TO POSITION", cards_are("POSITION SPREAD|", "FILTER ENV TO WARP|", "FILTER ENV TO POSITION|", ""));
     goto_page("ENGINE");
     frames(64);
     expect("(c) WAVE EDIT 2: WAVE, TABLE, POSITION, STEPS (OFF)", card_is(3, "STEPS|OFF"));
