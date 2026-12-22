@@ -350,7 +350,7 @@ static void palette_set(uint32_t i)
     part_theme(ux.part);
 }
 
-/* settings store a tagged id (UI_PAL_TAG + index). four themes, TIDE PAPER GREY MONO; ids stored as UI_PAL_TAG_OLD + index (the ten themes of earlier builds) are
+/* settings store a tagged id (UI_PAL_TAG + index): TIDE PAPER GREY MONO, then the three for the pink unit (append only); ids stored as UI_PAL_TAG_OLD + index (the ten themes of earlier builds) are
  * read through UI_PAL_OLD_LIST (GREY, MONO and TIDE keep their place, every removed theme is TIDE). Any other id (Felucca's firmware, below 20) is the default theme */
 static uint32_t palette_from_stored(uint32_t v)
 {

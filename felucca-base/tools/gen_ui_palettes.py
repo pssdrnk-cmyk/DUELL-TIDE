@@ -42,15 +42,26 @@ from pathlib import Path
 # elevated, text, secondary, borders, (part1 A, part1 B, part2 A, part2 B), hc (no gradients: the morph colour jumps)
 def H(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 # Contrast pass: dark themes have a deep ground, near-white text, panels a visible step lighter, strong borders; light themes have strong text and borders
-THEMES = []   # b10 palettes (owner 2026-11-12): MENU > COLOR has four themes, TIDE PAPER GREY MONO; the seven morph themes VIOLET ORANGE MINT COBALT PALE OCEAN POLICE are gone (git history has them)
+THEMES = []   # b10 palettes (owner 2026-11-12): MENU > COLOR had four themes, TIDE PAPER GREY MONO; the seven morph themes VIOLET ORANGE MINT COBALT PALE OCEAN POLICE are gone (git history has them)
 # 0.2.24: the GLOBAL colour of each theme (g; its accent ga is g moved toward the text colour, dark themes, or toward black, light ones): apart from both parts' hues
-GLOBAL = {"GREY": (200, 200, 200), "MONO": (255, 255, 255), "TIDE": "#F6E7A6", "PAPER": (40, 72, 150)}   # (PAPER: a deep blue, apart from its teal and brown part colours)
+GLOBAL = {"GREY": (200, 200, 200), "MONO": (255, 255, 255), "TIDE": "#F6E7A6", "PAPER": (40, 72, 150), "PINK MINT": "#F6E7A6", "PINK GOLD": "#F2E6FF", "PINK ICE": "#F6E7A6"}   # (PAPER: a deep blue, apart from its teal and brown part colours)
 # Appended AFTER the legacy rows (GREY, MONO): saved theme ids are indices, so existing ids keep their theme.
 # b10 TIDE identity (design consult direction A, owner 2026-11-12): TIDE, the night sea: part 1 sea glass, part 2 coral. A new unit starts in it
 # (DEFAULT_THEME); a unit with a saved colour keeps that one
 THEMES_EXTRA = [
     ("TIDE", "#02070D", "#030A11", None, "#071420", "#0D2434", "#F2FBFF", "#9CC2D3", "#1D5E77",
      ("#3BE8D6", "#1AA8CC", "#FF8A5E", "#F25A6B"), 0),
+]
+# 1.4.0-b8, for the pink FM-1 (M-VAVE calls it Purple; the owner's second unit). Measured from M-VAVE's five studio pictures and a photo: shell #D28BC6 (OKLCH hue 333), keys
+# #9060AF (hue 311). Ground, panel, labels and borders take the keys' hue; part 1 goes from the shell's pink (A) to the keys' violet (B); part 2 is the shell's exact opposite
+# (mint, hue 153), gold or ice blue. The owner picks one on the unit. APPENDED after MONO: stored ids are indices
+THEMES_PINK = [
+    ("PINK MINT", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
+     ("#F88AE2", "#BF78F8", "#7CFCB8", "#67F1E9"), 0),
+    ("PINK GOLD", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
+     ("#F88AE2", "#BF78F8", "#FFD753", "#FEA849"), 0),
+    ("PINK ICE", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
+     ("#FD7AD6", "#CF68EE", "#A0E8FF", "#75BAFF"), 0),
 ]
 DEFAULT_THEME = "TIDE"   # the palette a new unit (or an unreadable stored id) starts in
 # name, bg, surf, text, theme, accent, theme2 (8-bit RGB; stored as RGB565). theme2: DUELL's part 2 colour (SPEC 5a)
@@ -263,7 +274,7 @@ def main():
     a = ap.parse_args()
     fails = []
     by_name = {p[0]: p for p in LEGACY}
-    rows = [build_theme(t) for t in THEMES_EXTRA] + [build_legacy(by_name[n]) for n in ("PAPER", "GREY", BW)]   # TIDE (the default, first), PAPER, GREY, MONO
+    rows = [build_theme(t) for t in THEMES_EXTRA] + [build_legacy(by_name[n]) for n in ("PAPER", "GREY", BW)] + [build_theme(t) for t in THEMES_PINK]   # TIDE (the default, first), PAPER, GREY, MONO, then the three for the pink unit
     assert len(rows) <= 63
     for d in rows:
         name = d["name"]
@@ -331,7 +342,7 @@ def main():
             out.append(f'    {{"{d["name"]}", {f4(d["bg"])}, 0x{d["bgl"]:04x}, {f4(d["surf"])}, 0x{d["text"]:04x}, 0x{d["mid"]:04x}, '
                        f'{f4(d["line"])}, {f4(d["raise_"])}, 0x{d["rec"]:04x}, {f4(d["c"])}, {f4(d["r"])}, {f4(d["a"])}, 0x{d["g"]:04x}, 0x{d["ga"]:04x}, {d["hc"]}}},')
         out += ["};", f"#define UI_NPALETTES {len(rows)}u", f"#define UI_DEFAULT_INDEX {names.index(DEFAULT_THEME)}u          /* a new unit's theme: {DEFAULT_THEME} (b10 TIDE identity) */",
-                f"#define UI_GREY_INDEX {names.index('GREY')}u          /* GREY (hidden-test palette, last but one) */",
+                f"#define UI_GREY_INDEX {names.index('GREY')}u          /* GREY (hidden-test palette) */",
                 f"#define UI_BW_INDEX {names.index(BW)}u          /* MONO: black and white (src/gfx.c palette_set) */",
                 f"#define UI_BW_GREY 0x{to565(BW_GREY):04x}u          /* MONO's one grey: DIM LINE RAISE LANE */",
                 f"#define UI_PAL_TAG {PAL_TAG}u          /* stored id = UI_PAL_TAG + index; an untagged id is the default theme */",
