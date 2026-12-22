@@ -56,7 +56,8 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 static uint32_t irq_save(void) { return 0; }
 static void irq_restore(uint32_t f) { (void)f; }
 static uint8_t jedec_ok;                          /* (0.2.14 defaults test: persist_boot finds the flash part) */
-static uint32_t fl_jedec_ram(void) { return jedec_ok ? 0x856014u : 0u; }
+static uint32_t jedec_id = 0x856014u;             /* (the part on the board: the newer FM-1s have 0xB36014) */
+static uint32_t fl_jedec_ram(void) { return jedec_ok ? jedec_id : 0u; }
 static void fl_plain_window_init(void) {}
 #define FL_FAR(fn) (fn)
 #include "../firmware/src/storage.c"
@@ -477,6 +478,23 @@ static int defaults_0214_test(void)
     flash_ok = 1;
     ok &= d14_new();
     bad += check("0.2.14 a PER3 record (no favourites) and a unit with no flash part: the new defaults", ok);
+    {   /* both parts the FM-1 is sold with are taken (0xB36014: the newer units), any other stays RAM-only */
+        static const uint32_t ID[4] = {0x856014u, 0xB36014u, 0xB36015u, 0xFFFFFFu};
+        uint32_t k;
+        ok = 1;
+        jedec_ok = 1;
+        for (k = 0; k < 4u; k++) {
+            jedec_id = ID[k];
+            flash_ok = 0;
+            persist_boot();
+            ok &= flash_ok == (k < 2u);
+        }
+        jedec_id = 0x856014u;
+        jedec_ok = 0;
+        flash_ok = 1;
+        reset();
+    }
+    bad += check("the flash part: 0x856014 and 0xB36014 (newer FM-1s) save, an unknown one stays RAM-only", ok);
     reset();
     return bad;
 }
