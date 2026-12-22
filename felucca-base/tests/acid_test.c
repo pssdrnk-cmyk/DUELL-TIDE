@@ -12,6 +12,7 @@
  *           accent's own sweep in the cutoff, voice.c)
  *   SLIDE   a slid step (LEGATO, slide_glide as the sequencer sets it) does not retrigger and is an RC lag: 90 % of a semitone and of an
  *           octave in 45 .. 60 ms, 99 % in 90 .. 120 ms at GLIDE TIME 61 (the 303 sounds') and 0; GLIDE TIME sets it (b22)
+ *   SQUARE  the 303 square's edge is band-limited after the shaper: little that is not a harmonic (b22)
  *   PLAIN   a plain note slid into after an accent takes its own velocity: it is not accented
  *   WAVE    the WAVE list has ACID and ACSQ */
 #define main hostsim_main
@@ -418,6 +419,33 @@ static void plain_after_accent(void)
     check("ACID: and the capacitor runs down under it (an accent's would keep charging)", t->acid_y < y0);
 }
 
+/* the 303 square's grit (b22): what is not a harmonic at A3, 100 Hz .. 12 kHz, under the whole */
+static double grit(void)
+{
+    enum { N = 8820 };                                   /* 5 Hz a bin; the note is retuned to 220 Hz exactly: every harmonic on a bin */
+    static double y[N];
+    uint32_t i, k, inc = (uint32_t)(220.0 / 44100.0 * 4294967296.0), ph = 0;
+    double all = 0.0, off = 0.0;
+    for (i = 0; i < N; i++, ph += inc)
+        y[i] = osc_acsq(ph, inc);
+    for (k = 20; k < 2400u; k++) {
+        double re = 0.0, im = 0.0, a = 2.0 * 3.14159265358979 * k / N;
+        for (i = 0; i < N; i++)
+            re += y[i] * cos(a * i), im += y[i] * sin(a * i);
+        re = re * re + im * im;
+        all += re;
+        off += k % 44u ? re : 0.0;
+    }
+    return 10.0 * log10(off / all);
+}
+static void clean_square(void)
+{
+    double d = grit();
+    char s[160];
+    snprintf(s, sizeof s, "ACSQ: what is not a harmonic at A3 is %.0f dB under the square (under -50; -30 before b22)", d);
+    check(s, d < -50.0);
+}
+
 static void wave(void)
 {
     const param_desc_t *d = &ENGINES[0]->edit[0];
@@ -436,6 +464,7 @@ int main(void)
     push();
     slide();
     plain_after_accent();
+    clean_square();
     wave();
     printf("acid: %s\n", bad ? "FAIL" : "ok");
     return bad ? 1 : 0;

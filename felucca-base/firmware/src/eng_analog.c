@@ -127,12 +127,12 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
 }
 
 /* WAVE ACSQ: the 303's square, made from its saw as the 303 makes it (a transistor shaper): the falling saw driven hard (x 40) into tanh about a small offset
- * gives a pulse a little over half high (53 %) with one sharp edge (the saw's jump, band-limited) and one quick soft one; a sixteenth of the saw left in makes
- * its tops droop */
+ * gives a pulse a little over half high (53 %) with one sharp edge and one quick soft one; a sixteenth of the saw left in makes its tops droop. The plain saw is shaped and the
+ * finished edge band-limited (b22): it is again one whole step, -32767 to 32767, so blep() is its correction as it stands. (Shaping the band-limited saw made the edge hard again: grit.) */
 static inline int32_t osc_acsq(uint32_t ph, uint32_t inc)
 {
-    int32_t r = -osc_saw(ph, inc);
-    return ((softclip(r * 40 + 78643) * 15) >> 4) + (r >> 4);
+    int32_t r = 32767 - (int32_t)(ph >> 16);
+    return ((softclip(r * 40 + 78643) * 15) >> 4) + (r >> 4) + blep(ph, inc);
 }
 static __attribute__((noinline)) int32_t osc_acsq_n(uint32_t ph, uint32_t inc) { return osc_acsq(ph, inc); }   /* (one copy, in range Z: analog_osc's loop keeps its size) */
 
