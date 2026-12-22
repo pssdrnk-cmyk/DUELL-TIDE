@@ -275,8 +275,9 @@ async function spacing() {
         ok(/LINK: the comb follows the played note by itself/.test(tip), "FILTER tab: the card's tooltip says why LINK is not drawn (COMB)");
       }
       // names: no control repeats TWIN or FILTER inside a titled card
+      // (FILTER ENV is the envelope's own name, not a filter: b21-wenv 37bb6c9c added WAVE's FILTER ENV TO WARP / TO POSITION on purpose, CHANGELOG-TIDE.md)
       for (const tab of ["engine", "filter", "matrix"]) {   // (1.1: the ENV 2 / LFO 2 DEST cards on the envelope and LFO tabs carry the owner's full names, FILTER BLEND, FILTER DRIVE, TWIN CUTOFF ...: nothing around them says which filter)
-        const cs = await cardsOf(tab); const bad = cs.flatMap((x) => x.labs.filter((l) => /TWIN/.test(l) || (/FILTER/.test(l) && l !== "FILTER ENV" && l !== "FILTER ENV DEPTH")).map((l) => x.t + ": " + l));
+        const cs = await cardsOf(tab); const bad = cs.flatMap((x) => x.labs.filter((l) => /TWIN/.test(l) || (/FILTER/.test(l) && !["FILTER ENV", "FILTER ENV DEPTH", "FILTER ENV TO WARP", "FILTER ENV TO POSITION"].includes(l))).map((l) => x.t + ": " + l));
         ok(!bad.length, `names / ${n} ${tab}: no control repeats TWIN or FILTER inside a titled card (${bad.join("; ") || "none"})`);
       }
       await U(`u.writeParam(0, 43, 0)`);
