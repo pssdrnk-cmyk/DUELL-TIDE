@@ -220,7 +220,7 @@ static const mtag_t MTX[NX] = {
  * E excluded */
 typedef struct { const engine_t *e; mtag_t t[8]; } metag_t;
 static const metag_t MET[] = {
-    {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* CUT RES KTR (E5 E6 E8) are unused slots: filter 1 rolls as on every engine */
+    {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC (E5 E6) never roll, E8 is unused: filter 1 rolls as on every engine */
     {&ENG_PHASE, {T_F, T_F, T_C, T_C, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX}},   /* E7 (its own SUB) is an unused slot */
     {&ENG_LOFI, {T_HARD, T_FN(3), T_C, T_C, T_C, T_C, T_HARD, T_C}},
     {&ENG_FORMANT, {T_C, T_C, T_CL, T_CF(MF_CAP, 3), T_C, T_CF(MF_CEIL, 100), T_C, T_C}},
@@ -1167,7 +1167,7 @@ static void morph_roll_step(const int8_t *org, const int8_t *st, int8_t *end, co
     amount = amount > 100u ? 100u : amount;
     for (id = 0; id < P_COUNT; id++) {
         mtag_t g = morph_tag(e, o, id, stereo);
-        const param_desc_t *pd = e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : morph_desc(e, id);
+        const param_desc_t *pd = (e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7)) || (e == &ENG_ANALOG && id == P_E5) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : morph_desc(e, id);
         uint32_t *r = id >= P_E2FLT && id <= P_L2SHP ? &rs2 : &rs;   /* (ENV 2 / LFO 2 DEST: their own stream, so a seed of
                                                                        * before draws every other value as it did) */
         if (MORPH_OLD(id)) {                             /* the TWIN FILTER's ids: the draws they had (task 3 rolls their new values) */

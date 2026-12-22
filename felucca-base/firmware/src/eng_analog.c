@@ -15,6 +15,7 @@ static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "
 enum { AW_SYNC = 5, AW_SUB = 6, AW_ACSQ = 8 };   /* WAVE 7 ACID / 8 ACSQ: a saw / the 303 square (osc_acsq) that play as a 303 (voice.c acid_on) */
 static const param_desc_t ANALOG_SYNC = {"SYNC", F_INT, 0, 0, 127, 10, 0};   /* DTN's range and default */
 static const param_desc_t ANALOG_SUB = {"SUB", F_PCT, 0, 0, 127, 64, 0};      /* MIX's */
+static const param_desc_t ANALOG_NOACC = {"-", F_BIPCT, 0, -64, 63, 0, 0};    /* ACC's: only a 303 has one */
 
 static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
 {
@@ -22,6 +23,8 @@ static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
         return &ANALOG_SYNC;
     if (k == 2u && t->p[P_E0] == AW_SUB)
         return &ANALOG_SUB;
+    if (k == 5u && t->p[P_E0] < (int16_t)ACID_WAVE)
+        return &ANALOG_NOACC;
     return 0;
 }
 
@@ -124,14 +127,16 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
 }
 
 /* WAVE ACSQ: the 303's square, made from its saw as the 303 makes it (a transistor shaper): the falling saw driven hard (x 40) into tanh about a small offset
- * gives a pulse a little over half high (53 %) with one sharp edge (the saw's jump, band-limited) and one quick soft one; a sixteenth of the saw left in makes
- * its tops droop */
+ * gives a pulse a little over half high (53 %) with one sharp edge and one quick soft one; a sixteenth of the saw left in makes its tops droop. The plain saw is shaped and the
+ * finished edge band-limited (b22): it is again one whole step, -32767 to 32767, so blep() is its correction as it stands. (Shaping the band-limited saw made the edge hard again: grit.) */
 static inline int32_t osc_acsq(uint32_t ph, uint32_t inc)
 {
-    int32_t r = -osc_saw(ph, inc);
-    return ((softclip(r * 40 + 78643) * 15) >> 4) + (r >> 4);
+    int32_t r = 32767 - (int32_t)(ph >> 16);
+    return ((softclip(r * 40 + 78643) * 15) >> 4) + (r >> 4) + blep(ph, inc);
 }
 static __attribute__((noinline)) int32_t osc_acsq_n(uint32_t ph, uint32_t inc) { return osc_acsq(ph, inc); }   /* (one copy, in range Z: analog_osc's loop keeps its size) */
+
+static __attribute__((noinline)) int32_t acid_edge(uint32_t ph, uint32_t inc, int32_t jh) { return mulq15(blep(ph, inc), jh); }   /* (in range Z too) */
 
 /* WAVE 0..4, ACID and ACSQ (the loop as it always was, less its filter) */
 static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t *v, int32_t *out, uint32_t n,
@@ -152,6 +157,8 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
     int32_t nz = noise * 200, drv = p[P_E6];
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
     int32_t nst = v->s[2];
+    /* DRV on a 303 wave alone (OSC 2 and the noise silent): the plain wave is driven and the finished edge band-limited (b22), jh its half height (the saw falls, the square rises); driving the band-limited wave made the edge hard again */
+    int32_t jh = wave >= ACID_WAVE && drv && !m2 && !nz ? an_drive(wave == AW_ACSQ ? m1 : -m1, drive, drv) : 0;
     for (i = 0; i < n; i++) {
         int32_t a, b, s;
         switch (wave) {
@@ -172,21 +179,23 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
             b = osc_pulse(ph1, inc2, pw);
             break;
         case AW_ACSQ:
-            a = osc_acsq_n(ph0, inc1);
+            a = osc_acsq_n(ph0, jh ? 0 : inc1);
             b = m2 ? osc_acsq_n(ph1, inc2) : 0;              /* (a 303 sound's OSC 2 is silent, MIX 0: not worked out) */
             break;
         default:
-            a = osc_saw(ph0, inc1);
+            a = osc_saw(ph0, jh ? 0 : inc1);
             b = osc_saw(ph1, inc2);
             break;
         }
-        ph0 += inc1;
-        ph1 += inc2;
         s = mulq15(a, m1) + mulq15(b, m2);
         if (nz)
             s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
         if (drv)
             s = an_drive(s, drive, drv);
+        if (jh)
+            s += acid_edge(ph0, inc1, jh);
+        ph0 += inc1;
+        ph1 += inc2;
         out[i] += voice_amp(s, m, i) * 2;
     }
     v->ph[0] = ph0;
@@ -257,7 +266,7 @@ static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         analog_osc(t, v, out, n, m);
 }
 
-/* {WAVE, DTN, MIX, NOIS, PW, -, DRV, -}: the filter's three slots are unused (CUT RES KTR are filter 1's) */
+/* {WAVE, DTN, MIX, NOIS, PW, ACC, DRV, -}: CUT RES KTR are filter 1's */
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
 static const preset_t ANALOG_PRESETS[] = {
     {"SAW LEAD", {0, 12, 64, 0, 0, 0, 10, 0}, {4, 70, 100, 50}, 20, 1, FX(0, 10, 45, 30), PAT(4)},
@@ -275,7 +284,7 @@ static const preset_t ANALOG_PRESETS[] = {
 };
 #endif
 
-static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV (the three unused slots after them, hidden); the stored ids never move */
+static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV PW ACC (the last two only where the WAVE has them); the stored ids never move */
 
 static const engine_t ENG_ANALOG = {
     .name = "ANALOG",
@@ -286,7 +295,7 @@ static const engine_t ENG_ANALOG = {
         {"MIX", F_PCT, 0, 0, 127, 64, 0},
         {"NOIS", F_PCT, 0, 0, 127, 0, 0},
         {"PW", F_PCT, 0, 0, 127, 0, 0},              /* PWM's static width (filter 1 is voice.c uf_run): 0 = 50 %, 127 = 90 % duty (dsp.c pulse_pw) */
-        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"ACC", F_BIPCT, 0, -64, 63, 0, 0},          /* the 303's ACCENT knob, WAVE ACID / ACSQ only (voice.c acg): 0, what every sound without it stores, is the accent of before b22 */
         {"DRV", F_PCT, 0, 0, 127, 0, 0},
         {"-", F_INT, 0, 0, 0, 0, 0},
     },

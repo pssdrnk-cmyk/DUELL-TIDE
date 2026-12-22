@@ -2,14 +2,17 @@
 /* ACID (b8, work/b8/acid/DESIGN.md): ANALOG WAVE 7 ACID / 8 ACSQ play their accents like a 303; same sources as the firmware (hostsim.c).
  * build/host/acid_test (host_tests.sh acid):
  *   LADDER  ACID's filter, the 303's diode ladder: RES 127 rings and stays bounded, a low note keeps its body at RES 127; ACSQ's square is high 51 .. 56 % of the cycle
+ *   OPEN    the ladder runs at the open end of CUT too (the resonance stays), only the BYPASS switch takes it out (b22)
  *   NONACID the same accent on WAVE SAW: ENV 2 keeps its Decay, the capacitor stays empty, the level step is the velocity's alone
  *   DECAY   an accented ACID note's ENV 2 falls to a half in about 140 ms (b13-acid: Open303's accent decay, a time constant of 200 ms, the 303's shortest) whatever a
  *           long Decay says (a plain note keeps the Decay's time); a Decay shorter than that stays (the accent never makes it longer)
  *   LEVEL   the accent's level burst: +6 .. 9 dB over a plain note at the start (Open303's VCA, ~+7 dB) (up to unity, no more: above it the amp ramp overflows), falling with the accent's ENV 2
+ *   ACCENT  the ACCENT knob (b22): 0 is the accent as it was, the lowest a plain note's, the highest twice the push; plain notes the same; a card on ACID / ACSQ only
  *   PUSH    the capacitor: one accent charges it, a plain note leaves it empty; accents in a row stack; it charges the same at any RES (RES mixes it with the
  *           accent's own sweep in the cutoff, voice.c)
  *   SLIDE   a slid step (LEGATO, slide_glide as the sequencer sets it) does not retrigger and is an RC lag: 90 % of a semitone and of an
- *           octave in 45 .. 60 ms, 99 % in 90 .. 120 ms
+ *           octave in 45 .. 60 ms, 99 % in 90 .. 120 ms at GLIDE TIME 61 (the 303 sounds') and 0; GLIDE TIME sets it (b22)
+ *   SQUARE  the 303 square's edge is band-limited after the shaper: little that is not a harmonic (b22)
  *   PLAIN   a plain note slid into after an accent takes its own velocity: it is not accented
  *   WAVE    the WAVE list has ACID and ACSQ */
 #define main hostsim_main
@@ -159,6 +162,41 @@ static void ladder(void)
     check(s, hi > n * 51u / 100u && hi < n * 56u / 100u);
 }
 
+/* the top of the sweep (b22): in MODE LP filter 1 is left out once its effective cutoff is at the open end; ACID's ladder is not, it would take the resonance (whose top is 7 kHz) with it. The
+ * strongest harmonic in 4 .. 8 kHz over the fundamental, a held note, CUT from below the top to the end; the BYPASS switch still takes the filter out */
+static double squelch(int wave, int cut, int res, int byp)
+{
+    double m = -999.0;
+    uint32_t h;
+    track_t *t = fresh(wave, 100, res);
+    t->p[P_FREEA] = (int16_t)cut;
+    t->p[P_E2FLT] = 0;
+    byp_m[0] = byp ? BY_MULTI : 0;
+    trk_note_on(t, 45, 96);
+    render(300, rec);
+    byp_m[0] = 0;
+    for (h = 36; h < 72u; h++) {
+        double d = band_db(rec, 150, 300, 110.0 * h);
+        m = d > m ? d : m;
+    }
+    return m - band_db(rec, 150, 300, 110.0);
+}
+static void open_end(void)
+{
+    int w, c;
+    char s[200];
+    for (w = 7; w <= 8; w++) {
+        double lo = 999.0, hi = -999.0, off = squelch(w, UF_STEPS, 90, 1), off2 = squelch(w, 74, 90, 1);
+        for (c = 74; c <= UF_STEPS; c++) {
+            double d = squelch(w, c, 90, 0);
+            lo = d < lo ? d : lo;
+            hi = d > hi ? d : hi;
+        }
+        snprintf(s, sizeof s, "%s: CUT 74 .. %d keeps the resonance (4 .. 8 kHz %.1f .. %.1f dB under the fundamental); the BYPASS switch takes it out (%.1f)", w == 7 ? "ACID" : "ACSQ", (int)UF_STEPS, -hi, -lo, -off);
+        check(s, hi - lo < 0.5 && lo > off + 6.0 && fabs(off - off2) < 0.01);
+    }
+}
+
 
 static void nonacid(void)
 {
@@ -230,6 +268,47 @@ static void level(void)
     }
 }
 
+/* the ACCENT knob (b22, P_E5, stored -64..63): 0, what every sound saved without it holds, is the accent as it was; the lowest is a plain note's level with no push, the top the same level with
+ * twice the push. Plain notes never read it. One note at RES 0 (the push is the note's own envelope there), its loudness and the most filter 1 opens over the dial (Q1 steps, t->lvc) */
+static double acc_note(int knob, uint32_t vel, int *open)
+{
+    uint32_t i;
+    track_t *t = fresh(7, 85, 0);
+    t->p[P_FREEA] = 40;
+    t->p[P_E2FLT] = 0;
+    t->p[P_E5] = (int16_t)knob;
+    trk_note_on(t, 45, vel);
+    *open = 0;
+    for (i = 0; i < 60u; i++) {
+        render(1, rec + i * 2u * CTL);
+        *open = (int)t->lvc - 80 > *open ? (int)t->lvc - 80 : *open;
+    }
+    return 20.0 * log10(energy(rec, 1, 30));
+}
+static void accent_knob(void)
+{
+    static int32_t plain[60 * 2 * CTL];
+    int o0, ol, om, oh, w, ok = 1;
+    double p0 = acc_note(0, 96, &o0), lo, mid, hi;
+    char s[260];
+    memcpy(plain, rec, sizeof plain);
+    acc_note(-64, 96, &ol);
+    ok &= !memcmp(plain, rec, sizeof plain);
+    acc_note(63, 96, &ol);
+    ok &= !memcmp(plain, rec, sizeof plain);
+    check("ACCENT: a plain note is bit for bit the same at the lowest, the middle and the highest", ok);
+    lo = acc_note(-64, 127, &ol) - p0;
+    mid = acc_note(0, 127, &om) - p0;
+    hi = acc_note(63, 127, &oh) - p0;
+    snprintf(s, sizeof s, "ACCENT lowest / middle / highest: %+.1f %+.1f %+.1f dB over a plain note, filter 1 opens %.1f %.1f %.1f steps (0, 8, 16)", lo, mid, hi, ol / 2.0, om / 2.0, oh / 2.0);
+    check(s, lo > -0.5 && lo < 0.5 && mid > 6.0 && mid < 9.0 && hi > mid - 0.5 && hi < mid + 2.5 && ol == 0 && om >= 14 && om <= 16 && oh >= 29 && oh <= 32);
+    for (w = 0, ok = 1; w <= 8; w++) {
+        track_t *t = fresh(w, 85, 0);
+        ok &= str_eq(track_desc(t, P_E5)->label, w >= 7 ? "ACC" : "-") && track_desc(t, P_E5)->min == -64 && track_desc(t, P_E5)->max == 63 && track_desc(t, P_E5)->def == 0;
+    }
+    check("ACCENT: a card with WAVE ACID and ACSQ only, -64..63, 0 by default", ok && str_eq(label_shown("ACC"), "ACCENT"));
+}
+
 /* four notes of 168 blocks (122 ms, a 16th at ~123 BPM), the gate 58 %, accents on the notes of mask; the capacitor's peak per note */
 static void run4(int res, uint32_t mask, int *pk)
 {
@@ -270,12 +349,13 @@ static void push(void)
 }
 
 /* a slid step: the second note while the first is held, slide_glide set as the sequencer sets it; blocks to 90 % of the way */
-static void slide_one(uint32_t from, uint32_t to, double *ms90, double *ms99, int *retrig)
+static void slide_one(int glide, uint32_t from, uint32_t to, double *ms90, double *ms99, int *retrig)
 {
     track_t *t = fresh(7, 85, 100);
     voice_t *v = &t->v[0];
     int32_t q0, q1, q;
     uint32_t n = 0, age;
+    t->p[P_GLIDE] = (int16_t)glide;
     trk_note_on(t, from, 100);
     blocks(30);
     age = v->age;
@@ -296,21 +376,30 @@ static void slide_one(uint32_t from, uint32_t to, double *ms90, double *ms99, in
         }
         mix_block(o, CTL);
         n++;
-    } while (n < 800u);
+    } while (n < 4000u);
 }
 static void slide(void)
 {
     double a, b, a9, b9;
     int r1, r2;
     char s[200];
-    slide_one(45, 46, &a, &a9, &r1);
-    slide_one(45, 57, &b, &b9, &r2);
+    slide_one(61, 45, 46, &a, &a9, &r1);
+    slide_one(61, 45, 57, &b, &b9, &r2);
     snprintf(s, sizeof s, "ACID: a slid step does not retrigger (age and stage kept)");
     check(s, !r1 && !r2);
     snprintf(s, sizeof s, "ACID: a slid step is at 90 %% in %.1f ms for a semitone and %.1f ms for an octave (45 .. 60 ms)", a, b);
     check(s, a >= 45.0 && a <= 60.0 && b >= 45.0 && b <= 60.0);
     snprintf(s, sizeof s, "ACID: the RC tail: 99 %% in %.1f ms for a semitone and %.1f ms for an octave (90 .. 120 ms; 99 %% / 90 %% about 2)", a9, b9);
     check(s, a9 >= 90.0 && a9 <= 120.0 && b9 >= 90.0 && b9 <= 120.0 && a9 > 1.7 * a && b9 > 1.7 * b);
+    slide_one(0, 45, 57, &b, &b9, &r2);
+    check("ACID: GLIDE TIME 0 slides as 61 does (a SLIDE step on a sound without GLIDE, as before b22)", fabs(b - a) < 1.0 && fabs(b9 - a9) < 1.0);
+    {   /* GLIDE TIME sets the slide (b22) */
+        double f, f9, l, l9;
+        slide_one(40, 45, 57, &f, &f9, &r1);
+        slide_one(80, 45, 57, &l, &l9, &r2);
+        snprintf(s, sizeof s, "ACID: GLIDE TIME sets the slide: 90 %% in %.1f / %.1f / %.1f ms at 40 / 61 / 80 (about 11, 53, 210), no retrigger", f, a, l);
+        check(s, f > 8.0 && f < 14.0 && l > 190.0 && l < 230.0 && !r1 && !r2);
+    }
 }
 
 /* an accent slid into a plain note: the plain note takes its own velocity (not accented), so ENV 2 / the capacitor / the level run down as for a plain note */
@@ -330,6 +419,33 @@ static void plain_after_accent(void)
     check("ACID: and the capacitor runs down under it (an accent's would keep charging)", t->acid_y < y0);
 }
 
+/* the 303 square's grit (b22): what is not a harmonic at A3, 100 Hz .. 12 kHz, under the whole */
+static double grit(void)
+{
+    enum { N = 8820 };                                   /* 5 Hz a bin; the note is retuned to 220 Hz exactly: every harmonic on a bin */
+    static double y[N];
+    uint32_t i, k, inc = (uint32_t)(220.0 / 44100.0 * 4294967296.0), ph = 0;
+    double all = 0.0, off = 0.0;
+    for (i = 0; i < N; i++, ph += inc)
+        y[i] = osc_acsq(ph, inc);
+    for (k = 20; k < 2400u; k++) {
+        double re = 0.0, im = 0.0, a = 2.0 * 3.14159265358979 * k / N;
+        for (i = 0; i < N; i++)
+            re += y[i] * cos(a * i), im += y[i] * sin(a * i);
+        re = re * re + im * im;
+        all += re;
+        off += k % 44u ? re : 0.0;
+    }
+    return 10.0 * log10(off / all);
+}
+static void clean_square(void)
+{
+    double d = grit();
+    char s[160];
+    snprintf(s, sizeof s, "ACSQ: what is not a harmonic at A3 is %.0f dB under the square (under -50; -30 before b22)", d);
+    check(s, d < -50.0);
+}
+
 static void wave(void)
 {
     const param_desc_t *d = &ENGINES[0]->edit[0];
@@ -340,12 +456,15 @@ int main(void)
 {
     setvbuf(stdout, 0, _IONBF, 0);
     ladder();
+    open_end();
     nonacid();
     decay();
     level();
+    accent_knob();
     push();
     slide();
     plain_after_accent();
+    clean_square();
     wave();
     printf("acid: %s\n", bad ? "FAIL" : "ok");
     return bad ? 1 : 0;

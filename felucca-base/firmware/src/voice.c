@@ -1153,7 +1153,7 @@ static uint32_t exp2_neg(uint32_t x);                 /* (fx.c: 2^-x, x Q16, Q15
 #define UF_K24BA 3500u
 #define UF_K24A 7568                                    /* 24 dB: the first stage's (1.848), the second's from 0.765 down with RES */
 #define UF_K24B(t, res) UF_K24BM(res, UF_ACID(t) ? UF_K24BA : 1486u)   /* (0.765 down to 0.104, 3135 .. 425, the same way: 2^-(RES x 2.88 / 127); ACID: UF_K24BA) */
-#define UF_PIC_TOP 5000u                              /* ACID's pictures: its cutoff's top in Hz (acid_coef's cap) */
+#define UF_PIC_TOP 7000u                              /* ACID's pictures: its cutoff's top in Hz (acid_coef's cap) */
 /* a picture's MULTI FILTER on WAVE ACID / ACSQ: the weights of a low-pass, the 24 dB first stage, the cutoff at most UF_PIC_TOP; 1 = ACID (the picture is 24 dB), 0 = left as it was */
 static __attribute__((noinline, unused)) int uf_pic(const track_t *t, int32_t *wl, int32_t *wb, int32_t *wh, int32_t *k1, uint32_t *fc)
 {
@@ -1171,7 +1171,8 @@ static __attribute__((noinline)) void uf_coef(tsvf_t *f, int32_t idx, int32_t k)
  *   x -> a 44.5 Hz high-pass -> minus k times the output fed back through a 150 Hz high-pass (the 303's coupling in the loop: low notes keep their weight at
  *   high RES and the resonance is weaker at low cutoffs) -> a guard clip far above a note's level -> four coupled one-pole stages
  *   (each stage's current depends on its neighbours, unlike a Moog ladder: the resonance builds steeply and its peak sits below the stages' cutoff) -> times g2
- *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 5 kHz (the Devil Fish's top, inside the fits' range; tools/gen_tables.py ACID_B0 / ACID_K); RES is skewed as the
+ *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 7 kHz (v->ufw[2] is the limit: g2 / 8 is 31321 of 32767 there at RES 127, over it at 8 kHz; tools/gen_tables.py ACID_B0 / ACID_K); at that top it still runs (b22: never
+ *   bypassed by the cutoff, the resonance is what an open 303 sounds like; only the BYPASS switch takes it out); RES is skewed as the
  *   303's pot, 1 - e^(-3 r). The coefficients are worked out once a block and ramped over it. State: v->uf[0..3] the stages, v->s[4..7] the two
  *   high-passes and v->s[0..1] the output's (Q8 of the signal), v->ufw[0..2] the last block's b0 (Q16), k (Q9) and g2 (Q9) */
 #define AL_HP1_B 65329                                  /* the input high-pass, 44.486 Hz: b0 = (1 + a1) / 2 and a1, Q16 */
@@ -1418,6 +1419,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     /* DUELL (SPEC 2.4, the classic arrangement): ENV 2 DEST / LFO 2 DEST, their own depths: either set, that one runs
      * (as when the matrix reads it); all 0, neither costs anything (every sound of before) */
     uint32_t acid = acid_on(t);                         /* ACID */
+    int32_t acg = acid ? 64 + p[P_E5] : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0): the push x acg / 64, the level burst x acg / 64 up to its full at 64 */
     uint32_t e2on = acid || (mod->on && mod->e2) || p[P_E2FLT] || (p[P_TWTYPE] && XV(t, X_ENV2));   /* (TWIN FILTER: filter 2's ENV 2 amount; ACID: its ENV 2 is the accent's sweep) */
     uint32_t l2on = (mod->on && mod->l2) || (p[P_TWTYPE] && XV(t, X_LFO2));   /* (LFO 2 DEST's PITCH / MULTI CUTOFF / TIMBRE cards do not act: they reach the engine through the matrix) */   /* (.. and its LFO 2 amount) */
     int32_t tune, tune_fine;                           /* MASTER TUNE (tune_get above): whole 1/16 semitones in the pitch, the rest as a fine factor (no dead zone) */
@@ -1504,7 +1506,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             m.envq15 = e->ownenv ? 0 : env;
             m.amp1 = e->ownenv ? env : mulq15(env, Q15_FROM_127(v->vel));
             if (acid)                                   /* ACID: the level is fixed (ACID_BASE) and ENV 2 adds a bump: 0.45 of it on a plain note, up to unity on an accent (Open303's VCA) */
-                m.amp1 = mulq15(env, ACID_BASE + mulq15(v->vel > ACCENT_V0 ? 32767 - ACID_BASE : ACID_BASE * 45 / 100, v->env2 >> 9));
+                m.amp1 = mulq15(env, ACID_BASE + mulq15(v->vel > ACCENT_V0 ? ACID_BASE * 45 / 100 + (((32767 - ACID_BASE - ACID_BASE * 45 / 100) * (acg < 64 ? acg : 64)) >> 6) : ACID_BASE * 45 / 100, v->env2 >> 9));
             if (v->xg)                                  /* LAYER XFADE (core.h mix_xf): the note's share between the parts */
                 m.amp1 = mulq15(m.amp1, v->xg);
             if (p[P_LD_AMP] && !BYP(t, BY_LFO1))
@@ -1517,8 +1519,10 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (v->pitch_cur != v->pitch16 || v->gfrac) {   /* glide (glide_set), in 1/65536 of a 1/16 st */
             int32_t q = v->pitch_cur * 65536 + v->gfrac, d = v->pitch16 * 65536 - q;
             int32_t st = v->gstep ? v->gstep : (int32_t)(ENV_LIN[(p[P_GLIDE] ? p[P_GLIDE] : 40) & 127] << 2);   /* RATE (slide: GLD 40's) */
-            if (acid) {                             /* ACID: the 303's RC lag, d / 32 a tick (tau 23 ms: 90 % in 53 ms, 99 % in 106 ms, a semitone or an octave); the last bit (< 32 units) in one step */
-                st = (d < 0 ? -d : d) >> 5;
+            if (acid) {                             /* ACID: the 303's RC lag, the same time for a semitone or an octave. GLIDE TIME sets it (b22): d / 32 a tick at 61, the 303 sounds' value, and at 0 (tau 23 ms: 90 % in
+                                                     * 53 ms, 99 % in 106 ms), the others by the time table. The last bit in one step */
+                uint32_t k = (uint32_t)(((uint64_t)ENV_LIN[(p[P_GLIDE] ? p[P_GLIDE] : 61) & 127] * 920u) >> 17);
+                st = (int32_t)(((uint64_t)(uint32_t)(d < 0 ? -d : d) * (k < 32768u ? k : 32768u)) >> 15);
                 if (!st)
                     st = d < 0 ? -d : d;
             }
@@ -1545,7 +1549,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (acid) {                                     /* ACID: the accent sweep, the 303's RES pot gang: the accented note's own ENV 2 (a sharp pulse) at RES 0, the capacitor (rounder,
                                                          * later, stacking) at RES 127, mixed between (a 303 is a low-pass: it opens upward) */
             int32_t res = clamp(p[P_FREEB], 0, 127), dir = v->vel > ACCENT_V0 ? v->env2 >> 9 : 0;
-            m.cutoff += m.acc1 = ((((127 - res) * dir + res * t->acid_y) / 127) * ACID_PUSH) >> 15;
+            m.cutoff += m.acc1 = ((((127 - res) * dir + res * t->acid_y) / 127) * (acg * (ACID_PUSH / 64))) >> 15;
             if (p[P_E2FLT] > 0)                         /* .. and the 303's ENV MOD: more of it lowers where the sweep rests as it raises the peak (0.3 of the sweep below the knob, Open303) */
                 m.cutoff -= (DEP_AMT(p[P_E2FLT]) * 9830) >> 7;
         } else if (ACCENT_VEL(v) > 110 && (uf != 1u || ACCENT_BOTH(e)))   /* accent opens the filter with the env: filter 1 on the three engines whose own filter went (ACCENT_BOTH), the engine's own tone control on the others (below) */
@@ -1588,7 +1592,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             m.ucn = ucn;
             if (v == &t->v[t->m_vi % NVOICE])
                 t->lvc = (uint8_t)(uc >> 7);            /* TIDE live graphs: the FILTER page's tick (ui_live.c); written only */
-            if ((uc < UF_TOP || p[P_FREEC] > 0) && !BYP(t, BY_MULTI)) {   /* (the bypass: MODE LP, the effective cut at the open end; or the BYPASS switch) */
+            if ((uc < UF_TOP || p[P_FREEC] > 0 || acid) && !BYP(t, BY_MULTI)) {   /* (the bypass: MODE LP, the effective cut at the open end; or the BYPASS switch. ACID's ladder has no open end: only the switch) */
                 if (v->uft == UF_BYP) {                 /* (out of the bypass while sounding: from rest, faded in over the block) */
                     v->uft = 0;
                     uf_edge(e, t, v, dst, n, &m, uc, 1);

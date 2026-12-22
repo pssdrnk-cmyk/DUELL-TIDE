@@ -27,7 +27,7 @@ static __attribute__((noinline)) void chain_f1(const engine_t *e, track_t *t, vo
     if (!e->ufilt)
         return;
     ac = acid_on(t);                                    /* (WAVE ACID / ACSQ: ACID's diode ladder) */
-    if ((uc < UF_TOP || t->p[P_FREEC] > 0) && !BYP(t, BY_MULTI)) {   /* the filter runs (not while the BYPASS switch is on) */
+    if ((uc < UF_TOP || t->p[P_FREEC] > 0 || ac) && !BYP(t, BY_MULTI)) {   /* the filter runs (not while the BYPASS switch is on; ACID's ladder at the open end too) */
         if (v->uft == UF_BYP) {                         /* out of the bypass while sounding: from rest, faded in over the block */
             for (i = 0; i < n; i++)
                 dry[i] = tmp[i];
@@ -139,7 +139,7 @@ static inline uint32_t chain_f1_on(const engine_t *e, const track_t *t, const vo
         return 0;
     if (BYP(t, BY_MULTI))
         return 0;                                       /* (BYPASS: the filter does not run) */
-    if (p[P_FREEC] > 0)
+    if (p[P_FREEC] > 0 || acid_on(t))
         return 1;
     return uc_eff(t, v, m, ucut0, 0) < UF_TOP;          /* (TIDE: the crossing dip runs the filter) */
 }
