@@ -30,7 +30,7 @@
  * ENV DEST and the matrix's ENV do nothing here. The four AMP ENV knobs ATTACK DECAY
  * SUSTAIN RELEASE move the envelopes of the carrier operators by their distance from the numbers the patch gives
  * (fm6_env_derive, fm6_sync); a knob on that number leaves the DX7 voice exactly as it is. The track's FLT moves MLVL (ENV / LFO -> FLT, the
- * matrix's CUT), SHP the feedback, PIT the pitch (bend, glide, tune: the voice's pitch and fine factor).
+ * matrix's CUT), SHP (TIMBRE) the modulator levels, smoothly, a third of an MLVL step a unit (FM6_SHP), PIT the pitch (bend, glide, tune: the voice's pitch and fine factor).
  * Eight voices per part at most (engine_t.poly); the NOTES budget (budget.c charges each note, ENG_FM6 152) gives fewer when the settings need the time.
  *
  * State: per voice an fm6_note_t (in the part's engine memory as PHYS's slots, engines.c eng_mem; fm6_note_of:
@@ -48,6 +48,7 @@
  * above OWN is OWN, the patch comes with the project / the record), the factory sounds that use them (FM BASS 2, TUBE BELLS) load them */
 #define FM6_XBASE (FM6_OWN + FM6_NBANK + 1u)
 #define FM6_PACKED 128u
+#define FM6_SHP 8              /* TIMBRE: microsteps (256: 6 dB) a unit of the shape input, MLVL has 24 a step: a full depth (63) is +-12 dB of the modulators */
 
 static uint8_t fm6_patch[NTRK][FP_SIZE + 1u];   /* the tracks' patches (main loop writes, then fm6_pgen) */
 static volatile uint8_t fm6_pgen[NTRK];          /* +1 after each write of fm6_patch[t] */
@@ -631,18 +632,19 @@ static void fm6_render(track_t *t, voice_t *v, int32_t *out, uint32_t len, const
     if (!v->gate && n->down)
         fm6_note_key(n, p, 0);
     lf = fm6_note_logfreq(m->pitch16 + (p[FP_TRNSP] - 24) * 16, m->fine);
-    fb = clamp(fm6_eff[tr].fb + ((m->shape - (64 << 8)) >> 11), 0, 7);
-    lvl = clamp(t->p[P_E2], -64, 63) * 24 + clamp(m->cutoff >> 8, -150, 150) * 16;   /* microsteps */
+    fb = fm6_eff[tr].fb;                                /* (b22: TIMBRE moved it, in whole steps of the 0..7 and with little to hear) */
+    lvl = clamp(t->p[P_E2], -64, 63) * 24 + clamp(m->cutoff >> 8, -150, 150) * 16;   /* microsteps .. */
+    lvl = lvl * 65536 + (m->shape - (64 << 8)) * (FM6_SHP * 256);   /* .. Q24 log2, with TIMBRE's fractions (|sum| < 2^29) */
     if (m->amask) {                                     /* DUELL ARP TARGET (SPEC 2.3): operators on the arp's pitch */
         if (!fm6_note_compute(n, p, bus, &fm6_lfot[tr], lf, fm6_eff[tr].alg, fb,
-                              atg_fm6(m, fm6_eff[tr].dt, dt2, ul), lvl * 65536, ul))
+                              atg_fm6(m, fm6_eff[tr].dt, dt2, ul), lvl, ul))
             return;
     } else if (fm6_xt[tr].on) {                         /* No ARP: the bridge's offsets are already shared by the part; no per-voice pitch/gate preparation. */
         if (!fm6_note_compute(n, p, bus, &fm6_lfot[tr], lf, fm6_eff[tr].alg, fb, fm6_eff[tr].dt,
-                              lvl * 65536, fm6_xt[tr].lv))
+                              lvl, fm6_xt[tr].lv))
             return;
     } else if (!fm6_note_compute(n, p, bus, &fm6_lfot[tr], lf, fm6_eff[tr].alg, fb, fm6_eff[tr].dt,
-                                 lvl * 65536, 0)) {
+                                 lvl, 0)) {
         return;                                         /* every carrier below the threshold */
     }
     /* the voice's amplitude ramp x VOICE_FS (one carrier at full: VOICE_FS / 2), the voices running in unison ~ one */
