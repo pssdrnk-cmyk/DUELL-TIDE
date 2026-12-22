@@ -44,7 +44,7 @@ int main(void)
            palette_from_stored(UI_PAL_TAG_OLD + 0u) == UI_DEFAULT_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 4u) == UI_DEFAULT_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 6u) == UI_DEFAULT_INDEX &&
            palette_from_stored(UI_PAL_TAG_OLD + 10u) == UI_DEFAULT_INDEX && palette_from_stored(13u) == UI_DEFAULT_INDEX);
     expect("a backup with a removed theme still restores (its id is valid), a made-up id does not", palette_stored_ok(UI_PAL_TAG_OLD + 3u) && palette_stored_ok(UI_PAL_TAG_OLD + 9u) &&
-           !palette_stored_ok(UI_PAL_TAG_OLD + 10u) && !palette_stored_ok(UI_PAL_TAG + 4u) && palette_stored_ok(UI_PAL_TAG + 3u));
+           !palette_stored_ok(UI_PAL_TAG_OLD + 10u) && !palette_stored_ok(UI_PAL_TAG + NPALETTES) && palette_stored_ok(UI_PAL_TAG + 3u));
     expect("the version is DUELL " DUELL_VERSION " (the VERSION file)", !strcmp(FELUCCA_VERSION, DUELL_VERSION_STR) && !strcmp(FELUCCA_VERSION, DUELL_VERSION_STR));
 
     ui_power_on();
