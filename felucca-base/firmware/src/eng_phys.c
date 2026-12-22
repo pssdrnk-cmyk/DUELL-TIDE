@@ -6,7 +6,7 @@
  *
  * MODEL picks one of four (the values are stored: new ones are appended):
  *   MODAL   a bank of 12 band-pass modes (bells, bars, plates): STRC stretches the partials
- *           (below 0.25 compressed, 0.25..0.3 harmonic, above more and more inharmonic), BRIT
+ *           above the lowest, which is the note (below 0.25 compressed, 0.25..0.3 harmonic, above more and more inharmonic), BRIT
  *           keeps the high modes ringing and opens the strike, DAMP the decay (127 rings on),
  *           POS the strike position (the mode amplitudes follow cos(2 pi pos i), 0..1/4).
  *           Struck by an impulse into a low-pass; with BOW > 0 sustained by random hits (bowed /
