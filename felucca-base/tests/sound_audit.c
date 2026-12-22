@@ -94,6 +94,16 @@ static void au_setup(void *v)
     }
 }
 static const uint8_t CH[3] = {48, 52, 55};
+/* PHYS MODAL plays the key (b22) and its stiff bodies carry a TRN of one or two octaves down: judged there, where the FM-1's own keys play them (input_on is below the
+ * keys, where TRN acts). Every other sound: CH as it is (a bass is judged on C3 too) */
+static const uint8_t *au_notes(const ds_sound_t *s, uint8_t *nt)
+{
+    int32_t tr = ENGINES[s->eng] == &ENG_PHYS && ds_value(s, P_E0, 0) == PM_MODAL ? ds_value(s, P_TRANS, 0) : 0;
+    uint32_t i;
+    for (i = 0; i < 3u; i++)
+        nt[i] = (uint8_t)(CH[i] + tr);
+    return nt;
+}
 static int au_chordy(const ds_sound_t *s) { return s->cat == CAT_PAD || s->cat == CAT_KEYS; }
 static int au_wide(const ds_sound_t *s) { return s->cat == CAT_PAD || s->cat == CAT_FX; }
 /* a hit: judged by its peak (PERC, and an OTHER that is not sounding at 9 s) */
@@ -121,7 +131,9 @@ static int au_keep(const ds_sound_t *s)
  * (KNOWN), not failed, until the owner decides: trim or re-voice the sound, or move the rule */
 static int au_known(const ds_sound_t *s)
 {
-    static const char *const KNOWN[] = {"BEHIVE"};   /* (SINGING BOWL and ARP PLUCK re-voiced, 2026-11-05: they pass) */
+    static const char *const KNOWN[] = {"BEHIVE", "SINGING BOWL"};   /* (ARP PLUCK re-voiced, 2026-11-05: it passes. SINGING BOWL passed on C3 only: it is
+                                                         * bowed by random hits, so its rise and level differ from key to key. Over the 8 keys A2 .. E3 MED was -20.6 .. -24.5 dBFS and 7 failed; since MODAL
+                                                         * plays the key (b22) it is -20.5 .. -22.9, C3 no longer the lucky one) */
     uint32_t i;
     for (i = 0; i < sizeof KNOWN / sizeof *KNOWN; i++)
         if (str_eq(s->name, KNOWN[i]))
@@ -194,6 +206,7 @@ static void au_run(au_t *a, lz_t *L, uint32_t n, const char *only)
         {
             static char dn[256];
             const char *dd = getenv("SOUND_DUMP");
+            uint8_t nt[3];
             lz_dump_name = 0;
             if (dd && !a[j].b && a[j].mode == DM_STEREO && !a[j].chord && !a[j].tap) {
                 snprintf(dn, sizeof dn, "%s/E%u_%u.i32", dd, (unsigned)a[j].e, (unsigned)a[j].k);
@@ -201,7 +214,7 @@ static void au_run(au_t *a, lz_t *L, uint32_t n, const char *only)
             }
             lz_hold = a[j].tap ? 1.0 : AUDIT_HOLD;
             jb[j - i] = only && !str_eq(ds_get(a[j].e, a[j].k)->name, only) ? (lz_job_t){-1, -1} :
-                        lz_spawn(au_setup, &a[j], CH, a[j].chord ? 3u : 1u);
+                        lz_spawn(au_setup, &a[j], au_notes(ds_get(a[j].e, a[j].k), nt), a[j].chord ? 3u : 1u);
         }
         for (j = i; j < n && j < i + AUDIT_JOBS; j++)
             L[j] = lz_collect(jb[j - i]);

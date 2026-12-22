@@ -179,7 +179,7 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
  * leaves without any effect (the engine's own render code reads it, or not, for that wave; a value is never a reason).
  *   SHAPE, the shape input (m->shape: the SHP depth cards of AMP DEST, ENV 2 DEST, LFO 1 DEST, LFO 2 DEST, the matrix's SHP and E2SHP): ANALOG reads it only
  *     with WAVE PWM (the pulse width) and SYNC (the sync sweep), LOFI only with WAVE PLS (the width around DUTY), TRIO only with a set that has a pulse
- *     (PLS3 PPT P&S P+N SYNCP R+SP: the PW); PHASE (DCW), VOICE (BUZZ), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (feedback) and
+ *     (PLS3 PPT P&S P+N SYNCP R+SP: the PW); PHASE (DCW), VOICE (BUZZ), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
  *     WAVE (POS) always do. 1 = no effect */
 static int trio_has(const int16_t *p, uint32_t w)        /* TRIO's set p[P_E0] has an oscillator of wave w */
 {

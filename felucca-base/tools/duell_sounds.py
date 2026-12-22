@@ -286,7 +286,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=11, name='PLUCK BASS', cat='BASS', bseed=26514,  # #19
          p={
             'ATK': 0, 'SUS': 127, 'REL': 65, 'KTRK': 0, 'TRANS': -12, 'REV': 9, 'FREEA': 22, 'FREEB': 8, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 67,
-            'E2SUS': 0, 'E2REL': 56, 'L2RATE': 27, 'L2WAVE': 1, 'ITYPE': 1, 'IA': 100, 'IB': 127, 'IC': 112, 'EQHG': -4, 'EQHF': -8, 'TRIM': 111,
+            'E2SUS': 0, 'E2REL': 56, 'L2RATE': 27, 'L2WAVE': 1, 'ITYPE': 1, 'IA': 76, 'IB': 127, 'IC': 112, 'EQHG': -4, 'EQHF': -8, 'TRIM': 111,
             'E2FLT': 31, 'L2FLT': 4, 'E1': 1, 'E2': 41, 'E3': 47, 'E4': 118, 'E5': 41, 'E6': 127, 'E8': 11, 'MOD1': ('AT', 'SAT', 14),
             'MOD2': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE RISE': 100, 'CYCLE FALL': 100,
          },
@@ -816,7 +816,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=1, name='SINGING BOWL', cat='PAD', bseed=7821,  # #56
          p={
             'ATK': 69, 'SUS': 127, 'REL': 103, 'LRATE': 17, 'LWAVE': 1, 'LD_FLT': 4, 'CHOR': 38, 'DLY': 19, 'REV': 76, 'FREEA': 57, 'FREEB': 4,
-            'E2ATK': 79, 'E2DEC': 108, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 21, 'L2WAVE': 1, 'CHRD': 9, 'VOIC': 1, 'TRIM': 120, 'E2FLT': 14,
+            'E2ATK': 79, 'E2DEC': 108, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 21, 'L2WAVE': 1, 'CHRD': 9, 'VOIC': 1, 'TRANS': -12, 'TRIM': 120, 'E2FLT': 14,
             'L2FLT': 4, 'E2': 92, 'E3': 66, 'E4': 105, 'E5': 10, 'E6': 80, 'E7': 120, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7),
             'MOD3': ('LFO2', 'E3', 4), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE RISE': 113, 'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 1, 'L2SYNC': 1,
          },
@@ -831,7 +831,7 @@ SOUNDS = [
          p={
             'ATK': 97, 'SUS': 127, 'REL': 108, 'LRATE': 27, 'RES2': 61, 'KTRK': 63, 'CHOR': 51, 'REV': 83, 'TWTYPE': 2, 'FREEA': 47, 'FREEB': 53,
             'FREEC': 64, 'E2ATK': 101, 'E2DEC': 105, 'E2SUS': 76, 'E2REL': 98, 'L2RATE': 23, 'L2WAVE': 1, 'CHRD': 1, 'VOIC': 1, 'SPRD': 51, 'CUT2': 41,
-            'TRIM': 107, 'E2FLT': 7, 'L2FLT': 4, 'E7': 47, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT2', 14), 'MOD3': ('LFO1', 'E2', 2),
+            'TRIM': 99, 'E2FLT': 7, 'L2FLT': 4, 'E7': 47, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT2', 14), 'MOD3': ('LFO1', 'E2', 2),
             'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'TWIN KTRK2': 63, 'TWIN LFO2': 8, 'CYCLE RISE': 113, 'CYCLE FALL': 113,
             'CYCLE SYNC': 1, 'LSYNC': 2, 'L2SYNC': 1,
          },
@@ -1080,7 +1080,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=2, name='GHOST HARP', cat='PLUCK', bseed=10920,  # #75
          p={
             'ATK': 0, 'SUS': 127, 'REL': 76, 'LRATE': 17, 'LWAVE': 1, 'LD_FLT': 5, 'KTRK': 31, 'CHOR': 25, 'REV': 51, 'FREEA': 62, 'FREEB': 4,
-            'E2ATK': 0, 'E2DEC': 79, 'E2SUS': 0, 'E2REL': 73, 'L2RATE': 10, 'L2WAVE': 1, 'TRIM': 92, 'E2FLT': 7, 'E1': 3, 'E2': 8, 'E3': 67, 'E4': 104,
+            'E2ATK': 0, 'E2DEC': 79, 'E2SUS': 0, 'E2REL': 73, 'L2RATE': 10, 'L2WAVE': 1, 'TRIM': 87, 'E2FLT': 7, 'E1': 3, 'E2': 8, 'E3': 67, 'E4': 104,
             'E5': 70, 'E7': 30, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E3', 5), 'MOD3': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1,
             'CYCLE RISE': 110, 'CYCLE FALL': 110,
          },
@@ -1094,7 +1094,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=9, name='NURSERY KEYS', cat='PLUCK', bseed=26279,  # #76
          p={
             'ATK': 15, 'SUS': 127, 'REL': 71, 'LRATE': 27, 'LWAVE': 1, 'LD_FLT': 4, 'KTRK': 17, 'DLY': 14, 'REV': 27, 'FREEA': 67, 'FREEB': 6,
-            'E2ATK': 0, 'E2DEC': 61, 'E2SUS': 0, 'E2REL': 51, 'L2RATE': 30, 'L2WAVE': 1, 'TRIM': 113, 'E2FLT': 11, 'E2': 124, 'E3': 91, 'E4': 71,
+            'E2ATK': 0, 'E2DEC': 61, 'E2SUS': 0, 'E2REL': 51, 'L2RATE': 30, 'L2WAVE': 1, 'TRANS': -24, 'TRIM': 116, 'E2FLT': 11, 'E2': 124, 'E3': 91, 'E4': 71,
             'E5': 10, 'E6': 107, 'E8': 21, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E4', 5), 'MOD3': ('CYCLE', 'CUT', 7), 'LTRIG': 1,
             'L2TRIG': 1, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 71, 'CHOR': 45, 'SPRD': 48,
          },
@@ -1108,7 +1108,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=3, name='NYLON GUT', cat='PLUCK', bseed=52646,  # #77
          p={
             'ATK': 0, 'SUS': 127, 'LRATE': 27, 'LWAVE': 1, 'LD_FLT': 5, 'AMODE': 1, 'AOCT': 2, 'AGATE': 108, 'KTRK': 31, 'CHOR': 23, 'REV': 32,
-            'FREEA': 56, 'FREEB': 6, 'E2ATK': 0, 'E2DEC': 79, 'E2SUS': 0, 'E2REL': 69, 'L2RATE': 17, 'L2WAVE': 1, 'TRIM': 121, 'E2FLT': 11, 'E1': 1,
+            'FREEA': 56, 'FREEB': 6, 'E2ATK': 0, 'E2DEC': 79, 'E2SUS': 0, 'E2REL': 69, 'L2RATE': 17, 'L2WAVE': 1, 'TRIM': 113, 'E2FLT': 11, 'E1': 1,
             'E2': 56, 'E3': 58, 'E4': 110, 'E5': 40, 'E6': 120, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E5', 5), 'MOD3': ('CYCLE', 'CUT', 11),
             'LTRIG': 1, 'L2TRIG': 1, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 71,
          },
@@ -1273,7 +1273,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=10, name='FAUX HARPSI', cat='KEYS', bseed=5068,  # #88
          p={
             'ATK': 15, 'SUS': 127, 'REL': 59, 'KTRK': 27, 'REV': 22, 'FREEA': 64, 'FREEB': 4, 'E2ATK': 0, 'E2DEC': 71, 'E2SUS': 0, 'E2REL': 56,
-            'L2RATE': 23, 'ITYPE': 1, 'IA': 100, 'IB': 127, 'IC': 112, 'TRIM': 109, 'E2FLT': 11, 'L2FLT': 4, 'E1': 1, 'E2': 71, 'E3': 107, 'E4': 44,
+            'L2RATE': 23, 'ITYPE': 1, 'IA': 76, 'IB': 127, 'IC': 112, 'TRIM': 109, 'E2FLT': 11, 'L2FLT': 4, 'E1': 1, 'E2': 71, 'E3': 107, 'E4': 44,
             'E5': 11, 'E6': 127, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'E5', 11), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE MODE': 1, 'CYCLE RISE': 0,
             'CYCLE FALL': 77, 'L2SYNC': 1, 'CHOR': 60, 'SPRD': 64,
          },
@@ -1286,8 +1286,8 @@ SOUNDS = [
          }),
     dict(engine='PHYS', idx=5, name='MOTOR VIBES', cat='KEYS', bseed=33642,  # #89
          p={
-            'ATK': 0, 'SUS': 77, 'REL': 83, 'EQLG': -4, 'KTRK': 27, 'DLY': 18, 'REV': 38, 'FREEA': 60, 'FREEB': 4, 'E2ATK': 0, 'E2DEC': 103,
-            'E2SUS': 0, 'E2REL': 83, 'L2RATE': 89, 'TRIM': 126, 'E2FLT': 17, 'E2': 110, 'E3': 77, 'E4': 127, 'E5': 18, 'E6': 80, 'E8': 7,
+            'ATK': 0, 'SUS': 84, 'REL': 83, 'EQLG': -4, 'KTRK': 27, 'DLY': 18, 'REV': 38, 'FREEA': 60, 'FREEB': 4, 'E2ATK': 0, 'E2DEC': 103,
+            'E2SUS': 0, 'E2REL': 83, 'L2RATE': 89, 'TRANS': -24, 'TRIM': 127, 'E2FLT': 17, 'E2': 110, 'E3': 77, 'E4': 127, 'E5': 18, 'E6': 80, 'E8': 7,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'AMP', 17), 'MOD3': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE RISE': 103,
             'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'ED_FLT': 30,
          },
@@ -1301,7 +1301,7 @@ SOUNDS = [
     dict(engine='PHYS', idx=4, name='ROSEWOOD', cat='KEYS', bseed=18159,  # #90
          p={
             'ATK': 0, 'SUS': 127, 'REL': 59, 'LRATE': 40, 'LD_FLT': 4, 'RES2': 21, 'KTRK': 27, 'REV': 14, 'TWTYPE': 1, 'FREEA': 41, 'FREEB': 8,
-            'FREED': 2, 'E2ATK': 0, 'E2DEC': 71, 'E2SUS': 0, 'E2REL': 56, 'L2RATE': 23, 'CUT2': 47, 'TRIM': 127, 'E2FLT': 31, 'E2': 116, 'E3': 47,
+            'FREED': 2, 'E2ATK': 0, 'E2DEC': 71, 'E2SUS': 0, 'E2REL': 56, 'L2RATE': 23, 'CUT2': 47, 'TRANS': -24, 'TRIM': 127, 'E2FLT': 31, 'E2': 116, 'E3': 47,
             'E4': 57, 'E5': 24, 'E6': 100, 'E8': 47, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'E5', 17), 'MOD3': ('LFO2', 'E3', 4), 'LTRIG': 1,
             'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 17, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 71, 'LSYNC': 3, 'L2SYNC': 1,
          },
@@ -1406,7 +1406,7 @@ SOUNDS = [
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
     dict(engine='NOISE', idx=6, name='NIGHT WIND', cat='FX', lcat='PERC', text=True, bseed=28032,  # #99 (b13: was OPEN SIZZLE, a drum; listed at its place: no number moves)
          p={
-            'ATK': 90, 'DEC': 90, 'SUS': 110, 'REL': 90, 'KTRK': 0, 'DIST': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'E1': 0, 'E2': 64, 'E3': 0, 'E4': 0, 'E5': 0, 'E6': 0, 'E7': 70, 'E8': 0, 'TRIM': 110, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 90, 'DEC': 90, 'SUS': 110, 'REL': 90, 'KTRK': 0, 'DIST': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'E1': 0, 'E2': 64, 'E3': 0, 'E4': 0, 'E5': 0, 'E6': 0, 'E7': 70, 'E8': 0, 'TRIM': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset NOISE ARCADE (eng_*.c PRESETS, Leo Kuroshita /
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT and TRIM. A pitched chip note that decays: PLUCK. End B from the seed.
@@ -1418,7 +1418,7 @@ SOUNDS = [
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
     dict(engine='NOISE', idx=5, name='STEEL NOISE', cat='FX', lcat='PERC', bseed=20021,  # #101 (b13: was TIZZ HAT, a drum; listed at its place: no number moves)
          p={
-            'ATK': 0, 'DEC': 75, 'SUS': 40, 'REL': 60, 'KTRK': 0, 'DIST': 0, 'CHOR': 20, 'DLY': 30, 'REV': 45, 'ED_FLT': 10, 'E1': 3, 'E2': 0, 'E3': 0, 'E4': 0, 'E5': 0, 'E6': 32, 'E7': 0, 'E8': 0, 'TRIM': 118, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 0, 'DEC': 75, 'SUS': 40, 'REL': 60, 'KTRK': 0, 'DIST': 0, 'CHOR': 20, 'DLY': 30, 'REV': 45, 'ED_FLT': 10, 'E1': 3, 'E2': 0, 'E3': 0, 'E4': 0, 'E5': 0, 'E6': 32, 'E7': 0, 'E8': 0, 'TRIM': 109, 'LTRIG': 1, 'L2TRIG': 1,
          }),
     dict(engine='ANALOG', idx=14, name='STORM FRONT', cat='FX', text=True, bseed=36047, bamt=14,  # #102
          p={
@@ -1547,7 +1547,7 @@ SOUNDS = [
          p={
             'ATK': 0, 'SUS': 127, 'REL': 86, 'EQLG': -6, 'AMODE': 4, 'ARATE': 1, 'AOCT': 3, 'AGATE': 38, 'APROB': 108, 'RES2': 41, 'DLY': 57,
             'REV': 76, 'TWTYPE': 2, 'FREEA': 64, 'FREEB': 6, 'E2ATK': 0, 'E2DEC': 94, 'E2SUS': 0, 'E2REL': 86, 'L2RATE': 31, 'L2WAVE': 1, 'CUT2': 61,
-            'TRIM': 111, 'E2FLT': 9, 'E2': 70, 'E3': 100, 'E4': 120, 'E5': 12, 'E6': 100, 'E8': 6, 'MOD1': ('AT', 'E5', 21),
+            'TRANS': -12, 'TRIM': 113, 'E2FLT': 9, 'E2': 70, 'E3': 100, 'E4': 120, 'E5': 12, 'E6': 100, 'E8': 6, 'MOD1': ('AT', 'E5', 21),
             'MOD2': ('CYCLE', 'CUT2', 9), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'TWIN LFO2': 5, 'CYCLE RISE': 103,
             'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'L2SYNC': 2,
          },
@@ -1563,7 +1563,7 @@ SOUNDS = [
          p={
             'ATK': 99, 'SUS': 127, 'REL': 110, 'EQLG': -4, 'LRATE': 23, 'RES2': 51, 'KTRK': 0, 'DLY': 11, 'REV': 53, 'TWTYPE': 2, 'FREEA': 31,
             'FREEB': 35, 'FREEC': 35, 'E2ATK': 105, 'E2DEC': 108, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 15, 'L2WAVE': 1, 'ITYPE': 6, 'IA': 18, 'IB': 90,
-            'IC': 50, 'IMIX': 76, 'BLEND': -17, 'CUT2': 51, 'TRIM': 127, 'E2FLT': 5, 'L2FLT': 12, 'E2': 100, 'E7': 90, 'MOD1': ('AT', 'E2', 17),
+            'IC': 50, 'IMIX': 76, 'BLEND': -17, 'CUT2': 51, 'TRIM': 118, 'E2FLT': 5, 'L2FLT': 12, 'E2': 100, 'E7': 90, 'MOD1': ('AT', 'E2', 17),
             'MOD2': ('CYCLE', 'CUT2', 9), 'MOD3': ('LFO1', 'FRES', 5), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'TWIN LFO2': 9,
             'CYCLE RISE': 113, 'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 1, 'L2SYNC': 1,
          },
@@ -1593,7 +1593,7 @@ SOUNDS = [
     dict(engine='NOISE', idx=3, name='WHITE OUT', cat='FX', text=True, bseed=38918, bamt=12,  # #115
          p={
             'ATK': 94, 'SUS': 127, 'REL': 83, 'EQLG': -4, 'KTRK': 0, 'DLY': 20, 'REV': 30, 'FREEA': 0, 'FREEB': 27, 'FREEC': 20, 'FREED': 2,
-            'E2ATK': 100, 'E2DEC': 0, 'E2SUS': 127, 'E2REL': 79, 'L2RATE': 27, 'L2WAVE': 1, 'ITYPE': 1, 'IA': 100, 'IB': 127, 'IC': 112, 'TRIM': 84,
+            'E2ATK': 100, 'E2DEC': 0, 'E2SUS': 127, 'E2REL': 79, 'L2RATE': 27, 'L2WAVE': 1, 'ITYPE': 1, 'IA': 100, 'IB': 127, 'IC': 112, 'TRIM': 83,
             'E2FLT': 51, 'L2FLT': 5, 'E2': 14, 'MOD1': ('AT', 'FRES', 22), 'MOD2': ('ENV2', 'REV', 32), 'LTRIG': 1, 'L2TRIG': 1, 'L2SYNC': 2,
          },
          bend={
@@ -1713,7 +1713,7 @@ SOUNDS = [
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
     dict(engine='PHYS', idx=7, name='MARIMBA', cat='PLUCK', lcat='OTHER', bseed=40371,  # #126 (b13: was TABLA TALK, a drum; listed at its place: no number moves)
          p={
-            'ATK': 0, 'DEC': 90, 'SUS': 127, 'REL': 52, 'KTRK': 0, 'DIST': 0, 'CHOR': 0, 'DLY': 15, 'REV': 30, 'E1': 0, 'E2': 116, 'E3': 38, 'E4': 40, 'E5': 24, 'E6': 90, 'E7': 0, 'E8': 30, 'TRIM': 124, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12),
+            'ATK': 0, 'DEC': 90, 'SUS': 127, 'REL': 52, 'KTRK': 0, 'DIST': 0, 'CHOR': 0, 'DLY': 15, 'REV': 30, 'E1': 0, 'E2': 116, 'E3': 38, 'E4': 40, 'E5': 24, 'E6': 90, 'E7': 0, 'E8': 30, 'TRANS': -24, 'TRIM': 124, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12),
          }),
     dict(engine='NOISE', idx=8, name='GEIGER', cat='FX', lcat='OTHER', bseed=56918,  # #127
          p={
@@ -1824,7 +1824,7 @@ SOUNDS = [
     dict(engine='NOISE', idx=11, name='DUST BED', cat='FX', text=True, bamt=25,  # #162
          p={
             'ATK': 100, 'DEC': 100, 'SUS': 127, 'REL': 104, 'LRATE': 12, 'LWAVE': 1, 'LD_FLT': 8, 'KTRK': 0, 'CHOR': 48, 'DLY': 56, 'REV': 94,
-            'RES2': 20, 'TWTYPE': 2, 'FREEA': 44, 'FREEB': 28, 'FREED': 1, 'ITYPE': 10, 'IA': 60, 'IB': 80, 'IC': 70, 'CUT2': 24, 'TRIM': 123,
+            'RES2': 20, 'TWTYPE': 2, 'FREEA': 44, 'FREEB': 28, 'FREED': 1, 'ITYPE': 10, 'IA': 60, 'IB': 80, 'IC': 70, 'CUT2': 24, 'TRIM': 121,
             'E1': 1, 'E2': 58, 'E6': 115, 'E7': 36, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
@@ -2016,7 +2016,7 @@ SOUNDS = [
     dict(engine='NOISE', idx=12, name='TAPE HISS', cat='FX', text=True, bamt=25,  # #163
          p={
             'ATK': 92, 'DEC': 100, 'SUS': 127, 'REL': 104, 'LRATE': 10, 'LWAVE': 1, 'KTRK': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'FREEA': 62,
-            'FREEB': 6, 'FREED': 1, 'TRIM': 104, 'E1': 0, 'E2': 30, 'E6': 14, 'E7': 40, 'E8': 0, 'LTRIG': 1, 'L2TRIG': 1,
+            'FREEB': 6, 'FREED': 1, 'TRIM': 100, 'E1': 0, 'E2': 30, 'E6': 14, 'E7': 40, 'E8': 0, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'E2': 110, 'E6': 40, 'E7': 70, 'REV': 100,

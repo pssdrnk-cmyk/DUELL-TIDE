@@ -109,30 +109,30 @@ static const uint8_t JRNY_CTX[178] = {
     211,   /* 7 11 ORGAN WASH: -10.7 dB, 626 Hz */
     218,   /* 7 12 ROTOR HAZE: -9.7 dB, 322 Hz */
      60,   /* 9 0 PAN WHISTLE: -29.7 dB, 991 Hz */
-    204,   /* 9 1 SINGING BOWL: -11.6 dB, 1075 Hz */
-    218,   /* 9 2 GHOST HARP: -9.6 dB, 331 Hz */
+    253,   /* 9 1 SINGING BOWL: -5.5 dB, 2020 Hz */
+    210,   /* 9 2 GHOST HARP: -10.8 dB, 352 Hz */
     100,   /* 9 3 NYLON GUT: -24.6 dB, 1146 Hz */
-    179,   /* 9 4 ROSEWOOD: -15.5 dB, 558 Hz */
-    236,   /* 9 5 MOTOR VIBES: -8.5 dB, 814 Hz */
-    142,   /* 9 6 RAIN CHIMES: -20.5 dB, 3455 Hz */
-    179,   /* 9 7 MARIMBA: -15.1 dB, 376 Hz */
+    156,   /* 9 4 ROSEWOOD: -17.7 dB, 1004 Hz */
+    253,   /* 9 5 MOTOR VIBES: -0.9 dB, 2804 Hz */
+    118,   /* 9 6 RAIN CHIMES: -22.5 dB, 4618 Hz */
+    188,   /* 9 7 MARIMBA: -14.2 dB, 1048 Hz */
     186,   /* 9 8 KALIMBA: -13.6 dB, 183 Hz */
-    189,   /* 9 9 NURSERY KEYS: -13.8 dB, 1543 Hz */
-    173,   /* 9 10 FAUX HARPSI: -15.6 dB, 1661 Hz */
-    154,   /* 9 11 PLUCK BASS: -17.5 dB, 235 Hz */
+    182,   /* 9 9 NURSERY KEYS: -15.0 dB, 4697 Hz */
+    173,   /* 9 10 FAUX HARPSI: -15.5 dB, 1661 Hz */
+    154,   /* 9 11 PLUCK BASS: -17.5 dB, 234 Hz */
     140,   /* 11 0 GEARBOX: -20.0 dB, 726 Hz */
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
-    213,   /* 11 2 SEA ORGAN: -11.1 dB, 1623 Hz */
-    129,   /* 11 3 WHITE OUT: -21.3 dB, 176 Hz */
-    212,   /* 11 4 MOOR WIND: -10.9 dB, 1268 Hz */
-    223,   /* 11 5 STEEL NOISE: -10.1 dB, 6109 Hz */
-    222,   /* 11 6 NIGHT WIND: -9.6 dB, 3982 Hz */
+    213,   /* 11 2 SEA ORGAN: -11.0 dB, 1618 Hz */
+    130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
+    212,   /* 11 4 MOOR WIND: -11.0 dB, 1213 Hz */
+    223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
+    222,   /* 11 6 NIGHT WIND: -9.7 dB, 3982 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
     150,   /* 11 8 GEIGER: -19.2 dB, 3933 Hz */
     149,   /* 11 9 MODEM: -18.8 dB, 1637 Hz */
     149,   /* 11 10 REV CYMBAL: -19.4 dB, 2512 Hz */
-    196,   /* 11 11 DUST BED: -13.1 dB, 1447 Hz */
-    221,   /* 11 12 TAPE HISS: -10.0 dB, 1729 Hz */
+    205,   /* 11 11 DUST BED: -12.5 dB, 1448 Hz */
+    221,   /* 11 12 TAPE HISS: -10.1 dB, 1729 Hz */
     154,   /* 12 0 SLAP DOCTOR: -18.3 dB, 278 Hz */
     138,   /* 12 1 HAN SOLO: -19.7 dB, 321 Hz */
      10,   /* 12 2 GLASS HALL: -35.6 dB, 224 Hz */
