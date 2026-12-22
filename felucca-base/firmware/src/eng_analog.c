@@ -15,6 +15,7 @@ static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "
 enum { AW_SYNC = 5, AW_SUB = 6, AW_ACSQ = 8 };   /* WAVE 7 ACID / 8 ACSQ: a saw / the 303 square (osc_acsq) that play as a 303 (voice.c acid_on) */
 static const param_desc_t ANALOG_SYNC = {"SYNC", F_INT, 0, 0, 127, 10, 0};   /* DTN's range and default */
 static const param_desc_t ANALOG_SUB = {"SUB", F_PCT, 0, 0, 127, 64, 0};      /* MIX's */
+static const param_desc_t ANALOG_NOACC = {"-", F_BIPCT, 0, -64, 63, 0, 0};    /* ACC's: only a 303 has one */
 
 static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
 {
@@ -22,6 +23,8 @@ static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
         return &ANALOG_SYNC;
     if (k == 2u && t->p[P_E0] == AW_SUB)
         return &ANALOG_SUB;
+    if (k == 5u && t->p[P_E0] < (int16_t)ACID_WAVE)
+        return &ANALOG_NOACC;
     return 0;
 }
 
@@ -257,7 +260,7 @@ static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         analog_osc(t, v, out, n, m);
 }
 
-/* {WAVE, DTN, MIX, NOIS, PW, -, DRV, -}: the filter's three slots are unused (CUT RES KTR are filter 1's) */
+/* {WAVE, DTN, MIX, NOIS, PW, ACC, DRV, -}: CUT RES KTR are filter 1's */
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
 static const preset_t ANALOG_PRESETS[] = {
     {"SAW LEAD", {0, 12, 64, 0, 0, 0, 10, 0}, {4, 70, 100, 50}, 20, 1, FX(0, 10, 45, 30), PAT(4)},
@@ -275,7 +278,7 @@ static const preset_t ANALOG_PRESETS[] = {
 };
 #endif
 
-static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV (the three unused slots after them, hidden); the stored ids never move */
+static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV PW ACC (the last two only where the WAVE has them); the stored ids never move */
 
 static const engine_t ENG_ANALOG = {
     .name = "ANALOG",
@@ -286,7 +289,7 @@ static const engine_t ENG_ANALOG = {
         {"MIX", F_PCT, 0, 0, 127, 64, 0},
         {"NOIS", F_PCT, 0, 0, 127, 0, 0},
         {"PW", F_PCT, 0, 0, 127, 0, 0},              /* PWM's static width (filter 1 is voice.c uf_run): 0 = 50 %, 127 = 90 % duty (dsp.c pulse_pw) */
-        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"ACC", F_BIPCT, 0, -64, 63, 0, 0},          /* the 303's ACCENT knob, WAVE ACID / ACSQ only (voice.c acg): 0, what every sound without it stores, is the accent of before b22 */
         {"DRV", F_PCT, 0, 0, 127, 0, 0},
         {"-", F_INT, 0, 0, 0, 0, 0},
     },

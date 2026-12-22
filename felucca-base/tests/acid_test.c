@@ -7,6 +7,7 @@
  *   DECAY   an accented ACID note's ENV 2 falls to a half in about 140 ms (b13-acid: Open303's accent decay, a time constant of 200 ms, the 303's shortest) whatever a
  *           long Decay says (a plain note keeps the Decay's time); a Decay shorter than that stays (the accent never makes it longer)
  *   LEVEL   the accent's level burst: +6 .. 9 dB over a plain note at the start (Open303's VCA, ~+7 dB) (up to unity, no more: above it the amp ramp overflows), falling with the accent's ENV 2
+ *   ACCENT  the ACCENT knob (b22): 0 is the accent as it was, the lowest a plain note's, the highest twice the push; plain notes the same; a card on ACID / ACSQ only
  *   PUSH    the capacitor: one accent charges it, a plain note leaves it empty; accents in a row stack; it charges the same at any RES (RES mixes it with the
  *           accent's own sweep in the cutoff, voice.c)
  *   SLIDE   a slid step (LEGATO, slide_glide as the sequencer sets it) does not retrigger and is an RC lag: 90 % of a semitone and of an
@@ -266,6 +267,47 @@ static void level(void)
     }
 }
 
+/* the ACCENT knob (b22, P_E5, stored -64..63): 0, what every sound saved without it holds, is the accent as it was; the lowest is a plain note's level with no push, the top the same level with
+ * twice the push. Plain notes never read it. One note at RES 0 (the push is the note's own envelope there), its loudness and the most filter 1 opens over the dial (Q1 steps, t->lvc) */
+static double acc_note(int knob, uint32_t vel, int *open)
+{
+    uint32_t i;
+    track_t *t = fresh(7, 85, 0);
+    t->p[P_FREEA] = 40;
+    t->p[P_E2FLT] = 0;
+    t->p[P_E5] = (int16_t)knob;
+    trk_note_on(t, 45, vel);
+    *open = 0;
+    for (i = 0; i < 60u; i++) {
+        render(1, rec + i * 2u * CTL);
+        *open = (int)t->lvc - 80 > *open ? (int)t->lvc - 80 : *open;
+    }
+    return 20.0 * log10(energy(rec, 1, 30));
+}
+static void accent_knob(void)
+{
+    static int32_t plain[60 * 2 * CTL];
+    int o0, ol, om, oh, w, ok = 1;
+    double p0 = acc_note(0, 96, &o0), lo, mid, hi;
+    char s[260];
+    memcpy(plain, rec, sizeof plain);
+    acc_note(-64, 96, &ol);
+    ok &= !memcmp(plain, rec, sizeof plain);
+    acc_note(63, 96, &ol);
+    ok &= !memcmp(plain, rec, sizeof plain);
+    check("ACCENT: a plain note is bit for bit the same at the lowest, the middle and the highest", ok);
+    lo = acc_note(-64, 127, &ol) - p0;
+    mid = acc_note(0, 127, &om) - p0;
+    hi = acc_note(63, 127, &oh) - p0;
+    snprintf(s, sizeof s, "ACCENT lowest / middle / highest: %+.1f %+.1f %+.1f dB over a plain note, filter 1 opens %.1f %.1f %.1f steps (0, 8, 16)", lo, mid, hi, ol / 2.0, om / 2.0, oh / 2.0);
+    check(s, lo > -0.5 && lo < 0.5 && mid > 6.0 && mid < 9.0 && hi > mid - 0.5 && hi < mid + 2.5 && ol == 0 && om >= 14 && om <= 16 && oh >= 29 && oh <= 32);
+    for (w = 0, ok = 1; w <= 8; w++) {
+        track_t *t = fresh(w, 85, 0);
+        ok &= str_eq(track_desc(t, P_E5)->label, w >= 7 ? "ACC" : "-") && track_desc(t, P_E5)->min == -64 && track_desc(t, P_E5)->max == 63 && track_desc(t, P_E5)->def == 0;
+    }
+    check("ACCENT: a card with WAVE ACID and ACSQ only, -64..63, 0 by default", ok && str_eq(label_shown("ACC"), "ACCENT"));
+}
+
 /* four notes of 168 blocks (122 ms, a 16th at ~123 BPM), the gate 58 %, accents on the notes of mask; the capacitor's peak per note */
 static void run4(int res, uint32_t mask, int *pk)
 {
@@ -380,6 +422,7 @@ int main(void)
     nonacid();
     decay();
     level();
+    accent_knob();
     push();
     slide();
     plain_after_accent();

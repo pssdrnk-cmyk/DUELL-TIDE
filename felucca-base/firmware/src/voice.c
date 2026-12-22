@@ -1419,6 +1419,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     /* DUELL (SPEC 2.4, the classic arrangement): ENV 2 DEST / LFO 2 DEST, their own depths: either set, that one runs
      * (as when the matrix reads it); all 0, neither costs anything (every sound of before) */
     uint32_t acid = acid_on(t);                         /* ACID */
+    int32_t acg = acid ? 64 + p[P_E5] : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0): the push x acg / 64, the level burst x acg / 64 up to its full at 64 */
     uint32_t e2on = acid || (mod->on && mod->e2) || p[P_E2FLT] || (p[P_TWTYPE] && XV(t, X_ENV2));   /* (TWIN FILTER: filter 2's ENV 2 amount; ACID: its ENV 2 is the accent's sweep) */
     uint32_t l2on = (mod->on && mod->l2) || (p[P_TWTYPE] && XV(t, X_LFO2));   /* (LFO 2 DEST's PITCH / MULTI CUTOFF / TIMBRE cards do not act: they reach the engine through the matrix) */   /* (.. and its LFO 2 amount) */
     int32_t tune, tune_fine;                           /* MASTER TUNE (tune_get above): whole 1/16 semitones in the pitch, the rest as a fine factor (no dead zone) */
@@ -1505,7 +1506,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             m.envq15 = e->ownenv ? 0 : env;
             m.amp1 = e->ownenv ? env : mulq15(env, Q15_FROM_127(v->vel));
             if (acid)                                   /* ACID: the level is fixed (ACID_BASE) and ENV 2 adds a bump: 0.45 of it on a plain note, up to unity on an accent (Open303's VCA) */
-                m.amp1 = mulq15(env, ACID_BASE + mulq15(v->vel > ACCENT_V0 ? 32767 - ACID_BASE : ACID_BASE * 45 / 100, v->env2 >> 9));
+                m.amp1 = mulq15(env, ACID_BASE + mulq15(v->vel > ACCENT_V0 ? ACID_BASE * 45 / 100 + (((32767 - ACID_BASE - ACID_BASE * 45 / 100) * (acg < 64 ? acg : 64)) >> 6) : ACID_BASE * 45 / 100, v->env2 >> 9));
             if (v->xg)                                  /* LAYER XFADE (core.h mix_xf): the note's share between the parts */
                 m.amp1 = mulq15(m.amp1, v->xg);
             if (p[P_LD_AMP] && !BYP(t, BY_LFO1))
@@ -1546,7 +1547,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (acid) {                                     /* ACID: the accent sweep, the 303's RES pot gang: the accented note's own ENV 2 (a sharp pulse) at RES 0, the capacitor (rounder,
                                                          * later, stacking) at RES 127, mixed between (a 303 is a low-pass: it opens upward) */
             int32_t res = clamp(p[P_FREEB], 0, 127), dir = v->vel > ACCENT_V0 ? v->env2 >> 9 : 0;
-            m.cutoff += m.acc1 = ((((127 - res) * dir + res * t->acid_y) / 127) * ACID_PUSH) >> 15;
+            m.cutoff += m.acc1 = ((((127 - res) * dir + res * t->acid_y) / 127) * (acg * (ACID_PUSH / 64))) >> 15;
             if (p[P_E2FLT] > 0)                         /* .. and the 303's ENV MOD: more of it lowers where the sweep rests as it raises the peak (0.3 of the sweep below the knob, Open303) */
                 m.cutoff -= (DEP_AMT(p[P_E2FLT]) * 9830) >> 7;
         } else if (ACCENT_VEL(v) > 110 && (uf != 1u || ACCENT_BOTH(e)))   /* accent opens the filter with the env: filter 1 on the three engines whose own filter went (ACCENT_BOTH), the engine's own tone control on the others (below) */

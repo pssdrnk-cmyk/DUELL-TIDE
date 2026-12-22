@@ -1295,6 +1295,12 @@ rc: 0 erased (the restart follows), 1 refused: any other payload or length (noth
 Allow up to 5 s for the reply (up to 38 sectors are erased, about 45 ms each, skipping the empty ones). Example:
 `F0 7D 46 4C 50 45 52 41 53 45 20 41 4C 4C F7`.
 
+## ANALOG's ACC (engine 0, id 124; b22)
+
+`P_E5` was an unused slot (`-`, 0..0). With WAVE ACID or ACSQ `DESC` (scope 0) gives `ACC`, fmt 2 BIPCT, -64..63, default 0: the 303's ACCENT knob,
+0 the accent of every sound before b22. With any other WAVE the label is `-` (same range): no card, nothing reads it. `CC` 49.
+A patch record leaves the value out at 0, so older records load as 0; a record with ACC set needs this firmware.
+
 ## WAVE (engine 14; DUELL 0.2.5)
 
 The wavetable engine (firmware `src/eng_wave.c`, SPEC.md 2.6). `INFO` lists its name `WAVE` as engine 14; `DESC` (scope 0) of

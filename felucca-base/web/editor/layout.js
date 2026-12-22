@@ -209,7 +209,7 @@ export function dstWhy(part, dst, g = null) {
   if (!e) return "NO ENGINE";
   if (dst >= M.E1 && dst < M.E1 + 8) {
     const k = dst - M.E1;
-    return unusedLabel(e.edit[k]) ? "UNUSED" : e.why[k] ?? (dstWaveInert(part, dst) ? "WAVE" : null);
+    return unusedLabel(descOf(part, dst - M.E1 + P_E0)) ? "UNUSED" : e.why[k] ?? (dstWaveInert(part, dst) ? "WAVE" : null);
   }
   if ((dst === M.SHP || dst === M.E2SHP) && dstWaveInert(part, dst)) return "WAVE";
   if (dst >= M.INSA && dst <= M.IMIX && !part.p[ID.P_ITYPE]) return "INS OFF";

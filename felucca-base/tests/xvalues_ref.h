@@ -41,6 +41,8 @@ static uint64_t xv_roll_hash(void)
                 if (en == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7))
                     lo = hi = 0;                               /* (WAVE's E7 as it was when the hash was made, an unused slot: STEPS has a range now; a roll draws it as it did, morph.c MORPH_E7_OLD;
                                                                 * b21: E5 WARP MODE and E8 POSITION SPREAD likewise, never rolled) */
+                if (en == &ENG_ANALOG && id == P_E5)
+                    lo = hi = 0;                               /* (ANALOG's E6 as it was then, an unused slot: the 303's ACCENT since b22, never rolled) */
                 if (en == &ENG_WAVE && id == P_E0)
                     hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
                 if (en == &ENG_ANALOG && id == P_E0)
