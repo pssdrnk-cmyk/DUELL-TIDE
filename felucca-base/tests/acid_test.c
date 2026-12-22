@@ -2,6 +2,7 @@
 /* ACID (b8, work/b8/acid/DESIGN.md): ANALOG WAVE 7 ACID / 8 ACSQ play their accents like a 303; same sources as the firmware (hostsim.c).
  * build/host/acid_test (host_tests.sh acid):
  *   LADDER  ACID's filter, the 303's diode ladder: RES 127 rings and stays bounded, a low note keeps its body at RES 127; ACSQ's square is high 51 .. 56 % of the cycle
+ *   OPEN    the ladder runs at the open end of CUT too (the resonance stays), only the BYPASS switch takes it out (b22)
  *   NONACID the same accent on WAVE SAW: ENV 2 keeps its Decay, the capacitor stays empty, the level step is the velocity's alone
  *   DECAY   an accented ACID note's ENV 2 falls to a half in about 140 ms (b13-acid: Open303's accent decay, a time constant of 200 ms, the 303's shortest) whatever a
  *           long Decay says (a plain note keeps the Decay's time); a Decay shorter than that stays (the accent never makes it longer)
@@ -157,6 +158,41 @@ static void ladder(void)
         hi += osc_acsq(ph, 0x10000u) > 0;
     snprintf(s, sizeof s, "ACSQ: the 303 square is high for %.1f %% of the cycle (51 .. 56 %%)", 100.0 * hi / n);
     check(s, hi > n * 51u / 100u && hi < n * 56u / 100u);
+}
+
+/* the top of the sweep (b22): in MODE LP filter 1 is left out once its effective cutoff is at the open end; ACID's ladder is not, it would take the resonance (whose top is 7 kHz) with it. The
+ * strongest harmonic in 4 .. 8 kHz over the fundamental, a held note, CUT from below the top to the end; the BYPASS switch still takes the filter out */
+static double squelch(int wave, int cut, int res, int byp)
+{
+    double m = -999.0;
+    uint32_t h;
+    track_t *t = fresh(wave, 100, res);
+    t->p[P_FREEA] = (int16_t)cut;
+    t->p[P_E2FLT] = 0;
+    byp_m[0] = byp ? BY_MULTI : 0;
+    trk_note_on(t, 45, 96);
+    render(300, rec);
+    byp_m[0] = 0;
+    for (h = 36; h < 72u; h++) {
+        double d = band_db(rec, 150, 300, 110.0 * h);
+        m = d > m ? d : m;
+    }
+    return m - band_db(rec, 150, 300, 110.0);
+}
+static void open_end(void)
+{
+    int w, c;
+    char s[200];
+    for (w = 7; w <= 8; w++) {
+        double lo = 999.0, hi = -999.0, off = squelch(w, UF_STEPS, 90, 1), off2 = squelch(w, 74, 90, 1);
+        for (c = 74; c <= UF_STEPS; c++) {
+            double d = squelch(w, c, 90, 0);
+            lo = d < lo ? d : lo;
+            hi = d > hi ? d : hi;
+        }
+        snprintf(s, sizeof s, "%s: CUT 74 .. %d keeps the resonance (4 .. 8 kHz %.1f .. %.1f dB under the fundamental); the BYPASS switch takes it out (%.1f)", w == 7 ? "ACID" : "ACSQ", (int)UF_STEPS, -hi, -lo, -off);
+        check(s, hi - lo < 0.5 && lo > off + 6.0 && fabs(off - off2) < 0.01);
+    }
 }
 
 
@@ -340,6 +376,7 @@ int main(void)
 {
     setvbuf(stdout, 0, _IONBF, 0);
     ladder();
+    open_end();
     nonacid();
     decay();
     level();

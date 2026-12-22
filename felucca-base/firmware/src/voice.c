@@ -1153,7 +1153,7 @@ static uint32_t exp2_neg(uint32_t x);                 /* (fx.c: 2^-x, x Q16, Q15
 #define UF_K24BA 3500u
 #define UF_K24A 7568                                    /* 24 dB: the first stage's (1.848), the second's from 0.765 down with RES */
 #define UF_K24B(t, res) UF_K24BM(res, UF_ACID(t) ? UF_K24BA : 1486u)   /* (0.765 down to 0.104, 3135 .. 425, the same way: 2^-(RES x 2.88 / 127); ACID: UF_K24BA) */
-#define UF_PIC_TOP 5000u                              /* ACID's pictures: its cutoff's top in Hz (acid_coef's cap) */
+#define UF_PIC_TOP 7000u                              /* ACID's pictures: its cutoff's top in Hz (acid_coef's cap) */
 /* a picture's MULTI FILTER on WAVE ACID / ACSQ: the weights of a low-pass, the 24 dB first stage, the cutoff at most UF_PIC_TOP; 1 = ACID (the picture is 24 dB), 0 = left as it was */
 static __attribute__((noinline, unused)) int uf_pic(const track_t *t, int32_t *wl, int32_t *wb, int32_t *wh, int32_t *k1, uint32_t *fc)
 {
@@ -1171,7 +1171,8 @@ static __attribute__((noinline)) void uf_coef(tsvf_t *f, int32_t idx, int32_t k)
  *   x -> a 44.5 Hz high-pass -> minus k times the output fed back through a 150 Hz high-pass (the 303's coupling in the loop: low notes keep their weight at
  *   high RES and the resonance is weaker at low cutoffs) -> a guard clip far above a note's level -> four coupled one-pole stages
  *   (each stage's current depends on its neighbours, unlike a Moog ladder: the resonance builds steeply and its peak sits below the stages' cutoff) -> times g2
- *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 5 kHz (the Devil Fish's top, inside the fits' range; tools/gen_tables.py ACID_B0 / ACID_K); RES is skewed as the
+ *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 7 kHz (v->ufw[2] is the limit: g2 / 8 is 31321 of 32767 there at RES 127, over it at 8 kHz; tools/gen_tables.py ACID_B0 / ACID_K); at that top it still runs (b22: never
+ *   bypassed by the cutoff, the resonance is what an open 303 sounds like; only the BYPASS switch takes it out); RES is skewed as the
  *   303's pot, 1 - e^(-3 r). The coefficients are worked out once a block and ramped over it. State: v->uf[0..3] the stages, v->s[4..7] the two
  *   high-passes and v->s[0..1] the output's (Q8 of the signal), v->ufw[0..2] the last block's b0 (Q16), k (Q9) and g2 (Q9) */
 #define AL_HP1_B 65329                                  /* the input high-pass, 44.486 Hz: b0 = (1 + a1) / 2 and a1, Q16 */
@@ -1588,7 +1589,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             m.ucn = ucn;
             if (v == &t->v[t->m_vi % NVOICE])
                 t->lvc = (uint8_t)(uc >> 7);            /* TIDE live graphs: the FILTER page's tick (ui_live.c); written only */
-            if ((uc < UF_TOP || p[P_FREEC] > 0) && !BYP(t, BY_MULTI)) {   /* (the bypass: MODE LP, the effective cut at the open end; or the BYPASS switch) */
+            if ((uc < UF_TOP || p[P_FREEC] > 0 || acid) && !BYP(t, BY_MULTI)) {   /* (the bypass: MODE LP, the effective cut at the open end; or the BYPASS switch. ACID's ladder has no open end: only the switch) */
                 if (v->uft == UF_BYP) {                 /* (out of the bypass while sounding: from rest, faded in over the block) */
                     v->uft = 0;
                     uf_edge(e, t, v, dst, n, &m, uc, 1);
