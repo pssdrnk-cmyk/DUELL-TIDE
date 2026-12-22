@@ -156,10 +156,21 @@ static __attribute__((noinline)) void ground_hear(uint32_t ch, uint32_t note, ui
     }
 }
 
+static __attribute__((noinline)) void ground_bar(track_t *t, ground_t *S)    /* the bar's first beat: the root of the bar before (once a bar, so not in the fast memory) */
+{
+    uint32_t i, b = 12u;
+    for (i = 0; i < 12u; i++)
+        if (S->cnt[i] && (b > 11u || S->cnt[i] > S->cnt[b] || (S->cnt[i] == S->cnt[b] && i + 24u == S->root)))
+            b = i;
+    memset(S->cnt, 0, sizeof S->cnt);
+    if (b < 12u && ground_low(S) > 127u)
+        ground_root(t, S, 24u + b);
+}
+
 /* the end of the events stage: the transport's edges, the bar, the clock's beat when no kick is played */
 static __attribute__((noinline)) void ground_tick(void)
 {
-    uint32_t p, i;
+    uint32_t p;
     for (p = 0; p < NSHOWN; p++) {
         track_t *t = &trk[p];
         voice_t *v = &t->v[0];
@@ -180,15 +191,8 @@ static __attribute__((noinline)) void ground_tick(void)
         if (song.playing && (v->gate || (S->held[0] | S->held[1] | S->held[2] | S->held[3])))
             S->run = 1;                                 /* (PLAY pressed over a held note: it goes on too) */
         beat = on && S->clk != clk_step && !(clk_step & 3u);
-        if (beat && !clk_step) {                        /* the bar's first beat: the root of the bar before */
-            uint32_t b = 12u;
-            for (i = 0; i < 12u; i++)
-                if (S->cnt[i] && (b > 11u || S->cnt[i] > S->cnt[b] || (S->cnt[i] == S->cnt[b] && i + 24u == S->root)))
-                    b = i;
-            memset(S->cnt, 0, sizeof S->cnt);
-            if (b < 12u && ground_low(S) > 127u)
-                ground_root(t, S, 24u + b);
-        }
+        if (beat && !clk_step)
+            ground_bar(t, S);
         if (on)
             S->clk = (uint8_t)clk_step;
         if (beat && !S->kseen)

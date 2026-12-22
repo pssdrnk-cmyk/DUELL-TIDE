@@ -44,6 +44,7 @@ ALLOW = {
     "ground_off": "event rate: a note-off of a part on GROUND (ground_run.c); reached from trk_note_off_1",
     "ground_end": "event rate: GROUND stops (the transport, all notes off, its key again); reached from trk_all_off_1 and ground_tick",
     "ground_hush": "event rate: GROUND falls silent (a stop, or once when MUTE goes on: it sets the flag that keeps it from running again); reached from ground_end and ground_tick",
+    "ground_bar": "event rate: GROUND picks its root, once a bar; reached from ground_tick",
     "ground_root": "event rate: GROUND's root changes (a held note, or once a bar); reached from ground_on, ground_off and ground_tick",
     "ground_low": "event rate: the lowest key held on a GROUND part (a note, or once a bar); reached from ground_on, ground_off and ground_tick",
     "ground_hear": "event rate: a MIDI note-on, for GROUND's ears (two compares while no part is on GROUND); reached from midi_event",
