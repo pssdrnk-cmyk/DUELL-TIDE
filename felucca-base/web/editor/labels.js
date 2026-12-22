@@ -207,6 +207,7 @@ const ENGINE_BY = {
   PHASE: { WAVE: "WAVE 1", WAVE2: "WAVE 2", "WAVE 1": "WAVE 1", "WAVE 2": "WAVE 2" },   // (owner, 0.2.25 evening: WAVE 1 and WAVE 2, as the unit)
   TRIO: { MODE: "FILTER MODE" },                       // (T0229: the one engine card holds the oscillators and the filter: MODE alone would not say whose)
   FM6: { SLOT: "SOURCE" },
+  GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
 };
 const ENGINE_TIP = {
   FM6: {
@@ -215,6 +216,13 @@ const ENGINE_TIP = {
     MRAT: "Offset on the frequency ratio of the modulator operators.", MEG: "Offset on the ENV times of the modulator operators.",
     VMOD: "How much velocity moves the modulator levels.", DTUN: "Detune of the operators against each other.",
     SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
+  },
+  GROUND: {
+    RUN: "From a techno rumble (0: one uneven tail that swells after every kick) to a rolling sub in 16ths (127: the kick's own 16th empty, three notes after it).",
+    TONE: "From a dark sub to a growling low mid: the filter opens, the sub bends, the tail gets more air.",
+    DIRT: "Drive after the tail. The level stays about the same.",
+    ALIVE: "How strongly it reacts to what the rest plays: a busy band makes it thinner and darker, a gap louder and brighter; no kick for a bar opens it into a drone, the kick's return snaps it tight; it drifts slowly by itself. 0: the kick only.",
+    TAIL: "How long the swell after each kick lasts, and the notes of the roll.",
   },
   WAVE: { TABLE: "The wavetable this part plays: a factory table, or USER 1 to 3 (your own, imported from a WAV file on the WAVETABLES tab; an empty one is marked EMPTY).",
           STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan.",
@@ -339,10 +347,10 @@ export const whyText = (code) => (!code || code === "UNUSED" ? "" : WHY[code] ??
 
 // ---- titles
 export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", LOFI: "LOFI", MOTN: "MOTION", VOWL: "VOWEL", TONE: "TONE", BARS: "DRAWBARS",
-  BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE" };
+  BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL" };
 // T0227 (owner): ONE card for all of an engine's own controls (E1..E8), named after what the engine is; the unit splits them over its ENGINE / EDIT pages, the editor does not
 export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", LOFI: "LOFI", VOICE: "SPEECH", TRIO: "OSC AND FILTER", WHEEL: "DRAWBARS AND TONE",
-  PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE" };
+  PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL" };
 export const TAB = { engine: "ENGINE", filter: "FILTER", envelope: "ENV", lfo: "LFO", matrix: "MATRIX", fx: "FX", arpseq: "ARP", roll: "SEQ", global: "GLOBAL",
   midimap: "MIDI MAP", patches: "PATCHES", multis: "MULTIS", patterns: "PATTERNS", midi: "MIDI", tables: "WAVETABLES", settings: "SETTINGS" };
 // the matrix drop-downs' groups (owner, T0229: MATRIX_LIST_PREVIEW.md): [heading, [stored values]] in the list's order; "" is no heading (OFF). The stored numbers stay;

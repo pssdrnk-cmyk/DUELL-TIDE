@@ -159,7 +159,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 {
     ground_t *S = ENG_MEM((uint32_t)(t - trk));
     int32_t x[GR_M], u[GR_M], w[GR_M], rd[2][GR_M];
-    int32_t r, a, op, tone, g1, sg1, tg1, ex1, ix1, dg, dpos, fb, kd, ko, kn, c, len, i, tail;
+    int32_t r, a, a4, op, hang, tone, g1, sg1, tg1, ex1, ix1, dg, dpos, fb, kd, ko, kn, c, len, i, tail;
     int16_t *d;
     if (!S || n != CTL)
         return;
@@ -172,11 +172,14 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     r += r >> 7;
     a = S->ps[3] + (S->ps[3] >> 7);
     tail = S->ps[4] + (S->ps[4] >> 7);
-    op = song.playing || S->kseen ? mulq15(S->open, a > 8191 ? 32767 : a * 4) : S->open;   /* (ALIVE 0: the kick only, it does not open) */
+    a4 = a > 8191 ? 32767 : a * 4;
+    op = song.playing || S->kseen ? mulq15(S->open, a4) : S->open;   /* (ALIVE 0: the kick only, it does not open) */
+    hang = S->pos <= 4 * GR_16TH ? 0 : S->pos >= 5 * GR_16TH ? a4 : mulq15((S->pos - 4 * GR_16TH) >> 5, a4);   /* a beat without its kick: the tail holds where it is until
+                                                          * the kick comes or the drone opens */
     S->ke -= (S->ke * (dpos >> 5)) >> 15;                /* the burst: e^-1 in a 16th */
     if (S->pos > GR_16TH * 8 / 5) {                      /* the swell falls: TAIL 0 17 dB a 16th, 127 nearly not at all */
         int32_t q = 32767 - tail;
-        S->sw -= (int32_t)(((int64_t)S->sw * (dpos >> 4) * (mulq15(q, q) + 400)) >> 30);
+        S->sw -= (int32_t)(((int64_t)mulq15(S->sw, 32767 - hang) * (dpos >> 4) * (mulq15(q, q) + 400)) >> 30);
     }
     /* the slow drift: the CHAOS LFO's system (dsp.c), a turn of it in about 8 bars */
     S->chacc += dpos;
@@ -215,7 +218,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     tg1 = mulq15(32767 - mulq15(r, 31500), 24000);
     ix1 = mulq15(tone + (tone >> 7), tone + (tone >> 7));
     ix1 = mulq15(ix1, 9000 + mulq15(15000, g1) + mulq15(a, S->dx >> 3));   /* (20861 = 1 rad) */
-    ex1 = S->ke + mulq15(op, 9000);
+    ex1 = S->ke + mulq15(op, 7000) + mulq15(hang, 2000);
     ex1 = ex1 > 32767 ? 32767 : ex1;
     fb = 9000 + mulq15(19500, tail) + mulq15(op, 1500);
     if (S->pos < GR_16TH && !op)

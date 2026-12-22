@@ -455,9 +455,78 @@ static void t_ears(void)                                /* it only listens: the 
         d += keep_l[i] != rec_l[i];
     GATE(d == 0, "EARS    part 2's take is the same with GROUND listening on part 1 (%u samples differ)", d);
 }
+/* ------------------------------------------------------------------ the WAVs --- */
+static int16_t kick_w[FS / 2];                          /* a plain synthetic kick for the "with the kick" takes: a sine from 180 Hz to 48 Hz, gone in 0.3 s (nothing of the firmware) */
+static void kick_make(void)
+{
+    double ph = 0;
+    for (uint32_t i = 0; i < FS / 2; i++) {
+        double t = (double)i / FS;
+        ph += 2 * M_PI * (48 + 132 * exp(-t * 38)) / FS;
+        kick_w[i] = (int16_t)(15000 * sin(ph) * exp(-t * 11) * (t < .3 ? 1 : (.5 - t) / .2));
+    }
+}
+static void take(const char *dir, const char *name, int k, int with_kick, int breakdown)
+{
+    char f[512];
+    FILE *o;
+    uint32_t i, b;
+    static int32_t kk[MAXB * CTL];
+    rig(0, 0, 0, 0, 0);
+    host_ds_load(&trk[0], ENGI_GROUND, (uint32_t)k);
+    memset(kk, 0, sizeof kk);
+    mblk(2);
+    snprintf(f, sizeof f, "%s/%s.wav", dir, name);
+    o = fopen(f, "wb");
+    if (!o) {
+        printf("cannot write %s\n", f);
+        exit(1);
+    }
+    wav_hdr(o, (uint32_t)((breakdown ? 12 : 8) * 4 * BEAT / CTL) * CTL);
+    go();
+    midi(0x90, midi_pch[0], 33, 100), midi(0x80, midi_pch[0], 33, 0);
+    for (b = 0, i = 0; b < (breakdown ? 3u : 2u); b++) { /* 4 bars a turn (the record holds 12 s) */
+        uint32_t n, j, at = now;
+        rec_n = 0;
+        kicks = !(breakdown && b == 1);
+        play(16);
+        for (n = 0; n < rec_n; n++) {
+            int32_t x = 0;
+            if (with_kick && kicks) {
+                double beat = fmod(at + n - t_on, BEAT);
+                j = (uint32_t)beat;
+                x = j < FS / 2 ? kick_w[j] : 0;
+            }
+            wav_put(o, clamp(rec_l[n] + x, -32767, 32767), clamp(rec_r[n] + x, -32767, 32767));
+        }
+        i += rec_n;
+    }
+    fseek(o, 0, SEEK_SET);
+    wav_hdr(o, i);
+    fclose(o);
+    printf("%s: %.1f s\n", f, (double)i / FS);
+}
+static int wavs(const char *dir)
+{
+    char n[64];
+    uint32_t k, c;
+    kick_make();
+    for (k = 0; k < ds_count(ENGI_GROUND); k++) {
+        snprintf(n, sizeof n, "%s", ds_name(ENGI_GROUND, k));
+        for (c = 0; n[c]; c++)
+            n[c] = n[c] == ' ' ? '_' : n[c];
+        take(dir, n, (int)k, 0, 0);
+        strcat(n, "_with_kick");
+        take(dir, n, (int)k, 1, 0);
+    }
+    take(dir, "BREAKDOWN_WAREHOUSE", 0, 0, 1);
+    take(dir, "BREAKDOWN_WAREHOUSE_with_kick", 0, 1, 1);
+    return 0;
+}
 int main(int argc, char **argv)
 {
-    (void)argc, (void)argv;
+    if (argc > 2 && !strcmp(argv[1], "wav"))
+        return wavs(argv[2]);
     t_space();
     t_root();
     t_latch();

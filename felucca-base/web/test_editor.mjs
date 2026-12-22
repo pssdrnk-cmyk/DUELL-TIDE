@@ -26,7 +26,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(uncoveredPages().length === 0, `layout: every page of PAGES[] is on a tab, a duplicate or in the not-editable list (${uncoveredPages().join(",") || "none missing"})`);
   const titles = new Set(L.PAGES.map((p) => p.title));
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
-  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 15 && L.ORDER.length === 10, "layout: 127 parameters, engine parameters from 119, 27 globals, 15 engines, 10 pickable");
+  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 11, "layout: 127 parameters, engine parameters from 119, 27 globals, 15 engines, 10 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
   ok(pageByTitle("MULTI FILTER 1/2").engines.length === 10 && pageByTitle("MULTI FILTER 2/2").engines.length === 10 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all ten engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
@@ -516,8 +516,8 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   const cB = async (opt = {}) => { const m = new MockB12(opt), u = new Unit(new MockLink(m)); await u.connect(); return { m, u }; };
   const b = await cB(), o = await connect();                       // b: the b12 mock (the default); o: the unit of before
   const slots = await b.u.listSlots(), old = await o.u.listSlots();
-  ok(b.u.info.slots175 && b.u.nslots === 178 && slots.length === 178 && slots.every((s, i) => s.slot === i) && parseInfo(await b.m.request([1, []])).tags[0x44][0] === 5 && (await cB({ fvBank: true })).u.info.tags[0x44][0] === 7,
-     "b12: INFO 44 01 bit 2 (flags 5, 7 with the voice bank): the unit has 178 slots (175 in b12), the list holds 178 with their ids");
+  ok(b.u.info.slots175 && b.u.nslots === 182 && slots.length === 182 && slots.every((s, i) => s.slot === i) && parseInfo(await b.m.request([1, []])).tags[0x44][0] === 5 && (await cB({ fvBank: true })).u.info.tags[0x44][0] === 7,
+     "b12: INFO 44 01 bit 2 (flags 5, 7 with the voice bank): the unit has 182 slots (175 in b12), the list holds 182 with their ids");
   ok(!o.u.info.slots175 && o.u.nslots === 128 && old.length === 128 && !o.m.log.includes("cmd 90"), "b12: a unit without the bit lists 128 slots exactly as before and never sends SLOT_HI");
   const br = factoryBrowse();
   ok(slots.slice(124, 128).every((s) => !s.saved && s.name === "USER EMPTY") && [128, 150, 174].every((k) => !slots[k].saved && slots[k].name === br[k].name && slots[k].eng === br[k].eng) && slots[128].name !== slots[0].name,
