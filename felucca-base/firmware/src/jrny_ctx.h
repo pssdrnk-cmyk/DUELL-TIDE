@@ -179,10 +179,10 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 14 25 BOTTLE TAP: -11.4 dB, 1346 Hz */
     212,   /* 14 26 SAND THROAT: -10.5 dB, 988 Hz */
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
-     72,   /* 15 0 WAREHOUSE: -28.3 dB, 77 Hz */
-     72,   /* 15 1 HYPNO TUNNEL: -27.7 dB, 48 Hz */
-     72,   /* 15 2 PSY RUNNER: -27.9 dB, 37 Hz */
-    145,   /* 15 3 BEDROCK: -18.8 dB, 163 Hz */
+     81,   /* 15 0 WAREHOUSE: -27.4 dB, 91 Hz */
+     80,   /* 15 1 HYPNO TUNNEL: -27.1 dB, 84 Hz */
+     72,   /* 15 2 PSY RUNNER: -27.6 dB, 59 Hz */
+    153,   /* 15 3 BEDROCK: -17.7 dB, 176 Hz */
 };
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */

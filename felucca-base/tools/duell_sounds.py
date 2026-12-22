@@ -2277,20 +2277,20 @@ SOUNDS = [
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 84, 'E2': 46, 'E5': 70}),
-    # Hypnotic: half rumble, half 16ths, so the roll shows through the tail; little drive, the band pulls it about. End B: tighter and a little brighter.
+    # Hypnotic: half rumble, half 16ths, so the roll shows through the tail; TONE open enough for a small speaker (8 to 10 % of it at 120 .. 400 Hz), the band pulls it about. End B: tighter and a little brighter.
     dict(engine='GROUND', idx=1, name='HYPNO TUNNEL', cat='BASS', bseed=30211, bamt=20,  # #176
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 107, 'E1': 62, 'E2': 44, 'E3': 34, 'E4': 90, 'E5': 74,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 106, 'E1': 62, 'E2': 62, 'E3': 44, 'E4': 90, 'E5': 74,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
-         bend={'E1': 100, 'E2': 56, 'E5': 50}),
-    # The psy roll: RUN high, short notes, the sub clean with an edge on top. End B: the growl.
+         bend={'E1': 100, 'E2': 76, 'E5': 50}),
+    # The psy roll: RUN high, short notes; the drive high, so the sub has the harmonics a small speaker plays (about 9 % of it at 120 .. 400 Hz). End B: the growl.
     dict(engine='GROUND', idx=2, name='PSY RUNNER', cat='BASS', bseed=41233, bamt=20,  # #177
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 104, 'E1': 120, 'E2': 72, 'E3': 48, 'E4': 40, 'E5': 24,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 30, 'KTRK': 0, 'TRIM': 110, 'E1': 120, 'E2': 92, 'E3': 104, 'E4': 40, 'E5': 24,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
-         bend={'E2': 98, 'E3': 80, 'E5': 40}),
+         bend={'E2': 114, 'E3': 122, 'E5': 40}),
     # The drone under everything: the tail as long as it goes, ALIVE high (the band and the slow drift do the moving), a little of the hall. A texture. End B: brighter and rougher.
     dict(engine='GROUND', idx=3, name='BEDROCK', cat='FX', text=True, bseed=52361, bamt=20,  # #178
          p={

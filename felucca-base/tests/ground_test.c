@@ -8,6 +8,9 @@
  *   ROOT    a band A A C A below C4: A from the next bar on; a C held on its own part: C at once; a tie, an empty bar, the drum channel, its own channel: no change; no step on a change
  *   LATCH   with the clock it goes on after the note-off; transport stop, CC 123, CC 120, MUTE, a sound load, the key again: silent within 100 ms; without the clock it ends with the note
  *   ALIVE   no kick for 2 bars: it opens and holds; the kick back: tight in that beat; a busy band: thinner and darker than a silent one; ALIVE 0: the same samples with and without a band
+ *   MUTE    silent within 100 ms, back on the first beat after the unmute with the right root (also a start or a root played while muted); what stops it, stops it muted too
+ *   BREAKDOWN  the factory sounds and RUN 0 / 64 / 127: no 16th from the last kick's swell on more than 6 dB under the usual loudest; the drone there at the bar's end; a skipped kick, half time: no
+ *   SPEAKER HYPNO TUNNEL, PSY RUNNER: 8 .. 15 % of the energy at 120 .. 400 Hz
  *   PITCH   the strongest partial within 5 cents of the root, at every root, RUN 0 and 127
  *   CLICKS  every knob at 0 / 64 / 127, and a root change: the largest step of a sample against ANALOG's bass; no sample at full scale
  *   EARS    what the parts play is the same with a GROUND part or without (the notes and the other part's samples) */
@@ -330,6 +333,118 @@ static double bright(uint32_t at, uint32_t n)           /* the level over ~250 H
     return 10 * log10(t / s);
 }
 static int32_t keep_l[MAXB * CTL];
+static void ds_rig(int k)                               /* factory sound k of GROUND */
+{
+    rig(0, 0, 0, 0, 0);
+    host_ds_load(&trk[0], ENGI_GROUND, (uint32_t)k);
+    mblk(2);
+    rec_n = 0;
+}
+/* the breakdown: from the last kick's own 16th on, no 16th more than 6 dB under the usual loudest one; the drone there at the end of the first bar without a kick */
+static void t_breakdown(void)
+{
+    int k, i, r;
+    for (k = 0; k < 7; k++) {
+        static const int R[3] = {0, 64, 127};
+        double l[4], u, lo = 99, x[28], end, on;
+        int at = 0;
+        char who[24];
+        if (k < 4)
+            ds_rig(k);
+        else
+            rig(R[k - 4], 40, 40, 64, 80);
+        snprintf(who, sizeof who, k < 4 ? "%s" : "RUN %s", k < 4 ? ds_name(ENGI_GROUND, (uint32_t)k) : k == 4 ? "0" : k == 5 ? "64" : "127");
+        go();
+        midi(0x90, midi_pch[0], 33, 100), midi(0x80, midi_pch[0], 33, 0);
+        play(12);                                       /* 3 bars; the last kick is on beat 11 */
+        sixteenths(4 * BEAT, 8, l);
+        u = max3(l);
+        kicks = 0;
+        play(8);
+        for (i = 0; i < 27; i++) {
+            x[i] = lev((11.25 + i / 4.0) * BEAT, BEAT / 4);
+            if (x[i] < lo)
+                lo = x[i], at = i + 1;
+        }
+        end = lev(15.75 * BEAT, BEAT / 4), on = lev(17 * BEAT, 2 * BEAT);
+        if (getenv("BRK")) {
+            for (i = 0; i < 27; i++)
+                printf(" %.1f", x[i] - u);
+            printf("\n");
+        }
+        GATE(lo - u >= -6 && fabs(end - on) < 3, "BREAKDOWN %-12s usual loudest 16th %.1f dB; without the kick the lowest is %.1f dB against it (>= -6), %d 16ths after the last kick; the bar's end %.1f, then %.1f",
+             who, u, lo - u, at, end, on);
+    }
+    for (r = 0; r < 3; r++) {                           /* four to the floor, every fourth kick left out, half time: never a breakdown */
+        static const char *const W[3] = {"four to the floor", "every fourth kick left out", "half time"};
+        int32_t m = 0;
+        rig(0, 40, 40, 127, 80);
+        go();
+        midi(0x90, midi_pch[0], 33, 100);
+        for (i = 0; i < 16; i++) {
+            int j;
+            kicks = r == 0 || (r == 1 ? i % 4 != 3 : i % 2 == 0);
+            for (j = 0; j < 8; j++)
+                play(.125), m = gs()->open > m ? gs()->open : m;
+        }
+        GATE(m == 0, "BREAKDOWN %s: it never opens (%d)", W[r], (int)m);
+    }
+}
+/* MUTE silences it and forgets nothing */
+static void t_mute(void)
+{
+    int w;
+    for (w = 0; w < 9; w++) {
+        static const char *const W[9] = {"started before", "the band's root meanwhile", "started by a note while muted", "a new root played while muted", "CC 123 while muted", "the transport stopped and started while muted",
+                                         "a sound load while muted", "its own key while muted", "unmuted 20 ms after the mute"};
+        uint32_t a, u;
+        double ms, on, want = w >= 4 && w <= 7 ? 0 : 1;
+        unsigned root = w == 1 ? 9 : w == 3 ? 2 : w == 2 ? 7 : 4;
+        rig(0, 40, 40, 64, 80);
+        go();
+        in_key = w == 7 ? 3 : 0;
+        if (w == 7)
+            trk_note_on(&trk[0], 40, 100), trk_note_off(&trk[0], 40);
+        else if (w != 2)
+            midi(0x90, midi_pch[0], 40, 100), midi(0x80, midi_pch[0], 40, 0);
+        in_key = 0;
+        play(4.45);
+        trk[0].p[P_MUTE] = 1;
+        a = rec_n;
+        if (w == 8)
+            mblk(28), now += 28 * CTL;
+        else
+            play(1);
+        switch (w) {
+        case 1: midi(0x90, 5, 45, 100), midi(0x80, 5, 45, 0); break;
+        case 2: midi(0x90, midi_pch[0], 43, 100), midi(0x80, midi_pch[0], 43, 0); break;
+        case 3: midi(0x90, midi_pch[0], 38, 100), midi(0x80, midi_pch[0], 38, 0); break;
+        case 4: midi(0xB0, midi_pch[0], 123, 0); break;
+        case 5: seq_stop(); play(.25); go(); break;
+        case 6: trk_all_off(&trk[0]); lchaos_reset(&trk[0]); break;
+        case 7: in_key = 3; trk_note_on(&trk[0], 40, 100); trk_note_off(&trk[0], 40); in_key = 0; break;
+        }
+        if (w != 8)
+            play(4);
+        ms = w == 8 ? 0 : quiet_ms(a);
+        trk[0].p[P_MUTE] = 0;
+        u = rec_n;
+        play(5);
+        on = lev(u + 1.5 * BEAT, BEAT);                 /* (a beat starts within the first; its swell is up half a beat later) */
+        GATE(ms < 100 && (want ? on > -30 && gs()->root % 12u == root : quiet_ms(u) < 1 && !gs()->run), "MUTE    %s: silent after %.0f ms; unmuted: %.1f dB, root %u (%s)", W[w], ms, on, gs()->root % 12u,
+             want ? "plays" : "stays off");
+    }
+    rig(127, 40, 40, 64, 20);                           /* on which beat: not before the next one, and on it */
+    go();
+    midi(0x90, midi_pch[0], 40, 100), midi(0x80, midi_pch[0], 40, 0);
+    play(4.45);
+    trk[0].p[P_MUTE] = 1;
+    play(4);
+    trk[0].p[P_MUTE] = 0;
+    play(2);
+    GATE(lev(8.45 * BEAT, .55 * BEAT) < -60 && lev(9.25 * BEAT, .75 * BEAT) > -30, "MUTE    unmuted 0.45 into a beat: %.1f dB to the beat's end, %.1f dB after the next kick",
+         lev(8.45 * BEAT, .55 * BEAT), lev(9.25 * BEAT, .75 * BEAT));
+}
 static void t_alive(void)
 {
     double l[4], l2[4], op, op2, lo, hi, lev_q, br_q, lev_b, br_b;
@@ -382,6 +497,25 @@ static void t_alive(void)
     for (n = 0; n < rec_n; n++)
         d += keep_l[n] != rec_l[n];
     GATE(d == 0, "ALIVE   ALIVE 0: %u samples differ between a busy band and none", d);
+}
+static void t_speaker(void)
+{
+    for (int k = 1; k < 3; k++) {
+        uint32_t n = (uint32_t)(8 * BEAT) / 32, i, j;
+        double f, all = 0, mid = 0;
+        ds_rig(k);
+        go();
+        midi(0x90, midi_pch[0], 33, 100), midi(0x80, midi_pch[0], 33, 0);
+        play(16);
+        for (i = 0; i < n; i++)
+            for (dec[i] = 0, j = 0; j < 32; j++)
+                dec[i] += rec_l[(uint32_t)(4 * BEAT) + 32 * i + j];
+        for (f = 20; f < 600; f += (double)FS / 32 / n) {
+            double p = power_at(n, f);
+            all += p, mid += f >= 120 && f < 400 ? p : 0;
+        }
+        GATE(mid / all >= .08 && mid / all <= .15, "SPEAKER %-12s on A: %.1f %% of the energy at 120 .. 400 Hz (8 .. 15)", ds_name(ENGI_GROUND, (uint32_t)k), 100 * mid / all);
+    }
 }
 static void t_pitch(void)
 {
@@ -530,7 +664,10 @@ int main(int argc, char **argv)
     t_space();
     t_root();
     t_latch();
+    t_mute();
     t_alive();
+    t_breakdown();
+    t_speaker();
     t_pitch();
     t_clicks();
     t_ears();

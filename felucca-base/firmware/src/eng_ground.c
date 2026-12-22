@@ -144,8 +144,8 @@ static void ground_block(track_t *t)
         if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
             S->pos -= GR_BAR;
     }
-    if (S->pos > (clk ? GR_BAR : 4 * GR_16TH)) {
-        S->open += S->dpos >> 8;                         /* two beats to the full drone */
+    if (S->pos > (clk ? 9 * GR_16TH : 4 * GR_16TH)) {   /* a little over two beats without a kick (a skipped one and half time never get here) */
+        S->open += S->dpos / 192;                        /* the full drone 6 16ths later: inside that bar */
         S->open = S->open > 32767 ? 32767 : S->open;
     }
     if (S->stop && !(v->active && S->fade)) {
@@ -174,12 +174,13 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     tail = S->ps[4] + (S->ps[4] >> 7);
     a4 = a > 8191 ? 32767 : a * 4;
     op = song.playing || S->kseen ? mulq15(S->open, a4) : S->open;   /* (ALIVE 0: the kick only, it does not open) */
-    hang = S->pos <= 4 * GR_16TH ? 0 : S->pos >= 5 * GR_16TH ? a4 : mulq15((S->pos - 4 * GR_16TH) >> 5, a4);   /* a beat without its kick: the tail holds where it is until
-                                                          * the kick comes or the drone opens */
+    hang = S->pos <= 4 * GR_16TH ? 0 : S->pos >= 5 * GR_16TH ? a4 : mulq15((S->pos - 4 * GR_16TH) >> 5, a4);   /* a beat without its kick: the tail comes back up and holds
+                                                          * until the kick comes or the drone opens (no hole at the start of a breakdown) */
     S->ke -= (S->ke * (dpos >> 5)) >> 15;                /* the burst: e^-1 in a 16th */
     if (S->pos > GR_16TH * 8 / 5) {                      /* the swell falls: TAIL 0 17 dB a 16th, 127 nearly not at all */
         int32_t q = 32767 - tail;
         S->sw -= (int32_t)(((int64_t)mulq15(S->sw, 32767 - hang) * (dpos >> 4) * (mulq15(q, q) + 400)) >> 30);
+        S->sw += (int32_t)(((int64_t)mulq15(32767 - S->sw, hang) * (dpos >> 4)) >> 15);   /* (half a 16th) */
     }
     /* the slow drift: the CHAOS LFO's system (dsp.c), a turn of it in about 8 bars */
     S->chacc += dpos;
@@ -218,7 +219,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     tg1 = mulq15(32767 - mulq15(r, 31500), 24000);
     ix1 = mulq15(tone + (tone >> 7), tone + (tone >> 7));
     ix1 = mulq15(ix1, 9000 + mulq15(15000, g1) + mulq15(a, S->dx >> 3));   /* (20861 = 1 rad) */
-    ex1 = S->ke + mulq15(op, 7000) + mulq15(hang, 2000);
+    ex1 = S->ke + mulq15(op, 7000) + mulq15(hang, 5000);
     ex1 = ex1 > 32767 ? 32767 : ex1;
     fb = 9000 + mulq15(19500, tail) + mulq15(op, 1500);
     if (S->pos < GR_16TH && !op)

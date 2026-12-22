@@ -4,8 +4,10 @@
  * which the render reads. A part whose engine is not GROUND costs one compare a hook.
  *
  *   PLAYS BY ITSELF  while the transport runs (own or external clock) a note starts it and it goes on after the key is up. It ends on: transport stop, all notes off / a panic / a sound load
- *                    (trk_all_off), the part's MUTE, and the unit's own key that started it pressed once more. A MIDI note never counts as "the same key again": the box may send its root every
+ *                    (trk_all_off), and the unit's own key that started it pressed once more. A MIDI note never counts as "the same key again": the box may send its root every
  *                    bar. Without a transport it sounds while the note is held and ends with the sound's RELEASE, as every sound
+ *   MUTE             silences it and forgets nothing: the ears, the root and the notes go on unheard (a note played meanwhile is its start or its new root), and with the transport running it
+ *                    comes back on the first beat after the unmute. What ends it, ends it muted too
  *   ROOT             the lowest note held on the part, folded into C1..B1 (32.7 .. 61.7 Hz). With none held: on a bar's first beat the pitch class played most below C4 in the bar before
  *                    (a tie: the one it is on, else the lower note); a bar with nothing keeps the root
  *   EARS             every MIDI note-on, whatever its channel (midi_control.c midi_event, beside the DUCK's), and the other part's keys, arp and steps (voice.c trk_note_on_1). The kick is the part's
@@ -18,11 +20,9 @@ static ground_t *ground_of(const track_t *t)            /* the part's state, 0: 
     return p < NLIVE && t->engine == ENGI_GROUND && eng_mem_owner[p] == ENGI_GROUND + 1u ? (ground_t *)ENG_MEM(p) : 0;
 }
 
-static __attribute__((noinline)) void ground_end(track_t *t, ground_t *S)     /* a stop: silent in 40 ms whatever the RELEASE */
+static __attribute__((noinline)) void ground_hush(track_t *t, ground_t *S)    /* silent in 40 ms whatever the RELEASE; it still runs (MUTE) */
 {
     voice_t *v = &t->v[0];
-    memset(S->held, 0, sizeof S->held);
-    S->run = 0;
     t->nmono = 0;
     t->mono_note = 0;
     if (v->active) {
@@ -30,6 +30,12 @@ static __attribute__((noinline)) void ground_end(track_t *t, ground_t *S)     /*
         v->gate = 0;
         v->stage = v->stage == 4u ? 4u : 3u;
     }
+}
+static void ground_end(track_t *t, ground_t *S)         /* a stop */
+{
+    memset(S->held, 0, sizeof S->held);
+    S->run = 0;
+    ground_hush(t, S);
 }
 
 /* the root to n (24..35): the sounding voice glides there (eng_ground.c, and GLIDE when the sound has it) */
@@ -59,12 +65,10 @@ static __attribute__((noinline)) int ground_on(track_t *t, uint32_t note, uint32
     voice_t *v = &t->v[0];
     if (!S || t->xf_on || t->eng_req != t->engine)
         return 0;                                       /* (an engine switch: the note waits as every note does, trk_note_on_x) */
-    if (t->p[P_MUTE])
-        return 1;
     if (in_key) {                                       /* one of the unit's keys (seq.c key_on) */
         if (S->skey == in_key)
             return 1;                                   /* (the rest of the chord of the key that stopped it) */
-        if (S->run && v->gate && note == S->last && ground_low(S) > 127u) {
+        if (S->run && note == S->last && ground_low(S) > 127u) {
             ground_end(t, S);
             S->skey = in_key;
             return 1;
@@ -73,9 +77,11 @@ static __attribute__((noinline)) int ground_on(track_t *t, uint32_t note, uint32
     S->held[note >> 5] |= 1u << (note & 31u);
     S->last = (uint8_t)note;
     S->vel = (uint8_t)vel;
-    S->stop = 0;
     S->run = song.playing;
     ground_root(t, S, 24u + ground_low(S) % 12u);
+    if (t->p[P_MUTE])
+        return 1;                                       /* (heard after the unmute, ground_tick) */
+    S->stop = 0;
     if (!v->active || !v->gate)
         trk_note_on_now(t, S->root, vel);
     return 1;
@@ -169,9 +175,9 @@ static __attribute__((noinline)) void ground_tick(void)
             S->kseen = S->kick != 0;
             S->clk = 255;
         }
-        if (t->p[P_MUTE] && (S->run || v->gate))
-            ground_end(t, S);
-        if (song.playing && v->gate)
+        if (t->p[P_MUTE] && v->active && !S->stop)
+            ground_hush(t, S);
+        if (song.playing && (v->gate || (S->held[0] | S->held[1] | S->held[2] | S->held[3])))
             S->run = 1;                                 /* (PLAY pressed over a held note: it goes on too) */
         beat = on && S->clk != clk_step && !(clk_step & 3u);
         if (beat && !clk_step) {                        /* the bar's first beat: the root of the bar before */
@@ -188,7 +194,9 @@ static __attribute__((noinline)) void ground_tick(void)
         if (beat && !S->kseen)
             S->kick = 100;
         S->busy -= S->busy / (int32_t)(1u + 16u * div_samples(2) / CTL);   /* forgets in a bar: it stands at the notes a bar */
-        if (beat && S->run && !S->stop && !t->xf_on && (!v->active || !v->gate))
-            trk_note_on_now(t, S->root, S->vel);        /* (its voice was taken, the CPU guard: it goes on at the next beat, under the kick) */
+        if (beat && S->run && !t->p[P_MUTE] && !t->xf_on && (!v->active || !v->gate)) {   /* unmuted, or its voice was taken (the CPU guard): it goes on at this beat, under the kick */
+            S->stop = 0;
+            trk_note_on_now(t, S->root, S->vel);
+        }
     }
 }
