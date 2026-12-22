@@ -11,7 +11,7 @@
  *   PUSH    the capacitor: one accent charges it, a plain note leaves it empty; accents in a row stack; it charges the same at any RES (RES mixes it with the
  *           accent's own sweep in the cutoff, voice.c)
  *   SLIDE   a slid step (LEGATO, slide_glide as the sequencer sets it) does not retrigger and is an RC lag: 90 % of a semitone and of an
- *           octave in 45 .. 60 ms, 99 % in 90 .. 120 ms
+ *           octave in 45 .. 60 ms, 99 % in 90 .. 120 ms at GLIDE TIME 61 (the 303 sounds') and 0; GLIDE TIME sets it (b22)
  *   PLAIN   a plain note slid into after an accent takes its own velocity: it is not accented
  *   WAVE    the WAVE list has ACID and ACSQ */
 #define main hostsim_main
@@ -348,12 +348,13 @@ static void push(void)
 }
 
 /* a slid step: the second note while the first is held, slide_glide set as the sequencer sets it; blocks to 90 % of the way */
-static void slide_one(uint32_t from, uint32_t to, double *ms90, double *ms99, int *retrig)
+static void slide_one(int glide, uint32_t from, uint32_t to, double *ms90, double *ms99, int *retrig)
 {
     track_t *t = fresh(7, 85, 100);
     voice_t *v = &t->v[0];
     int32_t q0, q1, q;
     uint32_t n = 0, age;
+    t->p[P_GLIDE] = (int16_t)glide;
     trk_note_on(t, from, 100);
     blocks(30);
     age = v->age;
@@ -374,21 +375,30 @@ static void slide_one(uint32_t from, uint32_t to, double *ms90, double *ms99, in
         }
         mix_block(o, CTL);
         n++;
-    } while (n < 800u);
+    } while (n < 4000u);
 }
 static void slide(void)
 {
     double a, b, a9, b9;
     int r1, r2;
     char s[200];
-    slide_one(45, 46, &a, &a9, &r1);
-    slide_one(45, 57, &b, &b9, &r2);
+    slide_one(61, 45, 46, &a, &a9, &r1);
+    slide_one(61, 45, 57, &b, &b9, &r2);
     snprintf(s, sizeof s, "ACID: a slid step does not retrigger (age and stage kept)");
     check(s, !r1 && !r2);
     snprintf(s, sizeof s, "ACID: a slid step is at 90 %% in %.1f ms for a semitone and %.1f ms for an octave (45 .. 60 ms)", a, b);
     check(s, a >= 45.0 && a <= 60.0 && b >= 45.0 && b <= 60.0);
     snprintf(s, sizeof s, "ACID: the RC tail: 99 %% in %.1f ms for a semitone and %.1f ms for an octave (90 .. 120 ms; 99 %% / 90 %% about 2)", a9, b9);
     check(s, a9 >= 90.0 && a9 <= 120.0 && b9 >= 90.0 && b9 <= 120.0 && a9 > 1.7 * a && b9 > 1.7 * b);
+    slide_one(0, 45, 57, &b, &b9, &r2);
+    check("ACID: GLIDE TIME 0 slides as 61 does (a SLIDE step on a sound without GLIDE, as before b22)", fabs(b - a) < 1.0 && fabs(b9 - a9) < 1.0);
+    {   /* GLIDE TIME sets the slide (b22) */
+        double f, f9, l, l9;
+        slide_one(40, 45, 57, &f, &f9, &r1);
+        slide_one(80, 45, 57, &l, &l9, &r2);
+        snprintf(s, sizeof s, "ACID: GLIDE TIME sets the slide: 90 %% in %.1f / %.1f / %.1f ms at 40 / 61 / 80 (about 11, 53, 210), no retrigger", f, a, l);
+        check(s, f > 8.0 && f < 14.0 && l > 190.0 && l < 230.0 && !r1 && !r2);
+    }
 }
 
 /* an accent slid into a plain note: the plain note takes its own velocity (not accented), so ENV 2 / the capacitor / the level run down as for a plain note */

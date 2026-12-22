@@ -1519,8 +1519,10 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (v->pitch_cur != v->pitch16 || v->gfrac) {   /* glide (glide_set), in 1/65536 of a 1/16 st */
             int32_t q = v->pitch_cur * 65536 + v->gfrac, d = v->pitch16 * 65536 - q;
             int32_t st = v->gstep ? v->gstep : (int32_t)(ENV_LIN[(p[P_GLIDE] ? p[P_GLIDE] : 40) & 127] << 2);   /* RATE (slide: GLD 40's) */
-            if (acid) {                             /* ACID: the 303's RC lag, d / 32 a tick (tau 23 ms: 90 % in 53 ms, 99 % in 106 ms, a semitone or an octave); the last bit (< 32 units) in one step */
-                st = (d < 0 ? -d : d) >> 5;
+            if (acid) {                             /* ACID: the 303's RC lag, the same time for a semitone or an octave. GLIDE TIME sets it (b22): d / 32 a tick at 61, the 303 sounds' value, and at 0 (tau 23 ms: 90 % in
+                                                     * 53 ms, 99 % in 106 ms), the others by the time table. The last bit in one step */
+                uint32_t k = (uint32_t)(((uint64_t)ENV_LIN[(p[P_GLIDE] ? p[P_GLIDE] : 61) & 127] * 920u) >> 17);
+                st = (int32_t)(((uint64_t)(uint32_t)(d < 0 ? -d : d) * (k < 32768u ? k : 32768u)) >> 15);
                 if (!st)
                     st = d < 0 ? -d : d;
             }
