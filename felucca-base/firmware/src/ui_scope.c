@@ -59,7 +59,7 @@
 #define WL_GLOW 0
 #endif
 #define WLG_PICK(a, b, c) (WL_GLOW == 1 ? (a) : WL_GLOW == 2 ? (b) : (c))
-#define WLG_K WLG_PICK(2, 3, 3)                      /* the light's reach: steps of .. */
+#define WLG_K WLG_PICK(2, 3, 3)                      /* the light's reach: steps of .. (both parts chosen, their lanes low: 4/5 of it, but for the subtle one) */
 #define WLG_P WLG_PICK(4, 4, 5)                      /* .. so many px */
 #define WLG_NEAR WLG_PICK(14, 24, 30)                /* its strength at the line, % of its colour: the steep part close to the line .. */
 #define WLG_FAR WLG_PICK(28, 46, 66)                 /* .. and the wide, soft one */
@@ -592,16 +592,16 @@ static uint16_t wlg_add(uint32_t line, uint32_t light, uint32_t n)   /* line + l
     o -= o >> 5;
     return wlg_un(v | o | o >> 1);
 }
-/* t[d]: the light d / 4 px from the line, str % strong: the part's colour c made purer (most of its white out, its brightest channel full), in no channel under the background's (wlg_add takes the
+/* t[d], d 0 .. dn - 1: the light d / 4 px from the line, str % strong: the part's colour c made purer (most of its white out, its brightest channel full), in no channel under the background's (wlg_add takes the
  * background off again). The return: where it has run out, 1/256 of d */
-static int32_t wlg_tab(uint16_t *t, uint32_t c, int32_t str)
+static int32_t wlg_tab(uint16_t *t, uint32_t c, int32_t str, int32_t dn)
 {
     const int32_t cr = (int32_t)(c >> 11), cg = (int32_t)(c >> 6 & 31u), cb = (int32_t)(c & 31u);
     const int32_t mn = (cr < cg ? cr < cb ? cr : cb : cg < cb ? cg : cb) * 5 / 8, mx = wlg_max(wlg_max(cr, cg), wlg_max(cb, 1)) - mn;
     int32_t i;
     c = (uint32_t)(wlg_max((cr - mn) * 31 / mx, T_BG >> 11) << 11 | wlg_max((cg - mn) * 63 / mx, T_BG >> 5 & 63) << 5 | wlg_max((cb - mn) * 31 / mx, T_BG & 31));
-    for (i = 0; i < WLG_D; i++) {
-        const int32_t q = (WLG_D - i) * (WLG_D - i) * 256 / (WLG_D * WLG_D);
+    for (i = 0; i < dn; i++) {
+        const int32_t q = (dn - i) * (dn - i) * 256 / (dn * dn);
         const uint16_t o = ux_mix(T_BG, (uint16_t)c, ((q * q >> 8) * WLG_NEAR + q * WLG_FAR) * str / 25600);
         if (o == T_BG)
             break;
@@ -630,17 +630,17 @@ static int32_t wlg_edge(const int16_t *z)
 {
     return wlg_max(z[0] + WLG_P * 16, wlg_max(wlg_max(z[-1], z[1]) + (WLG_P == 4 ? 55 : 73), wlg_max(z[-2], z[2]) + (WLG_P == 4 ? 0 : 48)));
 }
-/* the light on one side of the front (sg -1: over it, 1: under it) in rows y0 .. y1. fy: sg * the front's height in every column, 1/16 px (and one before the first and after the last); t, end: wlg_tab's */
+/* the light on one side of the front (sg -1: over it, 1: under it) in rows y0 .. y1. fy: the front's height in every column, 1/16 px; t, end: wlg_tab's */
 static void wlg_side(const int16_t *fy, int32_t sg, int32_t y0, int32_t y1, const uint16_t *t, int32_t end)
 {
     enum { N = WLG_NC / 2 };
     const int32_t st = sg * (int32_t)cv_w, kmin = sg > 0 ? y0 : -1 - y1, kmax = sg > 0 ? y1 + 1 : -y0;   /* (over the line row y is -1 - y) */
     uint16_t *const q0 = cv_px + (CV_Y - (sg < 0)) * (int32_t)cv_w + WL_X0;
     int16_t zz[N + 6], *const z = zz + 2;            /* (the edge at every pair of columns) */
-    int32_t s, j, i;
+    int32_t ds, j, i;
     for (j = 0; j < N; j++)
         z[j] = (int16_t)wlg_max(fy[2 * j] * sg, fy[2 * j + 1] * sg);
-    for (s = 0; s < WLG_K; s++) {
+    for (ds = 0; ds < end; ds += WLG_P * 1024) {     /* (a step on, 1/256 of 1/4 px) */
         int32_t o = z[0], r0 = o + WLG_P * 16, r1 = r0, n0 = r0, n1 = r0;   /* (o: the edge before, one pair back; the new one: r0, r1, r2 here and one and two pairs on, n0, n1, n2 smoothed, one pair back, here, one on) */
         z[-2] = z[-1] = z[0];
         z[N] = z[N + 1] = z[N + 2] = z[N + 3] = z[N - 1];
@@ -648,13 +648,11 @@ static void wlg_side(const int16_t *fy, int32_t sg, int32_t y0, int32_t y1, cons
             const int32_t r2 = wlg_edge(z + j + 2), n2 = (r0 + 2 * r1 + r2) >> 2;
             if (j >= 0) {
                 for (i = 0; i < 2; i++) {
-                    const int32_t x = 2 * j + i, e = wlg_max(0, wl_abs(2 * x - (WLG_NC - 1)) - (WLG_NC - 1 - 2 * WL_SOFT));   /* (1/2 px into a soft end) */
-                    const int32_t d = s * WLG_P * 1024 + e * e * (WLG_D * 64) / (WL_SOFT * WL_SOFT);   /* (toward the soft ends as if further away) */
+                    const int32_t x = 2 * j + i, e = wl_abs(2 * x - (WLG_NC - 1)) - (WLG_NC - 1 - 2 * WL_SOFT);   /* (1/2 px into a soft end) */
+                    const int32_t d = e > 0 ? ds + e * e * (end >> 2) / (WL_SOFT * WL_SOFT) : ds;   /* (toward the soft ends as if further away: gone where the line is) */
                     int32_t a = (3 * z[j] + (i ? z[j + 1] : o)) >> 2;
-                    if (!s) {                        /* (the line itself: to halfway to the next column's height) */
+                    if (!ds)                         /* (the line itself, its own rows too: the two sides meet in its middle, so it never lies on plain background) */
                         a = fy[x] * sg;
-                        a = wlg_max(a, (a + wlg_max(fy[x - 1] * sg, fy[x + 1] * sg)) >> 1);
-                    }
                     if (d < end)
                         wlg_run(q0 + x, st, a, (3 * n1 + (i ? n2 : n0)) >> 2, d, kmin, kmax, t, end);
                 }
@@ -769,7 +767,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                 xr[r] = cx16 + w;
                 mul[r] = (int32_t)(((WL_NP - 1u) << 16) / (uint32_t)(2 * w > 0 ? 2 * w : 1));
                 col[r] = mv_col(k, mv_lean(k, pct, nf > 1 ? pz / (nf - 1) : 0), pz * 90 / (nf * 256));
-                wl_tab(ft[r], col[r], r == nf - 1 ? str * (256 - ph) / 256 : glow && r == 1 && ph < 192 ? str * ph / 192 : str);   /* (with the light, ridge 1 comes out of the tube softly: no dashes over it) */
+                wl_tab(ft[r], col[r], r == nf - 1 && !glow ? str * (256 - ph) / 256 : str);   /* (with the light the last one fades where it is drawn, below) */
             }
         }
     }
@@ -782,20 +780,24 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 #endif
 #if WL_GLOW
         const int32_t ymin = wlg_max(y0 + 1, -CV_Y), ymax = (y1 < (int32_t)cv_h - CV_Y ? y1 : (int32_t)cv_h - CV_Y) - 1;   /* (the lane's rows inside the canvas) */
-        int16_t fh[WLG_NC + 2], *const fy = fh + 1;  /* (the front's height in every column) */
+        int16_t fy[WLG_NC + 1];                      /* (the front's height in every column, the last one twice) */
         const uint32_t xf = ux_mix(T_BG, col[0], fstr), xc = wlg_sp(xf), xh = wlg_sp(ux_mix((uint16_t)xf, 0xFFFFu, hot ? WLG_WHITE : 0)), xb = wlg_sp(T_BG);   /* (the tube's colour, its core's and the background, spread) */
         for (c = 0; c < WLG_NC; c++)
-            fy[c] = (int16_t)(yb[0] + (shp & 1u ? wl_atx(s, 0u, (c + WL_X0) * 16, xl[0], mul[0]) : WL_RP(0, wl_ripc(k, c + WL_X0))));
-        fy[-1] = fy[0];
+            fy[c] = (int16_t)(yb[0] + (shp & 1u ? wl_atx(s, 0u, (c + WL_X0) * 16, xl[0], mul[0]) : WL_RP(0, wl_ripc(k, c + WL_X0 - 1) + 16384u / 150u)));
         fy[WLG_NC] = fy[WLG_NC - 1];
         if (glow) {
             uint16_t gt[WLG_D];
-            const int32_t end = wlg_tab(gt, col[0], (WLG_REST + s->lum) * (hot ? 100 : WLG_DIM) / 100);
+            const int32_t end = wlg_tab(gt, col[0], (WLG_REST + s->lum) * (hot ? 100 : WLG_DIM) / 100, WLG_K > 2 && y1 - y0 < 56 ? WLG_D * 4 / 5 : WLG_D);   /* (a low lane, both parts chosen: a smaller light on the smaller wave) */
             const int32_t lo = wlg_max(ymin, y0 + (TIDE_HOME ? UT_HM_BAR_TOP : 1));   /* (the bar's rows: no light on the name over them) */
-            wlg_side(fy, -1, lo, ymax, gt, end);
-            wlg_side(fy, 1, lo, ymax, gt, end);
+            for (r = -1; r < 2; r += 2)
+                wlg_side(fy, r, lo, ymax, gt, end);
         }
-        int32_t y0f = fy[0];
+        int32_t y0f = fy[0], fm = 0;                 /* (fm: the front's height between the last column and this one) */
+#if WL_FLOW
+        const int32_t lst = 256 - (int32_t)(wl_bpos & 255u);   /* (what is left of the last ridge, 1/256) */
+#else
+        const int32_t lst = 256;
+#endif
 #else
         int32_t y0f = shp & 1u ? yb[0] + wl_atx(s, 0u, WL_X0 * 16, xl[0], mul[0]) : yb[0] + WL_RP(0, wl_ripc(k, WL_X0));   /* (the front's height in this column; the next one's is found in the loop) */
 #endif
@@ -835,6 +837,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                 if (!r) {                            /* (the front: from halfway to the last column's height to halfway to the next one's, anti-aliased) */
                     const int32_t a0 = (ya + y[0]) / 2, a1 = (y[0] + yn) / 2;
 #if WL_GLOW
+                    fm = a0;
                     wlg_tube(c, (a0 < a1 ? a0 : a1) - 14, (a0 < a1 ? a1 : a0) + 14, glow ? 0 : ft[0], xc, xh, sf, ymin, ymax);
 #else
                     wl_col(c, a0, a1, 28, col[0], fstr, y0 + 1, y1 - 1, ft[0], bg);
@@ -846,6 +849,9 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                     int32_t lo = t16 >> 4, hi = (b16 - 1) >> 4;
                     hi = hi < hz ? hi : hz - 1;      /* (above the horizon only: those pixels are still the background, so a coverage's colour is written as it is) */
 #if WL_GLOW
+                    const int32_t sv = glow && r == 1 ? clamp(fm - (ya + y[1]) / 2, 0, 32) * sf >> 5 : glow && r == nf - 1 ? sf * lst >> 8 : sf;
+                                                     /* (ridge 1 comes out of the tube softly, full from 2 px over it: no dashes on a flat front, and a shape the front has left stays as bright as it was; the last
+                                                      * one fades out. By the share of the pixel, so that it takes away light only as much as it shows itself) */
                     lo = wlg_max(lo, ymin);
                     hi = hi < ymax ? hi : ymax;
 #else
@@ -858,7 +864,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                         int32_t n2;
 #if WL_GLOW
                         for (n2 = lo; n2 <= hi; n2++, q += cv_w) {   /* (in the light: its colour and the light's, less of that the more of the pixel it covers) */
-                            const int32_t n = (((b16 < n2 * 16 + 16 ? b16 : n2 * 16 + 16) - (t16 > n2 * 16 ? t16 : n2 * 16)) * sf + 16) >> 5;
+                            const int32_t n = (((b16 < n2 * 16 + 16 ? b16 : n2 * 16 + 16) - (t16 > n2 * 16 ? t16 : n2 * 16)) * sv + 16) >> 5;
                             *q = *q == bg ? ft[r][n] : wlg_add(wlg_sp(swap16(ft[r][n])), wlg_sp(swap16(*q)) - xb, 32u - (uint32_t)n);
                         }
 #else
