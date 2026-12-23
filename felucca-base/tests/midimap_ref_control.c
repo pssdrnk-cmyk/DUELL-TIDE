@@ -278,7 +278,7 @@ static const uint8_t MIDI_CC_MAP[][2] = {
  * multimode filter, CC74 its CUT and CC71 its RES (DUELL 0.2.2) */
 #define MCC_UF 0xFFu
 static const uint8_t MIDI_CC_ENG[NENGINES] = {
-    MCC_UF, 0x00, MCC_UF, 0x00, 0x00, 0x00, 0x00, MCC_UF,   /* ANALOG UF (cloud job J: was CUT RES; the reference follows the engines), - (1, DIGITAL: retired), PHASE UF, - (3, LOFI: cut in b22), - (SAMPLE: retired), - (5, VOICE: cut in b22),
+    MCC_UF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, MCC_UF,   /* ANALOG UF (cloud job J: was CUT RES; the reference follows the engines), - (1, DIGITAL: retired), - (2, 3, PHASE, LOFI: cut in b22), - (SAMPLE: retired), - (5, VOICE: cut in b22),
                                                        * - (6, TRIO: cut in b22), WHEEL UF */
     0x00, MCC_UF, 0x00, MCC_UF, MCC_UF,               /* - (GRAIN: retired), PHYS UF, - (10, DRUM: retired in DUELL 0.2.14), NOISE UF (was FREQ RES), FM6 UF */
     0x00,                                             /* - (13, SLICE: retired in DUELL 0.2.9) */

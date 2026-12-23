@@ -1284,8 +1284,8 @@ int main(void)
         turn(EN_K3, 1);
         ck("  one more right: M11 TECH MINIMAL (b10 genre order)", proj_cur == 10u && loaded_is(10u));
         turn(EN_K3, 4);
-        ck("  4 more right: M15 ACID LINES (ANALOG SAW 303 + PHASE DEEP BLUE; b13-multis: the acid run at M13 .. M15)", proj_cur == 14u &&
-           trk[0].eng_req == 0u && trk[1].eng_req == 2u && str_eq(ds_name(trk[0].eng_req, trk[0].preset), "SAW 303") &&
+        ck("  4 more right: M15 ACID LINES (ANALOG SAW 303 + WAVE DEEP BLUE; b13-multis: the acid run at M13 .. M15)", proj_cur == 14u &&
+           trk[0].eng_req == 0u && trk[1].eng_req == ENGI_WAVE && str_eq(ds_name(trk[0].eng_req, trk[0].preset), "SAW 303") &&
            str_eq(ds_name(trk[1].eng_req, trk[1].preset), "DEEP BLUE") && loaded_is(14u));
         test_multi_name(b);
         sound_name(&trk[0], nm_a);
@@ -1294,7 +1294,7 @@ int main(void)
         turn(EN_K3, 40);
         ck("  many detents right: stops at the last used, M26 AMB GROWL (the last ROM multi)", proj_cur == MU_SHOWN - 1u && loaded_is(MU_SHOWN - 1u));
         turn(EN_K3, -(int32_t)(MU_SHOWN - 15u));
-        ck("  back to M15 ACID LINES (ANALOG + PHASE)", proj_cur == 14u && trk[0].eng_req == 0u && str_eq(ENGINES[trk[1].eng_req]->name, "PHASE"));
+        ck("  back to M15 ACID LINES (ANALOG + WAVE)", proj_cur == 14u && trk[0].eng_req == 0u && str_eq(ENGINES[trk[1].eng_req]->name, "WAVE"));
         turn(EN_K3, (int32_t)(MU_SHOWN - 15u));
         f0 = (uint32_t)proj_cur;
         turn(EN_K3, 1);

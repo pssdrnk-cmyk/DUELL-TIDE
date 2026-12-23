@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.25 (owner, the matrix round; release_drafts/MATRIX_DESTINATIONS.md): matrix moves without a step.
- *   SLEW   mod.c mx_slew: each slot's source value moves at most MX_SLEW a block. A MODW 0 -> 127 jump at a block boundary on a held sine (PHASE, DCW 0)
+ *   SLEW   mod.c mx_slew: each slot's source value moves at most MX_SLEW a block. A MODW 0 -> 127 jump at a block boundary on a held sine (ANALOG SIN)
  *          through the multimode filter (CUT, RES 40): the largest 2nd difference after the jump, in 1/1000 of the peak, at most 60 (the study: 377 before,
  *          21 with its 6-block slew; 5 blocks here). An LFO 1 sine at the top rate (index 127) and an ENV 2 with a 10 ms attack pass the slew unchanged (the per-block value with
  *          and without it are the same: tested on mx_slew with the values the LFO / envelope produce)
@@ -18,9 +18,8 @@
  *          SAT and PAN, at most as above
  *   REST   a part with no matrix route on PAN / LEVEL / a send mixes as before: the ramp is not asked for (mod_mixmv); the hashes of pan_test, mode_test and
  *          mrender hold the bit-for-bit side
- *   PHASE  (hunt4, release_drafts/HUNT4.md) #31 BRAZEN's whistle: PHASE builds its bend from DCW once a block, so the ENV (the amp envelope) sweeping DCW in the attack stepped the
- *          bend at every block seam (a buzz at 1,378 Hz and its harmonics, -62 .. -77 dBFS above 3 kHz). eng_phase.c phase_render_0 carries the step as an offset that dies away: the
- *          mean |2nd difference| at the block seams over the attack, against the mean elsewhere, at most 2.5 (3.9 at C4 and 11.7 at C3 before); a steady note (ENV 0) is bit for bit as before
+ *   WAVE   (b22; until then PHASE, hunt4) a WARP or SYNC swept by the AMP ENV, as the sounds that were PHASE's do: WAVE takes both once a block, so a sweep steps a little at every block
+ *          seam. The mean |2nd difference| at the seams over the attack, against the mean elsewhere, at most 3.0 (PHASE's bend read 3.9 at C4 and 11.7 at C3 before it was bridged)
  * Built and run by DUELL/host_tests.sh (name: mxstep) */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
@@ -104,7 +103,7 @@ static void clean(void)
 enum { O_MIX, O_L, O_WET, O_SC, O_SD, O_SIDE };   /* (O_SC, O_SD: the chorus and delay sends, as the plain mix hands them to the buses) */
 enum { S_JUMP, S_LFO8, S_BACK, S_CYC };
 static int sub_wv = -1;                                 /* (cloud job F: >= 0 plays the SUB LAYER of that WAVE, OCTAVE 0, from LEVEL 0 and the route's) */
-/* a held sine (PHASE, DCW 0) on part 1, one matrix route src -> dst at amt; base: the destination's stored value; S_JUMP: MODW 0 -> 127 at JB, S_LFO8 LFO 1
+/* a held sine (ANALOG SIN) on part 1, one matrix route src -> dst at amt; base: the destination's stored value; S_JUMP: MODW 0 -> 127 at JB, S_LFO8 LFO 1
  * sine at ~8 Hz, S_BACK: MODW 127 all along and the route's SRC set to OFF at JB. send: the sends at 100 (else 0) */
 static void render(int32_t *out, int dst, int amt, int src, int base, int send, int o, int filt)
 {
@@ -112,9 +111,11 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
     track_t *t = &trk[0];
     uint32_t b, i;
     clean();
-    host_preset(t, scn_eng(l2_ov ? "FM6" : "PHASE"), 0);
+    host_preset(t, scn_eng(l2_ov ? "FM6" : "ANALOG"), 0);
     for (i = 0; i < 7u; i++)
-        t->p[P_E0 + i] = 0;                             /* WAVE 1 SAW, WAVE 2 -, DCW 0, ENV 0, DTN 0, MIX, SUB 0: a sine */
+        t->p[P_E0 + i] = 0;
+    if (!l2_ov)
+        t->p[P_E0] = 3;                                 /* oscillator 1 alone, SIN */
     t->p[P_ED_FLT] = t->p[P_ED_SHP] = t->p[P_ED_PIT] = 0;
     t->p[P_LD_PIT] = t->p[P_LD_FLT] = t->p[P_LD_SHP] = t->p[P_LD_AMP] = 0;
     t->p[P_VOICE] = (int16_t)(sprd_ov ? V_POLY : V_MONO);
@@ -270,16 +271,23 @@ static int same(const int32_t *a, const int32_t *b)
     return 1;
 }
 
-/* PHASE: #31 BRAZEN's values (SAW, DCW 28, ENV 88, DTN 7, ATK 43), a held C4, the attack and decay (blocks 4..70): mean |2nd difference| at the block seams / elsewhere */
-static double phase_seam(int env, int dcw, int dtn, int note)
+/* WAVE: a route on WARP or SYNC (e: 2, 3; since b22 the sounds that were PHASE's sweep them with the AMP ENV), BASIC's sine, BRAZEN's envelope (ATK 43), a held note, the attack and decay
+ * (blocks 4..70): mean |2nd difference| at the block seams / elsewhere */
+static double warp_seam(uint32_t e, int base, int amt, int dtn, int note)
 {
     static int32_t ob[2 * CTL], x[NS];
     track_t *t = &trk[0];
     uint32_t b, i, n0 = 0, n1 = 0;
     double a0 = 0, a1 = 0;
     clean();
-    host_preset(t, scn_eng("PHASE"), 0);
-    t->p[P_E0] = 0, t->p[P_E0 + 1] = 0, t->p[P_E0 + 2] = (int16_t)dcw, t->p[P_E0 + 3] = (int16_t)env, t->p[P_E0 + 4] = (int16_t)dtn, t->p[P_E0 + 5] = 0, t->p[P_E0 + 6] = 0;
+    host_preset(t, ENGI_WAVE, 0);
+    for (i = 0; i < 8u; i++)
+        t->p[P_E0 + i] = 0;
+    t->p[P_E0] = 30, t->p[P_E0 + e] = (int16_t)base, t->p[P_E5] = (int16_t)dtn;
+    wave_build_now(t);
+    for (i = 0; i < NMSLOT * 3u; i++)
+        t->p[P_M1SRC + i] = 0;
+    t->p[P_M1SRC] = MS_ENV, t->p[P_M1SRC + 1] = (int16_t)(MD_E1 + e), t->p[P_M1SRC + 2] = (int16_t)amt;
     t->p[P_ED_FLT] = t->p[P_ED_SHP] = t->p[P_ED_PIT] = 0;
     t->p[P_LD_PIT] = t->p[P_LD_FLT] = t->p[P_LD_SHP] = t->p[P_LD_AMP] = 0;
     t->p[P_VOICE] = V_MONO;
@@ -302,7 +310,7 @@ static double phase_seam(int env, int dcw, int dtn, int note)
 }
 int main(void)
 {
-    char line[160];
+    char line[260];
     int32_t v;
     setvbuf(stdout, NULL, _IONBF, 0);
     ui_power_on();
@@ -561,8 +569,8 @@ int main(void)
      * envelope, residual -65 dB (docs/JAM11_SOUND_REFERENCES.md). 1.0 / 4e7699a: 0x513b8b35, 0x5e00824f, 0xa25d5585, 0xccbf108b */
     {
         static const struct { const char *nm; int dst, base, send; uint32_t h; } RS[] = {
-            {"sends 100, SAT 3", MD_DIST, 3, 1, 0x4fea7d0bu}, {"sends 100, SAT 40", MD_DIST, 40, 1, 0x99a08c41u}, {"sends 100, PAN 20", MD_PAN, 20, 1, 0x33915971u},
-            {"no sends, PATCH LEVEL 88", MD_LEVEL, 88, 0, 0xdb3c1773u}};
+            {"sends 100, SAT 3", MD_DIST, 3, 1, 0xcb4e8fcbu}, {"sends 100, SAT 40", MD_DIST, 40, 1, 0xaf52c2dbu}, {"sends 100, PAN 20", MD_PAN, 20, 1, 0x5d3e68ccu},
+            {"no sends, PATCH LEVEL 88", MD_LEVEL, 88, 0, 0x71229f93u}};   /* (b22: ANALOG's sine, as PHASE is cut; the code before the cut gives these four too. With PHASE's sine they were 4fea7d0b 99a08c41 33915971 db3c1773) */
         uint32_t k, i, h;
         sprd_ov = 38;
         for (k = 0; k < NELEM(RS); k++) {
@@ -640,10 +648,10 @@ int main(void)
     /* REST: a route that moves none of the six leaves the plain mix alone (mod_mixmv stays 0: the old loop, bit for bit; pan_test's and mrender's hashes) */
     render(rb, MD_PITCH, 63, S_LFO8, 0, 1, O_MIX, 0);
     expect("REST: a route to PITCH (not PAN, PATCH LEVEL or a send): the mix ramp is never asked for (mod_mixmv 0)", !mod_mixmv[0] && !mod_mixmv[1] && !mx_was[0] && !mx_was[1]);
-    {   /* PHASE (hunt4): the seam of the DCW sweep */
-        double r1 = phase_seam(88, 28, 7, 60), r0 = phase_seam(0, 28, 7, 60), r3 = phase_seam(88, 28, 7, 48), r5 = phase_seam(88, 28, 0, 72);
-        snprintf(line, sizeof line, "PHASE: BRAZEN's attack (SAW, DCW 28, ENV 88) at C4: |2nd difference| at the block seams / elsewhere %.2f (<= 2.5; 3.9 before), C3 %.2f (11.7 before), C5 %.2f (1.7 before), ENV 0: %.2f", r1, r3, r5, r0);
-        expect(line, r1 <= 2.5 && r3 <= 2.5 && r5 <= 2.5 && r0 <= 2.5);
+    {   /* WAVE (b22): the seam of a swept WARP and SYNC */
+        double r1 = warp_seam(2u, 10, 20, 7, 60), r0 = warp_seam(2u, 10, 0, 7, 60), r3 = warp_seam(2u, 10, 20, 7, 48), r5 = warp_seam(2u, 10, 20, 0, 72), s1 = warp_seam(3u, 47, 22, 0, 60), s0 = warp_seam(3u, 47, 0, 0, 60);
+        snprintf(line, sizeof line, "WAVE: WARP swept by the AMP ENV: |2nd difference| at the block seams / elsewhere (<= 3.0; PHASE read 3.9 .. 11.7 before its bridge) C4 %.2f, C3 %.2f, C5 %.2f, still %.2f; SYNC %.2f, still %.2f", r1, r3, r5, r0, s1, s0);
+        expect(line, r1 <= 3.0 && r3 <= 3.0 && r5 <= 3.0 && r0 <= 1.5 && s1 <= 1.5 && s0 <= 1.5);
     }
     printf("mxstep: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;

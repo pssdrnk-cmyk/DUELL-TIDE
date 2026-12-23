@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.25 (owner: the hide rule applies to modulation, its depths and destinations; docs/MOD_INERT_TABLE.md): the table of what a wave leaves without effect
- * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the seven engines and every value of the slot that picks its wave (ANALOG
+ * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the six engines and every value of the slot that picks its wave (ANALOG
  * WAVE; the other engines their first sound), a held note:
  *   SHAPE  the shape input moved (AMP DEST SHP 63 and LFO 1 DEST SHP 63, the LFO running) against none: the render is bit for bit the same exactly where the table
  *          says SHAPE does nothing, and differs everywhere else
  *   SLOTS  ANALOG's PW turned from one end to the other: the same exactly where the table says so, different elsewhere
- *   LIST   the removed destinations (mod_dst_removed): the EQ gains on every engine; ANALOG WAVE, PHASE WAVE 1 / WAVE 2 / LINE,
+ *   LIST   the removed destinations (mod_dst_removed): the EQ gains on every engine; ANALOG WAVE,
  *          MODE, PHYS MODEL, NOISE MODE, FM6 ALG; not WHEEL's REG or ROTR, nor any other slot
  * Built and run by DUELL/host_tests.sh (name: modinert) */
 #define UI_TEST_NO_MAIN 1
@@ -112,12 +112,12 @@ static uint64_t render(uint32_t e, int key, int w, int k, int v, int shp)
 
 int main(void)
 {
-    static const char *const EN[7] = {"ANALOG", "PHASE", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE"};
+    static const char *const EN[6] = {"ANALOG", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE"};
     char line[200];
     uint32_t j, nshp = 0, nslot = 0, okall;
     setvbuf(stdout, NULL, _IONBF, 0);
     ui_power_on();
-    for (j = 0; j < 7u; j++) {
+    for (j = 0; j < 6u; j++) {
         uint32_t e = scn_eng(EN[j]);
         const engine_t *en = ENGINES[e];
         int key = en == &ENG_ANALOG ? 0 : -1;
@@ -154,10 +154,10 @@ int main(void)
     }
     printf("modinert: SHAPE checked on %u engine / wave pairs, the slots on %u\n", nshp, nslot);
     {   /* LIST */
-        static const struct { const char *e; uint32_t m; } RM[7] = {{"ANALOG", 0x01}, {"PHASE", 0x23}, {"WHEEL", 0},
+        static const struct { const char *e; uint32_t m; } RM[6] = {{"ANALOG", 0x01}, {"WHEEL", 0},
                                                                     {"PHYS", 0x01}, {"NOISE", 0x01}, {"FM6", 0x01}, {"WAVE", 0}};
         int32_t d;
-        for (j = 0, okall = 1; j < 7u; j++) {
+        for (j = 0, okall = 1; j < 6u; j++) {
             uint32_t e = scn_eng(RM[j].e), k;
             okall &= mod_dst_removed(e, MD_EQLO) && mod_dst_removed(e, MD_EQMID) && mod_dst_removed(e, MD_EQHI) && mod_dst_removed(e, MD_RSIZE) && !mod_dst_removed(e, MD_DEPTH) && !mod_dst_removed(e, MD_DEPTH2)
                      && mod_dst_removed(e, MD_E2SHP);   /* (DUELL-TIDE T0: DUELL 1.1 removed FILTER ENV's TIMBRE depth too, mod.c mod_dst_removed) */
@@ -168,8 +168,7 @@ int main(void)
                     okall &= !mod_dst_removed(e, d);
         }
         expect("LIST: removed: the EQ gains, REVERB SIZE (T0229) and FILTER ENV TIMBRE (1.1) on every engine, the LFO levels DEPTH / DEPTH2 offered again (audit S15) and exactly the list engine slots named (WHEEL REG and ROTR stay)", okall);
-        expect("LIST: the slots named are the ones the engines call so", str_eq(ENGINES[scn_eng("PHASE")]->edit[5].label, "LINE") &&
-               str_eq(ENGINES[scn_eng("ANALOG")]->edit[0].label, "WAVE") && str_eq(ENGINES[scn_eng("FM6")]->edit[0].label, "ALG") && str_eq(ENGINES[scn_eng("WHEEL")]->edit[7].label, "ROTR"));
+        expect("LIST: the slots named are the ones the engines call so", str_eq(ENGINES[scn_eng("ANALOG")]->edit[0].label, "WAVE") && str_eq(ENGINES[scn_eng("FM6")]->edit[0].label, "ALG") && str_eq(ENGINES[scn_eng("WHEEL")]->edit[7].label, "ROTR"));
     }
     printf("modinert: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;

@@ -195,7 +195,7 @@ int main(void)
     expect("  .. a plain OCT- tap there is still the octave", song.octave == -1);
     btn_up(B_ARP); frames(64); quiet();
     page("MIXER");
-    init_engine_of(TSEL, 2u);                                 /* PHASE: QUICK FILTER is the multimode filter's CUT RES MODE + AMP REL */
+    init_engine_of(TSEL, 7u);                                 /* WHEEL: QUICK FILTER is the multimode filter's CUT RES MODE + AMP REL */
     {
         int16_t c0, r0;
         TSEL->p[P_FREEB] = (int16_t)(TP[P_FREEB].def + 20);

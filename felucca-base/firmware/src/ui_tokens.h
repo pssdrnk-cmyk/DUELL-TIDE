@@ -118,7 +118,6 @@
 /* the envelope / LFO graphs (grid_on 1): the area under the envelope's line, and the guide line (the baseline of the ENV, the zero line of the LFO) */
 #define UT_GR_FILL_PCT 11       /* T_BASE -> T_THEME, % (VIOLET 32,8,41: the picture's 32,8,41) */
 #define UT_GR_GUIDE_PCT 33      /* T_BASE -> T_TEXT, % (VIOLET 90,85,98 in the picture) */
-#define UT_PIC_TINT_PCT 50      /* the PHASE picture's second cycle, a lighter tint of the part colour: part colour -> TEXT, % (lighter on the dark palettes, toward the text on the light ones: readable on all) */
 
 /* ---- TEMPLATE 2, the ENGINE page (FINAL_V1_02_engine, 240 x 240, 1 px = 1 px; screen rows unless "rel" = inside its card; geometry of ui_redesign/_scripts/final_pages.py, last page_engine) ----
  * Row 1: ONE card, rows 27 .. 50 (x 3 .. 236): the numbered dot 1 (11 px, = the name's cap height) at x 9 and the engine's name (M, left aligned, NO highlight pill) at x 28, both on baseline row 43.

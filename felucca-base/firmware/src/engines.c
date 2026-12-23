@@ -22,7 +22,6 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #define ENG_MEM_FITS(name, size) _Static_assert((size) <= ENG_MEM_PART, name " state over ENG_MEM_PART")
 
 #include "eng_analog.c"
-#include "eng_phase.c"
 #include "eng_wheel.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_noise.c"
@@ -53,6 +52,14 @@ static const engine_t ENG_RETIRED = {
  * makes it one of the engine that comes nearest. None of this is shown or played */
 #define CUT_E(hi, def) {"-", F_INT, 0, 0, hi, def, 0}
 #define CUT_S(hi, def) {"-", F_INT, 0, -(hi), hi, def, 0}
+static const engine_t ENG_CUT2 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(7, 0), CUT_E(8, 0), CUT_E(127, 60), CUT_E(127, 64), CUT_E(127, 0), CUT_E(1, 0), CUT_E(0, 0), CUT_E(0, 0)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E2, P_E3, P_E4, P_REL},
+};
 static const engine_t ENG_CUT3 = {
     .name = "-",
     .page_title = {"-", "-"},
@@ -84,7 +91,7 @@ static const engine_t ENG_CUT6 = {
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_ANALOG,                 /* 0 */
     &ENG_RETIRED,                /* 1: reserved (DIGITAL; FM6 is the FM engine) */
-    &ENG_PHASE,                  /* 2 */
+    &ENG_CUT2,                   /* 2: reserved (cut in b22) */
     &ENG_CUT3,                   /* 3: reserved (cut in b22: its sounds are converted, engconv.c) */
     &ENG_RETIRED,                /* 4: reserved (SAMPLE: silent, core.h ENGI_RETIRED) */
     &ENG_CUT5,                   /* 5: reserved (cut in b22) */
@@ -137,7 +144,7 @@ static int eng_gone_on(const track_t *t, uint32_t *code)
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     0,                           /* ANALOG */
     12,                          /* FM6 */
-    2, 7, 9,                     /* PHASE WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 3, 5, 6: cut) */
+    7, 9,                        /* WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 2, 3, 5, 6: cut) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
     14,                          /* WAVE (DUELL) */
     15,                          /* GROUND (TIDE) */

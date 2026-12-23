@@ -178,7 +178,7 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
 /* (the hide rule applies to modulation, its depths and its destinations; docs/MOD_INERT_TABLE.md): what the current WAVE of t's engine
  * leaves without any effect (the engine's own render code reads it, or not, for that wave; a value is never a reason).
  *   SHAPE, the shape input (m->shape: the SHP depth cards of AMP DEST, ENV 2 DEST, LFO 1 DEST, LFO 2 DEST, the matrix's SHP and E2SHP): ANALOG reads it only
- *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); PHASE (DCW), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
+ *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
  *     WAVE (POS) always do. 1 = no effect */
 static __attribute__((noinline)) int mod_shp_inert(const track_t *t)
 {
@@ -198,7 +198,7 @@ static __attribute__((noinline)) int mod_e_inert(const track_t *t, uint32_t k)
     return 0;
 }
 /* REMOVED from the destination list: the EQ's three gains (EQ HIGH clicks badly) and
- * the engine slots that are a list of choices, every change a hard switch: ANALOG WAVE, PHASE WAVE 1 / WAVE 2 / LINE,
+ * the engine slots that are a list of choices, every change a hard switch: ANALOG WAVE,
  * PHYS MODEL, NOISE MODE, FM6 ALG (WHEEL's REG and ROTR stay: the engine ramps them). The ids stay (append-only) and a stored route to one plays as
  * stored: the unit and the editor do not offer it (mod_dst_offered).
  * The LFO master depths DEPTH (DEP1) and DEPTH2 (DEP2) are offered as LFO 1 LEVEL and LFO 2 LEVEL, the names of the LFO pages' LEVEL knobs */
@@ -212,7 +212,7 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
         return 1;
     if (!MD_ENGINE(d))
         return 0;
-    m = e == &ENG_ANALOG ? 0x01u : e == &ENG_PHASE ? 0x23u
+    m = e == &ENG_ANALOG ? 0x01u
       : e == &ENG_PHYS || e == &ENG_NOISE || e == &ENG_FM6 ? 0x01u : 0u;
     return (int)((m >> k) & 1u);
 }

@@ -710,7 +710,7 @@ static void t_cost(void)
                  least / 1e6, most / 1e6, N_WV_TABLE[wt], N_WV_TABLE[wn_], mostn / 1e6, mostn / 1e6 / 0.42 * 2.9);
         expect(m, most < 2500000u);
     }
-    snprintf(m, sizeof m, "cost: a plain read under 80 host instructions per voice and sample, every feature at once under 200 (PHASE: ~57 .. 120)");
+    snprintf(m, sizeof m, "cost: a plain read under 80 host instructions per voice and sample, every feature at once under 200");
     expect(m, (plain - idle) / 8 < 80 && (heavy - idle) / 8 < 200);
 }
 

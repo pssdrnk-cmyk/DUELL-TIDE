@@ -68,7 +68,7 @@ static void scene(uint32_t id, blk_t blk, int32_t *res)
     uint32_t kp = id ? 1u : 0u, dp = kp ^ 1u, b, i;
     host_tracks_init();
     host_preset(&trk[kp], scn_eng("ANALOG"), 1);
-    host_preset(&trk[dp], scn_eng("PHASE"), 2);
+    host_preset(&trk[dp], scn_eng("FM6"), 2);
     for (i = 0; i < 2u; i++) {
         trk[i].p[P_VOICE] = V_POLY;
         trk[i].p[P_SUS] = 110;

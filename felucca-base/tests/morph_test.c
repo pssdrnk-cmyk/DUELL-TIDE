@@ -152,7 +152,7 @@ static void test_tags(void)
     for (k = 0; k < NELEM(EXCL); k++)
         ok &= morph_tag(&ENG_ANALOG, o, EXCL[k], 1).kind <= MK_HARD;
     ok &= morph_tag(&ENG_RETIRED, o, P_FREEB, 1).kind <= MK_HARD && morph_tag(&ENG_ANALOG, o, P_FREEC, 1).kind == MK_CONT &&
-          morph_tag(&ENG_ANALOG, o, P_FREED, 1).kind == MK_FADE && morph_tag(&ENG_PHASE, o, P_FREEA, 1).kind == MK_CONT;   /* (the multimode filter's four roll on every engine with one since 0.2.9, a retired engine has none) */
+          morph_tag(&ENG_ANALOG, o, P_FREED, 1).kind == MK_FADE && morph_tag(&ENG_WHEEL, o, P_FREEA, 1).kind == MK_CONT;   /* (the multimode filter's four roll on every engine with one since 0.2.9, a retired engine has none) */
     check("rule 3: LEVEL, TRANS, ARP OCT, VOICE, LFO POL, ARP MODE, INSERT TYPE, ... never rolled", ok);
     for (k = 0; k < ne; k++) {
         const engine_t *en = ENGINES[list[k]];
@@ -270,10 +270,10 @@ static void test_amount0(void)
     }
     check("AMOUNT 0: every roll equals the Original (every engine, 200 seeds)", ok);
     {
-        uint32_t ea = eng_by_name("ANALOG"), ep = eng_by_name("PHASE");
+        uint32_t ea = eng_by_name("ANALOG"), ep = eng_by_name("WHEEL");
         uint64_t h0 = phrase_child(ea, 1, 0), h1 = phrase_child(ea, 1, 1), h2 = phrase_child(ea, 1, 2);
         uint64_t h3 = phrase_child(ea, 1, 3), g0 = phrase_child(ep, 2, 0), g1 = phrase_child(ep, 2, 1);
-        check("AMOUNT 0 rolled, fader anywhere: the render is bit-identical to no morph (ANALOG, PHASE)",
+        check("AMOUNT 0 rolled, fader anywhere: the render is bit-identical to no morph (ANALOG, WHEEL)",
               h0 && h0 == h1 && g0 && g0 == g1);
         check("ends rolled then put back to the Original (rolled at AMOUNT 0 from it): bit-identical (the list empties)", h0 && h0 == h2);
         check("(control) AMOUNT 40 rolled: the render differs, and t->p is the Original after every block", h3 && h3 != h0);
@@ -477,15 +477,15 @@ static void test_zero_stereo(void)
     }
     {
         uint32_t line = 0, dtn = 0, wide = 0;
-        fresh(eng_by_name("PHASE"), 0);
-        orig8(&trk[0], o);                                     /* DTN 0 (BRASS) */
+        fresh(eng_by_name("WAVE"), 1);
+        orig8(&trk[0], o);                                     /* DTN 0 (PWM STRING) */
         for (s = 1; s <= 2000u; s++) {
-            morph_roll_pure(o, end, &ENG_PHASE, 100, s, 0, 1);
-            line += end[P_E5] != o[P_E5];
-            dtn += end[P_E4] != 0;
-            wide += end[P_E4] > 10 || end[P_E4] < -10;
+            morph_roll_pure(o, end, &ENG_WAVE, 100, s, 0, 1);
+            line += end[P_E4] != o[P_E4];
+            dtn += end[P_E5] != 0;
+            wide += end[P_E5] > 10 || end[P_E5] < -10;
         }
-        check("PHASE DTN rolls also from 0 (owner 2026-10-28, at most 10 steps) and LINE never changes (review 5, 6)", !line && !wide && dtn > 1500);
+        check("WAVE DTN rolls also from 0 (owner 2026-10-28, at most 10 steps) and WARP MODE never changes (review 5, 6)", !line && !wide && dtn > 1500);
     }
     check("PAN / SPREAD: never rolled in SPLIT; rolled in STEREO", !pan_split && pan_st > 1500);
     /* the hook: ends with a PAN offset (rolled in STEREO) play it only in STEREO */
@@ -571,7 +571,7 @@ static void test_exact(void)
                     ok_back = 0;
             }
         }
-    check("fader 0 = End A and fader 127 = End B exactly, every value, no fade left (11 engines x 20 roll pairs)", ok_a && ok_b);
+    check("fader 0 = End A and fader 127 = End B exactly, every value, no fade left (every engine x 20 roll pairs)", ok_a && ok_b);
     check("t->p is the Original again after every window (morph_end)", ok_back);
     {
         char b[160];
@@ -672,7 +672,6 @@ static void test_sweeps(void)
     static const sweep_t SW[] = {
         {"ANALOG", "SOFT PAD", {P_E0}, {3}, {2}, 1, 40, "ANALOG WAVE SIN->TRI (the filter TYPE fade is retired)"},
         {"ANALOG", "SOFT PAD", {P_E0}, {2}, {4}, 1, 0, "ANALOG WAVE TRI->PWM (AMOUNT 0 otherwise)"},
-        {"PHASE", "STRING", {P_E0, P_E1}, {3, 0}, {6, 4}, 2, 40, "PHASE WAVE DOUBLE SINE->RESONANT TRIANGLE, WAVE2 OFF -> DOUBLE SINE"},
         {"ANALOG", "STRINGS", {P_FREEC}, {0}, {127}, 1, 40, "ANALOG filter 1 MODE LP->HP"},
         {"WHEEL", "SOFT FLUTE", {P_E0}, {1}, {15}, 1, 40, "WHEEL BARS MELLOW->FULL"},
         {"ANALOG", "SINE KEY", {P_LWAVE}, {0}, {3}, 1, 0, "LFO WAVE"},
@@ -945,7 +944,7 @@ static lvl_t note_level(uint32_t e, uint32_t pi, uint32_t seed)
 }
 static void test_safety(void)
 {
-    static const char *const EP[][2] = {{"ANALOG", "SOFT PAD"}, {"PHASE", "BRASS"}, {"WAVE", "SYNC LEAD"},
+    static const char *const EP[][2] = {{"ANALOG", "SOFT PAD"}, {"WAVE", "BENT DIGI"}, {"WAVE", "SYNC LEAD"},
                                         {"WHEEL", "FULL ORGAN"}, {"FM6", "PAD"}, {"WAVE", "VOWEL PAD"}};
     uint32_t k, s, silent = 0, clip = 0;
     for (k = 0; k < NELEM(EP); k++) {
@@ -981,15 +980,15 @@ static uint64_t instr_now(void)
 #endif
     return 0;
 }
-/* instructions / sample of parts A (ANALOG pad, 4 voices) and B (PHASE, 4 voices); mode 0 no morph, 1 rolled ends at the
+/* instructions / sample of parts A (ANALOG pad, 4 voices) and B (WHEEL, 4 voices); mode 0 no morph, 1 rolled ends at the
  * fader's end (values only), 2 fader in the middle with a WAVE, TYPE and LFO WAVE fade running on both parts */
 static double cost(uint32_t mode)
 {
     static const uint8_t NOTES[4] = {48, 55, 60, 64};
-    uint32_t p, i, rep, ea = eng_by_name("ANALOG"), ep = eng_by_name("PHASE");
+    uint32_t p, i, rep, ea = eng_by_name("ANALOG"), ep = eng_by_name("WHEEL");
     double best = 1e30;
     fresh(ea, preset_by_name(ea, "SOFT PAD"));
-    host_preset(&trk[1], ep, preset_by_name(ep, "STRING"));
+    host_preset(&trk[1], ep, preset_by_name(ep, "SOFT FLUTE"));
     for (p = 0; p < 2u; p++) {
         track_t *t = &trk[p];
         t->p[P_VOICE] = V_POLY;
@@ -1051,7 +1050,7 @@ static void test_cost(void)
     c3 = cost(3);
     c1 = cost(1);
     c2 = cost(2);
-    printf("morph: cost (instructions / sample, host): idle mix %.0f; ANALOG + PHASE, 4 voices each: the Original %.0f; End A "
+    printf("morph: cost (instructions / sample, host): idle mix %.0f; ANALOG + WHEEL, 4 voices each: the Original %.0f; End A "
            "written plainly %.0f; the same End A through the morph (fader 0) %.0f (+%.0f, +%.1f %% of the two parts); fader "
            "mid, WAVE / TYPE / LFO WAVE fades on both parts %.0f (+%.1f %%)\n", cidle, c0, c3, c1, c1 - c3,
            (c1 - c3) * 100 / (c3 - cidle), c2, (c2 - c3) * 100 / (c3 - cidle));
@@ -1787,7 +1786,7 @@ static void test_editb(void)
     uint32_t ids[EXT_P_LEN], nid, i, ok, n0, s1, s2, follow = 0;
     xb_edit_t ed[XB_MAX + 1];
     check("the rolled End B of stored seeds is what the merged line rolls (hash of 12 engines x 3 presets x 6 seeds x 3 AMOUNTs x 4 settings; re-based 2026-10-21 on purpose and again for 1.0 (OFFSET is whole semitones, -36..+36: a rolled CUTOFF 2 clamps there; was 0xee93227e) and again for 1.1 (LOFI's WAVE is one list of 15, 0..14, and its PULSE WIDTH K4: the LOFI rolls change; was 0x9713594e); was 0x6cbffe82 (cloud/base3-wave3, then wave 6 = same) until ANALOG and TRIO got filter 1's cutoff steering back in morph.c; TIDE T0: 1.1's own 974d875 gives 0x2f8cb758 on Windows / llvm-mingw, the same as jam11: two hosts, one source)",
-          (s1 = seeds_hash()) == 0xefdac84cu);   /* (b22, re-based for the VOICE cut: with VOICE left out the code before the cut gives this number too; was 0xea28c37b) (b22, the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
+          (s1 = seeds_hash()) == 0xd5aa035eu);   /* (b22, re-based for the PHASE cut: with PHASE left out the code before the cut gives this number too; was 0xefdac84c) (b22, the VOICE cut: with VOICE left out the code before the cut gives this number too; was 0xea28c37b) (b22, the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
     printf("morph: seeds hash 0x%08xu\n", (unsigned)s1);
     fresh(0, 1);
     busy(t);

@@ -55,7 +55,7 @@ static uint64_t scene(uint32_t id, blk_t blk)
     peakmax = 0;
     host_tracks_init();
     host_preset(&trk[0], scn_eng(id == 7u ? "NOISE" : "ANALOG"), 1);
-    host_preset(&trk[1], scn_eng(id == 7u ? "NOISE" : "PHASE"), id == 7u ? 1 : 2);
+    host_preset(&trk[1], scn_eng(id == 7u ? "NOISE" : "FM6"), id == 7u ? 1 : 2);
     song.g[G_RTYPE] = id == 2u ? 1 : 2;
     song.g[G_RLOCUT] = 0;
     song.g[G_DFDBK] = 90;

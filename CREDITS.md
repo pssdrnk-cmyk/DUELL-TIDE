@@ -22,7 +22,7 @@ Thank you. Each line names the source, the link, the licence and what DUELL uses
 - **Emilie Gillet** (Mutable Instruments), <https://github.com/pichenettes/eurorack>, MIT. Rings and Clouds reverb design, and Rings' sympathetic strings (PHYS engine).
 - **DaisySP** by Electrosmith, <https://github.com/electro-smith/DaisySP>, MIT. The PHYS engine's modal and string models.
 - **msfa** from **Dexed** by Google Inc. and Pascal Gauthier, <https://github.com/asb2m10/dexed>, Apache-2.0. The FM6 engine's synthesis.
-- **CrispyZebra** by Leo Kuroshita (Hügelton Instruments), <https://github.com/hugelton/CrispyZebra>, GPL-3.0. The PHASE engine's oscillator.
+- **CrispyZebra** by Leo Kuroshita (Hügelton Instruments), <https://github.com/hugelton/CrispyZebra>, GPL-3.0. The oscillator of the PHASE engine (a C port; cut in TIDE b22: its sounds play on WAVE, and releases before it contain it).
 - **klattsch** by Tony Gies, <https://github.com/tgies/klattsch>, MIT. A design reference for the VOICE engine (cut in TIDE b22: its sounds play on WAVE); no code copied.
 - **aquanodemusic** (Aquanode Soundscapes), <https://github.com/aquanodemusic/aquanode-soundscapes>, CC0 1.0. One FM bass voice (the sound FM BASS 2).
 - **Igor Pavlov** (7-Zip, LZMA), public domain. The LZMA decoder in `ramplace.c` is written after his `LzmaSpec.cpp`; no credit is required, it is given.

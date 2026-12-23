@@ -207,7 +207,7 @@ static void sim_tc_half(void)
         sim_tm_job(1);
 }
 
-#define BENCH_NA 82u
+#define BENCH_NA 80u
 static uint8_t host_erase_row_of(void) { return bench.on ? (uint8_t)(bench.row + 1u) : 0u; }   /* (1-based; 0: not running) */                                   /* (BENCH_NA: the automatic rows; the STRESS row after them) */
 
 
@@ -821,7 +821,7 @@ static int stage1_checks(void)
         bad += check("8 the reset list: every factory patch repeats (a chord, aftertouch, release; played forward, then backward)", d_patch == 0);
         d_multi = repeat_sweep(MU_SHOWN > 16u ? "the factory multis (M17, M18 the drones; b10: M19-M24 ROM)" : "the 16 factory multis", MU_SHOWN, scn_multi, 2300u, 0);
         bad += check("8 the reset list: every factory multi repeats", d_multi == 0);
-        d_row = repeat_sweep("the bench rows (82)", BENCH_NAUTO, scn_row, 2300u, 0);
+        d_row = repeat_sweep("the bench rows (80)", BENCH_NAUTO, scn_row, 2300u, 0);
         bad += check("8 the reset list: every row of the bench list repeats", d_row == 0);
         {
             int d_arp = repeat_sweep("the arpeggiator modes (15)", 15u, scn_arp, 2300u, 0);

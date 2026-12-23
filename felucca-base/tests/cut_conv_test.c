@@ -98,7 +98,8 @@ static void patches(void)
         }
         CK(r.lufs > -50.0, "%s: silent (%.1f LUFS)", c->tag, r.lufs);
         CK(fabs(r.lufs - was) <= 3.0, "%s: %.1f LUFS, it was %.1f", c->tag, r.lufs, was);
-        CK(r.start - r.peak <= (c->start - c->peak) / 10.0 + 3.0 || r.start <= r.peak - 2.0, "%s: a click: the first 6 ms at %.1f dB, the note's peak %.1f (it was %.1f and %.1f)", c->tag, r.start, r.peak,
+        /* (a click: the first 6 ms stand out of the note more than they did, and are louder than they were: ICE STAB's lower peak alone is none) */
+        CK(r.start - r.peak <= (c->start - c->peak) / 10.0 + 3.0 || r.start <= r.peak - 2.0 || r.start <= c->start / 10.0 + 2.0, "%s: a click: the first 6 ms at %.1f dB, the note's peak %.1f (it was %.1f and %.1f)", c->tag, r.start, r.peak,
            c->start / 10.0, c->peak / 10.0);
         CK(r.tail < r.peak - 12.0 || r.tail < -20.0, "%s: it does not end (%.1f dB)", c->tag, r.tail);
         /* End B: ready, and it sounds */
@@ -136,6 +137,8 @@ static uint32_t locks_ok(uint32_t part, const char *tag)     /* the locks of a p
 }
 /* what the locks of the fixture's multis become (step k: the old engine's K(k + 1) at the middle of its range): eng, step, the new id, the value; -1: no lock there */
 static const struct { uint8_t eng, step, id; int16_t v; } LOCKS[] = {
+    {2, 0, P_E0, -1}, {2, 1, P_E1, -1}, {2, 2, P_E2, 26}, {2, 4, P_E5, 63},    /* PHASE, a SAW: DCW 63 is WARP 26 (DTN is DETUNE) .. */
+    {2, 3, P_E3, -1}, {2, 5, P_E4, -1},                  /* .. ENV (a route now) and LINE have no knob there */
     {3, 2, P_E4, 79}, {3, 2, P_E2, -1},                  /* LOFI, a PLS sound: PULSE WIDTH 63 is ANALOG's PWM width .. */
     {3, 4, P_E4, -1}, {3, 5, P_E5, -1}, {3, 6, P_E6, -1},    /* .. SWP, VIB and ARP have no knob there */
     {3, 7, P_FREEA, 66},                                 /* .. TONE 63 is a cutoff of 69, but this sound has 66: the lower one */
@@ -179,6 +182,8 @@ static void multis(void)
             if (LOCKS[cut].eng == was)
                 CK(motion_lock_get(&trk[0], LOCKS[cut].step, LOCKS[cut].id, &v) == (LOCKS[cut].v >= 0) && (LOCKS[cut].v < 0 || v == LOCKS[cut].v), "%s: the lock of step %u on %u is not %d (%d)",
                    tag, LOCKS[cut].step + 1u, LOCKS[cut].id, LOCKS[cut].v, v);
+        for (cut = 0; cut < motion.count; cut++)         /* (a route's amount is no place for one: the route may sit in another slot) */
+            CK(MOTION_TRK(&motion.event[cut]) || MOTION_TID(&motion.event[cut]) < P_M1SRC || MOTION_TID(&motion.event[cut]) > P_M8AMT, "%s: a lock landed on the matrix (id %u)", tag, MOTION_TID(&motion.event[cut]));
         if (getenv("CUT_LIST"))
             printf("%s: engine %u (%s), %u locks on its own values, preset %u\n", tag, e, ENGINES[e]->name, i, trk[0].preset);
         CK(trk[0].preset == DS_NONE || trk[0].preset < ds_count(e), "%s: preset %u", tag, trk[0].preset);
@@ -292,6 +297,64 @@ static void trio(void)
     ne = ec_sound(6u, a, 0, 0);
     CK(ne == 0u && a[P_E0] == 5 && a[P_E7] == 12 && !a[P_E1], "TRIO SAW SYNC: engine %u, WAVE %d, INTERVAL %d, DETUNE %d", ne, a[P_E0], a[P_E7], a[P_E1]);
 }
+static void phase_def(int16_t *a, int32_t w1, int32_t w2, int32_t dcw, int32_t env)
+{
+    uint32_t i;
+    for (i = 0; i < EXT_P_LEN; i++)
+        a[i] = (int16_t)(i < P_COUNT ? up_def(2u, i) : i >= XW_BASE ? (int32_t)xb_def(i - XW_BASE) - 64 : 0);
+    a[P_E0] = (int16_t)w1, a[P_E1] = (int16_t)w2, a[P_E2] = (int16_t)dcw, a[P_E3] = (int16_t)env;
+}
+static void phase(void)
+{
+    static int16_t a[EXT_P_LEN], b[EXT_P_LEN];
+    static uint8_t bv[MBV_MAX];
+    static int8_t e[EXT_P_LEN];
+    uint32_t i, n, ne;
+    int32_t trim;
+    if (!ENGI_CUT(2u))
+        return;
+    phase_def(a, 0, 0, 60, 64);                          /* SAW, DCW 60 with ENV 64, 10 ct, a route to TIMBRE and one to ENV; End B: DCW 100 */
+    a[P_E4] = 10;
+    a[MSLOT_ID(0)] = MS_LFO2, a[MSLOT_ID(0) + 1u] = MD_SHP, a[MSLOT_ID(0) + 2u] = 40;
+    a[MSLOT_ID(1)] = MS_LFO2, a[MSLOT_ID(1) + 1u] = MD_E1 + 3, a[MSLOT_ID(1) + 2u] = 30;
+    a[P_M8SRC] = MS_AT, a[P_M8DST] = MD_REV, a[P_M8AMT] = 0;
+    trim = a[P_TRIM];
+    memcpy(b, a, sizeof b);
+    b[P_E2] = 100;
+    memset(bv, 0, sizeof bv);
+    bv[0] = MBV_W4;
+    n = morph_bv_put(2u, b, a, bv) / 8u;
+    ne = ec_sound(2u, a, bv, &n);
+    CK(ne == ENGI_WAVE && a[P_E0] == 30 && !a[P_E1] && a[P_E2] == 25 && !a[P_E3] && !a[P_E4] && a[P_E5] == 10 && !a[P_E6] && !a[P_E7] && a[P_TRIM] == clamp(trim + 18, 0, 127),
+       "PHASE SAW: engine %u, TABLE %d, POSITION %d, WARP %d, SYNC %d, DETUNE %d, TRIM %d", ne, a[P_E0], a[P_E1], a[P_E2], a[P_E3], a[P_E5], a[P_TRIM]);
+    CK(a[MSLOT_ID(0)] == MS_LFO2 && a[MSLOT_ID(0) + 1u] == MD_E1 + 2 && a[MSLOT_ID(0) + 2u] >= 8 && a[MSLOT_ID(0) + 2u] <= 10, "PHASE SAW: the TIMBRE route: %d %d", a[MSLOT_ID(0) + 1u], a[MSLOT_ID(0) + 2u]);
+    CK(a[MSLOT_ID(1)] == MS_ENV && a[MSLOT_ID(1) + 1u] == MD_E1 + 2 && a[MSLOT_ID(1) + 2u] >= 14 && a[MSLOT_ID(1) + 2u] <= 15 && !a[P_M8SRC], "PHASE SAW: ENV is no route of its own: %d %d %d", a[MSLOT_ID(1)],
+       a[MSLOT_ID(1) + 1u], a[MSLOT_ID(1) + 2u]);
+    for (i = 0; i < EXT_P_LEN; i++)
+        e[i] = (int8_t)a[i];
+    morph_bv_get(ne, bv, e);
+    CK(morph_bv_size(bv, n, ne) == n && e[P_E0] == 30 && e[P_E2] == 43 && e[MSLOT_ID(1)] == MS_ENV && e[MSLOT_ID(1) + 2u] >= 5 && e[MSLOT_ID(1) + 2u] <= 7, "PHASE SAW: End B: TABLE %d, WARP %d, its ENV route %d", e[P_E0],
+       e[P_E2], e[MSLOT_ID(1) + 2u]);                    /* (DCW 100: ENV has less room above it) */
+    phase_def(a, 1, 0, 127, 0);                          /* SQUARE: ODD's scan */
+    ne = ec_sound(2u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 3 && a[P_E1] == 54 && !a[P_E2] && !a[P_E3], "PHASE SQUARE: TABLE %d, POSITION %d, WARP %d, SYNC %d", a[P_E0], a[P_E1], a[P_E2], a[P_E3]);
+    phase_def(a, 3, 0, 40, 0);                           /* DOUBLE SINE: a sine started again */
+    ne = ec_sound(2u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 30 && !a[P_E1] && !a[P_E2] && a[P_E3] == 28, "PHASE DOUBLE SINE: TABLE %d, POSITION %d, WARP %d, SYNC %d", a[P_E0], a[P_E1], a[P_E2], a[P_E3]);
+    phase_def(a, 5, 0, 70, 0);                           /* RESONANT SAW: DCW is the peak */
+    ne = ec_sound(2u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 30 && a[P_E1] == 30 && !a[P_E2] && a[P_E3] == 71 && !a[XW_BASE + X_SUBLVL], "PHASE RESONANT SAW: TABLE %d, POSITION %d, WARP %d, SYNC %d", a[P_E0], a[P_E1], a[P_E2], a[P_E3]);
+    phase_def(a, 0, 1, 60, 0);                           /* WAVE 2 the same as WAVE 1: one wave, no octave below */
+    ne = ec_sound(2u, a, 0, 0);
+    CK(!a[XW_BASE + X_SUBLVL], "PHASE SAW + SAW: SUB %d", a[XW_BASE + X_SUBLVL]);
+    phase_def(a, 0, 4, 60, 0);                           /* another WAVE 2: every other cycle, an octave below */
+    ne = ec_sound(2u, a, 0, 0);
+    CK(a[XW_BASE + X_SUBLVL] == 74 && a[XW_BASE + X_SUBWAVE] == 2, "PHASE SAW + DOUBLE SINE: SUB %d %d", a[XW_BASE + X_SUBLVL], a[XW_BASE + X_SUBWAVE]);
+    phase_def(a, 0, 0, 60, 0);                           /* LINE RING */
+    a[P_E5] = 1;
+    ne = ec_sound(2u, a, 0, 0);
+    CK(a[P_E2] == 50, "PHASE RING: WARP %d", a[P_E2]);
+}
 static void voice_def(int16_t *a, int32_t v1, int32_t v2, int32_t talk)
 {
     uint32_t i;
@@ -391,6 +454,7 @@ int main(void)
     power_cycle();
     song.playing = 0;
     table();
+    phase();
     lofi();
     trio();
     voice();

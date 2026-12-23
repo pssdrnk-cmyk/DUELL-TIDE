@@ -483,7 +483,7 @@ static int steal_test(const char *dir)
  * part 1 as a plain sine pad (ANALOG SINE KEY, filter open, slow release, no sends: smooth, so the largest
  * sample step is set by the pitches), (a) a chord held and released, the switch to DIGITAL (its E.PIANO; without
  * FELUCCA_FM4 converted: FM6) in its release
- * tail; (b) twice a chord held, the switch to PHASE / WAVE while it is held (the preset change releases
+ * tail; (b) twice a chord held, the switch to WHEEL / WAVE while it is held (the preset change releases
  * it); (c) a switch to SAMPLE with a note in its second block: that note must sound on the new engine. As ui.c
  * set_engine_of + apply_preset_to: eng_req, the new engine's values and panic_req at once (the main loop
  * writes them with the audio IRQ off). Compares the largest sample step in the 10 ms after (a) and (b)
@@ -827,12 +827,12 @@ static int tracks_test(const char *dir)
         if (eng_ok(e))
             printf(" %s %s %.1f%s", ENGINES[e]->name, ENGINES[e]->presets[heavy[e]].name, best_e[e],
                    e + 1u < NENGINES ? "," : "\n");
-    {   /* FM (FM6), PHASE, WAVE (their heaviest presets) and drums on part 4 at once:
+    {   /* FM (FM6), WHEEL, WAVE (their heaviest presets) and drums on part 4 at once:
          * 3 + 3 + 2 notes and the hits in the budget of 8 */
         const uint8_t fm = ENGI_FM6;
-        uint8_t parts[NPART][3] = {{fm, (uint8_t)heavy[fm], 3}, {2, (uint8_t)heavy[2], 3}, {ENGI_WAVE, (uint8_t)heavy[ENGI_WAVE], 2},
+        uint8_t parts[NPART][3] = {{fm, (uint8_t)heavy[fm], 3}, {7, (uint8_t)heavy[7], 3}, {ENGI_WAVE, (uint8_t)heavy[ENGI_WAVE], 2},
                                    {ENGI_PHYS, (uint8_t)host_drum_preset(), DRUM_HITS}};
-        uint8_t full[NPART][3] = {{fm, (uint8_t)heavy[fm], 8}, {2, (uint8_t)heavy[2], 8}, {ENGI_WAVE, (uint8_t)heavy[ENGI_WAVE], 4},
+        uint8_t full[NPART][3] = {{fm, (uint8_t)heavy[fm], 8}, {7, (uint8_t)heavy[7], 8}, {ENGI_WAVE, (uint8_t)heavy[ENGI_WAVE], 4},
                                   {ENGI_PHYS, (uint8_t)host_drum_preset(), DRUM_HITS}};
         uint8_t vv[NPART][3] = {{ENGI_PHYS, (uint8_t)heavy[ENGI_PHYS], 3}, {ENGI_PHYS, (uint8_t)heavy[ENGI_PHYS], 3}, {0, 0, 0}, {0, 0, 0}};
         uint8_t idle[NPART][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {ENGI_PHYS, (uint8_t)host_drum_preset(), DRUM_HITS}};
@@ -843,7 +843,7 @@ static int tracks_test(const char *dir)
         two_voice = tracks_cost(vv, &bm3);
         none = tracks_cost(idle, 0);
         printf("tracks: worst single part: %s %s %.1f ns\n", ENGINES[worst_e]->name, ENGINES[worst_e]->presets[worst_p].name, worst);
-        printf("tracks: %s + PHASE + WAVE + drums, 3 + 3 + 2 notes: %.1f ns (%.2f x the worst single part), "
+        printf("tracks: %s + WHEEL + WAVE + drums, 3 + 3 + 2 notes: %.1f ns (%.2f x the worst single part), "
                "%u voices\n", ENGINES[fm]->name, four, four / worst, bm);
         printf("tracks: the same, 8 + 8 + 4 notes asked for (budget keeps %u): %.1f ns (%.2f x)\n", bm2, four_full,
                four_full / worst);

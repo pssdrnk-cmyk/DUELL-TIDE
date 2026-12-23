@@ -709,7 +709,7 @@ static int page_visible(uint32_t i)
         return ENGINES[TSEL->eng_req % NENGINES]->ufilt;
     case VIS_TWIN:
         return twin_on(TSEL);
-    case VIS_E7: {                                    /* EDIT 2 holds the engine's eighth card: only where the engine has one (ANALOG, NOISE, PHASE, WAVE, WHEEL: none) */
+    case VIS_E7: {                                    /* EDIT 2 holds the engine's eighth card: only where the engine has one (ANALOG, NOISE, WAVE, WHEEL: none) */
         const char *l = track_desc(TSEL, pg_id(pg, 0))->label;
         return l && l[0] && l[0] != '-';
     }

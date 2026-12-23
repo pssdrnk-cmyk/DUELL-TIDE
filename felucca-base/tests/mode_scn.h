@@ -2,7 +2,7 @@
 /* DUELL step 5: a busy two-part STEREO render on the DSP of hostsim.c, written against the sources as they were before
  * step 5 (only what they had), so the same function gives the same hash there and here: tests/mode_test.c compares its
  * hash with the one the sources before step 5 gave (MODE_STEREO_HASH, made by building this file against them).
- * Two parts: part 1 ANALOG with SPREAD 100 (POLY), a PAN, DIST, the matrix's LFO -> PAN; part 2 PHASE with the INSERT
+ * Two parts: part 1 ANALOG with SPREAD 100 (POLY), a PAN, DIST, the matrix's LFO -> PAN; part 2 FM6 with the INSERT
  * (CHORUS, MIX 100) and its PAN the other way; both with every send up; HALL, the delay with
  * feedback. Chords on both, released, the tails. Must run
  * from the process's own power-on state (the first render of the process) */
@@ -22,7 +22,7 @@ static uint64_t mode_stereo_scenario(void)
     uint32_t k, i, b, nb = 3u * FS / CTL;
     host_tracks_init();
     host_preset(&trk[0], scn_eng("ANALOG"), 1);
-    host_preset(&trk[1], scn_eng("PHASE"), 2);
+    host_preset(&trk[1], scn_eng("FM6"), 2);
     song.g[G_RTYPE] = 2;                          /* HALL (stereo) */
     song.g[G_RLOCUT] = 0;                         /* (0.2.14: the buses as the hash was made; the reverb low cut is tests/locut_test.c) */
     song.g[G_DFDBK] = 90;

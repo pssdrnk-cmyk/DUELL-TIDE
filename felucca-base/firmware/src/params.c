@@ -109,7 +109,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
                                      "CUT2", "FRES2", "FDRV", "FBLND", "SUBLV", "SPACE"};   /* (SPACE: mod.c MD_SPACE) */   /* cloud job B (mod.c MD_CUT2 ..; FILTER_PAGES_PROPOSAL 5.1's factory-sound names): filter 2's cutoff, RES, DRIVE, BLEND, the SUB LAYER's LEVEL */   /* T0229: the AMP ENV's times (mod.c MD_AATK ..; shown AMP / ATTACK ..) */          /* the multimode filter's MODE (mod.c MD_FMODE; shown in full "MULTI FILTER MODE", the editor's "FILTER MODE") */
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
-static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "PHASE", "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "-" /* 5: unused id */,
+static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "-" /* 2: unused id */, "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "-" /* 5: unused id */,
                                              "-" /* 6: unused id */, "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
@@ -1214,8 +1214,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"},
     {"LVL", "LEVEL"}, {"SCL", "SCALE"}, {"LEN", "LENGTH"}, {"DIV", "DIVISION"},
     /* the engines (EDIT 1 / EDIT 2 and their mode-dependent cards) */
-    {"NOIS", "NOISE"}, {"DRV", "DRIVE"}, {"LINE", "MODE"},
-    {"DCW", "WAVE\nSHAPING"}, {"ENV", "SHAPING\nENV"},                  /* PHASE */
+    {"NOIS", "NOISE"}, {"DRV", "DRIVE"},
     {"CRSH", "CRUSH"}, {"VIB", "VIBRATO"},
     {"ROTR", "ROTARY\nSPEAKER"}, {"INT2", "OSC 2\nINTERVAL"}, {"REG", "BARS"},   /* (WHEEL's registration list is BARS) */
     {"STRC", "TEXTURE"}, {"BRIT", "BRIGHT"}, {"ACC", "ACCENT"}, {"EXC", "EXCITER\nMIX"}, {"CHRD", "CHORD"},
@@ -1354,7 +1353,7 @@ static const char *title_shown(const char *t)
         {"STEP", "SEQUENCER"}, {"ENV 2", "FILTER ENV"}, {"ENV 2 DEST", "FILTER ENV DEST"}, {"AMP DEST", "AMP ENV DEST"}, {"TWIN MOD", "TWIN CUTOFF MOD"},   /* (the DEST pages say ENV; the header picks the font that fits: ui_draw.c head) */
         /* the engines' EDIT 1 / EDIT 2 titles */
         {"FLT", "FILTER"}, {"OP TUNE", "OPERATOR TUNE"}, {"OP ENV", "OPERATOR ENV"}, {"OP MODE", "OPERATOR MODE"},
-        {"PHS", "OSC"}, {"MOTN", "MOTION"}, {"BARS", "DRAWBARS"}, {"EXCT", "EXCITER"}, {"SRC", "SOURCE"}, {"MOVE", "MOTION"},
+        {"BARS", "DRAWBARS"}, {"EXCT", "EXCITER"}, {"SRC", "SOURCE"}, {"MOVE", "MOTION"},
     };
     uint32_t i;
     for (i = 0; i < NELEM(TT); i++)

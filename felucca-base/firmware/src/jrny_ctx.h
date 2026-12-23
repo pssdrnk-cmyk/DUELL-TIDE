@@ -67,24 +67,6 @@ static const uint8_t JRNY_CTX[178] = {
     166,   /* 0 59 SYNC BASS: -17.3 dB, 3253 Hz */
     219,   /* 0 60 RAIN STRINGS: -9.6 dB, 650 Hz */
     187,   /* 0 61 IRON WORKS: -14.5 dB, 481 Hz */
-    122,   /* 2 0 ELASTIC BASS: -21.7 dB, 293 Hz */
-    146,   /* 2 1 BRAZEN: -19.4 dB, 205 Hz */
-    179,   /* 2 2 LAMPLIGHT: -15.2 dB, 438 Hz */
-    131,   /* 2 3 WIRE HARP: -21.2 dB, 386 Hz */
-    226,   /* 2 4 CLAVICLE: -8.9 dB, 232 Hz */
-    162,   /* 2 5 PHASE BRASS: -16.6 dB, 256 Hz */
-     97,   /* 2 6 NIGHT REESE: -24.6 dB, 106 Hz */
-    162,   /* 2 7 PHASE STRING: -16.6 dB, 282 Hz */
-    202,   /* 2 8 FAKE KOTO: -12.3 dB, 248 Hz */
-    114,   /* 2 9 FUZZ BASS: -22.5 dB, 306 Hz */
-    147,   /* 2 10 PHASE ORGAN: -18.6 dB, 420 Hz */
-    219,   /* 2 11 AIR SHIMMER: -10.4 dB, 547 Hz */
-    212,   /* 2 12 STAR FIELD: -10.5 dB, 1050 Hz */
-    234,   /* 2 13 MELLOW EP: -8.1 dB, 342 Hz */
-    212,   /* 2 14 DEEP BLUE: -10.8 dB, 812 Hz */
-    218,   /* 2 15 TAPE CLOUD: -9.9 dB, 219 Hz */
-    196,   /* 2 16 ICE STAB: -13.2 dB, 1063 Hz */
-    178,   /* 2 17 SOFT EP: -14.8 dB, 345 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -179,6 +161,24 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 14 35 WHISPER PAD: -11.1 dB, 796 Hz */
     211,   /* 14 36 PLATE CHOIR: -11.3 dB, 566 Hz */
     131,   /* 14 37 YO YA: -21.5 dB, 687 Hz */
+    122,   /* 14 38 ELASTIC BASS: -21.5 dB, 250 Hz */
+    106,   /* 14 39 BRAZEN: -23.9 dB, 227 Hz */
+    194,   /* 14 40 LAMPLIGHT: -13.1 dB, 300 Hz */
+    122,   /* 14 41 WIRE HARP: -22.2 dB, 284 Hz */
+    218,   /* 14 42 CLAVICLE: -9.7 dB, 264 Hz */
+    154,   /* 14 43 PHASE BRASS: -17.9 dB, 223 Hz */
+     81,   /* 14 44 NIGHT REESE: -27.4 dB, 113 Hz */
+    147,   /* 14 45 PHASE STRING: -18.9 dB, 560 Hz */
+    186,   /* 14 46 FAKE KOTO: -13.6 dB, 223 Hz */
+    122,   /* 14 47 FUZZ BASS: -21.6 dB, 271 Hz */
+    147,   /* 14 48 PHASE ORGAN: -19.4 dB, 394 Hz */
+    211,   /* 14 49 AIR SHIMMER: -11.3 dB, 427 Hz */
+    220,   /* 14 50 STAR FIELD: -10.5 dB, 956 Hz */
+    235,   /* 14 51 MELLOW EP: -8.4 dB, 363 Hz */
+    212,   /* 14 52 DEEP BLUE: -10.7 dB, 911 Hz */
+    218,   /* 14 53 TAPE CLOUD: -10.3 dB, 263 Hz */
+    204,   /* 14 54 ICE STAB: -12.4 dB, 989 Hz */
+    179,   /* 14 55 SOFT EP: -15.0 dB, 426 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -187,5 +187,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 80, 80, 80, 80, 80, 93, 93, 105, 105, 118, 136, 136, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 62, 62, 62, 62, 62, 75, 75, 87, 87, 100, 118, 118, 174, 178};
 #endif

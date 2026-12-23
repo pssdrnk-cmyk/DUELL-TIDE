@@ -72,7 +72,6 @@ typedef struct {
 } bench_scn_t;
 
 #define E_ANALOG 1u
-#define E_PHASE 3u
 #define E_WHEEL 8u
 #define E_PHYS 10u
 #define E_NOISE 12u
@@ -96,7 +95,6 @@ static const bench_scn_t BENCH_SCN[] BENCH_RO = {
     /* each engine: its dearest factory sound, 1 and 4 notes on part 1 (STEREO, no part stage, no send) */
     VX("ANALOG 1", E_ANALOG, 1, "voice/ANALOG"), VX("ANALOG 4", E_ANALOG, 4, 0),
     VX("FM6 1", E_FM6, 1, "voice/FM6"), VX("FM6 4", E_FM6, 4, 0),
-    VX("PHASE 1", E_PHASE, 1, "voice/PHASE"), VX("PHASE 4", E_PHASE, 4, 0),
     VX("WHEEL 1", E_WHEEL, 1, "voice/WHEEL"), VX("WHEEL 4", E_WHEEL, 4, 0),
     VX("PHYS 1", E_PHYS, 1, "voice/PHYS"), VX("PHYS 4", E_PHYS, 4, 0),
     VX("NOISE 1", E_NOISE, 1, "voice/NOISE"), VX("NOISE 4", E_NOISE, 4, 0),

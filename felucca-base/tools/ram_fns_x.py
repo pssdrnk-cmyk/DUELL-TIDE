@@ -10,7 +10,7 @@ which phys_note_on in the flash also calls) is in range Z (tools/ram_fns_z.py), 
 The sets are the closures of each engine's audio entries (render, amp) in the call graph of felucca.o (relocations), measured on cloud/base
 85dee78 (-Os): no function of a set has a caller in the flash. tools/ram_place.py checks that again at every RAMPLACE build (before the
 link) and tools/elfcheck.py checks the linked result (no call from X leaves RAM). Device sizes of that build:
-  PHYS 8,256 B, ANALOG 8,646, PHASE 3,722, NOISE 1,650: 22,274 B of 32,512.
+  PHYS 8,256 B, ANALOG 8,646, NOISE 1,650: 18,552 B of 32,512.
 """
 import os
 
@@ -19,7 +19,6 @@ ENGINES = {
              "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2", "px_svf_coef",
              "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan"],
     "ANALOG": ["analog_render", "an_drive", "analog_render_m", "analog_render_x", "atg_analog", "atg_osc_b"],
-    "PHASE": ["phase_render", "phase_render_m", "pd_line", "pd_edge", "pd_setup", "pd_wave", "pd_sl", "pd_pair", "pd_gap"],
     "NOISE": ["noise_render", "noise_inc"],
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]

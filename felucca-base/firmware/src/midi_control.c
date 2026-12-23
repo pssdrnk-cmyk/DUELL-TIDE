@@ -377,7 +377,7 @@ static uint32_t map_line(uint32_t cc)
 /* per engine (ENGINES[] order): CC74's E index + 1 in the high nibble, CC71's in the low one, 0 = none; MCC_UF (0xFF): the engine's
  * multimode filter, CC74 its CUT and CC71 its RES */
 static const uint8_t MIDI_CC_ENG[NENGINES] = {
-    MCC_UF, 0x00, MCC_UF, 0x00, 0x00, 0x00, 0x00, MCC_UF,   /* ANALOG UF, - (1, DIGITAL: reserved), PHASE UF, - (3: reserved), - (SAMPLE: reserved),
+    MCC_UF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, MCC_UF,   /* ANALOG UF, - (1, DIGITAL: reserved), - (2, 3: reserved), - (SAMPLE: reserved),
                                                        * - (5, 6: reserved), WHEEL UF */
     0x00, MCC_UF, 0x00, MCC_UF, MCC_UF,               /* - (GRAIN: reserved), PHYS UF, - (10, DRUM: reserved), NOISE UF, FM6 UF */
     0x00,                                             /* - (13, SLICE: reserved) */

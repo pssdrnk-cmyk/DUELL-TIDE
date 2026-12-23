@@ -86,7 +86,7 @@ static uint64_t xv_matrix_hash(void)
     uint32_t k, i, b, nb = 2u * FS / CTL;
     host_tracks_init();
     host_preset(&trk[0], scn_eng("ANALOG"), 1);
-    host_preset(&trk[1], scn_eng("PHASE"), 2);
+    host_preset(&trk[1], scn_eng("FM6"), 2);
     song.g[G_RTYPE] = 0;
     song.g[G_DMIX] = 100;
     for (k = 0; k < 2u; k++) {

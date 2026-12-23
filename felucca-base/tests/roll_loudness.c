@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL: the loudness of the player's own rolls (host_tests.sh rolls; by hand, not in the default list: ~1 min).
  * ROLL B at AMOUNT ROLL_AMOUNT (20) with the default roll (MUSIC, as the device locks it; ROLL_SMART=1: SMART), ARP and PITCH off, STEREO, 300 seeds per
- * engine over its sounds (ANALOG: the DUELL factory sounds; PHASE FM6 WHEEL GRAIN: the engine's presets), each End B
+ * engine over its sounds (ANALOG: the DUELL factory sounds; FM6 WHEEL GRAIN: the engine's presets), each End B
  * (fader at B) and its Original rendered as tests/loudness.h measures (C3 held 4 s, the weighted loudness of the sound's
  * body). The ratio B / A in dB: its distribution per engine and in all. Targets (owner, 2026-10-11): 90 % of the rolls
  * within +-4.5 dB, 99 % within +-8 dB; the test fails outside them.
@@ -93,7 +93,7 @@ static int cmpd(const void *x, const void *y) { return *(const double *)x < *(co
 
 int main(void)
 {
-    static const char *const ENG[] = {"ANALOG", "PHASE", "FM6", "WHEEL", "GRAIN"};
+    static const char *const ENG[] = {"ANALOG", "FM6", "WHEEL", "GRAIN"};
     static rl_t a[4096];
     static lz_t L[4096];
     static double all[4096];

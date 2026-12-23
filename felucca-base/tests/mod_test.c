@@ -885,7 +885,7 @@ static void test_dest027(void)
     static const uint8_t PART[] = {MD_LEVEL, MD_INSA, MD_INSB, MD_INSC, MD_IMIX, MD_EQLO, MD_EQMID, MD_EQHI, MD_DUCK, MD_E2ATK,
                                    MD_E2DEC, MD_E2SUS, MD_E2REL, MD_E2FLT, MD_E2SHP, MD_RES};
     track_t *t = &trk[0];
-    uint32_t k, ok, e_phase = eng_by_name("PHASE");
+    uint32_t k, ok, e_wheel = eng_by_name("WHEEL");
     int16_t keep[P_COUNT];
     uint64_t l0, r0, l1, r1;
 
@@ -956,7 +956,7 @@ static void test_dest027(void)
         uint32_t d = PART[k], id = mod_param(d);
         const param_desc_t *pd = &TP[id];
         int32_t base = (pd->min + pd->max) / 2, w;
-        fresh(e_phase, 0);
+        fresh(e_wheel, 0);
         t->mw = 127;
         t->p[P_ITYPE] = 4;                          /* (INSERT FUZZ: A B C mean DRIVE TONE LEVEL) */
         t->p[id] = (int16_t)base;

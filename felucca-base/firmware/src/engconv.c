@@ -183,7 +183,7 @@ static int32_t ec_line(const ec_row_t *r, int32_t x)
     int32_t w = r->b - r->a;
     return w ? r->lo + ((clamp(x, r->a, r->b) - r->a) * (r->hi - r->lo) * 2 + (r->hi < r->lo ? -w : w)) / (2 * w) : r->lo;
 }
-/* what the old sound's value `from` = x (an engine's own) is on the new engine: 1, its id and value; 0: nothing there takes it */
+/* what the old sound's value `from` = x (an engine's own) is on the new engine: 1, its id and value; 0: nothing there takes it (nor a route's amount: ec_slot8 and the load move the slots) */
 static int ec_value(uint32_t e, uint32_t from, int32_t x, uint32_t *to, int32_t *v)
 {
     uint32_t i = ec_start(e);
@@ -194,7 +194,7 @@ static int ec_value(uint32_t e, uint32_t from, int32_t x, uint32_t *to, int32_t 
             got = got && *to < P_E0;                     /* (the eight start again) */
         if (r->from == from && r->op == EC_ADD && got && r->to == *to)
             *v += ec_line(r, x);
-        if (r->from != from || r->op < EC_SET || r->op > EC_LOW || (r->op == EC_IN && (x < r->a || x > r->b)))
+        if (r->from != from || r->to == P_M8AMT || r->op < EC_SET || r->op > EC_LOW || (r->op == EC_IN && (x < r->a || x > r->b)))
             continue;
         *to = r->to;
         *v = ec_line(r, x);

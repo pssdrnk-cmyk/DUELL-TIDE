@@ -148,8 +148,7 @@ static const icon_map_t ICON_MAP[] = {
     {"R3", ICON_RATIO}, {"R4", ICON_RATIO}, {"IDX", ICON_MOD}, {"MDEC", ICON_DECAY},
     {"FB", ICON_FEEDBACK}, {"CRSH", ICON_BITS},
     {"VIB", ICON_VIBRATO}, {"ARP", ICON_ARP}, {"TONE", ICON_TONE},
-    {"BITS", ICON_BITS}, {"WAVE 2", ICON_WAVE}, {"WAVE2", ICON_WAVE},
-    {"DCW", ICON_SHAPE}, {"ENV", ICON_ENV}, {"LINE", ICON_MIX}, {"SUB", ICON_SUB},
+    {"BITS", ICON_BITS}, {"WAVE2", ICON_WAVE}, {"SUB", ICON_SUB},
     {"FOLD", ICON_FOLD}, {"INT2", ICON_TRANSPOSE},
     {"PW", ICON_PULSE},
     {"REG", ICON_DRAWBAR}, {"BODY", ICON_LEVEL}, {"TOP", ICON_TONE}, {"PERC", ICON_DECAY},
@@ -184,11 +183,8 @@ static uint32_t icon_for_label(const char *l)
 /* WAVE / WAVE2 set to a shape: that shape's icon (value names of the engines and the LFO) */
 static const icon_map_t WAVE_ICON[] = {
     {"SIN", ICON_W_SIN}, {"TRI", ICON_W_TRI}, {"SAW", ICON_W_SAW}, {"SQR", ICON_W_SQR},
-    {"PLS", ICON_W_PLS}, {"PWM", ICON_W_PWM}, {"S&H", ICON_W_SH}, {"NOIS", ICON_NOISE},
-    {"DOUBLE\nSINE", ICON_W_DSIN}, {"NOISE", ICON_NOISE}, {"SPLS", ICON_W_SPLS}, {"RSAW", ICON_W_RSAW}, {"RTRI", ICON_W_RTRI},
-    {"RTRP", ICON_W_RTRP},
-    {"SQUARE", ICON_W_SQR}, {"PULSE", ICON_W_PLS}, {"SAW\nPULSE", ICON_W_SPLS}, {"RESONANT\nSAW", ICON_W_RSAW},
-    {"RESONANT\nTRIANGLE", ICON_W_RTRI}, {"RESONANT\nTRAPEZOID", ICON_W_RTRP},
+    {"PWM", ICON_W_PWM}, {"S&H", ICON_W_SH}, {"NOIS", ICON_NOISE},
+    {"NOISE", ICON_NOISE}, {"SQUARE", ICON_W_SQR}, {"PULSE", ICON_W_PLS},
 };
 
 static uint32_t param_icon(const param_desc_t *d, int32_t v)
@@ -197,7 +193,7 @@ static uint32_t param_icon(const param_desc_t *d, int32_t v)
     if (!d)
         return ICON_NONE;
     if (d->fmt == F_ENUM && d->names && v >= d->min && v <= d->max &&
-        (str_eq(d->label, "WAVE") || str_eq(d->label, "WAVE 1") || str_eq(d->label, "WAVE 2") || str_eq(d->label, "WAVE2")))
+        (str_eq(d->label, "WAVE") || str_eq(d->label, "WAVE2")))
         for (i = 0; i < sizeof(WAVE_ICON) / sizeof(WAVE_ICON[0]); i++)
             if (str_eq(d->names[v], WAVE_ICON[i].label))
                 return WAVE_ICON[i].icon;
@@ -257,7 +253,6 @@ static uint32_t engine_icon(const char *name)
 {
     static const icon_map_t M[] = {
         {"ANALOG", ICON_WAVE},
-        {"PHASE", ICON_PHASE},
         {"WHEEL", ICON_DRAWBAR},
         {"PHYS", ICON_PHYS},
         {"NOISE", ICON_NOISE},

@@ -3,12 +3,12 @@
  * model's figure of every BENCH row (src/bench.c BENCH_SCN), the row's average load in % x10 as the bench measures it on the Mac
  * (instruction counts, -O1 -fno-builtin, 420 k instructions = one half = 100 %: tests/cpu_bench.c's scale), and the dearest factory
  * sound of each engine (one held note, measured the same way). The automatic rows; STRESS 10M has its scene's figure. */
-#define BENCH_MODEL_N 83u
-#define BENCH_MODEL_SIG 0x26DE2F0Bu
-#define BENCH_MODEL_NA 82u
-#define BENCH_MODEL_SIGA 0xE390E0B5u
-static const uint8_t BENCH_DEAR[NENGINES] BENCH_RO = {15, 0, 3, 0, 0, 0, 0, 5, 0, 0, 0, 2, 1, 0, 0, 0};
-static const uint16_t BENCH_MODEL_AVG[83] BENCH_RO = {
+#define BENCH_MODEL_N 81u
+#define BENCH_MODEL_SIG 0x9765C9A0u
+#define BENCH_MODEL_NA 80u
+#define BENCH_MODEL_SIGA 0x4AD795E0u
+static const uint8_t BENCH_DEAR[NENGINES] BENCH_RO = {15, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 2, 1, 0, 0, 0};
+static const uint16_t BENCH_MODEL_AVG[81] BENCH_RO = {
     139, /* IDLE ST */
     139, /* IDLE LAYER */
     218, /* IDLE DUEL */
@@ -17,8 +17,6 @@ static const uint16_t BENCH_MODEL_AVG[83] BENCH_RO = {
     392, /* ANALOG 4 */
     221, /* FM6 1 */
     432, /* FM6 4 */
-    199, /* PHASE 1 */
-    363, /* PHASE 4 */
     221, /* WHEEL 1 */
     424, /* WHEEL 4 */
     296, /* PHYS 1 */

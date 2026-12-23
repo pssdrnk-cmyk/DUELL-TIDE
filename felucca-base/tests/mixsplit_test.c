@@ -98,7 +98,7 @@ static uint64_t scene(uint32_t id, blk_t blk)
     peakmax = 0;
     host_tracks_init();
     host_preset(&trk[0], scn_eng("ANALOG"), 1);
-    host_preset(&trk[1], scn_eng("PHASE"), 2);
+    host_preset(&trk[1], scn_eng("FM6"), 2);
     song.g[G_RTYPE] = id == 3u ? 1 : 2;
     song.g[G_RLOCUT] = 0;
     song.g[G_DFDBK] = 90;

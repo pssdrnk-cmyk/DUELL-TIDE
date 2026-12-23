@@ -3270,8 +3270,8 @@ static int test_retired_engines(void)
     int bad = 0, ok;
     uint32_t g, i, k, n, tot, slot;
     char w[96];
-    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3, VOICE 5, TRIO 6 are in no list (NENG_SHOWN 8), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 8u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(5) && str_eq(ENGINES[5]->name, "-") && !ENGINES[5]->npresets && !ds_count(5) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut PHASE 2, LOFI 3, VOICE 5, TRIO 6 are in no list (NENG_SHOWN 7), named \"-\", silent placeholders, no factory sound",
+                 NENG_SHOWN == 7u && !eng_ok(1) && !eng_ok(2) && str_eq(ENGINES[2]->name, "-") && !ENGINES[2]->npresets && !ds_count(2) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(5) && str_eq(ENGINES[5]->name, "-") && !ENGINES[5]->npresets && !ds_count(5) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[8] && ENGINES[8] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(8) && !ds_count(10) && !ds_count(13) &&
                  eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_vis(NENG_SHOWN - 1u) == ENGI_GROUND);
@@ -4429,7 +4429,7 @@ static int test_wave_favorites(void)
 static int test_engines_shown(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI VOICE TRIO) */
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 2) | (1u << 3) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: PHASE LOFI VOICE TRIO) */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4438,17 +4438,17 @@ static int test_engines_shown(void)
     for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
-    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI, VOICE, TRIO",
-                 seen == all && NENG_SHOWN == NENGINES - 8u);
+    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut PHASE, LOFI, VOICE, TRIO",
+                 seen == all && NENG_SHOWN == NENGINES - 9u);
     for (i = 0, seen = 0, e = 0; i < NENG_SHOWN; i++) {   /* (DUELL: PATCHES' KNOB 2 is TYPE; the engine step is the table's) */
         e = eng_step(e, 1);
         seen |= 1u << e;
     }
     bad += check("engine step: the engines in order, DIGITAL, DRUM and the retired ones skipped, back to the first",
-                 seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
+                 seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 7u &&
                  eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == eng_vis(NENG_SHOWN - 1u));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         uint32_t r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4460,7 +4460,7 @@ static int test_engines_shown(void)
                 n++;
             }
         }
-        bad += check("engines shown ANALOG FM6 PHASE WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
+        bad += check("engines shown ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
                      ok && r == all && n == NENG_SHOWN);
     }
     /* a user preset stored with a retired engine (DIGITAL, 1): kept as it is (no conversion since 0.2.14), it loads onto the silent placeholder */
@@ -8402,7 +8402,7 @@ static int test_item156_cells(void)
         {"DUCK 2/2", -1, -1, 0, -1, -1, 0, 3},          /* (item 158: DUCK 2/2 with SOURCE OFF has no card: it is out of the page order, test_item158_pages) */
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
-        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3},
+        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4},
         {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2},
         {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
@@ -9658,7 +9658,7 @@ static int test_load_undo(void)
 static int test_item165(void)
 {
     int bad = 0;
-    uint32_t eA = c165_eng(&ENG_ANALOG), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
+    uint32_t eA = c165_eng(&ENG_ANALOG), eN = c165_eng(&ENG_NOISE), k, i;
     /* ---- A. ANALOG */
     {
         double worst, duty[2] = {0, 0}, sync[2] = {0, 0};
@@ -9715,41 +9715,6 @@ static int test_item165(void)
             }
         }
         bad += check("item 165 A:   .. the ENGINE page draws that curve (PWM, SYNC, SUB: the line at the computed row in 95 % of the columns)", ok);
-    }
-    /* ---- D. PHASE: the second cycle a lighter tint of the part colour (part colour -> TEXT, UT_PIC_TINT_PCT %), the faint lines as before; readable on every palette */
-    {
-        int ok = 1;
-        uint32_t p;
-        c156_case_t st = {"ENGINE", (int8_t)eP, -1, -1, -1, -1, 0, 0};
-        printf("    item 165 D (info): PHASE second cycle's contrast on the background, per palette:");
-        for (p = 0; p < (uint32_t)NPALETTES; p++) {
-            uint16_t th, tint, sw_t, sw_th, sw_mid;
-            uint32_t nl = 0, nr = 0, nmid = 0, x, y;
-            c156_state(&st);
-            settings.palette = (uint8_t)p; palette_set(p);
-            ui.force = 1;
-            frames(64);
-            screen_read();
-            th = T_THEME;
-            tint = ux_mix(th, T_TEXT, UT_PIC_TINT_PCT);
-            sw_t = (uint16_t)((tint >> 8) | (tint << 8)); sw_th = (uint16_t)((th >> 8) | (th << 8)); sw_mid = (uint16_t)((T_MID >> 8) | (T_MID << 8));
-            for (y = 54; y < 130u; y++)
-                for (x = 10; x < 230u; x++) {
-                    uint16_t px = host_screen[y * 240 + x];
-                    if (x < 120u) nl += px == sw_th;
-                    else { nr += px == sw_t; nmid += px == sw_mid && sw_mid != sw_t; }
-                }
-            printf(" %s %.2f", UI_PALETTES[p].name, ux_cr(tint, T_BG) / 100.0);
-            if (th == T_TEXT)                            /* (MONO: the part colour is the text's white; its lighter tint is the same white) */
-                printf(" (= the part colour)");
-            if (nl < 60u || nr < 60u || nmid > 0u || ux_cr(tint, T_BG) < 300u || (tint == th && th != T_TEXT)) {
-                printf(" [left %u right %u T_MID %u]", nl, nr, nmid);
-                ok = 0;
-            }
-        }
-        printf("\n");
-        settings.palette = 0; palette_set(0);
-        bad += check("item 165 D: PHASE's second cycle is drawn in the lighter tint of the part colour (not the old grey-white T_MID), the first in the part colour, on every palette, at least 3:1 on the background", ok);
     }
     /* ---- E. NOISE: no picture; the K1 row as on every ENGINE page, the cards that show as cells in rows 54 .. 215 */
     {
@@ -9973,7 +9938,7 @@ int main(void)
     bad += test_item158_modlist();                  /* (item 158: the old matrix list's amounts as the fader sounds them) */
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
-    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, PHASE), NOISE cells, full wave names) */
+    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG), NOISE cells, full wave names) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 #ifdef UI_TEST_STALE
     /* Felucca-era groups whose expectations no longer match DUELL's UI (DRUM lanes, FX map, 4 tracks, old pages, PROJECT, song...):

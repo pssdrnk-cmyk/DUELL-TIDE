@@ -31,7 +31,6 @@ ALLOW = {
     "fm6_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (618 B); reached through the engine table",
     "noise_desc": "event rate: the engine's EDIT descriptor hook (engine_t.desc), asked by the parameter lookup param_desc_of (event rate, allow-listed above), not per sample; in flash since the K6 baseline (52 B); reached through the engine table",
     "noise_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (66 B); reached through the engine table",
-    "phase_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (24 B); reached through the engine table",
     "phys_desc": "event rate: the engine's EDIT descriptor hook (engine_t.desc), asked by the parameter lookup param_desc_of (event rate, allow-listed above), not per sample; in flash since the K6 baseline (34 B); reached through the engine table",
     "phys_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (92 B); reached through the engine table",
     "retired_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (4 B); reached through the engine table",

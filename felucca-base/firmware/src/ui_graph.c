@@ -733,29 +733,6 @@ static void graph_pic_analog(const track_t *t, uint16_t c)
     }
 }
 /* ---- the other engines' pictures (ENGINE_PICTURES_V1.png / V1b.png), drawn from the engine's own numbers; only on the engine page (grid_on 5), redrawn only when the page's signature changes ---- */
-/* (PHASE's wave code lives in RAM range X: the flash drawing reaches it through pointers only, tools/ram_place.py) */
-static void (*volatile const pic_pd_setup)(pdw_t *, uint32_t, uint32_t) = pd_setup;
-static int32_t (*volatile const pic_pd_wave)(const pdw_t *, uint32_t) = pd_wave;
-static void pic_phase(const track_t *t, uint16_t c)
-{
-    pdw_t a, b;
-    uint32_t w1 = (uint32_t)clamp(t->p[P_E0], 0, 7), w2 = (uint32_t)clamp(t->p[P_E1], 0, 8), wb = w2 ? w2 - 1u : w1, pass;
-    uint32_t dcw = (uint32_t)clamp(t->p[P_E2], 0, 127) * 65535u / 127u * 56000u >> 16;
-    int32_t cy = graph_ht / 2, amp = graph_ht * 4 / 10;
-    uint16_t c2 = ux_mix(c, T_TEXT, UT_PIC_TINT_PCT);   /* the second cycle in a lighter tint of the part colour (not white) */
-    for (pass = 0; pass < 2u; pass++) {          /* the waves at DCW 0 dim, then bent: WAVE 1 in the part colour, WAVE 2 a lighter tint of it */
-        int32_t x, py = 0;
-        pic_pd_setup(&a, w1, pass ? dcw : 0u);
-        pic_pd_setup(&b, wb, pass ? dcw : 0u);
-        for (x = 0; x < PANEL_W; x++) {
-            uint32_t ph = ((uint32_t)x * 2u * 65536u / PANEL_W) & 0xFFFFu;
-            int32_t y = cy - pic_pd_wave(x < PANEL_W / 2 ? &a : &b, ph) * amp / 32768;
-            if (x)
-                cv_line_t(PANEL_X0 + x - 1, py, PANEL_X0 + x, y, pass ? (x < PANEL_W / 2 ? c : c2) : T_RAISE, pass ? 2 : 1);
-            py = y;
-        }
-    }
-}
 static void pic_table(const track_t *t, uint16_t c)
 {   /* the table's 19 frames as slices, the front one first, the hidden parts left out; the slice at POS in the part colour on top */
     const wv_mem_t *w = (const wv_mem_t *)ENG_MEM(t - trk);
@@ -2792,8 +2769,6 @@ static void draw_graph(void)
                 const engine_t *en = ENGINES[t->eng_req % NENGINES];
                 if (en == &ENG_ANALOG)
                     graph_pic_analog(t, c);
-                else if (en == &ENG_PHASE)
-                    pic_phase(t, c);
                 else if (en == &ENG_WAVE)
                     pic_table(t, c);
                 else if (en == &ENG_PHYS)

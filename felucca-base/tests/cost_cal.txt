@@ -2,8 +2,6 @@
 # 3281.25 = 100 % of a half; 625 + 124 runs of 2026-10-26). 'key value tag'. budget_test.c checks the model's table against these (the Mac figures of bench_baseline.txt stay for the rows that were not re-measured).
 eng.ANALOG 111.48 GOOD
 eng2.ANALOG 114.11 GOOD
-eng.PHASE 98.72 GOOD
-eng2.PHASE 98.70 GOOD
 eng.WAVE 92.82 GOOD
 eng2.WAVE 118.80 GOOD
 eng.WHEEL 150.79 GOOD

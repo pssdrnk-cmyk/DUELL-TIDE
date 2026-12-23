@@ -3,7 +3,7 @@
  * engine_t.ufilt; 0.2.2's universal filter): P_FREEA CUT (0..82 dial steps, 30 Hz .. 16 kHz, 82 open), P_FREEB RES, P_FREEC MODE (0 LP ..
  * 64 BP .. 127 HP), P_FREED SLOPE (1 12 dB, 2 24 dB), on the firmware's sources (hostsim DSP, ui_test.c's UI).
  *   build/host/uf_test      (DUELL/host_tests.sh "uf"; UF_TABLE=1 prints the whole response table)
- *   WHO       ufilt 1 on PHASE WHEEL PHYS FM6 WAVE GROUND (VOICE until b22, GRAIN, SLICE until 0.2.8); ufilt 2 on ANALOG NOISE: their own filters unchanged,
+ *   WHO       ufilt 1 on WHEEL PHYS FM6 WAVE GROUND (PHASE, VOICE until b22, GRAIN, SLICE until 0.2.8); ufilt 2 on ANALOG NOISE: their own filters unchanged,
  *             the multimode filter IN SERIES after them (page FILTER), bypassed by default: every sound of before bit for bit
  *   PARAMS    ids, ranges, defaults (the bypass), the cards' texts (Hz / kHz; LP LP>BP BP BP>HP HP; 12dB 24dB); automation; CC74 / CC71
  *   PAGE      the FILTER page K1 CUT K2 RES K3 MODE K4 SLOPE on the ufilt 1 engines, FILTER on the ufilt 2 ones; SLOPE never 0; no card faded
@@ -17,7 +17,7 @@
  *             CUT automation with them; a record of today is kept; a store of Felucca's layout reads the bypass
  *   ROLL      SMART: a bypassed filter stays bypassed (CUT, RES, FLT depths, no CUT route); a set CUT rolls inside 0..82 and keeps out of the
  *             kill zones; MODE and SLOPE never roll (SMART, WILD); ANALOG NOISE: CUT and RES roll the same way
- *   COST      host instructions per sample, PHASE / WHEEL / FM6 at 8 voices: bypass / 12 dB / 24 dB */
+ *   COST      host instructions per sample, WAVE / WHEEL / FM6 at 8 voices: bypass / 12 dB / 24 dB */
 #define UI_TEST_NO_MAIN 1
 #define DUELL_CHAIN_FORCE 1                              /* (cloud job E: the TWIN cost rows measure the chain with filter 2 off: chain_force; 0 all along elsewhere) */
 #include "ui_test.c"
@@ -232,7 +232,7 @@ static void sf(int32_t cut, int32_t res, int32_t mode, int32_t slope) { S_CUT = 
 static double uf_hz(int32_t step) { return 30.0 * pow(16000.0 / 30.0, (40 + 396.0 * step) / 256.0 / 127.0); }   /* a dial step's cutoff */
 
 /* ------------------------------------------------------------------ 1 WHO, PARAMS --- */
-static const char *const UF_ENGS[] = {"PHASE", "WHEEL", "PHYS", "FM6", "WAVE", "GROUND"};   /* (DUELL 0.2.9: GRAIN, SLICE retired) */
+static const char *const UF_ENGS[] = {"WHEEL", "PHYS", "FM6", "WAVE", "GROUND"};   /* (DUELL 0.2.9: GRAIN, SLICE retired) */
 static const char *const SER_ENGS[] = {"ANALOG", "NOISE"};   /* ufilt 2: their own filter, then the multimode one in series */
 static int fmt_is(uint32_t id, int32_t v, const char *val, const char *unit)
 {
@@ -255,8 +255,8 @@ static void t_who_params(void)
         ok &= ENGINES[e]->ufilt == want;
         n += ENGINES[e]->ufilt != 0;
     }
-    expect("engine_t.ufilt: 1 on PHASE WHEEL PHYS FM6 WAVE GROUND (6) and on ANALOG NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
-           ok && n == 8u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
+    expect("engine_t.ufilt: 1 on WHEEL PHYS FM6 WAVE GROUND (5) and on ANALOG NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
+           ok && n == 7u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
     expect("ids 45 CUT (F_FILT 0..82, default 82: open), 46 RES (0..127, 0), 47 MODE (F_FMODE 0..127, 0: LP), 48 SLOPE (enum 1..2, 1: 12 dB)",
            P_FREEA == 45u && TP[P_FREEA].fmt == F_FILT && TP[P_FREEA].min == 0 && TP[P_FREEA].max == UF_STEPS && TP[P_FREEA].def == UF_STEPS &&
            str_eq(TP[P_FREEA].label, "CUT") && P_FREEB == 46u && TP[P_FREEB].min == 0 && TP[P_FREEB].max == 127 && !TP[P_FREEB].def &&
@@ -434,13 +434,13 @@ static void t_bypass(void)
         ok_near &= rel < 0.45 && s0 > 100;
         printf("uf:   %-6s CUT 81 (LP 14 kHz): %.3f of the signal's rms (%.0f)\n", UF_ENGS[i], rel, s0);
     }
-    expect("the defaults (MODE LP, CUT 82): RES 127 and SLOPE 24 dB change nothing, bit for bit, on all nine engines (the filter does not run)", ok_res);
+    expect("the defaults (MODE LP, CUT 82): RES 127 and SLOPE 24 dB change nothing, bit for bit, on every engine (the filter does not run)", ok_res);
     expect("  .. routes that only open it (ENV 1 / ENV 2 FLT +, VEL -> CUT +) keep it at the open end: bit for bit", ok_open);
     expect("  .. every route assigned at 0 (depths 0, matrix CUT routes at AMT 0): bit for bit", ok_zero);
     expect("  .. routes that close it (ENV 2 FLT -60, LFO 1 FLT) run it: the render differs", ok_routes);
     expect("CUT 81 (one step in) is nearly transparent on every engine: it runs on all of them, additively", ok_near);
     {   /* the exact rule: the bypass is MODE LP at the open end; every other MODE runs there */
-        uint32_t e = eng_named("PHASE");
+        uint32_t e = eng_named("WHEEL");
         uint64_t h0, h1, h2;
         render(e, 0, 100);
         h0 = rec_hash();
@@ -956,7 +956,7 @@ static void fb_cjump(track_t *t, uint32_t b) { set_f(t); t->p[P_FREEA] = (int16_
 static void t_cutslew(void)
 {
     int32_t worst = 0, lag = 0, d;
-    uint32_t b, e = eng_named("PHASE");
+    uint32_t b, e = eng_named("WHEEL");
     sf(20, 60, 0, 1);
     render_blk(e, fb_ramp);
     for (b = 101u; b < 1500u; b++) {
@@ -974,7 +974,7 @@ static void t_cutslew(void)
 }
 static void t_sweeps(void)
 {
-    static const char *const E[3] = {"PHASE", "WHEEL", "WAVE"};
+    static const char *const E[3] = {"FM6", "WHEEL", "WAVE"};
     uint32_t k, ok_mode = 1, ok_cut = 1, ok_hp = 1, ok_slope = 1, ok_jump = 1;
     for (k = 0; k < 3u; k++) {
         uint32_t e = eng_named(E[k]), from = 150u * CTL;
@@ -1016,7 +1016,7 @@ static void t_sweeps(void)
         ok_slope &= st <= ref * 5 / 4 + 64;
         printf("uf:   %-6s SLOPE 12 <-> 24 dB every 100 blocks: largest step %d\n", E[k], st);
     }
-    expect("MODE swept LP .. BP .. HP and back a step a block: no click (largest step within 1.25 x the static renders'), PHASE WHEEL WAVE", ok_mode);
+    expect("MODE swept LP .. BP .. HP and back a step a block: no click (largest step within 1.25 x the static renders'), FM6 WHEEL WAVE", ok_mode);
     expect("MODE jumping LP <-> HP (a whole-range jump between two blocks): the weights ramp over the block, no click", ok_jump);
     expect("CUT through the low kill zone (LP 24 dB, 30 .. 0 .. 30): no click", ok_cut);
     expect("CUT through the high kill zone (HP 24 dB, 60 .. 82 .. 60): no click", ok_hp);
@@ -1048,7 +1048,7 @@ static void t_routes(void)
         {"ENV 2 FLT +40", r_env2, 0}, {"matrix VEL -> CUT +63", r_vel, 0}, {"matrix ENV -> CUT +40", r_env, 0},
         {"matrix AT -> CUT +40", r_at, 0}, {"LFO 1 FLT +60", r_lfo1, 1}, {"matrix LFO2 -> CUT +40", r_lfo2m, 1}};
     uint32_t i, k, ok = 1, s;
-    static const char *const E[2] = {"PHASE", "WAVE"};   /* (GRAIN until 0.2.8) */
+    static const char *const E[2] = {"WHEEL", "WAVE"};   /* (GRAIN until 0.2.8) */
     for (s = 1; s <= 2u; s++)
         for (k = 0; k < 2u; k++) {
             double base;
@@ -1067,18 +1067,18 @@ static void t_routes(void)
                     ok &= h > base + 4.0;
             }
         }
-    expect("PHASE, WAVE at CUT 37, 12 and 24 dB: ENV 2 FLT, matrix VEL / ENV / AT -> CUT open the filter; LFO 1 FLT, matrix LFO2 -> CUT sweep it (1.1: AMP ENV and LFO 2 FLT no longer act)", ok);
+    expect("WHEEL, WAVE at CUT 37, 12 and 24 dB: ENV 2 FLT, matrix VEL / ENV / AT -> CUT open the filter; LFO 1 FLT, matrix LFO2 -> CUT sweep it (1.1: AMP ENV and LFO 2 FLT no longer act)", ok);
     {   /* the sum clamps: a deep route cannot leave the dial (the open end at most) */
         sf(70, 0, 0, 1);
-        render(eng_named("PHASE"), r_vel, 100);
+        render(eng_named("WHEEL"), r_vel, 100);
         expect("  .. the sum is clamped to 0..82 (CUT 70 + 63: the open end, a sound, no overflow)", peak_all(SPEC_FROM) > 100 && peak_all(0) < 32768);
     }
     {   /* RES from the matrix (FRES) */
         double a, b;
         sf(54, 40, 0, 1);
-        render(eng_named("PHASE"), set_f, 100);
+        render(eng_named("WHEEL"), set_f, 100);
         a = band_db(SPEC_FROM, 1400.0, 2600.0);
-        render(eng_named("PHASE"), r_fres, 100);
+        render(eng_named("WHEEL"), r_fres, 100);
         b = band_db(SPEC_FROM, 1400.0, 2600.0);
         expect("matrix VEL -> FRES +63 raises the resonance (the band round the cutoff, 1.8 kHz, up 2 dB or more)", b > a + 2.0);
     }
@@ -1133,7 +1133,7 @@ static void t_routes(void)
     {   /* CC74 / CC71 on a ufilt engine set the new ids over their ranges; on ANALOG its own */
         uint32_t ok2;
         ui_power_on();
-        init_engine_of(&trk[0], eng_named("PHASE"));
+        init_engine_of(&trk[0], eng_named("WHEEL"));
         midi_map_cc(0, &trk[0], 74, 100);
         midi_map_cc(0, &trk[0], 71, 90);
         ok2 = trk[0].p[P_FREEA] == (100 * UF_STEPS + 63) / 127 && trk[0].p[P_FREEB] == 90;
@@ -1146,7 +1146,7 @@ static void t_routes(void)
         midi_map_cc(0, &trk[0], 74, 20);
         midi_map_cc(0, &trk[0], 71, 33);
         ok2 &= trk[0].p[P_FREEA] == (20 * UF_STEPS + 63) / 127 && trk[0].p[P_FREEB] == 33;   /* (cloud job J: ANALOG's CC74 / CC71 are filter 1's too) */
-        expect("CC74 on PHASE: 0..127 over the whole CUT dial (0 30 Hz, 100 step 65, 127 the open end; 64 is no longer OFF), CC71 RES; on ANALOG the same (its own filter is gone, cloud job J)", ok2);
+        expect("CC74 on WHEEL: 0..127 over the whole CUT dial (0 30 Hz, 100 step 65, 127 the open end; 64 is no longer OFF), CC71 RES; on ANALOG the same (its own filter is gone, cloud job J)", ok2);
     }
 }
 
@@ -1162,10 +1162,10 @@ static int32_t part_peak(uint32_t from_blk, uint32_t to_blk)   /* the part's lar
 static void t_stable(void)
 {
     static const int32_t C[5] = {5, 20, 41, 62, 77};
-    static const char *const E[4] = {"PHASE", "WHEEL", "FM6", "PHYS"};
+    static const char *const E[4] = {"WHEEL", "FM6", "PHYS", "WAVE"};   /* (WAVE in the second check only: its preset's own beating lifts one of the 30 places by 2.4 dB in the second half) */
     uint32_t i, k, m, s, ok = 1, nb;
     int32_t worst = 0, ratio_worst = 0;
-    for (k = 0; k < 4u; k++) {
+    for (k = 0; k < 3u; k++) {
         int32_t ref;
         render(eng_named(E[k]), 0, 127);
         nb = rec_n / CTL;
@@ -1225,7 +1225,7 @@ static void t_migrate(void)
 {
     int16_t v[P_COUNT];
     up_rec_t r;
-    uint32_t i, ph = eng_named("PHASE");
+    uint32_t i, ph = eng_named("WHEEL");
     /* DUELL 0.2.14: nothing converts 0.2.2's bipolar CUT or the SLICER's values (ids 45..48 of Felucca's layout) any more: those stores are no longer
      * read. The patch store still keeps 0 as its default for CUT and SLOPE (the format leaves out what equals it) */
     expect("the patch store keeps 0 as its default for CUT and SLOPE (a record of today always stores SLOPE, 1 or 2)",
@@ -1321,7 +1321,7 @@ static void t_roll(void)
     static int8_t o[P_COUNT], end[P_COUNT];
     uint32_t seed, i, k, m, on = 0, cut_moved = 0, mode_moved = 0, slope_moved = 0, audible = 1, other_same = 1, ana_on = 0, hp = 0, lp = 0;
     uint8_t sv = mrc;
-    static const char *const ALL[] = {"PHASE", "ANALOG", "NOISE", "WAVE"};
+    static const char *const ALL[] = {"WHEEL", "ANALOG", "NOISE", "WAVE"};
     for (m = 0; m < 2u; m++) {                           /* SMART, WILD */
         mrc = m ? MC_WILD : 0;
         for (k = 0; k < NELEM(ALL); k++) {
@@ -1349,7 +1349,7 @@ static void t_roll(void)
         }
     }
     {   /* the stream: an engine's other values do not depend on the filter's draws (a saved seed: the same End B elsewhere) */
-        const engine_t *e = ENGINES[eng_named("PHASE")];
+        const engine_t *e = ENGINES[eng_named("WHEEL")];
         static int8_t e1[P_COUNT];
         for (i = 0; i < P_COUNT; i++)
             o[i] = (int8_t)TP[i].def;
@@ -1362,7 +1362,7 @@ static void t_roll(void)
                 other_same &= (i == P_ED_FLT || i == P_LD_FLT || i == P_E2FLT || i == P_L2FLT) ? 1 : e1[i] == end[i];
     }
     mrc = sv;
-    expect("ROLL SMART and WILD: a bypassed filter (MODE LP, CUT 82) is switched on by a roll in most rolls, on PHASE and on ANALOG NOISE too", on > 700u && ana_on > 200u);
+    expect("ROLL SMART and WILD: a bypassed filter (MODE LP, CUT 82) is switched on by a roll in most rolls, on WHEEL and on ANALOG NOISE too", on > 700u && ana_on > 200u);
     expect("  .. CUT, RES and MODE move (LP through BP to HP, both sides rolled) and SLOPE flips: MODE moved, HP and LP ends both seen, SLOPE flipped",
            cut_moved > 3000u && mode_moved > 1000u && hp > 300u && lp > 300u && slope_moved > 100u);
     expect("  .. every result audible (25000 rolls from 5 origins, 5 engines): a share of a quarter or more: band-pass CUT 36..50 + 12 dB + RES <= 40, low-pass CUT >= 45, with a high-pass share too CUT 24..30, high-pass alone CUT <= 25, RES <= 60", audible);
@@ -1370,12 +1370,13 @@ static void t_roll(void)
 }
 
 /* ------------------------------------------------------------------ 10b KEY TRK (0.2.21) --- */
-/* PHASE's WAVE SAW at DCW 0 with no ENV, DTN, LINE, SUB is a pure sine: through a 12 dB low-pass (RES 0, Q 0.707) its level is 1 / sqrt(1 + (f / fc)^4),
+/* WAVE's table BASIC at POSITION 0, nothing else on, is a pure sine: through a 12 dB low-pass (RES 0, Q 0.707) its level is 1 / sqrt(1 + (f / fc)^4),
  * so a level gives the effective cutoff fc; KEY TRK moves it with the note. */
 static int32_t K_CUT = UF_STEPS, K_KT;
 static void setup_k(track_t *t)
 {
-    t->p[P_E0] = 0; t->p[P_E1] = 0; t->p[P_E2] = 0; t->p[P_E3] = 0; t->p[P_E4] = 0; t->p[P_E5] = 0; t->p[P_E6] = 0;
+    t->p[P_E0] = 30; t->p[P_E1] = 0; t->p[P_E2] = 0; t->p[P_E3] = 0; t->p[P_E4] = 0; t->p[P_E5] = 0; t->p[P_E6] = 0; t->p[P_E7] = 0;
+    wave_build_now(t);
     t->p[P_ED_PIT] = t->p[P_LD_PIT] = 0;
     t->p[P_FREEA] = (int16_t)K_CUT; t->p[P_FREEB] = 0; t->p[P_FREEC] = 0; t->p[P_FREED] = 1;
     t->p[P_KTRK] = (int16_t)K_KT;
@@ -1398,7 +1399,7 @@ static void t_ktrk(void)
 {
     static const uint8_t NOTES[] = {36, 48, 60, 72, 84};
     static const int32_t KTS[] = {63, 32, -63, 0};
-    const uint32_t eng = eng_named("PHASE"), cut0 = 28;   /* 28: uf_hz(28) = 256 Hz, about the pitch of note 60 */
+    const uint32_t eng = eng_named("WAVE"), cut0 = 28;   /* 28: uf_hz(28) = 256 Hz, about the pitch of note 60 */
     double ref[NELEM(NOTES)], worst = 0, oct_ok = 1;
     uint32_t i, k, ok = 1, nread = 0;
     uint64_t h0, h1, hd;
@@ -1527,7 +1528,7 @@ static void t_ktrk_params(void)
         track_t *t;
         ui_power_on();
         t = TSEL;
-        init_engine_of(t, eng_named("PHASE"));
+        init_engine_of(t, eng_named("WHEEL"));
         t->p[P_KTRK] = 40;
         {
             int rc = up_store(70u, "KT TEST");
@@ -1535,8 +1536,8 @@ static void t_ktrk_params(void)
         }
         t->p[P_KTRK] = 0;
         up_load(70u);
-        printf("uf:   (patch load: %d, def %d)\n", (int)t->p[P_KTRK], (int)up_def(eng_named("PHASE"), P_KTRK));
-        ok &= t->p[P_KTRK] == 40 && up_def(eng_named("PHASE"), P_KTRK) == 0;
+        printf("uf:   (patch load: %d, def %d)\n", (int)t->p[P_KTRK], (int)up_def(eng_named("WHEEL"), P_KTRK));
+        ok &= t->p[P_KTRK] == 40 && up_def(eng_named("WHEEL"), P_KTRK) == 0;
         t->p[P_KTRK] = -17;
         project_save_as(14, "KT TEST");
         t->p[P_KTRK] = 0;
@@ -1559,7 +1560,7 @@ static void t_ktrk_ui(void)
     int16_t *vp;
     int16_t b;
     ui_power_on();
-    init_engine_of(TSEL, eng_named("PHASE")); plain_filter(TSEL);
+    init_engine_of(TSEL, eng_named("WHEEL")); plain_filter(TSEL);
     go_title("MULTI FILTER 2/2"); frame();
     ok = str_eq(cur_page()->title, "MULTI FILTER 2/2");
     ok &= str_eq(card_lbl(0, &vp), "KTRK") && vp == &TSEL->p[P_KTRK] && str_eq(card_lbl(1, &vp), "ENV 2") && vp == &TSEL->p[P_E2FLT] &&
@@ -1569,7 +1570,7 @@ static void t_ktrk_ui(void)
     turn(EN_K1, 5); ok &= TSEL->p[P_KTRK] == 5;
     turn(EN_K2, 3); ok &= TSEL->p[P_E2FLT] == 3;
     turn(EN_K3, -4); ok &= TSEL->p[P_LD_FLT] == -4;
-    expect("PHASE (ufilt 1): MULTI FILTER 2/2 is K1 KTRK, K2 ENV 2 (the id P_E2FLT of the DEST page: ONE stored value), K3 LFO 1 (P_LD_FLT); K4 empty (1.1: the LFO 2 and AMP ENV cutoff depths are gone); all three live", ok);
+    expect("WHEEL (ufilt 1): MULTI FILTER 2/2 is K1 KTRK, K2 ENV 2 (the id P_E2FLT of the DEST page: ONE stored value), K3 LFO 1 (P_LD_FLT); K4 empty (1.1: the LFO 2 and AMP ENV cutoff depths are gone); all three live", ok);
     go_title("ENV 2 DEST"); frame();
     ok2 = !hid(P_E2FLT);
     b = TSEL->p[P_E2FLT];
@@ -1612,7 +1613,7 @@ static void t_ktrk_roll(void)
     static int8_t o[P_COUNT], end[P_COUNT], e1[P_COUNT];
     uint32_t seed, i, moved = 0, wild_from0 = 0, smart0 = 0, inrange = 1, bypass_ok = 1, other_same = 1, m, k;
     uint8_t sv = mrc;
-    static const char *const ALL[] = {"PHASE", "ANALOG", "WAVE"};
+    static const char *const ALL[] = {"WHEEL", "ANALOG", "WAVE"};
     for (m = 0; m < 2u; m++) {
         mrc = m ? MC_WILD : 0;
         for (k = 0; k < NELEM(ALL); k++) {
@@ -1637,7 +1638,7 @@ static void t_ktrk_roll(void)
         }
     }
     {   /* the other values of a seed do not depend on KEY TRK (its draws are its own stream) */
-        const engine_t *e = ENGINES[eng_named("PHASE")];
+        const engine_t *e = ENGINES[eng_named("WHEEL")];
         for (i = 0; i < P_COUNT; i++)
             o[i] = (int8_t)TP[i].def;
         o[P_FREEA] = 52;
@@ -1687,7 +1688,7 @@ static double cost_run(uint32_t e, int32_t cut, int32_t res, int32_t mode, int32
 }
 static void t_cost(void)
 {
-    static const char *const E[4] = {"PHASE", "WHEEL", "FM6", "ANALOG"};   /* (ANALOG: ufilt 2, its bypass is the engine as before) */
+    static const char *const E[4] = {"WAVE", "WHEEL", "FM6", "ANALOG"};   /* (ANALOG: ufilt 2, its bypass is the engine as before) */
     uint32_t k, ok = 1;
     for (k = 0; k < 4u; k++) {
         uint32_t e = eng_named(E[k]);
@@ -1699,13 +1700,13 @@ static void t_cost(void)
     }
     expect("cost: 12 dB under 85, 24 dB under 125 (cloud job J: filter 1 now runs in the chain, +38 a voice and sample over the filter itself; was 70 / 110) host instructions per voice and sample at 8 voices (bypass: the voice code as before)", ok);
     {   /* KEY TRK (0.2.21): the added work is per voice and block: UF_KT and one more add. Measured as the difference of two runs of 8 voices at the same CUT */
-        double a = cost_run(eng_named("PHASE"), 52, 20, 0, 1), b, c, d;
+        double a = cost_run(eng_named("WHEEL"), 52, 20, 0, 1), b, c, d;
         C_KT = 63;
-        b = cost_run(eng_named("PHASE"), 52, 20, 0, 1);
-        c = cost_run(eng_named("PHASE"), UF_STEPS, 0, 0, 1);       /* the open filter: with KEY TRK the notes below 60 run it, so the work differs; shown for the record */
+        b = cost_run(eng_named("WHEEL"), 52, 20, 0, 1);
+        c = cost_run(eng_named("WHEEL"), UF_STEPS, 0, 0, 1);       /* the open filter: with KEY TRK the notes below 60 run it, so the work differs; shown for the record */
         C_KT = 0;
-        d = cost_run(eng_named("PHASE"), UF_STEPS, 0, 0, 1);
-        printf("uf:   KEY TRK on PHASE, 8 voices (notes 48 .. 71), instructions per sample: CUT 52 KTRK 0 %.1f, KTRK +63 %.1f (%+.2f per sample = %+.1f per block of %u, %.3f %% of the device's half); CUT open KTRK 0 %.1f, +63 %.1f (4 of the 8 notes are below 60 and run the filter)\n",
+        d = cost_run(eng_named("WHEEL"), UF_STEPS, 0, 0, 1);
+        printf("uf:   KEY TRK on WHEEL, 8 voices (notes 48 .. 71), instructions per sample: CUT 52 KTRK 0 %.1f, KTRK +63 %.1f (%+.2f per sample = %+.1f per block of %u, %.3f %% of the device's half); CUT open KTRK 0 %.1f, +63 %.1f (4 of the 8 notes are below 60 and run the filter)\n",
                a, b, b - a, (b - a) * CTL, (unsigned)CTL, (b - a) / 33.0, d, c);
         expect("  .. KEY TRK costs under 1 host instruction per sample at 8 voices (per voice and block: UF_KT and an add) and nothing at 0", b - a < 1.0 && b - a > -1.0);
     }
@@ -1823,7 +1824,7 @@ static double cost_twin(uint32_t e, int ty, int route, int drive, int f1, int fm
 }
 static void t_twin_cost(void)
 {
-    static const char *const E[2] = {"PHASE", "ANALOG"};
+    static const char *const E[2] = {"WHEEL", "ANALOG"};
     static const char *const TN[7] = {"OFF", "LP", "BP", "HP", "NOTCH", "LADDER", "COMB"};
     uint32_t k, f1, ty, ok = 1, dr;
     char lb[96];

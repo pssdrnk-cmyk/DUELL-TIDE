@@ -3,7 +3,7 @@
  * replaced the whole patch (apply_preset_to: every common parameter to its default, then the sound's values). Now only the engine and its own eight (P_E0..P_E7) change.
  *   KEEP      a part with every common parameter (below P_E0) set to a value off its default, switched through all engines and back: the common values, the slot it
  *             came from (t->user) and the mixer are untouched at every step; the engine's own eight are its defaults, or carried over where the label / format / range / list
- *             match (DTN on ANALOG <-> WAVE / PHASE; SUB; DRV), clamped
+ *             match (DTN on ANALOG <-> WAVE; SUB; DRV on ANALOG <-> WHEEL), clamped
  *   BACK      switching back to the engine the part came from puts its own eight back as they were (eng_prev, 18 bytes a part), and a third engine in between does not
  *   SOUND     the part plays after every switch (a note renders above silence); FM6 loads its SLOT's patch
  *   MORPH     AMOUNT stays; the fader goes to A with a fresh End B (the old one was rolled for the old engine's own eight: for the morph another engine is another sound); PERFORM's SPACE / KILL / DEPTH untouched (no PERF LEAVE fade)
@@ -150,7 +150,7 @@ int main(void)
            morph_amount_of(song.sel) == 37u && morph_fader_of(song.sel) == 0u && morph_view_on(song.sel));
     expect("PERFORM's SPACE, KILL and DEPTH untouched (no PERF LEAVE fade: an engine change is no sound load)", perf_space == 23 && perf_filt == 11 && perf_depth == 66);
     /* BACK and the carry-over */
-    set_engine_of(TSEL, 2u);                            /* (the engine before must not be WAVE, the sweep's last but one: going back to it would restore its own eight) */
+    set_engine_of(TSEL, 7u);                            /* (the engine before must not be WAVE, the sweep's last but one: going back to it would restore its own eight) */
     init_engine_of(TSEL, 0u);
     for (i = 0; i < P_E0; i++)
         TSEL->p[i] = want[i];
@@ -160,11 +160,11 @@ int main(void)
     TSEL->p[P_E0 + 6] = 50;
     memcpy(e0, &TSEL->p[P_E0], sizeof e0);
     {
-        uint32_t wave = 0, noise = 0, phase = 0, wheel = 0;
+        uint32_t wave = 0, noise = 0, phys = 0, wheel = 0;
         for (e = 0; e < NENGINES; e++) {
             if (str_eq(ENGINES[e]->name, "WAVE")) wave = e;
             if (str_eq(ENGINES[e]->name, "NOISE")) noise = e;
-            if (str_eq(ENGINES[e]->name, "PHASE")) phase = e;
+            if (str_eq(ENGINES[e]->name, "PHYS")) phys = e;
             if (str_eq(ENGINES[e]->name, "WHEEL")) wheel = e;
         }
         set_engine_of(TSEL, wave);
@@ -176,18 +176,18 @@ int main(void)
         expect("NOISE -> ANALOG (not the engine before: WAVE was): no restore, ANALOG's defaults (DTN 10, DRV 0)",
                TSEL->p[P_E0 + 1] == ENGINES[0]->edit[1].def && TSEL->p[P_E0 + 6] == ENGINES[0]->edit[6].def);
         TSEL->p[P_E0 + 2] = 33; TSEL->p[P_E0 + 3] = 77; TSEL->p[P_E0 + 1] = 9; TSEL->p[P_E0 + 6] = 50;
-        set_engine_of(TSEL, phase);
-        expect("ANALOG -> PHASE: PHASE's defaults, DTN carries (the same control), WAVE does not (another list)", TSEL->p[P_E0 + 4] == 9 && TSEL->p[P_E0 + 0] == ENGINES[phase]->edit[0].def && TSEL->p[P_E0 + 2] == ENGINES[phase]->edit[2].def);
-        TSEL->p[P_E0 + 2] = 100;                        /* PHASE DCW 100 */
-        set_engine_of(TSEL, 0u);
-        expect("PHASE -> ANALOG, the engine before: ANALOG's own eight back as they were (MIX 33, NOIS 77, DTN 9, DRV 50)", TSEL->p[P_E0 + 2] == 33 && TSEL->p[P_E0 + 3] == 77 && TSEL->p[P_E0 + 1] == 9 && TSEL->p[P_E0 + 6] == 50);
-        set_engine_of(TSEL, phase);
-        expect("  .. and back to PHASE: its DCW 100 again", TSEL->p[P_E0 + 2] == 100);
         set_engine_of(TSEL, wheel);
-        set_engine_of(TSEL, phase);
-        expect("PHASE -> WHEEL -> PHASE: PHASE's eight as they were (WHEEL was the engine before)", TSEL->p[P_E0 + 2] == 100);
+        expect("ANALOG -> WHEEL: WHEEL's defaults, DRV carries (the same control), nothing else does", TSEL->p[P_E0 + 6] == 50 && TSEL->p[P_E0 + 0] == ENGINES[wheel]->edit[0].def && TSEL->p[P_E0 + 2] == ENGINES[wheel]->edit[2].def);
+        TSEL->p[P_E0 + 2] = 5;                          /* WHEEL BODY 5 */
         set_engine_of(TSEL, 0u);
-        expect("  .. but WHEEL -> PHASE -> ANALOG: ANALOG's defaults again (PHASE was the engine before, not ANALOG), MIX carried from nowhere: the default",
+        expect("WHEEL -> ANALOG, the engine before: ANALOG's own eight back as they were (MIX 33, NOIS 77, DTN 9, DRV 50)", TSEL->p[P_E0 + 2] == 33 && TSEL->p[P_E0 + 3] == 77 && TSEL->p[P_E0 + 1] == 9 && TSEL->p[P_E0 + 6] == 50);
+        set_engine_of(TSEL, wheel);
+        expect("  .. and back to WHEEL: its BODY 5 again", TSEL->p[P_E0 + 2] == 5);
+        set_engine_of(TSEL, phys);
+        set_engine_of(TSEL, wheel);
+        expect("WHEEL -> PHYS -> WHEEL: WHEEL's eight as they were (PHYS was the engine before)", TSEL->p[P_E0 + 2] == 5);
+        set_engine_of(TSEL, 0u);
+        expect("  .. but PHYS -> WHEEL -> ANALOG: ANALOG's defaults again (WHEEL was the engine before, not ANALOG), MIX carried from nowhere: the default",
                TSEL->p[P_E0 + 2] == ENGINES[0]->edit[2].def);
         expect("  .. the common parameters still as they were through all of it", common_same(want, TSEL->p, &first));
         set_engine_of(TSEL, 0u);

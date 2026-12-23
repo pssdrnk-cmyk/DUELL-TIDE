@@ -34,7 +34,7 @@
 #endif
 #include <sys/wait.h>
 
-#define MODE_STEREO_HASH 0xF8EBCBD81B56831Aull /* (RE-BASED 2026-11-15, B13 level: the master knee's ceiling 32767 -> 21900 (fx.c MK_TOP): only samples past the limiter's threshold change, the linear part is the same; was 0x3A9DBEE74D50A5E4) */ /* (RE-BASED 2026-11-11, b9 G1/G2 echo: the first repeat leaves through the loop low-pass, the loop low cut 165 -> 219 Hz (fork/b9-sound 1b9cc6f); was 0xC33B71E6E406F881) */   /* audit E3: HALL's pre-delay (SIZE's), re-based on purpose, was 0x7A78DAC0261F9A8F */ /* audit R09: ROOM runs the HALL's code (the first block's model fade from the power-on ROOM is stereo now), re-based on purpose, was 0x17213CD2BD841732 */ /* audit E2: the delay loop's low cut and soft knee (fx.c dly_wr), re-based on purpose, was 0x1E23D58DCF34873C */ /* audit R08: the loops' rounding dead bands closed (fx.c mulq15d), re-based on purpose, was 0xD873D87A2ACCFF78 */ /* master soft knee instead of the always-on tanh (audit R05, owner D22): re-based on purpose, was 0x366B468DC2425A83 */   /* DUELL 1.1 item 148: re-based on purpose: VS_MAX 3 -> 2 (the four-note chord now starts 2 + 2: its third and fourth tone one block later); item 144's hash with VS_MAX 3 was 0x51A55778D3DBFE39 */ /* DUELL 1.1 item 144: re-based on purpose: the scenario plays a four-note chord on part 1 in one block, and the voices' start limit (voice.c VS_MAX, 3 then) starts its fourth tone one block later; built with -DVS_MAX=8u it gives the hash before, 0x72791E3F551D6D9D */ /* DUELL 1.1 (item 127): re-based on purpose to the 1.1 sources (the scenario runs the HALL, the delay and the chorus, and the 1.1 reverb / feedback rounding fixes and the cost-table work changed its samples; the same hash at -O1 and -O2); was 0x9C13C6ADFCF3BC87 */ /* 0.2.32: re-based on purpose (the direct depth cards reach 100 % at +63, the merged line); was 0xC04494F53D46F0F0 */ /* older: */   /* 0.2.30: merged line (cloud wave 6 + click fixes), re-based on purpose, was 0x1CC6C8241C84C0DA; before:  0.2.29: re-based on purpose, the scenario runs the HALL and its quiet lines now round to the nearest (fx.c hall_end; 0.2.21..0.2.28: 0xC970174114DFD9BA) */   /* mode_stereo_scenario(); re-based 2026-10-16 (0.2.21) on purpose: the STEREO CHORUS (two taps, a side) changes the scenario, which sends every part to the chorus; with the second tap set to the first (-DCHO_OFF=0u) the render is the old hash 0xA77A7B40656EB88D again, bit for bit; before that: re-based 2026-10-16 when OUTPUT EQ (BASS+, which the scenario had on) was removed: the 0.2.19 sources with BASS+ off give this same hash (checked), so FLAT is bit for bit as it was; before it was 0xBB6416D3547A055C; re-based in 0.2.2: the FX layer's THROW / FLANGER / PHASER left the scenario with the layer (the output idle is regress's goldens, unchanged); was 0x174A9561B9854C15, before that 0xA233C4BC0DC6D894 (the sources before step 5, commit bb60ab7) up to 8f45fc5; re-based at 0d28bf8: a bipolar LFO now swings the whole range of a per-block destination and the scenario routes LFO to PAN */
+#define MODE_STEREO_HASH 0x0642D4F49B87A37Bull /* (RE-BASED 2026-12-23, b22: part 2 plays FM6, as PHASE is cut (mode_scn.h); the code before the cut gives this number for the new scene too; was 0xF8EBCBD81B56831A) (RE-BASED 2026-11-15, B13 level: the master knee's ceiling 32767 -> 21900 (fx.c MK_TOP): only samples past the limiter's threshold change, the linear part is the same; was 0x3A9DBEE74D50A5E4) */ /* (RE-BASED 2026-11-11, b9 G1/G2 echo: the first repeat leaves through the loop low-pass, the loop low cut 165 -> 219 Hz (fork/b9-sound 1b9cc6f); was 0xC33B71E6E406F881) */   /* audit E3: HALL's pre-delay (SIZE's), re-based on purpose, was 0x7A78DAC0261F9A8F */ /* audit R09: ROOM runs the HALL's code (the first block's model fade from the power-on ROOM is stereo now), re-based on purpose, was 0x17213CD2BD841732 */ /* audit E2: the delay loop's low cut and soft knee (fx.c dly_wr), re-based on purpose, was 0x1E23D58DCF34873C */ /* audit R08: the loops' rounding dead bands closed (fx.c mulq15d), re-based on purpose, was 0xD873D87A2ACCFF78 */ /* master soft knee instead of the always-on tanh (audit R05, owner D22): re-based on purpose, was 0x366B468DC2425A83 */   /* DUELL 1.1 item 148: re-based on purpose: VS_MAX 3 -> 2 (the four-note chord now starts 2 + 2: its third and fourth tone one block later); item 144's hash with VS_MAX 3 was 0x51A55778D3DBFE39 */ /* DUELL 1.1 item 144: re-based on purpose: the scenario plays a four-note chord on part 1 in one block, and the voices' start limit (voice.c VS_MAX, 3 then) starts its fourth tone one block later; built with -DVS_MAX=8u it gives the hash before, 0x72791E3F551D6D9D */ /* DUELL 1.1 (item 127): re-based on purpose to the 1.1 sources (the scenario runs the HALL, the delay and the chorus, and the 1.1 reverb / feedback rounding fixes and the cost-table work changed its samples; the same hash at -O1 and -O2); was 0x9C13C6ADFCF3BC87 */ /* 0.2.32: re-based on purpose (the direct depth cards reach 100 % at +63, the merged line); was 0xC04494F53D46F0F0 */ /* older: */   /* 0.2.30: merged line (cloud wave 6 + click fixes), re-based on purpose, was 0x1CC6C8241C84C0DA; before:  0.2.29: re-based on purpose, the scenario runs the HALL and its quiet lines now round to the nearest (fx.c hall_end; 0.2.21..0.2.28: 0xC970174114DFD9BA) */   /* mode_stereo_scenario(); re-based 2026-10-16 (0.2.21) on purpose: the STEREO CHORUS (two taps, a side) changes the scenario, which sends every part to the chorus; with the second tap set to the first (-DCHO_OFF=0u) the render is the old hash 0xA77A7B40656EB88D again, bit for bit; before that: re-based 2026-10-16 when OUTPUT EQ (BASS+, which the scenario had on) was removed: the 0.2.19 sources with BASS+ off give this same hash (checked), so FLAT is bit for bit as it was; before it was 0xBB6416D3547A055C; re-based in 0.2.2: the FX layer's THROW / FLANGER / PHASER left the scenario with the layer (the output idle is regress's goldens, unchanged); was 0x174A9561B9854C15, before that 0xA233C4BC0DC6D894 (the sources before step 5, commit bb60ab7) up to 8f45fc5; re-based at 0d28bf8: a bipolar LFO now swings the whole range of a per-block destination and the scenario routes LFO to PAN */
 
 static int bad, ncheck;
 static int expect(const char *what, int ok)
@@ -191,7 +191,7 @@ static void t_stereo(void)
 }
 
 /* ---------------------------------------------------------- ISOLATION --- */
-static const char *const ENGS[] = {"ANALOG", "PHASE", "SAMPLE", "WHEEL", "GRAIN", "PHYS", "NOISE",
+static const char *const ENGS[] = {"ANALOG", "WAVE", "SAMPLE", "WHEEL", "GRAIN", "PHYS", "NOISE",
                                    "FM6", "SLICE"};
 #define NENGS (sizeof ENGS / sizeof ENGS[0])
 static int32_t iso_other[MAXB * CTL];
@@ -672,7 +672,7 @@ static void t_layer(void)
             dsp_clean(m ? DM_STEREO : DM_LAYER);
             buses_busy(2);
             part_busy(&trk[0], eng_of("ANALOG"), 1, -20);
-            part_busy(&trk[1], eng_of("PHASE"), 2, 30);
+            part_busy(&trk[1], eng_of("FM6"), 2, 30);
             trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = V_POLY;
             rec_n = 0;
             mblk(4);
@@ -778,7 +778,7 @@ static void t_hanging(void)
     /* LAYER -> SPLIT with a key, a pedalled MIDI note and a latched arp chord held */
     dsp_clean(DM_LAYER);
     host_preset(&trk[0], eng_of("ANALOG"), 0);
-    host_preset(&trk[1], eng_of("PHASE"), 1);
+    host_preset(&trk[1], eng_of("WHEEL"), 1);
     trk[0].p[P_REL] = trk[1].p[P_REL] = 30;
     trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = V_POLY;
     k = key_of(60);
@@ -832,7 +832,7 @@ static void t_hanging(void)
         memset(on, 0, sizeof on);
         dsp_clean(DM_SPLIT);
         host_preset(&trk[0], eng_of("ANALOG"), 2);
-        host_preset(&trk[1], eng_of("PHASE"), 1);
+        host_preset(&trk[1], eng_of("WHEEL"), 1);
         trk[0].p[P_REL] = trk[1].p[P_REL] = 40;
         song.g[G_ROUTE] = 0;
         for (ev = 0; ev < 6000u; ev++) {
@@ -1321,7 +1321,7 @@ static double cost_run(uint32_t mode, uint32_t notes)
     dsp_clean(mode);
     buses_busy(2);
     part_busy(&trk[0], eng_of("ANALOG"), 1, -20);
-    part_busy(&trk[1], eng_of("PHASE"), 2, 20);
+    part_busy(&trk[1], eng_of("WHEEL"), 2, 20);
     trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = V_POLY;
     trk[0].p[P_ITYPE] = trk[1].p[P_ITYPE] = 0;
     trk[0].p[P_DIST] = trk[1].p[P_DIST] = 0;
@@ -1344,7 +1344,7 @@ static void t_cost(void)
     double ly = cost_run(DM_LAYER, 1);
     uint64_t i0;
     uint32_t b = 0;
-    printf("mode: cost (host instructions per sample, mix_block, 2 parts: ANALOG 4 voices + PHASE 3, SPREAD, every send, HALL)\n");
+    printf("mode: cost (host instructions per sample, mix_block, 2 parts: ANALOG 4 voices + WHEEL 3, SPREAD, every send, HALL)\n");
     printf("mode:   STEREO %.0f   LAYER %.0f (the notes of part 1 only: 4 x 2 voices)   SPLIT %.0f  (SPLIT - STEREO: %+.0f, %+.1f %%)\n", st, ly,
            sp, sp - st, (sp - st) * 100.0 / st);
     printf("mode:   idle (no note, the buses running): STEREO %.0f   SPLIT %.0f  (%+.0f)\n", si, spi, spi - si);

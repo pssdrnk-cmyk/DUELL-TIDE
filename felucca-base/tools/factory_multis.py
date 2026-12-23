@@ -41,7 +41,7 @@ DIR = ROOT / "tools" / "factory_multis"
 GEN = ROOT / "build" / "gen_mm"
 REC_MAX, MU_G_AT, MB_N, PS_STEP, NAME_MAX = 1916, 20, 7, 9, 12
 MU_VER, MU_STEP, NX, UPF_PK = 8, 7, 28, 112                # multi.c MU_VER 8 (ROLL CHAINED storage, 2026-10-29): End B as values after a length byte, the NX slots dense, 7-byte steps, the FM6 patch packed 8 to 7, only the globals a multi loads
-ENGINES = ["ANALOG", "DIGITAL", "PHASE", "-", "SAMPLE", "-", "-", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE", "GROUND"]
+ENGINES = ["ANALOG", "DIGITAL", "-", "-", "SAMPLE", "-", "-", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE", "GROUND"]
 MODES = {"DUEL": 0, "STEREO": 1, "LAYER": 2}           # core.h DM_SPLIT (shown DUEL), DM_STEREO, DM_LAYER: the record's byte 4
 NOTE = {n: i for i, n in enumerate(["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])}
 
@@ -703,7 +703,7 @@ def check(snd=None):
     snd = snd or sounds()
     resolve(snd)
     by_idx = {(s["engine"], s["idx"]): s["name"] for s in snd}
-    cat = {s["name"]: (s["engine"], s["cat"]) for s in snd}
+    cat = {s["name"]: ("%s (was %d)" % (s["engine"], s["was"][0]) if s.get("was") else s["engine"], s["cat"]) for s in snd}   # (b22: a sound of an engine that was cut is another kind than its new engine's own)
     acid = {s["name"] for s in snd if s["engine"] == "ANALOG" and s["p"].get("E1") in (7, 8)}   # (b13-acid: the 303 voices are ACID in the sound itself, not by a part's WAVE)
     P = p_ids()
     err, entries = [], []

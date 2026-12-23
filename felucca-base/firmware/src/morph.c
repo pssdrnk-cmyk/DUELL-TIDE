@@ -10,7 +10,7 @@
  *
  * SMART rules: a smooth value rolls also from 0 (no wake-up coin); a matrix amount rolls only when it is not 0 (WILD wakes zeros); never rolled: switches and
  * choices, whole-semitone pitch (WILD only), the LFO LEVELs, SUB HARMONICS and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
- * PHYSICAL BOW, PHASE and WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
+ * PHYSICAL BOW, WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
  * Tags (MT[] below, the engines' MET[]; SPEC appendix B, REVIEW_LIST.md):
  *   MK_CONT  continuous: an end = the original + an offset uniform over 0 .. AMOUNT % of the range (truncated, so never
  *            more; at least one step), random sign (every parameter moves: many small changes,
@@ -51,7 +51,7 @@
  *
  * The fader (morph_apply): continuous values blend linearly (Q8, rounded: fader 0 is End A and 127 End B exactly); a choice
  * that differs fades through mxf (the other end's value and its weight: LFO WAVE 1/2 cross-fade both shapes, ANALOG WAVE 0..4
- * and filter TYPE, PHASE WAVE / WAVE2, WHEEL REG); a matrix slot whose route is the same
+ * and filter TYPE, WHEEL REG); a matrix slot whose route is the same
  * at both ends only moves its amount, a slot whose route differs fades the A route out over the first half of the fader and
  * the B route in over the second (the switch happens at amount 0: no jump; nothing needs a ninth slot).
  *
@@ -221,7 +221,6 @@ static const mtag_t MTX[NX] = {
 typedef struct { const engine_t *e; mtag_t t[8]; } metag_t;
 static const metag_t MET[] = {
     {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC, INT2 (E5 E6 E8) never roll: filter 1 rolls as on every engine */
-    {&ENG_PHASE, {T_F, T_F, T_C, T_C, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX}},   /* E7 (its own SUB) is an unused slot */
     {&ENG_WHEEL, {T_F, T_EX, T_C, T_C, T_HARD, T_C, T_C, T_HARD}},                               /* E2 (its own SUB) is an unused slot */
     {&ENG_PHYS, {T_HARD, T_C, T_C, T_CF(MF_CEIL, 110), T_C, T_C, T_CF(MF_CEIL, 100), T_C}},
     {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* FREQ RES TRK (E3 E4 E5) are unused slots: filter 1 */
@@ -230,7 +229,7 @@ static const metag_t MET[] = {
      * continuous; BEND and SYNC continuous, a move at most 32 in SMART (both speed the read up, and a sweep of both across the
      * band-limited levels took a sparse table's top partials away within a few % of the fader: a cliff, rule 3-bis), and SYNC
      * rolls also from 0; (SUB: an unused slot); DTN
-     * as PHASE's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
+     * as ANALOG's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
      * b21's WARP MODE (E5) and POSITION SPREAD (E8) are never rolled, WILD too (they draw as the unused slots did: a stored seed rolls the End B it did; BEND's amount is WARP's); what a roll or an edit made of it blends in the morph_build: between two counts continuously (rounded), OFF against a count it flips at the middle */
     {&ENG_WAVE, {T_NEV, T_C, T_CF(MF_CAP, 32), T_CF(MF_CAP, 32), T_EX, T_CF(MF_CAP, 10), T_EX, T_EX}},
     {&ENG_GROUND, {T_C, T_C, T_C, T_C, T_C, T_EX, T_EX, T_EX}},   /* RUN TONE DIRT ALIVE TAIL: every one continuous without a jump */
@@ -283,7 +282,7 @@ static mtag_t morph_cfg_tag(mtag_t g, const engine_t *e, uint32_t id, uint32_t s
     if ((g.flags & MF_STEREO) && !stereo)
         g.kind = MK_EX;
     if (g.kind == MK_FADE && (id >= P_E0 || id == P_LWAVE || id == P_L2WAVE) && !(mrc & MC_LIST))
-        g.flags |= MF_SW;                               /* SMART: an engine's choice (ANALOG E0, PHASE, WHEEL ..) and the LFO shapes are switches: drawn, not set (WILD flips them above) */
+        g.flags |= MF_SW;                               /* SMART: an engine's choice (ANALOG E0, WHEEL ..) and the LFO shapes are switches: drawn, not set (WILD flips them above) */
     if (pit) {                                          /* PITCH ON, smart: the whole-number ones step, zero stays zero is lifted */
         if (g.kind == MK_EX)
             g.kind = MK_STEP;
@@ -423,10 +422,10 @@ static int morph_loop(uint32_t s, uint32_t d)          /* an LFO that would modu
 #define MS_N_OLD (MS_DUCK + 1)                           /* the sources of cloud/base3: a WILD roll picks a route's new source among these only, so a stored seed (a patch's saved End B) rolls the End B it did;
                                                           * the CYCLE source is not drawn for (a roll's draws would move), a stored route from it is left whole like MORPH's */
 static int morph_src_ok(uint32_t s) { return s > MS_OFF && s < MS_N_OLD && !MS_PERF(s) && s != MS_MORPH; }   /* (never MORPH) */
-/* engine parameter k that rolls though its tag once kept it out (pitch-like: PHASE and WAVE DETUNE; PHYSICAL BOW on MEMBRANE): it is still no route destination */
+/* engine parameter k that rolls though its tag once kept it out (pitch-like: WAVE DETUNE; PHYSICAL BOW on MEMBRANE): it is still no route destination */
 static int morph_pitchlike_e(const engine_t *e, const int8_t *o, uint32_t k)
 {
-    return (e == &ENG_PHASE && k == 4u) || (e == &ENG_WAVE && k == 5u) ||
+    return (e == &ENG_WAVE && k == 5u) ||
            (e == &ENG_PHYS && k == 6u && o[P_E0] == PM_MEMB);
 }
 static int morph_dst_ok(const engine_t *e, const int8_t *o, uint32_t s, uint32_t d, uint32_t stereo)
@@ -576,7 +575,7 @@ static int morph_resp(const engine_t *e, const int8_t *end, uint32_t d)
         return 1;                                           /* (the multimode filter is on every engine, bypassed or not: a route to CUT may be added) */
     if (d == MD_SHP)
         return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_NOISE ||
-               e == &ENG_PHASE || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
+               e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
     return 1;
 }
 static int morph_route_e_ok(const engine_t *e, const int8_t *o, uint32_t k, uint32_t stereo)
@@ -819,8 +818,8 @@ static void morph_open(int8_t *end, const int8_t *o, uint32_t cut, uint32_t ftid
 /* ------------------------------------------------ loudness rules --- */
 /* A SMART roll keeps the loudness near the Original's (tests/roll_loudness.c: at AMOUNT 20, 90 % of the rolls within +-4.5 dB,
  * 99 % within +-8 dB). Measured there, the big swings came from: the DIST insert switched on from 0 (its clipper and make-up,
- * ~-3 dB at any amount: a DIST from 0 rises only by the AMOUNT, up to its +40 limit), FM6 carriers' levels and decay rates (fm_tag), PHASE's resonant waves (~9 dB under
- * the others), the filter's net cutoff closing (CUT plus the envelopes' FLT depths), the sustain level and, on a sound that
+ * ~-3 dB at any amount: a DIST from 0 rises only by the AMOUNT, up to its +40 limit), FM6 carriers' levels and decay rates (fm_tag),
+ * the filter's net cutoff closing (CUT plus the envelopes' FLT depths), the sustain level and, on a sound that
  * decays, its decay time. The rules steer before they cap: a move that would push the loudness too far goes the other way
  * by as much (the move stays whole); only when that does not fit is it shortened. Tone parameters keep the full window.
  * The LFOs' -> FLT depths (LFO 1, LFO 2) move at most 32 steps (MT: at AMOUNT 100 a deep LFO trough, an ENV 2 sweep and a matrix route
@@ -908,16 +907,6 @@ static void morph_env_level(int8_t *end, const int8_t *o, const int8_t *st, uint
     dhi = st[P_DEC] > dhi ? st[P_DEC] : dhi;
     if (s < 48 && d > 0 && (end[P_DEC] > dhi || end[P_DEC] < dlo))
         end[P_DEC] = (int8_t)(end[P_DEC] > dhi ? dhi : dlo);
-}
-/* PHASE: the resonant waves (RSAW RTRI RTRP) sound ~9 dB under the others: a roll stays on the Original's side */
-#define PD_RESO(w) ((w) >= 5)
-static int32_t morph_pd_side(int32_t w, int32_t o)      /* w moved into o's side (never o itself when there is another) */
-{
-    int32_t lo = PD_RESO(o) ? 5 : 0, n = PD_RESO(o) ? 3 : 5, k;
-    if (PD_RESO(w) == PD_RESO(o))
-        return w;
-    k = lo + (w + o) % (n - 1);
-    return k >= o ? k + 1 : k;
 }
 /* the multimode filter's rolled CUT / RES / MODE / SLOPE (SMART and WILD): never silent or dead. The output is the low-pass, band-pass and
  * high-pass shares of the rolled MODE (voice.c uf_run: lw, bw, hw in 1/64); a share of at least a quarter needs its CUT where the content is:
@@ -1032,12 +1021,6 @@ static void morph_rules(const engine_t *e, const int8_t *o, const int8_t *st, in
                                                          * silence the sound. Steered on filter 1's CUT with filter 1's MODE as the type (morph_uf_safe then keeps its windows) */
         int32_t m = end[P_FREEC], bw = m <= 64 ? m : (127 - m) * 64 / 63, lw = m < 64 ? 64 - m : 0, hw = m > 64 ? (m - 64) * 64 / 63 : 0;
         morph_cut_steer(end, o, st, P_FREEA, win, bw >= lw && bw >= hw && bw >= 16 ? 1 : hw > lw ? 2 : 0);
-    }
-    if (e == &ENG_PHASE) {                              /* (SMART never sets the waves, MF_SW: with the start as the side this stays a no-op on a chain too) */
-        int32_t wa = st[P_E1] ? st[P_E1] - 1 : st[P_E0];   /* WAVE2 "-" plays WAVE */
-        end[P_E0] = (int8_t)morph_pd_side(end[P_E0], st[P_E0]);
-        if (end[P_E1] && PD_RESO(end[P_E1] - 1) != PD_RESO(wa))
-            end[P_E1] = (int8_t)(morph_pd_side(end[P_E1] - 1, wa) + 1);
     }
 }
 

@@ -1263,7 +1263,7 @@ static void sweep_quick(void)
         const page_t *qp;
         uint32_t pg, first;
         ui_power_on();
-        set_engine_of(TSEL, 2u);                         /* PHASE: the multimode filter (ufilt) */
+        set_engine_of(TSEL, 7u);                         /* WHEEL: the multimode filter (ufilt) */
         TSEL->p[P_TWTYPE] = 0;                           /* (0.2.31: the power-on sound runs filter 2, QUICK EDIT then shows its cutoff on K3; this test wants the one-filter mapping) */
         go_title("MIXER");
         pg = ui.page;
@@ -1409,7 +1409,7 @@ static void sweep_quick(void)
     SEL_BOTH = 0; song.sel = 0;
     /* OCT- in QUICK FILTER puts its four back; in QUICK LFO it is the octave */
     ui_power_on();
-    set_engine_of(TSEL, 2u);
+    set_engine_of(TSEL, 7u);
     go_title("MIXER");
     {
         int16_t c0 = TSEL->p[P_FREEA];
