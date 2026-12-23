@@ -192,6 +192,7 @@ static void sl_usage(void)
          "  --transport on|off   the sequencer (default on for a multi, off for a sound: the held keys alone, bars by time)      --uncap  no NOTES budget\n"
          "  --echo-room N    ECHO TO ROOM 0..127 (the delay's repeats into the reverb, a setting of the unit; default: a new unit's)\n"
          "  --kick           a kick on every beat from PLAY on, as a note-on on part 1's SIDECHAIN channel and note (its sound is not rendered)      --kick-duck N  KICK DUCK 0..100 %\n"
+          "  --kick-sound     as --kick, and a plain kick is heard with it in the recording     --pad NAME [--pad-keys C3,G3,C4] [--pad-level V]  a second sound on part 2, its keys held\n"
          "  --dump-params    also PREFIX.params.tsv: every part and global value at the start of each bar\n"
          "  PREFIX.wav (stereo 16-bit) and PREFIX.json are written.");
 }
@@ -213,6 +214,8 @@ typedef struct {
     int echo_room;                                      /* --echo-room, -1: the default */
     int kick, kick_duck;                                /* --kick; --kick-duck, -1: the default */
     int skip;
+    int kick_sound, pad, pad_level;                     /* --kick-sound: a plain kick in the recording on every beat; --pad: a second sound on part 2, its chord held */
+    char pad_keys[64];
     const char *out;
     sl_ev_t ev[64];
     int nev;
@@ -338,6 +341,12 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         duell_mode_force(DM_STEREO);
         host_ds_load(&trk[0], e, k);
         trk[1].p[P_LEVEL] = 0;
+        if (o->pad >= 0) {                               /* --pad: part 2 */
+            for (e = 0; e < NENGINES && (uint32_t)o->pad >= (uint32_t)(DS_ENG_AT[e + 1u]); e++)
+                ;
+            host_ds_load(&trk[1], e, (uint32_t)o->pad - (uint32_t)DS_ENG_AT[e]);
+            trk[1].p[P_LEVEL] = (int16_t)o->pad_level;
+        }
         snprintf(sname, sizeof sname, "%s", s ? s->name : "?");
     }
     song.master_q12 = 2048;
@@ -451,6 +460,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         }
     } else
         fm1_in.notes = 0u;
+    if (o->pad >= 0) {
+        char buf[64], *tok;
+        snprintf(buf, sizeof buf, "%s", o->pad_keys);
+        for (tok = strtok(buf, ","); tok; tok = strtok(0, ","))
+            if (sl_note(tok) >= 0)
+                trk_note_on(&trk[1], (uint32_t)sl_note(tok), 90);
+    }
     /* ---- TIDE, PLAY */
     if (style < 0)
         style = o->multi > 0 ? SL_STYLE_OF[o->multi - 1] : STY_DUB;
@@ -518,6 +534,12 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
                 midi_event(0x90u, sc_midi[0], sc_midi[1] ? sc_midi[1] : 36u, 110u);
         }
         mix_block(out, CTL);
+        if (o->kick_sound)
+            for (i = 0; i < CTL; i++) {                  /* (a sine from 180 to 48 Hz, gone in 0.3 s: nothing of the firmware) */
+                double t = (double)(nsamp % (perbar * CTL / 4u) + i) / FS, k = t < .3 ? 1 : t < .5 ? (.5 - t) / .2 : 0;
+                int32_t x = (int32_t)(9000 * k * exp(-t * 11) * sin(6.283185307 * (48 * t + 132 / 38.0 * (1 - exp(-t * 38)))));
+                out[2u * i] += x, out[2u * i + 1u] += x;
+            }
         while (wave_service())
             ;
         macc += 1000u * CTL;
@@ -956,6 +978,8 @@ int sl_render_main(int argc, char **argv)
     int a, r = 0;
     memset(&o, 0, sizeof o);
     o.multi = 0, o.sound = -1, o.bars = 16, o.style = -1, o.morph = -1, o.transport = -1, o.skip = -1, o.solo = 0, o.arc = -1, o.echo_room = -1, o.kick_duck = -1;
+    o.pad = -1, o.pad_level = TP[P_LEVEL].def;
+    snprintf(o.pad_keys, sizeof o.pad_keys, "C3,G3,C4");
     if (argc < 2) {
         sl_usage();
         return 2;
@@ -1075,6 +1099,22 @@ int sl_render_main(int argc, char **argv)
         } else if (!strcmp(k, "--ringout")) {
             NEEDV;
             o.ringout = atof(v);
+        } else if (!strcmp(k, "--kick-sound")) {
+            o.kick = o.kick_sound = 1;
+        } else if (!strcmp(k, "--pad")) {
+            int i;
+            NEEDV;
+            for (i = 0; i < (int)DS_N; i++)
+                if (sl_ieq(v, DS_SOUNDS[i].name))
+                    o.pad = i;
+            if (o.pad < 0)
+                return sl_die("--pad: no factory sound of that name", v);
+        } else if (!strcmp(k, "--pad-keys")) {
+            NEEDV;
+            snprintf(o.pad_keys, sizeof o.pad_keys, "%s", v);
+        } else if (!strcmp(k, "--pad-level")) {
+            NEEDV;
+            o.pad_level = atoi(v);
         } else if (!strcmp(k, "--skip")) {
             NEEDV;
             o.skip = atoi(v);

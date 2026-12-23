@@ -14,6 +14,7 @@ int sl_render_main(int argc, char **argv);               /* argv[0] = "render" *
 int sl_params_main(int argc, char **argv);               /* the parameter descriptors of every engine (deadparams.py reads them) */
 int sl_wavdiff_main(int argc, char **argv);              /* soundlab wavdiff A.wav B.wav: same / diff, rms and centroid change */
 int sl_sweep_main(int argc, char **argv);                /* argv[0] = "sweep" */
+int sl_texture_main(int argc, char **argv);              /* soundlab texture PREFIX: a held texture's numbers and picture (sl_texture.c) */
 
 /* lane B. argv is what follows the subcommand: PREFIX [--from BAR --to BAR] [--control CTLPREFIX]; 0 = ok */
 int sl_cmd_measure(int argc, char **argv);

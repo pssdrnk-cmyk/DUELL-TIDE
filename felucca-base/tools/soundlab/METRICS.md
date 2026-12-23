@@ -92,3 +92,9 @@ Per step: `window_db` = largest sample-to-sample jump of either channel within +
 1 rub 1 / 13 semitones (ALL) at most 1 % PASS, 5 % UNSURE; 2 registers 7+ semitones apart or onset density 3x apart PASS, same register and density FAIL; 3 notes sounding 2.5 or more and no-note time 5 % or less; 4 side/mid -11 or wider and the HF per repeat falling (UNSURE without repeats);
 5 centroid range 0.1 oct, level range 1 dB or tone move 10 %; 6 whistle spike 12 dB or less PASS, above UNSURE (never FAIL), a square-like lead (odd/even over 10 dB, lowest note 52 or more) FAIL;
 7 LUFS in `--lufs-window` (default -24.1 .. -18.1), true peak -1 or less, no clipped sample; 8 FAIL only when all four beats have a low onset in 75 % of the bars; 9 rules 1, 4, 7 of a 16-bar render with TIDE on (else UNSURE); 10 UNSURE (needs the other multis: `compare.py`).
+
+## texture (`soundlab texture`, printed, not in the json): wind, rain, a night, a drone (b22)
+
+`level` LUFS and the 5th / 50th / 95th percentile of the 50 ms and 1 s levels (the slow swell); `events` the loudest 20 ms over the median of the 2 s around it, and how many a second stand 4 dB out;
+`bands` the energy's share in seven bands, centroid, slope 500 Hz to 8 kHz in dB an octave; `repeat` the largest correlation of the 24-band 50 ms fluctuation with itself 4 s or more later (a loop near 1,
+chance under 0.3; a sound pumped by the beat reads 0.3 to 0.4 at every whole beat); `start` / `end` the first 20 ms, the time to within 6 dB, the time to -20 and -40 dB after the keys go up; `peaks` in semitones from `--root`.
