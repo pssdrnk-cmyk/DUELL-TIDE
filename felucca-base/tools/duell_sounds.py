@@ -750,18 +750,12 @@ SOUNDS = [
          bend={
             'FREEA': 66, 'LD_FLT': 14, 'CHOR': 60, 'REV': 90,
          }),
-    dict(engine='WAVE', idx=35, was=(5, 5), name='WHISPER PAD', cat='PAD', bseed=45800,  # #52
+    # The glass of a first light over a slow warm body (after the D-50's FANTASIA, softer): FM6 patch FIRST LGHT, a pair at the note and a pair an octave up that swell and stay, a third pair (4 : 14) struck, gone in a second.
+    # A harder key gives more glass. End B: a little brighter and wider, a longer tail.
+    dict(engine='FM6', idx=18, place=(5, 'WHISPER PAD'), name='FIRST LIGHT', cat='PAD', bseed=18433, bamt=25,  # #52
          p={
-            'ATK': 92, 'DEC': 101, 'SUS': 110, 'REL': 101, 'LRATE': 21, 'LWAVE': 1, 'LD_FLT': 5, 'CHOR': 52, 'DLY': 22, 'REV': 90, 'FREEA': 54,
-            'FREEB': 6, 'E2ATK': 98, 'E2DEC': 105, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 15, 'SPRD': 47, 'TRIM': 103, 'E2FLT': 11,
-            'MOD1': ('AT', 'CUT', 12), 'MOD3': ('LFO2', 'E2', 4), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1,
-            'LSYNC': 1, 'L2SYNC': 1, 'MOD8': ('RAND', 'E2', 4), 'E1': 5, 'E2': 92, 'SUB LEVEL': 40, 'SUB OCTAVE': 2,
-         },
-         bend={
-            'ATK': 71, 'DEC': 104, 'SUS': 114, 'REL': 73, 'LRATE': 15, 'LPHASE': 34, 'LFADE': 30, 'LD_FLT': -17, 'LD_AMP': 1, 'KTRK': 26, 'DIST': 32,
-            'CHOR': 60, 'DLY': 32, 'REV': 60, 'DETUNE': 62, 'FREEA': 50, 'FREEB': 10, 'FREEC': 22, 'M3AMT': 30, 'M8AMT': 7, 'E2ATK': 92, 'E2DEC': 109,
-            'E2SUS': 115, 'E2REL': 90, 'L2RATE': 20, 'L2PHASE': 3, 'L2FADE': 26, 'TRIM': 104, 'E2FLT': 24, 'E2': 101, 'CYCLE CURVE': 7,
-            'AMPENV SATN': -9, 'FILTERENV MRES': -5, 'CYCLE PAN': -23, 'LFO2 MMODE': 3,
+            'LRATE': 17, 'LWAVE': 1, 'LD_FLT': 8, 'KTRK': 16, 'CHOR': 66, 'DLY': 18, 'REV': 78, 'SPRD': 40, 'FREEA': 50, 'FREEB': 0, 'E2ATK': 0, 'E2DEC': 92, 'E2SUS': 0, 'E2REL': 90, 'E2FLT': 26, 'TRIM': 111, 'E7': 24, 'E8': 47,
+            'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # Rain on a big city at night (ATMOS, the scene RAIN): a wash, far drops as puffs of dark noise and near ones whose bubble rings, half pulled onto the note; it comes in gusts. Nothing under 300 Hz.
     # One voice (LEG): a held note is the place, a new one goes on without a gap. `bend`: a downpour, close by.
@@ -773,20 +767,12 @@ SOUNDS = [
          bend={
             'E2': 112, 'E3': 104, 'REV': 75,
          }),
-    dict(engine='ANALOG', idx=56, was=(6, 9), name='STRING MACH', cat='PAD', bseed=29971,  # #54
+    # A string machine through one slow phaser (after Jarre's Eminent 310 and Small Stone): two saws an octave apart, a wide ensemble chorus, the notches take six seconds up and down.
+    # End B: a brighter top, a little wider and longer.
+    dict(engine='ANALOG', idx=56, place=(6, 'STRING MACH'), name='SLOW PHASER', cat='PAD', bseed=926, bamt=25,  # #54
          p={
-            'ATK': 77, 'DEC': 101, 'SUS': 127, 'REL': 97, 'LRATE': 40, 'LWAVE': 1, 'LD_SHP': -47, 'KTRK': 0, 'CHOR': 90, 'REV': 52, 'TWTYPE': 3,
-            'FREEA': 61, 'FREEB': 3, 'E2ATK': 85, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 23, 'SPRD': 34, 'CUT2': 11, 'TRIM': 97,
-            'E2FLT': 7, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO2', 'CUT2', 2), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
-            'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 3, 'L2SYNC': 1, 'E1': 4, 'E2': 7, 'E5': 117, 'E8': 12,
-         },
-         bend={
-            'ATK': 78, 'DEC': 85, 'SUS': 125, 'REL': 113, 'ED_SHP': -55, 'LRATE': 16, 'LPHASE': 23, 'LFADE': 16, 'LD_FLT': -9, 'LD_SHP': -63,
-            'LD_AMP': 4, 'RES2': 30, 'DRV2': 4, 'KTRK': -27, 'DIST': 14, 'CHOR': 92, 'DLY': 6, 'REV': 66, 'DETUNE': 13, 'FREEA': 50, 'FREEB': 1,
-            'FREEC': 21, 'M2AMT': -11, 'M3AMT': -3, 'E2ATK': 91, 'E2DEC': 85, 'E2SUS': 98, 'E2REL': 121, 'L2RATE': 1, 'L2PHASE': 30, 'L2FADE': 32,
-            'BLEND': -15, 'CUT2': 0, 'E2FLT': -10, 'E2': 11, 'E5': 45, 'TWIN KTRK2': 11, 'TWIN ENV2': -29, 'TWIN LFO1': -6, 'TWIN LFO2': -25,
-            'SUB LEVEL': 32, 'CYCLE CURVE': 4, 'AMPENV SATN': 25, 'FILTERENV FBLND': -10, 'FILTERENV FDRV': -9, 'FILTERENV MRES': -1,
-            'CYCLE TCUT': -11, 'CYCLE PAN': -10, 'LFO2 TRES': -30, 'LFO2 MMODE': -2, 'LFO2 FBLND': 27,
+            'ATK': 86, 'DEC': 100, 'SUS': 122, 'REL': 99, 'KTRK': 10, 'CHOR': 80, 'DLY': 22, 'REV': 62, 'SPRD': 40, 'FREEA': 57, 'FREEB': 4, 'ITYPE': 6, 'IA': 22, 'IB': 112, 'IC': 88, 'IMIX': 127, 'EQLG': -5, 'EQMG': 3,
+            'TRIM': 96, 'E1': 0, 'E2': 7, 'E3': 96, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('CYCLE', 'CUT', 5), 'CYCLE RISE': 108, 'CYCLE FALL': 108, 'LTRIG': 1, 'L2TRIG': 1,
          }),
     dict(engine='WHEEL', idx=2, name='CHOIR LOFT', cat='PAD', bseed=63541,  # #55
          p={
@@ -1215,17 +1201,12 @@ SOUNDS = [
             90, 53, 48, 46, 89, 44, 7, 5, 40, 98, 52, 30, 42, 98, 69, 1, 0, 64, 90, 54, 28, 51, 92, 57, 3, 6, 64, 97, 40, 23, 44, 98, 81, 1, 0, 75,
             90, 37, 21, 54, 89, 62, 5, 6, 85, 96, 30, 27, 54, 98, 89, 1, 0, 99, 99, 99, 99, 99, 50, 50, 50, 44, 7, 0, 7,
          ]),
-    dict(engine='WAVE', idx=42, was=(2, 4), name='CLAVICLE', cat='KEYS', bseed=61543,  # #85
+    # A very soft piano, felt between hammer and string (after Budd and Eno, The Pearl): FM6 patch FELT, the strike rounded, its overtones gone first, a quiet second string that beats slowly, half a pedal, a room around it.
+    # End B: brighter and wider, a shorter ring.
+    dict(engine='FM6', idx=19, place=(2, 'CLAVICLE'), name='FELT PIANO', cat='KEYS', bseed=2836, bamt=20,  # #85
          p={
-            'ATK': 15, 'DEC': 75, 'SUS': 23, 'REL': 54, 'LRATE': 40, 'LD_SHP': 2, 'KTRK': 27, 'CHOR': 15, 'REV': 15, 'FREEA': 56, 'FREEB': 6,
-            'E2ATK': 0, 'E2DEC': 66, 'E2SUS': 0, 'E2REL': 51, 'TRIM': 126, 'E2FLT': 31, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'E2', 2),
-            'LTRIG': 1, 'L2TRIG': 1, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 77, 'LSYNC': 3, 'MOD3': ('AENV', 'E2', 14), 'E1': 3, 'E2': 18,
-         },
-         bend={
-            'ATK': 28, 'DEC': 78, 'SUS': 12, 'REL': 47, 'LRATE': 50, 'LPHASE': 13, 'LFADE': 7, 'LD_FLT': 6, 'LD_SHP': 3, 'LD_AMP': 2, 'KTRK': 38,
-            'DIST': 3, 'CHOR': 20, 'DLY': 1, 'REV': 9, 'DETUNE': 47, 'FREEA': 65, 'FREEB': 8, 'FREEC': 5, 'M2AMT': 1, 'M3AMT': 17, 'E2ATK': 5,
-            'E2DEC': 71, 'E2SUS': 12, 'E2REL': 45, 'L2RATE': 54, 'L2PHASE': 13, 'L2FADE': 11, 'E2FLT': 29, 'E2': 13, 'E6': 3, 'SUB LEVEL': 11,
-            'CYCLE RISE': 1, 'CYCLE FALL': 66, 'CYCLE CURVE': -7, 'AMPENV SATN': 5, 'FILTERENV MRES': 5, 'CYCLE PAN': -9, 'LFO2 MMODE': 1,
+            'KTRK': 20, 'CHOR': 14, 'DLY': 10, 'REV': 58, 'SPRD': 30, 'FREEA': 58, 'FREEB': 0, 'TRIM': 120, 'E7': 4, 'E8': 48,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     dict(engine='ANALOG', idx=50, was=(6, 3), name='TIN TOLL', cat='KEYS', bseed=30605,  # #86
          p={
@@ -1497,12 +1478,12 @@ SOUNDS = [
             'FILTERENV FBLND': -37, 'FILTERENV FDRV': 20, 'FILTERENV MRES': 18, 'CYCLE TCUT': 8, 'CYCLE PAN': -2, 'LFO2 TRES': -14, 'LFO2 MMODE': -19,
             'LFO2 FBLND': 12,
          }),
-    # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was CIRCUIT BEND. Felucca's own factory preset TRIO RING BELL
-    # (eng_trio.c PRESETS, Leo Kuroshita / Hugelton Instruments, GPL-3.0) as the engine loads it; added only TRIM, AT, LFO triggers. End B from the seed.
-    dict(engine='ANALOG', idx=52, was=(6, 5), name='BELL RING', cat='KEYS', lcat='FX', bseed=37408,  # #109 (listed at its place: no number moves)
+    # A muted clavinet for short answers in dub and funky house (after Augustus Pablo): a narrow pulse (a string struck and picked up close to its end), a filter that shuts in a tenth of a second
+    # with a nasal edge, the damper on, thrown into the echo. ANALOG and not PHYS: six notes a part, not two. End B: the damper half off, a brighter pickup, a little wider.
+    dict(engine='ANALOG', idx=52, place=(6, 'BELL RING'), name='DUB CLAV', cat='KEYS', lcat='FX', bseed=24466, bamt=20,  # #109
          p={
-            'ATK': 0, 'DEC': 92, 'SUS': 0, 'REL': 80, 'KTRK': 0, 'DIST': 0, 'CHOR': 20, 'DLY': 35, 'REV': 55, 'TRIM': 104, 'LTRIG': 1, 'L2TRIG': 1,
-            'MOD1': ('AT', 'CUT', 12), 'E1': 1, 'E2': 6, 'E3': 100, 'E8': 18,
+            'ATK': 0, 'DEC': 85, 'SUS': 0, 'REL': 38, 'KTRK': 30, 'DIST': 30, 'CHOR': 10, 'DLY': 56, 'REV': 30, 'SPRD': 30, 'FREEA': 44, 'FREEB': 30, 'FREEC': 24, 'E2ATK': 0, 'E2DEC': 70, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 30,
+            'TRIM': 124, 'E1': 4, 'E2': 0, 'E3': 0, 'E4': 0, 'E5': 104, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     dict(engine='WHEEL', idx=5, name='LESLIE STORM', cat='FX', bseed=30012,  # #110
          p={
@@ -1681,12 +1662,12 @@ SOUNDS = [
             'ATK': 0, 'DEC': 60, 'SUS': 80, 'REL': 40, 'KTRK': 0, 'DIST': 0, 'CHOR': 0, 'DLY': 30, 'REV': 20, 'TRIM': 101, 'LTRIG': 1, 'L2TRIG': 1,
             'MOD1': ('AT', 'CUT', 12), 'E1': 4, 'E2': 0, 'E8': 4,
          }),
-    # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset VOICE (FORMANT) CHOIR AAH (eng_*.c PRESETS, Leo Kuroshita /
-    # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
-    dict(engine='WAVE', idx=34, was=(5, 4), name='AAH CHOIR', cat='PAD', lcat='OTHER', bseed=31759,  # #123 (b13: was VOCAL BEATS, a drum; listed at its place: no number moves)
+    # A keys chord played backwards: one key, a minor seventh that swells and opens for one bar of the tempo (ENV SYNC), then stops dead: for the way into a drop. FM keys on WAVE (a sine pushed by a sine),
+    # the level the cube of the ramp, as a struck chord dies turned round. End B: wider, a touch brighter.
+    dict(engine='WAVE', idx=34, place=(5, 'AAH CHOIR'), name='REVERSE KEYS', cat='FX', lcat='OTHER', bseed=27695, bamt=20,  # #123
          p={
-            'ATK': 85, 'DEC': 90, 'SUS': 115, 'REL': 95, 'KTRK': 0, 'DIST': 0, 'CHOR': 70, 'DLY': 15, 'REV': 90, 'TRIM': 109, 'LTRIG': 1, 'L2TRIG': 1,
-            'MOD1': ('AT', 'CUT', 12), 'FREEA': 53, 'E1': 29, 'E2': 42, 'SUB LEVEL': 40, 'SUB OCTAVE': 2,
+            'ESYNC': 1, 'ATK': 105, 'DEC': 6, 'SUS': 0, 'REL': 6, 'E2ATK': 105, 'E2DEC': 6, 'E2SUS': 0, 'E2REL': 6, 'CHRD': 7, 'VOIC': 1, 'KTRK': 16, 'CHOR': 50, 'REV': 14, 'SPRD': 60, 'FREEA': 50, 'FREEB': 6, 'TRIM': 103,
+            'E1': 30, 'E2': 0, 'E3': 8, 'E5': 2, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('AENV', 'AMP', 63), 'MOD3': ('ENV2', 'AMP', 63), 'MOD4': ('AENV', 'E3', 40), 'MOD5': ('ENV2', 'CUT', 20), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was DIAL TONE. Felucca's own factory preset TRIO ARP LEAD
     # (eng_trio.c PRESETS, Leo Kuroshita / Hugelton Instruments, GPL-3.0) as the engine loads it; added only TRIM, AT, LFO triggers. End B from the seed.
@@ -1986,16 +1967,12 @@ SOUNDS = [
          bend={
             'REV': 100, 'FREEA': 56, 'E4': 64,
          }),
-    # a soft glassy phase-distortion electric piano: double-sine, a mellow bite, chorus and a room.
-    # End B: a brighter, wider chime.
-    dict(engine='WAVE', idx=51, was=(2, 13), name='MELLOW EP', cat='KEYS', bamt=20,  # #155
+    # A Wurlitzer: a steel reed, not a tine: FM6 patch REED EP, strong second to sixth partials that bark when the key is hit hard and are gone in half a second, the even tremolo of the old portables.
+    # End B: brighter and wider, dies sooner, the tremolo slow.
+    dict(engine='FM6', idx=20, place=(2, 'MELLOW EP'), name='REED PIANO', cat='KEYS', bseed=3874, bamt=20,  # #155
          p={
-            'ATK': 15, 'DEC': 92, 'SUS': 40, 'REL': 70, 'KTRK': 28, 'CHOR': 60, 'DLY': 30, 'REV': 50, 'FREEA': 66, 'FREEB': 4, 'FREED': 2, 'E2ATK': 0,
-            'E2DEC': 76, 'E2SUS': 0, 'E2REL': 60, 'E2FLT': 14, 'TRIM': 120, 'MOD1': ('VEL', 'E4', 1), 'LTRIG': 1, 'L2TRIG': 1,
-            'MOD2': ('AENV', 'E4', 10), 'E1': 30, 'E4': 25,
-         },
-         bend={
-            'CHOR': 90, 'REV': 76, 'E4': 32,
+            'LRATE': 90, 'LD_AMP': 44, 'KTRK': 24, 'DIST': 16, 'CHOR': 14, 'DLY': 16, 'REV': 30, 'SPRD': 24, 'EQLG': -3, 'EQMG': 5, 'FREEA': 66, 'FREEB': 0, 'TRIM': 122, 'E7': 6, 'E8': 49,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'SAT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # a plucked comb wavetable: the position falls with the envelope, a plucked string without a body.
     # End B: the position higher, more echo.
@@ -2380,4 +2357,8 @@ SOUNDS = [
          bend={
             'E3': 12, 'E4': 108, 'REV': 70,
          }),
+    # b23-s4, THIS WORKTREE ONLY: three free indices (the sounds that had them are replaced on another engine); the lead gives them to new sounds of the other lanes and deletes these lines
+    dict(engine='WAVE', idx=35, name='HOLE W35', cat='OTHER', p={}),
+    dict(engine='WAVE', idx=42, name='HOLE W42', cat='OTHER', p={}),
+    dict(engine='WAVE', idx=51, name='HOLE W51', cat='OTHER', p={}),
 ]

@@ -217,7 +217,7 @@ const ENGINE_TIP = {
     FB: "Offset on the voice's feedback.", MLVL: "Offset on the output level of the modulator operators (brightness).",
     MRAT: "Offset on the frequency ratio of the modulator operators.", MEG: "Offset on the ENV times of the modulator operators.",
     VMOD: "How much velocity moves the modulator levels.", DTUN: "Detune of the operators against each other.",
-    SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
+    SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F17), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
   },
   GROUND: {
     RUN: "From a techno rumble (0: one uneven tail that swells after every kick) to a rolling sub in 16ths (127: the kick's own 16th empty, three notes after it).",
