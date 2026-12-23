@@ -14,7 +14,7 @@
  * BUDGET_PEAK stays 90 - BUDGET_LIMIT: the room up to 90 % for the real peak over the model (the unit's fit, below: peak = 30 + 0.74 x the
  * model, i.e. 83 % at 72, 86 at 76, 89 at 80, 92 at 84; the GLIDE sweep at 72 ran 1 .. 2 points over the fit, 85 %, and 6 more elapsed, 91 %) */
 #ifndef DUELL_NOTES_STEP
-#define DUELL_NOTES_STEP 80     /* default 72 (the unit's GLIDE sweep at 76 cuts a voice on M14) */
+#define DUELL_NOTES_STEP 72     /* default 72 (the unit's GLIDE sweep at 76 cuts a voice on M14) */
 #endif
 _Static_assert(DUELL_NOTES_STEP == 72 || DUELL_NOTES_STEP == 76 || DUELL_NOTES_STEP == 80 || DUELL_NOTES_STEP == 84, "budget.h: DUELL_NOTES_STEP is 72, 76, 80 or 84");
 #define BUDGET_PEAK (90u - BUDGET_LIMIT)   /* (90 - the step; 18 at 72) the points of a half's time the real per-second PEAK runs above the model's worst case, so that the peak stays under
