@@ -2240,6 +2240,10 @@ static void draw_foot(void)
     tpen = tp[0] ? ctp - FT_GAP * 16 - text_w16(&AF_S, tp) : rdot ? rdot * 16 : ctp;
     const int32_t mk2 = tp[0] || (rdot && !tp1[0]) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
     const int32_t nr16 = mk2 >= 0 ? (mk2 - 4 + UT_FOOT_WORD_GAP) * 16 : tpen;
+#if TIDE_HOME
+    if (hf)
+        sig += (uint32_t)hm.a * 12289u + hm.show * 911u;  /* (its words come and go as the layout moves: ui_graph.c hm) */
+#endif
     sig += clock_src() * 7351u;                          /* (BPM or EXT) */
     sig += (uint32_t)song.g[G_BPM] * 4003u;
     if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */

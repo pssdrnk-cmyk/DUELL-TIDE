@@ -68,6 +68,11 @@
 #define WLG_DIM 40                                   /* the light of the part that is not chosen, % */
 #define WLG_FOOT 5                                   /* the rows at the lane's top and foot over which it runs out */
 #define WLG_D (WLG_K * WLG_P * 4)                    /* (the reach in 1/4 px: the table of the light's colours) */
+#if TIDE_HOME
+#define WLG_LOW (WLG_K > 2 ? WLG_D - WLG_D * hm.l / 1280 : WLG_D)   /* .. in the lanes of now (ui_graph.c hm: 4/5 of it with both parts chosen, gliding there) */
+#else
+#define WLG_LOW (WLG_K > 2 && y1 - y0 < 56 ? WLG_D * 4 / 5 : WLG_D)
+#endif
 #define WLG_NC (WL_X1 - WL_X0 + 1)
 typedef struct {
     uint32_t base;                                   /* wv_cnt where the gate last opened */
@@ -695,10 +700,16 @@ static void wlg_tube(int32_t c, int32_t top, int32_t bot, const uint16_t *tab, u
 static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 {
     const wl_t *s = &wl[k];
+#if TIDE_HOME
+    const int32_t br = hm.b[k & 1u];                     /* (how bright this part is, 0 .. 256: ui_graph.c hm) */
+    const int hot = br >= 128;
+#else
     const int hot = ui_part_hot(k);
-    const int32_t pct = (int32_t)ux.fader[k & 1u] * 100 / 127, str = hot ? 100 : 55;   /* (the fader as the theme took it: in steps, on a picture's frame (ui_draw.c), so
+    const int32_t br = hot ? 256 : 0;
+#endif
+    const int32_t pct = (int32_t)ux.fader[k & 1u] * 100 / 127, str = 55 + 45 * br / 256;   /* (the fader as the theme took it: in steps, on a picture's frame (ui_draw.c), so
                                                                                       * a turn of knob 1 redraws the waves with a picture: ui_graph.c graph_signature) */
-    const int32_t fstr = ux.mono || ux.bw ? (TIDE_HOME && !hot ? 75 : 100) : str;   /* (HOME as the sound: quieter than the chosen part's, still brighter than its other lines) I12: GREY / MONO: the other part's front line at full strength, so it does not read as switched off */
+    const int32_t fstr = ux.mono || ux.bw ? (TIDE_HOME ? 75 + 25 * br / 256 : 100) : str;   /* (HOME as the sound: quieter than the chosen part's, still brighter than its other lines) I12: GREY / MONO: the other part's front line at full strength, so it does not read as switched off */
     const uint16_t bg = swap16(T_BG);
     const int32_t cx16 = (WL_X0 + WL_X1) * 8, hw16 = (WL_X1 - WL_X0) * 8;   /* (the front's middle and half width, 1/16 px) */
     int32_t a, st, nf = wl_fit(y1 - y0, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, c, gs = 0, left, m0, sp, mid = (y1 - 2 - a) * 16 + 8;
@@ -715,8 +726,8 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
     if (glow)
         mid -= (a - 3) / 4 * 16;                     /* (the stack 2 to 4 rows higher in its lane: room for the light under the lowest swing) */
 #if TIDE_HOME                                            /* (HOME as the sound: the bar as high as the wave) */
-    if (hot)
-        cv_rect(1, y0 + UT_HM_BAR_TOP, 3, y1 - y0 - UT_HM_BAR_TOP, T_PFILL(k));
+    if (br > 0)
+        cv_rect(1, y0 + UT_HM_BAR_TOP, 3, y1 - y0 - UT_HM_BAR_TOP, hm_c(T_PFILL(k), br));
 #else
     if (hot)                                         /* the selected part (both with BOTH): a bar at the half's edge (the tag goes over the lines, last) */
         cv_rect(1, y0 + 1, 3, y1 - y0 - 2, T_PFILL(k));
@@ -781,13 +792,13 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 #if WL_GLOW
         const int32_t ymin = wlg_max(y0 + 1, -CV_Y), ymax = (y1 < (int32_t)cv_h - CV_Y ? y1 : (int32_t)cv_h - CV_Y) - 1;   /* (the lane's rows inside the canvas) */
         int16_t fy[WLG_NC + 1];                      /* (the front's height in every column, the last one twice) */
-        const uint32_t xf = ux_mix(T_BG, col[0], fstr), xc = wlg_sp(xf), xh = wlg_sp(ux_mix((uint16_t)xf, 0xFFFFu, hot ? WLG_WHITE : 0)), xb = wlg_sp(T_BG);   /* (the tube's colour, its core's and the background, spread) */
+        const uint32_t xf = ux_mix(T_BG, col[0], fstr), xc = wlg_sp(xf), xh = wlg_sp(ux_mix((uint16_t)xf, 0xFFFFu, WLG_WHITE * br / 256)), xb = wlg_sp(T_BG);   /* (the tube's colour, its core's and the background, spread) */
         for (c = 0; c < WLG_NC; c++)
             fy[c] = (int16_t)(yb[0] + (shp & 1u ? wl_atx(s, 0u, (c + WL_X0) * 16, xl[0], mul[0]) : WL_RP(0, wl_ripc(k, c + WL_X0 - 1) + 16384u / 150u)));
         fy[WLG_NC] = fy[WLG_NC - 1];
         if (glow) {
             uint16_t gt[WLG_D];
-            const int32_t end = wlg_tab(gt, col[0], (WLG_REST + s->lum) * (hot ? 100 : WLG_DIM) / 100, WLG_K > 2 && y1 - y0 < 56 ? WLG_D * 4 / 5 : WLG_D);   /* (a low lane, both parts chosen: a smaller light on the smaller wave) */
+            const int32_t end = wlg_tab(gt, col[0], (WLG_REST + s->lum) * (WLG_DIM + (100 - WLG_DIM) * br / 256) / 100, WLG_LOW);   /* (a low lane, both parts chosen: a smaller light on the smaller wave) */
             const int32_t lo = wlg_max(ymin, y0 + (TIDE_HOME ? UT_HM_BAR_TOP : 1));   /* (the bar's rows: no light on the name over them) */
             for (r = -1; r < 2; r += 2)
                 wlg_side(fy, r, lo, ymax, gt, end);
@@ -976,13 +987,17 @@ static void wl_rows(uint32_t y)
 #endif
 /* TEMPLATE 9: the picture in the big area, screen rows ay .. ay + ah - 1, all of it (the hint is in the slim row under it). Taller than one canvas (gfx.c CV_MAX, 124 rows):
  * each part's half on a canvas of its own, blitted at its first row */
+#if TIDE_HOME                                            /* (the rows between the two waves, where sound 2's name stands with both chosen: they open as the lanes part; ui_home.c home_names) */
+#define HM_GAP_Y hm_mix(UT_HM_WV_END - UT_HM_LANE, UT_HM2_NM2_Y)
+#define HM_GAP_END hm_mix(UT_HM_WV_END - UT_HM_LANE, UT_HM2_WV2_Y)
+#endif
 static void wl_area(int32_t ay, int32_t ah)
 {
 #if TIDE_HOME                                            /* (HOME as the sound: with both parts chosen each lane stands under its own name: ui_home.c. A lane's rows end with its canvas; its first
                                                           * ones, empty, lie above it) */
-    const int32_t ln = song.both ? UT_HM2_LANE : UT_HM_LANE, y1 = song.both ? UT_HM2_WV_END : ay + ah, ym = song.both ? UT_HM2_NM2_Y : y1 - ln, y2 = song.both ? UT_HM2_WV2_Y : ym;
+    const int32_t ln = hm_mix(UT_HM_LANE, UT_HM2_LANE), y1 = hm_mix(ay + ah, UT_HM2_WV_END), ym = HM_GAP_Y, y2 = HM_GAP_END;
     const int32_t a0 = WL_HOME_A, a1 = WL_HOME_A;
-    ay = song.both ? UT_HM2_WV1_Y : ay;
+    ay = hm_mix(ay, UT_HM2_WV1_Y);
 #else
     const int32_t y1 = ay + ah, ym = (ay + y1) / 2, y2 = ym;
     int32_t a0, a1, st;

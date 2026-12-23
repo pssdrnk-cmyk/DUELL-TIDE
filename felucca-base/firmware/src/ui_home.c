@@ -136,6 +136,15 @@ static void home_title(char *tb)
         str_cpy(tb + str_len(tb), " ", 2);
     str_cpy(tb + str_len(tb), no, 6);
 }
+/* a strip of the page goes to the panel as the waves do, only the rows that changed (its rows change owners as the layout moves: ui_graph.c hm) */
+static void home_put(int32_t y)
+{
+#if WL_ROWS_DIFF
+    wl_rows((uint32_t)y);
+#else
+    cv_blit(0, (uint32_t)y);
+#endif
+}
 static uint16_t home_title_col(void) { return song.both ? home_mid() : part_tint(song.sel, PT_QUIET); }
 static int home_fits(const aafont_t *f, const char *s, int32_t room)   /* f has every character of s and s is no wider than room */
 {
@@ -150,22 +159,22 @@ static void home_foot(char *a, char *b)
 {
     char no[6];
     a[0] = b[0] = 0;
-    if (song.both)
+    if (hm.show > 1u)
         return;
-    (void)home_sound(song.sel ^ 1u, a, no);
-    str_cpy(b, home_eng(song.sel ^ 1u), 16);
+    (void)home_sound(hm.show ^ 1u, a, no);
+    str_cpy(b, home_eng(hm.show ^ 1u), 16);
 }
 /* .. drawn at the canvas row fy, up to x r: half a pixel closer letter by letter where the two are too long for it (HYPNO TUNNEL GROUND), then a alone */
 static int32_t home_word(const aafont_t *f, int32_t x16, int32_t y, const char *s, int32_t trk, int32_t col);
 static void home_foot_draw(const char *a, const char *b, int32_t fy, int32_t r)
 {
-    const uint32_t o = song.sel ^ 1u;
+    const uint32_t o = (hm.show ^ 1u) & 1u;
     int32_t trk = 0, x = UT_FOOT_X * 16;
     if (x + home_word(&AF_S, 0, 0, a, 0, -1) + UT_FOOT_WORD_GAP * 16 + home_word(&AF_S, 0, 0, b, 0, -1) > r * 16)
         trk = -8;
-    x += home_word(&AF_S, x, fy, a, trk, part_tint(o, PT_QUIET)) + (a[0] ? UT_FOOT_WORD_GAP * 16 : 0);
+    x += home_word(&AF_S, x, fy, a, trk, hm_c(part_tint(o, PT_QUIET), hm.a)) + (a[0] ? UT_FOOT_WORD_GAP * 16 : 0);
     if (x + home_word(&AF_S, 0, 0, b, trk, -1) <= r * 16)
-        home_word(&AF_S, x, fy, b, trk, part_tint(o, PT_LOW));
+        home_word(&AF_S, x, fy, b, trk, hm_c(part_tint(o, PT_LOW), hm.a));
 }
 /* control c's value as the page shows it, p part pi's values as they sound now (morph_view_all: at the part's own MORPH fader); v holds PV_LEN + 4 */
 static void home_val(uint32_t pi, uint32_t c, const int16_t *p, char *v)
@@ -178,50 +187,89 @@ static void home_val(uint32_t pi, uint32_t c, const int16_t *p, char *v)
 }
 /* a name strip: part k's sound in the part's colour, the engine that makes it at the right, quieter; rows y .. y + h - 1, the capitals' last row base. big: face Y (21 px capitals), else (both
  * chosen) L (17) with the sound's number between the two (the header has it with one part chosen): in the full colour where PRESETS changes it, else quieter still. A name that leaves the number too little room
- * (HYPNO TUNNEL) stands half a pixel closer letter by letter; one too long even so (one the player typed) in the next smaller face */
-static void home_name(uint32_t k, int32_t y, int32_t h, int32_t base, int big)
+ * (HYPNO TUNNEL) stands half a pixel closer letter by letter; one too long even so (one the player typed) in the next smaller face. al: how much of it shows, 0 .. 256, nal: .. of the number;
+ * z: the name of face Y drawn this large, 1/256 (on the way between the two faces) */
+static void home_zoom(int32_t x0, int32_t base, int32_t z)   /* what stands on the canvas from x0 on: made z / 256 as large in place, toward (x0, base) */
 {
-    static uint32_t last[2];
+    int32_t x, y, i;
+    for (i = 0; i < (int32_t)cv_h - 1; i++) {            /* (from the base up, then the row or two under it: each reads only rows not yet written) */
+        y = i <= base ? base - i : i;
+        const int32_t sy = base * 256 - (base - y) * 65536 / z, iy = sy >> 8;
+        uint16_t *q = cv_px + (uint32_t)y * cv_w;
+        for (x = x0; x < (int32_t)cv_w; x++) {
+            const int32_t sx = x0 * 256 + (x - x0) * 65536 / z, ix = sx >> 8;
+            const uint16_t *s = cv_px + iy * (int32_t)cv_w + ix;
+            uint32_t a, b;
+            if (iy < 0 || iy + 1 >= (int32_t)cv_h || ix + 1 >= (int32_t)cv_w) {
+                q[x] = swap16(T_BG);
+                continue;
+            }
+            a = wlg_lerp(wlg_sp(swap16(s[0])), wlg_sp(swap16(s[1])), (uint32_t)(sx & 255) >> 3);
+            b = wlg_lerp(wlg_sp(swap16(s[cv_w])), wlg_sp(swap16(s[cv_w + 1u])), (uint32_t)(sx & 255) >> 3);
+            q[x] = wlg_un(wlg_lerp(a, b, (uint32_t)(sy & 255) >> 3));
+        }
+    }
+}
+#define HM_ZL (256 * AF_L_CAP_H / AF_Y_CAP_H)             /* face Y this large is as high as face L */
+static uint32_t home_last[2];                            /* (what the top strip shows, and the one between the waves; 0: nothing) */
+static void home_name(uint32_t k, int32_t y, int32_t h, int32_t base, int big, int32_t al, int32_t nal, int32_t z)
+{
+    uint32_t *const last = &home_last[y != HM_NAME_Y];
     char nm[14], no[6];
     const char *en = home_eng(k);
     const int32_t room = HM_X1 - HM_X0 + 1 - text_w(&AF_S, en) - HM_NGAP;
-    const uint16_t c = T_PTHEME(k);
+    const uint16_t c = hm_c(T_PTHEME(k), al);
     const uint32_t mark = !big && k == song.sel;
     uint32_t key;
     int32_t x, r;
     (void)home_sound(k, nm, no);
-    key = str_hash(str_hash(str_hash((uint32_t)y * 77u + ux.pal * 40503u + mark * 7919u + 1u, nm), en), no);
-    if (!ui.force && key == last[k & 1u])
+    key = str_hash(str_hash(str_hash((uint32_t)y * 77u + ux.pal * 40503u + mark * 7919u + k * 3301u + (uint32_t)(base * 6151 + h * 521 + big * 97 + al * 12289 + nal * 24593 + z * 49157) + 1u, nm), en), no);
+    if (!ui.force && key == *last)
         return;
-    last[k & 1u] = key;
+    *last = key;
     base -= y;
     cv_begin(240, (uint32_t)h, T_BG);
     cv_bg = T_BG;
     cv_oy = 0;
+    if (al <= 0) {
+        home_put(y);
+        return;
+    }
     r = room - (!big && no[0] ? text_w(&AF_S, no) + HM_NGAP : 0);   /* (the name's room) */
-    if (big && home_fits(&AF_Y, nm, room))
+    if (big && home_fits(&AF_Y, nm, room)) {
         x = cv_text_on(HM_X0 - 1, UT_TY(Y, base), &AF_Y, nm, c, T_BG);
+        if (z < 256) {
+            home_zoom(HM_X0 - 1, base, z);
+            x = HM_X0 - 1 + (x - HM_X0 + 1) * z / 256;
+        }
+    }
     else if (home_fits(&AF_L, nm, r))
         x = cv_text_on(HM_X0 - 1, UT_TY(L, base), &AF_L, nm, c, T_BG);
     else if (home_fits(&AF_L, nm, r + 8) && home_word(&AF_L, 0, 0, nm, -8, -1) <= (r + 3) * 16)
         x = (home_word(&AF_L, (HM_X0 - 1) * 16, UT_TY(L, base), nm, -8, c) >> 4) + HM_X0 - 1;
     else
         x = cv_text_on(HM_X0, UT_TY(T, base), &AF_T, nm, c, T_BG);
-    if (!big && no[0]) {                                 /* (the number: HM_NGAP after the name, or in the middle of a room too small for that) */
+    if (nal > 0 && no[0]) {                                 /* (the number: HM_NGAP after the name, or in the middle of a room too small for that) */
         const int32_t g = HM_X1 + 1 - text_w(&AF_S, en) - text_w(&AF_S, no) - x;
         if (g >= 8)
-            cv_text_on(x + (g >= 2 * HM_NGAP ? HM_NGAP : g / 2), UT_TY(S, base), &AF_S, no, mark ? c : part_tint(k, PT_LOW), T_BG);
+            cv_text_on(x + (g >= 2 * HM_NGAP ? HM_NGAP : g / 2), UT_TY(S, base), &AF_S, no, hm_c(mark ? T_PTHEME(k) : part_tint(k, PT_LOW), nal), T_BG);
     }
-    cv_text_r(HM_X1, UT_TY(S, base), &AF_S, en, part_tint(k, PT_QUIET), T_BG);
-    cv_blit(0, (uint32_t)y);
+    cv_text_r(HM_X1, UT_TY(S, base), &AF_S, en, hm_c(part_tint(k, PT_QUIET), al), T_BG);
+    home_put(y);
 }
 static void home_names(void)
 {
-    if (song.both) {
-        home_name(0u, UT_HM2_NM1_Y, UT_HM2_WV1_Y - UT_HM2_NM1_Y, UT_HM2_NM1_BASE, 0);
-        home_name(1u, UT_HM2_NM2_Y, UT_HM2_WV2_Y - UT_HM2_NM2_Y, UT_HM2_NM2_BASE, 0);
-    } else
-        home_name(song.sel, HM_NAME_Y, HM_NAME_H, HM_NAME_BASE, 1);
+    const int both = hm.show > 1u, stay = hm.on && hm.was != 1u && hm.now != 1u;   /* (stay: sound 1's name is at the top before and after: it stays, and grows or shrinks) */
+    const int32_t g0 = HM_GAP_Y, g1 = HM_GAP_END, na = both ? hm.a : 0, up = hm.show == hm.now ? (256 - hm.a) * 4 / 256 : 0;   /* (up: the new words rise the last 4 px) */
+    hm.seen = fm1_ms;
+    if (stay)
+        home_name(0u, HM_NAME_Y, HM_NAME_H, hm_mix(HM_NAME_BASE, UT_HM2_NM1_BASE), 1, 256, na, hm_mix(256, HM_ZL));
+    else
+        home_name(both ? 0u : hm.show, HM_NAME_Y, HM_NAME_H, (both ? UT_HM2_NM1_BASE : HM_NAME_BASE) + up, !both, hm.a, na, 256);
+    if (g1 > g0)
+        home_name(1u, g0, g1 - g0, g1 - UT_HM2_WV2_Y + UT_HM2_NM2_BASE, 0, na, na, 256);
+    else
+        home_last[1] = 0;
 }
 /* a word in face f with tracking trk (1/16 px a letter; the space inside ENV MOD stays whole) from x16, drawn if col is not negative -> its width, 1/16 px */
 static int32_t home_word(const aafont_t *f, int32_t x16, int32_t y, const char *s, int32_t trk, int32_t col)
@@ -248,11 +296,12 @@ static int home_idle(uint32_t k, uint32_t c, const int16_t *p)
 static void home_knobs(void)
 {
     static uint32_t last;
-    const uint32_t pi = song.sel, k0 = song.both ? 0u : pi, k1 = song.both ? 1u : pi, hot = ui.hot_t ? ui.hot_col % 4u : 4u;
-    const int32_t y0 = song.both ? UT_HM2_WV_END : HM_K_Y, nb = (song.both ? UT_HM2_K_NBASE : HM_K_NBASE) - y0;
+    const int both = hm.show > 1u;                       /* (the layout whose words show: ui_graph.c hm) */
+    const uint32_t pi = both ? song.sel : hm.show, k0 = both ? 0u : pi, k1 = both ? 1u : pi, hot = ui.hot_t ? ui.hot_col % 4u : 4u;
+    const int32_t yo = both ? UT_HM2_WV_END : HM_K_Y, y0 = hm_mix(HM_K_Y, UT_HM2_WV_END), nb = (both ? UT_HM2_K_NBASE : HM_K_NBASE) - yo, al = hm.a;   /* (the words ride on the strip's first row) */
     const int hint = ui.save_t0 != 0u;
-    const uint8_t *set = song.both ? HM_BOTH : home_set(pi);
-    uint32_t i, k, idle = 0, key = pi * 77u + song.both * 3u + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + 1u, c[4];
+    const uint8_t *set = both ? HM_BOTH : home_set(pi);
+    uint32_t i, k, idle = 0, key = pi * 77u + (uint32_t)both * 3u + (uint32_t)(y0 * 4099 + al * 12289) + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + 1u, c[4];
     char v[2][4][PV_LEN + 4];
     for (i = 0; i < 4u; i++)
         c[i] = set[i];
@@ -273,25 +322,25 @@ static void home_knobs(void)
     cv_bg = T_BG;
     cv_oy = 0;
     if (hint)                                            /* (both chosen: the dialog it opens saves both) */
-        cv_text_in(0, UT_TY(S, (HM_K_NBASE + HM_K_VBASE) / 2 - y0), 240, &AF_S, song.both ? "HOLD SAVE = SAVE BOTH" : "HOLD SAVE = SAVE PATCH", song.both ? home_mid() : part_tint(pi, PT_QUIET), T_BG);
+        cv_text_in(0, UT_TY(S, (HM_K_NBASE + HM_K_VBASE) / 2 - y0), 240, &AF_S, both ? "HOLD SAVE = SAVE BOTH" : "HOLD SAVE = SAVE PATCH", both ? home_mid() : part_tint(pi, PT_QUIET), T_BG);
     for (i = 0; i < 4u && !hint; i++) {
-        const int off = song.both ? ((idle >> i) & 0x11u) == 0x11u : (idle >> (pi * 4u + i)) & 1u;
+        const int off = both ? ((idle >> i) & 0x11u) == 0x11u : (idle >> (pi * 4u + i)) & 1u;
         const int32_t x = HM_X0 + HM_PITCH * (int32_t)i;
         const char *n = HM_CTL[c[i]].name;
         home_word(&AF_S, x * 16, UT_TY(S, nb), n, text_w(&AF_S, n) > HM_COLW ? -8 : 0,
-                  song.both ? (off ? T_DIM : hot == i ? T_MID : home_mid()) : (off ? part_tint(pi, PT_LOW) : hot == i ? T_PTHEME(pi) : part_tint(pi, PT_QUIET)));
+                  hm_c(both ? (off ? T_DIM : hot == i ? T_MID : home_mid()) : (off ? part_tint(pi, PT_LOW) : hot == i ? T_PTHEME(pi) : part_tint(pi, PT_QUIET)), al));
         for (k = k0; k <= k1; k++) {
-            const int32_t vb = (!song.both ? HM_K_VBASE : k ? UT_HM2_K_V2BASE : UT_HM2_K_V1BASE) - y0;
-            const uint16_t pc = (idle >> (k * 4u + i)) & 1u ? part_tint(k, PT_LOW) : T_PTHEME(k);
+            const int32_t vb = (!both ? HM_K_VBASE : k ? UT_HM2_K_V2BASE : UT_HM2_K_V1BASE) - yo;
+            const uint16_t pc = hm_c((idle >> (k * 4u + i)) & 1u ? part_tint(k, PT_LOW) : T_PTHEME(k), al);
             if (hot == i)
                 cv_rrect(x - 3, vb - AF_S_CAP_H, text_w(&AF_S, v[k][i]) + 6, AF_S_CAP_H + 2, 3, pc, T_BG);
             cv_text_on(x, UT_TY(S, vb), &AF_S, v[k][i], hot == i ? T_BG : pc, hot == i ? pc : T_BG);
-            if (song.both && ux.bw && i == 3u) {
+            if (both && ux.bw && i == 3u) {
                 ui_tag_x = HM_TAG_X;
                 ui_part_tag(k, vb - AF_S_CAP_H / 2, 1);
                 ui_tag_x = 6;
             }
         }
     }
-    cv_blit(0, (uint32_t)y0);
+    home_put(y0);
 }

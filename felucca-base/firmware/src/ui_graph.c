@@ -2446,12 +2446,66 @@ static void knob(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const uint
  * picture only (the next counts from it: one is skipped, never two in a row); main.c ends the loop's 15 ms wait when one is due, so its pass starts on time */
 #define MV_MS 60u
 static uint32_t mv_n, mv_last_ms;                         /* pictures so far; fm1_ms at the last */
+#if TIDE_HOME
+/* HOME as the sound, from one sound to both and back (owner, 2026-12-23: "the screen jumps to allow space for the letters, make that a gradual organic switch"): the page is in motion for HM_MS.
+ * The waves slide to their new lanes and the light goes over from one part to the other along one S curve (l: 0 one sound's layout, 256 both's; b: how bright each part is); the words
+ * of before fade out where they are (the first HM_OUT / 256 of the time), the new ones come in on the moving strips. A pass draws all of it at one moment, so nothing on the page is ever at two
+ * places. Another turn on the way starts from where everything stands. ANIM OFF, or the page not on the screen until now: the new layout at once */
+#define HM_MS 560u
+#define HM_OUT 90
+#define HM_TICK 30u                                       /* a picture this often while it moves (MV_MS at rest) */
+static struct {
+    uint32_t t0, seen;                                   /* fm1_ms at the start; .. when the page was last drawn (ui_home.c) */
+    int16_t l, l0, b[2], b0[2], a, a0;                   /* a: the words' strength, 256 all of it */
+    uint8_t was, now, show, on, n;                       /* 0 part 1, 1 part 2, 2 both: the layout left, the one chosen, the one whose words are drawn */
+} hm = {0, 0, 0, 0, {256, 0}, {256, 0}, 256, 256, 0, 0, 0, 0, 0};
+static int32_t hm_mix(int32_t one, int32_t two) { return one + ((two - one) * hm.l + 128) / 256; }   /* a place on the page between its two layouts */
+static uint16_t hm_c(uint16_t c, int32_t a) { return a >= 256 ? c : ux_mix(T_BG, c, a * 100 / 256); }
+static int hm_new(void) { return hm.now != (song.both ? 2u : song.sel & 1u); }
+static void hm_step(void)
+{
+    const uint8_t st = song.both ? 2u : (uint8_t)(song.sel & 1u);
+    const int16_t l1 = st == 2u ? 256 : 0, b1[2] = {st != 1u ? 256 : 0, st ? 256 : 0};
+    int32_t t = 256, e, k;
+    if (st != hm.now) {
+        hm.was = hm.show;
+        hm.now = st;
+        hm.on = fm1_ms - hm.seen < 300u && !(ui_prefs & PREF_ANIM_OFF);
+        if (!hm.on)
+            ui_refresh();
+        hm.t0 = fm1_ms;
+        hm.n = 0;
+        hm.l0 = hm.l;
+        hm.a0 = hm.a;
+        hm.b0[0] = hm.b[0];
+        hm.b0[1] = hm.b[1];
+    }
+    if (hm.on) {
+        t = (int32_t)((fm1_ms - hm.t0) * 256u / HM_MS);
+        e = ++hm.n * 8;                                  /* (at the latest after 32 pictures, whatever the clock does) */
+        t = t > e ? t : e;
+        if (t >= 256)
+            t = 256, hm.on = 0;
+    }
+    e = t * t * (768 - 2 * t) >> 16;
+    hm.l = (int16_t)(hm.l0 + (l1 - hm.l0) * e / 256);
+    for (k = 0; k < 2; k++)
+        hm.b[k] = (int16_t)(hm.b0[k] + (b1[k] - hm.b0[k]) * e / 256);
+    hm.show = t < HM_OUT ? hm.was : st;
+    hm.a = (int16_t)(t < HM_OUT ? hm.a0 * (HM_OUT - t) / HM_OUT : (t - HM_OUT) * 256 / (256 - HM_OUT));
+}
+static int mv_due(void) { return fm1_ms - mv_last_ms >= (hm.on ? HM_TICK : MV_MS) || hm_new(); }
+#else
 static int mv_due(void) { return fm1_ms - mv_last_ms >= MV_MS; }
+#endif
 static void mv_clock(void)                          /* once a pass (ui_draw), before the page is drawn */
 {
     if (mv_due()) {
         mv_last_ms = fm1_ms;
         mv_n++;
+#if TIDE_HOME
+        hm_step();
+#endif
     }
 }
 static uint32_t mv_tick(void) { return (ui_prefs & PREF_ANIM_OFF) ? 0u : mv_n; }

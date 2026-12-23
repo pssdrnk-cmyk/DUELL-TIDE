@@ -639,10 +639,17 @@ static void morph_say_end(const char *a, uint32_t e) { ui_say(a, e ? "B" : "A");
  * (settings, multi), nothing of its own for the position */
 static void part_select(uint32_t pos)                   /* 0 PART 1, 1 PART 2, 2 the middle (both) */
 {
+#if TIDE_HOME
+    const uint8_t f0 = ui.force;                        /* (HOME glides to its other layout, strip by strip: ui_graph.c hm. No redraw of the whole screen in front of it) */
+#endif
     if (pos < 2u)
         track_select(pos);
     song.both = (uint8_t)(pos >= 2u);
     ui_redraw();
+#if TIDE_HOME
+    if (home_on() && !(ui_prefs & PREF_ANIM_OFF))
+        ui.force = f0;
+#endif
 }
 #if TIDE_PLAYSEL
 /* docs/design/PLAY_MODE_SELECT.md: on the BOTH pages ALGORITHM is PART 1, the middle, PART 2 (part_select's three positions); the middle
