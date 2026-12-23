@@ -98,7 +98,7 @@ MORE = [
          what="lo-fi house, D sharp minor (118 BPM, swing 70 %): a soft electric piano through worn tape, two seventh chords inside one octave a bar (D sharp minor 7 and G sharp minor 7, the eleventh in place of the fifth, the seventh at the bottom), a long dark hall and a dotted echo; a round bass on the off-beats, offset from the chords",
          g=dict(G_BPM=118, G_DTIME="8D", G_DFDBK=50, G_DMIX=64, G_DMODE="DIGI", G_DCOLOR=24, G_RTYPE="HALL", G_RSIZE=96, G_RDAMP=80),
          parts=[dict(sound="SOFT EP", set={"P_AMODE": "OFF", "P_SGATE": 110, "P_SSWING": 70, "P_ITYPE": "TAPE", "P_IA": 50, "P_IB": 60, "P_IC": 70, "P_IMIX": 80, "P_FREEA": 50,
-                                             "P_CHOR": 60, "P_SPRD": 50, "P_DLY": 34, "P_REV": 60, "P_TRIM": 109, "P_LEVEL": 108},
+                                             "P_CHOR": 60, "P_SPRD": 50, "P_DLY": 34, "P_REV": 60, "P_TRIM": 106, "P_LEVEL": 108},
                      steps="n61+63+66+68v100 - - n61+63+66+68v80 - . n54+56+59+61v100 - - - n54+56+59+61v84 - . n61+63+66+68v72 . n54+56+59+61v92", len=16, bseed=25255, amt=30, b={"P_FREEA": 56}),
                 dict(sound="FM BASS 2", set={"P_AMODE": "OFF", "P_SGATE": 90, "P_SSWING": 70, "P_TRANS": 0, "P_DKDEP": 0, "P_DLY": 0, "P_REV": 8, "P_TRIM": 115, "P_LEVEL": 104},
                      steps=". . . n39v104 . . . . . n44v96 . . . . n39v90 .", len=16, bseed=4325, amt=30, b={})]),
