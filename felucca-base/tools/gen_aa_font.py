@@ -75,7 +75,7 @@ def preset(name):
                 ("X", bd, 38, (32, 32), [ord(c) for c in "AB0123456789"], 0.0, PHASES_L),     # X: Bold 38: HOME's big MORPH value (A, B and figures)
                 ("B", bd, 64, (32, 32), [ord(c) for c in "+-0123"], 0.0, PHASES_L),           # B: Bold 64: the OCTAVE page's big figure
                 ("P", bd, 20, (32, 32), [ord(c) for c in "+-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L),   # P: Bold 20, capitals, figures, + - / and the space (owner, 2026-10-29): the TOOLS page's names and the big names of the PERFORM and QUICK SEQ boxes (role AF_NAME, firmware/src/ui_tokens.h); last in the list, so the faces before it come out byte for byte as before
-                ("Y", bd, HOME_PX, (32, 32), [ord(c) for c in "&'-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L)]   # Y: Bold, capitals and figures: the sound's name on HOME (firmware/src/ui_home.c, TIDE_HOME 1 / 2; dropped by the compiler where no page draws it)
+                ("Y", bd, HOME_PX, (32, 32), [ord(c) for c in "&'-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L)]   # Y: Bold, capitals and figures: the sound's name on HOME (firmware/src/ui_home.c, TIDE_HOME 2; dropped by the compiler where no page draws it)
     if name == "inter-tight":
         v = str(FONTS.parent / "assets" / "fonts" / "InterTight[wght].ttf")   # SIL OFL 1.1, Google Fonts
         return [("S", v + "@400", 12, (32, 126), EXTRAS, 0.0, PHASES),

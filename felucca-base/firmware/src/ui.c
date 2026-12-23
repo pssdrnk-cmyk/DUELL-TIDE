@@ -1839,9 +1839,8 @@ static void select_engine(uint32_t e)
 static const uint8_t LIST_ORDER[LIST_N] = {              /* KNOB 2's order, FAV last; PERC and OTHER only while a sound is in them (the factory bank has none there) */
     0, 1 + CAT_BASS, 1 + CAT_ACID, 1 + CAT_LEAD, 1 + CAT_PAD, 1 + CAT_PLUCK, 1 + CAT_KEYS, 1 + CAT_FX, 1 + CAT_PERC, 1 + CAT_OTHER, 1};
 /* PATCHES > ENGINE (KNOB 4): ALL (0) or one engine (1 + its index), beside TYPE: the list holds the sounds both let through. Kept with TIDE's settings
- * (tide_ui.c TS_ENG); an engine this build does not have reads as ALL (list_engine). The knob's order is ENGINE_ORDER's, the engines of LIST_ENG1 first */
+ * (tide_ui.c TS_ENG); an engine this build does not have reads as ALL (list_engine). The knob's order is ENGINE_ORDER's (ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND) */
 static uint8_t list_eng;
-#define LIST_ENG1 (1u << 0 | 1u << ENGI_FM6 | 1u << 7 | 1u << ENGI_PHYS | 1u << 11 | 1u << ENGI_WAVE | 1u << ENGI_GROUND)   /* ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND */
 static uint32_t list_engine(void) { return list_eng && eng_ok(list_eng - 1u) ? list_eng : 0u; }
 static const char *eng_label(uint32_t m) { return m ? eng_shown(ENGINES[m - 1u]->name) : "ALL"; }
 static uint32_t list_mode(void) { return favorites.filter ? 1u : ui_lcat && ui_lcat < LIST_N - 1u ? 1u + ui_lcat : 0u; }
@@ -1902,9 +1901,8 @@ static void list_kinds(list_kinds_t *o)
     for (i = 0; i < LIST_N; i++)
         list_kind(o, 0, LIST_ORDER[i], m, cats | 3u);
     list_kind(o, 1, 0, en, engs);
-    for (i = 0; i < 2u * NENG_SHOWN; i++)                /* (twice round ENGINE_ORDER: LIST_ENG1's engines, then any other) */
-        if (((LIST_ENG1 >> eng_vis(i)) & 1u) == (i < NENG_SHOWN))
-            list_kind(o, 1, 1u + eng_vis(i), en, engs);
+    for (i = 0; i < NENG_SHOWN; i++)
+        list_kind(o, 1, 1u + eng_vis(i), en, engs);
 }
 /* KNOB 2 (j 0) or KNOB 4 (j 1) turned, no wrap */
 static void list_turn(uint32_t j, int32_t steps)
