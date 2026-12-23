@@ -39,6 +39,8 @@ struct atmos_s {
     uint8_t line;                                       /* a BEAT line falls in this block (never with BEAT FREE) */
     uint8_t beat;                                       /* BEAT as chosen, 0 FREE */
     uint8_t vel;                                        /* the note's velocity (its loudness is applied by the voice already) */
+    uint8_t kick;                                       /* a kick in this block: its velocity, 0 none (the part's SIDECHAIN note, as GROUND hears it: ground_run.c ground_hear) */
+    uint8_t kin;                                        /* (the frame's: the kick on its way) */
     int32_t togo, per;                                  /* blocks to the next BEAT line and between two (0 with FREE) */
     /* what a scene may set */
     int32_t pan;                                        /* where the scene's moving thing is: -16384 left .. 16384 right (the frame smooths it) */
@@ -216,6 +218,8 @@ static void atmos_block(track_t *t)                     /* once a block, before 
         *(i < 4u ? &S->k[i] : &S->key) = a > 32767 ? 32767 : a;
     }
     S->beat = (uint8_t)(t->p[P_E6] & 7);
+    S->kick = S->kin;
+    S->kin = 0;
     atmos_clock(S, AT_LINE[S->beat]);
     for (i = 0; i < CTL; i++)
         b[i] = 0;
