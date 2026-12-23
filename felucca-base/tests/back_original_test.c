@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* B16 (owner note 5, 2026-11-19): the ways back to the original, each through the panel as the player does it, on a factory multi with the transport playing and a glide moving.
- *   K1 MORPH    OCT- held + K1 on HOME's MORPH page: the glide stops, the fader at A, End A the Original, End B the one the multi loaded, the pattern as loaded, BACK TO ORIGINAL
- *   K1 TIDE     the same on AUTO TIDE
- *   K2..K4      OCT- held + K2 / K3 / K4 on MORPH: the knob's parameters back to the loaded sound's
+ *   K1 TIDE     OCT- held + K1 on AUTO TIDE (b22: MORPH's place): the glide stops, the fader at A, End A the Original, End B the one the multi loaded, the pattern as loaded, BACK TO ORIGINAL
+ *   HOME        OCT- held + a knob on HOME, the glide running: that control of the sound back to the loaded one's, and nothing else: the glide goes on (the MORPH page of before, TIDE_HOME 0: K1 as on
+ *               AUTO TIDE, K2..K4 the macros)
  *   RELOAD      the multi loaded again: End A, End B as stored, the pattern as stored
  *   ROLL UNDO   OCT+ held + K1 rolls End B; OCT- held + a PRESETS turn left puts the End B before back, right the roll again; a lock edit or a SEQ tool after the roll is the newest edit then
  *   (b21: TAKE + ANSWER and the SEQ fader went with the generative sequencing; the TAKES case with them)
@@ -114,6 +114,18 @@ static void moved(void)
     run(200);
 }
 
+/* OCT- held + K1 where MORPH by hand is: AUTO TIDE (the MORPH page of before: there too); then the page the case was on again */
+static void back_to_original(void)
+{
+    const uint32_t pg = ui.page;
+#if TIDE_HOME
+    go_title("AUTO TIDE"); frames(32);
+#endif
+    oct_minus_knob(EN_K1);
+    if (ui.page != pg) {
+        ui.page = (uint8_t)pg; page_entered(); frames(32);
+    }
+}
 static void k1_home(int on_tide)
 {
     ends_t ld, now;
@@ -144,6 +156,44 @@ static void k1_home(int on_tide)
     transport_req = 2u; run(100);
 }
 
+#if TIDE_HOME
+/* HOME's four knobs turned while the glide runs, then OCT- held + each: the sound's own values are the loaded ones again, the glide and End B are not touched, nothing says BACK TO ORIGINAL */
+static void home_four(void)
+{
+    ends_t ld, now;
+    int16_t before[P_COUNT];
+    uint32_t k, c, turned = 0, back = 1, said_it = 0;
+    power();
+    load_multi(0);
+    ends_of(0, &ld);
+    go_title("MORPH"); frames(32);
+    SEL_BOTH = 0; song.sel = 0;
+    for (k = 0; k < P_COUNT; k++)
+        before[k] = trk[0].p[k];
+    transport_req = 1u; run(64);
+    glide_launch(1u, 1u, 0u);
+    run(6000);                                           /* (off A: 16 bars to B, from the next bar) */
+    for (k = 0; k < 4u; k++) {
+        c = home_ctl(0, k);
+        turn(EN_K1 + k, before[HM_CTL[c].id] > 60 ? -6 : 6);
+        rest();
+        turned += trk[0].p[HM_CTL[c].id] != before[HM_CTL[c].id];
+    }
+    for (k = 0; k < 4u; k++) {
+        oct_minus_knob(EN_K1 + k);
+        said_it |= (uint32_t)said("BACK TO ORIGINAL");
+    }
+    for (k = 0; k < 4u; k++) {
+        c = home_ctl(0, k);
+        back &= trk[0].p[HM_CTL[c].id] == before[HM_CTL[c].id] && (!HM_CTL[c].id2 || trk[0].p[HM_CTL[c].id2] == before[HM_CTL[c].id2]);
+    }
+    ends_of(0, &now);
+    printf("backorig: HOME's four: glide %s, fader %u\n", gl.on ? "runs" : "stopped", now.fader);
+    CHECK("HOME OCT- + each knob: the sound's four controls back to the loaded sound's", turned == 4u && back);
+    CHECK("HOME OCT- + K1 is that knob's, not the way back: the glide goes on, the fader stays off A, End B as loaded", gl.on && now.fader && !said_it && end_same(&now, &ld, 1));
+    transport_req = 2u; run(100);
+}
+#else
 static void k2_k4(void)
 {
     const kn_e *en;
@@ -171,6 +221,7 @@ static void k2_k4(void)
     }
     CHECK("MORPH OCT- + K2 / K3 / K4: each knob's parameters back to the loaded sound's", ok);
 }
+#endif
 
 
 static void reload(void)
@@ -271,7 +322,7 @@ static void roll_undo(void)
     /* HOME after the roll: back to the original, no roll undo */
     morph_do(MQ_FADER, 1u, 0u);
     oct_plus_k1();
-    oct_minus_knob(EN_K1);
+    back_to_original();
     oct_minus_presets(-1);
     CHECK("HOME after the roll: the roll's undo is gone with the ends", !said("UNDO ROLL"));
     rest();
@@ -289,7 +340,7 @@ static void k1_after_sound_load(void)
     ends_of(0, &ld);
     oct_plus_k1();
     morph_do(MQ_FADER, 1u, 80u); frames(32);
-    oct_minus_knob(EN_K1);
+    back_to_original();
     ends_of(0, &now);
     CHECK("a sound loaded after the multi: OCT- + K1 gives the sound's own End B, the fader at A", now.fader == 0u && end_same(&now, &ld, 1) && a_is_original(0));
 }
@@ -297,9 +348,13 @@ static void k1_after_sound_load(void)
 int main(void)
 {
     k1_after_sound_load();
-    k1_home(0);
     k1_home(1);
+#if TIDE_HOME
+    home_four();
+#else
+    k1_home(0);
     k2_k4();
+#endif
     reload();
     roll_undo();
     printf("backorig: %u checks, %u failures\n", checks, failures);
