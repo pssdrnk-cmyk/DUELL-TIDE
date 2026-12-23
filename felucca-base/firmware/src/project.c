@@ -166,6 +166,33 @@ static int proj_pack(project_store_t *out, const project_t *q)
     sum = proj_hash(b, PROJ_STORE_SIZE - 4u); memcpy(b + PROJ_STORE_SIZE - 4u, &sum, 4);
     return 1;
 }
+#ifndef PROJ_HOST
+/* the parts of a project or a multi just unpacked that play an engine that was cut: converted (engconv.c), with their End B, their locks and the factory sound they came from */
+static void ec_project(project_t *q)
+{
+    uint32_t t, i, e, n;
+    for (t = 0; t < NSHOWN; t++) {
+        proj_trk_t *d = &q->t[t];
+        e = d->engine;
+        if (!ENGI_CUT(e))
+            continue;
+        memset(ec_in, 0, sizeof ec_in);
+        for (i = 0; i < P_COUNT; i++)
+            ec_in[i] = d->p[i];
+        for (i = 0; i < NX; i++)
+            ec_in[XW_BASE + i] = d->x[i];
+        n = q->bvn[t];
+        d->engine = (uint8_t)ec_sound(e, ec_in, q->bv[t], &n);
+        q->bvn[t] = (uint8_t)n;
+        for (i = 0; i < P_COUNT; i++)
+            d->p[i] = ec_in[i];
+        for (i = 0; i < NX; i++)
+            d->x[i] = ec_in[XW_BASE + i];
+        d->preset = (uint8_t)ds_moved(e, d->preset, d->engine);
+        ec_motion(&q->motion, t, e);
+    }
+}
+#endif
 /* a stored FUN11 (st = PROJ_STORE_SIZE; PROJ_NTRK parts) -> q. 0: not exactly this firmware's format (see the top) or damaged.
  */
 static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
@@ -211,6 +238,10 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
         }
     }
     memcpy(&q->motion, b + pos, sizeof q->motion);
+#ifndef PROJ_HOST
+    if (q->motion.count <= MOTION_MAX)
+        ec_project(q);                              /* (a part of an engine that was cut: engconv.c) */
+#endif
     if (q->motion.count <= MOTION_MAX)
         motion_sanitize(&q->motion);                /* (events on targets that are not recorded: dropped, the project stays) */
     if (!motion_valid(&q->motion) || (q->motion.on >> PROJ_NTRK)) return 0;
@@ -368,7 +399,7 @@ static int project_restore_runtime(const project_t *input)
         memcpy(t->p, fit[k], sizeof fit[k]);
         for (i = 0; i < NX; i++)                        /* the extension slots (already inside -64 .. 127: proj_bound) */
             XV(t, i) = s->x[i];
-        t->preset = (uint8_t)(ds_count(e) ? s->preset % ds_count(e) : 0u);   /* (sounds.c) */
+        t->preset = (uint8_t)(s->preset == DS_NONE ? DS_NONE : ds_count(e) ? s->preset % ds_count(e) : 0u);   /* (sounds.c) */
         memcpy(t->step, s->step, sizeof t->step);
         fm6_set_patch(k, fv[k]);                        /* the project's own FM6 patch, never reloaded from SLOT: F n if it is that */
         fm6_env_look(k, FM6_LOOK_KEEP);                 /* (its own AMP ENV knobs stay; the numbers its patch gives are noted) */

@@ -22,6 +22,8 @@ DS_ENDB / DS_ENDB_AT. The AMOUNT in the block is 'bamt' (the category's if absen
 'lcat' (optional): the category the generator's defaults (End B AMOUNT, KEY TRK 0 of a bass or hit) and the browse order were made with; a sound re-filed under another 'cat' (a role for JRNY and the TYPE filter) keeps its sound, its End B and its place in the list. A sound with 'bend' has its End B from the block; one without keeps the seed (below).
 End B by a seed (morph.c morph_rebase_part): 'bamt' (the AMOUNT %, default by category: CAT_BAMT) and 'bseed' (1..65535, chosen by
 tests/sound_audit.c SOUND_BSEED=1 so End B keeps A's loudness and roughly its brightness; absent: the hash of (engine, idx)).
+'was' (optional): (engine number, factory index) the sound had on an engine that was cut (b22, firmware engconv.c): it keeps its number (its place in the list is made with that engine's
+rank, PLACE_ENGINES), and what a multi, the project or a favourite stored of it finds it (DS_MOVED).
 'tamt' (optional, TIDE only): the MUSICAL AMOUNT (1..40) TIDE rolls this factory sound's End B at, instead of MUSICAL's own 40 (tide.h
 TIDE_FACTORY_BAMT; the part's AMOUNT knob stays 40). For a sound whose level rides on its decay, where AMOUNT 40's SHAPE dial moves
 the level out of the End B window (b6, sound audit T2). Plain DUELL never reads it.
@@ -67,6 +69,9 @@ KEY_IDS = ["CHRD", "VOIC"]               # lent like the arp (ui.c ds_keys): a p
 ARP_IDS = ["AMODE", "ARATE", "AOCT", "AGATE", "ASWING", "APROB", "AHOLD", "AORDER"]
 CATS = ["BASS", "LEAD", "PAD", "PLUCK", "KEYS", "PERC", "FX", "OTHER", "ACID"]
 MAX_PAIRS = 64
+# the engines' order the browse numbers were made with (engine numbers: ENGINE_ORDER as it was with PHASE 2, LOFI 3, VOICE 5 and TRIO 6 in it). A cut engine keeps its rank here, for the sounds that
+# 'was' on it; a new engine is appended
+PLACE_ENGINES = [0, 12, 2, 3, 5, 6, 7, 9, 11, 14, 15]
 # a factory sound's End B AMOUNT (%) by category (owner, 2026-10-11): conventional sounds move a little, pads (drones too)
 # and effects more. A sound's own 'bamt' overrides it (by a small step, the reason in its recipe comment)
 CAT_BAMT = {"BASS": 7, "KEYS": 11, "PLUCK": 11, "PERC": 11, "LEAD": 17, "PAD": 27, "FX": 31, "OTHER": 17, "ACID": 7}
@@ -308,11 +313,14 @@ def build(data):
         for key in ("engine", "idx", "name", "cat", "p"):
             if key not in s:
                 die(f"{where}: no '{key}'")
-        unknown = set(s) - {"engine", "idx", "name", "cat", "p", "mono", "recipe", "bamt", "bseed", "tamt", "bend", "bpin", "bfm", "lcat", "text"}
+        unknown = set(s) - {"engine", "idx", "name", "cat", "p", "mono", "recipe", "bamt", "bseed", "tamt", "bend", "bpin", "bfm", "lcat", "text", "was"}
         if unknown:
             die(f"{where}: unknown keys {sorted(unknown)}")
         if "text" in s and (s["text"] is not True or s["cat"] != "FX"):
             die(f"{where}: 'text' is True and only on an FX sound (a texture or drone; TIDE's JOURNEY family TEXT, the DSF_TEXT flag)")
+        was = s.get("was")
+        if was is not None and not (isinstance(was, tuple) and len(was) == 2 and was[0] in PLACE_ENGINES and was[0] not in order and 0 <= was[1] < 255):
+            die(f"{where}: 'was' is (number of a cut engine, its factory index)")
         name = s["name"]
         if not 0 < len(name) <= 12 or not all(32 <= ord(c) < 127 for c in name) or '"' in name or "\\" in name:
             die(f"{where}: the name must be 1..12 plain characters")
@@ -441,7 +449,7 @@ def build(data):
                 die(f"{where}: {x}")
         sounds.append({"e": e, "idx": idx, "name": name, "cat": s["cat"], "lcat": s.get("lcat", s["cat"]), "mono": bool(s.get("mono")), "arp": arp, "late": n >= getattr(data, "N_BASE", 1 << 30), "tail": (n - getattr(data, "N_LATE", 1 << 30)) if n >= getattr(data, "N_LATE", 1 << 30) else -1,
                        "keys": keys, "text": bool(s.get("text")), "pairs": sorted(pairs.items()), "recipe": s.get("recipe", ""), "bamt": bamt,
-                       "bseed": bseed, "tamt": tamt, "endb": block})
+                       "bseed": bseed, "tamt": tamt, "endb": block, "was": was})
     for e in {x["e"] for x in sounds}:
         got = sorted(x["idx"] for x in sounds if x["e"] == e)
         if got != list(range(len(got))):
@@ -449,8 +457,13 @@ def build(data):
     if len(sounds) > 255:
         die("more than 255 sounds: widen DS_LIST / DS_ENG_AT")
     sounds.sort(key=lambda x: (x["e"], x["idx"]))
-    rank = {e: i for i, e in enumerate(order)}
-    lst = sorted(range(len(sounds)), key=lambda g: (sounds[g]["late"], sounds[g]["tail"], CATS.index(sounds[g]["lcat"]), rank.get(sounds[g]["e"], 99),
+    rank = {e: i for i, e in enumerate(PLACE_ENGINES)}
+    if [e for e in PLACE_ENGINES if e in order] != order:
+        die(f"PLACE_ENGINES {PLACE_ENGINES} does not follow ENGINE_ORDER {order}")
+    moved = [x["was"] for x in sounds if x["was"]]
+    if len(set(moved)) != len(moved):
+        die("'was': two sounds with one old identity")
+    lst = sorted(range(len(sounds)), key=lambda g: (sounds[g]["late"], sounds[g]["tail"], CATS.index(sounds[g]["lcat"]), rank[sounds[g]["was"][0] if sounds[g]["was"] else sounds[g]["e"]],
                                                     sounds[g]["name"]))
     idname = {v: k for k, v in ids.items()}
     for xn, (wid, *_rest) in xtp.items():
@@ -535,6 +548,9 @@ def emit(path, sounds, lst, engines, cats, idname):
     if not flat:
         L.append("    0")
     L += ["};", f"static const uint16_t DS_ENDB_AT[DS_N + 1u] = {{" + ", ".join(map(str, offs)) + "};", ""]
+    moved = [f"{{{s['was'][0]}, {s['was'][1]}, {s['e']}, {s['idx']}}}" for s in sounds if s["was"]]
+    L += ["/* the sounds of the engines that were cut: old engine, old factory index, engine, factory index (sounds.c ds_moved) */",
+          f"#define DS_NMOVED {len(moved)}u", "static const uint8_t DS_MOVED[DS_NMOVED ? DS_NMOVED : 1u][4] = {" + (", ".join(moved) or "{0}") + "};", ""]
     eng_at = [sum(1 for s in sounds if s["e"] < e) for e in range(NENG_TABLE + 1)]
     L += ["static const uint8_t DS_ENG_AT[DS_NENG + 1u] = {" + ", ".join(map(str, eng_at)) + "};",
           "/* the browse order (BASS LEAD PAD PLUCK KEYS FX OTHER; within one by ENGINE_ORDER, then name; the sounds past N_BASE after those, the same way): DS_SOUNDS indices */",

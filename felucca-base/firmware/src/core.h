@@ -50,6 +50,12 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
  * and its engine shows "-" */
 #define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u)
 #define NENG_RETIRED 5
+/* The engines cut in b22 (a bit per engine number): their stored sounds are not silent, they are converted as they load to the nearest engine there is (engconv.c, the one
+ * place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
+#ifndef ENGI_CUT_MASK
+#define ENGI_CUT_MASK 0x0000u
+#endif
+#define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_BANK 128u             /* the bank of 128 (program change bank 0 / 1, the favorites' slot bits): #1..#124 and the USER slots U1..U4 (tide.h) */
 #define UP_SLOTS 182u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the

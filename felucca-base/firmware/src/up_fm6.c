@@ -29,7 +29,7 @@ static int upf_put(uint32_t k, const uint8_t *pk)
     int rc;
     if (!upf_fm6(k))
         return 1;
-    r = *up_rec(k);
+    r = *up_rec_raw(k);
     fm6_unpack(pk, v);
     fm6_pack(v, c);
     up_pk_in = c;

@@ -2324,6 +2324,26 @@ static uint32_t morph_bv_size(const uint8_t *b, uint32_t avail, uint32_t eng)
     len = TIDE_MBV_SIZE(b, avail, len);                  /* TIDE hook (H9) */
     return len;
 }
+/* the block's bitmap and values: engine eng's End B v against the Original ref (both by wide id), into out (its bitmap and values zero): the next free bit, on a byte */
+static uint32_t morph_bv_put(uint32_t eng, const int16_t *v, const int16_t *ref, uint8_t *out)
+{
+    uint32_t w, at = MBV_HDR * 8u;
+    for (w = 0; w < EXT_P_LEN; w++)
+        if (mbv_wid(w) && !mbv_never(w) && wv_code(eng, w, v[w]) != wv_code(eng, w, ref[w])) {
+            out[2u + w / 8u] |= (uint8_t)(1u << (w % 8u));
+            bs_put(out, &at, wv_code(eng, w, v[w]), wv_bits(eng, w));
+        }
+    return (at + 7u) & ~7u;
+}
+/* .. and back: the values the block b names into end (by wide id, the others as they are); the bit after them, on a byte */
+static uint32_t morph_bv_get(uint32_t eng, const uint8_t *b, int8_t *end)
+{
+    uint32_t w, at = MBV_HDR * 8u;
+    for (w = 0; w < EXT_P_LEN; w++)
+        if (b[2u + w / 8u] >> (w % 8u) & 1u)
+            end[w] = (int8_t)clamp(wv_val(eng, w, bs_get(b, &at, wv_bitsl(eng, w, b[0] & MBV_W4))), -128, 127);
+    return (at + 7u) & ~7u;
+}
 /* part pi's End B as a block into out (MBV_MAX bytes), against the Original ref (EXT_P_LEN values by wide id: what the record / project stores of the sound;
  * the gap at 127 is not read): its length, 0 = no block (the part's morph was never used, or it belongs to another sound). End B as the B end sounds it
  * (the live values with the morph at 127, no ramp: morph_effective_x); nothing of the morph changes */
@@ -2331,7 +2351,7 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
 {
     morph_part_t *mp;
     int16_t v[EXT_P_LEN];
-    uint32_t w, at, eng, i, any = 0;
+    uint32_t at, eng, i, any = 0;
     if (pi >= NSHOWN || !mph[pi].n[0] || morph_stale(&trk[pi], &mph[pi]))
         return 0;
     mp = &mph[pi];
@@ -2340,14 +2360,7 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
     memset(out, 0, MBV_MAX);
     out[0] = MBV_W4;
     out[1] = (uint8_t)(mp->amount + 1u);
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (mbv_wid(w) && !mbv_never(w) && wv_code(eng, w, v[w]) != wv_code(eng, w, ref[w]))
-            out[2u + w / 8u] |= (uint8_t)(1u << (w % 8u));
-    at = MBV_HDR * 8u;
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (out[2u + w / 8u] >> (w % 8u) & 1u)
-            bs_put(out, &at, wv_code(eng, w, v[w]), wv_bits(eng, w));
-    at = (at + 7u) & ~7u;
+    at = morph_bv_put(eng, v, ref, out);
     {
         const uint8_t *pn = mp->pin[mp->top[1] % EDITB_PINH];
         for (i = 0; i < PIN_BYTES; i++)
@@ -2378,18 +2391,14 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
 static void morph_bv_load(uint32_t pi, const uint8_t *b)
 {
     morph_part_t *mp = &mph[pi];
-    uint32_t eng = mp->eng, len = morph_bv_size(b, MBV_MAX, eng), w, at, k, i;
+    uint32_t eng = mp->eng, len = morph_bv_size(b, MBV_MAX, eng), at, k, i;
     int8_t end[EXT_P_LEN];
     if (!len)
         return;
     if (b[1])
         mp->amount = (uint8_t)(b[1] - 1u);
     memcpy(end, mp->base, EXT_P_LEN);
-    at = MBV_HDR * 8u;
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (b[2u + w / 8u] >> (w % 8u) & 1u)
-            end[w] = (int8_t)clamp(wv_val(eng, w, bs_get(b, &at, wv_bitsl(eng, w, b[0] & MBV_W4))), -128, 127);
-    at = (at + 7u) & ~7u;
+    at = morph_bv_get(eng, b, end);
     MORPH_LOCK();
     k = (mp->top[1] + 1u) % MORPH_HIST;
     memcpy(mp->h[1][k], end, P_COUNT);

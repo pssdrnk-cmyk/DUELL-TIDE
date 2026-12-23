@@ -367,6 +367,7 @@ static int mu_unpack(project_t *q, uint8_t amt[NSHOWN], uint8_t set[6], const ui
     }
     q->motion.count = (uint8_t)n;
     q->motion.on = b[7];
+    ec_project(q);                                  /* (a part of an engine that was cut: engconv.c) */
     motion_sanitize(&q->motion);                    /* (events an older firmware recorded on a target that is no longer one are dropped, not the multi) */
     if (!motion_valid(&q->motion))
         return 0;
