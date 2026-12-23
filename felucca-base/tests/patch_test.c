@@ -495,7 +495,7 @@ int PATCH_TEST_MAIN(void)
         up_put(44u, 0); up_put(45u, 0);
     }
 
-    /* 1d (DUELL 1.1, PT_VER 4): the 28 extension slots are values by wide id (XW_BASE + i) in the record's sparse values; End B with the values set by
+    /* 1d (DUELL 1.1, PT_VER 4): the 29 extension slots are values by wide id (XW_BASE + i) in the record's sparse values; End B with the values set by
      * hand is the MBV block (PTF_MB). The 1.0 extension block (PTF_XB: tags, its own list of edits) is gone, and up_rec's xb list is no longer filled */
     {
         static uint8_t raw[PT_WORST + 8], good[PT_WORST + 8], keep[MBV_MAX];
@@ -517,7 +517,7 @@ int PATCH_TEST_MAIN(void)
         p = pt_raw(41u);
         ck("  one slot off its default (LINK 0): that slot alone among the record's values, no more than two bytes more (its bits)", ok && p && rec_xbits(p) == 1u << X_LINK && pt_rd16(p) >= n0 && pt_rd16(p) <= n0 + 2u);
         XV(t, X_LINK) = (int16_t)xb_def(X_LINK) - 64;
-        /* all 28 slots off default and End B with values set by hand: SAVE, a power cycle, up_rec, the record's End B and a LOAD */
+        /* all 29 slots off default and End B with values set by hand: SAVE, a power cycle, up_rec, the record's End B and a LOAD */
         for (i = 0; i < NX; i++)
             XV(t, i) = (int16_t)(i * 9u % 120u) - 60;
         XV(t, X_SUBHARM) = 127; XV(t, X_CYCURVE) = -64;
@@ -532,7 +532,7 @@ int PATCH_TEST_MAIN(void)
         for (i = 0; i < NX; i++)
             ok &= xfit_eq(0, i, up_xval(&r, i), i == X_SUBHARM ? 127 : i == X_CYCURVE ? -64 : (int)(i * 9u % 120u) - 60);
         eb = rec_endb(42u, &ebn);
-        ck("  all 28 slots off default and End B with values set by hand: after SAVE and a power cycle up_rec has every slot, the record the same End B block",
+        ck("  all 29 slots off default and End B with values set by hand: after SAVE and a power cycle up_rec has every slot, the record the same End B block",
            ok && nmine >= 3u && eb && ebn == nkeep && !memcmp(eb, keep, nkeep) && (eb[0] & MBV_PINS));
         for (i = 0; i < NX; i++)
             XV(t, i) = 0;

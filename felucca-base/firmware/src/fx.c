@@ -683,7 +683,7 @@ busy:
     return 0;
 }
 #endif
-/* The delay loop's colour filter coefficient (COLR): 2000 + COLR x 240. CLFO (G_DCLFO, page COLR LFO): a slow triangle on it, +-(8 x CLFO) COLR units around the set value at 0.25 Hz
+/* The delay loop's colour filter coefficient (COLR): 2000 + COLR x 240. CLFO (G_DCLFO, page TAILS): a slow triangle on it, +-(8 x CLFO) COLR units around the set value at 0.25 Hz
  * (the period 4 s counted in the samples the delay stages have run, dly_lfo_s: both buses and every mode see the same phase; the bench's per-test reset puts it back to 0, bench.c), kept inside COLR 0..127. CLFO 0 (also every record from before CLFO): the plain colour, one load and a compare */
 static int32_t dly_cv = 2000 + 70 * 240;     /* the colour this block runs at, set by mix_sends (the hot dly_mod reads it: a call into the flash grew the hot block past its reserve) */
 static uint32_t dly_lfo_s;                   /* samples into the 4 s triangle (only counts while CLFO is on) */

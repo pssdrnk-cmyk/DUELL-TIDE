@@ -14,6 +14,7 @@
  *   WHAT     held down at 100 %: exactly the dry parts and the chorus are left, 6 reverbs x every delay mode, plain and modulated, STEREO / LAYER / DUEL
  *   DUEL     part 1's kick leaves part 2's side bit for bit alone, and the other way
  *   ONCE     the ring of before the kick goes down the same whether the part has its own MIDI ducker or not
+ *   GROUND   the same kick with GROUND on part 2: the tails go down and GROUND dips to it, neither changes what the other does, also when the part's own ducker takes the note
  * DISTANCE
  *   DRY      a part at every value against itself at 0: its dry sound is a cosine down (0, -3, -24 dB), its three sends bit for bit the same, and back at 0 it is the same sound
  *   WAY      0 to 127 and back at once under a steady sound: in lines, 62 ms, no jump; a part that was silent starts at its value
@@ -404,6 +405,57 @@ static void t_kd_once(void)
         ok &= keep[i] == rec_l[i];
     rx("the ring of before the kick goes down once: bit for bit the same with the part's own MIDI ducker at 100 % beside it", ok);
 }
+/* GROUND (part 2) listens to the same kick (ground_run.c ground_hear) as the tails do */
+static void t_kd_ground(void)
+{
+    static ground_t was;
+    uint32_t m, src, w, heard = 1, same = 1, tails = 1, dips = 1;
+    for (m = 0; m < DM_N; m++)
+        for (src = 0; src < 2u; src++) {
+            uint64_t h[3];
+            for (w = 0; w < 3u; w++) {                  /* kicks at 0 %, kicks at 100 %, no kick at 100 % */
+                uint32_t k;
+                ground_t *S;
+                dsp_clean(m);
+                buses(2, DMD_PING, 80);
+                stab(0, 100, 80);
+                host_preset(&trk[1], eng_of("GROUND"), 0);
+                trk[1].p[P_DLY] = 60, trk[1].p[P_REV] = 60;
+                trk[1].p[P_DKSRC] = src ? 2 : 0;        /* (2 = MIDI with one note: midi_event drops the kick's note after both have heard it) */
+                trk[1].p[P_DKDEP] = 0;
+                er_put(64);
+                kd_rest(w ? 100 : 0);
+                rec_n = 0;
+                trk_note_on(&trk[1], 33, 110);
+                mblk(40);
+                S = ground_of(&trk[1]);
+                memset(S, 0, sizeof *S);
+                for (k = 0; k < 4u; k++) {
+                    hit(0, 1);
+                    mblk(FS / 20u / CTL);
+                    hit(0, 0);
+                    if (w < 2u) {
+                        kick(1);
+                        heard &= S->kick == 100u && S->kseen == 1u && (w ? kd_run && kd[dm_split ? 1 : 0].hit : !kd_run);
+                    }
+                    mblk(FS / 4u / CTL);
+                }
+                h[w] = hashr();
+                if (!w)
+                    was = *S;
+                else if (w == 1u)
+                    same &= !memcmp(&was, S, sizeof was);
+                else
+                    dips &= memcmp(&was, S, sizeof was) != 0;
+                trk_note_off(&trk[1], 33);
+            }
+            tails &= h[0] != h[1];
+        }
+    rx("GROUND on part 2, all three modes, the part's ducker on PUMP or on that same note: one kick reaches GROUND and the tails", heard);
+    rx("  .. GROUND's own state is bit for bit the same at KICK DUCK 0 and 100 %", same && dips);
+    rx("  .. and the tails do go down under it", tails);
+    kd_rest(0);
+}
 
 static void far_rest(void)                              /* DISTANCE 0, the parts silent (as mix_gather leaves one) */
 {
@@ -568,6 +620,7 @@ int main(void)
     t_kd_what();
     t_kd_duel();
     t_kd_once();
+    t_kd_ground();
     t_far_dry();
     t_far_way();
     t_far_duel();

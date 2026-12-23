@@ -1813,7 +1813,7 @@ static BENCH_FN void bench_con_set(const char *p)
                     id = (int32_t)i;
                     break;
                 }
-        if (id < 0 || id >= (int32_t)EXT_P_LEN || (id >= (int32_t)P_COUNT && id < (int32_t)XW_BASE)) {   /* (item 105: 128 .. 155 are the extension slots, ext.h: TWIN ROUTE, SUB, CYCLE ..; by number only) */
+        if (id < 0 || id >= (int32_t)EXT_P_LEN || (id >= (int32_t)P_COUNT && id < (int32_t)XW_BASE)) {   /* (item 105: 128 .. 156 are the extension slots, ext.h: TWIN ROUTE, SUB, CYCLE ..; by number only) */
             bench_err("no such value");
             return;
         }

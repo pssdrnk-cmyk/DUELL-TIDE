@@ -895,7 +895,7 @@ static __attribute__((noinline)) const char *mod_dst_name(const track_t *t, int3
     switch (v) {                          /* the destinations' names in full words (N_MDST keeps the stored keys); a two-word name breaks into the card's two lines.
                                            * What a card cannot hold in 49 px is cut by the card (ui_draw.c cv_text_fit), never shortened here (the rows: ui_graph.c graph_mod) */
     case MD_SHP:    return "TIMBRE";      /* (the SHAPE input of every engine: per engine names need a table of the engines' own words, not built; the DEST line says the same) */
-    case MD_DIST:   return "SATURATION";     /* (the destination and every card that modulates it say SATURATION; the effect is the SATURATOR and DRIVE is its control on the FX page) */
+    case MD_DIST:   return "SATURATION";     /* (the destination and every card that modulates it say SATURATION; the effect is the SATURATOR and DRIVE is its control on the page EQ 2/2) */
     case MD_CHO:    return "CHORUS\nSEND";
     case MD_DLY:    return "DELAY\nSEND";
     case MD_REV:    return "REVERB\nSEND";

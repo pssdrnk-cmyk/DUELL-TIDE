@@ -28,8 +28,8 @@
  *      the automation: a count, then (place, param, value) per event of parts 1..2 (core.h motion_event_t)
  *      then XFADE (0..100), SPLIT (0 OFF, 1..128 note + 1, 129 MIDDLE): core.h mix_xf, mix_split
  *   Sizes: 56 bytes of header and globals, a part 168 + End B (at most MBV_MAX 199) + 7 per used step (+ 112 FM6), the automation 1 + 3 per event, 2 mix bytes.
- *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1905 bytes (1827 measured at the worst ranges): the record always holds the
- *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (3 events at the very worst), a save that has more keeps the first
+ *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1913 bytes (counted by the _Static_assert at MU_G_AT below): the record always holds the
+ *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (1 event at the very worst), a save that has more keeps the first
  *   that fit and says PARAMETER LOCKS CUT.
  *   Only a record of exactly this version (MU_VER 8) with np = P_COUNT and ng = MU_NG loads. A record of an older firmware
  *   (versions below MU_VER 8, an older P_COUNT) or of a newer one does not: the slot lists as empty ("--") and a LOAD says

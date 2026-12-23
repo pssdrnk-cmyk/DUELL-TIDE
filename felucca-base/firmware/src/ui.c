@@ -108,8 +108,8 @@ static void patch_restore_all_do(void);      /* SAVE > TOOLS: RESTORE ALL */
  * its default is 0) */
 #define ui_prefs (favorites.factory[15][30])
 /* BASS MONO (fx.c bass_mono) is a sound setting of the music, the page MASTER's: song.bm (core.h G_BM), kept in the autosave, the project and the multis
- * (project.c byte 65, multi.c byte 5), not in the settings record. [15][29] (the STYLE byte) is unused; whatever it
- * holds is ignored. ui_input copies song.bm to fx.c bm_sel every frame */
+ * (project.c byte 65, multi.c byte 5), not in the settings record. ([15][29], once the STYLE byte, is ECHO TO ROOM:
+ * room_sync below.) ui_input copies song.bm to fx.c bm_sel every frame */
                                                /* (1: unused; an older record may hold it: keep it clear, never reused) */
 #define PREF_ANIM_OFF 2u                       /* MENU > ANIM OFF (#46): values snap (no rolling digits, no glide) */
 #define PREF_ACCEL 4u                          /* MENU > KNOB ACCEL ON (#52): fast turns of wide values x2..x8 */
