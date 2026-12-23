@@ -1915,13 +1915,14 @@ static void list_turn(uint32_t j, int32_t steps)
     m = o.v[j][clamp(o.at[j] + steps, 0, o.n[j] - 1)];
     if (m == o.v[j][o.at[j]])
         return;
+    pl_pend_on = 0;
     if (j)
         list_eng = (uint8_t)m;                           /* (into TIDE's record by tide_ui.c tide_settings, which saves it) */
-    else
+    else {
         list_set(m);
-    pl_pend_on = 0;
+        settings_save();
+    }
     ui_refresh();
-    settings_save();
 }
 /* the category of the sound track t plays: its slot's, else its factory sound's (the editor's default) */
 static uint32_t track_cat(const track_t *t)
@@ -2005,16 +2006,22 @@ static void pl_poll(void)                                /* every frame */
     else if ((int32_t)(fm1_ms - pl_pend_t) >= 0)
         pl_commit();
 }
+/* a step has nowhere to go: the list shown is empty, or it holds one sound and the part plays it (cur 0: not loaded again, so its edits and the notes stay) */
+static int list_stuck(uint32_t cur, uint32_t total)
+{
+    if (total > 1u || (total && cur))
+        return 0;
+    ui_message(total ? "1 SOUND IN LIST" : list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST");
+    return 1;
+}
 /* K1 / PRESETS: role = the knob's accel role, or 0xFF for no acceleration. steps = the signed detents of this read. KNOB ACCEL OFF (or role 0xFF): one place
  * per read in the direction of the turn, loaded at once, round the ends. */
 static void pl_step(uint32_t role, int32_t steps)
 {
     uint32_t total, cur = pl_cursor(&total);
     int32_t s = steps > 0 ? 1 : -1, t;
-    if (!total) {
-        ui_message(list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST");
+    if (list_stuck(cur, total))
         return;
-    }
     if (role != 0xFFu && (ui_prefs & PREF_ACCEL))
         s = accel(role, steps, (int32_t)total);
     if (s == 1 || s == -1 || cur >= total) {
@@ -2028,14 +2035,7 @@ static void pl_step(uint32_t role, int32_t steps)
     pl_pend_t = fm1_ms + PL_SETTLE_MS;
     ui_refresh();
 }
-/* the slot the cursor is on (also a place a fast turn waits on, pl_pend); UP_SLOTS: none (the list shown is empty, or the part's sound is in no slot of it) */
-static uint32_t pl_cursor_slot(void)
-{
-    uint32_t total, cur = pl_cursor(&total);
-    return cur < total ? preset_at(cur) : UP_VSLOTS;
-}
-
-/* FAV of the selected part's place: its slot, or the read-only place of its factory sound (a sound in neither has no flag: the card says NO SLOT) */
+/* FAV of the selected part's place: its slot, or the read-only place of its factory sound, in the list shown or not (a sound in neither has no flag: NO SLOT) */
 static int preset_favorite(void)
 {
     uint32_t s = slot_place(TSEL);
@@ -2156,7 +2156,8 @@ static void pc_poll(void)                            /* every main-loop pass: th
 static void preset_step(int32_t direction)
 {
     uint32_t total, cur = preset_pos(&total);
-    if (!total) { ui_message(list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST"); return; }
+    if (list_stuck(cur, total))
+        return;
     preset_go(cur >= total ? (direction > 0 ? 0 : total - 1) :
               (cur + (direction > 0 ? 1u : total - 1u)) % total);
 }

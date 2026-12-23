@@ -1245,11 +1245,11 @@ static void card_paint(const card_geo_t *g, uint32_t c, int32_t gx, int32_t gw, 
             two = 1;
         } else if (vb[0] && (uint8_t)vb[0] <= K3_FAV) {  /* PATCHES' KNOB 3 (cols_browse): what a turn left and a turn right do, "< star" and "SAVE >", in T on the values' baseline */
             const int32_t ty = UT_TY(T, g->val_base);
-            if (vb[0] != K3_SAVE) {                      /* (no star: the sound has no place to keep one) */
+            if (vb[0] != K3_SAVE) {                      /* (no star: the sound that plays is in no slot, nothing keeps one) */
                 x = cv_text_on(pad, ty, &AF_T, "<", col, T_BG);
                 cv_icon_in(x + 2, g->val_base + 1 - AF_T_CAP_H, 0, AF_T_CAP_H, 12, vb[0] == K3_FAV ? ICON_X_STAR : ICON_X_STAR_O, col, T_BG);
             }
-            cv_text_r(gw - 4, ty, &AF_T, "SAVE >", col, T_BG);
+            cv_text_r(gw - 1, ty, &AF_T, "SAVE >", col, T_BG);   /* (the gap between the two is wider than the ones inside them: two things, not one word) */
         } else if (vb[0]) {
             int32_t ty = card_ty(vf, g->val_base), ug;
             uint16_t ucol;
@@ -2989,6 +2989,8 @@ static void cols_browse(void)
     cell_seg_i = o.at[1];
     draw_column(3, "ENGINE", eng_label(list_engine()), "", VAL(3u), -1, ICON_NONE);
     cell_seg_n = cell_seg_i = 0;
+    if (k >= UP_VSLOTS)                            /* (the filters leave the sound that plays out: its star all the same, as SAVE is its) */
+        k = slot_place(TSEL);
     draw_column(2, "TURN", (const char[2]){(char)(k >= UP_VSLOTS ? K3_SAVE : list_fav(k) ? K3_FAV : K3_STAR), 0}, "", VAL(2u), -1, ICON_NONE);   /* (a turn right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
 }
 /* SLOT, then LOAD SAVE (GO buttons) */

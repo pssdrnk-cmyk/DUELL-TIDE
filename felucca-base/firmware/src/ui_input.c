@@ -1391,8 +1391,8 @@ static void edit_param(uint32_t slot, int32_t steps)
             int32_t d = gesture_det(1u, steps, 1);
             if (d > 0)                                    /* SAVE: the same window as the SAVE button held (rename, another slot, overwrite) */
                 patch_save_ask();
-            else if (d && pl_cursor_slot() < UP_VSLOTS)   /* the star on / off (a place with no flag: no star on the card, nothing) */
-                preset_mark(!preset_favorite());
+            else if (d)                                   /* the star of the sound that plays, on / off, also when the filters leave it out (so a star taken off under FAV comes back; */
+                preset_mark(!preset_favorite());          /* a sound in no slot: no star on the card, NO SLOT) */
         }
         return;
     }

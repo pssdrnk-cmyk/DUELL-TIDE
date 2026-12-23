@@ -11,7 +11,7 @@
  *   3. the slots: a fresh unit holds the factory sound in all 128 (nothing written), SAVE overwrites the slot it is told to (K1 in the dialog picks it,
  *      the slot the sound came from is offered), RESTORE brings the factory sound back bit for bit, RESTORE ALL, MIDI program change = the slot,
  *      FAV is the slot's, a power cut at every step of a SAVE, a RESTORE and a RESTORE ALL;
- *   4. the page: ONE list of 128 slots (the number, the name), K1 steps and loads, K2 TYPE a filter, K3 SAVE, K4 FAV (1.1: no RESTORE on the page).
+ *   4. the page: ONE list of 128 slots (the number, the name), K1 steps and loads, K2 TYPE and K4 ENGINE the filters, K3 the star (left) and SAVE (right) (1.1: no RESTORE on the page).
  *   build/host/patch_test            (DUELL/host_tests.sh "patch") */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
@@ -1537,22 +1537,46 @@ int PATCH_TEST_MAIN(void)
         ok &= !list_engine();
         ck("  a stored engine this build does not have reads as ALL", ok);
         list_eng = 0;
-        {   /* the page: the sound that plays is not in the list: no number, no star, only SAVE */
+        {   /* the page: the sound that plays is not in the list: no number; its star and SAVE all the same */
             sl_load(0u);
             list_eng = (uint8_t)(sl_engine(0u) == ENGI_WAVE ? 1u : 1u + ENGI_WAVE);
             go_title("PATCHES");
             frames(500);
             ok = pl_cursor(&total) == 0xFFFFFFFFu && total > 0u && !favorite_has(NENGINES, 0u);
             turn(EN_K3, -1);
-            ok &= !favorite_has(NENGINES, 0u) && !ui.confirm;
+            ok &= favorite_has(NENGINES, 0u) && !ui.confirm;
+            frames(500);
+            turn(EN_K3, -1);
+            ok &= !favorite_has(NENGINES, 0u);
             frames(500);
             turn(EN_K3, 1);
             ok &= ui.confirm == CF_SAVE_OVER;
             press(B_OCTDN);
             frames(500);
             turn(EN_K1, 1);
-            ck("  the playing sound outside the list: K3 has no star and still saves; K1 goes to the list's first sound", ok && pl_cursor(&total) == 0u && sl_engine(preset_at(0)) == list_engine() - 1u);
+            ck("  the playing sound outside the list: K3 is its star and saves it; K1 goes to the list's first sound", ok && pl_cursor(&total) == 0u && sl_engine(preset_at(0)) == list_engine() - 1u);
             list_eng = 0;
+        }
+        {   /* a list of one sound, FAV: the sound that plays is not loaded again (its edits stay); its star taken off comes back with the next turn left */
+            int16_t v;
+            memset(&favorites.user, 0, sizeof favorites.user);
+            memset(favorites.user_hi, 0, sizeof favorites.user_hi);
+            sl_load(5u);
+            favorite_set(NENGINES, 5u, 1);
+            list_set(1u);
+            frames(500);
+            v = TSEL->p[P_E4] = (int16_t)(TSEL->p[P_E4] + 1);
+            turn(EN_K1, 1);
+            ok = pl_cursor(&total) == 0u && total == 1u && TSEL->p[P_E4] == v && !strcmp(ui.msg, "1 SOUND IN LIST");
+            turn(EN_PRESET, -1);
+            ck("a list of one sound: K1 and PRESETS say so and don't load it again (the part's edits stay)", ok && TSEL->p[P_E4] == v && pl_cursor(&total) == 0u);
+            turn(EN_K3, -1);
+            ok = !favorite_has(NENGINES, 5u) && pl_cursor(&total) == 0xFFFFFFFFu && !total;
+            frames(500);
+            turn(EN_K3, -1);
+            ck("  TYPE FAV, the star taken off: the sound leaves the list; K3 left again brings the star and the sound back", ok && favorite_has(NENGINES, 5u) && pl_cursor(&total) == 0u && total == 1u);
+            favorite_set(NENGINES, 5u, 0);
+            list_set(0);
         }
     }
     go_title("PATCHES");

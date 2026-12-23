@@ -2009,15 +2009,12 @@ static void graph_browse(void)
     {                                                   /* TEMPLATE 9: five rows, the cursor on the middle one (ALL goes round; a type or an engine is a bounded window) */
         uint32_t r;
         if (!total) {
-            char b[24];
-            if (list_mode() == 1u) {
-                list5_note("NO FAVORITES", "TYPE ALL TO ADD SOUNDS");
-                return;
-            }
-            str_cpy(b, "NO ", sizeof b);                /* a type or an engine with no sound (its last one was erased or given another category) */
-            str_cpy(b + 3, list_mode() ? list_name(list_mode()) : eng_label(list_engine()), sizeof b - 3);
-            str_cpy(b + str_len(b), " SOUNDS", sizeof b - str_len(b));
-            list5_note(b, list_mode() ? "[K2] ANOTHER TYPE" : "[K4] ANOTHER ENGINE");
+            const uint32_t m = list_mode(), e = list_engine();   /* both filters named: NO FAVORITES, NO WAVE FAVORITES, NO PAD SOUNDS, NO WAVE PAD SOUNDS (the last one was erased or changed) */
+            const char *const w[] = {"NO ", e ? eng_label(e) : "", e ? " " : "", m > 1u ? list_name(m) : "", m > 1u ? " " : "", m == 1u ? "FAVORITES" : "SOUNDS"};
+            char b[32] = "";
+            for (r = 0; r < NELEM(w); r++)
+                str_cpy(b + str_len(b), w[r], sizeof b - str_len(b));
+            list5_note(b, m > 1u ? "[K2] ANOTHER TYPE" : e ? "[K4] ANOTHER ENGINE" : "TYPE ALL TO ADD SOUNDS");
             return;
         }
         c0 = cur < total ? cur : 0u;

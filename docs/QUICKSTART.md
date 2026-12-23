@@ -108,7 +108,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - A slot holds the sound you saved there, or else its factory sound.
   - **Knob 1 PATCH** steps the list you see and loads each sound.
   - **Knob 2 TYPE** filters by kind: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, and FAV (your favourites) last.
-  - **Knob 3**: a turn left puts the star on the sound or takes it off, a turn right opens the save window (the same as holding SAVE). One turn is one change; let the knob rest for a moment before the next.
+  - **Knob 3**: a turn left puts the star on the sound or takes it off, a turn right opens the save window (the same as holding SAVE). One turn is one change; let the knob rest for a moment before the next. Both are for the sound that plays, also when the filters leave it out of the list.
   - **Knob 4 ENGINE** filters by engine: ALL, ANALOG, FM6, WHEEL, PHYSICAL, NOISE, WAVE, GROUND. TYPE and ENGINE work together (PAD with WAVE: the WAVE pads), and each only offers what has a sound under the other. Neither changes the sound that plays, and both are kept over a restart.
   - **SAVE > TOOLS** has RESTORE ALL (every slot gets its factory sound).
   - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 49 is #178, programs 124 to 127 are #125 to #128).
