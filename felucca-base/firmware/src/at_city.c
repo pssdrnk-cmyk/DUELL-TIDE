@@ -162,10 +162,10 @@ AT_FN void at_plane(atmos_t *S, int32_t *b)
     h = (a * (32767 - S->k[0])) >> 14;
     at_motor(S, &P->m[0], r, h);
     at_motor(S, &P->m[1], r + (1u << 28) / (uint32_t)(S->per ? S->per : 2200), h >> 1);
-    h = (mulq15(mulq15(a, S->k[3]), S->k[3]) * (32767 - s)) >> 16;      /* the turbine: two narrow bands a fifth apart, heard from the front */
+    h = (mulq15(mulq15(a, S->k[3]), S->k[3]) * (32767 - s)) >> 16;      /* the turbine: two narrow bands, the note three octaves up and the fifth under it, heard from the front */
     P->whine[0].q = P->whine[1].q = 5;
     at_band(S, &P->whine[0], r << 3, h);
-    at_band(S, &P->whine[1], r * 12u, h);
+    at_band(S, &P->whine[1], r * 6u, h);
     t = (int32_t)(((0xFFFFFFFFu / (at_fall(S, k, 0) >> 6)) * (uint32_t)u) >> 7);   /* the echo's delay, Q14: a whole wave of the note overhead, less when the plane is low in the sky */
     do {
         r = P->w++;
