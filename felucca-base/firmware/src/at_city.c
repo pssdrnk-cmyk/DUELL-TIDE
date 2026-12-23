@@ -101,17 +101,19 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
     uint32_t r;
     t = (AT_END << 20) / v;
     s = (32767 - S->k[0]) >> 8;
-    s = 400 + s * s * 2;
-    if (C->next > t + S->per + s)                       /* (a knob was turned: not the old, long wait) */
+    s *= s * 5;
+    if (C->next > t + S->per + 2100 + s)                /* (a knob was turned: not the old, long wait) */
         C->next = t;
     if (S->hit || (--C->next <= t && c->t <= t >> 2)) {  /* the next car: it is heard long before it is here (a note calls one that is nearly here) */
-        u = at_meet(S, S->hit ? t >> 2 : t);
+        u = S->hit ? t >> 2 : t;
+        if (S->hit || !(C->nc & 3))                      /* (they come in bunches: the first one on the BEAT line, three close behind it, then a gap) */
+            u = at_meet(S, u);
         S->hit = 0;
         c->p = 560 + (S->rng & 255);                     /* (a lorry .. a small one) */
         c->dir = S->rng >> 31 | 1;
         c->t = u + t;
         C->nc++;
-        C->next = u + 400 + (int32_t)at_rnd(S, (uint32_t)s - 400u);
+        C->next = u + 500 + (int32_t)at_rnd(S, C->nc & 3 ? 1600 : (uint32_t)s);
     }
     at_roar(S, mulq15(w, 8500 + (S->k[0] >> 1)), C->hi);
     at_motor(S, &C->hum, at_fall(S, at_mains(S), 0), (40000 - w) >> 5);
@@ -141,21 +143,26 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
     at_up(C->h.x, 1, &C->h.y, b);
 }
 
-/* PLANE: JET a propeller .. a jet, HEIGHT over the roof, quick and loud .. high up, slow and dull, SPEED, and with it how far the pitch falls, WHINE the turbine.
+/* PLANE: JET two propellers .. a jet, from the middle up with its turbine, HEIGHT over the roof, quick and loud .. high up, slow and dull, HOLLOW a plain roar .. deep and ringing,
+ * HOLD it passes .. it slows down overhead .. it hangs there, a drone, until the knob comes back.
  * The roar and its echo from the ground make a hollow tone that falls while the plane comes and rises again when it goes: straight overhead it is on the held note (KEY). The two propellers are never
  * quite in step: they beat once in a BEAT line, and they fall from the fifth or the octave above to the note */
 AT_FN void at_plane(atmos_t *S, int32_t *b)
 {
     at_plane_t *P = &S->u.plane;
-    int32_t *x = P->h.x, k, t, u, s, a, h, v = at_way(S->k[1], S->k[2]), lead = (AT_END << 20) / v;
+    int32_t *x = P->h.x, k, t, u, s, a, h, v = at_way(S->k[1], 16000), lead = (AT_END << 20) / v;
     uint32_t r;
     a = (AT_END << 20) - P->t * v;
-    if (--P->t < 0 || P->t > 3 * lead + S->per || (S->hit && (uint32_t)(a + (3 << 19)) > 5u << 19)) {
+    if (S->k[3] < 31000 || (uint32_t)a >> 19)            /* (HOLD all the way up: it stays where it is, just past overhead) */
+        P->t--;
+    if (P->t < 0 || P->t > 3 * lead + S->per || (S->hit && (uint32_t)(a + (3 << 19)) > 5u << 19)) {
         P->t = lead + at_meet(S, S->hit ? lead >> 1 : lead + (S->beat ? 0 : (int32_t)at_rnd(S, (uint32_t)lead)));
         P->dir = S->rng >> 31 | 1;
     }
     S->hit = 0;
-    P->u += (at_pass(S, a) - P->u) >> 4;
+    a = clamp(a, -(AT_END << 20), AT_END << 20);
+    h = 32767 - mulq15(S->k[3], 32767 - (((a < 0 ? -a : a) * 85) >> 13));   /* (HOLD: the nearer, the slower) */
+    P->u += (at_pass(S, ((a >> 6) * h) >> 9) - P->u) >> 4;
     u = P->u;
     s = P->h.s;
     S->pan = P->dir * mulq15(s, u);
@@ -163,22 +170,24 @@ AT_FN void at_plane(atmos_t *S, int32_t *b)
     h = mulq15(a, 20000 + (S->k[0] << 1));
     at_roar(S, 10000 + ((h * (32767 + (s >> 1))) >> 14), mulq15(h, u - (s >> 2)));   /* (the bright side goes ahead of it, the rumble stays behind) */
     k = at_mains(S);
-    r = at_fall(S, k, at_key(S, k + 80 + (S->k[2] >> 8)) - k);
+    r = at_fall(S, k, at_key(S, k + 144) - k);
     h = (a * (32767 - S->k[0])) >> 14;
     at_motor(S, &P->m[0], r, h);
     at_motor(S, &P->m[1], r + (1u << 28) / (uint32_t)(S->per ? S->per : 2200), h >> 1);
-    h = (mulq15(mulq15(a, S->k[3]), S->k[3]) * (32767 - s)) >> 16;      /* the turbine: two narrow bands, the note three octaves up and the fifth under it, heard from the front */
+    h = S->k[0] - 14000;
+    h = h < 0 ? 0 : (mulq15(a, h) * (32767 - s)) >> 16;      /* the turbine: two narrow bands, the note three octaves up and the fifth under it, heard from the front */
     P->whine[0].q = P->whine[1].q = 5;
     at_band(S, &P->whine[0], r << 3, h);
     at_band(S, &P->whine[1], r * 6u, h);
     t = (int32_t)(((0xFFFFFFFFu / (at_fall(S, k, 0) >> 6)) * (uint32_t)u) >> 7);   /* the echo's delay, Q14: a whole wave of the note overhead, less when the plane is low in the sky */
+    a = mulq15(S->key, 5000 + ((S->k[2] * 5) >> 3)) >> 3;
     do {
         r = P->w++;
         h = P->d[(r - (uint32_t)(t >> 14)) % AT_COMB];
         h += ((P->d[(r - 1u - (uint32_t)(t >> 14)) % AT_COMB] - h) * ((t & 16383) >> 4)) >> 10;
         P->wet += ((h - P->wet) * 11) >> 5;
-        P->d[r % AT_COMB] = *x + (((P->wet >> 3) * (S->key >> 4)) >> 9);
-        *x += (P->wet * 5) >> 3;
+        P->d[r % AT_COMB] = *x + (((P->wet >> 3) * a) >> 9);
+        *x += ((P->wet >> 4) * (S->k[2] >> 8)) >> 3;
     } while (++x < P->h.x + CTL / 2);
     at_up(P->h.x, 1, &P->h.y, b);
 }

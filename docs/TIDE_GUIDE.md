@@ -73,6 +73,7 @@ These are the sound's own settings: they record into the pattern with REC armed,
 - The waves show the sound like an oscilloscope:
   - a held note stands still,
   - a chord beats,
+  - the selected sound's wave is the large one, the other sound's stands smaller behind it,
   - the newest wave in front, glowing (not in GREY, PAPER and MONO); a note makes it brighter,
   - the older ones fainter behind it;
   - at rest the lines lie flat.

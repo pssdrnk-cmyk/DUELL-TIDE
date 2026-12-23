@@ -12,6 +12,7 @@
  *   STILL    no voice: the scene stands still and costs nothing
  *   HIGH     the top of a keyboard: SPACE (it divided by zero from note 104 up), the rain's highest drops, WIND's whistle: every pitch below the limit, the whistle in its octave
  *   TURNED   a knob turned from its slow end to its quick one: the scene does not sit out the old wait (a plane, cars, SPACE's strikes: up to half a minute)
+ *   THUMP    (in BARS) the sea's thump a 16th after the crash starts without a click
  *   BARS     2 and 4 BAR lines are the song's own bars, after PLAY from anywhere and after a rest; STOP is no line; a kick in a rest is not heard at the next note; BEAT turned on: ENDLESS does not run back */
 #define MODE_TEST_NO_MAIN 1
 #include "mode_test.c"
@@ -401,6 +402,17 @@ static void t_bars(void)
     key(48, 1);
     mblk(4);
     ok("insects: a kick while nobody plays is not heard at the next note", !am()->u.bugs.hush);
+    int jump = 0;
+    rig(AS_SEA, 24, 28, 17, 124, 100, 5);
+    key(48, 1);
+    for (int i = 0; i < 1378 * 30; i++) {
+        int b = am()->u.sea.boom, l = am()->buf[CTL - 1];
+        rec_n = 0;
+        mblk(1);
+        if (i > 3000 && b == 1)
+            jump = abs(am()->buf[0] - l) > jump ? abs(am()->buf[0] - l) : jump;
+    }
+    ok("SEA, far off: the thump after a crash swells in, no jump", jump < 3000);
     rig(AS_CLIMB, 100, 64, 64, 64, 100, 0);
     key(48, 1);
     mblk(SEC(5));

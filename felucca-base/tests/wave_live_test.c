@@ -68,7 +68,7 @@ static void turn(uint32_t role, int32_t n)
 }
 /* the two parts' rows, as ui_scope.c wl_area lays them out: part 1's pic_y0 .. pic_e0 - 1, part 2's pic_s1 .. pic_y1 - 1 (HOME with both parts chosen: part 2's name stands between them); again whenever the
  * selection may have changed. pic_h: a lane's height as the stack is laid out in it */
-static int32_t pic_y0, pic_e0, pic_s1, pic_y1, pic_h;
+static int32_t pic_y0, pic_e0, pic_s1, pic_y1, pic_h[2], pic_l0;   /* (pic_l0: the end of part 1's lane) */
 static void pic_rows(void)
 {
     int32_t ay, ah;
@@ -76,16 +76,18 @@ static void pic_rows(void)
     pic_y0 = ay;
     pic_y1 = ay + ah;
 #if TIDE_HOME
-    pic_h = song.both ? UT_HM2_LANE : UT_HM_LANE;
     if (song.both) {
         pic_y0 = UT_HM2_WV1_Y, pic_e0 = UT_HM2_NM2_Y;
         pic_s1 = UT_HM2_WV2_Y, pic_y1 = UT_HM2_WV_END;
+        pic_h[0] = pic_h[1] = UT_HM2_LANE, pic_l0 = pic_e0;
         return;
     }
-    pic_e0 = pic_s1 = pic_y1 - UT_HM_LANE;
+    pic_e0 = pic_s1 = song.sel ? UT_HM_CUT_OFF : UT_HM_CUT_ON;           /* (the chosen part's lane is the larger) */
+    pic_h[0] = song.sel ? UT_HM_LANE_OFF : UT_HM_LANE_ON, pic_h[1] = song.sel ? UT_HM_LANE_ON : UT_HM_LANE_OFF;
+    pic_l0 = song.sel ? UT_HM_WV1_OFF : UT_HM_WV1_ON;
 #else
     pic_e0 = pic_s1 = (pic_y0 + pic_y1) / 2;
-    pic_h = pic_e0 - pic_y0;
+    pic_h[0] = pic_h[1] = pic_e0 - pic_y0, pic_l0 = pic_e0;
 #endif
 }
 static uint32_t pic_px(void) { return (uint32_t)(pic_e0 - pic_y0 + pic_y1 - pic_s1) * 240u; }   /* (a whole picture's pixels) */
@@ -185,7 +187,7 @@ static void watch(uint32_t ms, uint32_t mask, int strike, uint32_t *alive0, uint
 static void light(uint32_t ms, uint32_t *out, uint32_t *over, uint32_t *moved)
 {
     static uint16_t was[240 * 240];
-    const int32_t y1 = song.both ? UT_HM2_WV_END : UT_HM_WV_END, top0 = (song.both ? pic_e0 : pic_s1) - pic_h + UT_HM_BAR_TOP, top1 = pic_y1 - pic_h + UT_HM_BAR_TOP;
+    const int32_t y1 = song.both ? UT_HM2_WV_END : UT_HM_WV_END, top0 = pic_l0 - pic_h[0] + UT_HM_BAR_TOP, top1 = pic_y1 - pic_h[1] + UT_HM_BAR_TOP;
     uint32_t t, last = 0, h;
     int32_t x, y;
     *out = *over = *moved = 0;
@@ -211,7 +213,7 @@ static void light(uint32_t ms, uint32_t *out, uint32_t *over, uint32_t *moved)
 static uint32_t live_cross(uint32_t k, uint32_t *ne, uint32_t *nl)
 {
     const wl_t *s = &wl[k];
-    int32_t a, st, nf = wl_fit(pic_h, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, q, p, best = 0;
+    int32_t a, st, nf = wl_fit(pic_h[k], &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, q, p, best = 0;
     uint32_t shp = 0;
     *ne = 0;
     *nl = (uint32_t)nf;

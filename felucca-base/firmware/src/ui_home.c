@@ -7,7 +7,7 @@
  * One part chosen:
  *   rows   0 ..  23  the header: the capsules and the loop dots; in the title's place the sound's type and number
  *         25 ..  49  the name (HM_NAME_BASE its capitals' last row), its engine at the right on the same line
- *         UT_HM_WV_Y .. UT_HM_WV_END - 1  the waves, two lanes: the chosen part's in full, the other's dimmed
+ *         UT_HM_WV_Y .. UT_HM_WV_END - 1  the waves, two lanes: the chosen part's in front (larger, wider, in full), the other's behind it (smaller, dimmed)
  *        184 .. 210  the knobs: the name (S) and under it the value (S), in four fixed columns; the one being turned: its value in a filled pill
  *        217 .. 239  the footer's one row: the other part's name and engine, the tempo, the page's number, the battery
  * Both parts chosen (song.both; ui_tokens.h UT_HM2_*): two equals. Each sound's name, number and engine directly above its own wave, both waves in full; the same four knobs whatever the sounds
