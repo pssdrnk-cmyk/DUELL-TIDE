@@ -633,6 +633,14 @@ static int drain_test(void)
     for (i = 0; i < 8u; i++) midi_enqueue(0x09u | 0x90u << 8 | (74u - 2u * i) << 16 | 100u << 24, 1);
     events_block(CTL);
     bad += check("b23 drain: eight keys for the arp are all there before its first step: UP starts on the lowest, the last of them", mi_r == mi_w && trk[0].nheld == 8u && trk[0].arp_note == 60u);
+    {                                                /* LAYER with a SPLIT: the arp on part 1 below it, part 2 direct above it */
+        uint32_t was = duell_mode, both = song.both;
+        midi_test_reset(); song.both = 1; duell_mode_req = DM_LAYER; mix_split = 84; trk[0].p[P_AMODE] = 1; trk[0].p[P_ARATE] = 2; events_block(CTL);
+        for (i = 0; i < 8u; i++) midi_enqueue(0x09u | 0x90u << 8 | (74u - 2u * i) << 16 | 100u << 24, 1);
+        events_block(CTL);
+        bad += check("b23 drain: .. in LAYER too when the SPLIT gives them to the arp's part alone", duell_mode == DM_LAYER && mi_r == mi_w && trk[0].nheld == 8u && trk[0].arp_note == 60u);
+        mix_split = 0; duell_mode_req = (uint8_t)was; song.both = (uint8_t)both; events_block(CTL);
+    }
     return bad;
 }
 /* MENU > MIDI > MIDI IN (ROUT; up to 1.1.5 GLO > SYSTEM, #68): CH1-4 listens to channels 1..4 only, channels 5..16 are free for other instruments

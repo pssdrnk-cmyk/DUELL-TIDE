@@ -218,7 +218,7 @@ SOUNDS = [
          bend={
             'FREEA': 52, 'REV': 60, 'DLY': 76, 'E4': 11,
          }),
-    # A bass from an old tape: two detuned squares and a square an octave under them, a slow opening of the filter, the pitch swimming (LFO 1 on PITCH and the TAPE insert's wow).
+    # A bass from an old tape: two detuned squares and a square an octave under them, a slow opening of the filter, the pitch swimming (the TAPE insert's wow alone: LFO 1 on PITCH took it out of tune under a chord).
     # End B: more open, more room.
     dict(engine='ANALOG', idx=58, place=(6, 'SID BASS'), name='FADED BASS', cat='BASS', bseed=926, bamt=20,  # #16
          p={
@@ -477,12 +477,12 @@ SOUNDS = [
             'FREEA': 53, 'CHOR': 100, 'E3': 78,
          }),
     # A guitar held on feedback: no pick, a slow fade in, fuzz that keeps the level flat, and an overtone that creeps
-    # up from the octave to the twelfth while the note lasts. Late vibrato, tape echo, mono.
+    # up from the octave to the twelfth while the note lasts, louder as it comes (TRIM between a short note, a little soft, and a held one). Late vibrato, tape echo, mono.
     dict(engine='WAVE', idx=39, place=(6, 'OBOE-ISH'), name='LONG GUITAR', cat='LEAD', bseed=7363, bamt=17,  # #35
          p={
             'ATK': 80, 'DEC': 90, 'SUS': 127, 'REL': 88, 'KTRK': 40, 'DLY': 58, 'REV': 84, 'VOICE': 2, 'GLIDE': 58, 'GLMODE': 1, 'FREEA': 44, 'FREEB': 20, 'FREED': 1,
             'E2ATK': 104, 'E2DEC': 110, 'E2SUS': 127, 'E2REL': 86, 'L2RATE': 84, 'L2WAVE': 0, 'L2FADE': 104, 'ITYPE': 'FUZZ', 'IA': 90, 'IB': 76, 'IC': 90, 'IMIX': 127,
-            'TRIM': 117, 'E1': 'RESO', 'E2': 0, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 6), 'MOD3': ('LFO2', 'PITCH', 1), 'MOD4': ('ENV2', 'SHP', 14), 'LTRIG': 1,
+            'TRIM': 113, 'E1': 'RESO', 'E2': 0, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 6), 'MOD3': ('LFO2', 'PITCH', 1), 'MOD4': ('ENV2', 'SHP', 14), 'LTRIG': 1,
             'L2TRIG': 1,
          },
          bend={
@@ -685,7 +685,7 @@ SOUNDS = [
          bend={
             'IA': 34, 'FREEA': 40, 'REV': 95, 'CHOR': 50,
          }),
-    # One long key is the pulse (dub techno, after Vainqueur): a minor eleventh in fourths on two saws under a 24 dB filter that LFO 1 closes and opens in eighths (a saw, restarted by the key),
+    # One long key is the pulse (dub techno, after Vainqueur): a minor eleventh in fourths on two saws under a 24 dB filter that LFO 1 closes and opens in eighths (a saw, on the beat from PLAY, not restarted by the key),
     # while LFO 2 lifts it over four bars. Filter only: no arp, no gate. `bend`: deeper pulses, a longer echo, a bigger room.
     dict(engine='ANALOG', idx=40, place=(5, 'PLATE CHOIR'), name='PULSE CHORD', cat='KEYS', lcat='PAD', bseed=28023, bamt=20,  # #50
          p={
@@ -697,7 +697,7 @@ SOUNDS = [
             'FREEA': 40, 'FREEB': 50, 'LD_FLT': -30, 'CHOR': 90, 'DLY': 74, 'REV': 96, 'TRIM': 89,
          }),
     # Hiss that rings at the held note and its fifth: noise from about 1 kHz up in three combs (a power chord on one key), its brightness drifting. It swells between the kicks: LFO 2, one round a
-    # beat, lowest where the note starts (TRIG NOTE, the one factory sound that has it: FREE, the swell sat wherever the sound was loaded, off the beat with a clock but no START. A root that
+    # beat, lowest where the note starts (TRIG NOTE, as only DUB SIREN has too: FREE, the swell sat wherever the sound was loaded, off the beat with a clock but no START. A root that
     # changes while the old one is held goes on without a restart). Not its DUCKER: a program change over MIDI keeps the part's own, and that one stays free for the player. `bend`: brighter and wider, a bigger hall.
     dict(engine='NOISE', idx=6, place=(5, 'VESPERS'), name='HISS CHORD', cat='FX', lcat='PAD', text=True, bseed=62046, bamt=25,  # #51
          p={

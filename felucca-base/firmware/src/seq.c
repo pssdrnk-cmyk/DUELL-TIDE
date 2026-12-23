@@ -1840,16 +1840,19 @@ static int midi_all_off(uint32_t pkt)                 /* CC 123 All Notes Off / 
     return ((pkt >> 8) & 0xF0u) == 0xB0u && (d1 == 123u || d1 == 120u);
 }
 static inline __attribute__((always_inline)) int midi_is_on(uint32_t pkt) { return ((pkt >> 8) & 0xF0u) == 0x90u && ((pkt >> 24) & 0x7Fu); }
-/* what MIDI_DRAIN_ON counts: a note-on that starts a voice. One on a channel no part hears does nothing, and a key the arp only collects costs little and must be there before the arp's step
- * later in this block, or a chord's first step is a wrong note (b23 review) */
-static inline __attribute__((always_inline)) int midi_on_starts(uint32_t pkt)
+/* what MIDI_DRAIN_ON counts: a note-on that starts a voice. One on a channel no part hears does nothing, and a key the arp only collects must be there before
+ * the arp's step later in this block, or a chord's first step is a wrong note (b23 review; such keys have MIDI_DRAIN alone as their limit). In LAYER the key's
+ * own route counts (SPLIT, a recording part); with both parts on every key, one with an arp and one without, each key starts a voice and the six hold */
+static int on_starts(const track_t *t) { return !arp_mode(t) || atgt_bits(t) || rec_arp_keys(t); }
+static __attribute__((noinline)) int midi_on_starts(uint32_t pkt)
 {
-    uint32_t ch = (pkt >> 8) & 0x0Fu;
-    const track_t *t;
+    uint32_t ch = (pkt >> 8) & 0x0Fu, r;
     if (!midi_is_on(pkt) || (song.g[G_ROUTE] != 1 && !midi_own(ch)))
         return 0;
-    t = midi_track(ch);
-    return !arp_mode(t) || atgt_bits(t) || (duell_mode == DM_LAYER && (!arp_mode(&trk[1]) || atgt_bits(&trk[1])));
+    if (duell_mode != DM_LAYER)
+        return on_starts(midi_track(ch));
+    r = lay_route((pkt >> 16) & 0x7Fu);
+    return ((r & 1u) && on_starts(&trk[0])) || ((r & 2u) && on_starts(&trk[1]));
 }
 /* STOP ALL: a note-on still waiting in the ring was played before it, so it does not start after it */
 static __attribute__((noinline)) void midi_drop_on(void)

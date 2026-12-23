@@ -182,7 +182,7 @@ static const uint8_t JRNY_CTX[188] = {
     188,   /* 14 36 SAMPLE CHORD: -14.2 dB, 885 Hz */
     211,   /* 14 37 AIR SHIMMER: -11.3 dB, 427 Hz */
     220,   /* 14 38 STAR FIELD: -10.5 dB, 956 Hz */
-    203,   /* 14 39 LONG GUITAR: -11.9 dB, 423 Hz */
+    187,   /* 14 39 LONG GUITAR: -13.9 dB, 423 Hz */
     194,   /* 14 40 LAMPLIGHT: -13.1 dB, 300 Hz */
     218,   /* 14 41 TAPE CLOUD: -10.3 dB, 263 Hz */
     212,   /* 14 42 DEEP BLUE: -10.7 dB, 911 Hz */

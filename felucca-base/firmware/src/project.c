@@ -418,7 +418,7 @@ static int project_restore_runtime(const project_t *input)
         memcpy(t->p, fit[k], sizeof fit[k]);
         for (i = 0; i < NX; i++)                        /* the extension slots (already inside -64 .. 127: proj_bound) */
             XV(t, i) = s->x[i];
-        t->preset = (uint8_t)(s->preset == DS_NONE ? DS_NONE : !ds_count(e) ? 0u : s->preset < ds_count(e) ? s->preset : DS_NONE);   /* (sounds.c; a number past the engine's sounds, a WAVE sound that moved down in b23: no name, not another's) */
+        t->preset = (uint8_t)(s->preset == DS_NONE ? DS_NONE : !ds_count(e) ? 0u : s->preset < ds_count(e) ? s->preset : DS_NONE);   /* (sounds.c; a number past the engine's sounds, a WAVE sound that moved down in b23: its name reads INIT, not another's) */
         memcpy(t->step, s->step, sizeof t->step);
         fm6_set_patch(k, fv[k]);                        /* the project's own FM6 patch, never reloaded from SLOT: F n if it is that */
         fm6_env_look(k, FM6_LOOK_KEEP);                 /* (its own AMP ENV knobs stay; the numbers its patch gives are noted) */
