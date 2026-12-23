@@ -10,7 +10,7 @@
  *
  * SMART rules: a smooth value rolls also from 0 (no wake-up coin); a matrix amount rolls only when it is not 0 (WILD wakes zeros); never rolled: switches and
  * choices, whole-semitone pitch (WILD only), the LFO LEVELs, SUB HARMONICS and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
- * FORMANT SHIFT, PHYSICAL BOW, PHASE and WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
+ * PHYSICAL BOW, PHASE and WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
  * Tags (MT[] below, the engines' MET[]; SPEC appendix B, REVIEW_LIST.md):
  *   MK_CONT  continuous: an end = the original + an offset uniform over 0 .. AMOUNT % of the range (truncated, so never
  *            more; at least one step), random sign (every parameter moves: many small changes,
@@ -42,8 +42,8 @@
  * ENV -> FLT sweep and half the LFO -> FLT one, lower for ANALOG SIN / TRI; when only a move beyond AMOUNT would do that,
  * the end keeps the original's TYPE; NOISE's tone floors), resonance against drive (ANALOG: a
  * roll that lifts RES above 100 does not lift DRV), ATK never above max(original, ~1 s) (never silent), source levels and
- * depths that only rise a little (MF_RISE: noise, sub, DIST send, LFO -> AMP), SUS floor, ceilings for PHYS DAMP and BOW and
- * VOICE BRTH (no endless notes, no lost voicing). New matrix routes only by morph_add_routes, no self-loops (see MK_SLOT).
+ * depths that only rise a little (MF_RISE: noise, sub, DIST send, LFO -> AMP), SUS floor, ceilings for PHYS DAMP and BOW
+ * (no endless notes). New matrix routes only by morph_add_routes, no self-loops (see MK_SLOT).
  * FM6's sound is its patch (fm6_patch), not t->p: morph_fm_* moves 65 of its bytes too (operator OL and EG rates / levels, pitch EG,
  * LFO speed / delay / depths), blended per block into fm6_eff (eng_fm6.c fm6_morph hook), never into the stored patch. Not done: the spec's
  * render of a test note at roll time (an engine's state is the part's own: a test render would disturb the live voices);
@@ -222,7 +222,6 @@ typedef struct { const engine_t *e; mtag_t t[8]; } metag_t;
 static const metag_t MET[] = {
     {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC, INT2 (E5 E6 E8) never roll: filter 1 rolls as on every engine */
     {&ENG_PHASE, {T_F, T_F, T_C, T_C, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX}},   /* E7 (its own SUB) is an unused slot */
-    {&ENG_FORMANT, {T_C, T_C, T_CL, T_CF(MF_CAP, 3), T_C, T_CF(MF_CEIL, 100), T_C, T_C}},
     {&ENG_WHEEL, {T_F, T_EX, T_C, T_C, T_HARD, T_C, T_C, T_HARD}},                               /* E2 (its own SUB) is an unused slot */
     {&ENG_PHYS, {T_HARD, T_C, T_C, T_CF(MF_CEIL, 110), T_C, T_C, T_CF(MF_CEIL, 100), T_C}},
     {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* FREQ RES TRK (E3 E4 E5) are unused slots: filter 1 */
@@ -576,7 +575,7 @@ static int morph_resp(const engine_t *e, const int8_t *end, uint32_t d)
     if (d == MD_CUT)                                    /* a multimode-filter engine answers to CUT even bypassed (WHEEL too) */
         return 1;                                           /* (the multimode filter is on every engine, bypassed or not: a route to CUT may be added) */
     if (d == MD_SHP)
-        return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_FORMANT || e == &ENG_NOISE ||
+        return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_NOISE ||
                e == &ENG_PHASE || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
     return 1;
 }

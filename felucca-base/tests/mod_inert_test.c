@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.25 (owner: the hide rule applies to modulation, its depths and destinations; docs/MOD_INERT_TABLE.md): the table of what a wave leaves without effect
- * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the eight engines and every value of the slot that picks its wave (ANALOG
+ * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the seven engines and every value of the slot that picks its wave (ANALOG
  * WAVE; the other engines their first sound), a held note:
  *   SHAPE  the shape input moved (AMP DEST SHP 63 and LFO 1 DEST SHP 63, the LFO running) against none: the render is bit for bit the same exactly where the table
  *          says SHAPE does nothing, and differs everywhere else
@@ -112,12 +112,12 @@ static uint64_t render(uint32_t e, int key, int w, int k, int v, int shp)
 
 int main(void)
 {
-    static const char *const EN[8] = {"ANALOG", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE"};
+    static const char *const EN[7] = {"ANALOG", "PHASE", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE"};
     char line[200];
     uint32_t j, nshp = 0, nslot = 0, okall;
     setvbuf(stdout, NULL, _IONBF, 0);
     ui_power_on();
-    for (j = 0; j < 8u; j++) {
+    for (j = 0; j < 7u; j++) {
         uint32_t e = scn_eng(EN[j]);
         const engine_t *en = ENGINES[e];
         int key = en == &ENG_ANALOG ? 0 : -1;
@@ -154,10 +154,10 @@ int main(void)
     }
     printf("modinert: SHAPE checked on %u engine / wave pairs, the slots on %u\n", nshp, nslot);
     {   /* LIST */
-        static const struct { const char *e; uint32_t m; } RM[8] = {{"ANALOG", 0x01}, {"PHASE", 0x23}, {"VOICE", 0}, {"WHEEL", 0},
+        static const struct { const char *e; uint32_t m; } RM[7] = {{"ANALOG", 0x01}, {"PHASE", 0x23}, {"WHEEL", 0},
                                                                     {"PHYS", 0x01}, {"NOISE", 0x01}, {"FM6", 0x01}, {"WAVE", 0}};
         int32_t d;
-        for (j = 0, okall = 1; j < 8u; j++) {
+        for (j = 0, okall = 1; j < 7u; j++) {
             uint32_t e = scn_eng(RM[j].e), k;
             okall &= mod_dst_removed(e, MD_EQLO) && mod_dst_removed(e, MD_EQMID) && mod_dst_removed(e, MD_EQHI) && mod_dst_removed(e, MD_RSIZE) && !mod_dst_removed(e, MD_DEPTH) && !mod_dst_removed(e, MD_DEPTH2)
                      && mod_dst_removed(e, MD_E2SHP);   /* (DUELL-TIDE T0: DUELL 1.1 removed FILTER ENV's TIMBRE depth too, mod.c mod_dst_removed) */

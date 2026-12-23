@@ -460,7 +460,7 @@ def read_model(src):
         return [int(x) for x in re.findall(r"\d+", m.group(1))]
     eng = {}
     for m in re.finditer(r"\{&ENG_(\w+),\s*(\d+)\}", b):
-        eng["VOICE" if m.group(1) == "FORMANT" else m.group(1)] = int(m.group(2))
+        eng[m.group(1)] = int(m.group(2))
     ins = arr(b, "BD_INS")
     dly, rev = arr(b, "BD_DLY"), arr(b, "BD_REV")
     M = dict(eng=eng, f12=d(b, "BD_F12"), f24=d(b, "BD_F24"), part_on=d(b, "BD_PART_ON"), morph=d(b, "BD_MORPH"), ins=ins, sat=d(b, "BD_SAT"), eq_base=d(b, "BD_EQ_BASE"), eq_band=d(b, "BD_EQ_BAND"),
@@ -631,7 +631,7 @@ def make_patch(F, T, src):
     b = sub_define(b, "BD_MORPH", take("morph_sw", max(g["morph_sw"], g["morph_st"]), M["morph"]), ch)
     # BD_ENG: one number each
     def eng_sub(m):
-        nm = "VOICE" if m.group(1) == "FORMANT" else m.group(1)
+        nm = m.group(1)
         v = take(f"eng.{nm}", T["eng"].get(nm), int(m.group(2)))
         if v is not None and int(round(v)) != int(m.group(2)):
             ch.append((f"BD_ENG {nm}", int(m.group(2)), int(round(v))))

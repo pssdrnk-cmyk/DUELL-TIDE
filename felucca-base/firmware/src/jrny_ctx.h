@@ -85,14 +85,6 @@ static const uint8_t JRNY_CTX[178] = {
     218,   /* 2 15 TAPE CLOUD: -9.9 dB, 219 Hz */
     196,   /* 2 16 ICE STAB: -13.2 dB, 1063 Hz */
     178,   /* 2 17 SOFT EP: -14.8 dB, 345 Hz */
-     99,   /* 5 0 WOW BASS: -25.0 dB, 528 Hz */
-    187,   /* 5 1 VESPERS: -13.9 dB, 430 Hz */
-     83,   /* 5 2 DOO WOP: -27.4 dB, 457 Hz */
-    171,   /* 5 3 GHOST VOICES: -15.7 dB, 668 Hz */
-    220,   /* 5 4 AAH CHOIR: -10.3 dB, 744 Hz */
-    212,   /* 5 5 WHISPER PAD: -11.5 dB, 749 Hz */
-    202,   /* 5 6 PLATE CHOIR: -11.9 dB, 319 Hz */
-    148,   /* 5 7 YO YA: -19.2 dB, 817 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -179,6 +171,14 @@ static const uint8_t JRNY_CTX[178] = {
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
     116,   /* 14 28 CHIP LEAD: -22.6 dB, 975 Hz */
     218,   /* 14 29 GRID HUM: -9.5 dB, 315 Hz */
+    123,   /* 14 30 WOW BASS: -21.9 dB, 428 Hz */
+    212,   /* 14 31 VESPERS: -11.5 dB, 814 Hz */
+    132,   /* 14 32 DOO WOP: -20.9 dB, 844 Hz */
+    187,   /* 14 33 GHOST VOICES: -13.6 dB, 635 Hz */
+    228,   /* 14 34 AAH CHOIR: -9.2 dB, 799 Hz */
+    212,   /* 14 35 WHISPER PAD: -11.1 dB, 796 Hz */
+    211,   /* 14 36 PLATE CHOIR: -11.3 dB, 566 Hz */
+    131,   /* 14 37 YO YA: -21.5 dB, 687 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -187,5 +187,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 80, 80, 80, 88, 88, 101, 101, 113, 113, 126, 144, 144, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 80, 80, 80, 80, 80, 93, 93, 105, 105, 118, 136, 136, 174, 178};
 #endif

@@ -128,7 +128,7 @@ int main(void)
     {   /* DUELL 1.1 item 142: state S = POLY-MAX-BUDGET's own state (tools/gen_polymax_suite.py): each engine's first factory patch LOADED on both parts (its MORPH End B rolled by the
          * load), then the suite's `set` values (CLEAN: chord, voice mode, arp, KEY TRK, the four cutoff depths; the variant's cutoff, mode, slope, TWIN), sends on, KEY SENSE on.
          * The matrix, SUB, CYCLE, TWIN extension values, SAT / EQ / DUCK / INSERT and the morph stay as the patch has them: the unit's NOTES in that suite are these numbers */
-        static const struct { const char *e; uint32_t slot; } PT[] = {{"ANALOG", 1}, {"PHASE", 10}, {"WAVE", 21}, {"WHEEL", 18}, {"VOICE", 14}, {"FM6", 7}, {"PHYS", 19},
+        static const struct { const char *e; uint32_t slot; } PT[] = {{"ANALOG", 1}, {"PHASE", 10}, {"WAVE", 21}, {"WHEEL", 18}, {"FM6", 7}, {"PHYS", 19},
                                                                      {"NOISE", 20}, {"GROUND", 175}};
         static const int16_t CLN[][2] = {{81, 0}, {37, 0}, {17, 0}, {27, 0}, {14, 0}, {5, 0}, {114, 0}, {117, 0}};
         static const int16_t VAR[3][5][2] = {{{45, 82}, {47, 0}, {48, 1}, {43, 0}, {-1, 0}}, {{45, 50}, {47, 0}, {48, 1}, {43, 0}, {-1, 0}}, {{45, 50}, {47, 0}, {48, 1}, {43, 1}, {106, 10}}};

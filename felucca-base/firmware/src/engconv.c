@@ -96,6 +96,22 @@ static const ec_row_t EC[] = {
         IF(K(3), -12, -12), PUT(K(8), 7), PUT(X(X_SUBLVL), 90), PUT(X(X_SUBWAVE), 2), IF(K(1), 12, 13), PUT(K(3), 127), ADD(P_TRIM, -6), FI, AT(K(1), 13, K(1), 2), IF(K(1), 13, 13), ADD(P_TRIM, -4), FI, FI,
         IF(K(1), 12, 12), IF(K(3), 12, 12), PUT(K(3), 75), ADD(P_TRIM, 3), FI, FI,
         IF(K(1), 14, 15), IF(K(2), -24, -1), PUT(K(1), 5), PUT(K(2), 0), SET(K(8), K(2), -24, 24, -24, 24), FI, IF(K(2), 1, 24), PUT(K(1), 5), PUT(K(2), 0), SET(K(8), K(2), -24, 24, -24, 24), FI, FI, FI,
+    /* VOICE. K1 VOWL 1 and K2 VOWL 2 (A E I O U over 0..127), K3 TALK (from 1 to 2 after the note starts; 0: stays on 1), K4 SHIFT, K5 BUZZ, K6 BRTH, K7 Q, K8 RAND. WAVE's table
+     * VOWEL has the same five in the same order, so POS is the vowel; an A that stays plays FORMT, that vowel's formants moved by POS as SHIFT moves them. */
+    OLD(5u), ENG(14u), PUT(K(1), 5), SET(K(2), K(1), 0, 127, 0, 127), PUT(K(6), 0), ADD(P_TRIM, 14),
+    PUT(P_LD_SHP, 0), PUT(P_L2SHP, 0), PUT(P_ED_SHP, 0), PUT(P_E2SHP, 0), LOW(P_FREEA, K(5), 0, 127, 50, 60),   /* (SHP moved BUZZ; here it moves POS) */
+    IF(X(X_SUBLVL), 0, 0), PUT(X(X_SUBLVL), 40), PUT(X(X_SUBWAVE), 0), PUT(X(X_SUBOCT), 2), FI,       /* (the voice's own fundamental) */
+    IF(K(3), 1, 127), SET(K(2), K(2), 0, 127, 0, 127), ADDS(P_E2SHP, K(1), 0, 127, 0, 63), ADDS(P_E2SHP, K(2), 0, 127, 0, -63),   /* TALK: FILTER ENV holds POS off VOWL 2 as the note starts and lets go .. */
+        IF(P_E2ATK, 30, 127), PUT(P_E2SHP, 0), FI, IF(P_E2SUS, 30, 127), PUT(P_E2SHP, 0), FI,       /* .. (an envelope with other work and other times: VOWL 2 from the start) */
+        IF(P_E2FLT, 0, 0), IF(P_E2SHP, 0, 0), SET(K(2), K(2), 0, 127, 0, 127), PUT(P_E2SHP, 0), ADDS(P_E2SHP, K(1), 0, 127, 0, 63), ADDS(P_E2SHP, K(2), 0, 127, 0, -63),
+            PUT(P_E2ATK, 0), SET(P_E2DEC, K(3), 1, 127, 1, 127), PUT(P_E2SUS, 0), FI, FI,
+        IF(K(2), 0, 16), ADD(P_TRIM, 8), FI, FI,
+    IF(K(3), 0, 0), IF(K(1), 0, 12), IF(K(8), 0, 7), PUT(K(1), 29), SET(K(2), K(4), -9, 12, 1, 97), ADD(P_TRIM, 10), ADDS(P_TRIM, K(5), 0, 64, -6, 0), FI, IF(K(8), 8, 127), ADD(P_TRIM, 2), FI, FI, FI,
+    IF(K(8), 1, 127), IF(P_M8SRC, 0, 0), PUT(P_M8SRC, 5), PUT(P_M8DST, 12), SET(P_M8AMT, K(8), 0, 127, 0, 50), FI,
+        IF(K(3), 0, 0), IF(K(1), 0, 40), ADDS(K(2), K(8), 0, 127, 0, 50), FI, IF(K(1), 87, 127), ADDS(K(2), K(8), 0, 127, 0, -36), FI, FI,    /* (RAND drew the vowel to a random one: on the average to the middle) */
+        IF(K(3), 1, 127), IF(K(2), 0, 40), ADDS(K(2), K(8), 0, 127, 0, 50), FI, IF(K(2), 87, 127), ADDS(K(2), K(8), 0, 127, 0, -36), FI, FI, FI,
+    ADDS(P_TRIM, K(5), 0, 64, -4, 0), IF(K(6), 96, 127), ADD(P_TRIM, -9), FI,     /* (VOICE is quieter with less BUZZ, and as a whisper: the breath itself is lost here) */
+    MOD(K(2), K(1), 0, 127), MOD(K(2), K(2), 0, 127), MOD(P_FREEA, K(5), 50, 60),
 };
 #undef OLD
 #undef ENG

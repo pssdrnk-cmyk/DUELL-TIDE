@@ -138,6 +138,8 @@ static const struct { uint8_t eng, step, id; int16_t v; } LOCKS[] = {
     {3, 2, P_E4, 79}, {3, 2, P_E2, -1},                  /* LOFI, a PLS sound: PULSE WIDTH 63 is ANALOG's PWM width .. */
     {3, 4, P_E4, -1}, {3, 5, P_E5, -1}, {3, 6, P_E6, -1},    /* .. SWP, VIB and ARP have no knob there */
     {3, 7, P_FREEA, 66},                                 /* .. TONE 63 is a cutoff of 69, but this sound has 66: the lower one */
+    {5, 0, P_E1, 63}, {5, 1, P_E1, 63}, {5, 4, P_FREEA, 55},    /* VOICE, a TALK sound: both vowels are WAVE's POSITION, BUZZ 63 a cutoff of 55 .. */
+    {5, 2, P_E1, -1}, {5, 3, P_E1, -1}, {5, 6, P_FREEB, -1}, {5, 7, P_E7, -1},    /* .. TALK, SHIFT, Q and RAND have no knob there */
     {6, 0, P_E0, -1}, {6, 1, P_E7, 0}, {6, 2, P_E7, -1},     /* TRIO, a SAW SYNC sound: INT2 is OSC 2's INTERVAL; the set, INT3 .. */
     {6, 3, P_E1, -1}, {6, 7, P_E4, -1},                      /* .. DTN (DETUNE is the sync interval there) and PW do nothing in it */
 };
@@ -289,6 +291,54 @@ static void trio(void)
     ne = ec_sound(6u, a, 0, 0);
     CK(ne == 0u && a[P_E0] == 5 && a[P_E7] == 12 && !a[P_E1], "TRIO SAW SYNC: engine %u, WAVE %d, INTERVAL %d, DETUNE %d", ne, a[P_E0], a[P_E7], a[P_E1]);
 }
+static void voice_def(int16_t *a, int32_t v1, int32_t v2, int32_t talk)
+{
+    uint32_t i;
+    for (i = 0; i < EXT_P_LEN; i++)
+        a[i] = (int16_t)(i < P_COUNT ? up_def(5u, i) : i >= XW_BASE ? (int32_t)xb_def(i - XW_BASE) - 64 : 0);
+    a[P_E0] = (int16_t)v1, a[P_E1] = (int16_t)v2, a[P_E2] = (int16_t)talk, a[P_E3] = 0, a[P_E4] = 64, a[P_E5] = 0, a[P_E7] = 0;
+}
+static void voice(void)
+{
+    static int16_t a[EXT_P_LEN], b[EXT_P_LEN];
+    static uint8_t bv[MBV_MAX];
+    static int8_t e[EXT_P_LEN];
+    uint32_t i, n, ne;
+    if (!ENGI_CUT(5u))
+        return;
+    voice_def(a, 20, 100, 40);                           /* TALK from VOWEL 20 to 100, RANDOM 40 (the vowel goes towards the middle by it), a route to VOWL 1 and one to BUZZ; End B with VOWL 2 at 30 (it moves with the Original) */
+    a[P_E7] = 40;
+    a[MSLOT_ID(0)] = MS_LFO2, a[MSLOT_ID(0) + 1u] = MD_E1 + 0, a[MSLOT_ID(0) + 2u] = 20;
+    a[MSLOT_ID(1)] = MS_LFO2, a[MSLOT_ID(1) + 1u] = MD_E1 + 4, a[MSLOT_ID(1) + 2u] = 30;
+    a[P_E2FLT] = 0, a[P_E2SHP] = 0;
+    memcpy(b, a, sizeof b);
+    b[P_E1] = 30;
+    memset(bv, 0, sizeof bv);
+    bv[0] = MBV_W4;
+    n = morph_bv_put(5u, b, a, bv) / 8u;
+    ne = ec_sound(5u, a, bv, &n);
+    CK(ne == ENGI_WAVE && a[P_E0] == 5 && a[P_E1] == 89 && !a[P_E2] && !a[P_E3] && !a[P_E4] && !a[P_E5] && !a[P_E6] && !a[P_E7], "VOICE TALK: engine %u, TABLE %d, POSITION %d", ne, a[P_E0], a[P_E1]);
+    CK(a[P_E2SHP] <= -38 && a[P_E2SHP] >= -41 && !a[P_E2ATK] && a[P_E2DEC] == 40 && !a[P_E2SUS], "VOICE TALK: FILTER ENV on POSITION %d, A %d D %d S %d", a[P_E2SHP], a[P_E2ATK], a[P_E2DEC], a[P_E2SUS]);
+    CK(a[XW_BASE + X_SUBLVL] == 40 && a[XW_BASE + X_SUBOCT] == 2 && !a[XW_BASE + X_SUBWAVE], "VOICE TALK: SUB %d", a[XW_BASE + X_SUBLVL]);
+    CK(a[MSLOT_ID(0) + 1u] == MD_E1 + 1 && a[MSLOT_ID(0) + 2u] == 20 && a[MSLOT_ID(1) + 1u] == MD_CUT && a[MSLOT_ID(1) + 2u] >= 4 && a[MSLOT_ID(1) + 2u] <= 5 && a[P_M8SRC] == MS_RAND && a[P_M8DST] == MD_E1 + 1 && a[P_M8AMT] >= 15 && a[P_M8AMT] <= 16,
+       "VOICE TALK: the routes: %d %d, %d, RAND %d %d %d", a[MSLOT_ID(0) + 1u], a[MSLOT_ID(0) + 2u], a[MSLOT_ID(1) + 1u], a[P_M8SRC], a[P_M8DST], a[P_M8AMT]);
+    for (i = 0; i < EXT_P_LEN; i++)
+        e[i] = (int8_t)a[i];
+    morph_bv_get(ne, bv, e);
+    CK(morph_bv_size(bv, n, ne) == n && e[P_E0] == 5 && e[P_E1] == 19, "VOICE TALK: End B: TABLE %d, POSITION %d", e[P_E0], e[P_E1]);
+    voice_def(a, 20, 100, 40);                           /* .. with a FILTER ENV that does other work already: its times stay, the vowel is VOWL 2 from the start */
+    a[P_E2FLT] = 40, a[P_E2ATK] = 60, a[P_E2DEC] = 77, a[P_E2SUS] = 90;
+    ne = ec_sound(5u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 5 && a[P_E1] == 100 && !a[P_E2SHP] && a[P_E2FLT] == 40 && a[P_E2ATK] == 60 && a[P_E2DEC] == 77 && a[P_E2SUS] == 90, "VOICE TALK, a busy FILTER ENV: POSITION %d, on it %d, A %d D %d S %d",
+       a[P_E1], a[P_E2SHP], a[P_E2ATK], a[P_E2DEC], a[P_E2SUS]);
+    voice_def(a, 0, 100, 0);                             /* an A that stays: the table FORMANT, SHIFT its POSITION */
+    a[P_E3] = 12;
+    ne = ec_sound(5u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 29 && a[P_E1] == 97 && a[P_M8SRC] == 0, "VOICE A: engine %u, TABLE %d, POSITION %d", ne, a[P_E0], a[P_E1]);
+    voice_def(a, 64, 100, 0);                            /* an I that stays */
+    ne = ec_sound(5u, a, 0, 0);
+    CK(ne == ENGI_WAVE && a[P_E0] == 5 && a[P_E1] == 64 && !a[P_E2SHP], "VOICE I: engine %u, TABLE %d, POSITION %d", ne, a[P_E0], a[P_E1]);
+}
 static void table(void)                                  /* the table itself: a cut engine has rows, and none leads to an engine that is gone */
 {
     uint32_t e, i, depth = 0;
@@ -333,6 +383,7 @@ int main(void)
     table();
     lofi();
     trio();
+    voice();
     stars();
     patches();
     multis();

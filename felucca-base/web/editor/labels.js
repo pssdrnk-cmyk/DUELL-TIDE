@@ -192,8 +192,8 @@ export const MASTER = {
 const ENGINE_COMMON = {
   WAVE: "WAVEFORM", WAVE2: "WAVEFORM 2", DTN: "DETUNE", MIX: "MIX", NOIS: "NOISE", CUT: "CUTOFF", RES: "RESONANCE", DRV: "DRIVE", KTR: "KEY TRACK",
   SYNC: "SYNC", SUB: "SUB", STEPS: "STEPS", DCW: "WAVE SHAPING", ENV: "SHAPING ENV", LINE: "LINE MODE", BITS: "MODEL", "PULSE WIDTH": "PULSE WIDTH",
-  CRSH: "CRUSH", SWP: "SWEEP", VIB: "VIBRATO", ARP: "ARPEGGIO", TONE: "TONE", DCY: "DECAY", VOWL: "VOWEL", VOWL2: "VOWEL 2", "VOWL 1": "VOWEL 1", "VOWL 2": "VOWEL 2",
-  TALK: "TALK TIME", SHIFT: "FORMANT SHIFT", BUZZ: "BUZZ", BRTH: "BREATH", Q: "RESONANCE", RAND: "RANDOM", INT2: "OSC 2 INTERVAL", MODE: "MODE",
+  CRSH: "CRUSH", SWP: "SWEEP", VIB: "VIBRATO", ARP: "ARPEGGIO", TONE: "TONE", DCY: "DECAY",
+  BUZZ: "BUZZ", Q: "RESONANCE", INT2: "OSC 2 INTERVAL", MODE: "MODE",
   PW: "PULSE WIDTH", REG: "BARS", BODY: "BODY", TOP: "TOP", PERC: "PERCUSSION", CLICK: "KEY CLICK", ROTR: "ROTARY SPEAKER", MODEL: "MODEL", STRC: "TEXTURE",
   BRIT: "BRIGHT", DAMP: "DAMPING", POS: "POSITION", ACC: "ACCENT", BOW: "BOW", EXC: "EXCITER MIX", HARM: "HARMONICS", BEND: "BEND", CHRD: "CHORD", SYMP: "STRINGS",
   COLR: "COLOR", FREQ: "FREQUENCY", TRK: "KEY TRACK", DENS: "DENSITY", DRFT: "DRIFT", LEN: "LENGTH", CLK: "CLOCK", ALG: "ALGORITHM", FB: "FEEDBACK",
@@ -203,7 +203,6 @@ const ENGINE_BY = {
   WAVE: { POS: "POSITION", WARP: "WARP AMOUNT", WMODE: "WARP MODE", PSPRD: "POSITION SPREAD", SYNC: "HARD SYNC", E2WRP: "FILTER ENV TO WARP", E2POS: "FILTER ENV TO POSITION" },   // (b21: BEND is WARP MODE's amount)
   PHYS: { BEND: "PITCH DROP" },                        // (owner 2026-10-25: POSITION on both unit and editor; BEND is PITCH DROP on the DRUM model, as the unit; WAVE keeps its BEND)
   PHYSICAL: { BEND: "PITCH DROP" },                    // (the engine's shown name: layout.js engineLabel)
-  VOICE: { RAND: "RANDOM VOWEL" },
   PHASE: { WAVE: "WAVE 1", WAVE2: "WAVE 2", "WAVE 1": "WAVE 1", "WAVE 2": "WAVE 2" },   // (owner, 0.2.25 evening: WAVE 1 and WAVE 2, as the unit)
   FM6: { SLOT: "SOURCE" },
   GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
@@ -346,10 +345,10 @@ const REVERB_TYPES = ["ROOM", "SPRING", "HALL", "SHIM", "RESO", "PLATE"];
 export const whyText = (code) => (!code || code === "UNUSED" ? "" : WHY[code] ?? (REVERB_TYPES.includes(code) ? `only with REVERB TYPE SHIMMER (it is ${longValue("g24", code)})` : code));
 
 // ---- titles
-export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", MOTN: "MOTION", VOWL: "VOWEL", TONE: "TONE", BARS: "DRAWBARS",
+export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", MOTN: "MOTION", TONE: "TONE", BARS: "DRAWBARS",
   BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL" };
 // T0227 (owner): ONE card for all of an engine's own controls (E1..E8), named after what the engine is; the unit splits them over its ENGINE / EDIT pages, the editor does not
-export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", VOICE: "SPEECH", WHEEL: "DRAWBARS AND TONE",
+export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", WHEEL: "DRAWBARS AND TONE",
   PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL" };
 export const TAB = { engine: "ENGINE", filter: "FILTER", envelope: "ENV", lfo: "LFO", matrix: "MATRIX", fx: "FX", arpseq: "ARP", roll: "SEQ", global: "GLOBAL",
   midimap: "MIDI MAP", patches: "PATCHES", multis: "MULTIS", patterns: "PATTERNS", midi: "MIDI", tables: "WAVETABLES", settings: "SETTINGS" };

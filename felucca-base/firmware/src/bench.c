@@ -73,7 +73,6 @@ typedef struct {
 
 #define E_ANALOG 1u
 #define E_PHASE 3u
-#define E_VOICE 6u
 #define E_WHEEL 8u
 #define E_PHYS 10u
 #define E_NOISE 12u
@@ -98,7 +97,6 @@ static const bench_scn_t BENCH_SCN[] BENCH_RO = {
     VX("ANALOG 1", E_ANALOG, 1, "voice/ANALOG"), VX("ANALOG 4", E_ANALOG, 4, 0),
     VX("FM6 1", E_FM6, 1, "voice/FM6"), VX("FM6 4", E_FM6, 4, 0),
     VX("PHASE 1", E_PHASE, 1, "voice/PHASE"), VX("PHASE 4", E_PHASE, 4, 0),
-    VX("VOICE 1", E_VOICE, 1, "voice/VOICE"), VX("VOICE 4", E_VOICE, 4, 0),
     VX("WHEEL 1", E_WHEEL, 1, "voice/WHEEL"), VX("WHEEL 4", E_WHEEL, 4, 0),
     VX("PHYS 1", E_PHYS, 1, "voice/PHYS"), VX("PHYS 4", E_PHYS, 4, 0),
     VX("NOISE 1", E_NOISE, 1, "voice/NOISE"), VX("NOISE 4", E_NOISE, 4, 0),
@@ -1351,9 +1349,7 @@ static BENCH_FN void bench_reset_phases(void)
         for (i = 0; i < NVOICE; i++)                   /* the voices that are not sounding: their leftovers (an oscillator keeps its phase from the note before) */
             if (!t->v[i].active)
                 memset(&t->v[i], 0, sizeof t->v[i]);
-        formant_nz[p] = 0;                             /* eng_formant.c: the part's breath-noise generator starts at its first note */
     }
-    formant_used = 0;
     memset(f2s, 0, sizeof f2s);                        /* chain_f2.c: filter 2's state, the cutoff drift and its generator `nst` per voice: seeded once (`if (!s->nst)`) and kept from note to note, so a test started on a
                                                          * voice that had played another patch drifted differently (benchsim: 11 'does not repeat after reset'; WAVE_J item 2 guessed filter 1; it is the chain's filter 2) */
     memset(cy_lin, 0, sizeof cy_lin);                  /* cycle.c: the CYCLE envelope's progress, value and stage per voice: a new note starts the rise from where the generator stands, so a test after another patch's started elsewhere */

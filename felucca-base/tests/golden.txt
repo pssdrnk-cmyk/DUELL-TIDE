@@ -1,5 +1,7 @@
 # FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.
 # Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.
+# b22, the VOICE engine cut, on purpose: its 4 presets and 8 sounds are gone; the eight sounds play on WAVE under their numbers: sound/WAVE/30 .. 37. The four renders of the
+# voice modes that played VOICE play WAVE. Every other render is unchanged.
 # b22, the TRIO engine cut, on purpose: its 5 presets and 15 sounds are gone; the fifteen sounds play on ANALOG under their numbers: sound/ANALOG/47 .. 61. Every other
 # render is unchanged.
 # b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):
@@ -55,10 +57,6 @@ preset/PHASE/02_STRING 8b7a7999b8a53f9f
 preset/PHASE/03_RESO 0b7e4d004d91ec16
 preset/PHASE/04_BELL f085375419c1be9f
 preset/PHASE/05_WIRE fc481e1a4b437448
-preset/VOICE/00_CHOIR_AAH c98ae61ae2b5e968
-preset/VOICE/01_VOX_LEAD 3986262407e98545
-preset/VOICE/02_WOW_BASS b34588e95eedabf4
-preset/VOICE/03_WHISPER 3a3c4ff40ffe103f
 preset/WHEEL/00_FULL_ORGAN 6998e0dd6e26ac85
 preset/WHEEL/01_JAZZ_PERC aeb13f3f84cdfe6c
 preset/WHEEL/02_GOSPEL 4125a6d2fe95a4ff
@@ -176,14 +174,6 @@ sound/PHASE/14_DEEP_BLUE 192904a824277587
 sound/PHASE/15_TAPE_CLOUD 28d6253b065c2de5
 sound/PHASE/16_ICE_STAB 90fa8d175c24c518
 sound/PHASE/17_SOFT_EP 6e74de73ce8b7036
-sound/VOICE/00_WOW_BASS e146a5221411d523
-sound/VOICE/01_VESPERS 92acdbbed42d3f0c
-sound/VOICE/02_DOO_WOP 0552adbfb4ba1630
-sound/VOICE/03_GHOST_VOICES bf075059f3ac4dd7
-sound/VOICE/04_AAH_CHOIR 64b6af86f67ef208
-sound/VOICE/05_WHISPER_PAD 7ca0d88e6c9e6604
-sound/VOICE/06_PLATE_CHOIR a6db7ac02d47ba84
-sound/VOICE/07_YO_YA dca8baa3b186c739
 sound/WHEEL/00_PEDAL_BASS 4f1b803bc05884b4
 sound/WHEEL/01_SMOKE_RING 3bcf0cb58e3417d3
 sound/WHEEL/02_CHOIR_LOFT 4da871689d11fe09
@@ -270,6 +260,14 @@ sound/WAVE/26_SAND_THROAT 2da0296051c37228
 sound/WAVE/27_VOID_SHIMMER 16bf0d3471b08bcb
 sound/WAVE/28_CHIP_LEAD 1f54a5be31efa521
 sound/WAVE/29_GRID_HUM 5dd7f9aeb73d9f18
+sound/WAVE/30_WOW_BASS 78eba739d7fd7028
+sound/WAVE/31_VESPERS 3bd3200ad3e7ac91
+sound/WAVE/32_DOO_WOP 41566ac3322b1909
+sound/WAVE/33_GHOST_VOICES 45ab2a6fa73682dd
+sound/WAVE/34_AAH_CHOIR 9488d40d33f58a8b
+sound/WAVE/35_WHISPER_PAD 972bc49e80c995ec
+sound/WAVE/36_PLATE_CHOIR c2f3b9b30b7cacf1
+sound/WAVE/37_YO_YA a4fd86d7559a3987
 sound/GROUND/00_WAREHOUSE 03d070fcf4fffd9c
 sound/GROUND/01_HYPNO_TUNNEL b5cebba807238e64
 sound/GROUND/02_PSY_RUNNER 5aa16390d3cb1c7c
@@ -278,10 +276,10 @@ mode/ANALOG/POLY 03fce73154248aa8
 mode/ANALOG/MONO b7bb7fab5f642ccc
 mode/ANALOG/LEGATO 909256c528a84baa
 mode/ANALOG/UNISON 1bf3121c3f5c1b91
-mode/VOICE/POLY c98ae61ae2b5e968
-mode/VOICE/MONO 1ebb4c781eda4b5c
-mode/VOICE/LEGATO 9fa7423c931a2301
-mode/VOICE/UNISON f442b0a5c8c8e713
+mode/WAVE/POLY 52c92f2cf2ef5c84
+mode/WAVE/MONO a4d29b032d9465b4
+mode/WAVE/LEGATO 90daf89d84d2f9b1
+mode/WAVE/UNISON 18143bd254b859ba
 sends/ANALOG/dry 36227b96e459f6b4
 sends/ANALOG/chorus ffeb3e62599bac84
 sends/ANALOG/delay 7e3c4fb403c52a80

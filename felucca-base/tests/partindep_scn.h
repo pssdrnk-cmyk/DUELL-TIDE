@@ -2,7 +2,7 @@
 /* tests/partindep_test.c's scenes (MIXSPLIT job 2): the scene builder and the render loop, kept apart from the test so the same scenes can be run
  * through the old combined path of the commit before the partstate work (tests/mixsplit_ref.h as it was in job 1): the OLD_HASH table in
  * partindep_test.c comes from that run. Needs ui_test.c, mode_scn.h and a blk function (void (*)(int32_t *, uint32_t)) from the includer.
- * No scene uses DUCK SRC PART or the FORMANT sound (the two job-3 blockers: they make the parts depend on each other's order). */
+ * No scene uses DUCK SRC PART on both parts (it makes the parts depend on each other's order). */
 #define CFG(t, r, a, l) ((uint32_t)(t) | (uint32_t)(r) << 8 | (uint32_t)(a) << 16 | (uint32_t)(l) << 24)
 #define MS(x) ((uint32_t)(x) * FS / 1000u / CTL)         /* a time in ms as blocks */
 #define NSCENE 12                                        /* scene 6: both parts' S&H LFO (job 3); scenes 9, 10, 11: SUB, CYCLE and STEPS (cloud job F) */
@@ -14,7 +14,7 @@ static const char *const SCN[NSCENE] = {
     "LAYER: MORPH + SPREAD + EQ + PART FX crossfade + MUTE + PAN step, silent part 2",
     "DUEL: MORPH both, matrix bus offsets, PUMP, SAT, EQ, MODE change to STEREO",
     "S&H LFO on both parts, equal rate (each part its own generator for the voice stage)",
-    "STEREO: the VOICE engine (FORMANT noise) on both parts",
+    "STEREO: the NOISE engine on both parts",
     "STEREO: DUCK SRC PART on part 2 only, part 1 keys (one-sided ducking), EQ, SAT",
     "STEREO: SUB (SQUARE + HARMONICS, SINE -2) on both parts, CYCLE into CUTOFF and SUB LEVEL, WAVE STEPS with an LFO on POS, UNISON on part 2",
     "DUEL: the same: SUB, CYCLE, STEPS on each part's side",
@@ -54,8 +54,8 @@ static uint64_t scene(uint32_t id, blk_t blk)
     hsh = 0xCBF29CE484222325ull;
     peakmax = 0;
     host_tracks_init();
-    host_preset(&trk[0], scn_eng(id == 7u ? "VOICE" : "ANALOG"), 1);
-    host_preset(&trk[1], scn_eng(id == 7u ? "VOICE" : "PHASE"), id == 7u ? 1 : 2);
+    host_preset(&trk[0], scn_eng(id == 7u ? "NOISE" : "ANALOG"), 1);
+    host_preset(&trk[1], scn_eng(id == 7u ? "NOISE" : "PHASE"), id == 7u ? 1 : 2);
     song.g[G_RTYPE] = id == 2u ? 1 : 2;
     song.g[G_RLOCUT] = 0;
     song.g[G_DFDBK] = 90;

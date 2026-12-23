@@ -191,7 +191,7 @@ static void t_stereo(void)
 }
 
 /* ---------------------------------------------------------- ISOLATION --- */
-static const char *const ENGS[] = {"ANALOG", "PHASE", "SAMPLE", "VOICE", "WHEEL", "GRAIN", "PHYS", "NOISE",
+static const char *const ENGS[] = {"ANALOG", "PHASE", "SAMPLE", "WHEEL", "GRAIN", "PHYS", "NOISE",
                                    "FM6", "SLICE"};
 #define NENGS (sizeof ENGS / sizeof ENGS[0])
 static int32_t iso_other[MAXB * CTL];

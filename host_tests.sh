@@ -76,7 +76,7 @@
 # mxstep: tests/mx_step_test.c (0.2.25, the matrix round; working docs/MATRIX_DESTINATIONS.md): the source slew (mod.c mx_slew: a MODW jump -> CUT, an LFO at RATE's top and a 10 ms attack pass unchanged),
 #   the in-block ramps of PAN, PATCH LEVEL and the sends when the matrix moves them (fx.c mix_ramp: the jump, an 8 Hz LFO, a route switched off), SAT's blend zone (fx.c track_dist_ramp); 2nd differences in 1/1000 of the peak
 #   hunt1 (working docs/CLICK_HUNT1.md): the same for the MORPH fader (mod.c mod_mixmv counts the open window), SAT out of / into 0, a SPREAD part (fx.c spread_run / spread_post: jumps, LFO, the way back, the fader; steady
-#   SPREAD renders bit for bit; the mid is the plain mix's, the side within 2 LSB), and LFO 1 / LFO 2 for their own depths (voice.c: a SAW / SQUARE edge on the VOICE engine's SHAPE, seam ratio). tools/hunt_probe.py: the click hunt's trace
+#   SPREAD renders bit for bit; the mid is the plain mix's, the side within 2 LSB), and LFO 1 / LFO 2 for their own depths (voice.c: a SAW / SQUARE edge on an engine's SHAPE, seam ratio). tools/hunt_probe.py: the click hunt's trace
 # modinert: tests/mod_inert_test.c (0.2.25, docs/MOD_INERT_TABLE.md): the table of what a wave leaves without effect proved by rendering (SHAPE on every engine and every ANALOG wave,
 #   ANALOG PULSE WIDTH end to end), and the list of removed matrix destinations
 # mixsplit: tests/mixsplit_test.c (MIXSPLIT, job 1 of the second-core work), fx.c's mix_block split into stages (mix_events, part_voice / part_rest / part_fx / part_mix / part_end, mix_sends, mix_master): five scenes (STEREO, DUEL, LAYER; SPREAD, EQ, SAT, DUCK SRC PART, MUTE,
@@ -87,7 +87,7 @@
 #   drew the quiet one flat); the part selection on the page (PART 1, BOTH, PART 2, stopping at the ends) and on an edit page (PART 1 / PART 2 only, BOTH kept for HOME)
 # partindep: its scenes also run with the scope tap on and the gate open: every hash unchanged (the tap changes no sample), and the tap's rings, counters and marks equal in all six schedules and in mix_block
 # partindep: tests/partindep_test.c (MIXSPLIT job 2, partstate): the two parts' stages are independent: six scenes (STEREO, DUEL, LAYER; SPREAD, EQ, SAT, PART FX crossfade, PAN step, MUTE, MODE change, silent parts, MORPH on both parts, the matrix's bus offsets of both parts;
-#   no DUCK SRC PART, no FORMANT: the job 3 blockers) each rendered with the parts' stages in six schedules (1 then 2, 2 then 1, and four stage-interleaved orders): all bit for bit equal to the old combined path (tests/mixsplit_ref.h), to mix_block and to the
+#   no DUCK SRC PART on both parts: a job 3 blocker) each rendered with the parts' stages in six schedules (1 then 2, 2 then 1, and four stage-interleaved orders): all bit for bit equal to the old combined path (tests/mixsplit_ref.h), to mix_block and to the
 #   hashes of the commit before the work. Self-check (name partindep_mut, in the same run): the test is built against a copy of the firmware with ONE shared write put back (the parts' block scratch, morph window, matrix window made one) and must FAIL
 # duckpart: tests/duckpart_test.c (job 3, one-sided ducking): DUCK SRC PART on one part only; the ducked part reads the other part's key of the block before. Renders the old path (shared key read live) and the new one and reports the largest sample
 #   difference and the RMS of the difference in dB: a ducked part 2 differs slightly (a block older key), a ducked part 1 is bit for bit equal

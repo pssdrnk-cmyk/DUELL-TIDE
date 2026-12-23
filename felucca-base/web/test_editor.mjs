@@ -26,9 +26,9 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(uncoveredPages().length === 0, `layout: every page of PAGES[] is on a tab, a duplicate or in the not-editable list (${uncoveredPages().join(",") || "none missing"})`);
   const titles = new Set(L.PAGES.map((p) => p.title));
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
-  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 9, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 9 pickable");
+  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 8, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 8 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
-  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 9 && pageByTitle("MULTI FILTER 2/2").engines.length === 9 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all nine engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
+  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 8 && pageByTitle("MULTI FILTER 2/2").engines.length === 8 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all eight engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
 }
 // ---- descriptors that follow the sound

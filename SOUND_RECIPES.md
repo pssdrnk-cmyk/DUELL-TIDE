@@ -53,7 +53,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - Modulation index values and velocity mapping are NOT stated by that article. [G] Typical: modulator output level high at the attack and decaying within ~100-300 ms so the pluck "slaps" and then settles on a near-sine; velocity to modulator level (so hard hits are brighter).
 - **FX:** none or very light chorus; mono. [G]
 - **DUELL's SLAP DOCTOR (FM6, F3):** the ROUND BASS patch, the modulators raised (MLVL +10) with a fast MEG, so the strike is bright and clicky and falls within ~0.3 s to a near-sine; FILTER ENV on the modulator level (short, 70 ms, sustain 0; since 0.2.17 really routed: before, the envelope was set but led nowhere); velocity to modulator level 3; DIST 7 %; mono, dry, the house bass EQ and ducker. [G]
-- **0.2.20, BULLFROG (VOICE) parted from CROONER** (the similarity audit had them at 6.07): the formants four semitones down (SHIFT -4: a big frog; formant position is the croak [S Klatt-style formant synthesis, eng_formant.c; G]), Q 78 -> 84, SAT 24 (a saturated bass voice; the house HF shelf and the PUMP ducker as before). [G]
+- **0.2.20, BULLFROG (then on VOICE) parted from CROONER** (the similarity audit had them at 6.07): the formants four semitones down (SHIFT -4: a big frog; formant position is the croak [S Klatt-style formant synthesis, eng_formant.c; G]), Q 78 -> 84, SAT 24 (a saturated bass voice; the house HF shelf and the PUMP ducker as before). [G]
 
 ## 1.5 Reese bass
 - **Oscillators:** two sawtooths detuned against each other (about +/-25 cents in one Serum tutorial, +/-55 cents in a MusicRadar one, so sources differ); the beating and phase cancellation is the sound. Optionally unison 2 voices, spread ~65%, detune ~50%. [S: [NI blog on Reese bass](https://blog.native-instruments.com/reese-bass/) and the tutorials it aggregates via search]
@@ -234,7 +234,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **Slow modulation:** two LFOs at 0.05-0.3 Hz (incommensurate rates) on position and filter. [G]
 
 ## 3.5 Choir / vowel pad
-- **Source:** either a sampled choir or a formant (VOICE-style) engine at a fixed vowel (/a/ or /o/) with slow vowel drift; formant data as in 2.7. [S for the formant numbers]
+- **Source:** either a sampled choir or a formant source (WAVE's tables VOWEL and FORMANT) at a fixed vowel (/a/ or /o/) with slow vowel drift; formant data as in 2.7. [S for the formant numbers]
 - **AENV:** A 300-900 ms, S 100%, R 800-1500 ms. Slight random vowel per note (the "RAND" idea) and a breath-noise component at low level. [G]
 - **LFO:** vibrato 5 Hz with delay, depth 5-12 ct; **FX:** chorus, large hall reverb (60-90%). [G]
 - **0.2.20, WOW FLUTTER (LOFI) gets the TAPE insert** (owner request; audit: 5.81 from DUSTY DRONE): wow is a slow speed variation of a tape machine (below about 6 Hz) and flutter the faster one [S: [Wikipedia, Wow (recording)](https://en.wikipedia.org/wiki/Wow_(recording)); [Vintage Digital glossary](https://www.vintagedigital.com.au/glossary/wow-and-flutter/)]. DUELL's TAPE insert is exactly that (a random 0.5 .. 2 Hz wandering of the delay line plus a fixed 6 .. 9 Hz flutter of ~3 cents): WOW 52 (moderate), SAT 40, TONE 78 (the high-cut). The chip's own VIB (14) is off, the wow is the tape's; TONE 70 -> 52 (darker). [G for the depths]
@@ -264,7 +264,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 3.11 Whisper pad (WHISPER PAD, batch R)
 - Felucca's own WHISPER preset on the formant engine: "ah" gliding toward "oh" (VOWL 0, VOWL2 95, TALK 88), the formants a little up (SHIFT 3), BUZZ 50, breath at the top (BRTH 120: the voicing fades to a whisper), Q 50. [S: `eng_formant.c` FORMANT_PRESETS, WHISPER] Pad envelope and effects as 3.5. [S/G 3.5]
-- **DUELL's WHISPER PAD (VOICE):** the preset's values, RAND 11, A 800 ms, R 1.5 s, chorus, a large hall, a little delay; a slow free LFO 2 on VOWL2 (the vowel it settles on). [S / G as marked]
+- **DUELL's WHISPER PAD (on VOICE until TIDE b22, WAVE since):** the preset's values, RAND 11, A 800 ms, R 1.5 s, chorus, a large hall, a little delay; a slow free LFO 2 on VOWL2 (the vowel it settles on). [S / G as marked]
 
 ## 3.12 Brass pad (BRASS PAD, batch R)
 - The brass principle of 2.3 slowed into a pad: the harmonics grow as the note swells (the filter or the wave opened by an envelope), a section's power chords. [S 2.3 for the principle; G for the pad times]
@@ -590,12 +590,6 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - **SHP:** brightness (upper bars toward full, sub bars toward silence, or the reverse; the 1' bar silent with PERC on).
 - Suits: Hammond registrations only (FULL ORGAN, JAZZ PERC, GOSPEL, SOFT FLUTE, ROCK DRIVE); also a flute/organ pad (REG FLUTE/CHAPL with slow attack), simple additive bell/vibes-like tones using TOP. The firmware's REG list is its own list of "common registrations", not verified against a patch book here.
 
-## VOICE (eng_formant.c)  [VOWL: VOWL VOWL2 TALK SHIFT | TONE: BUZZ BRTH Q RAND]
-- Klatt-style formant synth, 4 voices. VOWL and VOWL2 = the two vowels (0-127, morphable); TALK = time taken to glide from VOWL to VOWL2 within a note; SHIFT = formant shift in semitones (-12..+12, use for female/child vs male); BUZZ = glottal open-quotient and spectral tilt (brightness of the source); BRTH = breath noise (at the top voicing fades to a whisper); Q = formant bandwidth (x2.5 .. x0.4) and output level (narrow rings louder); RAND = random vowel per note.
-- Maps to: cutoff = BUZZ (tilt) together with vowel position (FLT input shifts the vowel position); resonance = Q; noise = BRTH.
-- **SHP:** BUZZ (plus velocity). 
-- Suits: formant/vocal lead (VOX LEAD), choir/vowel pad (CHOIR AAH, WHISPER), talking/wow bass (WOW BASS). Vowel data: Hillenbrand et al. 1995 male means (see 2.7).
-
 ## PHYS  [BODY: MODEL STRC BRIT DAMP | EXCT: POS ACC BOW EXC]
 - MODEL: MODAL (12 modes: bells, bars), STRNG (extended Karplus-Strong), MEMB (drum head), SYMP (plucked string with 3 sympathetic strings). STRC = structure (partial stretch, or string dispersion/bridge curve), BRIT = brightness (this is the cutoff analogue; FLT input moves BRIT), DAMP = decay, POS = strike/pluck position, ACC = accent at full velocity, BOW = sustained excitation (bowed/blown), EXC = exciter mix. SYMP model also uses CHRD (sympathetic string tuning), SYMP amount, BUZZ; MEMB uses HARM and BEND (these replace some labels per model).
 - Maps to: cutoff = BRIT, resonance = none (DAMP controls ring time), osc mix = EXC.
@@ -658,9 +652,9 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - Factory sounds: WAREHOUSE (End B: a little roll in the room), HYPNO TUNNEL (End B: tighter, brighter), PSY RUNNER (End B: looser, darker), BEDROCK.
 
 ## Engines by recipe category (summary)
-- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck; fat chip bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).
-- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx, chip, oboe), PHASE (brass), FM6 (FM lead), VOICE (formant lead), WAVE (hard sync, hoover, flute, clarinet).
-- **PAD:** ANALOG (Juno, PWM, Prophet-like, string machine, drone), PHASE (string), VOICE (choir, whisper), FM6 (glass), NOISE (texture pad), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
+- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck; fat chip bass), FM6 (FM bass, fretless), PHASE (resonant bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, wow, Reese).
+- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx, chip, oboe), PHASE (brass), FM6 (FM lead), WAVE (hard sync, hoover, flute, clarinet).
+- **PAD:** ANALOG (Juno, PWM, Prophet-like, string machine, drone), PHASE (string), FM6 (glass), NOISE (texture pad), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
 - **PLUCK/KEYS:** FM6 (EP, bell, marimba, steel drum), PHYS (marimba, kalimba, vibes, harp, pluck, harpsichord, toy piano), WHEEL (organ), ANALOG (clav-like, pluck, brass stab), PHASE (bell/brass, koto), WAVE (drawbars, chimes, DX pluck, brass, plate bell). (SAMPLE / SLICE's piano: retired in 0.2.9.)
 - **FX/OTHER:** NOISE (riser, wind, rain, metal, reverse cymbal), PHASE (sonar ping), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
 - **PERC (0.2.9):** PHASE (analogue kick), PHYS (tom: MEMB), NOISE (hats, snare).

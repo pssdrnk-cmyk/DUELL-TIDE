@@ -10,15 +10,15 @@
  *    64-bit FNV-1a hash of its output samples, compared with GOLDEN_FILE (tests/golden.txt).
  *    Every render runs in its own fork()ed child of a process that never touched the DSP state, so
  *    all state starts as at boot: the noise / RAND / unison-phase / arp seeds (libc.c rng_state,
- *    eng_formant.c formant_nz, voice.c's unison seed), the FX buffers, the limiter.
+ *    voice.c's unison seed), the FX buffers, the limiter.
  * 2. health checks on every render: no sample beyond 16 bits, none near full scale, DC offset, the
  *    peak level, every voice free after the release, silence at the end. Fails with the numbers.
- * 3. CPU budget: per engine x preset (8 notes held; VOICE: its 4) and a few mixes, the instructions
+ * 3. CPU budget: per engine x preset (8 notes held; PHYS: its 3) and a few mixes, the instructions
  *    per sample counted by the kernel (proc_pid_rusage ri_instructions: the same on every run within
  *    ~1 %, unlike wall time), compared with CPU_FILE (tests/cpu_baseline.txt) at +-25 %; ns per
  *    sample printed for information. A count over the budget fails, one far under it only warns.
  * 4. voices: the shared budget of 16 across 4 parts (1.1 item 90), stolen voices fade (no step), MONO / LEGATO /
- *    UNISON keep their note under pressure, the VOICE engine's 4-voice cap, release frees voices, and
+ *    UNISON keep their note under pressure, the PHYS engine's 3-voice cap, release frees voices, and
  *    no hanging note after the note-offs on any routing (USB channels 1..4, others while the
  *    selected track changes, the keys while the selected track changes, with ARP and the voice modes).
  * env: GOLDEN_UPDATE=1 rewrites GOLDEN_FILE, BUDGET_UPDATE=1 rewrites CPU_FILE (on purpose: review the
@@ -423,14 +423,14 @@ static void midi_pkt(uint32_t st, uint32_t d1, uint32_t d2)   /* as usb.c: the q
     midi_in_q[mi_w++ % MQ] = (st >> 4) | st << 8 | d1 << 16 | d2 << 24;
 }
 
-/* the shared budget: 4 POLY parts (ANALOG, FM6 (DIGITAL BELL converted until 0.2.13), VOICE, WAVE SAW PAD (SAMPLE PIANO
+/* the shared budget: 4 POLY parts (ANALOG, FM6 (DIGITAL BELL converted until 0.2.13), PHYS (VOICE until b22), WAVE SAW PAD (SAMPLE PIANO
  * until DUELL 0.2.9 retired SAMPLE))
  * play random notes on and off for
  * 6 s, up to 8 held each; after every block: at most 8 part voices active, none still fading (a stolen voice
- * fades within its one block), the VOICE part at most 4; then all off: every voice free */
+ * fades within its one block), the PHYS part at most 3; then all off: every voice free */
 static int chk_budget(char *msg, uint32_t n)
 {
-    static const uint8_t E[NPART][2] = {{0, 1}, {1, 1}, {5, 1}, {ENGI_WAVE, 0}};   /* (SAMPLE PERC until 1.0.2, SAMPLE PIANO until 0.2.8) */
+    static const uint8_t E[NPART][2] = {{0, 1}, {1, 1}, {ENGI_PHYS, 1}, {ENGI_WAVE, 0}};   /* (SAMPLE PERC until 1.0.2, SAMPLE PIANO until 0.2.8) */
     uint8_t held[NPART][128] = {{0}};
     uint32_t p, k, worst = 0, vworst = 0, fading = 0, kills0 = voice_kills;
     host_tracks_init();
@@ -469,10 +469,10 @@ static int chk_budget(char *msg, uint32_t n)
                 trk_note_off(&trk[p], k);
     rel_at = fpos;
     finish();
-    snprintf(msg, n, "4 POLY parts, random notes: at most %u voices active (budget %u), VOICE part at most %u (cap 4), "
+    snprintf(msg, n, "4 POLY parts, random notes: at most %u voices active (budget %u), PHYS part at most %u (cap 3), "
              "%u voices taken, %u still fading after their block, all free %.2f s after the note-offs",
              worst, VPOOL, vworst, voice_kills - kills0, fading, R.free_s);
-    return worst <= VPOOL && vworst <= 4u && !fading && R.free_s >= 0 && voice_kills > kills0;
+    return worst <= VPOOL && vworst <= 3u && !fading && R.free_s >= 0 && voice_kills > kills0;
 }
 
 /* MIDI packets in one audio block can reuse a voice before its stolen tail fades. */
@@ -485,7 +485,7 @@ static int chk_retrigger_budget(char *msg, uint32_t n)
         host_tracks_init();
         for (p = 0; p < NPART; p++) {
             memset(trk[p].v, 0, sizeof trk[p].v);
-            host_preset(&trk[p], p == 0 && round ? 5u : 0u, 0);
+            host_preset(&trk[p], p == 0 && round ? ENGI_WAVE : 0u, 0);
             trk[p].p[P_VOICE] = p == 3u ? V_MONO : V_POLY;   /* (1.1 item 90: the pool is 16: 4 + 8 + 4 fill it before part 4's note) */
             trk[p].p[P_AMODE] = 0;
             trk[p].p[P_SUS] = 127;
@@ -504,7 +504,7 @@ static int chk_retrigger_budget(char *msg, uint32_t n)
         trk_note_off(&trk[0], 52);
         trk_note_on(&trk[3], 79, 100);
         bad += !old || old->stage != 4u || voices_busy() != VPOOL;
-        /* Same pitch, then a new pitch with all four local VOICE slots still active. */
+        /* Same pitch, then a new pitch, with the pool full. */
         trk_note_on(&trk[0], round ? 57u : 52u, 100);
         i = voices_busy();
         worst = i > worst ? i : worst;
@@ -774,14 +774,14 @@ static int chk_keep_mono(char *m, uint32_t n) { return chk_keep(m, n, V_MONO); }
 static int chk_keep_legato(char *m, uint32_t n) { return chk_keep(m, n, V_LEGATO); }
 static int chk_keep_unison(char *m, uint32_t n) { return chk_keep(m, n, V_UNISON); }
 
-/* the VOICE engine's cap: 8 keys in POLY and in UNISON (alone: the budget does not limit it) */
-static int chk_voice_cap(char *msg, uint32_t n)
+/* the PHYS engine's cap: 8 keys in POLY and in UNISON (alone: the budget does not limit it) */
+static int chk_engine_cap(char *msg, uint32_t n)
 {
     uint32_t mode, k, i, most[2] = {0, 0};
     for (mode = 0; mode < 2u; mode++) {
         track_t *t = &trk[0];
         host_tracks_init();
-        host_preset(t, 5, 0);
+        host_preset(t, ENGI_PHYS, 0);
         t->p[P_VOICE] = mode ? V_UNISON : V_POLY;
         t->p[P_AMODE] = 0;
         for (k = 0; k < 8u; k++)
@@ -800,9 +800,9 @@ static int chk_voice_cap(char *msg, uint32_t n)
         if (!parts_free())
             most[mode] = 99;
     }
-    snprintf(msg, n, "VOICE engine, 8 keys: at most %u voices in POLY, %u in UNISON (cap 4); freed after release",
+    snprintf(msg, n, "PHYS engine, 8 keys: at most %u voices in POLY, %u in UNISON (cap 3); freed after release",
              most[0], most[1]);
-    return most[0] == 4u && most[1] == 4u;
+    return most[0] == 3u && most[1] == 3u;
 }
 
 /* no hanging notes: 6 s of random MIDI note-ons / offs on channels 1..4 (the parts), 5, 10 and 16 (ignored
@@ -938,7 +938,7 @@ int main(int argc, char **argv)
     uint32_t jobs_at_once = getenv("JOBS") ? (uint32_t)atoi(getenv("JOBS")) : 8u;
     static const char *const MN[4] = {"POLY", "MONO", "LEGATO", "UNISON"};
     static const char *const SN[6] = {"dry", "chorus", "delay", "reverb", "all", "dist"};
-    static const uint8_t MODE_E[3][2] = {{0, 0}, {1, 1}, {5, 0}};   /* engine, preset (DIGITAL: retired) */
+    static const uint8_t MODE_E[3][2] = {{0, 0}, {1, 1}, {ENGI_WAVE, 0}};   /* engine, preset (DIGITAL: retired) */
     static const uint8_t SEND_E[2][2] = {{0, 3}, {1, 0}};
     static uint8_t cpu_parts[MAXJ][NPART][3];
     static kv_t gold[MAXJ], cpu[MAXJ];
@@ -1008,7 +1008,7 @@ int main(int argc, char **argv)
     add(J_CHECK, "voices: MONO keeps its note")->check = chk_keep_mono;
     add(J_CHECK, "voices: LEGATO keeps its note")->check = chk_keep_legato;
     add(J_CHECK, "voices: UNISON keeps its note")->check = chk_keep_unison;
-    add(J_CHECK, "voices: VOICE engine cap")->check = chk_voice_cap;
+    add(J_CHECK, "voices: PHYS engine cap")->check = chk_engine_cap;
     add(J_CHECK, "routing: no hanging notes")->check = chk_hang;
     run_jobs(J, nj, jobs_at_once);
 
@@ -1028,7 +1028,7 @@ int main(int argc, char **argv)
             j->e = (uint8_t)e;
             j->pi = (uint8_t)pi;
         }
-    {   /* mixes: idle (subtracted from the presets' counts), idle + drums (part 4 PHYS HAND DRUM; DRUM until 0.2.13), FM6 + PHASE + VOICE asking 8 + 8 + 4 + the drums (the budget keeps 8; FM6 plays 6) */
+    {   /* mixes: idle (subtracted from the presets' counts), idle + drums (part 4 PHYS HAND DRUM; DRUM until 0.2.13), FM6 + PHASE + WAVE asking 8 + 8 + 4 + the drums (the budget keeps 8; FM6 plays 6) */
         job_t *j = add(J_CPU, "cpu/mix/idle");
         memset(cpu_parts[ncpu], 0, sizeof cpu_parts[ncpu]);
         j->parts = (const uint8_t (*)[3])cpu_parts[ncpu++];
@@ -1042,7 +1042,7 @@ int main(int argc, char **argv)
         memset(cpu_parts[ncpu], 0, sizeof cpu_parts[ncpu]);
         cpu_parts[ncpu][0][0] = ENGI_FM6, cpu_parts[ncpu][0][1] = 0, cpu_parts[ncpu][0][2] = 8;
         cpu_parts[ncpu][1][0] = 2, cpu_parts[ncpu][1][1] = 0, cpu_parts[ncpu][1][2] = 8;
-        cpu_parts[ncpu][2][0] = 5, cpu_parts[ncpu][2][1] = 0, cpu_parts[ncpu][2][2] = 4;
+        cpu_parts[ncpu][2][0] = ENGI_WAVE, cpu_parts[ncpu][2][1] = 0, cpu_parts[ncpu][2][2] = 4;
         cpu_parts[ncpu][3][0] = ENGI_PHYS, cpu_parts[ncpu][3][1] = (uint8_t)host_drum_preset(), cpu_parts[ncpu][3][2] = DRUM_HITS;
         j->parts = (const uint8_t (*)[3])cpu_parts[ncpu++];
         j->e = 0xFF;
@@ -1123,6 +1123,8 @@ int main(int argc, char **argv)
         }
         fprintf(f, "# FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
                    "# Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.\n"
+                   "# b22, the VOICE engine cut, on purpose: its 4 presets and 8 sounds are gone; the eight sounds play on WAVE under their numbers: sound/WAVE/30 .. 37. The four renders of the\n"
+                   "# voice modes that played VOICE play WAVE. Every other render is unchanged.\n"
                    "# b22, the TRIO engine cut, on purpose: its 5 presets and 15 sounds are gone; the fifteen sounds play on ANALOG under their numbers: sound/ANALOG/47 .. 61. Every other\n"
                    "# render is unchanged.\n"
                    "# b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):\n"
@@ -1227,7 +1229,7 @@ int main(int argc, char **argv)
         fclose(f);
         printf("regress: CPU baseline %s rewritten (%u entries)\n", cpath, c1 - c0);
     }
-    printf("regress: CPU, one part with 8 notes held (VOICE 4), heaviest preset per engine (instructions / ns per sample):\n");
+    printf("regress: CPU, one part with 8 notes held (PHYS 3, FM6 6), heaviest preset per engine (instructions / ns per sample):\n");
     for (e = 0; e < NENGINES; e++)
         if (eng_ok(e))
             printf("regress:   %-8s %-14s %6.0f instr  %6.1f ns\n", ENGINES[e]->name, ENGINES[e]->presets[heavy_p[e]].name,

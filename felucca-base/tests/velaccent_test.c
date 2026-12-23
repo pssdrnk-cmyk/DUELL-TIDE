@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 1.1: the velocity ACCENT LIFT is smooth and loudness never falls as velocity rises (release_drafts/VELOCITY_AFTERTOUCH_V1.md). Before, a velocity
- * above 110 added the envelope x 24 >> 7 to the filter / vowel at once (a step at 111): 24 of 127 sounds got QUIETER there, by up to 5.2 dB. Causes and fixes:
+ * above 110 added the envelope x 24 >> 7 to the filter at once (a step at 111): 24 of 127 sounds got QUIETER there, by up to 5.2 dB. Causes and fixes:
  * core.h (accent_lift, accent_dir_*): the lift now ramps from 0 at 110 to 24 at 127, and a filter opens the way its MODE / TYPE opens (LP up, HP down, BP none);
- * eng_noise.c: the make-up gain no longer follows the lifted cutoff; eng_formant.c: the lift opens the presence instead of moving the vowel; eng_phys.c: the lift
+ * eng_noise.c: the make-up gain no longer follows the lifted cutoff; eng_phys.c: the lift
  * is the model's accent instead of its exciter brightness.
  * Scan: every non-retired engine, its first 8 presets (host_preset) and first 8 factory sounds (host_ds_load), one note (C3, 48),
  * velocity 1..127, sends off, STEREO, the RMS of the part's mix 0.5 s after a 4-block skip. Per sound the running maximum of the level over the lower velocities is
  * kept; the sound FAILS if at some velocity its level is more than its allowance below that maximum (levels under FLOOR_DB are not compared).
- * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG PHASE WAVE WHEEL VOICE NOISE PHYS are exactly monotone (0.00 dB), so their
+ * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG PHASE WAVE WHEEL NOISE PHYS are exactly monotone (0.00 dB), so their
  * allowance is NOISE_DB 0.02 dB (rounding). KNOWN exceptions, each printed (KNOWN), and what is left of them:
  *  - FM6, 1.5 dB (largest 1.49, sound 7 near velocity 124): FM6 is an exact DX7 copy; its velocity table raises the modulation index with velocity and the Bessel ripple of FM
  *    moves the level by itself. Not a bug, not changed.

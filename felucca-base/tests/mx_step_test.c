@@ -39,7 +39,7 @@ static int expect(const char *what, int ok)
 #define NS (NB * CTL)
 #define JB 200u
 static int32_t ra[NS], rb[NS];
-static int l2_ov;                                       /* (hunt1: the VOICE engine with LFO 2 on its own SHAPE depth (127) with this WAVE (1 TRI, 2 SAW, 3 SQR), ~8 Hz: the direct route, not the matrix's) */
+static int l2_ov;                                       /* (hunt1: FM6 (VOICE until b22) with LFO 2 on TIMBRE at the full amount with this WAVE (1 TRI, 2 SAW, 3 SQR), ~8 Hz: a matrix slot, where LFO 2's own depth cards went) */
 static int sprd_ov;                                     /* (hunt1: SPREAD for the render, 0 = off; >0 also makes the part POLY, so SPREAD's mix runs) */
 static int mv_id = -1, mv_a, mv_b;                      /* (hunt1: a MORPH between two values of one parameter: its id, End A, End B; the fader jumps 0 -> 127 at JB) */
 static int tw_on, tw_cut = -5;                                       /* cloud job E: the TWIN FILTER on (TYPE LP, filter 1 CUT 30): the matrix's TWIN destinations */
@@ -112,7 +112,7 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
     track_t *t = &trk[0];
     uint32_t b, i;
     clean();
-    host_preset(t, scn_eng(l2_ov ? "VOICE" : "PHASE"), 0);
+    host_preset(t, scn_eng(l2_ov ? "FM6" : "PHASE"), 0);
     for (i = 0; i < 7u; i++)
         t->p[P_E0 + i] = 0;                             /* WAVE 1 SAW, WAVE 2 -, DCW 0, ENV 0, DTN 0, MIX, SUB 0: a sine */
     t->p[P_ED_FLT] = t->p[P_ED_SHP] = t->p[P_ED_PIT] = 0;
@@ -165,8 +165,9 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
             if (dd < bd)
                 bd = dd, best = k;
         }
-        t->p[P_E0] = t->p[P_E0 + 1] = 40, t->p[P_E0 + 4] = 64, t->p[P_E0 + 6] = 64;   /* the VOICE engine (formants): VOWL 1 / 2, BUZZ, Q; SHAPE is its BUZZ */
-        t->p[P_L2WAVE] = (int16_t)l2_ov, t->p[P_L2RATE] = (int16_t)best, t->p[P_L2SHP] = 127, t->p[P_L2FADE] = 0, t->p[P_L2SYNC] = 0, t->p[P_L2TRIG] = 1, t->p[P_L2POL] = 0;
+        t->p[P_E7] = 0;                                 /* FM6 with its macros at 0; TIMBRE is its modulator level */
+        t->p[P_M1SRC + 3] = MS_LFO2, t->p[P_M1SRC + 4] = MD_SHP, t->p[P_M1SRC + 5] = 63;
+        t->p[P_L2WAVE] = (int16_t)l2_ov, t->p[P_L2RATE] = (int16_t)best, t->p[P_L2FADE] = 0, t->p[P_L2SYNC] = 0, t->p[P_L2TRIG] = 1, t->p[P_L2POL] = 0;
     }
     if (src == S_LFO8) {
         uint32_t k, best = 0;
@@ -406,9 +407,9 @@ int main(void)
                    mod_param(MD_AATK) == P_ATK && mod_param(MD_AREL) == P_REL && str_eq(mod_dst_name(&trk[0], MD_ASUS), "AMP ENV\nSUSTAIN") && an && fm);   /* (DUELL 1.1, owner 2026-10-25: the category and the item in full; 1.0: AMP / SUSTAIN) */
         }
     }
-    /* hunt1: the LFOs' own depths (VIB, CUT, SHP of LFO 1 and 2) move at most MX_SLEW a block like a matrix source: LFO 2 as a SAW (the reset every cycle) or a SQUARE on the VOICE
-     * engine's SHAPE depth (BUZZ: the glottal pulse's shape; 127 = the whole range at the edge), ~8 Hz. Measured at the block boundaries: the largest 2nd difference there in
-     * thousandths of the mean around it (the VOICE engine's own seams, with LFO 2 off: the floor) */
+    /* hunt1: an LFO's value moves at most MX_SLEW a block like every matrix source: LFO 2 as a SAW (the reset every cycle) or a SQUARE on TIMBRE at the full amount, ~8 Hz. Measured at the block
+     * boundaries: the largest 2nd difference there in thousandths of the mean around it (LFO 2 as a triangle: the floor). Until b22 this played VOICE and set LFO 2's own depth card, which no engine reads
+     * any more (mod.c mod_legacy_move): the three numbers were the same, 2,993. FM6 with mx_slew switched off: SQUARE 8,181 (2,038 with it) */
     {
         int32_t fl, c1, c2;
         l2_ov = 1;
@@ -421,8 +422,8 @@ int main(void)
         render(rb, MD_PITCH, 0, S_LFO8, 0, 0, O_MIX, 0);
         c2 = seams(rb, 100u * CTL, NS);
         l2_ov = 0;
-        snprintf(line, sizeof line, "LFO 2 on SHAPE (VOICE, ~8 Hz), the seam ratio: SAW %d, SQUARE %d (<= 30,000; 76,000 / 75,800 before), a sine LFO 2 %d", c1, c2, fl);
-        expect(line, c1 <= 30000 && c2 <= 30000);
+        snprintf(line, sizeof line, "LFO 2 on TIMBRE (FM6, ~8 Hz), the seam ratio: SAW %d, SQUARE %d (<= 4,000; 8,181 without the slew), a triangle LFO 2 %d", c1, c2, fl);
+        expect(line, c1 <= 4000 && c2 <= 4000 && c1 != fl && c2 != fl);
     }
     /* hunt1: SAT out of 0, the first blocks of the follower (integer 0, then 1) */
     render(rb, MD_DIST, 2, S_JUMP, 0, 0, O_MIX, 0);

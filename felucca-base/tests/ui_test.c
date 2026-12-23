@@ -3270,8 +3270,8 @@ static int test_retired_engines(void)
     int bad = 0, ok;
     uint32_t g, i, k, n, tot, slot;
     char w[96];
-    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3, TRIO 6 are in no list (NENG_SHOWN 9), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 9u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3, VOICE 5, TRIO 6 are in no list (NENG_SHOWN 8), named \"-\", silent placeholders, no factory sound",
+                 NENG_SHOWN == 8u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(5) && str_eq(ENGINES[5]->name, "-") && !ENGINES[5]->npresets && !ds_count(5) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[8] && ENGINES[8] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(8) && !ds_count(10) && !ds_count(13) &&
                  eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_vis(NENG_SHOWN - 1u) == ENGI_GROUND);
@@ -4429,7 +4429,7 @@ static int test_wave_favorites(void)
 static int test_engines_shown(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI TRIO) */
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI VOICE TRIO) */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4438,8 +4438,8 @@ static int test_engines_shown(void)
     for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
-    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI, TRIO",
-                 seen == all && NENG_SHOWN == NENGINES - 7u);
+    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI, VOICE, TRIO",
+                 seen == all && NENG_SHOWN == NENGINES - 8u);
     for (i = 0, seen = 0, e = 0; i < NENG_SHOWN; i++) {   /* (DUELL: PATCHES' KNOB 2 is TYPE; the engine step is the table's) */
         e = eng_step(e, 1);
         seen |= 1u << e;
@@ -4448,7 +4448,7 @@ static int test_engines_shown(void)
                  seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
                  eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == eng_vis(NENG_SHOWN - 1u));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         uint32_t r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4460,7 +4460,7 @@ static int test_engines_shown(void)
                 n++;
             }
         }
-        bad += check("engines shown ANALOG FM6 PHASE VOICE WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
+        bad += check("engines shown ANALOG FM6 PHASE WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
                      ok && r == all && n == NENG_SHOWN);
     }
     /* a user preset stored with a retired engine (DIGITAL, 1): kept as it is (no conversion since 0.2.14), it loads onto the silent placeholder */
@@ -7378,17 +7378,9 @@ static int test_ui_t(void)
     trk[0].p[P_AHOLD] = 0;
     param_format(&TP[P_LPHASE], 64, v, &u);
     unit_ok = !strcmp(v, "180") && !strcmp(u, "deg");
-    param_format(&ENG_FORMANT.edit[0], 0, v, &u);
-    unit_ok &= !strcmp(v, "A");
-    param_format(&ENG_FORMANT.edit[0], 16, v, &u);
-    unit_ok &= !strcmp(v, "A>E");
-    param_format(&ENG_FORMANT.edit[1], 64, v, &u);
-    unit_ok &= !strcmp(v, "I");
-    param_format(&ENG_FORMANT.edit[1], 127, v, &u);
-    unit_ok &= !strcmp(v, "U");
     bad += check("footer: the tempo (BPM, the clock's measured one included) on every page: row 1 of HOME's two-row footer, row 2 elsewhere", tempo_ok);
     bad += check("capsule: a muted part has a hollow number cell, a held arp a line under its letter (three different pictures)", mark_ok);
-    bad += check("units: the LFO's PHS in degrees (64 = 180 deg), VOICE's vowels as A E I O U with > between", unit_ok);
+    bad += check("units: the LFO's PHS in degrees (64 = 180 deg)", unit_ok);
     ui_power_on();
     return bad;
 }
@@ -8410,9 +8402,9 @@ static int test_item156_cells(void)
         {"DUCK 2/2", -1, -1, 0, -1, -1, 0, 3},          /* (item 158: DUCK 2/2 with SOURCE OFF has no card: it is out of the page order, test_item158_pages) */
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
-        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4},
+        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3},
         {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2},
-        {"EDIT 2", 5, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
+        {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
     static const struct { const char *title; int8_t eng; uint8_t grid; } KEEP[] = {   /* pages with a real picture: as they were */
         {"EDIT 1", 7, 1}, {"EDIT 1", 12, 1}, {"EDIT 2", 12, 1}, {"ENGINE", 0, 5}, {"SUB OSC", -1, 1}, {"AMP ENV", -1, 1}, {"LFO 1", -1, 1}, {"ARP 1/3", -1, 16}, {"ARP 3/3", 0, 14}, {"ARP 3/3", 12, 14}, {"STEREO MASTER", -1, 1},
@@ -8814,7 +8806,7 @@ static int test_item162_boot(void)
 }
 
 /* ---------------------------------------------------------------- item 158 S2 (owner): a CELL's text keeps the large face's weight (Bold: N, L, then T); no ink cut at a cell's edge --- */
-static uint32_t c158_n, c158_t, c158_bad_in, c158_bad_face, c158_formant;
+static uint32_t c158_n, c158_t, c158_bad_in, c158_bad_face;
 static char c158_tl[16][40];                            /* the values that fell to T (distinct) */
 static uint32_t c158_tn;
 static void c158_check(const char *nm)
@@ -8894,7 +8886,7 @@ static int test_item158_cells(void)
     static const char *const PG[] = {"CHORUS", "DELAY 1/2", "DELAY 2/2", "REVERB", "SHIMMER", "DUCK 1/2", "DUCK 2/2", "VOICE 1/2", "VOICE 2/2", "EDIT 1", "EDIT 2", "TEMPO"};   /* (item 162: + TEMPO) */
     int bad = 0;
     uint32_t k, e, duel, pages = 0;
-    c158_n = c158_t = c158_bad_in = c158_bad_face = c158_formant = c158_tn = 0;
+    c158_n = c158_t = c158_bad_in = c158_bad_face = c158_tn = 0;
     for (duel = 0; duel < 2u; duel++)
         for (k = 0; k < sizeof PG / sizeof PG[0]; k++)
             for (e = 0; e < (k == 9u || k == 10u ? (uint32_t)NENGINES : 1u); e++) {
@@ -8936,7 +8928,7 @@ static int test_item158_cells(void)
     for (k = 0; k < c158_tn; k++)
         printf(" '%s'", c158_tl[k]);
     printf("\n");
-    bad += check("item 158 S2: CELL pages, every value of every card in every option of the page's lists (both parts' modes, every engine): every text inside its cell with 1 px to spare, no ink on a cell's edge (FORMANT SHIFT too: its letter spacing tightened, item 158)", !c158_bad_in && c158_n > 1000u);
+    bad += check("item 158 S2: CELL pages, every value of every card in every option of the page's lists (both parts' modes, every engine): every text inside its cell with 1 px to spare, no ink on a cell's edge (item 158)", !c158_bad_in && c158_n > 1000u);
     bad += check("item 158 S2:   .. every value in a Bold face (L, tightened up to 2 px a letter, else T: the large face's weight, smaller), never M or S (b11 text sizes: none needs T now)", !c158_bad_face && c158_n > 0u);
     ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT;
     return bad;
@@ -9428,7 +9420,7 @@ static int test_item158_edges(void)
                         if (txt_log[k].rx0 >= 1 && txt_log[k].rx1 <= txt_log[k].cw - 1)
                             continue;
                         {   /* KNOWN OPEN (coordinator): labels that need more than 1 px a letter of tightening are drawn as before item 158 (cut); the owner decides how to fit them */
-                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE", "TALK TIME"};
+                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE"};
                             uint32_t o, isopen = 0;
                             for (o = 0; o < sizeof OPEN / sizeof OPEN[0]; o++)
                                 isopen |= !strcmp(txt_log[k].s, OPEN[o]) && txt_log[k].f == (const void *)&AF_S;
@@ -9550,19 +9542,6 @@ static int c165_analog(double *worst, uint32_t *ncmp, double duty[2], double syn
     }
     return ok;
 }
-static double c165_pic_db(int32_t pos, int32_t shift, int32_t res, double hz)   /* the picture's curve (dB) at hz: pic_formants + pic_klatt_db, as pic_voice sums them */
-{
-    int32_t f[4], b[4], k, db = 0;
-    fres_t r;
-    TSEL->p[P_E3] = (int16_t)shift;
-    TSEL->p[P_E6] = (int16_t)res;
-    pic_formants(TSEL, pos, f, b);
-    for (k = 0; k < 4; k++) {
-        pic_fres(&r, (uint32_t)f[k], (uint32_t)b[k]);
-        db += pic_klatt_db(&r, (uint32_t)(hz + 0.5));
-    }
-    return db / 100.0;
-}
 static void c165_rect(uint32_t n, uint32_t k, int32_t r[4])   /* the cell k of n under the K1 row (rows 54 .. 132, 137 .. 215; x as template 8): written from the layout, not taken from the firmware */
 {
     r[3] = 79;
@@ -9679,7 +9658,7 @@ static int test_load_undo(void)
 static int test_item165(void)
 {
     int bad = 0;
-    uint32_t eA = c165_eng(&ENG_ANALOG), eV = c165_eng(&ENG_FORMANT), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
+    uint32_t eA = c165_eng(&ENG_ANALOG), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
     /* ---- A. ANALOG */
     {
         double worst, duty[2] = {0, 0}, sync[2] = {0, 0};
@@ -9736,107 +9715,6 @@ static int test_item165(void)
             }
         }
         bad += check("item 165 A:   .. the ENGINE page draws that curve (PWM, SYNC, SUB: the line at the computed row in 95 % of the columns)", ok);
-    }
-    /* ---- C. VOICE */
-    {
-        static const int8_t VW[5] = {0, 20, 64, 90, 127}, SH[5] = {-12, -5, 0, 5, 12}, RS[5] = {0, 32, 64, 96, 127};
-        double f0 = pitch_inc(PIC_NOTE16) * 44100.0 / 4294967296.0, worst_f = 0, worst_a = 0;
-        uint32_t a, b, c, nh = 0, nclip = 0;
-        int ok_f = 1, ok_a = 1, ok_e = 1;
-        for (a = 0; a < 5u; a++)                         /* (1) F and BW of all four resonators against the engine's maths in floating point (eng_formant.c: fmt_ratio of SHIFT x 16, of (64 - RESONANCE) x 4; F1's floor) */
-            for (b = 0; b < 5u; b++)
-                for (c = 0; c < 5u; c++) {
-                    int32_t f[4], bw[4], fa[3], ba[3], j;
-                    double sr = pow(2.0, SH[b] / 12.0), br = pow(2.0, (64 - RS[c]) * 4 / 192.0), fl = (double)((uint32_t)(((uint64_t)pitch_inc(PIC_NOTE16) * 705600u) >> 32)) * 17.0 / 16.0 / 16.0;
-                    TSEL->p[P_E3] = SH[b];
-                    TSEL->p[P_E6] = RS[c];
-                    pic_formants(TSEL, VW[a] << 8, f, bw);
-                    vowel_at(VW[a] << 8, fa, ba);
-                    for (j = 0; j < 4; j++) {
-                        double F = j < 3 ? fa[j] / 16.0 * sr : 3300.0 * sr, B = (j < 3 ? ba[j] / 16.0 : 250.0) * sr * br, e1, e2;
-                        if (j == 0 && F < fl) { B *= fl / F; F = fl; }
-                        F = F < 60 ? 60 : F > 7000 ? 7000 : F;
-                        B = B < 20 ? 20 : B > 1500 ? 1500 : B;
-                        e1 = fabs(f[j] / 16.0 / F - 1.0);
-                        e2 = fabs(bw[j] / 16.0 / B - 1.0);
-                        if (e1 > worst_f) worst_f = e1;
-                        if (e2 > worst_f) worst_f = e2;
-                        if (e1 > 0.006 || e2 > 0.012) {
-                            if (ok_f) printf("    item 165 C: VOWEL %d SHIFT %d RES %d F%d: picture %.1f / %.1f Hz, engine's maths %.1f / %.1f Hz\n", VW[a], SH[b], RS[c], j + 1, f[j] / 16.0, bw[j] / 16.0, F, B);
-                            ok_f = 0;
-                        }
-                    }
-                }
-        for (a = 0; a < 5u; a++)                         /* (2) the ENGINE's own resonators (formant_render), read back: one sample from a set state with the glottis closed (no source), so each */
-            for (b = 0; b < 5u; b++)                     /*     resonator's next state is B x y1 (or C x y2) of its coefficients alone; against the picture's (pic_formants + fres_coef): equal, and */
-                for (c = 0; c < 5u; c++) {               /*     the picture's curve (pic_klatt_db summed, as drawn) against the exact response of the engine's coefficients, 100 Hz .. 5 kHz */
-                    int32_t f[4], bw[4], j, q;
-                    int64_t eb[4], ec[4];
-                    for (j = 0; j < 4; j++)
-                        for (q = 0; q < 2; q++) {
-                            voice_t v;
-                            int32_t o[1];
-                            int32_t *st[4][2];
-                            ui_power_on();
-                            memset(&MXF(TSEL), 0, sizeof MXF(TSEL));
-                            TSEL->p[P_E0] = TSEL->p[P_E1] = VW[a]; TSEL->p[P_E2] = 0; TSEL->p[P_E3] = SH[b]; TSEL->p[P_E4] = 64; TSEL->p[P_E5] = 0; TSEL->p[P_E6] = RS[c]; TSEL->p[P_E7] = 0;
-                            memset(&v, 0, sizeof v);
-                            v.vel = 96;
-                            v.pitch_cur = PIC_NOTE16;
-                            ENG_FORMANT.note_on(TSEL, &v);
-                            v.ph[0] = 0xFFFF0000u;           /* (the glottis closed for this sample: no source, no closure step) */
-                            st[0][0] = &v.s[0]; st[0][1] = &v.s[1]; st[1][0] = &v.s[2]; st[1][1] = &v.s[3];
-                            st[2][0] = &v.s[4]; st[2][1] = &v.s[5]; st[3][0] = (int32_t *)&v.ph[1]; st[3][1] = (int32_t *)&v.ph[2];
-                            *st[j][q] = 1 << 20;
-                            c165_render(&ENG_FORMANT, &v, o, 1);
-                            if (q) ec[j] = *st[j][0]; else eb[j] = *st[j][0];   /* round(B / 1024), round(C / 1024): the engine's Q30 coefficient over 2^10 */
-                        }
-                    TSEL->p[P_E3] = SH[b];
-                    TSEL->p[P_E6] = RS[c];
-                    pic_formants(TSEL, VW[a] << 8, f, bw);
-                    for (j = 0; j < 4; j++) {
-                        fres_t r;
-                        pic_fres(&r, (uint32_t)f[j], (uint32_t)bw[j]);
-                        if ((((int64_t)r.b << 20) + (1 << 29)) >> 30 != eb[j] || (((int64_t)r.c << 20) + (1 << 29)) >> 30 != ec[j]) {
-                            if (ok_e) printf("    item 165 C: VOWEL %d SHIFT %d RES %d F%d: picture B %lld C %lld, engine B %lld C %lld (x 1024)\n", VW[a], SH[b], RS[c], j + 1,
-                                             (long long)((((int64_t)r.b << 20) + (1 << 29)) >> 30), (long long)((((int64_t)r.c << 20) + (1 << 29)) >> 30), (long long)eb[j], (long long)ec[j]);
-                            ok_e = 0;
-                        }
-                    }
-                    for (q = 0; q <= 64; q++) {                  /* the curve: the picture's sum against |A / (1 - B z^-1 - C z^-2)| of the engine's four, exact */
-                        double hz = floor(100.0 * pow(50.0, q / 64.0) + 0.5), w = 2.0 * M_PI * hz / 44100.0, ex = 0, d;   /* (whole Hz: the picture's columns are whole Hz too) */
-                        for (j = 0; j < 4; j++) {
-                            double B = eb[j] / 1048576.0, C = ec[j] / 1048576.0, A = 1.0 - B - C, re = 1.0 - B * cos(w) - C * cos(2 * w), im = B * sin(w) + C * sin(2 * w);
-                            ex += 20.0 * log10(fabs(A) / sqrt(re * re + im * im));
-                        }
-                        d = fabs(c165_pic_db(VW[a] << 8, SH[b], RS[c], hz) - ex);
-                        if (d > worst_a) worst_a = d;
-                        if (ex > 40.0) nclip++;
-                        nh++;
-                    }
-                }
-        ok_a = worst_a <= 0.1;
-        TSEL->p[P_E3] = 0;
-        TSEL->p[P_E6] = 64;
-        printf("    item 165 C (info): VOICE: 125 settings (VOWEL 0 20 64 90 127 x SHIFT -12 -5 0 +5 +12 x RESONANCE 0 32 64 96 127): the picture's F / BW within %.3f %% of the engine's maths; its coefficients %s the engine's own (read back);"
-               " its curve within %.2f dB of the exact response of the engine's resonators (%u points, 100 Hz .. 5 kHz); %u points above the picture's top (+40 dB, drawn at the top)\n",
-               worst_f * 100.0, ok_e ? "equal to" : "NOT equal to", worst_a, nh, nclip);
-        {   /* the numbers of the review, for the record: VOWEL 20 at SHIFT +5 and at RESONANCE 127 / 0 */
-            int32_t f[4], bw[4];
-            TSEL->p[P_E3] = 5; TSEL->p[P_E6] = 64;
-            pic_formants(TSEL, 20 << 8, f, bw);
-            printf("    item 165 C (info): VOWEL 20 SHIFT +5: F1..F4 %.0f / %.0f / %.0f / %.0f Hz", f[0] / 16.0, f[1] / 16.0, f[2] / 16.0, f[3] / 16.0);
-            TSEL->p[P_E3] = 0; TSEL->p[P_E6] = 127;
-            pic_formants(TSEL, 20 << 8, f, bw);
-            printf("; RESONANCE 127: BW1 %.1f Hz", bw[0] / 16.0);
-            TSEL->p[P_E6] = 0;
-            pic_formants(TSEL, 20 << 8, f, bw);
-            printf(", RESONANCE 0: BW1 %.1f Hz (64: 90 x 0.86 .. as the vowel table)\n", bw[0] / 16.0);
-            TSEL->p[P_E3] = 0; TSEL->p[P_E6] = 64;
-        }
-        bad += check("item 165 C: VOICE's picture follows FORMANT SHIFT and RESONANCE as the engine computes them (F and BW of the four resonators within 0.6 % / 1.2 %, 125 settings)", ok_f);
-        bad += check("item 165 C:   .. the picture's four resonators are the engine's own (formant_render's coefficients read back from the voice: equal in all 125 settings)", ok_e);
-        bad += check("item 165 C:   .. and the drawn curve is the engine's filter: within 0.1 dB of the exact response of the engine's resonators, 100 Hz .. 5 kHz", ok_a && nh > 8000u);
     }
     /* ---- D. PHASE: the second cycle a lighter tint of the part colour (part colour -> TEXT, UT_PIC_TINT_PCT %), the faint lines as before; readable on every palette */
     {
@@ -10095,7 +9973,7 @@ int main(void)
     bad += test_item158_modlist();                  /* (item 158: the old matrix list's amounts as the fader sounds them) */
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
-    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, VOICE, PHASE), NOISE cells, full wave names) */
+    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, PHASE), NOISE cells, full wave names) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 #ifdef UI_TEST_STALE
     /* Felucca-era groups whose expectations no longer match DUELL's UI (DRUM lanes, FX map, 4 tracks, old pages, PROJECT, song...):

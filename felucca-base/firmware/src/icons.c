@@ -159,8 +159,7 @@ static const icon_map_t ICON_MAP[] = {
     {"HARM", ICON_RATIO}, {"BEND", ICON_SWEEP}, {"CHRD", ICON_SCALE}, {"SYMP", ICON_MIX}, {"DECY", ICON_DECAY},
     {"RUN", ICON_STEPS}, {"DIRT", ICON_DRIVE}, {"ALIVE", ICON_VIBRATO}, {"TAIL", ICON_REVERB},   /* GROUND (TONE: above) */
     {"SNAP", ICON_NOISE},                                                    /* PHYS: MEMB, SYMP */
-    {"VOWL 1", ICON_VOICE}, {"VOWL 2", ICON_VOICE}, {"TALK", ICON_SWEEP}, {"SHIFT", ICON_TRANSPOSE},
-    {"BUZZ", ICON_PULSE}, {"BRTH", ICON_NOISE}, {"Q", ICON_RESO}, {"RAND", ICON_PROB},
+    {"BUZZ", ICON_PULSE}, {"Q", ICON_RESO},
     {"FREQ", ICON_CUTOFF}, {"TRK", ICON_KEYTRACK}, {"DRFT", ICON_SWEEP},   /* NOISE (COLR, DENS, CRSH: above) */
     {"MLVL", ICON_MOD}, {"MRAT", ICON_RATIO}, {"MEG", ICON_DECAY}, {"VMOD", ICON_ACCENT}, {"DTUN", ICON_DETUNE},
     {"SLOT", ICON_LOAD},                                                    /* FM6 (ALG, FB: above) */
@@ -259,7 +258,7 @@ static uint32_t engine_icon(const char *name)
     static const icon_map_t M[] = {
         {"ANALOG", ICON_WAVE},
         {"PHASE", ICON_PHASE},
-        {"VOICE", ICON_MOUTH}, {"WHEEL", ICON_DRAWBAR},
+        {"WHEEL", ICON_DRAWBAR},
         {"PHYS", ICON_PHYS},
         {"NOISE", ICON_NOISE},
         {"GROUND", ICON_SUB},

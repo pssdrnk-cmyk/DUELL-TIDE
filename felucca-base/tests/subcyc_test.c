@@ -2,7 +2,7 @@
 /* Cloud job F: the SUB LAYER (chain_sub.c), the CYCLE envelope (cycle.c) and WAVE STEPS (eng_wave.c wave_steps): what wave_test, mx_step_test and xvalues_test cannot show.
  * docs/design/SUB_AND_CYCLE_DESIGN.md. Every section runs in a child process (fork): a scene starts from the process's own power-on state, and the counters and render buffers are shared memory.
  *   REF     bit for bit the same render with the sub's and CYCLE's values at their defaults (DUELL 1.1; was the render of cloud/base3-wave2, the hashes of subcyc_ref.h, made by building this file with -DSUBCYC_BASE against it): SUB LEVEL 0 (with the other sub values set),
- *           CYCLE set but read by no slot (a matrix on, another source), STEPS OFF: five scenes in STEREO, DUEL and LAYER on WAVE, FM6, ANALOG, PHASE, VOICE
+ *           CYCLE set but read by no slot (a matrix on, another source), STEPS OFF: five scenes in STEREO, DUEL and LAYER on WAVE, FM6, ANALOG, PHASE, PHYS
  *   SUB     the wave, the octave and the level of the sub alone (the render with the sub less the render without it, the chain forced on in both: the difference is the sub): frequency per
  *           OCTAVE, the spectrum per WAVE and HARMONICS, the level curve, HARMONICS 0 bit for bit the plain wave, phase kept at a retrigger and 0 at a new note, no click (note start, steal,
  *           OCTAVE, WAVE, LEVEL), UNISON one undetuned sub a key at the poly level, glide and bend followed, FM6 follow (the sub against the loudest carrier), the aliasing of TRI and SQUARE
@@ -266,7 +266,7 @@ static uint64_t ref_scene(uint32_t id)
     ref_h = 0xCBF29CE484222325ull;
     fresh();
     host_tracks_init();
-    host_preset(t0, id == 0 || id == 3 ? ENGI_WAVE : scn_eng(id == 1 ? "FM6" : id == 2 ? "ANALOG" : "VOICE"), 1);
+    host_preset(t0, id == 0 || id == 3 ? ENGI_WAVE : scn_eng(id == 1 ? "FM6" : id == 2 ? "ANALOG" : "PHYS"), 1);
     host_preset(t1, id == 1 ? scn_eng("PHASE") : id == 4 ? scn_eng("WAVE") : scn_eng("ANALOG"), 2);
     if (id == 0 || id == 3)
         wave_build_now(t0);
@@ -372,7 +372,7 @@ static void t_ref_one(void)
 }
 static void t_ref(void)
 {
-    static const char *const NAME[5] = {"WAVE + ANALOG, STEREO, matrix LFO -> PAN", "FM6 + PHASE, DUEL", "ANALOG (SPREAD) + ANALOG, STEREO", "WAVE UNISON + ANALOG LEGATO, matrix LFO -> SHP (STEPS OFF)", "VOICE + WAVE, LAYER"};
+    static const char *const NAME[5] = {"WAVE + ANALOG, STEREO, matrix LFO -> PAN", "FM6 + PHASE, DUEL", "ANALOG (SPREAD) + ANALOG, STEREO", "WAVE UNISON + ANALOG LEGATO, matrix LFO -> SHP (STEPS OFF)", "PHYS + WAVE, LAYER"};
     uint32_t id;
     t_ref_one();
 #ifdef SUBCYC_REFGEN

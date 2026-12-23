@@ -663,7 +663,7 @@ static void one_line(char *d, uint32_t n, const char *s)
     d[i] = 0;
 }
 
-#define PIC_NOTE16 (60 * 16)                           /* the pictures' note, middle C (pitch16, 1/16 semitone): ANALOG's SYNC / SUB, VOICE's formants */
+#define PIC_NOTE16 (60 * 16)                           /* the pictures' note, middle C (pitch16, 1/16 semitone): ANALOG's SYNC / SUB */
 /* Engine pictures (ENGINE_PICTURES_V1.png): ANALOG draws two cycles of the chosen wave (PWM / SYNC / SUB: pic_analog_at below) */
 static int32_t pic_wave(uint32_t kind, uint32_t ph, uint32_t pw)       /* -1000 .. 1000 */
 {
@@ -796,107 +796,6 @@ static void pic_table(const track_t *t, uint16_t c)
         px = x;
         py = y;
         first = 0;
-    }
-}
-/* the vowel filter's response, exactly as the voice computes it (eng_formant.c): the four Klatt resonators of fres_coef at 44.1 kHz (F1 to F3 of the vowel, F4 3300 Hz; all four moved by
- * FORMANT SHIFT, the bandwidths by RESONANCE: pic_formants), |A / (1 - B z^-1 - C z^-2)| of each, in dB, summed, on a log axis 100 Hz to 5 kHz, 50 dB high;
- * VOWL 1 in the part colour with a dark fill under it, VOWL 2 light grey. The two RAM-range functions are reached through pointers. */
-static void (*volatile const pic_fres)(fres_t *, uint32_t, uint32_t) = fres_coef;
-static void (*volatile const pic_vowel)(int32_t, int32_t *, int32_t *) = vowel_at;
-static uint32_t (*volatile const pic_fmt_ratio)(int32_t) = fmt_ratio;
-/* the four resonators' F and BW (Hz x 16) of vowel position pos (0..127 << 8) as formant_render computes them at the pictures' note (middle C): FORMANT SHIFT moves all four by
- * ratio = fmt_ratio(SHIFT x 16 + key tracking), the key tracking term 0 at middle C; RESONANCE scales the bandwidths by bws = fmt_ratio((64 - RESONANCE) x 4) (x 2.52 .. x 0.40); F1 below 17/16 of the
- * note's F0 is lifted to it (the engine's rule, sung high: at middle C it acts for SHIFT down on the low-F1 vowels); the engine's clamps 60 .. 7000 Hz, 20 .. 1500 Hz. Not drawn: TALK's glide,
- * RANDOM VOWEL, the key tracking of other notes */
-static void pic_formants(const track_t *t, int32_t pos, int32_t f[4], int32_t b[4])
-{
-    int32_t fa[3], ba[3], j;
-    uint32_t ratio = pic_fmt_ratio(clamp(t->p[P_E3], -12, 12) * 16), bws = pic_fmt_ratio((64 - clamp(t->p[P_E6], 0, 127)) * 4);
-    uint32_t f0 = (uint32_t)(((uint64_t)pitch_inc(PIC_NOTE16) * 705600u) >> 32);   /* F0 in Hz * 16, as formant_render */
-    pic_vowel(pos, fa, ba);
-    for (j = 0; j < 3; j++) {
-        int32_t fj = (int32_t)(((int64_t)fa[j] * ratio) >> 16), bj = (int32_t)(((((int64_t)ba[j] * ratio) >> 16) * bws) >> 16);
-        if (j == 0 && (uint32_t)fj < f0 + (f0 >> 4) && fj > 0) {
-            bj = (int32_t)(((int64_t)bj * (int32_t)(f0 + (f0 >> 4))) / fj);
-            fj = (int32_t)(f0 + (f0 >> 4));
-        }
-        f[j] = clamp(fj, 60 * 16, 7000 * 16);
-        b[j] = clamp(bj, 20 * 16, 1500 * 16);
-    }
-    f[3] = clamp((int32_t)((3300u * 16u * (uint64_t)ratio) >> 16), 60 * 16, 7000 * 16);
-    b[3] = clamp((int32_t)((((250u * 16u * (uint64_t)ratio) >> 16) * bws) >> 16), 20 * 16, 1500 * 16);
-}
-static int32_t pic_log2q8(uint64_t v)     /* log2 of v (> 0), Q8: the leading bit, then the next 16 bits f with log2(1 + f) ~ f + f (1 - f) (0.4209 - 0.1564 f) (within 0.0011 of a bit; the plain f
-                                           * would be up to 0.086 of a bit off) */
-{
-    uint32_t n = 0, f;
-    uint64_t t = v;
-    while (t >>= 1)
-        n++;
-    f = (uint32_t)(n >= 16u ? (v >> (n - 16u)) & 0xFFFFu : (v << (16u - n)) & 0xFFFFu);
-    f = (uint32_t)((int64_t)f + ((((int64_t)f * (65536 - (int64_t)f)) >> 16) * (27582 - ((10249 * (int64_t)f) >> 16)) >> 16));
-    return (int32_t)(n << 8) + (int32_t)((f + 128u) >> 8);
-}
-/* cos and sin of x (radians Q30, 0 .. 0.8) in Q30 by their Taylor series. The Q15 sine table is too coarse here: near a sharp formant and at low frequencies 1 - B cos w - C cos 2w is a small
- * difference of large terms, and the table's 1/32768 left the drawn curve up to 1.2 dB (RESONANCE 0) .. 3.5 dB (127) off the engine's filter; now within 0.06 dB (tests/ui_test.c test_item165) */
-static void pic_cs30(int64_t x, int64_t *c, int64_t *s)
-{   /* Horner: cos = 1 - x^2/(1.2) (1 - x^2/(3.4) (1 - ..)), sin = x (1 - x^2/(2.3) (1 - x^2/(4.5) (1 - ..))), 8 terms each; multiplies only (2^30 / n as constants) */
-    static const int32_t RC[8] = {536870912, 89478485, 35791394, 19173961, 11930465, 8134408, 5899680, 4473924};   /* 2^30 / ((2k - 1) 2k) */
-    static const int32_t RS[8] = {178956971, 53687091, 25565282, 14913081, 9761289, 6882960, 5113056, 3947580};    /* 2^30 / (2k (2k + 1)) */
-    int64_t x2 = (x * x) >> 30, tc = 1LL << 30, ts = 1LL << 30;
-    int32_t k;
-    for (k = 7; k >= 0; k--) {
-        tc = (1LL << 30) - ((((x2 * tc) >> 30) * RC[k]) >> 30);
-        ts = (1LL << 30) - ((((x2 * ts) >> 30) * RS[k]) >> 30);
-    }
-    *c = tc;
-    *s = (x * ts) >> 30;
-}
-static int32_t pic_klatt_db(const fres_t *r, uint32_t hz)    /* dB x 100 of one resonator at hz: |A / (1 - B e^-jw - C e^-2jw)| */
-{
-    int64_t c1, s1, c2, s2, re, im;
-    uint64_t d2, a2;
-    pic_cs30((int64_t)(((uint64_t)hz * 10025847154ull) >> 16), &c1, &s1);   /* w = 2 pi hz / 44100, Q30 (2 pi / 44100 x 2^46) */
-    c2 = ((2 * c1 * c1) >> 30) - (1LL << 30);                     /* cos 2w, sin 2w */
-    s2 = (2 * s1 * c1) >> 30;
-    re = (1LL << 30) - (((int64_t)r->b * c1) >> 30) - (((int64_t)r->c * c2) >> 30);
-    im = (((int64_t)r->b * s1) >> 30) + (((int64_t)r->c * s2) >> 30);
-    re >>= 2;
-    im >>= 2;
-    d2 = (uint64_t)(re * re) + (uint64_t)(im * im);
-    a2 = (uint64_t)(((int64_t)r->a >> 2) * ((int64_t)r->a >> 2));
-    if (d2 < 1u)
-        d2 = 1u;
-    if (a2 < 1u)
-        a2 = 1u;
-    return (int32_t)(((int64_t)(pic_log2q8(a2) - pic_log2q8(d2)) * 301) >> 8);
-}
-static void pic_voice(const track_t *t, uint16_t c)
-{
-    static const uint16_t FK[17] = {100, 128, 163, 208, 266, 340, 434, 554, 707, 903, 1153, 1472, 1880, 2400, 3065, 3914, 5000};   /* 100 * 50^(k/16) */
-    uint32_t vw;
-    int32_t top = 4, hgt = graph_ht - 10;
-    cv_rect(PANEL_X0, top + hgt + 2, PANEL_W, 1, T_RAISE);
-    for (vw = 0; vw < 2u; vw++) {
-        int32_t fa[4], ba[4], x, py = 0;
-        fres_t r[4];
-        uint32_t k;
-        pic_formants(t, clamp(t->p[vw ? P_E1 : P_E0], 0, 127) << 8, fa, ba);   /* (SHIFT and RESONANCE as the engine) */
-        for (k = 0; k < 4u; k++)
-            pic_fres(&r[k], (uint32_t)fa[k], (uint32_t)ba[k]);
-        CV_HL(PANEL_X0, top, PANEL_W, hgt + 1);   /* (data: the formant curve's area) */
-        for (x = 0; x < PANEL_W; x++) {
-            int32_t kk = x * 16 / PANEL_W, fq = FK[kk] + (FK[kk + 1] - FK[kk]) * (x * 16 - kk * PANEL_W) / PANEL_W, db = 0, y;
-            for (k = 0; k < 4u; k++)
-                db += pic_klatt_db(&r[k], (uint32_t)fq);
-            db = db < -1000 ? -1000 : db > 4000 ? 4000 : db;       /* 50 dB: from -10 to +40 */
-            y = top + (4000 - db) * hgt / 5000;
-            if (!vw)
-                cv_rect(PANEL_X0 + x, y, 1, top + hgt - y + 1, ux_mix(T_BASE, c, 22));   /* the dark fill under VOWL 1 */
-            if (x)
-                cv_line_t(PANEL_X0 + x - 1, py, PANEL_X0 + x, y, vw ? T_TEXT : c, 2);
-            py = y;
-        }
     }
 }
 static void pic_lines(int32_t x, int32_t up, int32_t down, uint16_t cu, uint16_t cd)
@@ -2897,8 +2796,6 @@ static void draw_graph(void)
                     pic_phase(t, c);
                 else if (en == &ENG_WAVE)
                     pic_table(t, c);
-                else if (en == &ENG_FORMANT)
-                    pic_voice(t, c);
                 else if (en == &ENG_PHYS)
                     pic_phys(t, c);                      /* (a retired engine, a stored DIGITAL, SAMPLE .. sound: no picture) */
             }

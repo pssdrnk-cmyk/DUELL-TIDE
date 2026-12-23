@@ -60,6 +60,7 @@
 # The nearly shut filter's click fix (voice.c uf_run): M14 f63, S15 f0 (at most 57 of 32768, the level the same).
 # b22: the LOFI engine is cut: S16_TEST_4_MIX, the one scene with a LOFI part, plays that part converted (firmware/src/engconv.c): its three renders re-made once. With LOFI in the build (28c97b5f) all 108 are the old ones.
 # b22: the TRIO engine is cut: S10_FINAL_REEL, X13_BASILDON, X08_MONO_DUEL, the scenes with a TRIO part, play it converted: nine renders re-made once. The code before the cut with TRIO converted by the same rows gives these nine, without them all 108 old ones.
+# b22: the VOICE engine is cut: S02_WHISPER_TIDE, S03_EERIE_SIGNAL, the scenes with a VOICE part, play it converted: six renders re-made once. The code before the cut with VOICE converted by the same rows gives these six, without them all 108 old ones.
 M01 f0 65396cca464d6267
 M01 f63 8bb6ff32c3cd6af3
 M01 f127 d45e30bc9770fa8d
@@ -111,12 +112,12 @@ M16 f127 5233aa243376ec17
 S01_REESE_SWAMP f0 6207d4bdeb7d8a3e
 S01_REESE_SWAMP f63 80b05f0ff6ba5453
 S01_REESE_SWAMP f127 f76ad553304d59f5
-S02_WHISPER_TIDE f0 6e8c4782f910df2f
-S02_WHISPER_TIDE f63 d7e328fc7e78f078
-S02_WHISPER_TIDE f127 7731dc9a291e3c8c
-S03_EERIE_SIGNAL f0 390f3f85a67e6206
-S03_EERIE_SIGNAL f63 c8927a7e316df030
-S03_EERIE_SIGNAL f127 5eb1c3f50814010c
+S02_WHISPER_TIDE f0 277ff9373f918bca
+S02_WHISPER_TIDE f63 3d4670367fc84b93
+S02_WHISPER_TIDE f127 640ed682f51a7b85
+S03_EERIE_SIGNAL f0 2dc25434ba719bd0
+S03_EERIE_SIGNAL f63 9ce6c6cbff4d73c8
+S03_EERIE_SIGNAL f127 991121dad0393a05
 S04_WIRED_SNAIL f0 2ddec2b5f26e65b9
 S04_WIRED_SNAIL f63 0970603cd79a35dc
 S04_WIRED_SNAIL f127 44ebb65cdd94fc4b

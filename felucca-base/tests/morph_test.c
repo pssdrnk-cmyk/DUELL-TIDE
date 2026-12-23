@@ -115,7 +115,7 @@ static void busy(track_t *t)
     t->p[P_PAN] = 10;
     t->p[P_SPRD] = 30;
 }
-static uint32_t engines_used(uint32_t *list)            /* DUELL's engines (not DIGITAL 1, not DRUM 10; the retired SAMPLE GRAIN SLICE stay in; not LOFI 3 and TRIO 6, cut in b22) */
+static uint32_t engines_used(uint32_t *list)            /* DUELL's engines (not DIGITAL 1, not DRUM 10; the retired SAMPLE GRAIN SLICE stay in; not LOFI 3, VOICE 5 and TRIO 6, cut in b22) */
 {
     uint32_t e, n = 0;
     for (e = 0; e < NENGINES; e++)
@@ -677,7 +677,7 @@ static void test_sweeps(void)
         {"WHEEL", "SOFT FLUTE", {P_E0}, {1}, {15}, 1, 40, "WHEEL BARS MELLOW->FULL"},
         {"ANALOG", "SINE KEY", {P_LWAVE}, {0}, {3}, 1, 0, "LFO WAVE"},
         {"ANALOG", "SINE KEY", {P_LD_FLT}, {40}, {40}, 0, 0, "matrix route"},
-        {"VOICE", "CHOIR AAH", {P_E0}, {0}, {0}, 0, 60, "continuous only (VOICE, AMOUNT 60)"},
+        {"WAVE", "VOWEL PAD", {P_E1}, {0}, {0}, 0, 60, "continuous only (WAVE, AMOUNT 60)"},
         {"FM6", "PAD", {P_E2}, {0}, {0}, 0, 60, "continuous only (FM6 macros, AMOUNT 60)"},
     };
     uint32_t i;
@@ -946,7 +946,7 @@ static lvl_t note_level(uint32_t e, uint32_t pi, uint32_t seed)
 static void test_safety(void)
 {
     static const char *const EP[][2] = {{"ANALOG", "SOFT PAD"}, {"PHASE", "BRASS"}, {"WAVE", "SYNC LEAD"},
-                                        {"WHEEL", "FULL ORGAN"}, {"FM6", "PAD"}, {"VOICE", "CHOIR AAH"}};
+                                        {"WHEEL", "FULL ORGAN"}, {"FM6", "PAD"}, {"WAVE", "VOWEL PAD"}};
     uint32_t k, s, silent = 0, clip = 0;
     for (k = 0; k < NELEM(EP); k++) {
         uint32_t e = eng_by_name(EP[k][0]), pi = preset_by_name(e, EP[k][1]), quiet = 0;
@@ -1787,7 +1787,7 @@ static void test_editb(void)
     uint32_t ids[EXT_P_LEN], nid, i, ok, n0, s1, s2, follow = 0;
     xb_edit_t ed[XB_MAX + 1];
     check("the rolled End B of stored seeds is what the merged line rolls (hash of 12 engines x 3 presets x 6 seeds x 3 AMOUNTs x 4 settings; re-based 2026-10-21 on purpose and again for 1.0 (OFFSET is whole semitones, -36..+36: a rolled CUTOFF 2 clamps there; was 0xee93227e) and again for 1.1 (LOFI's WAVE is one list of 15, 0..14, and its PULSE WIDTH K4: the LOFI rolls change; was 0x9713594e); was 0x6cbffe82 (cloud/base3-wave3, then wave 6 = same) until ANALOG and TRIO got filter 1's cutoff steering back in morph.c; TIDE T0: 1.1's own 974d875 gives 0x2f8cb758 on Windows / llvm-mingw, the same as jam11: two hosts, one source)",
-          (s1 = seeds_hash()) == 0xea28c37bu);   /* (b22, re-based for the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
+          (s1 = seeds_hash()) == 0xefdac84cu);   /* (b22, re-based for the VOICE cut: with VOICE left out the code before the cut gives this number too; was 0xea28c37b) (b22, the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
     printf("morph: seeds hash 0x%08xu\n", (unsigned)s1);
     fresh(0, 1);
     busy(t);

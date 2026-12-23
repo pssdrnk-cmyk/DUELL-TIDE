@@ -23,7 +23,6 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 
 #include "eng_analog.c"
 #include "eng_phase.c"
-#include "eng_formant.c"
 #include "eng_wheel.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_noise.c"
@@ -62,6 +61,14 @@ static const engine_t ENG_CUT3 = {
     .render = retired_render,
     .knob = {P_E4, P_E5, P_E6, P_REL},
 };
+static const engine_t ENG_CUT5 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(127, 0), CUT_E(127, 64), CUT_E(127, 0), CUT_S(12, 0), CUT_E(127, 64), CUT_E(127, 10), CUT_E(127, 64), CUT_E(127, 0)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E4, P_E5, P_E6, P_REL},
+};
 static const engine_t ENG_CUT6 = {
     .name = "-",
     .page_title = {"-", "-"},
@@ -80,7 +87,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_PHASE,                  /* 2 */
     &ENG_CUT3,                   /* 3: reserved (cut in b22: its sounds are converted, engconv.c) */
     &ENG_RETIRED,                /* 4: reserved (SAMPLE: silent, core.h ENGI_RETIRED) */
-    &ENG_FORMANT,                /* 5 VOICE (eng_formant.c: "voice" is a sounding note in voice.c) */
+    &ENG_CUT5,                   /* 5: reserved (cut in b22) */
     &ENG_CUT6,                   /* 6: reserved (cut in b22) */
     &ENG_WHEEL,                  /* 7 */
     &ENG_RETIRED,                /* 8: reserved (GRAIN) */
@@ -130,7 +137,7 @@ static int eng_gone_on(const track_t *t, uint32_t *code)
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     0,                           /* ANALOG */
     12,                          /* FM6 */
-    2, 5, 7, 9,                  /* PHASE VOICE WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 3, 6: cut) */
+    2, 7, 9,                     /* PHASE WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 3, 5, 6: cut) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
     14,                          /* WAVE (DUELL) */
     15,                          /* GROUND (TIDE) */

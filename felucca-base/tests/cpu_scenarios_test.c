@@ -176,7 +176,7 @@ static double run(const scn_t *s)
     return sum / 160.0 * 100.0 / HB;
 }
 static scn_t base(void) { scn_t s = {-1, 0, 8, -1, 0, 0, DM_LAYER, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1}; return s; }
-static const char *EN[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
+static const char *EN[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
 static const char *RN[5] = {"ROOM", "SPRING", "HALL", "SHIM", "RESO"};
 static void pr(const char *what, const scn_t *s) { double a = run(s); printf("%-78s avg %6.1f %%  peak half %6.1f %%\n", what, a, last_peak); fflush(stdout); }
 
@@ -607,15 +607,15 @@ int main(void)
     }
 
     if (strchr(sec, 'P')) {                       /* the voice cap's table (voice.c VCOST): a voice of each engine's heaviest sound (2a) */
-        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE"};
-        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "GHOST VOICES", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
+        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE"};
+        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
         double idle, v[4];
         uint32_t q, m, nv;
         s = base(); s.n1 = 0; s.e1 = (int)eng_named("ANALOG"); idle = run(&s);
-        printf("P idle (part 1 ANALOG, no note) %5.1f %%; per voice (%% of the half), 8 voices (VOICE: 4), part 2 silent:\n", idle);
+        printf("P idle (part 1 ANALOG, no note) %5.1f %%; per voice (%% of the half), 8 voices (PHYS 3, FM6 6), part 2 silent:\n", idle);
         for (q = 0; q < NELEM(PE); q++) {
             s = base(); s.e1 = (int)eng_named(PE[q]); s.k1 = (int)sound_named((uint32_t)s.e1, PS[q]);
-            nv = str_eq(PE[q], "VOICE") ? 4u : str_eq(PE[q], "PHYS") ? 3u : str_eq(PE[q], "FM6") ? 6u : 8u;
+            nv = str_eq(PE[q], "PHYS") ? 3u : str_eq(PE[q], "FM6") ? 6u : 8u;
             s.n1 = (int)nv;
             for (m = 0; m < 4u; m++) {
                 s.uf = m & 1u ? 1 : 0; s.morph = m & 2u ? 3 : 0; g_fader = 64;

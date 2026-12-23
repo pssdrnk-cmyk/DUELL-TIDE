@@ -195,7 +195,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test VOICE-51  VOICE #51 VESPERS
+test WAVE-51  WAVE #51 VESPERS
 mode STEREO
 load patch 1 #51 "VESPERS"
 at 0.0  note C3 vel 100 len 1.5
@@ -207,7 +207,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test VOICE-107  VOICE #107 GHOST VOICES
+test WAVE-107  WAVE #107 GHOST VOICES
 mode STEREO
 load patch 1 #107 "GHOST VOICES"
 at 0.0  note C3 vel 100 len 1.5

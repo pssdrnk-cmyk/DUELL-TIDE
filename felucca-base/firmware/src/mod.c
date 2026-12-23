@@ -178,7 +178,7 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
 /* (the hide rule applies to modulation, its depths and its destinations; docs/MOD_INERT_TABLE.md): what the current WAVE of t's engine
  * leaves without any effect (the engine's own render code reads it, or not, for that wave; a value is never a reason).
  *   SHAPE, the shape input (m->shape: the SHP depth cards of AMP DEST, ENV 2 DEST, LFO 1 DEST, LFO 2 DEST, the matrix's SHP and E2SHP): ANALOG reads it only
- *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); PHASE (DCW), VOICE (BUZZ), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
+ *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); PHASE (DCW), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
  *     WAVE (POS) always do. 1 = no effect */
 static __attribute__((noinline)) int mod_shp_inert(const track_t *t)
 {

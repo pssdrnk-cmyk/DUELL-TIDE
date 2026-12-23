@@ -20,7 +20,6 @@ A stored route to an inert destination stays and still plays (it just does nothi
 |---|---|---|---|---|
 | ANALOG | pulse width (PWM), sync sweep (SYNC) | WAVE SAW, SQR, TRI, SIN, SUB, ACID, ACSQ | PW with any WAVE but PWM | WAVE |
 | PHASE | DCW (the distortion depth), every wave | never | slot 8 (unused, as before) | WAVE 1, WAVE 2, LINE |
-| VOICE | BUZZ | never | none | none |
 | WHEEL | brightness tilt | never | none | none (REG and ROTR stay: the engine ramps them) |
 | PHYS | STRC (MODAL, STRING, MEMB), BUZZ (SYMP) | never | none | MODEL |
 | NOISE | COLR, every mode | never | none | MODE |
@@ -45,7 +44,6 @@ b9: for the same reason AMP DEST's PITCH, TIMBRE (SHP) and SATURATION cards, whi
 ## Shown dim, not hidden (the reason is a value)
 
 - **FILTER RES (was FRES) on ANALOG and NOISE** (OSCILL/R's rule): shown normally, never dimmed or hidden, also while CUT is open (the cutoff must not hide or fade the resonance). The unit shows it as FILTER / RES on two lines, the DEST line says FILTER RESONANCE.
-- **VOICE VOWL 2** does nothing while TALK is 0.
 - **PHASE LINE** does nothing while DTN is 0 and LINE is MIX.
 
 These are values, not selections, so they stay offered.

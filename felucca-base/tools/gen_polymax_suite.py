@@ -24,7 +24,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENGINES = ["ANALOG", "PHASE", "WAVE", "WHEEL", "VOICE", "FM6", "PHYS", "NOISE"]
+ENGINES = ["ANALOG", "PHASE", "WAVE", "WHEEL", "FM6", "PHYS", "NOISE"]
 # parameter ids (core.h; the bench's `set PART ID VALUE` takes the id): P_FREEA 45 (MULTI CUT, 82 = open), P_FREEC 47 (MODE, 0 = LP), P_FREED 48 (SLOPE), P_KTRK 27,
 # P_TWTYPE 43 (0 OFF, 1 LP), P_CUT2 106, P_VOICE 37 (POLY = 0), P_AMODE 17 (arp off), the cutoff depths P_LD_FLT 14, P_ED_FLT 5, P_E2FLT 114, P_L2FLT 117,
 # P_CHRD 81 (chord keys, 0 = OFF: factory patches such as ANALOG #01 BEHIVE carry a chord, which would play 3 notes per key)
@@ -103,7 +103,7 @@ def build(name, budget, quick):
            f"# LAYER, both parts the engine's first factory patch, the NOTES budget {'held open' if budget == 'OPEN' else 'ON (as the owner plays it)'}. Read the result with tools/polymax_report.py.", f"suite {name}", "diag", ""]
     n = 0
     for e in ENGINES:
-        p = first.get(e) or first.get("VOICE" if e == "VOICE" else e)
+        p = first.get(e)
         if not p:
             continue
         for v, sets in VARIANTS.items():
