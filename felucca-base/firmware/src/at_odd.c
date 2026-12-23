@@ -18,14 +18,12 @@ static __attribute__((noinline)) void at_res(int32_t *z, int32_t f, int32_t d, i
 /* a tone whose own last sample bends its phase: a sine .. (bend 20000) nearly a saw, without its aliases */
 static __attribute__((noinline)) void at_reed(at_reed_t *r, int32_t bend, int32_t g, int32_t *out)
 {
-    uint32_t ph = r->ph;
-    int32_t v = r->v, inc = r->inc, i;
-    for (i = AT_HALF; i; i--) {
-        ph += (uint32_t)inc;
-        v = sine_i(ph + (uint32_t)(v * bend));
+    int32_t v = r->v, *end = out + AT_HALF;
+    do {
+        r->ph += (uint32_t)r->inc;
+        v = sine_i(r->ph + (uint32_t)(v * bend));
         *out++ += (v * g) >> 15;
-    }
-    r->ph = ph;
+    } while (out != end);
     r->v = v;
 }
 static __attribute__((noinline)) int32_t at_sin(uint32_t ph) { return sine_i(ph); }
@@ -44,30 +42,30 @@ static __attribute__((noinline)) int32_t at_fold(const atmos_t *S, int32_t *inc)
  * WRONG a tired human; then it stops breathing; then its pitch stands too still; then its head changes size; at last its mouth says two vowels at once.
  * The note is folded into 82 .. 330 Hz, below the first resonance. KEY holds the pitch, and leans the resonances to the note's fifths and octaves (it sings overtones); on BEAT lines
  * the mouth leaves for its next vowel, every second time after a breath */
-static const int8_t AT_VOW[5][9] = {                    /* mm, oh, ah, eh, ee: three centres (semitones), widths (Hz), levels x width, up to 12 dB more for the third, as the source is that much darker than a real throat (the second upside down, so that no two cancel between them) */
-    {61, 81, 98, 50, 80, 100, 36, -3, 3},
-    {67, 79, 100, 70, 80, 100, 39, -20, 34},
-    {76, 85, 100, 80, 90, 120, 45, -46, 74},
-    {67, 92, 100, 70, 80, 100, 38, -22, 37},
-    {62, 94, 101, 45, 90, 100, 22, -24, 34},
+static const int8_t AT_VOW[5][9] = {                    /* mm, oh, ah, eh, ee: three centres (semitones), widths (Hz), levels x width, up to 9 dB more for the third, as the source is that much darker than a real throat (the second upside down, so that no two cancel between them) */
+    {61, 81, 98, 50, 80, 100, 36, -3, 2},
+    {67, 79, 100, 70, 80, 100, 39, -20, 24},
+    {76, 85, 100, 80, 90, 120, 45, -46, 52},
+    {67, 92, 100, 70, 80, 100, 38, -22, 27},
+    {62, 94, 101, 45, 90, 100, 22, -24, 24},
 };
 static __attribute__((noinline)) int32_t at_vow(int32_t pos, int32_t k)      /* one of them between two vowels (pos Q12), Q4 */
 {
     const int8_t *v = AT_VOW[pos >> 12] + k;
     return (v[0] * 4096 + (v[9] - v[0]) * (pos & 4095)) >> 8;
 }
-static __attribute__((noinline)) int32_t at_throat(atmos_t *S, int32_t *x, int32_t live)      /* a block of the source: its pitch flutters (live) and slowly drifts, the breath is louder while it is open. The lowest place of the first resonance */
+static __attribute__((noinline)) int32_t at_throat(atmos_t *S, int32_t *x)      /* a block of the source: its pitch flutters (WRONG stills it) and slowly drifts, the breath is louder while it is open. The lowest place of the first resonance */
 {
     at_odd_t *V = &S->u.odd;
-    int32_t low = at_fold(S, &V->inc), a, i;
-    V->fl += (mulq15(V->n, live < 0 ? 0 : live) - V->fl) >> 5;
-    V->slow = at_sin(S->n * 610000u);
-    V->r.inc = V->inc + (V->inc >> 15) * ((V->fl >> 3) + (mulq15(V->slow, 32767 - S->key) >> 5));
+    int32_t low = at_fold(S, &V->inc), a = 18000 - S->k[3], i;
+    V->fl += (mulq15(V->n, a < 0 ? 0 : a) - V->fl) >> 5;
+    V->slow = at_sin(S->n << 19);
+    V->r.inc = V->inc + (V->inc >> 15) * ((V->fl >> 1) + (mulq15(V->slow, 32767 - S->key) >> 5));
     at_reed(&V->r, 20000, V->e, x);
     a = mulq15(V->e, S->k[2]) + ((32767 - V->e) >> 2);
     for (i = AT_HALF; i; i--, x++) {
-        V->n += (at_white(S) - V->n) >> 2;
-        *x = mulq15(*x, 33800 - S->k[2]) + mulq15(mulq15(V->n, 12000 + (*x >> 1)), a);
+        V->n += (at_white(S) - V->n) >> 3;
+        *x = mulq15(*x, 27000 - ((S->k[2] * 3) >> 2)) + mulq15(mulq15(V->n, 24000 + *x), a);
     }
     return low;
 }
@@ -76,7 +74,7 @@ static __attribute__((noinline)) void at_odd(atmos_t *S, int32_t *b)
     at_odd_t *V = &S->u.odd;
     int32_t x[2][AT_HALF], wr = S->k[3], low, i, a, p, t, pos;
     memset(x, 0, sizeof x);
-    low = at_throat(S, x[0], 36000 - wr * 2);
+    low = at_throat(S, x[0]);
     /* the mouth: from one end of its way to about the other, never twice the same: off at once, and slower and slower until the next is due */
     if (at_due(S, AT_BLK(3200))) {
         V->alt ^= 32767;
@@ -84,12 +82,10 @@ static __attribute__((noinline)) void at_odd(atmos_t *S, int32_t *b)
     }
     if (S->beat)
         S->next = S->togo;
-    t = S->next;
+    t = S->next < 0 ? 0 : S->next;
     V->m += ((V->to << 10) - V->m) * 2 / (t + 2);
-    a = 32767;
-    if (V->alt && t < AT_BLK(260) && wr * 3 < a)        /* a breath before every second one, less and less deep with WRONG */
-        a = wr * 3;
-    V->e += (a - V->e) >> 6;
+    a = V->alt && t < AT_BLK(260) ? wr * 3 : 32767;      /* a breath before every second one, less and less deep with WRONG */
+    V->e += ((a < 32767 ? a : 32767) - V->e) >> 6;
     /* its head, and the three resonances: the first never under the note, the upper two at last from another vowel */
     p = V->m >> 10;
     a = wr - 14000;
@@ -100,7 +96,7 @@ static __attribute__((noinline)) void at_odd(atmos_t *S, int32_t *b)
     for (i = 0; i < 3; i++) {
         p = at_vow(pos, i) + a;
         p = (p + at_key(S, p)) >> 1;
-        V->f[i].p += ((p < low ? low : p) * 256 - V->f[i].p) >> 6;
+        V->f[i].p += ((p < low ? low : p) * 256 - V->f[i].p) >> 7;
         at_res(V->f[i].z, at_sin((uint32_t)at_step(V->f[i].p >> 8)), (at_vow(pos, i + 3) * (300 + (S->k[2] >> 7))) >> 9, at_vow(pos, i + 6) >> 2, x[0], x[1]);
         pos += wr;
         wr = 0;
@@ -114,11 +110,14 @@ static __attribute__((noinline)) void at_odd(atmos_t *S, int32_t *b)
 #define AT_STEP 0x20000000u
 static __attribute__((noinline)) uint32_t at_node(const atmos_t *S, uint32_t t)      /* the climb's place as a pitch over the root */
 {
-    int32_t u = (int32_t)(t << 3 >> 17), e = u, h = (int32_t)AT_STEP + S->key * 2730, i;
+    int32_t u = (int32_t)(t << 3 >> 17), e = u, i;
     for (i = 0; i < 2; i++)                              /* slow away, slow in, twice */
         e = mulq15(mulq15(e, e), 98304 - 2 * e);
-    u += mulq15(e - u, S->key);
-    return (t & 0xC0000000u) + (uint32_t)(t & AT_STEP ? h + ((0x40000000 - h) >> 15) * u : (h >> 15) * u);
+    e = mulq15(e - u, S->key);
+    u += e;
+    if (t & AT_STEP)
+        u = 32767 - u;
+    return t + (uint32_t)(e * 16384 + mulq15(S->key, 2730) * u);      /* (the fifth is a semitone more than half an octave) */
 }
 static __attribute__((noinline)) void at_layer(atmos_t *S, uint32_t l, uint32_t t, int32_t g)      /* one climb: four tones an octave apart, or two two octaves apart (l 1), at t, its level g */
 {
@@ -131,6 +130,7 @@ static __attribute__((noinline)) void at_layer(atmos_t *S, uint32_t l, uint32_t 
     for (; n; n--, r++) {
         w = at_sin(p >> 1);                              /* sin^2 over the four octaves: the sum stays the same */
         w = mulq15(mulq15(w, w), g);
+        w = mulq15(w, 32000 + (at_sin((S->n << 18) + p) >> 2));      /* (each swells and sinks a little: 12 s) */
         r->inc += (at_step(C->low + (int32_t)((p >> 18) * 3 >> 6)) - r->inc) >> 4;
         at_reed(r, S->k[2] >> 1, mulq15(w, 32767 - S->k[1]) >> 3, C->x[1]);
         f = at_sin((uint32_t)r->inc);
@@ -150,7 +150,8 @@ static __attribute__((noinline)) void at_climb(atmos_t *S, int32_t *b)
             C->cnt = n, C->goal += (uint32_t)(c >> 31 | 1) << 29;
         if (C->cnt > n)
             C->cnt = n;
-        C->t += (uint32_t)((int32_t)(C->goal - C->t) / (S->togo + C->cnt * S->per + 1));
+        i = S->togo + C->cnt * S->per;
+        C->t += (uint32_t)((int32_t)(C->goal - C->t) / (i < 1 ? 1 : i));
     }
     if (S->hit)                                          /* a new note: to the nearest rest */
         S->hit = 0, C->goal = C->t = (C->t + AT_STEP / 2) & (0u - AT_STEP);
@@ -161,9 +162,11 @@ static __attribute__((noinline)) void at_climb(atmos_t *S, int32_t *b)
         C->x[1][i] = (C->x[0][i] * S->k[1]) >> 21;
     at_layer(S, 0, C->t, 32767);
     c = (S->k[3] - 16384) * 2;
-    i = c < 0 ? -c : c;
-    if (i > 99)
-        at_layer(S, 1, AT_STEP + (c < 0 ? C->t : 0u - C->t), i);
+    n = (int32_t)C->t;
+    if (c < 0)
+        c = -c, n = -n;
+    if (c > 99)
+        at_layer(S, 1, AT_STEP - (uint32_t)n, c);
     S->pan = at_sin(C->t) >> 2;                          /* (it goes round as it climbs) */
     at_up(C->x[1], 1, &C->y, b);
 }
