@@ -55,10 +55,11 @@ THEMES_EXTRA = [
 # 1.4.0-b8, for the pink FM-1 (M-VAVE calls it Purple; the owner's second unit). Measured from M-VAVE's five studio pictures and a photo: shell #D28BC6 (OKLCH hue 333), keys
 # #9060AF (hue 311). Ground, panel, labels and borders take the keys' hue; part 1 goes from the shell's pink (A) to the keys' violet (B); part 2 is neon green going to a neon sea
 # green (PINK MINT; the owner, 2026-12-23: "don't like the green make it more neon". Before, a pale mint, hue 153, the shell's exact opposite), gold or ice blue. The owner picks
-# one on the unit. APPENDED after MONO: stored ids are indices
+# one on the unit. APPENDED after MONO: stored ids are indices. PINK MINT's part 1 is as strong as that green (the owner, the same day: "make them match in color strenght"): OKLCH chroma 0.28 at the shell's hue where #F88AE2 had 0.17, and
+# the violet of B 0.24. Both stay light enough for the dark digit on their badge
 THEMES_PINK = [
     ("PINK MINT", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
-     ("#F88AE2", "#BF78F8", "#39FF14", "#00FFA8"), 0),
+     ("#FF39E7", "#CE5CFF", "#39FF14", "#00FFA8"), 0),
     ("PINK GOLD", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
      ("#F88AE2", "#BF78F8", "#FFD753", "#FEA849"), 0),
     ("PINK ICE", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
