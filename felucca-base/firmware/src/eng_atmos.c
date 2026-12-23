@@ -54,6 +54,7 @@ struct atmos_s {
     int16_t fade;
     uint8_t sc, st, want, clk;
     int32_t next;                                       /* at_due's */
+    int32_t dc;                                         /* the output's mean, Q10 */
     int32_t shp;                                        /* TIMBRE of the part's LFOs and envelopes, in 1/256 of a knob's step */
     int16_t buf[CTL];
     union {
@@ -258,8 +259,11 @@ static void atmos_block(track_t *t)                     /* once a block, before 
     S->n++;
     d = clamp(S->pan, -16384, 16384) - S->pans;
     S->pans += d >> 5;
-    for (i = 0; i < CTL; i++)
-        S->buf[i] = (int16_t)(mulq15(softclip(clamp(b[i], -65536, 65535)), S->fade));
+    for (i = 0; i < CTL; i++) {                         /* (a voice that bends itself leans to one side: what stands still is taken out) */
+        a = clamp(b[i], -65536, 65535) - (S->dc >> 10);
+        S->dc += a;
+        S->buf[i] = (int16_t)(mulq15(softclip(a), S->fade));
+    }
 }
 static void atmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
