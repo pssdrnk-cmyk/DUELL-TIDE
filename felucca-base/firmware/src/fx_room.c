@@ -41,6 +41,7 @@ typedef struct {
     uint32_t hit;                                       /* on its way down */
 } kduck_t;
 static volatile uint8_t kd_sel;                         /* the depth now (ui_input copies it every frame), % */
+static volatile uint8_t kd_seen;                        /* a kick has come since the power-on: the NOTES budget charges the duck (budget.c BD_KDUCK) */
 static kduck_t kd[2];                                   /* bus A (STEREO, LAYER: the one bus), bus B */
 static int32_t kd_keep[CTL];
 #define KD_ATK 8192                                     /* a block: down in 4 */
@@ -52,7 +53,7 @@ static __attribute__((noinline)) void room_kick(uint32_t ch, uint32_t note)
     for (i = 0; i < 2u && kd_sel; i++) {
         uint32_t k = sc_midi[2u * i + 1u];
         if (sc_midi[2u * i] == ch && (!k || k == note))
-            kd_run = kd[dm_split ? i : 0u].hit = 1;
+            kd_run = kd[dm_split ? i : 0u].hit = kd_seen = 1;
     }
 }
 static __attribute__((noinline)) uint32_t kd_step(kduck_t *k, int32_t depth)   /* a block on; 0: at rest */
