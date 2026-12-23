@@ -15,6 +15,9 @@ import { dropZone, hasFiles, hasSlot, slotOf, filesOf, readBytes, saveText, SLOT
 let LU = null;                                                   // the unit the tab shows: its labels (#1..#124, U1..U4, #125..#188 with 192 slots; b24: #1.. and U1..) and count
 const label = (slot) => (LU ? LU.label(slot) : `#${slot + 1}`);
 const ownOf = (u, t) => { const m = /^\s*[uU]?\s*(\d{1,3})\s*$/.exec(t); return m ? u.own.slots[+m[1] - 1] ?? null : null; };   // b24: "U26" or "26" typed: the slot of that place of your own
+// what a copy of a factory sound's values lacks (a file holds no more, nor can a unit of before make a whole one); and what the b24 unit's own copy does to a part
+const LACKS = "the TWIN FILTER's extra settings, SUB OSC, CYCLE, End B, the arp and the pattern are not in it, so many of them sound different";
+const viaPart = (app, n = 1) => `PART ${app.target + 1} loads ${n > 1 ? "each of them" : "it"} for the copy, as if you saved it on the unit, and plays the copy afterwards: what PART ${app.target + 1} plays now is replaced.`;
 const pad3 = (n) => String(n + 1).padStart(3, " ");
 const partSel = (app, name = "Part") => {
   const s = h("select", { "aria-label": name }, h("option", { value: 0, text: "PART 1" }), h("option", { value: 1, text: "PART 2" }));
@@ -88,7 +91,9 @@ export async function importDialog(app, o) {
       for (const n of o.notes || []) body.append(h("p", { class: "small", text: n }));
       for (const n of o.problems || []) body.append(h("p", { class: "warn small", text: n }));
       const approx = rows.filter((r) => r.on && r.it.kind === "approx").length;
-      if (approx) body.append(h("p", { class: "small", text: `${approx} of these ${approx > 1 ? "are" : "is"} a copy of a factory sound's values (its arp block and pattern are not part of it).` }));
+      const whole = rows.filter((r) => r.on && r.it.fac != null && NUM).length;
+      if (whole) body.append(h("p", { class: "small", text: `${whole} of these ${whole > 1 ? "are factory sounds" : "is a factory sound"}. ${viaPart(app, whole)}` }));
+      if (approx > whole) body.append(h("p", { class: "warn small", text: `${approx - whole} of these ${approx - whole > 1 ? "are copies" : "is a copy"} of a factory sound's values only: ${LACKS}.` }));
       // where they go
       const modeSel = h("select", { "aria-label": "Where the patches go", onchange: (e) => { st.mode = e.target.value; rows.forEach((r) => { r.manual = null; }); draw(); } },
         NUM ? h("option", { value: "free", text: "The next free numbers of your own" }) : null,
@@ -145,7 +150,7 @@ export async function importDialog(app, o) {
       clear(body).append(h("p", { text: "Writing to the unit. Do not unplug it." }), bar, line);
       let res;
       try {
-        res = await LIB.runPlan(u, pl, { safety: st.safety ? async (text, items) => { const name = `tide-safety-copy-${items.length}-patches.duell-patches.json`; saveText(app, name, text); line.textContent = `A safety copy was saved as ${name}.`; } : null,
+        res = await LIB.runPlan(u, pl, { part: app.target, safety: st.safety ? async (text, items) => { const name = `tide-safety-copy-${items.length}-patches.duell-patches.json`; saveText(app, name, text); line.textContent = `A safety copy was saved as ${name}.`; } : null,
           onProgress: (p) => { if (p.phase === "write") { bar.value = p.index; line.textContent = `${p.index + 1} of ${p.total}: ${label(p.slot)} ${p.name}`; } else bar.value = bar.max; } });
       } catch (e) { res = { done: [], failed: { error: e }, mismatched: [] }; }
       st.running = false;
@@ -357,14 +362,17 @@ export function buildPatches(app, wrap) {
       } else {
         const plan = await LIB.planCopy(u, src, dst);
         if (plan.problems.length) { app.say(plan.problems[0], "warn"); return; }
-        const lines = LIB.confirmLines(plan); if (!a.saved) lines.push(NUM ? "It is a factory sound: its values are copied." : "It is a factory sound: only its values are copied (its arp block and pattern are not).");
+        const lines = LIB.confirmLines(plan); if (!a.saved) lines.push(NUM ? `It is a factory sound. ${viaPart(app)}` : `It is a factory sound, and only its values are copied: ${LACKS}.`);
         if (!(await ask(`Copy ${a.label} to ${b.label}`, [`"${a.name}" is copied to ${b.label}; ${a.label} stays as it is.`, ...lines], b.saved ? "Overwrite" : "Copy", b.saved))) return;
-        app.say("Copying ..."); const r = await LIB.runPlan(u, plan, {});
+        app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part: app.target });
+        if (a.fac) partChanged();
         if (r.failed) throw r.failed.error;
         st.sel = new Set([dst]); st.cur = dst; await load(); app.say(`Copied ${a.label} to ${b.label}.`, "good");
       }
     } catch (e) { app.fail(e); load(); }
   }
+
+  const partChanged = () => { app.undo?.forget(app.target); app.refresh(); };   // (b24: a factory sound was copied by way of the part)
 
   // ---- actions on the selection
   async function exportSlots(slots, kind) {
@@ -374,7 +382,7 @@ export function buildPatches(app, wrap) {
       const items = await LIB.readItems(u, slots, (i, n) => app.say(`Reading ${i} of ${n} ...`));
       const name = fileName(items, kind); saveText(app, name, LIB.fileText(u, items, "DUELL editor"));
       const approx = items.filter((i) => i.kind === "approx").length;
-      app.say(`Saved ${name} (${items.length} patch${items.length === 1 ? "" : "es"}).${approx ? ` ${approx} factory sound${approx === 1 ? " is" : "s are"} in it as a copy of the values.` : ""}`, "good");
+      app.say(`Saved ${name} (${items.length} patch${items.length === 1 ? "" : "es"}).${approx ? ` ${approx} factory sound${approx === 1 ? " is" : "s are"} in it as a copy of the values only: ${LACKS}.` : ""}`, "good");
     } catch (e) { app.fail(e); }
   }
   async function exportBank() {
@@ -421,15 +429,16 @@ export function buildPatches(app, wrap) {
       if (slots.length > 1) {
         const items = await LIB.readItems(u, slots, (i, n) => app.say(`Reading ${i} of ${n} ...`)); app.say("");
         const r = await importDialog(app, { title: `Copy ${slots.length} sounds`, source: "Copies of the sounds you picked; the originals stay.", items, copy: true });
+        if (r && items.some((i) => i.fac != null)) partChanged();
         if (r?.done.length) { st.sel = new Set(r.done); st.cur = r.done[0]; await load(); }
         return;
       }
       const a = LIB.describeSlot(u, slots[0]);
-      const to = await askSlot(app, { title: `Copy ${a.label} ${a.name}`, value: u.nextFree(), okLabel: "Copy", intro: `The copy is a sound of your own; ${a.label} stays.`,
+      const to = await askSlot(app, { title: `Copy ${a.label} ${a.name}`, value: u.nextFree(), okLabel: "Copy", intro: [`The copy is a sound of your own; ${a.label} stays.`, ...(a.fac ? [viaPart(app)] : [])],
         describe: (n) => { const b = LIB.describeSlot(u, n); return n === slots[0] ? { lines: ["That is the sound itself."], bad: true } : { lines: [b.empty ? `${b.label} is free.` : `${b.label} "${b.name}" is replaced.`], danger: b.saved }; } });
       if (to == null) return;
       const plan = await LIB.planCopy(u, slots[0], to); if (plan.problems.length) { app.say(plan.problems[0], "warn"); return; }
-      app.say("Copying ..."); const r = await LIB.runPlan(u, plan, {}); if (r.failed) throw r.failed.error;
+      app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part: app.target }); if (a.fac) partChanged(); if (r.failed) throw r.failed.error;
       st.sel = new Set([to]); st.cur = to; await load(); app.say(`Copied ${a.label} to ${label(to)}.`, "good");
     } catch (e) { app.fail(e); load(); }
   }
@@ -505,20 +514,21 @@ export function buildPatches(app, wrap) {
       const catPick = h("select", { "aria-label": "Category of this patch", onchange: (e) => setCategory(it, +e.target.value, e.target) }, CATEGORIES.map((c, i) => h("option", { value: i, text: c })));
       catPick.value = it.cat; detail.append(h("div", { class: "row" }, h("span", { text: "CATEGORY" }), catPick));
     }
-    // SAVE AS: this sound (read whole, never what a part plays) as a sound of your own: the next free number, or in place of one you pick
+    // SAVE AS: this sound (never what a part plays; a factory one is loaded into the part first, so the unit saves it whole) as a sound of your own: the next free number, or in place of one you pick
     const nm = h("input", { type: "text", maxlength: 12, value: it.name, "aria-label": "Patch name", spellcheck: "false" });
     const sc = h("select", { "aria-label": "Category for the stored patch" }, CATEGORIES.map((c, i) => h("option", { value: i, text: c }))); sc.value = String(it.cat);
     const free = u.nextFree(), target = h("select", { "aria-label": "Number to save it as" }, free != null ? h("option", { value: free, text: `${label(free)} (new)` }) : h("option", { value: "", text: "the store is full: replace ..." }),
       st.items.filter((x) => x.saved).map((x) => h("option", { value: x.slot, text: `${label(x.slot)} ${x.name}` })));
-    const go = h("button", { class: "small", onclick: () => doSave(it, +target.value, nm.value, +sc.value) });
+    const go = h("button", { class: "small", onclick: () => doSave(it, +target.value, nm.value, +sc.value) }), via = h("p", { class: "small", hidden: !it.fac });
     const upd = () => {
       const t = target.value === "" ? null : +target.value, was = t == null ? null : byId(t);
       go.disabled = t == null || !lib || !nm.value.trim(); go.classList.toggle("danger", !!was);
       go.textContent = t == null ? "Save" : was ? `Replace ${label(t)} ${was.name}` : `Save as ${label(t)}`;
-      go.title = !lib ? "Needs firmware 0.2.19 or newer" : t == null ? "Pick the sound it replaces" : `${label(it.slot)} ${it.name} is stored as ${label(t)} under the name and category above (no part is changed)`;
+      go.title = !lib ? "Needs firmware 0.2.19 or newer" : t == null ? "Pick the sound it replaces" : `${label(it.slot)} ${it.name} is stored as ${label(t)} under the name and category above${it.fac ? "" : " (no part is changed)"}`;
+      via.textContent = it.fac ? viaPart(app) : "";
     };
-    target.addEventListener("change", upd); nm.addEventListener("input", upd); upd();
-    detail.append(h("div", { class: "row" }, h("span", { text: "SAVE AS" }), nm, sc), h("div", { class: "row" }, h("span", { text: "INTO" }), target, go));
+    target.addEventListener("change", upd); nm.addEventListener("input", upd); part.addEventListener("change", upd); upd();
+    detail.append(h("div", { class: "row" }, h("span", { text: "SAVE AS" }), nm, sc), h("div", { class: "row" }, h("span", { text: "INTO" }), target, go), via);
     if (it.saved) detail.append(h("div", { class: "row" }, h("button", { class: "ghost", text: "Rename...", onclick: () => doRename(it, +part.value) }),
       h("button", { class: "ghost danger", text: "Delete...", title: "Takes this sound off the unit", onclick: () => doRestore(it) })));
     if (lib) detail.append(h("div", { class: "row" }, h("button", { class: "ghost", text: "Download file", title: it.saved ? "A file on this computer with the patch whole" : "A file on this computer with a copy of this factory sound's values", onclick: () => exportSlots([it.slot], "patch") }),
@@ -541,7 +551,8 @@ export function buildPatches(app, wrap) {
     name = name.replace(/[^ -~]/g, "").trim();
     if (!name) { app.say("Give the patch a name (1 to 12 characters).", "warn"); return; }
     try {
-      app.say("Saving ..."); await LIB.saveAs(u, it.slot, dst, { name, cat });
+      app.say("Saving ...");
+      try { await LIB.saveAs(u, it.slot, dst, { name, cat, part: app.target }); } finally { if (it.fac) partChanged(); }
       for (const pt of u.parts) if (pt && pt.slot === dst) pt.name = name;
       if (NUM) { st.sel = new Set([dst]); st.cur = dst; }
       await load(); app.say(NUM ? `Saved "${name}" as ${label(dst)}.` : `Saved "${name}" to the unit's slot ${label(dst)}.`, "good");

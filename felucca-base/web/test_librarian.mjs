@@ -391,6 +391,16 @@ function storeDefault0() { const d = storeDefaults(0); return d[45] === 0 && d[4
   ok(it.kind === "approx" && it.number === 1 && it.name === u.at(held).name && same(it.values, defaultPart(u.at(held).eng).p), "b24: a factory sound whose slot has a saved sound is read as itself; its number in a file is the slot");
   const to = u.nextFree(), sv = await LIB.saveAs(u, held, to, { name: "TESTONE", cat: 2 });
   ok(sv.name === "TESTONE" && m.patches.get(to)?.name === "TESTONE" && u.at(to).saved && names([to]) === "U26" && u.rows().length === NF + 5 && names([u.nextFree()]) === "U27", "b24: saved as U26, which is then in the list; the next one is U27");
+  {   // the unit makes the copy itself, in the part asked for (PRESET, UP_STORE): UP_PUT would leave out the extension values, End B and the arp (editor_test.c: on the unit it is the same sound)
+    const f = u.facts[62], k = u.nextFree(), p0 = m.parts[0]; m.log.length = 0;
+    await LIB.saveAs(u, f.slot, k, { name: "WHOLE", part: 1 });
+    ok(m.log.includes(`store ${k}`) && !m.log.some((x) => /^put /.test(x)) && m.selected === 1 && m.parts[1].eng === f.eng && m.parts[1].preset === f.idx && m.parts[0] === p0 && u.parts[1].slot === k && u.parts[1].name === "WHOLE" && m.patches.get(k).cat === f.cat && same(m.patches.get(k).x, m.parts[1].x),
+      "b24: a factory sound is saved by the unit itself, from the part asked for; never as a copy of its values");
+    await u.restoreSlot(k); m.log.length = 0;
+    const r = await LIB.runPlan(u, await LIB.planCopy(u, f.slot, k), { part: 0 });
+    ok(!r.failed && !r.mismatched.length && m.log.includes(`store ${k}`) && !m.log.some((x) => /^put /.test(x)) && m.patches.get(k).name === f.name && u.parts[0].slot === k, "b24: Copy to... the same");
+    await u.restoreSlot(k);
+  }
   // targets: a factory sound is never written; nor a place past U150 that holds nothing
   const bad = LIB.makePlan(u, [it, it], [FAC + 3, L.OWN[160]]);
   ok(bad.writes.length === 0 && /#4 is a factory sound/.test(bad.problems[0]) && /not U161/.test(bad.problems[1]), "b24: a plan refuses a factory sound and a place past U150 as a target");

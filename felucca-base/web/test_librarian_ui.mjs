@@ -345,6 +345,7 @@ try {
   const cp = JSON.parse(await mockSlot(20));
   ok(cp.cat === 2 && cp.eng === sb.eng && JSON.stringify(cp.p) === JSON.stringify(sb.p), "save under a new name and category: slot #21 holds the patch's data with the typed name and category");
   ok(JSON.parse(await ev(`JSON.stringify(window.__app.mock.parts[0].name ?? "")`)) !== "MY BASS 2", "  and PART 1's sound was not touched");
+  await waitFor(`/Saved "MY BASS 2"/.test(document.getElementById("msg").textContent)`, "the list read again");
   // deselect: a second click on the selected row
   await ev(`document.querySelector('.plist li[data-slot="3"]').click()`);
   ok(await ev(`document.querySelector('.plist li[data-slot="3"]').classList.contains("sel") && document.querySelector(".pdetail").textContent.trim() !== ""`), "select: one click selects the row and shows its detail");
@@ -404,12 +405,14 @@ try {
   await pick24("#7");
   ok(await ev(`!__t.btn("Restore", ".pdetail") && !__t.btn("Delete", ".pdetail") && !__t.btn("Rename", ".pdetail") && !__t.btn("Move", ".pdetail") && !document.querySelector('.pdetail select[aria-label="Category of this patch"]') && !!__t.btn("Copy to...", ".pdetail") && !!__t.btn("Download file", ".pdetail")`), "b24: a factory sound has no Delete, Rename, Move or category control");
   ok(await ev(`(() => { const s = document.querySelector('.pdetail select[aria-label="Number to save it as"]'); return s.options[0].textContent === "U26 (new)" && s.options.length === 5 && [...s.options].every((o) => /^U/.test(o.textContent)) && !!__t.btn("Save as U26", ".pdetail"); })()`), "b24: SAVE AS offers the next free number of your own, then your own sounds; no factory sound");
+  ok(await ev(`/PART 1 loads it for the copy/.test(document.querySelector(".pdetail").textContent)`), "b24: SAVE AS says before the write that the part loads the sound and plays the copy");
   await shot("11-b24-factory-detail");
   await ev(`(() => { const i = document.querySelector('.pdetail input[aria-label="Patch name"]'); i.value = "TESTTONE"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   const before24 = await stored(), fac7 = await ev(`window.__app.unit.facts[6].name`);
   await ev(`__t.click("Save as U26", ".pdetail")`);
   await waitFor(`/Saved "TESTTONE" as U26/.test(document.getElementById("msg").textContent)`, "the save as U26");
   ok((await stored()) !== before24 && await ev(`(() => { const u = window.__app.unit, l = (${one24})("U26"); return l.querySelector(".n").textContent === "TESTTONE" && l.classList.contains("sel") && u.facts[6].name === ${JSON.stringify(fac7)} && (${one24})("#7").querySelector(".n").textContent === ${JSON.stringify(fac7)}; })()`), "b24: saved as U26, which is in the list and picked; the factory sound is still #7");
+  ok(await ev(`(() => { const u = window.__app.unit, l = window.__app.mock.log; return l.some((x) => /^store /.test(x)) && !l.some((x) => /^put /.test(x)) && u.label(u.parts[0].slot) === "U26" && u.parts[0].name === "TESTTONE" && document.querySelectorAll(".pnum")[0].textContent === "U26"; })()`), "b24: the unit stored it whole (not a copy of its values), and PART 1 shows it");
   ok(await ev(`(() => { const l = document.querySelector(".plist").getBoundingClientRect(), r = (${one24})("U26").getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; })()`), "b24: the list has moved to it");
   ok(await ev(`!!__t.btn("Delete...", ".pdetail") && !!__t.btn("Rename...", ".pdetail") && !!__t.btn("Move to...", ".pdetail") && !!document.querySelector('.pdetail select[aria-label="Category of this patch"]')`), "b24: your own sound can be renamed, moved, deleted and given a category");
   await shot("12-b24-own-detail");
@@ -445,12 +448,16 @@ try {
   await typed(0, "U120"); await waitFor(`/no sound in U120/.test(document.getElementById("msg").textContent)`, "the empty number"); await waitFor(`document.querySelectorAll(".pnum")[0].textContent === "U30"`, "U30 still"); ok(await ev(`window.__app.unit.parts[0].name === "TESTTWO"`), "b24: a number without a sound changes nothing and says so");
   await ev(`document.querySelectorAll(".step.next")[0].click()`); await waitFor(`/^[#U]/.test(document.querySelectorAll(".pnum")[0].textContent) && document.querySelectorAll(".pnum")[0].textContent !== "U30"`, "the step");
   ok(await ev(`(() => { const u = window.__app.unit, ids = u.rows().map((r) => r.slot), i = ids.findIndex((x) => u.label(x) === "U30"); return u.parts[0].slot === ids[(i + 1) % ids.length]; })()`), "b24: the arrows step the list as it is shown");
+  // one copied: the same said before the write
+  await pick24("#2"); await ev(`__t.click("Copy to...", ".pdetail")`); await waitFor(`!!document.querySelector("dialog[open] input")`, "the copy dialog");
+  ok(await ev(`/PART 1 loads it for the copy/.test(document.querySelector("dialog[open]").textContent)`), "b24: Copy to... says it too"); await clickBtn("Cancel");
   // several copied: the import's list, each to a free number
   await pick24("#1"); await pick24("#3", ", shiftKey: true");
   ok(await ev(`document.querySelector(".pdetail h3").textContent === "3 sounds selected"`), "b24: shift-click picks the range as the list shows it");
   await ev(`__t.click("Copy to...", ".pdetail")`);
   await waitFor(`document.querySelectorAll("dialog.imp .improw:not(.off)").length === 3`, "the copy list");
   ok(await ev(`[...document.querySelectorAll("dialog.imp .improw input.unum")].map((x) => x.value).join() === "U26,U27,U28" && [...document.querySelectorAll("dialog.imp .rep")].every((x) => x.textContent === "free")`), "b24: three sounds copied go to the next free numbers");
+  ok(await ev(`/3 of these are factory sounds\\. PART 1 loads each of them/.test(document.querySelector("dialog.imp").textContent) && !/values only/.test(document.querySelector("dialog.imp").textContent)`), "b24: the copy list says the part loads them");
   await shot("13-b24-copy-several");
   await ev(`__t.click("Copy 3")`); await waitFor(`/written and read back/.test(document.querySelector("dialog.imp")?.textContent || "")`, "the copies"); await clickBtn("Close");
   await waitFor(`!!(${one24})("U28")`, "the copies in the list");
@@ -462,6 +469,8 @@ try {
   await ev(`__t.dropFiles(".patches", [["all.duell-patches.json", null, ${JSON.stringify(all24)}]])`);
   await waitFor(`document.querySelectorAll("dialog.imp .improw").length === 196`, "the import of it");
   ok(await ev(`document.querySelectorAll("dialog.imp .improw:not(.off)").length === 8 && document.querySelector("dialog.imp select").value === "free" && !/will be replaced/.test(document.querySelector("dialog.imp .sum").textContent)`), "b24: imported, your own 8 are ticked and go to free numbers; the factory copies are left out");
+  await ev(`(() => { const c = [...document.querySelectorAll("dialog.imp .improw input[type=checkbox]")].find((x) => !x.checked); c.click(); })()`);
+  ok(await ev(`/1 of these is a copy of a factory sound's values only: .*TWIN FILTER.*End B.*arp.*pattern/.test(document.querySelector("dialog.imp").textContent)`), "b24: a factory sound out of a file: the list says all that is missing in it");
   await clickBtn("Cancel");
   // delete
   await pick24("U28"); await ev(`__t.click("Delete...", ".pdetail")`); await waitFor(`/Delete U28/.test(document.querySelector("dialog[open]")?.textContent ?? "")`, "the delete question"); await clickBtn("Delete");

@@ -428,7 +428,7 @@ export class MockUnit {
         const [nm] = rstr(a, 1), q = part();
         if (nm.length > 12) return [a[0], 1];
         if (this.full(a[0])) return [a[0], 6];
-        this.patches.set(a[0], { name: nm || `${L.ENG[q.eng].name} ${String(a[0] + 1).padStart(2, "0")}`, eng: q.eng, cat: 8, eng2: q.eng, p: q.p.map((v, i) => (i === ID.P_LEVEL ? L.TP[i].def : v)), x: q.x.slice(), preset: q.preset, fm6: q.eng === FM6_E ? (q.fm6 ? Uint8Array.from(q.fm6) : INIT128.slice()) : null, rev: (this.patches.get(a[0])?.rev ?? -1) + 1 & 255 });
+        this.patches.set(a[0], { name: nm || `${L.ENG[q.eng].name} ${String(a[0] + 1).padStart(2, "0")}`, eng: q.eng, cat: BROWSE.find((f) => f.eng === q.eng && f.idx === q.preset)?.cat ?? 8, eng2: q.eng, p: q.p.map((v, i) => (i === ID.P_LEVEL ? L.TP[i].def : v)), x: q.x.slice(), preset: q.preset, fm6: q.eng === FM6_E ? (q.fm6 ? Uint8Array.from(q.fm6) : INIT128.slice()) : null, rev: (this.patches.get(a[0])?.rev ?? -1) + 1 & 255 });
         this.played[this.selected] = { part: q, slot: a[0] };
         this.log.push(`store ${a[0]}`); this.rebuild(); return [a[0], 0];
       }

@@ -1691,6 +1691,34 @@ static int sound_numbers(void)
     a[0] = 0;
     n = request(ED_SOUNDS, a, 1);
     bad += check("  an unknown op, or one without its number, answers the op alone", ok && n == 7u);
+    {   /* the web editor's SAVE AS and Copy to... of a factory sound (unit.js keepFactory): PRESET, then UP_STORE. The copy is that sound, whole (UP_PUT of op 3's values is not: no extension values, End B or arp) */
+        static int16_t p[P_COUNT], x[NX];
+        static uint8_t fm[sizeof fm6_patch[0]], bv[MBV_MAX], bv2[MBV_MAX];
+        uint32_t bn, bp = 0, bx = 0, bf = 0, bb = 0, bs = 0;
+        uint8_t s[8] = {OWN_SLOT[25], 'C', 'O', 'P', 'Y', 0};
+        for (k = 0; k < DS_N; k++) {
+            track_t *t = &trk[0];
+            song.sel = 0;
+            pl_fac(PL_FAC + k, &e, &fk);
+            a[0] = (uint8_t)e; a[1] = (uint8_t)fk; request(ED_PRESET, a, 2);
+            memcpy(p, t->p, sizeof p); memcpy(fm, fm6_patch[0], sizeof fm);
+            for (i = 0; i < NX; i++) x[i] = XV(t, i);
+            memset(bv, 0, sizeof bv); memset(bv2, 0, sizeof bv2);
+            up_bv_take(0, bv); bn = up_bv_n; up_bv_in = 0; up_bv_n = 0;
+            request(ED_UP_STORE, s, 6);
+            bs += !up_used(s[0]) || up_engine(s[0]) != e || sl_cat(s[0]) != ds_cat_of(e, fk);   /* (this test has no patch flash: the record is in RAM and rc is 2) */
+            a[0] = (uint8_t)DS_SOUNDS[(k + 77u) % DS_N].eng; a[1] = 0; request(ED_PRESET, a, 2);
+            a[0] = s[0]; request(ED_UP_LOAD, a, 1);
+            bs += t->user != s[0] + 1u;
+            for (i = 0; i < P_COUNT; i++) bp += i != P_LEVEL && i != P_PAN && i != P_MUTE && t->p[i] != p[i];
+            for (i = 0; i < NX; i++) bx += XV(t, i) != x[i];
+            bf += e == ENGI_FM6 && memcmp(fm, fm6_patch[0], sizeof fm);
+            up_bv_take(0, bv2); bb += up_bv_n != bn || memcmp(bv, bv2, sizeof bv); up_bv_in = 0; up_bv_n = 0;
+        }
+        if (bp + bx + bf + bb + bs) printf("  differ: %u values, %u extension values, %u FM6 patches, %u End Bs, %u stores\n", bp, bx, bf, bb, bs);
+        bad += check("  each of the 188 loaded with PRESET, stored with UP_STORE and loaded again: values (arp too), extension values, FM6 patch, End B and category the same", !bp && !bx && !bf && !bb && !bs);
+        up_put(s[0], 0);
+    }
     up_put(OWN_SLOT[27], 0);
     song.sel = 0;
     return bad;

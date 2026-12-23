@@ -35,7 +35,7 @@ export function itemFromRecord(record, { number = null, source = "unit", warning
 export function itemApprox({ number = null, name, engine, cat = 0, values, source = "unit" }) {
   const e = L.ENG[engine];
   return { number, name, engine, engineName: e?.name ?? "?", cat, catName: CATEGORIES[cat] || "-", kind: "approx", record: null, crc: 0, values: values.slice(), source,
-    params: {}, warnings: ["A factory sound: a copy of its values (its arp block and pattern are not copied)."], error: e ? null : "unknown engine" };
+    params: {}, warnings: ["A factory sound: a copy of its values (the extension values, End B, the arp and the pattern are not in it)."], error: e ? null : "unknown engine" };
 }
 
 // ---- writing a file

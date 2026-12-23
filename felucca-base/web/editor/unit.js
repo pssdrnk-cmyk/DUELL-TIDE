@@ -437,7 +437,15 @@ export class Unit {
   }
   // Saves the part's CURRENT sound over a slot (UP_STORE: the unit stores it itself, so End B and the arp block are kept; UP_PUT would drop them). What
   // the slot held is gone (a saved record, or nothing but its factory sound, which RESTORE brings back).
-  async saveSlot(part, slot, name) {
+  async saveSlot(part, slot, name) { await this.storePart(part, slot, name); await this.listSlots(); await this.readPlayed(); }
+  // b24: factory sound `id` as a sound of the player's own, whole: the unit loads it into the part and saves it there itself, as its own SAVE does. (SOUNDS op 3 and UP_PUT carry the P_COUNT
+  // values only: without the extension values, End B and the arp, 114 of the 188 came out as another sound.) The part plays the copy afterwards; the caller reads the list again
+  async keepFactory(part, id, slot, name) {
+    this.guard();
+    await this.loadSlot(part, id); await this.storePart(part, slot, name);
+    Object.assign(this.parts[part], { name, played: slot });
+  }
+  async storePart(part, slot, name) {
     await this.select(part); await this.idle();
     const a = await this.sreq(CMD.UP_STORE, [slot, ...cstr(name)], 6000);
     if (a[1] === 1) throw new UnitError("The unit refused the name or the slot.", 1);
@@ -445,7 +453,6 @@ export class Unit {
     if (a[1] === 6) throw new UnitError(`STORE FULL: the unit's patch store holds all the patches it can (150 with TIDE b12, 126 before). ${this.numbered ? "Save over one of your sounds, or delete one first." : "Save over a used slot, or restore a saved patch first."}`, 6);
     if (a[1] !== 0) throw new UnitError(`The unit answered error ${a[1]}.`, a[1]);
     if (this.parts[part]) this.parts[part].slot = slot;
-    await this.listSlots(); await this.readPlayed();
   }
   // RESTORE: the slot's saved record is removed and its factory sound is back (UP_ERASE; a slot that holds its factory sound already: rc 0, nothing written)
   async restoreSlot(slot) {

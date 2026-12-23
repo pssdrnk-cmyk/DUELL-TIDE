@@ -3,7 +3,7 @@
 // selection or the whole bank to items (patchfile.js), plan an import (targets, what each write replaces), run it with a safety copy, progress and a verify.
 // A unit without PATCH_RAW (INFO tag 5A 01) can still export what UP_GET shows and import it as approximate copies (UP_PUT); the page says so.
 // The unit's rules: every write stops the sequencer first (rc 3 if it would not stop), the flash write is power-cut safe (the old record or the new, whole).
-// b24 (a unit with sound numbers, u.numbered): an id from FAC on is a factory sound, which is only read (its values: SOUNDS op 3); the other ids are slots, of which only the player's own places, U1.., are
+// b24 (a unit with sound numbers, u.numbered): an id from FAC on is a factory sound, which is only read; the other ids are slots, of which only the player's own places, U1.., are
 // written. An item's `number` stays the slot + 1 (the place in memory, a factory sound's too), so a file means the same on every unit.
 // No DOM. test_librarian.mjs runs it against the simulated unit.
 import { CMD, parseUpGet, upPutArgs } from "./proto.js";
@@ -56,7 +56,7 @@ export async function rawWrite(u, slot, bytes, onProgress = () => {}) {   // beg
 // ---- reading slots into items. A saved slot is its record (lossless); a slot that holds its factory sound is an approximate copy of its values (UP_GET)
 export async function upGet(u, slot) { return parseUpGet(await u.sreq(CMD.UP_GET, [slot], 3000), L.P_COUNT, slot); }
 export async function readItem(u, slot, listed) {
-  if (slot >= FAC) { const f = u.at(slot); return itemApprox({ number: f.place + 1, name: f.name, engine: f.eng, cat: f.cat, values: await u.factoryValues(slot) }); }
+  if (slot >= FAC) { const f = u.at(slot); return { ...itemApprox({ number: f.place + 1, name: f.name, engine: f.eng, cat: f.cat, values: await u.factoryValues(slot) }), fac: slot }; }   // (fac: this unit can copy it whole, writeItem; a file has the values only)
   const li = listed ?? u.slots?.[slot];
   const number = slot + 1;
   if (hasRaw(u)) {
@@ -79,9 +79,14 @@ export const savedSlots = (u) => u.rows().filter((s) => s.saved).map((s) => s.sl
 export function fileText(u, items, source) { return stringifyFile(buildFile(items, { firmware: u.info?.version ?? "", source })); }
 
 // ---- writing an item into a slot
-export async function writeItem(u, slot, item, onProgress) {
+export async function writeItem(u, slot, item, { onProgress, part = u.selected } = {}) {
   u.guard();
   if (item.error) throw new UnitError(item.error);
+  if (item.fac != null && u.numbered) {                          // b24: a factory sound of this unit: the unit makes the copy, in `part`
+    await u.keepFactory(part, item.fac, slot, item.name);
+    if (item.cat !== u.at(item.fac).cat) await writeCategory(u, slot, item.cat);
+    return;
+  }
   if (item.kind === "record") {
     if (!hasRaw(u)) throw new UnitError("This unit's firmware cannot take a patch whole (it needs DUELL 0.2.19). Update it with the installer.");
     await rawWrite(u, slot, item.record, onProgress);
@@ -95,7 +100,7 @@ export async function writeItem(u, slot, item, onProgress) {
 export async function verifyItem(u, slot, item) {
   if (item.kind === "record") { const i = await rawInfo(u, slot); return i.saved && i.len === item.record.length && i.crc === item.crc; }
   const g = await upGet(u, slot);
-  return g.saved && g.name === item.name && g.eng === item.engine && g.values.every((v, i) => v === item.values[i]);
+  return g.saved && g.name === item.name && g.eng === item.engine && (item.fac != null ? g.cat === item.cat : g.values.every((v, i) => v === item.values[i]));   // (a copy the unit made: its values are the part's as it saves them)
 }
 
 // ---- plans. A write is { slot, item }; `replaces` is what the slot holds now.
@@ -149,7 +154,7 @@ export const confirmLines = (plan, max = 12) => {
 
 // run a plan: the safety copy first when `safety` is given (called with the text of a file of the saved patches that will be replaced), then each write and its verify.
 // -> { done: [slots], failed: { slot, error } | null, mismatched: [slots] }. A failure stops the run (the slots before it are written).
-export async function runPlan(u, plan, { safety = null, safetyAt = 4, onProgress = () => {}, verify = true } = {}) {
+export async function runPlan(u, plan, { safety = null, safetyAt = 4, onProgress = () => {}, verify = true, part = u.selected } = {}) {
   u.guard();
   const lost = plan.writes.filter((w) => w.replaces.saved);
   if (safety && plan.writes.length >= safetyAt && lost.length) {
@@ -160,7 +165,7 @@ export async function runPlan(u, plan, { safety = null, safetyAt = 4, onProgress
   for (const [i, w] of plan.writes.entries()) {
     onProgress({ index: i, total: plan.writes.length, slot: w.slot, name: w.item.name, phase: "write" });
     try {
-      await writeItem(u, w.slot, w.item);
+      await writeItem(u, w.slot, w.item, { part });
       if (verify && !(await verifyItem(u, w.slot, w.item))) res.mismatched.push(w.slot);
       res.done.push(w.slot);
     } catch (e) { res.failed = { slot: w.slot, error: e }; break; }
@@ -171,24 +176,27 @@ export async function runPlan(u, plan, { safety = null, safetyAt = 4, onProgress
 }
 
 // ---- copy, move, swap. What a slot "holds" for these is its saved record; a slot on its factory sound holds nothing of the user's.
-//   copy a -> b: b becomes a (a record whole; a factory sound as an approximate copy)
+//   copy a -> b: b becomes a (a record whole; a factory sound as an approximate copy, b24: whole, by way of a part)
 //   swap a <-> b: two saved records change places; a saved record and a factory slot: the record moves (the old place shows its own factory sound again, b's
 //   factory sound is not carried over); two factory slots: nothing to swap
 // a stored patch's CATEGORY (0.2.25): the record read whole, byte 6 changed, written whole (the unit checks it at commit); a factory slot cannot be given one
 export async function setCategory(u, slot, cat) {
   if (!hasRaw(u)) throw new UnitError("Changing a category needs firmware 0.2.19 or newer.");
   if (!(cat >= 1 && cat < CATEGORIES.length)) throw new UnitError("Pick a category.");
+  await writeCategory(u, slot, cat);
+  await u.listSlots();
+}
+async function writeCategory(u, slot, cat) {
   const rec = await rawRead(u, slot);
   if (!rec) throw new UnitError(u.numbered ? "A factory sound's category is fixed." : "This slot holds a factory sound: its category is fixed. Store a sound in it first.");
   if (rec[6] === cat) return;
   const b = rec.slice(); b[6] = cat;
   await rawWrite(u, slot, b);
-  await u.listSlots();
 }
 // SAVE TO UNIT from the PATCHES form: the patch in slot `src` (read whole, as the unit holds it) is stored in slot `dst` under `name` and `cat`. Nothing of the
-// parts is read or sent: the sound a part plays has no say in it. A saved patch is its record with the name (bytes 7..18) and the category (byte 6) changed
-// and written back through PATCH_RAW; a factory sound goes as the copy of its values (UP_PUT, as in a copy). The result is read back.
-export async function saveAs(u, src, dst, { name, cat = null } = {}) {
+// parts is read or sent: the sound a part plays has no say in it (b24: a factory sound is loaded into `part` first, and that is what is saved). A saved patch is its record with the name (bytes 7..18) and the category (byte 6) changed
+// and written back through PATCH_RAW; a factory sound goes as in a copy (writeItem). The result is read back.
+export async function saveAs(u, src, dst, { name, cat = null, part = u.selected } = {}) {
   const nm = String(name ?? "").replace(/[^ -~]/g, "").trim().slice(0, 12);
   if (!nm) throw new UnitError("Give the patch a name (1 to 12 characters).");
   const it = await readItem(u, src);
@@ -202,7 +210,7 @@ export async function saveAs(u, src, dst, { name, cat = null } = {}) {
   } else item = { ...it, name: nm, cat: cat != null && cat >= 0 && cat < CATEGORIES.length ? cat : it.cat, number: dst + 1 };
   const plan = makePlan(u, [item], [dst]);
   if (plan.problems.length) throw new UnitError(plan.problems[0]);
-  const r = await runPlan(u, plan, {});
+  const r = await runPlan(u, plan, { part });
   if (r.failed) throw r.failed.error;
   if (r.mismatched?.length) throw new UnitError("The unit did not read the patch back the same. Try again.");
   await u.listSlots();
