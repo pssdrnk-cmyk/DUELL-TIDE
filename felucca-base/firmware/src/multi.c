@@ -27,7 +27,7 @@
  *      empty step, step_clear); the FM6 patch packed 8 to 7 (UPF_PK = 112 bytes, upreset.c upf_pk_put: its 128 bytes are 7-bit), when flag bit 0
  *      the automation: a count, then (place, param, value) per event of parts 1..2 (core.h motion_event_t)
  *      then XFADE (0..100), SPLIT (0 OFF, 1..128 note + 1, 129 MIDDLE): core.h mix_xf, mix_split
- *   Sizes: 56 bytes of header and globals, a part 168 + End B (at most MBV_MAX 195) + 7 per used step (+ 112 FM6), the automation 1 + 3 per event, 2 mix bytes.
+ *   Sizes: 56 bytes of header and globals, a part 168 + End B (at most MBV_MAX 199) + 7 per used step (+ 112 FM6), the automation 1 + 3 per event, 2 mix bytes.
  *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1905 bytes (1827 measured at the worst ranges): the record always holds the
  *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (3 events at the very worst), a save that has more keeps the first
  *   that fit and says PARAMETER LOCKS CUT.

@@ -24,7 +24,7 @@ no master stage, KEY SENSE off. Then:
   S  every factory sound of every engine (cleaned, filter bypassed), 4 keys: the spread behind one engine row
   H  13 held-out combinations (several things on at once) that the fit never sees: cost_fit.py validate predicts them
 Baseline and features run twice (`repeat 2`: the spread), the survey once. A test takes about 5 to 6 s.
-Needs the developer bench build with the COST-CAL words (firmware/src/bench.c: sound, mods, bypass, master, morph, keysense, set on ids 128..155).
+Needs the developer bench build with the COST-CAL words (firmware/src/bench.c: sound, mods, bypass, master, morph, keysense, set on ids 128..156).
 """
 import os
 import sys

@@ -1430,7 +1430,7 @@ static int editb_editor(void)
 
 /* item 159 (owner: "The editor should be updated as well. We should be seeing the actual values of the current sound at the morph setting that we are at"):
  * every value the editor reads of a part is morph_view's, after a roll and at the fader A, middle and B, for every id 0..155 (0..126 by DUMP / TRACK_DUMP /
- * GET / TRACK_PARAM, 128..155 by GET / TRACK_PARAM scope 2, 127 the empty gap); the pushes follow a fader move and a roll (CHANGED for the selected
+ * GET / TRACK_PARAM, 128..156 by GET / TRACK_PARAM scope 2, 127 the empty gap); the pushes follow a fader move and a roll (CHANGED for the selected
  * part, TRACK_CHANGED with WATCH bit 2 for the other); the stored forms read the Original; nothing the editor reads changes the stored sound; a save
  * through the editor stores the Original and both ends exactly as the unit's own save */
 static uint32_t i159_frames(int16_t *sel, int16_t *oth, uint32_t o)   /* apply every CHANGED / TRACK_CHANGED on the wire to the two models (wide ids) */

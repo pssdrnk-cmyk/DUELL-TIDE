@@ -107,7 +107,7 @@ _Static_assert(MORPH_HIST == 1u && XH == 1u, "no morph history (1.0.0-b5)");
  * an absolute number in End B and marked in pin[] (a bit per wide id). A pinned value ignores the Original's later edits (the other B values follow them); a roll drops the marks.
  * EDITB_PINH: End B's entries that keep marks (1: the end itself, MORPH_HIST) */
 #define EDITB_PINH 1u
-#define PIN_BYTES ((EXT_P_LEN + 7) / 8)                  /* 20: a bit for each wide id (DUELL 1.1: EXT_P_LEN 156) */
+#define PIN_BYTES ((EXT_P_LEN + 7) / 8)                  /* 20: a bit for each wide id (EXT_P_LEN 157) */
 #define MK_PIN 0x40u                                     /* ment_t.kind: the value is End B's by hand (MK_STEREO 0x80 is the other flag) */
 
 enum { MK_EX, MK_HARD, MK_CONT, MK_FADE, MK_SLOT, MK_STEP };   /* MK_STEP (v2): a choice that flips at the middle of the fader */
