@@ -327,7 +327,8 @@ int main(void)
         char cpk[16];
         if (only && !str_eq(s->name, only))
             continue;
-        if (ds_value(s, P_LTRIG, 0) != 1 || ds_value(s, P_L2TRIG, 0) != 1)   /* (def 0: a sound that leaves it out fails) */
+        if (ds_value(s, P_LTRIG, 0) != 1 || ds_value(s, P_L2TRIG, 0) != (str_eq(s->name, "HISS CHORD") ? 0 : 1))   /* (def 0: a sound that leaves it out fails. HISS CHORD, b22: its LFO 2 is a
+                                                                                                                     * swell between the kicks; FREE it would sit where the sound was loaded, NOTE puts it on the beat the note comes on) */
             why = "FAIL (LFO TRIG not FREE)";   /* DUELL 0.2.2: every factory sound sets both LFOs FREE itself */
         else if (!au_at_ok(s, n))
             why = "FAIL (AT convention)";

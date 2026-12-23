@@ -94,18 +94,18 @@ static const uint8_t JRNY_CTX[180] = {
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
     213,   /* 11 2 SEA ORGAN: -11.0 dB, 1616 Hz */
     130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
-    213,   /* 11 4 MOOR WIND: -10.9 dB, 2253 Hz */
+    205,   /* 11 4 MOOR WIND: -11.9 dB, 2204 Hz */
     223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
-    204,   /* 11 6 NIGHT WIND: -12.3 dB, 1379 Hz */
+    213,   /* 11 6 NIGHT WIND: -11.1 dB, 1787 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
     150,   /* 11 8 GEIGER: -19.2 dB, 3933 Hz */
     149,   /* 11 9 MODEM: -18.8 dB, 1637 Hz */
     149,   /* 11 10 REV CYMBAL: -19.4 dB, 2512 Hz */
-    204,   /* 11 11 DUST BED: -12.5 dB, 1387 Hz */
+    204,   /* 11 11 DUST BED: -12.5 dB, 1383 Hz */
     229,   /* 11 12 TAPE HISS: -9.3 dB, 2343 Hz */
-    188,   /* 11 13 VENT SHAFT: -13.8 dB, 920 Hz */
-    214,   /* 11 14 HISS CHORD: -10.9 dB, 3241 Hz */
-    174,   /* 11 15 CITY RAIN: -16.0 dB, 3084 Hz */
+    204,   /* 11 13 VENT SHAFT: -11.9 dB, 1035 Hz */
+    222,   /* 11 14 HISS CHORD: -9.6 dB, 3222 Hz */
+    174,   /* 11 15 CITY RAIN: -16.5 dB, 3084 Hz */
     150,   /* 11 16 INSECT NIGHT: -19.1 dB, 4789 Hz */
     158,   /* 11 17 LEAVES: -18.0 dB, 4151 Hz */
     154,   /* 12 0 SLAP DOCTOR: -18.3 dB, 278 Hz */
