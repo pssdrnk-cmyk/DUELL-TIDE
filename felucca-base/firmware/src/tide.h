@@ -6,6 +6,15 @@
 #ifndef TIDE_H
 #define TIDE_H
 
+/* HOME (b22): what the first page shows. 2 (the default): the sound itself (ui_home.c): its name large, its type, the waves, and four knobs that belong to it; MORPH is knob 1 of
+ * AUTO TIDE. 0: the page before it (MORPH, three knobs by the multi's genre). (build.py: DUELL_HOME; the version that was 1 is gone) */
+#ifndef TIDE_HOME
+#define TIDE_HOME 2
+#endif
+#if TIDE_HOME != 0 && TIDE_HOME != 2
+#error "TIDE_HOME: 0 or 2"
+#endif
+
 
 #define UP_NUSER 4u
 #define PS_NUSER 4u
@@ -163,7 +172,13 @@ static void tide_loaded(uint32_t mask);                  /* (seq_arc.c) */
 static int32_t tarc_bright(void);                        /* ARC's brightness lean for the next sound (seq_arc.c) */
 #define TIDE_FOOT_NAME(t, b) do { if (tide_foot_parts()) tide_part_name(trk_index(t), (b)); else sound_label((t), (b)); } while (0)
 static int tide_foot_two(void);
+#if TIDE_HOME
+static int home_on(void);
+#define TIDE_FOOT_PART(sel) (tide_foot_two() ? 1u : home_on() ? (sel) ^ 1u : (sel))   /* (HOME as the sound: the footer names the other part) */
+#else
+#define home_on() 0
 #define TIDE_FOOT_PART(sel) (tide_foot_two() ? 1u : (sel))   /* the part footer row 2 names: on TIDE and TIDE SET part 2 (row 1: part 1) */
+#endif
 #define OBJ_TIDE (OBJ_PATCHX0 + 15u)                     /* patch chunk 21's object: where earlier TIDE builds kept the settings (read once, never written: tide_store.c) */
 #define TIDE_PT_NCH 25u                                  /* the patch store's chunks with TIDE: 0..20 and 21..24 (objects 55..58 at 0xF4000): 150 saved patches at most (126 + 24: TIDE_PT_NOLD) */
 #define TIDE_PT_NEXT(k) ((k) + 1u == TIDE_PT_NOLD * 6u ? UP_BANK : (k) + 1u)   /* (the tests: the slots a full store holds, in order: 1..126, then 129..152) */
@@ -185,7 +200,11 @@ static void tide_graph(uint32_t graph);                 /* (tide_ui.c) ui_graph.
 #define TIDE_CARD_LIFT() (tide_foot_two() ? TIDE_LIFT : 0)
 #define TIDE_FOOT_FULL() tide_foot_two()
 static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c graph_sig: what the TIDE page's picture shows, folded into h */
-#define TIDE_HOME_NAME "MORPH"                           /* MENU > CONTROL > HOME OPENS: the first page of the round (MORPH, as stock; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
+#if TIDE_HOME                                           /* MENU > CONTROL > HOME OPENS: the first page of the round (the sound; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
+#define TIDE_HOME_NAME "SOUND"
+#else
+#define TIDE_HOME_NAME "MORPH"
+#endif
 #define TIDE_HOME_MODE_NAME "SETTINGS"                  /* (HOME OPENS' second value names the page it opens, TIDE SETTINGS; MULTI LOAD keeps or sets the PLAY MODE row) */
 #define TIDE_MLOAD_NAMES {"KEEPS PLAY MODE", "SETS PLAY MODE"}
 #define TIDE_HOME_MODE(pg) ((pg)->graph == GR_TIDELIST)   /* HOME OPENS = MODE: TIDE has no MODE page (no PAGES row); its MODE is a row of TIDE SETTINGS, which opens with that row picked */
@@ -208,7 +227,7 @@ static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c
 /* U1 (upreset.c, patslot.c, ui*.c): the last UP_NUSER voice slots of the bank and PS_NUSER pattern slots are USER slots, empty until saved. The factory
  * sounds / patterns they displace stay listed after them (voice places UP_BANK.., pattern places PS_SLOTS.., read-only). No record moves.
  * The factory sounds past the 128 of the bank (sounds.c DS_N, tools/duell_sounds.py N_BASE) follow the displaced ones (UP_NXTRA). Every voice place is a
- * slot (UP_SLOTS = UP_VSLOTS): the displaced #125..#128 and #129..#178 are slots 128..181, saved over and restored as any other */
+ * slot (UP_SLOTS = UP_VSLOTS): the displaced #125..#128 and #129..#180 are slots 128..183, saved over and restored as any other */
 #define UP_NXTRA (DS_N > UP_BANK ? DS_N - UP_BANK : 0u)
 #define UP_USER0 (UP_BANK - UP_NUSER)
 #define UP_VSLOTS (UP_BANK + UP_NUSER + UP_NXTRA)

@@ -74,18 +74,26 @@ static void foot_rec_mark(int32_t right16)
  * The two bitmaps are the pictures' pixels as 4-bit coverage (15 x 9, rows back to back; the corners 10 / 15 are anti-aliased), drawn through the text ramp */
 static const uint8_t BAT_OUT[68] = {175, 255, 255, 255, 255, 255, 160, 15, 0, 0, 0, 0, 0, 15, 0, 240, 0, 0, 0, 0, 0, 240, 15, 0, 0, 0, 0, 0, 15, 204, 240, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 15, 255, 240, 0, 0, 0, 0, 0, 252, 207, 0, 0, 0, 0, 0, 15, 0, 175, 255, 255, 255, 255, 255, 160, 0};
 static const uint8_t BAT_BOLT[68] = {175, 255, 255, 255, 255, 255, 160, 15, 0, 0, 0, 255, 0, 15, 0, 240, 0, 0, 255, 0, 0, 240, 15, 0, 0, 255, 0, 0, 15, 204, 240, 0, 255, 255, 240, 0, 255, 255, 0, 0, 15, 240, 0, 15, 255, 240, 0, 15, 240, 0, 0, 252, 207, 0, 15, 240, 0, 0, 15, 0, 175, 255, 255, 255, 255, 255, 160, 0};
+#if TIDE_HOME
+static int home_on(void);                                /* (ui_home.c) HOME as the sound is on the screen */
+static uint16_t home_mid(void);
+static uint16_t part_tint(uint32_t k, uint32_t low);     /* (ui_graph.c) */
+#define T_FOOT (home_on() ? home_mid() : T_MID)          /* the tempo's, the page number's and the battery's colour: on that page no brighter than the parts' own quiet words */
+#else
+#define T_FOOT T_MID
+#endif
 static void draw_battery(void)
 {
     int32_t lvl = batt_shown(), x = UT_BAT_X, y = UT_BAT_Y - Y_FOOT;
     uint16_t rv[16];
-    ramp_lin(rv, T_MID, T_BG);
+    ramp_lin(rv, T_FOOT, T_BG);
     if (lvl >= 4) {                                     /* charging: the empty outline and the bolt */
         cv_alpha(x, y, UT_BAT_W, UT_BAT_H, BAT_BOLT, rv);
         return;
     }
     cv_alpha(x, y, UT_BAT_W, UT_BAT_H, BAT_OUT, rv);
     if (lvl >= 1)                                       /* the block: 1 / 3, 2 / 3, all of it */
-        cv_rect(x + UT_BAT_FX, y + UT_BAT_FY, lvl >= 3 ? UT_BAT_FW : lvl * (UT_BAT_FW / 3), UT_BAT_FH, lvl == 1 ? T_ACCENT : T_MID);
+        cv_rect(x + UT_BAT_FX, y + UT_BAT_FY, lvl >= 3 ? UT_BAT_FW : lvl * (UT_BAT_FW / 3), UT_BAT_FH, lvl == 1 ? T_ACCENT : T_FOOT);
 }
 
 /* the CPU bar, a 5 px gauge of the audio load under the battery (MENU > DISPLAY > CPU METER, ON by default). The
@@ -347,6 +355,12 @@ static void head_msg(int32_t x, int32_t maxw)
     if (lock)
         cv_icon_mid(x + 6, H_HEAD / 2, 16, ICON_X_LOCK, T_THEME, T_BG);
 }
+#if TIDE_HOME
+static void home_title(char *tb);                        /* (ui_home.c) HOME as the sound: its header, "ACID #6" (tb holds 24), its colour */
+static uint16_t home_title_col(void);
+static void home_foot(char *a, char *b);                 /* .. its footer's two words (each holds 16), and their drawing */
+static void home_foot_draw(const char *a, const char *b, int32_t fy, int32_t r);
+#endif
 static void nm_title(char *b);                         /* ui_name.c: NAME's title ("SAVE U07") */
 /* the header's centre text: what the screen is called. Over a page, the PAGE NAME (params.c titles; EDIT's: the engine's; the piano roll
  * "STEP C MIN", the GRID "GRID"; OVERVIEW); the full-screen dialogs and NAME their own title; a layer shows its label as a message
@@ -372,6 +386,10 @@ static void head_page_title(char *tb, uint32_t *pi)
         int roll = page_parts(nm, ct);
         str_cpy(tb, roll ? "SEQUENCER" : nm, 40);            /* (the piano roll's title is STEP, no scale name; the name is the SCALE page's) */
         *pi = page_icon(cur_page());
+#if TIDE_HOME
+        if (home_on())
+            home_title(tb);
+#endif
         /* (HOME's pages are titled by their names, MORPH / TIDE SETTINGS / AUTO TIDE, also with both parts selected; the play position
          * (PART 1, LAYER, STEREO, DUEL, PART 2) is at the right end of knob 1's line on those pages (ui_draw.c MORPH, tide_ui.c), and ALGORITHM still says it as it turns) */
     }
@@ -458,7 +476,14 @@ static uint32_t head_marks(uint32_t k)
 }
 static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32_t mk)
 {
+#if TIDE_HOME                                            /* (HOME as the sound, and with it every page: the part not chosen in the low tint of its own colour, as its loop dots beside it; the letters in the
+                                                          * part's colour too) */
+    const uint16_t pc = lit ? T_PTHEME(k) : part_tint(k, 1u), cell = ux_mix(T_BG, T_PTHEME(k), lit ? UT_CAP_DIM_PCT : UT_CAP_OFF_PCT), lc = lit ? T_PTHEME(k) : part_tint(k, 0u), on = lit ? T_TEXT : T_BG;
+#else
     uint16_t pc = lit ? T_PTHEME(k) : T_DIM, cell = lit ? ux_mix(T_BG, pc, UT_CAP_DIM_PCT) : ux_mix(T_BG, T_TEXT, UT_CAP_OFF_PCT);
+#define lc ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT)       /* (macros, not values: with the switch off the build stays what it was, byte for byte) */
+#define on T_TEXT
+#endif
     char n[8];
     cv_rrect(x, UT_CAP_Y, UT_CAP_W, UT_CAP_H, UT_CAP_R, pc, T_BG);                          /* the outline and the number cell in the part colour (an unlit part: T_DIM) */
     cv_rrect(x + UT_CAP_CELL, UT_CAP_Y + 1, UT_CAP_W - UT_CAP_CELL - 1, UT_CAP_H - 2, UT_CAP_R - 1, cell, pc);   /* the dim part: the letter */
@@ -469,11 +494,13 @@ static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32
         cv_rrect(x + 1, UT_CAP_Y + 1, UT_CAP_CELL - 1, UT_CAP_H - 2, UT_CAP_R - 1, cell, pc);
         cv_rect(x + UT_CAP_CELL - 4, UT_CAP_Y + 1, 4, UT_CAP_H - 2, cell);
     }
-    head_cell_text(x, n, mk & 1u ? (lit ? pc : T_MID) : ux_cr(T_TEXT, pc) >= 300u ? T_TEXT : ux_cr(T_BG, pc) >= ux_cr(T_TEXT, pc) ? T_BG : T_TEXT, mk & 1u ? cell : pc);   /* the part number: T_TEXT (white; dark in the light palettes) where it reads 3:1 on the cell, else the better of BG / TEXT (ORANGE, GREY, MONO: dark) */
+    head_cell_text(x, n, mk & 1u ? (lit ? pc : TIDE_HOME ? lc : T_MID) : ux_cr(on, pc) >= 300u ? on : ux_cr(T_BG, pc) >= ux_cr(T_TEXT, pc) ? T_BG : T_TEXT, mk & 1u ? cell : pc);   /* the part number: T_TEXT (white; dark in the light palettes) where it reads 3:1 on the cell, else the better of BG / TEXT (ORANGE, GREY, MONO: dark) */
     n[0] = b ? 'B' : 'A';
-    head_cell_text(x + UT_CAP_CELL, n, ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT), cell);
+    head_cell_text(x + UT_CAP_CELL, n, lc, cell);
     if (mk & 2u)                                        /* HOLD: a line under the letter */
-        cv_rect(x + UT_CAP_CELL + 2, UT_CAP_Y + UT_CAP_H - 2, 8, 1, T_TEXT);
+        cv_rect(x + UT_CAP_CELL + 2, UT_CAP_Y + UT_CAP_H - 2, 8, 1, TIDE_HOME ? lc : T_TEXT);
+#undef lc
+#undef on
 }
 /* the page title, on the header canvas (face T Bold 15, T_TEXT white, centred on the screen's middle, no colour, no line; S when T does not fit; `glob`: no capsules, the whole width).
  * One function for every header: draw_head below and the MENU / ABOUT header (ui_menu.c menu_head) */
@@ -662,6 +689,11 @@ static void draw_head(void)
     } else if (msg) {                                  /* a message / a layer's label: centred, over the page name */
         head_msg(-1, HEAD_TITLE_R - HEAD_TITLE_L);
     } else {
+#if TIDE_HOME
+        if (home_on())                                 /* (the sound's name under it is this page's title: the line above it is quiet) */
+            cv_text_in(UT_TITLE_L, UT_CAP_BASE - AF_S_CAP_Y - AF_S_CAP_H + 1 - Y_HEAD, UT_TITLE_R - UT_TITLE_L, &AF_S, tb, home_title_col(), T_BG);
+        else
+#endif
         head_title_draw(tb, glob);
     }
 #if DUELL_TEST_MODE
@@ -910,8 +942,15 @@ static void area_rect(int32_t *y, int32_t *h)
     *h = UT_A_GR_H - (area_two ? UT_A_LBL2_PITCH : 0);
     if (AREA_LIST_PG())
         *h = LP_CARD_Y - UT_A_GR_Y;
+#if TIDE_HOME
+    if (TIDE_WAVE_PAGE(cur_page())) {                  /* (HOME as the sound: the waves between the name and the knobs) */
+        *y = UT_HM_WV_Y;
+        *h = UT_HM_WV_END - UT_HM_WV_Y;
+    }
+#else
     if (TIDE_WAVE_PAGE(cur_page()))                    /* (the MORPH page: the waves down to its compact row) */
         *h = MROW_WAVES_END - UT_A_GR_Y;
+#endif
 }
 /* the card of knob c (1 .. 3) in the area card row: x, y, w, h (w = h = 0: no card in that column) */
 static int foot_steps(void);
@@ -1110,11 +1149,12 @@ static int32_t card_uw(const card_geo_t *g, const aafont_t *vf, const char *unit
  * that do it; the area card row: two lines where it does not fit, section C); the value on ONE baseline for every face: (N for figures,) L, else M, else S (a two-line value in S has its own two baselines and no bar;
  * templates 2, 8 and 9 never ellipsise a value either: too wide it is cut by the card's edge and listed by the lint); the unit on the value's baseline (card_unit); the bar at one row. big (HOME's K1): the value in X,
  * no label, no dot, the bar under it as the others' */
+enum { K3_SAVE = 1, K3_STAR, K3_FAV };                   /* the "value" of PATCHES' KNOB 3 card, one byte no text has: SAVE only, with the star's outline, with the star filled */
 static void card_paint(const card_geo_t *g, uint32_t c, int32_t gx, int32_t gw, int32_t gh, const char *label, const char *vb, const char *val, const char *unit,
                        uint16_t vc, int32_t ratio, int hot, int ctr, int big)
 {
     const aafont_t *vf = &AF_L;                         /* text sizes: every card value one size, L (23 px); N (31) only for a page's one hero figure: none now */
-    int32_t pad = g->pad, room = gw - 2 * pad, uw, x, i, two = 0, kn = -1, vtrk = 0;
+    int32_t pad = g->pad, room = gw - 2 * pad + (AREA_ON && c == 3u && cur_page()->graph == GR_BROWSE ? 3 : 0), uw, x, i, two = 0, kn = -1, vtrk = 0;   /* (PATCHES' ENGINE, the last card: ANALOG in L, as GROUND) */
     uint32_t kl;
     uint16_t col;
     if (ux.glob && !ux.bw && vc == T_THEME)           /* a GLOBAL page: the value in the gradient's colour at this card */
@@ -1189,6 +1229,13 @@ static void card_paint(const card_geo_t *g, uint32_t c, int32_t gx, int32_t gw, 
                 cv_text_fit(pad, UT_TY(S, g->val2_b2), &AF_S, val + i + 1, col, T_BG, room);
             }
             two = 1;
+        } else if (vb[0] && (uint8_t)vb[0] <= K3_FAV) {  /* PATCHES' KNOB 3 (cols_browse): what a turn left and a turn right do, "< star" and "SAVE >", in T on the values' baseline */
+            const int32_t ty = UT_TY(T, g->val_base);
+            if (vb[0] != K3_SAVE) {                      /* (no star: the sound that plays is in no slot, nothing keeps one) */
+                x = cv_text_on(pad, ty, &AF_T, "<", col, T_BG);
+                cv_icon_in(x + 2, g->val_base + 1 - AF_T_CAP_H, 0, AF_T_CAP_H, 12, vb[0] == K3_FAV ? ICON_X_STAR : ICON_X_STAR_O, col, T_BG);
+            }
+            cv_text_r(gw - 1, ty, &AF_T, "SAVE >", col, T_BG);   /* (the gap between the two is wider than the ones inside them: two things, not one word) */
         } else if (vb[0]) {
             int32_t ty = card_ty(vf, g->val_base), ug;
             uint16_t ucol;
@@ -1912,7 +1959,7 @@ static void sound_name(const track_t *t, char *b)
 /* the same for the footer: "#12 FOLD BASS" (b holds 20): the number of the slot the sound is in, then its name; a sound in no slot: the name alone */
 static void sound_label(const track_t *t, char *b)
 {
-    uint32_t sl = slot_place(t);                       /* (TIDE: the read-only places past the slots have their number too, #125 .. #178: up_slot_label) */
+    uint32_t sl = slot_place(t);                       /* (TIDE: the read-only places past the slots have their number too, #125 .. #180: up_slot_label) */
     b[0] = 0;
     if (sl < UP_VSLOTS) {
         up_slot_label(b, sl);
@@ -2031,7 +2078,7 @@ static uint32_t tide_dot_now(uint16_t *col)              /* its state now (and c
 {
     uint32_t ext = clock_src() != 0u, rs = run_state();
     uint32_t lit = rs && beat_pos < beat_samples() / 4u;  /* (owner 22 Nov: it blinks on the beat again, as the old beat dot did: full colour in each beat's first quarter, dim between) */
-    *col = rs == 2u ? part_col(song.sel) : rs ? (ext ? T_THEME : T_TEXT) : T_MID;   /* (the waves: the selected part's own colour, the same on a global page and at any fader) */
+    *col = rs == 2u ? part_col(song.sel) : rs ? (ext ? T_THEME : T_TEXT) : T_FOOT;   /* (the waves: the selected part's own colour, the same on a global page and at any fader) */
     if (rs && !lit)
         *col = ux_mix(T_BG, *col, 40);
     return rs | ext << 2 | ux.pal << 3 | lit << 16;
@@ -2136,6 +2183,14 @@ static void draw_foot(void)
         en1 = eng_shown(ENGINES[trk[0].eng_req % NENGINES]->name);
         ename = ENGINES[trk[1].eng_req % NENGINES]->name;
     }
+#if TIDE_HOME
+    char hfa[16];
+    const int hf = home_on();
+    if (hf) {                                          /* HOME as the sound: its own two words */
+        home_foot(hfa, pn);
+        ename = hfa;
+    }
+#endif
     if (ui.layer) {                                    /* a layer's map: its button and kind in the page's place */
         layer_foot_title(ti, ct);
     } else if (ui.guide) {                             /* the GUIDE / SETUP page's counter, "1/5" (the MENU's copy "1/3"), where every other page has its number */
@@ -2185,6 +2240,10 @@ static void draw_foot(void)
     tpen = tp[0] ? ctp - FT_GAP * 16 - text_w16(&AF_S, tp) : rdot ? rdot * 16 : ctp;
     const int32_t mk2 = tp[0] || (rdot && !tp1[0]) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
     const int32_t nr16 = mk2 >= 0 ? (mk2 - 4 + UT_FOOT_WORD_GAP) * 16 : tpen;
+#if TIDE_HOME
+    if (hf)
+        sig += (uint32_t)hm.a * 12289u + hm.show * 911u;  /* (its words come and go as the layout moves: ui_graph.c hm) */
+#endif
     sig += clock_src() * 7351u;                          /* (BPM or EXT) */
     sig += (uint32_t)song.g[G_BPM] * 4003u;
     if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */
@@ -2255,6 +2314,12 @@ static void draw_foot(void)
             pen += text_w16(&AF_S, eng_shown(ename)) + UT_FOOT_WORD_GAP * 16;   /* the patch name's pen: after the engine's name */
         nx = pen >> 4;
         nw = nr - nx;
+#if TIDE_HOME
+        if (hf) {                                        /* (HOME as the sound: each word in a tint of its part's colour) */
+            home_foot_draw(hfa, pn, fy, nr);
+            fnm = 0u;
+        }
+#endif
         if (fnm & 2u) {
             cv_scroll = 1;                              /* (a scrolled view: the lint knows the name runs on under the marks) */
             cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
@@ -2265,13 +2330,13 @@ static void draw_foot(void)
         if (fnm & 1u)
             cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
         foot_rec_mark(ctp);
-        cv_text_x16(tpen, fy, &AF_S, tp, T_MID, T_BG);
+        cv_text_x16(tpen, fy, &AF_S, tp, T_FOOT, T_BG);
         if (mk2 >= 0) {                                  /* the sign before row 2's tempo or REC mark */
             tide_dot_x = mk2;
             tide_dot_y = TB_DOT_Y2;
         }
         if (ct[0])
-            cv_text_x16(ctp, fy, &AF_S, ct, T_MID, T_BG);
+            cv_text_x16(ctp, fy, &AF_S, ct, T_FOOT, T_BG);
         draw_battery();
     }
     if (tide_dot_x >= 0) {                               /* (the beat dot in the footer's own canvas: one write a pixel, no flash) */
@@ -2514,7 +2579,7 @@ static uint32_t midi_cards(uint8_t vis[4])
     return 3;
 }
 /* (the name a card shows: params.c desc_shown) */
-/* HOME's MORPH page is the hands-on page: knob 2, 3 and 4 on the one row under the picture, rows MROW_Y .. + MROW_H - 1, in three fixed
+/* The page before HOME as the sound (TIDE_HOME 0), HOME's MORPH page: knob 2, 3 and 4 on the one row under the picture, rows MROW_Y .. + MROW_H - 1, in three fixed
  * columns left to right as the knobs (knob_sets.h KN_X, a set's own): "FLT 2.4k", "RSN 40%", "ECH 30%", the name at the column's left and the value beside it, so the
  * names never move. No knob dots: with them the three do not fit the width. The selected part's values as
  * its cards show them (the morph's blend: card_vv); the knob just turned's name in the accent; ECHO dim while the delay does nothing (h1_echo_why: knob 1's line
@@ -2557,6 +2622,9 @@ static int32_t h1_wrp_x(uint32_t set, const track_t *t)
     lim = 237 - text_w(&AF_S, "WRP") - 5 - text_w(&AF_S, b);
     return KN_X[set][2] < lim ? KN_X[set][2] : lim;
 }
+#if TIDE_HOME
+#include "ui_home.c"            /* HOME as the sound (b22) */
+#else
 static void morph_row(void)
 {
     static char last[24];
@@ -2606,6 +2674,7 @@ static void morph_row(void)
         }
     cv_blit(0, MROW_Y);
 }
+#endif
 /* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE */
 static void cols_events(char *val)
 {
@@ -2718,7 +2787,6 @@ static void cols_perf(void)
 /* MORPH (fader, ROLL, -, AMOUNT), MORPH SET (SMART ARP PITCH; TARGET is ALGORITHM's BOTH) */
 static void cols_morph(char *val)
 {
-    uint32_t pi = song.sel, f = morph_fader_of(pi);
     if (cur_page()->graph == GR_MORPHSET) {
         draw_column(0, "SMART", morph.cfg & MC_WILD ? "WILD" : "ON", "", VAL(0u), -1, ICON_NONE);
         draw_column(1, "ARP", morph.cfg & MC_ARP ? "ON" : "OFF", "", VAL(1u), -1, ICON_NONE);
@@ -2726,6 +2794,12 @@ static void cols_morph(char *val)
         draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);   /* (an empty column: KNOB 4 does nothing here) */
         return;
     }
+#if TIDE_HOME
+    home_names();                                  /* (HOME as the sound: its name and its four knobs, no line and no row of the MORPH page) */
+    (void)val;
+    home_knobs();
+#else
+    uint32_t pi = song.sel, f = morph_fader_of(pi);
     if (f == 0u || f == 127u)                      /* the fader: its ends by their letters, between them 1..126 */
         str_cpy(val, f ? "B" : "A", PV_LEN);
     else
@@ -2757,6 +2831,7 @@ static void cols_morph(char *val)
     k1_after_next = 0;
     k1_rail = 0;
     morph_row();                                   /* (FILTER, RESONANCE, ECHO on one compact row, the waves take the rest) */
+#endif
 }
 #if DUELL_TEST_MODE
 /* MENU > SYSTEM > TEST: MORPH and ROLL as the MORPH page's, LOAD MULTI, RESET */
@@ -2890,31 +2965,25 @@ static void cols_scale(char *val)
     }
     draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);
 }
-/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the slot's number), K2 TYPE, K3 SAVE (the save window), K4 FAV */
+/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the slot's number), K2 TYPE, K3 the star (left) and SAVE (right: the save window), K4 ENGINE */
 static void cols_browse(void)
 {
-    uint32_t total, cur = pl_cursor(&total), k = pl_cursor_slot();
+    uint32_t total, cur = pl_cursor(&total), k = cur < total ? preset_at(cur) : UP_VSLOTS;
+    list_kinds_t o;
     char sl[6];
     up_slot_label(sl, k < UP_VSLOTS ? k : 0u);
     draw_column(0, "PATCH", k < UP_VSLOTS ? sl : "--", "", VAL(0u), cur < total && total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : -1, ICON_NONE);
-    if (CARD_SEG_ON) {                             /* (TEMPLATE 9: TYPE is a CHOICE of the list's kinds: the segment line) */
-        uint8_t o[LIST_N];
-        uint32_t at;
-        cell_seg_n = (uint8_t)list_types(o, &at);
-        cell_seg_i = (uint8_t)at;
-    }
-    draw_column(1, "TYPE", list_name(list_mode()), "", VAL(1u), -1, ICON_X_FOLDER);
+    list_kinds(&o);                                /* (TEMPLATE 9: TYPE and ENGINE are CHOICES: the segment line) */
+    cell_seg_n = o.n[0];
+    cell_seg_i = o.at[0];
+    draw_column(1, "TYPE", list_name(list_mode()), "", VAL(1u), -1, ICON_NONE);
+    cell_seg_n = o.n[1];
+    cell_seg_i = o.at[1];
+    draw_column(3, "ENGINE", eng_label(list_engine()), "", VAL(3u), -1, ICON_NONE);
     cell_seg_n = cell_seg_i = 0;
-    draw_column(2, "SAVE", "TURN >", "", T_THEME, -1, ICON_AUTO);   /* (K3 turned right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
-    if (k < UP_VSLOTS) {
-        if (CARD_SEG_ON) {                         /* (TEMPLATE 9: a switch: OFF the left half, ON the right) */
-            cell_seg_n = 2;
-            cell_seg_i = (uint8_t)(list_fav(k) != 0);
-        }
-        draw_column(3, "FAV", list_fav(k) ? "ON" : "OFF", "", VAL(3u), -1, ICON_X_STAR);   /* (the picture's head label) */
-        cell_seg_n = cell_seg_i = 0;
-    } else
-        draw_column_hide(3);
+    if (k >= UP_VSLOTS)                            /* (the filters leave the sound that plays out: its star all the same, as SAVE is its) */
+        k = slot_place(TSEL);
+    draw_column(2, "TURN", (const char[2]){(char)(k >= UP_VSLOTS ? K3_SAVE : list_fav(k) ? K3_FAV : K3_STAR), 0}, "", VAL(2u), -1, ICON_NONE);   /* (a turn right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
 }
 /* SLOT, then LOAD SAVE (GO buttons) */
 static void cols_pats(void)
@@ -3244,11 +3313,28 @@ static uint16_t *tide_pp(int32_t x, int32_t y)
     y += CV_Y;
     return (uint32_t)x < cv_w && (uint32_t)y < cv_h ? &cv_px[(uint32_t)y * cv_w + (uint32_t)x] : 0;
 }
+static uint16_t tide_mix(uint16_t q, uint16_t c, int32_t pct)   /* the canvas pixel q toward c (MONO: blends over blends stay gray) */
+{
+    const uint16_t v = ux_mix(swap16(q), c, pct);
+    return swap16(ux.bw ? ux_gray((uint32_t)v >> 11) : v);
+}
 static void tide_put(int32_t x, int32_t y, uint16_t c, uint32_t a16)   /* blend c over the pixel by a16 / 16 */
 {
     uint16_t *q = tide_pp(x, y);
     if (q && a16)
-        *q = swap16(a16 >= 16u ? c : ux_mix(swap16(*q), c, (int32_t)(a16 * 100u / 16u)));
+        *q = a16 >= 16u ? swap16(c) : tide_mix(*q, c, (int32_t)(a16 * 100u / 16u));
+}
+/* the glow of a line whose middle is yc16 (1/16 px) at column x: r px each way, pct at the line, falling off with the square (b22, the front page's look); the rows from
+ * end on are left alone (a nearer swell's) */
+static void spl_glow(int32_t x, int32_t yc16, int32_t r, uint16_t c, int32_t pct, int32_t end)
+{
+    int32_t y;
+    for (y = (yc16 >> 4) - r; y <= (yc16 >> 4) + r && y < end; y++) {
+        const int32_t d = y * 16 + 8 - yc16, a = r * 16 - (d < 0 ? -d : d);
+        uint16_t *q = tide_pp(x, y);
+        if (q && a > 0)
+            *q = tide_mix(*q, c, pct * a / (r * 16) * a / (r * 16));
+    }
 }
 /* the ring ri8 .. ro8 (1/8 px) around (cx8, cy8) over the box x0 .. x1, y0 .. y1 (4 x 4 samples a pixel): the D's bowl */
 static void tide_ring(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t cx8, int32_t cy8, int32_t ro8, int32_t ri8, uint16_t c)
@@ -3311,6 +3397,8 @@ static void splash_logo_draw(int32_t y0, int32_t h)
                 a = a * clamp(ad - 16, 0, 16) / 16;
             *q = swap16(ux_mix(T_BG, d > 0 ? sea : T_TEXT, a));
         }
+        if (!pl->hc)
+            spl_glow(x, wy16, 11, ln, (int32_t)(fade * fade * 9u / 32u), 240);
         for (y = (wy16 >> 4) - 1; y <= (wy16 >> 4) + 1 && fade; y++) {   /* the water line, 1.25 px, anti-aliased */
             int32_t lo = wy16 - 10, hi = wy16 + 10, a0 = y * 16, a1 = a0 + 16, cov = (a1 < hi ? a1 : hi) - (a0 > lo ? a0 : lo);
             if (cov > 0)
@@ -3333,23 +3421,28 @@ static void about_keys(int32_t y)                      /* SCROLL and HEADINGS on
  * toward the horizon, 13 lines, no fills. Far lines small, close together and dim; near lines long, tall, thicker and bright, crossing each other. Line k of 13
  * (u = k / 12): centre row 122 + 86 u^1.55, amplitude 1.2 + 9.5 u^1.3 px, wavelength 46 + 120 u px, width 1 + 1.5 u px, phase 1.9 k rad; the part 1 colour
  * (sea glass) at the horizon to the part 2 colour (coral) at the front by u^1.2, at strength 0.30 + 0.70 u^0.8; each swell hides what is behind it (drawn
- * front to back: a line only shows above the nearer ones). Both sides fade out over 24 px; rows up to 217. In the loop the near lines roll up to three
- * times faster than the far ones (sp). The constants are the recipe's, computed once: 1/16 px, 2^32 a turn (sine_i). */
+ * front to back: a line only shows above the nearer ones). Both sides fade out over 24 px; rows up to 217. In the loop the near lines roll faster
+ * than the far ones (sp). Four of them (lines 3, 6, 9 and 12) are the big swells, about twice as tall and two to three times as fast, and the ones between lie calm at half to
+ * three quarters of the recipe's height (the owner, 2026-12-23: "make some of the waves go more than the others"). The constants are the recipe's, computed once: 1/16 px, 2^32 a turn (sine_i). */
 static const struct { uint16_t y16, a16; uint32_t dx, ph; uint8_t w16, sp, mix, al; } SPL_SEA[13] = {
-    {1952, 19, 93368854u, 0u, 16, 1, 0, 30},           {1981, 25, 76695845u, 1298774024u, 18, 1, 5, 40},  {2038, 34, 65075262u, 2597548047u, 20, 1, 12, 47},
-    {2112, 44, 56512728u, 3896322071u, 22, 1, 19, 53}, {2203, 56, 49941480u, 900128798u, 24, 2, 27, 59},  {2306, 68, 44739243u, 2198902822u, 26, 2, 35, 65},
-    {2422, 81, 40518559u, 3497676846u, 28, 2, 44, 70}, {2549, 95, 37025580u, 501483573u, 30, 2, 52, 75},  {2686, 109, 34087042u, 1800257597u, 32, 2, 61, 81},
-    {2833, 124, 31580642u, 3099031620u, 34, 3, 71, 86}, {2989, 139, 29417584u, 102838348u, 36, 3, 80, 90}, {3154, 155, 27531842u, 1401612372u, 38, 3, 90, 95},
-    {3328, 171, 25873297u, 2700386395u, 40, 3, 100, 100}};
+    {1952, 15, 93368854u, 0u, 16, 1, 0, 30}, {1981, 18, 76695845u, 1298774024u, 18, 1, 5, 40}, {2038, 68, 65075262u, 2597548047u, 20, 2, 12, 47},
+    {2112, 26, 56512728u, 3896322071u, 22, 1, 19, 53}, {2203, 45, 49941480u, 900128798u, 24, 1, 27, 59}, {2306, 150, 44739243u, 2198902822u, 26, 4, 35, 65},
+    {2422, 40, 40518559u, 3497676846u, 28, 1, 44, 70}, {2549, 76, 37025580u, 501483573u, 30, 2, 52, 75}, {2686, 218, 34087042u, 1800257597u, 32, 5, 61, 81},
+    {2833, 62, 31580642u, 3099031620u, 34, 2, 71, 86}, {2989, 104, 29417584u, 102838348u, 36, 2, 80, 90}, {3154, 240, 27531842u, 1401612372u, 38, 6, 90, 95},
+    {3286, 103, 25873297u, 2700386395u, 40, 2, 100, 100}};
 #define SPL_SEA_Y1 218                                   /* the sea's last row + 1 (the credit line below it) */
 static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
 {
     const uint32_t t = 478495693u + st * 24606583u;      /* (0.7 rad, then 2 pi in 144 steps of 66 ms: a slow swell, a third of the drawing's speed) */
     const int hc = UI_PALETTES[ux.pal % NPALETTES].hc;   /* (POLICE: two flat colours, no blend: the far half part 1's, the near half part 2's, a pixel drawn whole or not) */
     uint16_t col[13];
-    int32_t x, k;
+    int32_t x, k, far = 0;
+    for (k = 0; k < 3; k++) {                            /* (true opposites, as PINK MINT's pink and green, blend to grey mud: every channel swings by half its range or more. Then the far half is part 1's, the near one part 2's) */
+        const int32_t d = (k ? c1 >> (k == 1 ? 6 : 0) : c1 >> 11) % 32 - (k ? c2 >> (k == 1 ? 6 : 0) : c2 >> 11) % 32;
+        far += d >= 16 || d <= -16;
+    }
     for (k = 0; k < 13; k++)
-        col[k] = hc ? (k < 7 ? c1 : c2) : ux_mix(c1, c2, SPL_SEA[k].mix);
+        col[k] = hc ? (k < 7 ? c1 : c2) : far == 3 ? (k < 6 ? c1 : c2) : ux_mix(c1, c2, SPL_SEA[k].mix);
     for (x = 0; x < 240; x++) {
         const int32_t e = x < 239 - x ? x : 239 - x, f = e < 24 ? e : 24;   /* the sides fade over 24 px */
         int32_t cov = SPL_SEA_Y1 * 16;                    /* rows from here down are hidden by a nearer swell */
@@ -3359,11 +3452,15 @@ static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
             const int32_t yc = SPL_SEA[k].y16 + (sine_i((uint32_t)x * SPL_SEA[k].dx + SPL_SEA[k].ph - SPL_SEA[k].sp * t) * SPL_SEA[k].a16 >> 15);
             const int32_t lo = yc - SPL_SEA[k].w16 / 2, hi0 = lo + SPL_SEA[k].w16, hi = hi0 < cov ? hi0 : cov;
             int32_t y;
+            if (!hc)                                      /* every line glows, the nearer the wider */
+                spl_glow(x, yc, 4 + k * 7 / 12, col[k], (40 + k * 3) * f / 24 * f / 24, (cov + 15) >> 4);
             for (y = lo >> 4; lo < hi && y <= (hi - 1) >> 4; y++) {
                 const int32_t a0 = y * 16, a1 = a0 + 16, c = (a1 < hi ? a1 : hi) - (a0 > lo ? a0 : lo);
                 if (hc ? c >= 8 && f >= 12 : c > 0)
-                    tide_put(x, y, col[k], hc ? 16u : (uint32_t)(c * SPL_SEA[k].al * f) / 2400u);
+                    tide_put(x, y, col[k], hc ? 16u : (uint32_t)(c * (100 + SPL_SEA[k].al) * f) / 4800u);
             }
+            if (!hc && k > 6 && yc < cov)                 /* .. and the near ones are white-hot in the middle, as a neon tube */
+                tide_put(x, yc >> 4, T_TEXT, (uint32_t)((k - 6) * f) / 20u);
             cov = lo < cov ? lo : cov;
         }
     }

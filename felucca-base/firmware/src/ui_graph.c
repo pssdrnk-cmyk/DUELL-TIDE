@@ -1828,7 +1828,7 @@ static uint32_t graph_signature(void)
         for (i = 0; i < NX; i++)
             h = (h ^ (uint32_t)XV(t, i)) * 16777619u;
     h = (h ^ ((uint32_t)scale_g | (uint32_t)root_g << 4 | (uint32_t)offscale_g << 8)) * 16777619u;   /* (the global scale, core.h) */
-    h ^= (uint32_t)TSEL->preset * 7u + (uint32_t)song.g[G_SLOT] * 13u + TSEL->user * 257u + up_gen * 7919u + list_mode() * 15485863u +
+    h ^= (uint32_t)TSEL->preset * 7u + (uint32_t)song.g[G_SLOT] * 13u + TSEL->user * 257u + up_gen * 7919u + list_mode() * 15485863u + list_eng * 32452843u +
          ui.ppick * 1299709u;
     if ((pg->graph == GR_SLOTS || pg->graph == GR_PATS) && song.playing)   /* (note strip: a preview's playhead moves) */
         h = (h ^ (TIDE_PLAY_IDX(&trk[0]) * 31u + TIDE_PLAY_IDX(&trk[1]) * 977u)) * 16777619u;
@@ -1939,20 +1939,53 @@ static void list_row(int32_t y, int sel, const char *tag, uint16_t tc, const cha
     cv_free_text(UT_T3_NAME_X, ty, &AF_M, name, sel ? on_part : nc, bg, x1 - UT_T3_NAME_X);
 }
 
-/* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
- * UT_L5_H high over x UT_L5_X .. + UT_L5_W; the number (M, dim) at UT_L5_TAG_X, the name (M, white) at UT_L5_NAME_X, both on the capitals' last row top + UT_L5_TEXT_BASE; the selected row filled
- * in the part colour with dark text (T_INK) and a white star; a favourite's star at UT_L5_STAR_X (the part colour) on PATCHES */
-static void list_row5(uint32_t k, int sel, const char *tag, const char *name, uint16_t nc, int star)
+/* a quiet word in part k's colour (its wave's): the colour let down into the background, PT_QUIET a small word beside one in the full colour, PT_LOW the quietest (a word said better elsewhere, a
+ * control that does nothing now); a colour too dark for that keeps more of itself: at least 4.5 : 1 and 3 : 1 on the page in every theme and at both MORPH ends (measured: 4.7, 3.3) */
+enum { PT_QUIET, PT_LOW };
+/* colour c let down into the background: p + 4 % of it or, where that reads less than cr (ux_cr, 1/100), as much more as it takes */
+static uint16_t quiet_of(uint16_t c, int32_t p, uint32_t cr)
 {
-    int32_t top = UT_L5_Y0 + UT_L5_PITCH * (int32_t)k, ty = UT_TY(M, top + UT_L5_TEXT_BASE), x1 = star ? UT_L5_STAR_X - 2 : UT_L5_X + UT_L5_W - 2;
-    uint16_t bg = sel ? T_THEME : T_BG;
+    uint16_t o;
+    do
+        o = ux_mix(T_BG, c, p += 4);
+    while (p < 98 && ux_cr(o, T_BG) < cr);
+    return ux.bw ? ux_gray((uint32_t)o >> 11) : o;       /* (MONO: exact gray) */
+}
+static uint16_t part_tint(uint32_t k, uint32_t low)
+{
+    const uint16_t o = low ? quiet_of(T_PTHEME(k), 52, 370u) : quiet_of(T_PTHEME(k), 70, 520u);
+    int32_t r = o >> 11, g = o >> 6 & 31, b = o & 31, hi = r > g ? r : g, lo = r < g ? r : g;
+    hi = hi > b ? hi : b;
+    lo = lo < b ? lo : b;
+    if (ux.mono || ux.bw || hi == lo || 2 * lo <= hi)
+        return o;
+    r = hi - (hi - r) * (hi - hi / 2) / (hi - lo);       /* (a pale colour let down reads as grey, PINK ICE's blue: the same hue at half saturation) */
+    g = hi - (hi - g) * (hi - hi / 2) / (hi - lo);
+    b = hi - (hi - b) * (hi - hi / 2) / (hi - lo);
+    return (uint16_t)(r << 11 | g << 6 | b);
+}
+/* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
+ * UT_L5_H high over x UT_L5_X .. + UT_L5_W, on one line (the capitals' last row top + UT_L5_TEXT_BASE), everything in the part's colour: the slot's number at UT_L5_TAG_X, the name (M) at
+ * UT_L5_PNAME_X in full, its engine (S, quiet) ending at UT_L5_ENG_R, a favourite's star at UT_L5_STAR_X; the selected row filled in the part's colour with dark text. A sound the player saved has
+ * its number in a pill (the part tag's of the MORPH page), a factory sound's is plain; an empty USER slot is dim */
+static void list_row5(uint32_t k, uint32_t slot, int sel)
+{
+    const int32_t top = UT_L5_Y0 + UT_L5_PITCH * (int32_t)k, ty = UT_TY(M, top + UT_L5_TEXT_BASE), sy = UT_TY(S, top + UT_L5_TEXT_BASE);
+    const int empty = UP_EMPTY_USER(slot);
+    const uint16_t bg = sel ? T_THEME : T_BG, fg = sel ? T_INK : empty ? T_DIM : T_THEME, q = sel ? ux_mix(T_THEME, T_INK, UT_L5_SEL_PCT) : empty ? T_DIM : part_tint(song.sel, PT_QUIET), pill = sel ? T_INK : q;
+    const char *en = empty ? "" : eng_shown(ENGINES[sl_engine(slot) % NENGINES]->name);
+    char tag[6], nm[13];
+    up_slot_label(tag, slot);
+    sl_name(slot, nm);
     if (sel)
         { CV_HL(UT_L5_X, top, UT_L5_W, UT_L5_H); cv_rrect(UT_L5_X, top, UT_L5_W, UT_L5_H, UT_T3_ROW_R, T_THEME, T_BG); }
-    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, sel ? T_INK : T_DIM, bg);
-    if (name[0])
-        cv_free_text(UT_L5_NAME_X, ty, &AF_M, name, sel ? T_INK : nc, bg, x1 - UT_L5_NAME_X);
-    if (star)
-        cv_icon_in(UT_L5_STAR_X, top + UT_T3_STAR_DY, 0, 12, 12, ICON_X_STAR, sel ? T_TEXT : T_THEME, bg);
+    if (up_used(slot))
+        cv_rrect(UT_L5_TAG_X - 2, top + UT_L5_TEXT_BASE - AF_M_CAP_H, text_w(&AF_M, tag) + 4, AF_M_CAP_H + 2, 3, pill, bg);
+    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, up_used(slot) ? bg : q, up_used(slot) ? pill : bg);
+    cv_free_text(UT_L5_PNAME_X, ty, &AF_M, nm, fg, bg, UT_L5_ENG_R - text_w(&AF_S, en) - 4 - UT_L5_PNAME_X);
+    cv_text_r(UT_L5_ENG_R, sy, &AF_S, en, q, bg);
+    if (list_fav(slot))
+        cv_icon_in(UT_L5_STAR_X, top + UT_T3_STAR_DY, 0, 12, 12, ICON_X_STAR, fg, bg);
 }
 /* an empty list in the area (PATCHES: no favourites, no sound of a type): the title (M, white) on the first row's text line and the hint (S, a key pill allowed) on the second's, LEFT aligned
  * at the numbers' column (no centred body text) */
@@ -1968,40 +2001,33 @@ static uint32_t list5_first(uint32_t cur, uint32_t n)
     uint32_t first = cur > UT_L5_ROWS / 2u ? cur - UT_L5_ROWS / 2u : 0u, last = n > UT_L5_ROWS ? n - UT_L5_ROWS : 0u;
     return first > last ? last : first;
 }
-/* PATCHES (SPEC 3.6): ONE list of the 128 slots around the cursor (the TYPE shown: ALL, FAV, a category or an engine). Row: the slot's number
+/* PATCHES (SPEC 3.6): ONE list of the 128 slots around the cursor (the TYPE and the ENGINE shown). Row: the slot's number
  * (#NN), its name, a favourite starred (the accent). No row is "empty" and none is a "user" one */
 static void graph_browse(void)
 {
     uint32_t total, cur = pl_cursor(&total), c0;
-    {                                                   /* TEMPLATE 9: five rows, the cursor on the middle one (ALL goes round; a type is a bounded window) */
+    {                                                   /* TEMPLATE 9: five rows, the cursor on the middle one (ALL goes round; a type or an engine is a bounded window) */
         uint32_t r;
         if (!total) {
-            char b[24];
-            if (list_mode() == 1u) {
-                list5_note("NO FAVORITES", "TYPE ALL TO ADD SOUNDS");
-                return;
-            }
-            str_cpy(b, "NO ", sizeof b);                /* a type with no sound (its last one was erased or given another category) */
-            str_cpy(b + 3, list_name(list_mode()), sizeof b - 3);
-            str_cpy(b + str_len(b), " SOUNDS", sizeof b - str_len(b));
-            list5_note(b, "[K2] ANOTHER TYPE");
+            const uint32_t m = list_mode(), e = list_engine();   /* both filters named: NO FAVORITES, NO WAVE FAVORITES, NO PAD SOUNDS, NO WAVE PAD SOUNDS (the last one was erased or changed) */
+            const char *const w[] = {"NO ", e ? eng_label(e) : "", e ? " " : "", m > 1u ? list_name(m) : "", m > 1u ? " " : "", m == 1u ? "FAVORITES" : "SOUNDS"};
+            char b[32] = "";
+            for (r = 0; r < NELEM(w); r++)
+                str_cpy(b + str_len(b), w[r], sizeof b - str_len(b));
+            list5_note(b, m > 1u ? "[K2] ANOTHER TYPE" : e ? "[K4] ANOTHER ENGINE" : "TYPE ALL TO ADD SOUNDS");
             return;
         }
         c0 = cur < total ? cur : 0u;
         for (r = 0; r < UT_L5_ROWS; r++) {
-            char tag[6], nm[13];
-            uint32_t index, k;
-            if (!list_mode())
+            uint32_t index;
+            if (!list_part())
                 index = (c0 + total * 4u + r - UT_L5_ROWS / 2u) % total;
             else {
                 index = list5_first(cur < total ? cur : 0u, total) + r;
                 if (index >= total)
                     continue;
             }
-            k = preset_at(index);
-            up_slot_label(tag, k);
-            sl_name(k, nm);
-            list_row5(r, index == cur, tag, nm, T_TEXT, list_fav(k));
+            list_row5(r, preset_at(index), index == cur);
         }
     }
 }
@@ -2420,12 +2446,67 @@ static void knob(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const uint
  * picture only (the next counts from it: one is skipped, never two in a row); main.c ends the loop's 15 ms wait when one is due, so its pass starts on time */
 #define MV_MS 60u
 static uint32_t mv_n, mv_last_ms;                         /* pictures so far; fm1_ms at the last */
+#if TIDE_HOME
+/* HOME as the sound, from one sound to both and back (owner, 2026-12-23: "the screen jumps to allow space for the letters, make that a gradual organic switch"): the page is in motion for HM_MS.
+ * The waves slide to their new lanes and the light goes over from one part to the other along one S curve (l: 0 one sound's layout, 256 both's; b: how bright each part is); the words
+ * of before fade out where they are (the first HM_OUT / 256 of the time), the new ones come in on the moving strips. A pass draws all of it at one moment, so nothing on the page is ever at two
+ * places. Another turn on the way starts from where everything stands. ANIM OFF, or the page not on the screen until now: the new layout at once */
+#define HM_MS 560u
+#define HM_OUT 90
+#define HM_TICK 30u                                       /* a picture this often while it moves (MV_MS at rest) */
+static struct {
+    uint32_t t0, seen;                                   /* fm1_ms at the start; .. when the page was last drawn (ui_home.c) */
+    int16_t l, l0, b[2], b0[2], a, a0;                   /* a: the words' strength, 256 all of it */
+    uint8_t was, now, show, on, n;                       /* 0 part 1, 1 part 2, 2 both: the layout left, the one chosen, the one whose words are drawn */
+} hm = {0, 0, 0, 0, {256, 0}, {256, 0}, 256, 256, 0, 0, 0, 0, 0};
+static int32_t hm_mix(int32_t one, int32_t two) { return one + ((two - one) * hm.l + 128) / 256; }   /* a place on the page between its two layouts */
+static uint16_t hm_gray(uint16_t c) { return ux.mono || ux.bw ? ux_gray((uint32_t)c >> 11) : c; }   /* (GREY and MONO: a blend stays gray) */
+static uint16_t hm_c(uint16_t c, int32_t a) { return a >= 256 ? c : hm_gray(ux_mix(T_BG, c, a * 100 / 256)); }
+static int hm_new(void) { return hm.now != (song.both ? 2u : song.sel & 1u); }
+static void hm_step(void)
+{
+    const uint8_t st = song.both ? 2u : (uint8_t)(song.sel & 1u);
+    const int16_t l1 = st == 2u ? 256 : 0, b1[2] = {st != 1u ? 256 : 0, st ? 256 : 0};
+    int32_t t = 256, e, k;
+    if (st != hm.now) {
+        hm.was = hm.show;
+        hm.now = st;
+        hm.on = fm1_ms - hm.seen < 300u && !(ui_prefs & PREF_ANIM_OFF);
+        if (!hm.on)
+            ui_refresh();
+        hm.t0 = fm1_ms;
+        hm.n = 0;
+        hm.l0 = hm.l;
+        hm.a0 = hm.a;
+        hm.b0[0] = hm.b[0];
+        hm.b0[1] = hm.b[1];
+    }
+    if (hm.on) {
+        t = (int32_t)((fm1_ms - hm.t0) * 256u / HM_MS);
+        e = ++hm.n * 8;                                  /* (at the latest after 32 pictures, whatever the clock does) */
+        t = t > e ? t : e;
+        if (t >= 256)
+            t = 256, hm.on = 0;
+    }
+    e = t * t * (768 - 2 * t) >> 16;
+    hm.l = (int16_t)(hm.l0 + (l1 - hm.l0) * e / 256);
+    for (k = 0; k < 2; k++)
+        hm.b[k] = (int16_t)(hm.b0[k] + (b1[k] - hm.b0[k]) * e / 256);
+    hm.show = t < HM_OUT ? hm.was : st;
+    hm.a = (int16_t)(t < HM_OUT ? hm.a0 * (HM_OUT - t) / HM_OUT : (t - HM_OUT) * 256 / (256 - HM_OUT));
+}
+static int mv_due(void) { return fm1_ms - mv_last_ms >= (hm.on ? HM_TICK : MV_MS) || hm_new(); }
+#else
 static int mv_due(void) { return fm1_ms - mv_last_ms >= MV_MS; }
+#endif
 static void mv_clock(void)                          /* once a pass (ui_draw), before the page is drawn */
 {
     if (mv_due()) {
         mv_last_ms = fm1_ms;
         mv_n++;
+#if TIDE_HOME
+        hm_step();
+#endif
     }
 }
 static uint32_t mv_tick(void) { return (ui_prefs & PREF_ANIM_OFF) ? 0u : mv_n; }

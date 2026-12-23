@@ -596,7 +596,7 @@ static void step_edit(uint32_t slot, int32_t steps)
  * through the queue morph_poll runs, with the same messages */
 #define MORPH_DET 3                                     /* detents a twist needs: one or two are a nudge, nothing (the tests' turn; ROLL fires on one) */
 #define MORPH_REST_MS 400u                              /* .. a knob at rest this long: the gesture is over */
-/* the gesture of KNOB 2 ROLL (g 0) / (g 1 spare) / GLO's KNOB 1 MUTE 1 (g 2) / KNOB 2 MUTE 2 (g 3) turned s now: -1 / +1 when it fires (once), 0 not (yet). A nudge below the
+/* the gesture of KNOB 2 ROLL (g 0) / PATCHES' KNOB 3 star and SAVE (g 1) / GLO's KNOB 1 MUTE 1 (g 2) / KNOB 2 MUTE 2 (g 3) turned s now: -1 / +1 when it fires (once), 0 not (yet). A nudge below the
  * detent left alone fades (the rest); a reversal starts anew; a gesture that fired swallows its further detents until
  * the knob rests, so one twist is one action however far it turns */
 static int32_t gesture_det(uint32_t g, int32_t s, int32_t det)
@@ -639,10 +639,17 @@ static void morph_say_end(const char *a, uint32_t e) { ui_say(a, e ? "B" : "A");
  * (settings, multi), nothing of its own for the position */
 static void part_select(uint32_t pos)                   /* 0 PART 1, 1 PART 2, 2 the middle (both) */
 {
+#if TIDE_HOME
+    const uint8_t f0 = ui.force;                        /* (HOME glides to its other layout, strip by strip: ui_graph.c hm. No redraw of the whole screen in front of it) */
+#endif
     if (pos < 2u)
         track_select(pos);
     song.both = (uint8_t)(pos >= 2u);
     ui_redraw();
+#if TIDE_HOME
+    if (home_on() && !(ui_prefs & PREF_ANIM_OFF))
+        ui.force = f0;
+#endif
 }
 #if TIDE_PLAYSEL
 /* docs/design/PLAY_MODE_SELECT.md: on the BOTH pages ALGORITHM is PART 1, the middle, PART 2 (part_select's three positions); the middle
@@ -704,7 +711,7 @@ static void morph_roll_twist(int32_t s)                 /* ROLL A|B with its twi
         morph_act(MQ_ROLL, morph_mask(song.sel), d > 0, song.sel);
 }
 #endif
-/* HOME's MORPH page is the hands-on page. K1 MORPH, two fader steps a detent (the ends still exact);
+/* The page before HOME as the sound (TIDE_HOME 0): HOME's MORPH page, the hands-on page. K1 MORPH, two fader steps a detent (the ends still exact);
  * K2..K4 (a genre's MACROS, knob_sets.h: one knob moves up to three parameters together, each from the part's own value by its own factor and
  * sign, AUTO from the multi's name prefix, TIDE SETTINGS > KNOBS): each parameter turned as on its page (edit_param: motion, locks, MIDI LEARN, EDITABLE B, a card the selection
  * hides does nothing). The macro's first parameter is the one MIDI LEARN picks (the entries go last to first). BOTH: each part moves from its own value by the same steps (the
@@ -713,6 +720,104 @@ static void morph_roll_twist(int32_t s)                 /* ROLL A|B with its twi
  * (the knob loop) */
 static void edit_param(uint32_t slot, int32_t steps);
 static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFFu, 0xFFu}};   /* (the macro's parameter is put in the knob's place before each turn) */
+#if TIDE_HOME
+static void tide_launch(int32_t s);                      /* (tide_ui.c) */
+/* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE ECHO REVERB and a turn moves both parts, each from its own value.
+ * Nothing is said over the header: the knob's own value lights up on the page (home_knobs) */
+static void home_knob(uint32_t slot, int32_t s)
+{
+    const uint32_t pi = song.sel, c = home_ctl(pi, slot), et = ui.enc_t[EN_K1 + slot];
+    uint32_t k;
+    for (k = song.both ? 0u : 1u; k < 2u; k++) {         /* (the other part first, so MIDI LEARN picks the named one's) */
+        const uint32_t p = k ? pi : pi ^ 1u;
+        song.sel = (uint8_t)p;
+        page_over = &H1_PG;
+        if (HM_CTL[c].id2) {
+            ui.enc_t[EN_K1 + slot] = et;
+            H1_PG.id[slot] = HM_CTL[c].id2;
+            edit_param(slot, s);
+        }
+        ui.enc_t[EN_K1 + slot] = et;
+        H1_PG.id[slot] = HM_CTL[c].id;
+        edit_param(slot, s);
+        page_over = 0;
+    }
+    song.sel = (uint8_t)pi;
+}
+/* OCT- held + a knob of HOME: what part pi plays of parameter id goes back to what it was as the sound was loaded, at the place its MORPH is at. At A the sound's own value (what a hand set at End B
+ * stays there), at B End B's (A stays, as with every reset at B), between the two both, so the blend is the loaded one. A value the two ends share, or a sound whose End B is its A, is one value
+ * wherever the fader is */
+static void home_back(uint32_t pi, uint32_t id)
+{
+    morph_part_t *mp = &mph[pi];
+    int16_t *vp = &trk[pi].p[id];
+    const uint32_t i = home_ix(id), b = morph_b_kind(pi, id) == 1u, was = b && pin_get(morph_pins(mp), id);
+    int8_t *bv = morph_bval(mp, id);
+    if (i >= HM_NID)
+        return;
+    if (!b || mp->fader != 127u) {
+        *vp = hm_orig[pi][0][i];
+        motion_capture(&trk[pi], id, *vp);
+    }
+    if (!b || (!mp->fader && (!was || *bv != hm_orig[pi][1][i])))
+        return;
+    home_keep_b(pi, id);
+    MORPH_LOCK();
+    *bv = hm_orig[pi][1][i];
+    if ((hm_pin[pi] >> i & 1u) || *vp != mp->base[id])   /* (still marked as set by hand where it came so, and where A has been turned since: End B would follow A) */
+        morph_pins(mp)[id >> 3] |= (uint8_t)(1u << (id & 7u));
+    else
+        morph_pins(mp)[id >> 3] &= (uint8_t)~(1u << (id & 7u));
+    morph_build(mp);
+    MORPH_UNLOCK();
+}
+/* .. the knob in slot, with the parameter that goes along with it; both parts chosen: each back to its own, at its own fader's place */
+static int home_reset(uint32_t slot)
+{
+    const uint32_t pi = song.sel, c = home_ctl(pi, slot);
+    uint32_t k, j;
+    if (card_hidden_vp(&trk[pi].p[HM_CTL[c].id]))
+        return 2;
+    for (k = song.both ? 0u : 1u; k < 2u; k++) {
+        const uint32_t p = k ? pi : pi ^ 1u;
+        for (j = 0; j < 2u; j++)                         /* (the one that goes along first) */
+            if (j || HM_CTL[c].id2)
+                home_back(p, j ? HM_CTL[c].id : HM_CTL[c].id2);
+        ml_knob(&trk[p], HM_CTL[c].id);
+    }
+    return 1;
+}
+/* the fader in words, over the header as the other knobs' values: "MORPH A", "MORPH 64", "MORPH B" */
+static void home_say_morph(void)
+{
+    const uint32_t f = morph_fader_of(song.sel);
+    char v[PV_LEN];
+    if (f == 0u || f == 127u)
+        str_cpy(v, f ? "B" : "A", sizeof v);
+    else
+        fmt_int(v, (int32_t)f);
+    ui_say("MORPH ", v);
+}
+#endif
+#if TIDE_HOME
+static void morph_knob(uint32_t slot, int32_t s)         /* HOME's four; from AUTO TIDE's knob 1 (and the TEST page's) the fader itself, two steps a detent, the ends still exact */
+{
+    const uint32_t pi = song.sel;
+    int32_t d;
+    uint32_t k;
+    if (cur_page()->graph == GR_MORPH) {
+        home_knob(slot, s);
+        return;
+    }
+    d = accel(EN_K1, s, 127) * 2;
+    for (k = song.both ? 0u : 1u; k < 2u; k++) {         /* (BOTH: the other part first) */
+        const uint32_t p = k ? pi : pi ^ 1u;
+        morph_act(MQ_FADER, 1u << p, (uint32_t)clamp((int32_t)morph_fader_of(p) + d, 0, 127), p);
+    }
+    home_say_morph();
+}
+#else
 static int8_t kn_acc[3][3];                              /* the quarter steps not yet moved, per knob and entry */
 static void morph_knob(uint32_t slot, int32_t s)
 {
@@ -773,6 +878,7 @@ static void morph_knob(uint32_t slot, int32_t s)
         ui_say(KN_FULL[set][slot - 1u], v);
     }
 }
+#endif
 /* AMOUNT and SMART / ARP / PITCH <-> the settings bytes (ui.c ui_morph_set, ui_morph_cfg; byte 0's bit 7 is the part selection's BOTH: written and read back, so
  * a unit left on BOTH starts on BOTH): bytes changed from outside
  * (power-on, a settings import, the editor's restore) are read into the morph (and each part gets a fresh End B at that
@@ -1311,21 +1417,16 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->graph == GR_BROWSE) {                         /* PATCHES: KNOB 1 the patch (the slot), KNOB 2 TYPE, */
         if (slot != 0u)
             pl_commit();                                  /* (a waiting accelerated step loads before another knob acts) */
-        if (slot == 0u) {                                 /* KNOB 3 SAVE (a turn right opens the save window), KNOB 4 FAV. No engine here */
+        if (slot == 0u) {                                 /* KNOB 3 the star (left) and SAVE (right), KNOB 4 ENGINE: a filter, the part's engine stays */
             pl_step(EN_K1, steps);                        /* (KNOB ACCEL ON: by the turn speed, the sound it ends on loads: ui.c pl_step) */
-        } else if (slot == 1u) {                          /* TYPE: ALL BASS ACID .. FX FAV (ui.c list_types), no wrap */
-            uint8_t o[LIST_N];
-            uint32_t at, n = list_types(o, &at), m = o[clamp((int32_t)at + steps, 0, (int32_t)n - 1)];
-            if (m != list_mode()) {
-                list_set(m);
-                ui_refresh();
-                settings_save();
-            }
-        } else if (slot == 2u) {                          /* SAVE: the same window as the SAVE button held (rename, another slot, overwrite) */
-            if (steps > 0)
+        } else if (slot != 2u) {                          /* TYPE: ALL BASS ACID .. FX FAV, ENGINE: ALL ANALOG FM6 .. (ui.c list_kinds), no wrap */
+            list_turn(slot == 3u, steps);
+        } else {                                          /* one act a turn, however far it goes (gesture 1), so a bounce back after the star opens no window */
+            int32_t d = gesture_det(1u, steps, 1);
+            if (d > 0)                                    /* SAVE: the same window as the SAVE button held (rename, another slot, overwrite) */
                 patch_save_ask();
-        } else if (pl_cursor_slot() < UP_VSLOTS) {        /* FAV (a place with no flag: no FAV card, the knob does nothing) */
-            preset_mark(steps > 0);
+            else if (d)                                   /* the star of the sound that plays, on / off, also when the filters leave it out (so a star taken off under FAV comes back; */
+                preset_mark(!preset_favorite());          /* a sound in no slot: no star on the card, NO SLOT) */
         }
         return;
     }
@@ -1500,8 +1601,11 @@ static int reset_say(const char *name)
     return 1;
 }
 static void tide_home(uint32_t mask);                  /* (tide_ui.c) */
-/* HOME's MORPH page: K1 back to the Original sound, as OCT- + K1 on AUTO TIDE (tide_home: the glide stops); K2..K4 the macro's parameters back to the loaded
+/* HOME as the sound: each knob back to the loaded sound's value (home_reset). The MORPH page of before: K1 back to the Original sound, as OCT- + K1 on AUTO TIDE (tide_home: the glide stops); K2..K4 the macro's parameters back to the loaded
  * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (ECHO with SENDS OFF): nothing (2) */
+#if TIDE_HOME
+static int reset_morph(uint32_t k) { return home_reset(k); }
+#else
 static int reset_morph(uint32_t k)
 {
     uint32_t mask = morph_mask(song.sel), p, j, wm = 0;
@@ -1543,6 +1647,7 @@ static int reset_morph(uint32_t k)
     }
     return 1;
 }
+#endif
 static int reset_perf(uint32_t k)
 {
     if (k == 0u) {
@@ -2384,6 +2489,15 @@ static void in_knob(uint32_t k, int32_t s)
         kr_t[k] = fm1_ms;
         return;
     }
+#if TIDE_HOME
+    if (!k && pg->graph == GR_TIDE && (oct_pend & 2u) && ((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u)) {
+        tide_launch(s);                             /* AUTO TIDE (its knob 1 is MORPH by hand: HOME's four are the sound's): OCT+ held + a click of K1: the glide (once a twist) */
+        oct_mod |= 2u;
+        kr_on[k] = 1;
+        kr_t[k] = fm1_ms;
+        return;
+    }
+#endif
     if (k == 0u && pg->graph == GR_SLOTS) {         /* MULTIS knob 1 wraps (M27 EMPTY is one step from M01) */
         mu_slot_turn(s);
         ui.hot_col = 0u;

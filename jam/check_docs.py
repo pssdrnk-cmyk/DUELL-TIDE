@@ -132,7 +132,7 @@ sec3 = guide[guide.index("## 3. TIDE SETTINGS"):guide.index("## 4. MODE")]
 sec3 = sec3.split("The KNOBS sets")[0]   # (1.0.0-b9, K1: the KNOBS sets table below the rows has bold names of its own)
 guide_rows = set(re.findall(r"^\| \*\*([A-Z0-9+ ]+)\*\* \|", sec3, re.M))
 src = open(os.path.join(SRC, "tide_ui.c"), encoding="utf-8").read()
-code_rows = set(re.findall(r'"([A-Z ]+)"', re.search(r"JL_NAME\[JL_N\]\s*=\s*\{(.*?)\};", src, re.S).group(1)))
+code_rows = set(re.findall(r'"([A-Z ]+)"', re.sub(r"JLK\([^)]*\)", "", re.search(r"JL_NAME\[JL_N\]\s*=\s*\{(.*?)\};", src, re.S).group(1))))   # (JLK(..): a row of the build without HOME as the sound only)
 if guide_rows != code_rows:
     bad.append("docs/TIDE_GUIDE.md: TIDE SETTINGS rows %s, tide_ui.c JL_NAME says %s" % (sorted(guide_rows), sorted(code_rows)))
 cheat_rows = cheat_names("TIDE: TIDE SETTINGS")

@@ -40,6 +40,7 @@ static void usage(void)
     puts("soundlab: one sound-check tool (felucca-base/tools/soundlab/README.md)\n"
          "  soundlab render  --multi N | --sound N  [options]  --out PREFIX    -> PREFIX.wav, PREFIX.json   (soundlab render with no option: all options)\n"
          "  soundlab measure PREFIX [--from BAR --to BAR]                     -> PREFIX.metrics.json\n"
+         "  soundlab texture PREFIX [--from S --to S] [--root NOTE] [--png FILE]   -> a held texture's numbers (level, swells, events, bands, repeats, start and end) and PREFIX.png\n"
          "  soundlab rules   [--genre NAME] PREFIX                                        -> PASS / FAIL / UNSURE per measurable rule of work/b9/MUSICAL_RULES_B9.md\n"
          "  soundlab atlas   [--only multis|sounds|patterns] | --find \"pad dark sub\"    -> tools/soundlab/atlas/ (every sound, multi and pattern measured)\n"
          "  soundlab deadparams [--engine NAME]                              -> which parameters change nothing (tools/soundlab/DEADPARAMS.md)\n"
@@ -63,6 +64,8 @@ int main(int argc, char **argv)
         return sl_params_main(argc - 1, argv + 1);
     if (!strcmp(argv[1], "wavdiff"))
         return sl_wavdiff_main(argc - 1, argv + 1);
+    if (!strcmp(argv[1], "texture"))
+        return sl_texture_main(argc - 1, argv + 1);
     if (!strcmp(argv[1], "sweep"))
         return sl_sweep_main(argc - 1, argv + 1);
     if (!strcmp(argv[1], "measure"))

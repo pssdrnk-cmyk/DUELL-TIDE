@@ -187,10 +187,13 @@ static void sl_usage(void)
          "  --dry | --fx dry|delay|reverb|full   FX sends: all 0 | none of delay+reverb | delay only | reverb only | as stored      --nofx drc  letters: d delay, r reverb, c chorus sends 0\n"
          "  --solo 1|2       the other part's LEVEL 0     --g NAME=V  a global (BPM DTIME DFDBK DCOLOR DMDEP DMODE .. or its label)     --p [1.|2.]NAME=V  a part value (DLY REV CHOR LEVEL SUBLVL SUBOCT .. or its label)\n"
          "  --keys-raw       the keys by what they sound with TRN 0 (default: the notes are what SOUNDS, TRN is compensated)     --keys-turn MS  keys pressed one after another, MS apart, in the order given\n"
+         "  --keys-gap AT:MS every key let go AT ms into the recording and struck again MS ms later (a repeated note)\n"
          "  --ringout SEC    after the last bar: keys up, transport stopped, SEC more seconds (the tails)      --skip N  bars played and not recorded (default 4 with TIDE, else 0)\n"
          "  --transport on|off   the sequencer (default on for a multi, off for a sound: the held keys alone, bars by time)      --uncap  no NOTES budget\n"
          "  --echo-room N    ECHO TO ROOM 0..127 (the delay's repeats into the reverb, a setting of the unit; default: a new unit's)\n"
          "  --kick           a kick on every beat from PLAY on, as a note-on on part 1's SIDECHAIN channel and note (its sound is not rendered)      --kick-duck N  KICK DUCK 0..100 %\n"
+          "  --kick-sound     as --kick, and a plain kick is heard with it in the recording     --pad NAME [--pad-keys C3,G3,C4] [--pad-level V]  a second sound on part 2, its keys held\n"
+         "  --vel V          the --keys come in as MIDI notes of velocity V on part 1's channel (a sequencer), not as the unit's keys (velocity 100)     --cc7 V  .. after a CC7 (volume) of V\n"
          "  --dump-params    also PREFIX.params.tsv: every part and global value at the start of each bar\n"
          "  PREFIX.wav (stereo 16-bit) and PREFIX.json are written.");
 }
@@ -207,10 +210,14 @@ typedef struct {
     char nofx[8];
     int solo, uncap, transport, dump_params, control;   /* transport -1: default */
     int keys_raw, keys_turn_ms, arc;                    /* (arc: --arc off|rise|drop after the style, -1 = the style's) */                         /* --keys-raw: the keys as pressed (part 1's TRN not compensated); --keys-turn MS: pressed one after another, in the order given */
+    int gap_at, gap_ms;                                 /* --keys-gap AT:MS: the keys up from AT ms for MS ms, then down again */
     double ringout;
     int echo_room;                                      /* --echo-room, -1: the default */
     int kick, kick_duck;                                /* --kick; --kick-duck, -1: the default */
     int skip;
+    int kick_sound, pad, pad_level;                     /* --kick-sound: a plain kick in the recording on every beat; --pad: a second sound on part 2, its chord held */
+    int vel, cc7;                                       /* --vel: the keys as MIDI notes of this velocity (0: the unit's keys); --cc7: that channel's volume first (-1: none) */
+    char pad_keys[64];
     const char *out;
     sl_ev_t ev[64];
     int nev;
@@ -281,6 +288,7 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
     char fn[600], keytext[96], sname[48];
     uint32_t i, p, b, macc = 0, bar = 0, curbar = 0, started = 0, nsamp = 0, perbar, guard, skip, nb = (uint32_t)o->bars, bar_rec = 0;
     int transport = o->transport >= 0 ? o->transport : (o->multi > 0 ? 1 : 0), style = o->style, ev_i, fire_end;
+    uint32_t gap_keys = 0;
     int keys_n = 0, keys[8], keys_oct = 0, keys_drop = 0, k0_set = 0, stag_n = 0;
     uint32_t stag_bit[8] = {0};
     double bar_t[4096], ring_start = -1.0;
@@ -335,6 +343,12 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         duell_mode_force(DM_STEREO);
         host_ds_load(&trk[0], e, k);
         trk[1].p[P_LEVEL] = 0;
+        if (o->pad >= 0) {                               /* --pad: part 2 */
+            for (e = 0; e < NENGINES && (uint32_t)o->pad >= (uint32_t)(DS_ENG_AT[e + 1u]); e++)
+                ;
+            host_ds_load(&trk[1], e, (uint32_t)o->pad - (uint32_t)DS_ENG_AT[e]);
+            trk[1].p[P_LEVEL] = (int16_t)o->pad_level;
+        }
         snprintf(sname, sizeof sname, "%s", s ? s->name : "?");
     }
     song.master_q12 = 2048;
@@ -426,7 +440,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         morph_ready(0)->fader = morph_ready(1)->fader = (uint8_t)o->morph;
     fader0 = mph[0].fader, fader1 = mph[1].fader;
     /* ---- keys down */
-    if (keys_n) {
+    if (o->cc7 >= 0)
+        midi_event(0xB0u, midi_pch[0], 7u, (uint32_t)o->cc7);
+    if (keys_n && o->vel > 0) {
+        fm1_in.notes = 0u;
+        for (i = 0; i < (uint32_t)keys_n; i++)
+            midi_event(0x90u, midi_pch[0], (uint32_t)keys[i], (uint32_t)o->vel);
+    } else if (keys_n) {
         int16_t trn0 = trk[0].p[P_TRANS];
         if (o->keys_raw)
             trk[0].p[P_TRANS] = 0;                      /* the notes name the keys as they sound with TRN 0: a TRN set by --p or the sound then moves them */
@@ -448,6 +468,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         }
     } else
         fm1_in.notes = 0u;
+    if (o->pad >= 0) {
+        char buf[64], *tok;
+        snprintf(buf, sizeof buf, "%s", o->pad_keys);
+        for (tok = strtok(buf, ","); tok; tok = strtok(0, ","))
+            if (sl_note(tok) >= 0)
+                trk_note_on(&trk[1], (uint32_t)sl_note(tok), 90);
+    }
     /* ---- TIDE, PLAY */
     if (style < 0)
         style = o->multi > 0 ? SL_STYLE_OF[o->multi - 1] : STY_DUB;
@@ -515,6 +542,12 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
                 midi_event(0x90u, sc_midi[0], sc_midi[1] ? sc_midi[1] : 36u, 110u);
         }
         mix_block(out, CTL);
+        if (o->kick_sound)
+            for (i = 0; i < CTL; i++) {                  /* (a sine from 180 to 48 Hz, gone in 0.3 s: nothing of the firmware) */
+                double t = (double)(nsamp % (perbar * CTL / 4u) + i) / FS, k = t < .3 ? 1 : t < .5 ? (.5 - t) / .2 : 0;
+                int32_t x = (int32_t)(9000 * k * exp(-t * 11) * sin(6.283185307 * (48 * t + 132 / 38.0 * (1 - exp(-t * 38)))));
+                out[2u * i] += x, out[2u * i + 1u] += x;
+            }
         while (wave_service())
             ;
         macc += 1000u * CTL;
@@ -570,6 +603,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
             for (i2 = 0; i2 < due && i2 < (uint32_t)keys_n; i2++)
                 m |= stag_bit[i2];
             fm1_in.notes = m;
+        }
+        if (o->gap_ms > 0) {                            /* --keys-gap */
+            uint32_t a = (uint32_t)o->gap_at * (FS / 100u) / 10u, z = a + (uint32_t)o->gap_ms * (FS / 100u) / 10u;
+            if (nsamp < a)
+                gap_keys = fm1_in.notes;
+            else
+                fm1_in.notes = nsamp < z ? 0u : gap_keys;
         }
         /* ---- events at the start of a bar (bar 0 ones ran before PLAY) */
         if (bar_rec > 0) {
@@ -647,6 +687,8 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
     if (o->ringout > 0.0) {
         uint32_t tb, tn = (uint32_t)(o->ringout * FS / CTL);
         fm1_in.notes = 0u;
+        for (i = 0; o->vel > 0 && i < (uint32_t)keys_n; i++)
+            midi_event(0x80u, midi_pch[0], (uint32_t)keys[i], 0u);
         if (transport)
             transport_req = 2;
         ring_start = (double)nsamp / FS;
@@ -946,6 +988,9 @@ int sl_render_main(int argc, char **argv)
     int a, r = 0;
     memset(&o, 0, sizeof o);
     o.multi = 0, o.sound = -1, o.bars = 16, o.style = -1, o.morph = -1, o.transport = -1, o.skip = -1, o.solo = 0, o.arc = -1, o.echo_room = -1, o.kick_duck = -1;
+    o.cc7 = -1;
+    o.pad = -1, o.pad_level = TP[P_LEVEL].def;
+    snprintf(o.pad_keys, sizeof o.pad_keys, "C3,G3,C4");
     if (argc < 2) {
         sl_usage();
         return 2;
@@ -1058,9 +1103,35 @@ int sl_render_main(int argc, char **argv)
         } else if (!strcmp(k, "--keys-turn")) {
             NEEDV;
             o.keys_turn_ms = atoi(v);
+        } else if (!strcmp(k, "--keys-gap")) {
+            NEEDV;
+            if (sscanf(v, "%d:%d", &o.gap_at, &o.gap_ms) != 2 || o.gap_at < 1 || o.gap_ms < 1)
+                return fprintf(stderr, "soundlab render: --keys-gap AT:MS, both in ms\n"), 2;
         } else if (!strcmp(k, "--ringout")) {
             NEEDV;
             o.ringout = atof(v);
+        } else if (!strcmp(k, "--vel")) {
+            NEEDV;
+            o.vel = atoi(v);
+        } else if (!strcmp(k, "--cc7")) {
+            NEEDV;
+            o.cc7 = atoi(v);
+        } else if (!strcmp(k, "--kick-sound")) {
+            o.kick = o.kick_sound = 1;
+        } else if (!strcmp(k, "--pad")) {
+            int i;
+            NEEDV;
+            for (i = 0; i < (int)DS_N; i++)
+                if (sl_ieq(v, DS_SOUNDS[i].name))
+                    o.pad = i;
+            if (o.pad < 0)
+                return sl_die("--pad: no factory sound of that name", v);
+        } else if (!strcmp(k, "--pad-keys")) {
+            NEEDV;
+            snprintf(o.pad_keys, sizeof o.pad_keys, "%s", v);
+        } else if (!strcmp(k, "--pad-level")) {
+            NEEDV;
+            o.pad_level = atoi(v);
         } else if (!strcmp(k, "--skip")) {
             NEEDV;
             o.skip = atoi(v);

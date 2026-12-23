@@ -1161,7 +1161,9 @@ int main(int argc, char **argv)
                    "# compared (jam/soundref/regress_dmp.sh, acmp). (1) NOTE-START STAGGER (item 144, VS_MAX 2): a chord's voices start 1..3 blocks apart; built with -DVS_MAX=8 the presets of ANALOG FM6\n"
                    "# LOFI NOISE TRIO WAVE WHEEL, the sends and the 4-track mix fall to -40 .. -52 dB residual, which is (2) BIT DEPTH (the level stages keep the two low bits), REVERB_FIX (comb damping and\n"
                    "# delay feedback rounded, tails end in exact silence), the SHIM rework. (3) The rest: the velocity accent and PHYS exciter brightness from the key (not the velocity), the string loop's\n"
-                   "# tuning (phys_dsp.c), PHASE's bend, and the factory sounds' new recipes, TRANS and End B as values (tools/duell_sounds.py): the sound/ renders and the PHYS / PHASE / VOICE presets.\n");
+                   "# tuning (phys_dsp.c), PHASE's bend, and the factory sounds' new recipes, TRANS and End B as values (tools/duell_sounds.py): the sound/ renders and the PHYS / PHASE / VOICE presets.\n"
+                   "# b22, the air, on purpose: NIGHT WIND, MOOR WIND, DUST BED and TAPE HISS got new values (tools/duell_sounds.py; with their old values in the list this build gives the old four hashes),\n"
+                   "# VENT SHAFT, HISS CHORD, CITY RAIN, INSECT NIGHT and LEAVES are new; IRON WORKS, RAIN STRINGS and SOFT EP have a new index and the same hash.\n");
         for (i = g0; i < g1; i++)
             fprintf(f, "%s %016llx\n", J[i].name, (unsigned long long)J[i].r.hash);
         fclose(f);

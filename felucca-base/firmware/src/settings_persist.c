@@ -17,7 +17,7 @@
  * [15][12..13]: the MORPH's TARGET (bit 7 of [12]; reserved, kept as stored, never read) and each part's AMOUNT (bits 0-6: 1 + %, 0 = the default, 15 %;
  * ui.c ui_morph_set, ui_input.c morph_settings: read on any change, so an import needs nothing here);
  * [15][11]: PATCHES > TYPE (1..CAT_N-1 a category; CAT_N and up: an engine filter of 1.3.0 and older, read as none; ui.c ui_lcat:
- * 0 none = ALL / FAV as favorites.filter says);
+ * 0 none = ALL / FAV as favorites.filter says); PATCHES > ENGINE is not here but with TIDE's settings (map_tail, tide_ui.c TS_ENG);
  * [15][14..23]: the bytes of a removed FX layer's key map (16 white keys x 5 bits): not read or written
  * (an older record's bytes are carried through unchanged), never reused.
  * [15][29]: ECHO TO ROOM (GLO > TAILS; ui.c room_sync), a DEVICE setting: 0x80 | 0..127; without bit 7 (it was the STYLE byte, 0 or 1) the default. ( BASS MONO is not in the settings: it is kept with the music, song.bm, project.c / multi.c).

@@ -24,6 +24,8 @@ End B by a seed (morph.c morph_rebase_part): 'bamt' (the AMOUNT %, default by ca
 tests/sound_audit.c SOUND_BSEED=1 so End B keeps A's loudness and roughly its brightness; absent: the hash of (engine, idx)).
 'was' (optional): (engine number, factory index) the sound had on an engine that was cut (b22, firmware engconv.c): it keeps its number (its place in the list is made with that engine's
 rank, PLACE_ENGINES), and what a multi, the project or a favourite stored of it finds it (DS_MOVED).
+'place' (optional): (engine number, name) of an earlier sound whose number a NEW sound takes (with that sound's 'lcat'). Only the number: a star or a multi of the earlier sound does not become the
+new one. Both are for the list only.
 'tamt' (optional, TIDE only): the MUSICAL AMOUNT (1..40) TIDE rolls this factory sound's End B at, instead of MUSICAL's own 40 (tide.h
 TIDE_FACTORY_BAMT; the part's AMOUNT knob stays 40). For a sound whose level rides on its decay, where AMOUNT 40's SHAPE dial moves
 the level out of the End B window (b6, sound audit T2). Plain DUELL never reads it.
@@ -314,7 +316,7 @@ def build(data):
         for key in ("engine", "idx", "name", "cat", "p"):
             if key not in s:
                 die(f"{where}: no '{key}'")
-        unknown = set(s) - {"engine", "idx", "name", "cat", "p", "mono", "recipe", "bamt", "bseed", "tamt", "bend", "bpin", "bfm", "lcat", "text", "was"}
+        unknown = set(s) - {"engine", "idx", "name", "cat", "p", "mono", "recipe", "bamt", "bseed", "tamt", "bend", "bpin", "bfm", "lcat", "text", "was", "place"}
         if unknown:
             die(f"{where}: unknown keys {sorted(unknown)}")
         if "text" in s and (s["text"] is not True or s["cat"] != "FX"):
@@ -328,6 +330,9 @@ def build(data):
         if s["engine"] not in eng_by_name or s["engine"] in hidden:
             die(f"{where}: engine {s['engine']!r} unknown or hidden ({', '.join(sorted(eng_by_name))})")
         e = eng_by_name[s["engine"]]
+        place = s.get("place")
+        if place is not None and not (isinstance(place, tuple) and len(place) == 2 and place[0] in PLACE_ENGINES and isinstance(place[1], str)):
+            die(f"{where}: 'place' is (engine number, name) of the sound whose number it takes")
         if s["cat"] not in CATS:
             die(f"{where}: category {s['cat']!r} not one of {CATS}")
         if s.get("lcat", s["cat"]) not in CATS:
@@ -450,7 +455,7 @@ def build(data):
                 die(f"{where}: {x}")
         sounds.append({"e": e, "idx": idx, "name": name, "cat": s["cat"], "lcat": s.get("lcat", s["cat"]), "mono": bool(s.get("mono")), "arp": arp, "late": n >= getattr(data, "N_BASE", 1 << 30), "tail": (n - getattr(data, "N_LATE", 1 << 30)) if n >= getattr(data, "N_LATE", 1 << 30) else -1,
                        "keys": keys, "text": bool(s.get("text")), "pairs": sorted(pairs.items()), "recipe": s.get("recipe", ""), "bamt": bamt,
-                       "bseed": bseed, "tamt": tamt, "endb": block, "was": was})
+                       "bseed": bseed, "tamt": tamt, "endb": block, "was": was, "place": place or (was[0] if was else e, name)})
     for e in {x["e"] for x in sounds}:
         got = sorted(x["idx"] for x in sounds if x["e"] == e)
         if got != list(range(len(got))):
@@ -464,8 +469,8 @@ def build(data):
     moved = [x["was"] for x in sounds if x["was"]]
     if len(set(moved)) != len(moved):
         die("'was': two sounds with one old identity")
-    lst = sorted(range(len(sounds)), key=lambda g: (sounds[g]["late"], sounds[g]["tail"], CATS.index(sounds[g]["lcat"]), rank[sounds[g]["was"][0] if sounds[g]["was"] else sounds[g]["e"]],
-                                                    sounds[g]["name"]))
+    lst = sorted(range(len(sounds)), key=lambda g: (sounds[g]["late"], sounds[g]["tail"], CATS.index(sounds[g]["lcat"]), rank[sounds[g]["place"][0]],
+                                                    sounds[g]["place"][1]))
     idname = {v: k for k, v in ids.items()}
     for xn, (wid, *_rest) in xtp.items():
         idname[wid] = f"XW_BASE + {xn}"

@@ -1060,8 +1060,13 @@ static void input_off(track_t *t, uint32_t note)
 static void key_tone(uint32_t k, track_t *t, uint32_t i, uint32_t vel)
 {
     uint32_t x = kb_chord[k][i], mc = trk_midi_ch(trk_index(t));
-    if (midi_local_held(t, x) || TIDE_MIDI_NOTE_HELD(t, x))   /* TIDE hook (H20; review FR8 A4): a MIDI note holds it too (as midi_play): not counted twice by the arp */
+    if (midi_local_held(t, x))
         return;
+    if (TIDE_MIDI_NOTE_HELD(t, x)) {                /* TIDE hook (H20; review FR8 A4): a MIDI note holds it too (as midi_play): not counted twice by the arp */
+        if (song.playing && !arp_mode(t))
+            ground_on(t, x, vel);                   /* (b22: but the key latches GROUND, so it goes on after that MIDI note; nothing for another engine) */
+        return;
+    }
     rec_ctone = (uint8_t)i;
     if (duell_mode == DM_LAYER && t == trk)
         lay_input(t, x, vel);

@@ -370,6 +370,21 @@
 #define UT_A_K1_R 231           /* a right-aligned text after the value (EXAMPLE: C E G) ends here (its ink at x 230) */
 #define UT_A_GR_Y 48            /* the big area: rows 48 .. 149 (holds the measured pictures: ARP 2/3 pattern 68 .. 127, roll 52 .. 143, keyboard 56 .. 130, PERFORM boxes 48 .. 149, QUICK SEQ boxes 49 .. 130, lists 50 .. 145) */
 #define UT_A_GR_H 102
+#define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 174; the name above them, the knobs under them */
+#define UT_HM_WV_END 175
+#define UT_HM_LANE 65           /* .. a lane's rows as the stack is laid out (ui_scope.c wl_stack): its first UT_HM_BAR_TOP hold no line (the oldest ridge is nearly flat) and lie under what stands above it, */
+#define UT_HM_BAR_TOP 11        /* .. so the part's bar and its wave fill the same rows, the lane's from here to its end */
+#define UT_HM2_LANE 48          /* .. both parts chosen: each name (17 px capitals) 6 rows above its own bar and wave, 14 under the other's; then the knobs with two values */
+#define UT_HM2_NM1_Y 25         /* name 1's strip 25 .. 49, its capitals' last row 45 */
+#define UT_HM2_NM1_BASE 45
+#define UT_HM2_WV1_Y 50         /* wave 1's canvas 50 .. 88, its bar 52 .. 88 */
+#define UT_HM2_NM2_Y 89         /* name 2's strip 89 .. 123, its capitals' last row 119 */
+#define UT_HM2_NM2_BASE 119
+#define UT_HM2_WV2_Y 124        /* wave 2's canvas 124 .. 162, its bar 126 .. 162 */
+#define UT_HM2_WV_END 163
+#define UT_HM2_K_NBASE 181      /* the knobs' names' capitals end here, part 1's values', part 2's (the two pills of the knob being turned: 4 rows apart) */
+#define UT_HM2_K_V1BASE 196
+#define UT_HM2_K_V2BASE 213
 #define UT_A_CARD_Y 150         /* the card row: rows 150 .. 208 (a page with a two-line label: from row 150 - UT_A_LBL2_PITCH) */
 #define UT_A_CARD_H 59
 #define UT_A_X0 3
@@ -415,6 +430,9 @@
 #define UT_L5_TAG_X 14          /* the number (#5, M01, P01) */
 #define UT_L5_NAME_X 52
 #define UT_L5_STAR_X 214
+#define UT_L5_SEL_PCT 78         /* .. the selected row's number and engine: this much of its dark text over the fill, so its name stands first */
+#define UT_L5_PNAME_X 56        /* PATCHES: the name (a three-figure number in its pill ends at x 49) */
+#define UT_L5_ENG_R 210          /* PATCHES: the engine's name ends here (left of the star's place, so the engines stand in one column) */
 
 /* ---- developer bench build only (DUELL_BENCH): the title face T (9,555 B) is mapped to the existing AF_M (15 px wide cells, same cap rows 4 .. 14); its table is then an
  * unused static and the compiler drops it. (The footer and capsule text are S in every build.) A normal build and a release keep T exactly (this block is not

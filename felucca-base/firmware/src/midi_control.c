@@ -641,7 +641,8 @@ static void midi_control(uint32_t ch, uint32_t cc, uint32_t value)
  *   LAYER: bank 0, program 0..15 = MULTI M01..M16 (the MULTI page's LOAD; an empty slot nothing); any other bank / program
  *   ignored. SPLIT, STEREO: a SOUND for the channel's part only: program n = patch slot n, #n + 1 of the ONE list of 128 slots (ui.c pc_recall),
  *   bank 0 and bank 1 alike; every slot holds a sound (its record, else its factory sound). Bank 2: program n =
- *   the place #129 + n, the factory sounds past the 128, and programs 124..127 the places #125..#128 (ui.c pc_recall checks the count). Other banks ignored. Dropped if PCQ_N recalls are already waiting */
+ *   the place #129 + n, the factory sounds past the 128, and programs 124..127 the places #125..#128 (ui.c pc_recall checks the count). Banks 3 and 4: always the FACTORY sound, whatever
+ *   is saved on its place: bank 3 program n = #n + 1, bank 4 program n = #129 + n. Other banks ignored. Dropped if PCQ_N recalls are already waiting */
 #define PCQ_N 8u
 #define PCQ_MULTI 0xFFu                                    /* (the entry's part: LAYER's multi) */
 static volatile uint32_t pcq_buf[PCQ_N];                   /* part | program << 8 | bank << 16 */
@@ -655,7 +656,7 @@ static void __attribute__((noinline)) midi_pc(uint32_t ch, uint32_t prog)
         if (bank || prog >= MU_SHOWN)
             return;
         pi = PCQ_MULTI;
-    } else if (pi >= NSHOWN || bank > 2u) {
+    } else if (pi >= NSHOWN || bank > 4u) {
         return;
     }
     if ((uint8_t)(w - pcq_r) >= PCQ_N)

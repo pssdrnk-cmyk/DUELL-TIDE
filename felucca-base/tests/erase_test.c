@@ -325,8 +325,8 @@ int main(void)
     fm1_ms += 800u;
     ck("  ~0.7 s later the restart is due (main.c reboots; the browser build reloads)", erase_restart_due());
     boot();
-    ck("the next start is a new unit: no valid settings (first start), TIDE", first_boot_pending == 1u && settings.palette == UI_DEFAULT_INDEX &&
-       str_eq(UI_PALETTES[settings.palette].name, "TIDE"));
+    ck("the next start is a new unit: no valid settings (first start), PINK MINT", first_boot_pending == 1u && settings.palette == UI_DEFAULT_INDEX &&
+       str_eq(UI_PALETTES[settings.palette].name, "PINK MINT"));
     if (autosave_boot(1))
         first_boot_pending = 0;
     ck("  no autosave to restore", first_boot_pending == 1u);

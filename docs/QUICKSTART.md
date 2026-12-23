@@ -18,7 +18,7 @@ The first time DUELL starts (and once after an update from an older build) a sho
 - Page 1 asks which mode you want (LAYER is the recommended one).
 - Pages 2–4 explain:
   - the part marker in the header
-  - what PRESETS, ALGORITHM, HOME (MORPH) and a long press of HOME (the MENU) do
+  - what PRESETS, ALGORITHM, HOME (with TIDE: the sound; plain DUELL: MORPH) and a long press of HOME (the MENU) do
   - then PERFORM, QUICK EDIT and STOP ALL
   - then the OCT- reset, SAVE OVER and PARAMETER LOCK (REC armed, then a knob)
 - Page 5 asks whether to set up MIDI now or later.
@@ -38,7 +38,7 @@ Turn **SELECT** (or press **OCT+** / **OCT-**) to go through it; on the two ques
   - A sound brings its own loudness (its **PATCH LEVEL**, saved with the patch, on EDIT > VOICE 2/2 knob 4).
   - Your volume on the mixer (the **LEVEL** cards of the GLO MIXER page, and MIDI CC7) is yours: loading a sound never changes it, and a multi remembers it.
   - The part plays at the patch level and the level together.
-- **HOME** opens the HOME page you were last on (MORPH after power-on; MENU > CONTROL > HOME OPENS can fix it to MORPH or SETTINGS); each tap goes on to the next page of HOME's round (MORPH, MORPH SET, MODE; with TIDE MORPH, AUTO TIDE, TIDE SETTINGS). Hold HOME for the menu (ABOUT shows the version and credits).
+- **HOME** opens the HOME page you were last on (the first page after power-on; MENU > CONTROL > HOME OPENS can fix it to SOUND, the first page, or SETTINGS); each tap goes on to the next page of HOME's round (MORPH, MORPH SET, MODE; with TIDE SOUND, AUTO TIDE, TIDE SETTINGS). Hold HOME for the menu (ABOUT shows the version and credits).
 - **MIXER** (GLO's first page since the 0.2.25 layout round):
   - Both parts are side by side, part 1 left and part 2 right, with the level meters between them.
   - Knob 1 is LEVEL 1, knob 2 LEVEL 2, knob 3 PAN 1, knob 4 PAN 2 (in DUEL the pans are fixed and not shown).
@@ -72,44 +72,44 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 ## Make a first sound
 1. Turn **PRESETS** to hear sounds. Turn **ALGORITHM** to select part 2 and load another.
 2. Go to the MODE page (with TIDE: TIDE SETTINGS, the PLAY MODE row) and try DUEL, STEREO, LAYER.
-3. Press **HOME** for the MORPH page, the hands-on page.
-   - Knob 1 moves the morph from A to B (two steps a click).
-   - Knob 2 is FILTER (the cutoff).
-   - Knob 3 is RESONANCE (the filter's).
-   - Knob 4 is ECHO (the delay send).
-   - Their values sit on the row under the picture.
+3. Press **HOME** for the first page: the sound you hear, by name, with its waves.
+   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB.
+   - Hold **OCT-** and turn a knob: that value goes back to how the sound was loaded.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
-   - **Back to the original:** hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops (the same on AUTO TIDE). Your knob edits stay: OCT- + knobs 2 to 4 put those knobs back to the loaded values.
+   - **MORPH is on the next page, AUTO TIDE:** knob 1 moves the sound from A to B by hand (two steps a click).
+   - **Back to the original:** on AUTO TIDE hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops. Your knob edits stay.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
-   - The middle selects both parts (every knob moves both, each from its own value, both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
+   - The middle selects both parts (the knobs are CUTOFF, DRIVE, ECHO and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
-   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has nine rows:
-   - STYLE, MODE, ARC, KNOBS, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
-   - KNOBS picks which knob set HOME page 1 plays. AUTO follows the tag, the first word of the multi's name: DUB, HSE (house), TECH (techno), ACID, ELEC (electro) or AMB (ambient).
+   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has eight rows:
+   - STYLE, MODE, ARC, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
    - AMOUNT is how far a roll goes.
    - STYLE DUB is the default.
 
-   To hear it: twist K1 on AUTO TIDE right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
-4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #178, and four USER slots.
+   To hear it: on AUTO TIDE hold **OCT+** and turn knob 1 right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
+4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #180, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
-   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those under ALL only, not in a TYPE).
+   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those only while TYPE and ENGINE are both ALL).
    - **Hold SAVE** asks "OVERWRITE #12 \<name\>?" — the slot your sound came from.
      - Turn **knob 1** in the dialog to pick another slot.
      - Turn **knob 2 (RENAME)** to give the sound a new name first: the NAME screen opens; OCT+ there brings you back to the dialog with the new name. OCT+ says yes.
    - Whatever was in that slot is replaced.
    - With TIDE, if TRAVEL has moved the part to another sound, the dialog adds "SAVES THE LOADED SOUND / KEEP FIRST = AS HEARD": SAVE stores the sound as loaded, so do KEEP first to save what you hear (TIDE guide, KEEP).
-   - Knob 4 **RESTORE** takes your sound out of the slot again and the factory sound comes back.
+   - To get one factory sound back, use **Restore** on the slot in the web editor. SAVE > TOOLS has RESTORE ALL, for every slot at once.
    **Tip:** a short press of SAVE opens the SAVE page you used last, with its list where you left it. From a sequencer page (STEP, PARAMETER LOCKS) it opens PATTERNS; the first press after power-on opens MULTIS in LAYER and PATCHES in DUEL and STEREO. SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Hold SAVE on PATTERNS or MULTIS saves over the slot you picked ("SAVE OVER <name>?", OCT+ yes); an empty multi slot asks for a name first.
 
 ## Saving things
-- **PATCHES**: one list of 182 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 50 more (#129 to #178; #164 to #171 are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #178), and any can be marked FAV.
-  - **The list order:** all the factory sounds (#1 to #124, then #125 to #178), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
+- **PATCHES**: one list of 184 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 52 more (#129 to #180; #164 to #171 are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #180), and any can be marked FAV.
+  - **The list order:** all the factory sounds (#1 to #124, then #125 to #180), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
   - A slot holds the sound you saved there, or else its factory sound.
-  - Knob 1 steps the slots, knob 2 filters by type, knob 3 marks favourites, knob 4 RESTORE brings the factory sound back (the card is not shown when the slot holds the factory sound already).
+  - **Knob 1 PATCH** steps the list you see and loads each sound.
+  - **Knob 2 TYPE** filters by kind: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, and FAV (your favourites) last.
+  - **Knob 3**: a turn left puts the star on the sound or takes it off, a turn right opens the save window (the same as holding SAVE). One turn is one change; let the knob rest for a moment before the next. Both are for the sound that plays, also when the filters leave it out of the list.
+  - **Knob 4 ENGINE** filters by engine: ALL, ANALOG, FM6, WHEEL, PHYSICAL, NOISE, WAVE, GROUND. TYPE and ENGINE work together (PAD with WAVE: the WAVE pads), and each only offers what has a sound under the other. Neither changes the sound that plays, and both are kept over a restart.
   - **SAVE > TOOLS** has RESTORE ALL (every slot gets its factory sound).
-  - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 49 is #178, programs 124 to 127 are #125 to #128).
-  - CC119 (any value but 0) just before a program change on a part's channel (STEREO or DUEL) makes that program change glide: a factory sound of the engine the part plays goes on the other MORPH end, and one AUTO TIDE trip glides there with AUTO TIDE's TIME and the STYLE's wash, from the next downbeat, while PLAY runs, or on an external MIDI clock that arrives without a Start (then from the next beat); notes are not cut. Another engine or a saved (USER) sound loads as before, and so does every program change while AUTO TIDE's own trip runs. CC119 0 cancels. Made for a sequencer that picks the FM-1's sounds (owner's Blipbrain box).
+  - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 51 is #180, programs 124 to 127 are #125 to #128). Each loads what is on that place: your saved version, else the factory sound. Banks 3 and 4 always load the factory sound, even where you saved another: bank 3, program 0 to 127, is #1 to #128; bank 4, program n, is #129 + n. The bank is CC32, with CC0 at 0.
+  - CC119 (any value but 0) just before a program change on a part's channel (STEREO or DUEL) makes that program change glide: a factory sound of the engine the part plays goes on the other MORPH end, and one AUTO TIDE trip glides there with AUTO TIDE's TIME and the STYLE's wash, from the next downbeat, while PLAY runs, or on an external MIDI clock that arrives without a Start (then from the next beat); notes are not cut. In banks 3 and 4 it glides into the factory sound of a place you saved over, too. Another engine or a saved (USER) sound loads as before, and so does every program change while AUTO TIDE's own trip runs. CC119 0 cancels. Made for a sequencer that picks the FM-1's sounds (owner's Blipbrain box).
   - Saving needs the transport stopped.
 - **PATTERNS**: 32 named, overwritable step patterns (P01 to P32). With TIDE P29 to P32 are USER slots (empty until saved); the default patterns they stand in for stay listed after them, read-only. The picked entry is opened with a preview of its 16 steps (or NO SEQUENCE). The page always opens with LOAD picked: knob 1 to the pattern, OCT+ loads it (knob 3 picks SAVE instead). **To save a pattern**, hold SAVE on the PATTERNS page: the picked slot is offered over itself ("SAVE OVER ... ?"), OCT+ writes it and OCT- cancels. Saving does not need STOP: the pattern is kept at once, and it goes to flash when nothing plays.
 - **MULTIS**: 27 slots (M01 to M26, and M27 EMPTY, a blank template) that hold both parts, effects, arps, patterns, mode and morph settings. The page always opens with LOAD picked.
@@ -132,7 +132,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - **Back up before you update, and before you switch between the stable and the beta build.**
 - The backup includes TIDE's own settings (the TIDE SETTINGS rows, since `1.0.0-b1`). A restore brings them back; a backup made by an older build holds none of them and leaves the unit's TIDE settings as they are.
 - The FM6 voice bank (SLOT B1 to B32) is in the backup, too. A backup made by an older build has none of it and leaves the unit's bank as it is.
-- A restore reports every object that failed and still restores the others. A full patch store (with TIDE 126 saved in #1 to #128, or 24 in #125 to #178) reads **STORE FULL**.
+- A restore reports every object that failed and still restores the others. A full patch store (with TIDE 126 saved in #1 to #128, or 24 in #125 to #180) reads **STORE FULL**.
 
 ## Playing and modulation
 - **ARP**, **SEQ**, **PLAY/STOP**, **REC**:
@@ -220,13 +220,13 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - REPEAT 1/8, 1/16, 1/32 and REVERSE;
   - TAPE STOP, FREEZE, OCT UP and OCT DN;
   - FLANGER, PHASER, DRIVE and PUMP;
-  - ROLL A and ROLL B (a new MORPH end, as on the MORPH page; with TIDE they glide to A or B instead), MUTE 1 and MUTE 2.
+  - ROLL A and ROLL B (a new MORPH end; with TIDE they glide to A or B instead), MUTE 1 and MUTE 2.
 - The black keys still play notes, and in PERFORM they play in the scale. They follow the SCALE and ROOT of the SCALE page even if OFF-SCALE says PLAY; with SCALE CHROMATIC they play as they are.
 - Knob 1 is MORPH.
 - Knob 2 is SPACE (left a smaller room, right a huge one).
 - Knob 3 is KILL (left low-pass, right high-pass, OFF in the middle).
 - Knob 4 is DEPTH (how strong the held effects are).
-- Here ALGORITHM picks PART 1, the middle (both parts) or PART 2, the same setting as on the MORPH page. PRESETS changes the sound of that part, or of both, each from its own sound.
+- Here ALGORITHM picks PART 1, the middle (both parts) or PART 2, the same setting as on the HOME pages. PRESETS changes the sound of that part, or of both, each from its own sound.
 - SELECT is BALANCE between the two parts.
 - Knob 2 SPACE is the only SPACE knob; the MIXER page has none.
 - Tap FX to go back to where you were. SPACE and KILL then fade back to neutral in under half a second. They do the same when you load another patch or multi.

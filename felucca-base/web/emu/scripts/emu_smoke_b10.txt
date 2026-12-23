@@ -1,31 +1,5 @@
 # emu_smoke, second script (b10; its own process, so a fresh device): pages of the b10 features that hold no live waveform, so the screens are equal on every machine.
-# TIDE SETTINGS > KNOBS stepped with OCT+ from AUTO to ELEC and AMB (the rows; the HOME pages of ELEC / AMB draw a live waveform, so no shot of those).
 boot
-button HOME
-button HOME
-button HOME
-enc K1 4
-button OCTUP
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-shot knobs_ELEC_row
-enc SELECT 1
-enc SELECT -1
-button OCTUP
-shot knobs_AMB_row
 # the TAILS page (GLO page 6, once COLR LFO: CLFO 0..15, the default multi M02 holds 5) and the same page with the knob turned down to 0
 button GLO
 enc SELECT 5

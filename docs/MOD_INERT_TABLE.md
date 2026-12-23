@@ -21,7 +21,7 @@ A stored route to an inert destination stays and still plays (it just does nothi
 | ANALOG | pulse width (PWM), sync sweep (SYNC) | WAVE SAW, SQR, TRI, SIN, SUB, ACID, ACSQ | PW with any WAVE but PWM | WAVE |
 | WHEEL | brightness tilt | never | none | none (REG and ROTR stay: the engine ramps them) |
 | PHYS | STRC (MODAL, STRING, MEMB), BUZZ (SYMP) | never | none | MODEL |
-| NOISE | COLR, every mode | never | none | MODE |
+| NOISE | COLR, every mode | never | none | MODE, DROPS, INSECTS |
 | FM6 | modulator level (as MLVL; no effect with ALG 32, which has no modulator) | never | SLOT (it loads a voice, as before) | ALG |
 | WAVE | table position (POS) | never | TABLE (a rebuild, as before), slots 7 and 8 (unused, as before) | none |
 

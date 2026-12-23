@@ -6,7 +6,7 @@ button HOME
 shot tide_settings
 enc K1 4
 button OCTUP
-shot knobs_row
+shot rec_row
 button SAVE
 enc K1 -20
 enc K1 2

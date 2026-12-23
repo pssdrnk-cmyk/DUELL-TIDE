@@ -50,8 +50,9 @@ PHASES, PHASES_L = 4, 2                # horizontal phases per glyph (aa_raster.
 PHASES_TXT = 2                         # barlow S M T (b10 font lever, owner 2026-11-12): 2 pen positions (1/2 px) instead of 4: -14.7 KB of flash, no visible change at 1x
 # Keep the frequently drawn S labels and tiny D digits as nibbles. The other
 # faces use the existing lossless decoder; glyph pixels and metrics stay exact.
+HOME_PX = int(os.environ.get("HOME_PX", "28"))   # face Y: 20 px capitals; the widest factory name (HYPNO TUNNEL) and its engine fit one line
 PLAIN = []             # (filled by main(): every face of the barlow preset is PLAIN: as the design pictures set text, no kerning, no OpenType features)
-HUFF = [("S", "M", "L", "T", "D", "N", "X", "B", "P")]
+HUFF = [("S", "M", "L", "T", "D", "N", "X", "B", "P", "Y")]
 CODES = {}             # each Huffman face's code (emit), for face_code
 # L draws only "FELUCCA", the UPDATE MODE countdown digit, the calibration's control names (panel.c
 # B_NAME / E_NAME) (until DUELL 0.2.2 also MENU > LARGE's card values and page titles: some glyphs of the set below were only for those, a later size trim): a sparse face of those glyphs, the
@@ -73,7 +74,8 @@ def preset(name):
                 ("N", bd, 31, (32, 32), [ord(c) for c in "0123456789.-+%"], 0.0, PHASES_L),   # N: Bold 31 figures only: the design's big values (ENGINE page, FINAL_V1_02); text values use L
                 ("X", bd, 38, (32, 32), [ord(c) for c in "AB0123456789"], 0.0, PHASES_L),     # X: Bold 38: HOME's big MORPH value (A, B and figures)
                 ("B", bd, 64, (32, 32), [ord(c) for c in "+-0123"], 0.0, PHASES_L),           # B: Bold 64: the OCTAVE page's big figure
-                ("P", bd, 20, (32, 32), [ord(c) for c in "+-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L)]   # P: Bold 20, capitals, figures, + - / and the space (owner, 2026-10-29): the TOOLS page's names and the big names of the PERFORM and QUICK SEQ boxes (role AF_NAME, firmware/src/ui_tokens.h); last in the list, so the faces before it come out byte for byte as before
+                ("P", bd, 20, (32, 32), [ord(c) for c in "+-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L),   # P: Bold 20, capitals, figures, + - / and the space (owner, 2026-10-29): the TOOLS page's names and the big names of the PERFORM and QUICK SEQ boxes (role AF_NAME, firmware/src/ui_tokens.h); last in the list, so the faces before it come out byte for byte as before
+                ("Y", bd, HOME_PX, (32, 32), [ord(c) for c in "&'-./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0.0, PHASES_L)]   # Y: Bold, capitals and figures: the sound's name on HOME (firmware/src/ui_home.c, TIDE_HOME 2; dropped by the compiler where no page draws it)
     if name == "inter-tight":
         v = str(FONTS.parent / "assets" / "fonts" / "InterTight[wght].ttf")   # SIL OFL 1.1, Google Fonts
         return [("S", v + "@400", 12, (32, 126), EXTRAS, 0.0, PHASES),

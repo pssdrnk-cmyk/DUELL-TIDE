@@ -19,23 +19,23 @@ TIDE for FM-1 by pssdrnk. Built on DUELL (OSCILL/R) and Felucca (Hügelton Instr
 
 ## Start in 30 seconds
 
-1. Press **HOME** until **AUTO TIDE** shows (HOME's round is MORPH, AUTO TIDE, TIDE SETTINGS; HOME opens MORPH, so one more tap).
-2. Twist **knob 1** right (to B). If the music is stopped, this starts PLAY; if it plays, the glide starts on the next bar.
+1. Press **HOME** until **AUTO TIDE** shows (HOME's round is the first page, AUTO TIDE, TIDE SETTINGS; after power-on that is one more tap).
+2. Hold **OCT+** and turn **knob 1** right (to B). If the music is stopped, this starts PLAY; if it plays, the glide starts on the next bar.
 3. Play over it. **STOP** pauses the glide; PLAY goes on from there.
 
 A fresh unit comes up ready: multi **M02 DUB CHORD**, AUTO TIDE on EVOLVE, both parts, 16 bars. The whole guide is [docs/TIDE_GUIDE.md](docs/TIDE_GUIDE.md).
 
 ## How it works
 
-Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
+Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing; the first page and the colours of a new unit have changed since. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
 
 ### AUTO TIDE: the glide
 
 <img align="right" src="docs/tide/auto-tide.png" width="240" alt="AUTO TIDE, the water page, mid-glide: part 1's steps in sea glass above and part 2's in coral below, each standing in water that is rising toward B; knob 1's line shows the A-B rail and RISE TO B 10/16, and MODE EVOLVE, TIME 16 BARS and WAIT 2 BARS are under the water">
 
 AUTO TIDE moves the sound from A to B and back, bar by bar, while the music plays; the patterns play as stored. It is the page you live on, and it looks like a tide.
-- **What you see:** each part's steps stand in water, part 1 in sea glass above and part 2 in coral below. The water is **low at A and high at B** and rises and falls as the glide goes. While the tide waits at an end (WAIT) the water rolls slowly in moonlight; armed (waiting for PLAY) it holds still, dashed; stopped it holds still and dim.
-- **Knob 1 (GLIDE):** twist right to go to B, left to go to A. It starts on the next bar. Twist two detents again while it runs and it stops where it is. Its line says where the trip is, for example `RISE  TO B 2/16`.
+- **What you see:** each part's steps stand in water, part 1 above and part 2 below, each in its own colour. The water is **low at A and high at B** and rises and falls as the glide goes. While the tide waits at an end (WAIT) the water rolls slowly in moonlight; armed (waiting for PLAY) it holds still, dashed; stopped it holds still and dim.
+- **Knob 1:** a turn is MORPH by hand, from A to B. **Hold OCT+ and turn it to start the glide**, right to B, left to A; it starts on the next bar. Turn two detents without OCT+ while it runs and it stops where it is. Its line says where the trip is, for example `RISE  TO B 2/16`.
 - **PLAY and STOP:** the glide only moves while the transport plays. STOP pauses it; PLAY carries on from there.
 - **Knob 2 MODE:** EVOLVE walks your own sounds; TRAVEL hops through factory sounds of the same kind. **Knob 3 TIME:** bars per trip, 1 to 64. **Knob 4 WAIT:** bars to rest at each end, OFF to 16.
 - Hold **OCT-** and turn knob 1 to go back to your original sound.
@@ -50,22 +50,22 @@ How the tide behaves. **Knob 1** picks a row, **OCT+** and **OCT-** change its v
 - **STYLE:** one pick for the whole feel: DUB, DEEP, MINIMAL, AMBIENT, PEAK or DRONE. It sets MODE, TIME, WAIT and ARC and how a trip breathes. Changing any of those by hand makes it CUSTOM.
 - **MODE:** EVOLVE or TRAVEL, the same as knob 2 on AUTO TIDE.
 - **ARC:** OFF, RISE or DROP. A long shape of 8-bar phrases: the sound rises brighter, holds a peak, eases into a softer breakdown and recovers (40 to 64 bars); the notes play as stored.
-- **KNOBS:** which set knobs 2 to 4 play on the MORPH page: AUTO reads the first word of the multi's name (DUB, HSE, TECH, ACID, ELEC, AMB), or pick STD.
+- **KNOBS:** does nothing now; the first page's knobs follow the sound.
 - **AMOUNT:** how far a new random End B may go (0 to 100 %, start at 15 %).
 - Then **REC**, **PLAY MODE**, **XFADE** and **SPLIT**, covered below. Settings are saved over a power cycle.
 
 More: [TIDE SETTINGS in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-forget).<br clear="right">
 
-### MORPH: the hand page
+### The first page: the sound
 
-<img align="right" src="docs/tide/morph.png" width="240" alt="The MORPH page while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
+<img align="right" src="docs/tide/morph.png" width="240" alt="The first page as it was on 1.3.0, called MORPH, while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
 
-HOME's first page, for your hands. **Knob 1** is the MORPH fader from A to B; knobs 2 to 4 are the macros of the loaded multi's genre (a single sound: FILTER, RESONANCE, ECHO). On a WAVE sound knob 4 is WARP AMOUNT instead (WRP), the wavetable's warp; WARP MODE stays on the WAVE page. Most of the page shows the sound itself as waves, like an oscilloscope: a held note stands still, a chord beats.
+HOME's first page is the sound you hear: its name in large letters, its engine, and the sound itself as glowing waves, like an oscilloscope: a held note stands still, a chord beats. The **four knobs** belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB. With both parts selected they are CUTOFF, DRIVE, ECHO and REVERB and move both. (The picture shows this page on `1.3.0`.)
 - **Hold OCT+ and click knob 1:** End B becomes a new random roll.
-- **Hold OCT- and turn a knob:** knob 1 goes back to your original sound; knobs 2 to 4 go back to the value the sound had.
-- Move the fader by hand and TIDE holds only that part; 8 bars after you let go it takes the part back from where you left it. **Hold SAVE** saves the patch.
+- **Hold OCT- and turn a knob:** that value goes back to how the sound was loaded.
+- MORPH by hand is knob 1 of AUTO TIDE. **Hold SAVE** saves the patch.
 
-More: [MORPH in the guide](docs/TIDE_GUIDE.md#1-morph-the-hand-page).<br clear="right">
+More: [the first page in the guide](docs/TIDE_GUIDE.md#1-sound-the-first-page).<br clear="right">
 
 ### Multis and parts
 

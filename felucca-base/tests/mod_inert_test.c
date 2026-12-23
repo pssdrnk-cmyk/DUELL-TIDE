@@ -155,7 +155,7 @@ int main(void)
     printf("modinert: SHAPE checked on %u engine / wave pairs, the slots on %u\n", nshp, nslot);
     {   /* LIST */
         static const struct { const char *e; uint32_t m; } RM[6] = {{"ANALOG", 0x01}, {"WHEEL", 0},
-                                                                    {"PHYS", 0x01}, {"NOISE", 0x01}, {"FM6", 0x01}, {"WAVE", 0}};
+                                                                    {"PHYS", 0x01}, {"NOISE", 0x0D}, {"FM6", 0x01}, {"WAVE", 0}};   /* (NOISE 0x0C: b22, DROPS and INSECTS, where an older sound may hold a route) */
         int32_t d;
         for (j = 0, okall = 1; j < 6u; j++) {
             uint32_t e = scn_eng(RM[j].e), k;

@@ -284,7 +284,7 @@ static void guide_content(uint32_t pg)
             y = guide_wrap(GD_X, NY[i], tw, &AF_M, NOTE[i], T_TEXT, UT_T6_G_LINE + 1);
             guide_leader2(guide_last_x + 3, y - (UT_T6_G_LINE + 1) + my, xc, 65);
         }
-        guide_item(140, "SOUNDS AND MORPH", "PRESETS picks a sound, ALGORITHM a part. [HOME] morphs; hold for MENU.");
+        guide_item(140, "SOUNDS AND MORPH", TIDE_HOME ? "PRESETS picks a sound, ALGORITHM a part. [HOME] shows it; hold for MENU." : "PRESETS picks a sound, ALGORITHM a part. [HOME] morphs; hold for MENU.");
     } else if (pg == 3u) {                              /* outcome as a heading (L), the how-sentence under it with its keycaps in the sentence */
         y = guide_item(UT_T6_G_HEAD0, "PERFORM MODE", "Hold [FX] and the white keys turn into effects.");
         y = guide_item(y, "QUICK EDIT", "Keep [ENV] [LFO] [EDIT] [GLO] [ARP] [SEQ] or [REC] down for its knobs.");

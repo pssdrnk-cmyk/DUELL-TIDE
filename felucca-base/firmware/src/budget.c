@@ -176,7 +176,7 @@ static void bd_part(const track_t *t, bd_part_t *r)
     uint32_t i, sl, bands, pi = (uint32_t)(t - trk), by = pi < 2u ? byp_m[pi] : 0u;   /* by: the BYPASS switches of the part (SAT, INSERT and EQ bypassed measured as not running) */
     uint32_t tide = 0, tide_v = 0;                      /* TIDE's DSP items of the part (BD_TIDE_*) */
     uint32_t sat = p[P_DIST] != 0;                      /* SAT on in the live values or at either morph end as it sounds */
-    bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0};            /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
+    bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};           /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
     memset(r, 0, sizeof *r);
     r->cap = vc_eng_cap(e);
     r->cap = r->cap < NOTES_MAX ? r->cap : NOTES_MAX;

@@ -3,9 +3,11 @@
 /* GROUND's ears and its latch (b22; the sound is eng_ground.c). Included by seq.c. Everything here runs in the events stage (core 0, before the parts render) and only writes the part's ground_t,
  * which the render reads. A part whose engine is not GROUND costs one compare a hook.
  *
- *   PLAYS BY ITSELF  while the transport runs (own or external clock) a note starts it and it goes on after the key is up. It ends on: transport stop, all notes off / a panic / a sound load
- *                    (trk_all_off), and the unit's own key that started it pressed once more. A MIDI note never counts as "the same key again": the box may send its root every
- *                    bar. Without a transport it sounds while the note is held and ends with the sound's RELEASE, as every sound
+ *   PLAYS BY ITSELF  while the transport runs (own or external clock) a note starts it. A note of the unit's own (a key, a step of its sequencer) stays latched: it goes on after the key is
+ *                    up, until the transport stops, all notes off / a panic / a sound load (trk_all_off), or that key pressed once more. A note that came by MIDI ENDS: after its
+ *                    note-off it runs on to the end of the next beat, so a player who leaves a gap before the next note (or a rest of a beat) hears none, and a track muted there
+ *                    falls silent here. Both at once: who still holds a note, else the latched one, has the root; the latched key again ends its latch under a MIDI note too. A chord
+ *                    let go ends on its lowest note. Without a transport it sounds while the note is held and ends with the sound's RELEASE, as every sound
  *   MUTE             silences it and forgets nothing: the ears, the root and the notes go on unheard (a note played meanwhile is its start or its new root), and with the transport running it
  *                    comes back on the first beat after the unmute. What ends it, ends it muted too
  *   ROOT             the lowest note held on the part, folded into C1..B1 (32.7 .. 61.7 Hz). With none held: on a bar's first beat the pitch class played most below C4 in the bar before
@@ -13,11 +15,19 @@
  *   EARS             every MIDI note-on, whatever its channel (midi_control.c midi_event, beside the DUCK's), and the other part's keys, arp and steps (voice.c trk_note_on_1). The kick is the part's
  *                    SIDECHAIN channel and note; other notes on that channel are other drums, the part's own channel is its own. It only listens: what is played never changes */
 static uint8_t gr_midi;                                 /* a MIDI note is on its way to the parts: midi_event has fed the ears already */
+static uint16_t midi_owners[NTRK];                      /* (midi_control.c: the MIDI notes held on each part) */
+#define GR_LETGO 70u                                    /* blocks (50 ms): notes let go this close together were one chord */
+#define GR_LATE 1500u                                   /* samples (34 ms, under the kick's dip) a new MIDI note may come after the beat its forerunner ends on */
 
 static ground_t *ground_of(const track_t *t)            /* the part's state, 0: its engine is not GROUND (or it is on its way in or out) */
 {
     uint32_t p = (uint32_t)(t - trk);
     return p < NLIVE && t->engine == ENGI_GROUND && eng_mem_owner[p] == ENGI_GROUND + 1u ? (ground_t *)ENG_MEM(p) : 0;
+}
+
+static int ground_midi(const track_t *t)                /* the part holds a MIDI note (LAYER: part 1 holds both parts') */
+{
+    return midi_owners[t != trk] || (duell_mode == DM_LAYER && midi_owners[0]);
 }
 
 static __attribute__((noinline)) void ground_hush(track_t *t, ground_t *S)    /* silent in 40 ms whatever the RELEASE; it still runs (MUTE) */
@@ -34,7 +44,7 @@ static __attribute__((noinline)) void ground_hush(track_t *t, ground_t *S)    /*
 static void ground_end(track_t *t, ground_t *S)         /* a stop */
 {
     memset(S->held, 0, sizeof S->held);
-    S->run = 0;
+    S->run = S->latch = S->off = 0;
     ground_hush(t, S);
 }
 
@@ -63,19 +73,34 @@ static __attribute__((noinline)) int ground_on(track_t *t, uint32_t note, uint32
 {
     ground_t *S = ground_of(t);
     voice_t *v = &t->v[0];
+    int mi;
     if (!S || t->xf_on || t->eng_req != t->engine)
         return 0;                                       /* (an engine switch: the note waits as every note does, trk_note_on_x) */
+    mi = ground_midi(t);
     if (in_key) {                                       /* one of the unit's keys (seq.c key_on) */
         if (S->skey == in_key)
             return 1;                                   /* (the rest of the chord of the key that stopped it) */
-        if (S->run && note == S->last && ground_low(S) > 127u) {
-            ground_end(t, S);
+        if (S->latch && S->run && note == S->last && (mi || ground_low(S) > 127u)) {
+            if (mi)
+                S->latch = 0;                           /* (the MIDI note goes on without it) */
+            else
+                ground_end(t, S);
             S->skey = in_key;
             return 1;
         }
     }
+    /* whose note: MIDI's as it comes in, or later while a MIDI note is held (a STRUM's next tone, an arp's step, a note that waited for the engine switch) */
+    if (gr_midi || (!in_key && mi)) {
+        if (!S->mid)
+            S->kroot = S->root;                         /* (a latched key's root comes back after it: ground_off) */
+        S->mid = 1;
+    } else {
+        S->latch = 1;
+        S->last = (uint8_t)note;
+        S->kroot = (uint8_t)(24u + note % 12u);
+    }
+    S->off = S->rel = 0;
     S->held[note >> 5] |= 1u << (note & 31u);
-    S->last = (uint8_t)note;
     S->vel = (uint8_t)vel;
     S->run = song.playing;
     ground_root(t, S, 24u + ground_low(S) % 12u);
@@ -90,22 +115,37 @@ static __attribute__((noinline)) int ground_on(track_t *t, uint32_t note, uint32
 static __attribute__((noinline)) int ground_off(track_t *t, uint32_t note)     /* a note-off (voice.c trk_note_off_1): 1 = taken */
 {
     ground_t *S = ground_of(t);
-    uint32_t n;
+    uint32_t n, was;
     if (!S)
         return 0;
-    if (note == S->last)
+    if (note == S->last) {
         S->skey = 0;
-    if (!(S->held[note >> 5] >> (note & 31u) & 1u))
-        return 1;
+        if (!S->run)                                    /* (no transport: a key latches nothing, also with a MIDI note still held) */
+            S->latch = 0;
+    }
+    was = S->held[note >> 5] >> (note & 31u) & 1u;
     S->held[note >> 5] &= ~(1u << (note & 31u));
     n = ground_low(S);
+    if (n > 127u && S->latch && S->mid && !ground_midi(t)) {   /* the last MIDI note over a latched one is gone, however (its note-off, the pedal, an arp between two steps): back to the latched root */
+        S->mid = 0;
+        ground_root(t, S, S->kroot);
+    }
+    if (!was)
+        return 1;
     if (n < 128u) {
+        if (!S->rel && !S->latch)
+            S->kroot = S->root;
+        S->rel = GR_LETGO;
         ground_root(t, S, 24u + n % 12u);
     } else if (!S->run) {
         t->v[0].gate = 0;
         t->v[0].stage = t->v[0].active ? 3 : 0;
         t->nmono = 0;
         t->mono_note = 0;
+    } else if (!S->latch) {
+        S->off = 3;                                     /* (two beats begin, then it ends: ground_tick) */
+        if (S->rel)                                     /* (a chord let go one by one: its last beats stay on its root, not on the last finger's note) */
+            ground_root(t, S, S->kroot);
     }
     return 1;
 }
@@ -147,7 +187,7 @@ static __attribute__((noinline)) void ground_hear(uint32_t ch, uint32_t note, ui
         if (ch == sc_midi[2u * p]) {
             if (!sc_midi[2u * p + 1u] || note == sc_midi[2u * p + 1u]) {
                 S->kick = (uint8_t)(vel > S->kick ? vel : S->kick);
-                S->kseen = 1;
+                S->kseen |= 1u;
             }
         } else if (ch != midi_pch[p]) {
             ground_band(S, note);
@@ -162,7 +202,7 @@ static __attribute__((noinline)) void ground_bar(track_t *t, ground_t *S)    /* 
         if (S->cnt[i] && (b > 11u || S->cnt[i] > S->cnt[b] || (S->cnt[i] == S->cnt[b] && i + 24u == S->root)))
             b = i;
     memset(S->cnt, 0, sizeof S->cnt);
-    if (b < 12u && ground_low(S) > 127u)
+    if (b < 12u && !S->off && ground_low(S) > 127u)     /* (a MIDI note's gap: the next one brings its own) */
         ground_root(t, S, 24u + b);
 }
 
@@ -185,6 +225,8 @@ static __attribute__((noinline)) void ground_tick(void)
             S->kseen = S->kick != 0;
             S->clk = 255;
         }
+        if (S->rel)
+            S->rel--;
         if (t->p[P_MUTE] && v->active && !S->stop)
             ground_hush(t, S);
         if (song.playing && (v->gate || (S->held[0] | S->held[1] | S->held[2] | S->held[3])))
@@ -196,7 +238,11 @@ static __attribute__((noinline)) void ground_tick(void)
             S->clk = (uint8_t)clk_step;
         if (beat && !S->kseen)
             S->kick = 100;
-        if (beat && S->run && !t->p[P_MUTE] && !t->xf_on && (!v->active || !v->gate)) {   /* unmuted, or its voice was taken (the CPU guard): it goes on at this beat, under the kick */
+        if (beat && S->off > 1u)
+            S->off--;
+        if (S->off == 1u && clk_pos > GR_LATE)          /* no new MIDI note in time: over, as at a stop */
+            ground_end(t, S);
+        if (beat && S->run && S->off != 1u && !t->p[P_MUTE] && !t->xf_on && (!v->active || !v->gate)) {   /* unmuted, or its voice was taken (the CPU guard): it goes on at this beat, under the kick */
             S->stop = 0;
             trk_note_on_now(t, S->root, S->vel);
         }

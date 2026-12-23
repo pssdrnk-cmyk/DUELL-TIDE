@@ -9,6 +9,8 @@
  *   RECORD    an older settings record (the byte ROLL TYPE had, 0 or 1) reads as AUTO; a stored set is kept; the KNOBS row's values and names
  *   WARP      b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro, the row's K4 column WRP; OCT- + K4 puts it back; BOTH: the WAVE part
  *             gets WARP, the other part the macro (a global once); a part on another engine: the macro as before
+ * Two builds (b22). With HOME as the sound (TIDE_HOME 2, the default) HOME's knobs are the sound's own and no page turns a macro any more: that build runs AUTO, the KNOBS row and RECORD, and that no
+ * set changes what HOME's knobs do. The MORPH page of before (-DTIDE_HOME=0, still a build switch) runs all of it.
  * Built and run by DUELL/host_tests.sh (name: knobs): the UI sources against ui_test.c's stub display and knobs. */
 #define UI_TEST_NO_MAIN 1
 #define UI_TEXT_CAPTURE 1
@@ -183,11 +185,11 @@ static const struct { uint8_t id; int8_t mul; } SPEC[KS_N][3][3] = {
     {{{P_FREEA, 6}, {P_FREEB, 3}}, {{P_E2FLT, 8}, {P_FREEA, 4}, {P_DEC, -4}}, {{P_DIST, 12}}},
     {{{P_FREEA, 8}}, {{P_DIST, 16}, {P_CHOR, 4}, {P_FREEA, 3}}, {{P_AGATE, -8}, {P_SGATE, -8}, {P_APROB, -12}}},
     {{{P_ATK, 8}, {P_REL, 8}, {P_REV, 4}}, {{P_LD_FLT, 28}, {P_LRATE, -2}, {P_FREEA, -6}}, {{P_DLY, 16}, {P_REV, 16}}}};
-int main(void)
+/* the macros themselves, on the MORPH page of before (TIDE_HOME 0) */
+static void t_macros(void)
 {
     uint32_t set, knob, k, j;
     int16_t b[2][KN_NID], a[2][KN_NID];
-    setvbuf(stdout, NULL, _IONBF, 0);
     {
         uint32_t ok = 1;
         for (set = 0; set < KS_N; set++)
@@ -297,7 +299,37 @@ int main(void)
     snap(a);
     expect("SENDS OFF: DUB K2 (SND): the echo send does not move (its card is hidden)", a[0][K_DLY] == b[0][K_DLY]);
     mods_put(MODS_SENDS, 0u);
-    /* AUTO and the KNOBS row */
+}
+#if TIDE_HOME
+/* HOME as the sound: the same four knobs on the same sound under every KNOBS set move the same parameters by the same amount */
+static void t_no_set(void)
+{
+    int16_t p0[P_COUNT], p1[P_COUNT];
+    uint32_t set, k, same = 1, moved = 0;
+    for (set = 0; set < KS_N; set++) {
+        setup(set, 0);
+        ui.enc_t[EN_K1] = ui.enc_t[EN_K2] = ui.enc_t[EN_K3] = ui.enc_t[EN_K4] = 0;
+        settle();
+        for (k = 0; k < P_COUNT; k++)
+            p1[k] = trk[0].p[k];
+        for (k = 0; k < 4u; k++) {
+            turn(EN_K1 + k, 3);
+            settle();
+        }
+        for (k = 0; k < P_COUNT; k++) {
+            moved += trk[0].p[k] != p1[k];
+            same &= !set || trk[0].p[k] == p0[k];
+            if (!set)
+                p0[k] = trk[0].p[k];
+        }
+    }
+    expect("HOME as the sound: its four knobs do the same whatever the KNOBS row says (no macro on them)", same && moved >= 4u * KS_N);
+}
+#endif
+/* AUTO, the KNOBS row and the settings record */
+static void t_row(void)
+{
+    uint32_t k;
     tide_knobs = 1;
     {
         static const char *const N[] = {"DUB CHORD", "HSE JUNO", "TECH DETROIT", "ACID HYPNO", "ELEC DEEPSEA", "AMB BERLIN"};
@@ -318,8 +350,13 @@ int main(void)
         expect("KNOBS AM wins over no name", kn_cur() == KS_AM);
         tide_knobs = 0;
         str_cpy(proj_name, "TECH SOUL", sizeof proj_name);
-        expect("a stored 0 (an older record's ROLL TYPE MUSIC) is AUTO", kn_cur() == KS_TC && jl_get(JL_KNOB) == 0u);
+        expect("a stored 0 (an older record's ROLL TYPE MUSIC) is AUTO", kn_cur() == KS_TC);
     }
+#if TIDE_HOME
+    for (k = 0; k < JL_N && !str_eq(JL_NAME[k], "KNOBS"); k++)
+        ;
+    expect("HOME as the sound: TIDE SETTINGS has no KNOBS row (8 rows), AMOUNT follows ARC", k == JL_N && JL_N == 8u && JL_AMOUNT == JL_ARC + 1u);
+#else
     /* the KNOBS row: AUTO, STD, DB .. AM, where ROLL TYPE was; it never dims */
     expect("the row: KNOBS, 8 values, after ARC and before AMOUNT, never dim", JL_KNOB == 3u && str_eq(JL_NAME[JL_KNOB], "KNOBS") && jl_n(JL_KNOB) == 8u && !jl_dimmed(JL_KNOB) && JL_AMOUNT == JL_KNOB + 1u);
     {
@@ -333,6 +370,7 @@ int main(void)
         jl_put(JL_KNOB, 0);
         expect("  .. AUTO stores 1 (the default of the byte)", tide_knobs == 1u);
     }
+#endif
     /* the settings record: an older one (the byte was ROLL TYPE's MUSIC / SMART, 1 / 0) reads as AUTO; a stored set comes back; a byte out of range reads the default */
     {
         static const uint8_t R[4][TS_N] = {{GM_WANDER, 4, 2, 2, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: ROLL TYPE MUSIC) */
@@ -347,14 +385,50 @@ int main(void)
             tide_store_mark(R[k], TS_N);
             tide_seen_ok = 0;
             tide_settings();
-            expect("an older record reads AUTO (0 or 1), a stored KNOBS set is kept, a damaged byte reads the default", tide_knobs == WANT[k] && (k == 2u ? jl_get(JL_KNOB) == 4u : jl_get(JL_KNOB) == 0u));
+            expect("an older record reads AUTO (0 or 1), a stored KNOBS set is kept, a damaged byte reads the default", tide_knobs == WANT[k]);
+        }
+        {   /* PATCHES > ENGINE (TS_ENG, b22): a record of before (15 fields) reads ALL, a stored engine comes back, a damaged byte reads ALL, a turn is written */
+            uint8_t w[TS_N];
+            memcpy(w, R[0], TS_N);
+            list_eng = 5u;
+            memset(tide_tail, 0, sizeof tide_tail);
+            tide_store_mark(w, TS_ENG);
+            tide_seen_ok = 0;
+            tide_settings();
+            expect("PATCHES > ENGINE: a record of an earlier build reads ALL and is not written again", tide_tail[4] == TS_ENG && list_eng == 0u && tide_tail[5 + TS_ENG] == 0u);
+            list_eng = 1u + ENGI_WAVE;
+            tide_settings();
+            expect("  .. K4 turned to WAVE is in the record", tide_tail[4] == TS_N && tide_tail[5 + TS_ENG] == 1u + ENGI_WAVE);
+            list_eng = 0;
+            tide_seen_ok = 0;                                /* (a power cycle) */
+            tide_settings();
+            expect("  .. and comes back", list_eng == 1u + ENGI_WAVE && list_engine() == 1u + ENGI_WAVE);
+            w[TS_ENG] = NENGINES + 1u;
+            tide_store_mark(w, TS_N);
+            tide_seen_ok = 0;
+            tide_settings();
+            expect("  .. a damaged byte reads ALL", list_eng == 0u);
         }
         memcpy(tide_tail, keep, sizeof keep);
         tide_store_dirty = 0;
         tide_seen_ok = 0;
         tide_settings();
     }
+}
+int main(void)
+{
+    setvbuf(stdout, NULL, _IONBF, 0);
+    ui_power_on();
+    frame();
+#if TIDE_HOME
+    t_no_set();
+#else
+    t_macros();
+#endif
+    t_row();
+#if !TIDE_HOME
     t_warp();
+#endif
     printf("knobs: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;
 }

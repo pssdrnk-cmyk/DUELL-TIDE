@@ -559,6 +559,12 @@ static void hk_blit(uint32_t x, uint32_t y, uint32_t r0, uint32_t w, uint32_t h)
     npend = 0;
 }
 
+/* two neighbouring letters of one word set letter by letter, half a pixel closer (ui_home.c home_word: ENV MOD, RELEASE, POSITION over HOME's knobs): each letter is a text of its own and their boxes, whole
+ * pixels, may share one column; more than that is a collision like any other */
+static int letters_of_word(const rbox_t *b, const rbox_t *o)
+{
+    return b->s[0] && !b->s[1] && o->s[0] && !o->s[1] && o->x0 > b->x0 && b->x1 - o->x0 <= 1;
+}
 static void lint(void)
 {
     uint32_t i, j;
@@ -579,6 +585,8 @@ static void lint(void)
             const rbox_t *o = &scr[j];
             if (((b->flags | o->flags) & 32u) && b->y0 >= 180 && o->y0 >= 180)
                 continue;                              /* item 120: the footer's scrolling patch name runs under the tempo, the REC mark and the counter by design (draw_foot clears their margins and draws them over it) */
+            if (j == i + 1u && letters_of_word(b, o))
+                continue;
             if (b->x0 < o->x1 && o->x0 < b->x1 && b->y0 < o->y1 && o->y0 < b->y1) finding("overlaps", b, o);
         }
         for (j = 0; j < nrules; j++) {               /* a divider is a cell edge: nothing on it */
@@ -636,6 +644,7 @@ static void mono_check(void)
         if ((c >> 11) != (c & 31u) || (bw ? d < -2 || d > 2 : d != 0)) {
             if (!mono_bad) fprintf(rep, "%s %s: pixel %u,%u = %04x off %s\n", bw ? "MONO" : "GREY", cur_name, i % 240u, i / 240u, c,
                                    bw ? "neutral" : "gray");
+            if (!mono_bad) printf("ui_render: %s %s: pixel %u,%u = %04x off %s\n", bw ? "MONO" : "GREY", cur_name, i % 240u, i / 240u, c, bw ? "neutral" : "gray");   /* (the report is not kept) */
             mono_bad++;
         }
     }
@@ -1026,7 +1035,7 @@ static void setup(int s)
     case S_PRESETS_NOFAV: favorites.filter = 1; go_page(GR_BROWSE); break;
     case S_USER: song.playing = 0; up_store(3, "MY LONG BASS NAME"); up_store(4, "PAD"); up_load(3); go_page(GR_BROWSE); break;   /* (PATCHES: two slots saved over, one loaded) */
     case S_PATCH_FACTORY: song.playing = 0; up_store(3, "MY LONG BASS NAME"); sl_load(7); go_page(GR_BROWSE); break;   /* a slot with its factory sound: RESTORE not drawn */
-    case S_PATCH_ENGINE: eng(0); apply_preset(1); list_set(1u + CAT_N + 1u); go_page(GR_BROWSE); break;            /* TYPE: one engine (FM6) */
+    case S_PATCH_ENGINE: eng(0); apply_preset(1); list_eng = 1u + ENGI_FM6; go_page(GR_BROWSE); break;              /* ENGINE (K4): FM6 */
     case S_PATCH_RESTORE: song.playing = 0; up_store(3, "MY LONG BASS NAME"); up_load(3); go_page(GR_BROWSE); confirm_open(CF_RESTORE, 3); break;
     case S_PATCH_SAVE: song.playing = 0; up_store(5, "A VERY LONG SOUND NAME"); sl_load(2); go_page(GR_BROWSE); ui.svs = 5; confirm_open(CF_SAVE_OVER, 0); break;   /* SAVE held: OVERWRITE #6 over a saved slot, the K1 hint */
     case S_PATCH_SAVE_NAMED: song.playing = 0; up_store(5, "A VERY LONG SOUND NAME"); sl_load(2); go_page(GR_BROWSE); ui.svs = 5; str_cpy(save_nm, "A VERY LONG NEW NAME", sizeof save_nm); confirm_open(CF_SAVE_OVER, 0); break;   /* 0.2.21: after RENAME */
@@ -2795,6 +2804,22 @@ int main(int argc, char **argv)
         cv_text(4, 31, &AF_S, "SPILL", T_TEXT);
         cv_blit(4, Y_LABEL);
         lint();
+        {   /* single letters: a shared column passes, two do not */
+            uint32_t n0 = nfind, w = (uint32_t)text_w(&AF_S, "N"), k;
+            for (k = 1; k < 3u; k++) {
+                nscr = npend = 0;
+                cv_begin(COL_W, COL_H, T_BG);
+                cv_text(0, 0, &AF_S, "N", T_TEXT);
+                cv_text((int32_t)w - 1 - (int32_t)k, 0, &AF_S, "N", T_TEXT);
+                cv_blit(4, Y_LABEL);
+                lint();
+                if (nscr != 2u || scr[0].x1 - scr[1].x0 != (int32_t)k || nfind - n0 != k - 1u) {
+                    fprintf(stderr, "ui_render: the letters' self-test: %u px shared, %u findings\n", k, nfind - n0);
+                    return 1;
+                }
+            }
+            nfind = n0;
+        }
         {   /* the alignment check: a word 2 px right of its box's centre, one centred */
             uint32_t f0 = al_fail;
             cv_begin(60, 20, T_BG);

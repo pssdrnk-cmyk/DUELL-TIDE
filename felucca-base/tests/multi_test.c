@@ -1120,7 +1120,7 @@ int main(void)
                ok && trk[1].user == 0u && trk[1].eng_req == e7 && trk[1].preset == k7 && slot_of(&trk[1]) == 7u);
         }
 
-        {   /* audit G13: BANK SELECT 2 (CC0 = 0, CC32 = 2) + PC n = the read-only place #129 + n, the sounds past the 128; bank 3 and a program past the last: nothing */
+        {   /* audit G13: BANK SELECT 2 (CC0 = 0, CC32 = 2) + PC n = the read-only place #129 + n, the sounds past the 128; bank 5 (3 and 4 are the factory sounds, b22) and a program past the last: nothing */
             uint32_t fe, fk, good = 0, last = UP_NXTRA - 1u;
             const uint32_t pr[3] = {0u, 17u, last};
             for (i = 0; i < 3u; i++) {
@@ -1133,10 +1133,10 @@ int main(void)
             }
             midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 2u << 24);
             midi_in_event(0x0Cu | 0xC1u << 8 | (last + 1u) << 16);   /* past the last place */
-            midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 3u << 24);   /* bank 3 */
+            midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 5u << 24);   /* bank 5 */
             midi_in_event(0x0Cu | 0xC1u << 8 | 0u << 16);
             events_block(CTL); frame();
-            ck("BANK SELECT 2 + PC n on ch 2 = the place #129 + n (first, a middle one, the last); past the last, and bank 3: nothing",
+            ck("BANK SELECT 2 + PC n on ch 2 = the place #129 + n (first, a middle one, the last); past the last, and bank 5: nothing",
                good == 3u && last >= 31u && slot_place(&trk[1]) == UP_BANK + UP_NUSER + last);
             midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 0u << 24);   /* back to bank 0 for the rest */
         }
@@ -1259,6 +1259,43 @@ int main(void)
             ok &= !q.t[0].p[P_E7] && q.t[1].p[P_E7] == -24 && q.motion.count == 2u && q.motion.event[0].value == 7 && q.motion.event[1].value == 64 && !q.motion.event[2].param;
         }
         ck("  b22: ANALOG's old KEY TRK (64) in a multi of before is no OSC 2 interval, nor is its lock; an INT2 of -24 and a lock of 7 stay", ok);
+        {   /* b22: NOISE's DROPS and INSECTS stand where its old filter had FREQ, RES and TRK: a record without the mark (P_E4 = 1) holds the filter's values there */
+            static project_t q;
+            uint32_t m6 = 0, en = 0, e4;
+            while (ENGINES[en] != &ENG_NOISE)
+                en++;
+            memset(&q, 0, sizeof q);
+            q.t[0].engine = q.t[1].engine = (uint8_t)en;
+            q.t[0].p[P_E1] = q.t[1].p[P_E1] = 64;
+            q.t[0].p[P_E2] = 60, q.t[0].p[P_E3] = 90, q.t[0].p[P_E4] = 127;      /* before b22 */
+            q.t[1].p[P_E2] = -50, q.t[1].p[P_E3] = 90, q.t[1].p[P_E4] = 1;       /* b22 */
+            q.motion.event[m6].place = MOTION_PLACE(0, 0, P_E2); q.motion.event[m6].param = MOTION_PARAM(P_E2, MOTION_LOCK); q.motion.event[m6++].value = 60;
+            q.motion.event[m6].place = MOTION_PLACE(1, 1, P_E3); q.motion.event[m6].param = MOTION_PARAM(P_E3, MOTION_LOCK); q.motion.event[m6++].value = 7;
+            q.motion.event[m6].place = MOTION_PLACE(0, 2, P_E1); q.motion.event[m6].param = MOTION_PARAM(P_E1, MOTION_LOCK); q.motion.event[m6++].value = 11;
+            q.motion.count = (uint8_t)m6;
+            for (e4 = 0, ok = 1; e4 < 2u; e4++) {              /* (twice: the second load changes nothing more) */
+                ec_project(&q);
+                ok &= !q.t[0].p[P_E2] && !q.t[0].p[P_E3] && !q.t[0].p[P_E4] && q.t[0].p[P_E1] == 64 && q.t[1].p[P_E2] == -50 && q.t[1].p[P_E3] == 90 && q.t[1].p[P_E4] == 1 && q.motion.count == 2u &&
+                      q.motion.event[0].value == 7 && q.motion.event[1].value == 11;
+            }
+        }
+        ck("  b22: a NOISE part of before opens no rain and no insects (its old FREQ, RES and TRK read as 0, their locks go), one of b22 keeps DROPS -50, INSECTS 90 and its lock", ok);
+        {   /* .. and what this build saves carries the mark only where the air is on */
+            static project_t q;
+            uint32_t en = 0;
+            while (ENGINES[en] != &ENG_NOISE)
+                en++;
+            host_ds_load(&trk[0], en, 0);
+            host_ds_load(&trk[1], en, 0);
+            trk[1].p[P_E2] = 40;
+            project_capture(&q);
+            ok = !q.t[0].p[P_E4] && q.t[1].p[P_E4] == 1 && q.t[1].p[P_E2] == 40;
+            ec_project(&q);
+            ok &= q.t[1].p[P_E2] == 40;
+            host_ds_load(&trk[0], 0, 0);
+            host_ds_load(&trk[1], 0, 0);
+        }
+        ck("  b22: a saved NOISE part is marked only when its air is on (DROPS 40 comes back; the others' records stay as they were)", ok);
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
         memcpy(before, nor, sizeof nor);
         ck("project_erase of an unchanged factory slot: ALREADY FACTORY, nothing written (1.1: no ERASE card)", project_erase(0) == 1 && msg_is("ALREADY FACTORY") &&
@@ -1423,8 +1460,8 @@ int main(void)
             settings_init();
             ck(sector == 0u ? "first start on erased flash: counted as new (no valid settings)" :
                sector == 1u ? "  garbage in the flash: counted as new too" : "  zeros in the flash: counted as new too", first_boot_pending == 1u);
-            ck("  the theme is TIDE (the default index, UI_DEFAULT_INDEX; b10 TIDE identity)", settings.palette == UI_DEFAULT_INDEX &&
-               str_eq(UI_PALETTES[settings.palette].name, "TIDE"));
+            ck("  the theme is PINK MINT (the default index, UI_DEFAULT_INDEX)", settings.palette == UI_DEFAULT_INDEX &&
+               str_eq(UI_PALETTES[settings.palette].name, "PINK MINT"));
             if (autosave_boot(1))
                 first_boot_pending = 0;
             ck("  no autosave on a new unit", first_boot_pending == 1u);
@@ -1486,7 +1523,7 @@ int main(void)
             first_boot_pending = 0;
             persist_boot();
             settings_init();
-            ck("  next start: not new any more (settings valid), TIDE and LAYER kept", first_boot_pending == 0u && settings.palette == UI_DEFAULT_INDEX &&
+            ck("  next start: not new any more (settings valid), PINK MINT and LAYER kept", first_boot_pending == 0u && settings.palette == UI_DEFAULT_INDEX &&
                ui_mode_set == DM_LAYER);
             if (sector == 2u)
                 break;

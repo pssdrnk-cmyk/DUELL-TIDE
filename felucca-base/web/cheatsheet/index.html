@@ -98,7 +98,7 @@ footer{margin-top:10px;font-size:12px;color:var(--mute)}
 <h2>Getting around</h2>
 <div class="row"><div class="g">Turn <b>SELECT</b></div><div class="e">Switches between the pages of a module; in lists and the menu it moves the row.</div></div>
 <div class="row"><div class="g">Tap <b>FX</b> / <b>SEL</b> / <b>ENV</b> / <b>LFO</b> / <b>EDIT</b> / <b>GLO</b> / <b>ARP</b> / <b>SEQ</b></div><div class="e">Switches between the modules.</div></div>
-<div class="row"><div class="g">Tap <b>HOME</b></div><div class="e">MORPH page. Tap again for TIDE SETTINGS and AUTO TIDE (the TIDE sections below).</div></div>
+<div class="row"><div class="g">Tap <b>HOME</b></div><div class="e">The sound (the first page). Tap again for AUTO TIDE and TIDE SETTINGS (the TIDE sections below).</div></div>
 <div class="row"><div class="g">Hold <b>HOME</b></div><div class="e">Opens the menu. <b>HOME</b> closes it.</div></div>
 <div class="row"><div class="g">Press <b>ALGORITHM</b></div><div class="e">Selects the part you edit. On the MORPH page and on PERFORM: PART 1, the middle (both parts, in the PLAY MODE row's mode), PART 2.</div></div>
 <div class="row"><div class="g">Hold <b>EDIT</b> / <b>LFO</b> / <b>ENV</b> / <b>ARP</b> / <b>GLO</b> / <b>SEQ</b> / <b>REC</b></div><div class="e">Quick page: the four knobs become performance controls. Let go to go back.</div></div>
@@ -118,7 +118,7 @@ footer{margin-top:10px;font-size:12px;color:var(--mute)}
 
 <section>
 <h2>Sound</h2>
-<div class="row"><div class="g">MORPH page</div><div class="e">Knob 1 glides from End A to End B. Hold OCT+ and click knob 1 to roll a new End B; a roll replaces that end (no UNDO). Knobs 2 to 4: FILTER, RESONANCE, ECHO for a single sound; on a multi the set of its genre (the KNOBS row below). End B is saved exactly as it sounds, with the patch.</div></div>
+<div class="row"><div class="g">First page</div><div class="e">The sound itself: its name, its engine, its waves and the four knobs that fit it (a 303: CUTOFF, RESO, ENV MOD, DECAY). Hold OCT+ and click knob 1 to roll a new End B; a roll replaces that end. End B is saved exactly as it sounds, with the patch.</div></div>
 </section>
 
 <section>
@@ -131,7 +131,7 @@ footer{margin-top:10px;font-size:12px;color:var(--mute)}
 <h2>Saving &amp; loading</h2>
 <div class="row"><div class="g">Tap <b>SAVE</b></div><div class="e">Opens the page that fits: PATTERNS on a sequencer page, otherwise MULTIS in LAYER and PATCHES in DUEL and STEREO. <b>SELECT</b> moves between PATCHES, PATTERNS, MULTIS, TOOLS.</div></div>
 <div class="row"><div class="g">Hold <b>SAVE</b></div><div class="e">Overwrites the slot your sound came from; <b>OCT+</b> yes, <b>OCT-</b> no. On the MORPH page with both parts selected (ALGORITHM's middle), each part goes over its own slot.</div></div>
-<div class="row"><div class="g">MIDI program change</div><div class="e">LAYER: program 0 to 26 on part 1's channel loads multis M01 to M27 (bank 0 only; 0 to 15 and M01 to M16 on plain DUELL). DUEL and STEREO: program n loads sound #n+1 (bank 0 or 1); bank 2, program n loads #129 + n.</div></div>
+<div class="row"><div class="g">MIDI program change</div><div class="e">LAYER: program 0 to 26 on part 1's channel loads multis M01 to M27 (bank 0 only; 0 to 15 and M01 to M16 on plain DUELL). DUEL and STEREO: program n loads sound #n+1 (bank 0 or 1); bank 2, program n loads #129 + n. Banks 3 and 4 do the same but always load the factory sound, even where you saved your own.</div></div>
 <div class="row"><div class="g">Backup (installer page or editor Backup page)</div><div class="e">Saves patches, multis, patterns, user wavetables and settings. A flash keeps your saved data; back up before every flash. Room for 128 patches, 26 multis (M01 to M26), 32 patterns (P01 to P32).</div></div>
 </section>
 
@@ -146,14 +146,14 @@ footer{margin-top:10px;font-size:12px;color:var(--mute)}
 
 <section>
 <h2>TIDE: the round on HOME</h2>
-<div class="row"><div class="g">Tap <b>HOME</b></div><div class="e">MORPH, then TIDE SETTINGS, then AUTO TIDE, one tap each. <b>ALGORITHM</b> picks PART 1, the middle or PART 2 on all of them: the middle is both parts, playing the PLAY MODE row's LAYER, STEREO or DUEL (the header names it).</div></div>
+<div class="row"><div class="g">Tap <b>HOME</b></div><div class="e">The sound, then AUTO TIDE, then TIDE SETTINGS, one tap each. <b>ALGORITHM</b> picks PART 1, the middle or PART 2 on all of them: the middle is both parts, playing the PLAY MODE row's LAYER, STEREO or DUEL (the header names it).</div></div>
 <div class="row"><div class="g">Pills beside the capsules</div><div class="e">Dim pill by part 1: busiest audio block of the last 4 s, in % of its time. Red badge by part 2 (only after a miss): audio blocks missed recently; it goes away after a minute with no new miss.</div></div>
-<div class="row"><div class="g">MORPH page</div><div class="e">The hands-on page: K1 the fader A to B (two steps a click), K2 FILTER, K3 RESONANCE, K4 ECHO (a multi with a genre tag in its name, such as DUB or ACID, gets that genre's macros instead: the KNOBS row). With both parts selected every knob moves each part by the same amount. Hold OCT+ and click K1: a new End B (no UNDO). OCT- + a knob: K1 back to the original sound, K2 to K4 back to the loaded sound's value.</div></div>
+<div class="row"><div class="g">First page</div><div class="e">The sound: four knobs in whole words that follow the kind of sound. With both parts selected they are CUTOFF, DRIVE, ECHO and REVERB, and every knob moves each part by the same amount. Hold OCT+ and click K1: a new End B. OCT- + a knob: that value as the sound was loaded. MORPH is knob 1 of AUTO TIDE.</div></div>
 </section>
 
 <section>
 <h2>TIDE: AUTO TIDE</h2>
-<div class="row"><div class="g"><b>K1</b> GLIDE</div><div class="e">Twist right to go to B, left to go to A; it starts on the next bar. Twist two detents while it runs and it stops where it is.</div></div>
+<div class="row"><div class="g"><b>K1</b> GLIDE</div><div class="e">A turn is MORPH by hand, from A to B. Hold OCT+ and turn: the glide starts, right to B, left to A, on the next bar. Two detents without OCT+ while it runs and it stops where it is.</div></div>
 <div class="row"><div class="g"><b>K2</b> MODE (AUTO TIDE mode)</div><div class="e">What happens at each arrival: EVOLVE or TRAVEL.</div></div>
 <div class="row"><div class="g"><b>K3</b> TIME</div><div class="e">Bars for one trip: 1, 2, 4, 8, 16, 32, 64.</div></div>
 <div class="row"><div class="g"><b>K4</b> WAIT</div><div class="e">Bars to hold at each arrival: OFF, 1, 2, 4, 8, 16.</div></div>
@@ -170,7 +170,6 @@ footer{margin-top:10px;font-size:12px;color:var(--mute)}
 <div class="row"><div class="g"><b>STYLE</b></div><div class="e">DUB (the default), DEEP, MINIMAL, AMBIENT, PEAK, DRONE, CUSTOM. One pick sets MODE, TIME, WAIT and ARC, and how a trip breathes (the wash); the notes play as stored. Changing MODE, TIME, WAIT or ARC by hand makes it CUSTOM.</div></div>
 <div class="row"><div class="g"><b>MODE</b></div><div class="e">The AUTO TIDE mode, as K2 there: EVOLVE or TRAVEL.</div></div>
 <div class="row"><div class="g"><b>ARC</b></div><div class="e">OFF, RISE or DROP: the long shape of rise, peak and breakdown in the sound (brighter, then softer, and PERFORM's filter). Acts in automatic EVOLVE and TRAVEL.</div></div>
-<div class="row"><div class="g"><b>KNOBS</b></div><div class="e">Which set K2, K3 and K4 play on HOME page 1 (K1 is always MORPH): AUTO (reads the first word of the multi's name), STD, DUB, HSE, TECH, ACID, ELEC, AMB. Every new End B is rolled MUSIC.</div></div>
 <div class="row"><div class="g"><b>AMOUNT</b></div><div class="e">0 to 100 %: how far a roll may go (the MORPH page's knob 4 until 1.0.0-b7). Not part of a STYLE.</div></div>
 <div class="row"><div class="g"><b>REC</b></div><div class="e">ADD (the default) or REPLACE: when you record live into a step that holds notes, a new note is added to them, or the first note of the pass takes their place (a chord played together is kept). On an ARP SEQ part a key sets the step's note (one note a step). Not part of a STYLE.</div></div>
 <div class="row"><div class="g"><b>PLAY MODE</b> / <b>XFADE</b> / <b>SPLIT</b></div><div class="e">The last three rows: LAYER, STEREO or DUEL; the velocity crossfade; the key split (OFF, MIDDLE, then a note). PLAY MODE is what ALGORITHM's middle plays (changing it moves ALGORITHM there). XFADE acts in the middle in LAYER; SPLIT in the middle in any mode. Knobs 2 to 4 move them by the clicks you turn; OCT+ / OCT- step XFADE 10 % and SPLIT an octave.</div></div>

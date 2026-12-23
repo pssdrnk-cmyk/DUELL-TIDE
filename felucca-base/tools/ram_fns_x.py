@@ -19,7 +19,8 @@ ENGINES = {
              "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2", "px_svf_coef",
              "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan"],
     "ANALOG": ["analog_render", "an_drive", "analog_render_m", "analog_render_x", "atg_analog", "atg_osc_b"],
-    "NOISE": ["noise_render", "noise_inc"],
+    "NOISE": ["noise_render", "noise_inc", "noise_mk", "noise_block", "noise_weather", "na_run", "na_tune"],   # (b22: noise_mk came back from range Z; the air: noise_block and what it calls)
+    "GROUND": ["ground_block"],                   # (b22: once a block, from range Z, which has no room for it any more; it calls div_samples there)
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]
 # DUELL_TWOCORE=1: core 1's own code (hal/fm1_core1.h: the waiting loop fm1_c1_main with the job inlined, and the entry stub fm1_c1_entry, both in the section

@@ -13,6 +13,8 @@
  *   drive   DIRT: tanh with the level kept
  *   dip     AFTER the diffusion and the drive: 0 to 0.75 of a 16th pressed down, then a swell to full by the next 16th. RUN mixes that curve with the 16th gate, in which the kick's own 16th
  *           is empty and the one after it quieter. Both curves run on one clock (`pos`, in 16ths since the kick), so no value of RUN jumps
+ *   ghosts  a soft kick is no new beat: `pos` runs on, it only presses down what sounds for its own 16th, as deep as it is loud (ground_block)
+ *   opening a bar without any kick, soft or full: tank and sub come up to a drone within the next half bar (`idle`, 16ths since any kick)
  *   tone    two low-pass poles, 90 Hz .. 1.8 kHz
  * Everything the player or the listener moves is smoothed here. No division and no call per sample. */
 #define GR_FS_DIV 4u
@@ -32,14 +34,17 @@ typedef struct {
     uint32_t held[4];                                   /* the notes held on the part now */
     uint8_t cnt[12];                                    /* this bar's notes below C4, by pitch class */
     uint8_t root;                                       /* the root now, as a note 24..35 */
-    uint8_t last;                                       /* the note that started it */
+    uint8_t last;                                       /* the unit's own note that started it */
     uint8_t run;                                        /* 1: plays on without a key */
     uint8_t stop;                                       /* 1: fades out in 40 ms and ends */
     uint8_t kick;                                       /* a kick for the next block: its velocity, 0 none */
-    uint8_t kseen;                                      /* a kick note was heard since the transport started (else the clock's beat stands in) */
+    uint8_t kseen;                                      /* a kick note was heard since the transport started (else the clock's beat stands in); above 1: a full one (until then a soft one counts in full) */
     uint8_t clk, was, skey, vel;                        /* the last 16th seen, the transport as last seen, the unit's key that stopped it, the velocity it started with */
-    int32_t pos, dpos;                                  /* 16ths since the kick, Q20, and a block's step of it */
+    uint8_t latch, off, kroot;                          /* a note of the unit's own keeps it going; the beats a MIDI note let go still has, + 1 (0: none); the root to go back to: the latched note's, a chord's */
+    uint8_t mid, rel;                                   /* a MIDI note has had the root since the latch; the blocks in which a note-off still belongs to the chord of the one before */
+    int32_t pos, dpos;                                  /* 16ths since the (full) kick, Q20, and a block's step of it */
     int32_t open, kv;                                   /* the breakdown, the kick's velocity (Q15) */
+    int32_t idle, gd, dent;                             /* 16ths since any kick, soft or full (Q20); a soft one's depth and what it leaves now (Q15) */
     /* the sound */
     lchaos_t ch;                                        /* the slow drift (never the same twice) */
     int32_t chacc, dx, dz;
@@ -102,16 +107,15 @@ static inline __attribute__((always_inline)) void gr_ap(int16_t *d, uint32_t len
     *at = (uint16_t)a;
 }
 
+/* the dip at p 16ths after its hit (Q20): down to d for 0.75 of a 16th, back up by 1.6, up after it */
+static inline int32_t gr_dip(int32_t p, int32_t d, int32_t up)
+{
+    return p < GR_16TH * 3 / 4 ? d : p < GR_16TH * 8 / 5 ? d + mulq15(32767 - d, gr_sm((p - GR_16TH * 3 / 4) / 28)) : up;
+}
 /* the curve of the dip and the gate this block, Q15: pos in 16ths since the kick (Q20), r RUN (Q15), len the notes' length (Q15 of a 16th) */
 static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
 {
-    int32_t p = S->pos, d = 4200 - mulq15(2200, S->kv), gr, gg = 0, x = (p & (GR_16TH - 1)) >> 5, k = p >> 20;
-    if (p < GR_16TH * 3 / 4)
-        gr = d;
-    else if (p < GR_16TH * 8 / 5)
-        gr = d + mulq15(32767 - d, gr_sm((p - GR_16TH * 3 / 4) / 28));
-    else
-        gr = S->sw;
+    int32_t p = S->pos, gr = gr_dip(p, 4200 - mulq15(2200, S->kv), S->sw), gg = 0, x = (p & (GR_16TH - 1)) >> 5, k = p >> 20;
     if (k && x < len) {
         gg = 32767 - (x >> 2);                           /* (each note falls a little as it sounds) */
         if (len - x < 3277)
@@ -122,30 +126,66 @@ static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
     return gr + mulq15(gg - gr, r);
 }
 
-/* once a block and part, sounding or not: the place since the last kick, the breakdown; a stop that has faded out ends the voice */
+/* once a block and part, sounding or not: the place since the last kick, the breakdown; a stop that has faded out ends the voice.
+ * A SOFT kick (a ghost note between the beats, on the kick's own note) is no new beat: it dents what sounds, as deep as it is loud, and the roll counts on from the full one. Up to
+ * velocity GR_SOFT only that (half the level at 59); from there to GR_FULL it takes on the full kick's depth, burst and swell; from GR_FULL on it is one */
+#define GR_SOFT 59u                                     /* (written patterns: ghosts 40 .. 60, kicks 90 .. 127, nothing between; what lies there comes from a roll played by pressure) */
+#define GR_FULL 75u
+#define GR_OPEN 17                                      /* 16ths without any kick until it opens: a bar, and one more (a single kick a bar, a little late, is no breakdown) */
+/* the burst of a hit p 16ths after the one before (Q20), 32768 = all of it: in a roll each hit throws less, so the diffusion does not fill up (the rumble came back 5 dB louder after one).
+ * All of it from 1 7/8 on: kicks an 8th apart, a little early or late, are no roll */
+static inline int32_t gr_hit(int32_t p)
+{
+    return p < GR_16TH * 15 / 8 ? 11168 + (((p >> 6) * 45) >> 6) : 32768;
+}
 static void ground_block(track_t *t)
 {
     ground_t *S = ENG_MEM((uint32_t)(t - trk));
     voice_t *v = &t->v[0];
-    uint32_t l16 = div_samples(2), clk = song.playing || (S && S->kseen);
+    uint32_t l16 = div_samples(2), clk = song.playing || (S && S->kseen), k;
+    int32_t ago, e = 0;                                 /* 16ths since the hit before (Q20); a new burst */
     if (!S)
         return;
     S->dpos = (int32_t)((CTL * (uint32_t)GR_16TH) / (l16 < 256u ? 256u : l16));
-    if (S->kick) {
-        S->kv = S->kick * 258;
-        S->kick = 0;
+    k = S->kick;
+    S->kick = 0;
+    ago = S->idle;
+    S->idle = k ? 0 : S->idle < 48 * GR_16TH ? S->idle + S->dpos : S->idle;
+    if (k >= GR_FULL || (k && S->kseen < 2u)) {
+        ago = S->kv ? S->pos : GR_BAR;                   /* (from full hit to full hit) */
+        S->kv = (int32_t)k * 258;
         S->pos = 0;
         S->sw = 32767;
-        S->ke = 14000 + mulq15(18767, S->kv);
-        S->open = 0;                                     /* (the kick is back: tight on this very hit; the dip hides the change) */
+        e = 14000 + mulq15(18767, S->kv);
+        S->open = S->gd = 0;                             /* (the kick is back: tight on this very hit; the dip hides the change) */
+        if (k >= GR_FULL)
+            S->kseen |= (uint8_t)(S->kseen << 1);
     } else {
         S->pos += S->dpos;
         if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
             S->pos -= GR_BAR;
+        if (k) {
+            int32_t h = k > GR_SOFT ? (int32_t)(k - GR_SOFT) : 0;
+            e = (14000 + (int32_t)k * 148) * h >> 4;
+            S->gd = (int32_t)k * 256 + h * 667;          /* (at GR_FULL the full kick's own depth) */
+            S->sw += ((32767 - S->sw) * h) >> 4;
+        }
+        if (S->gd) {
+            if (S->idle > GR_16TH * 8 / 5)
+                S->gd = 0;
+            S->dent = gr_dip(S->idle, 32767 - S->gd, 32767);
+        }
     }
-    if (S->pos > (clk ? 9 * GR_16TH : 4 * GR_16TH)) {   /* a little over two beats without a kick (a skipped one and half time never get here) */
-        S->open += S->dpos / 192;                        /* the full drone 6 16ths later: inside that bar */
+    if (k) {
+        e = mulq15(e, gr_hit(ago));
+        S->ke = e > S->ke ? e : S->ke;
+    }
+    if (S->idle > (clk ? GR_OPEN * GR_16TH : 4 * GR_16TH)) {
+        S->open += S->dpos / 192;                        /* the full drone 6 16ths later: inside the next half bar */
         S->open = S->open > 32767 ? 32767 : S->open;
+    } else if (S->open && clk) {
+        S->open -= S->dpos / 64;                         /* (only a soft kick gets here with it open: two 16ths, there is no dip to hide it) */
+        S->open = S->open < 0 ? 0 : S->open;
     }
     if (S->stop && !(v->active && S->fade)) {
         S->stop = 0;
@@ -205,6 +245,8 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     len = 15000 + (tail >> 2) + (tail >> 3);
     g1 = gr_curve(S, r, len);
     g1 += mulq15((song.playing || S->kseen ? 24000 : 31000) + (S->dz >> 3) - g1, op);   /* (a note held with no clock is a plain bass note: as loud as the others) */
+    if (S->gd)
+        g1 = mulq15(g1, S->dent);                        /* (a soft kick) */
     if (S->stop) {
         S->fade -= 32767 / 55;                           /* 40 ms */
         S->fade = S->fade < 0 ? 0 : S->fade;
@@ -225,9 +267,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     /* ---- the burst into the tank; the direct sub in w */
     for (i = 0; i < (int32_t)GR_M; i++) {
         int32_t s, q;
-        S->inc += (uint32_t)((int32_t)(m->inc * GR_FS_DIV - S->inc) >> 7);   /* the glide to a new root, 12 ms */
-        if (!S->ph && !S->inc)
-            S->inc = m->inc * GR_FS_DIV;
+        S->inc += (uint32_t)((int32_t)(m->inc * GR_FS_DIV - S->inc) >> 7);   /* the glide to a new root, 12 ms (a cold start comes up from 0 the same way) */
         S->ph += S->inc;
         s = sine_i(S->ph);
         S->ix += (ix1 - S->ix) >> 6;
@@ -297,8 +337,9 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         S->z1 += ((s - S->z1) * ko) >> 15;
         S->z2 += ((S->z1 - S->z2) * ko) >> 15;
         S->y = soft_knee(S->z2, 22000);
+        s = S->y - y0;                                   /* (once: for all the compiler knows out[] may be the part's memory) */
         for (j = 0; j < (int32_t)GR_FS_DIV; j++)
-            out[i * (int32_t)GR_FS_DIV + j] += voice_amp(y0 + (((S->y - y0) * (j + 1)) >> 2), m, (uint32_t)(i * (int32_t)GR_FS_DIV + j));
+            out[i * (int32_t)GR_FS_DIV + j] += voice_amp(y0 + ((s * (j + 1)) >> 2), m, (uint32_t)(i * (int32_t)GR_FS_DIV + j));
     }
 }
 

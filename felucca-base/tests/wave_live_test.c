@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* wave_live_test: the MORPH page's wave picture from REAL sound, end to end: the browser emulator's device (web/emu/felucca_web.c: the synth, fx.c's scope tap in the audio interrupt, the
+/* wave_live_test: HOME's wave picture (the MORPH page's until b22) from REAL sound, end to end: the browser emulator's device (web/emu/felucca_web.c: the synth, fx.c's scope tap in the audio interrupt, the
  * main loop, ui_scope.c's reader, the screen) built natively, a fresh unit (M01, LAYER, the part selection on BOTH), the page reached with HOME, then keys played. The picture is judged on
  * the screen itself: in each part's half, column by column, the lowest lit row is the front ridge's foot; the front is ALIVE in a frame when those rows span 3 rows or more (a flat line
  * spans 0). scope_test feeds synthetic rings and passed while the page showed a flat stack in the emulator (b5 WIP, 2026-11-08: the 8-bit tap at 1/128 of the half scale turned a held chord
@@ -12,7 +12,8 @@
  *   off HOME  an edit page: the encoder picks PART 1 / PART 2 only, BOTH stays for HOME
  *   saw       #25 DRIVEN SAW, a new note every 250 ms, then one held: no older line drawn more than 2 px under a newer one for 4 points in any picture (b6 W1: 1 in 15 at 1.0.0-b5), as drawn
  *             (WL_TEST_Y: the points wl_stack drew); and the whole stack (WAVE LAB's, 12 older lines in this lane) keeps its shape and moves back: 10 shaped older lines a look on
- *             changing notes, 95 % of them held (the W1 drop-outs left 0.9 and 3.8 of 5)
+ *             changing notes, 95 % of them held (the W1 drop-outs left 0.9 and 3.8 of 5); b22: with both parts chosen HOME's lanes are lower and hold 9 lines: the same share of them
+ *   light     (b22, the front line's glow) one part chosen and both: while the waves move, not a pixel of the names and the knobs around them changes, and the rows over each part's bar stay the ground
  * Run: wave_live_test (exit 0 = all ok) */
 #include <stdint.h>
 static int32_t live_y[2][16][240];                      /* (each line's height in each screen column as wl_stack last drew it, 1/16 px: ui_scope.c WL_TEST_Y; 0: not drawn there) */
@@ -65,16 +66,29 @@ static void turn(uint32_t role, int32_t n)
     web_enc(role, n);
     run(150);
 }
-/* the picture's halves, as ui_scope.c wl_area lays them out (b6: the whole area, the hint went to the ROLL / AMOUNT row; the old ay + ah - 20 cut both lanes 10 rows short) */
-static int32_t pic_y0, pic_ym, pic_y1;
+/* the two parts' rows, as ui_scope.c wl_area lays them out: part 1's pic_y0 .. pic_e0 - 1, part 2's pic_s1 .. pic_y1 - 1 (HOME with both parts chosen: part 2's name stands between them); again whenever the
+ * selection may have changed. pic_h: a lane's height as the stack is laid out in it */
+static int32_t pic_y0, pic_e0, pic_s1, pic_y1, pic_h;
 static void pic_rows(void)
 {
     int32_t ay, ah;
     area_rect(&ay, &ah);
     pic_y0 = ay;
     pic_y1 = ay + ah;
-    pic_ym = (pic_y0 + pic_y1) / 2;
+#if TIDE_HOME
+    pic_h = song.both ? UT_HM2_LANE : UT_HM_LANE;
+    if (song.both) {
+        pic_y0 = UT_HM2_WV1_Y, pic_e0 = UT_HM2_NM2_Y;
+        pic_s1 = UT_HM2_WV2_Y, pic_y1 = UT_HM2_WV_END;
+        return;
+    }
+    pic_e0 = pic_s1 = pic_y1 - UT_HM_LANE;
+#else
+    pic_e0 = pic_s1 = (pic_y0 + pic_y1) / 2;
+    pic_h = pic_e0 - pic_y0;
+#endif
 }
+static uint32_t pic_px(void) { return (uint32_t)(pic_e0 - pic_y0 + pic_y1 - pic_s1) * 240u; }   /* (a whole picture's pixels) */
 /* a pixel's brightness (the frame buffer holds RGB565 high byte first, as the LCD takes it) */
 static int32_t lum(uint32_t x, uint32_t y)
 {
@@ -146,6 +160,7 @@ static void watch(uint32_t ms, uint32_t mask, int strike, uint32_t *alive0, uint
 {
     uint32_t t, last = 0;
     *alive0 = *alive1 = *frames = *moved = 0;
+    pic_rows();
     for (t = 0; t < ms; t += 50u) {
         if (strike && t % 450u < 50u) {
             web_keys(0);
@@ -156,24 +171,53 @@ static void watch(uint32_t ms, uint32_t mask, int strike, uint32_t *alive0, uint
             run(50);
         if (t % 100u == 0u) {
             uint32_t h = pic_hash();
-            *alive0 += foot_span(pic_y0, pic_ym) >= 3;
-            *alive1 += foot_span(pic_ym, pic_y1) >= 3;
+            *alive0 += foot_span(pic_y0, pic_e0) >= 3;
+            *alive1 += foot_span(pic_s1, pic_y1) >= 3;
             *moved += h != last;
             last = h;
             (*frames)++;
         }
     }
 }
+#if TIDE_HOME
+/* the light of the front lines (ui_scope.c WL_GLOW) keeps to its part's rows: over ms of a moving picture, the pixels of the name's or names' and the knobs' rows that changed (*out), and the pixels that are not
+ * the ground in the rows of each wave's canvas above its bar, right of the tag (*over); how many looks had a new picture (*moved) */
+static void light(uint32_t ms, uint32_t *out, uint32_t *over, uint32_t *moved)
+{
+    static uint16_t was[240 * 240];
+    const int32_t y1 = song.both ? UT_HM2_WV_END : UT_HM_WV_END, top0 = (song.both ? pic_e0 : pic_s1) - pic_h + UT_HM_BAR_TOP, top1 = pic_y1 - pic_h + UT_HM_BAR_TOP;
+    uint32_t t, last = 0, h;
+    int32_t x, y;
+    *out = *over = *moved = 0;
+    memcpy(was, web_fb, sizeof was);
+    for (t = 0; t < ms; t += 100u) {
+        run(100);
+        h = pic_hash();
+        *moved += h != last;
+        last = h;
+        for (y = HM_NAME_Y; y < Y_FOOT; y++)
+            for (x = 0; x < 240; x++) {
+                const uint16_t q = web_fb[y * 240 + x];
+                if (y < pic_y0 || y >= y1 || (y >= pic_e0 && y < pic_s1))
+                    *out += q != was[y * 240 + x];
+                else if (x >= WL_X0 && (y < pic_e0 ? y < top0 : y < top1))
+                    *over += swap16(q) != T_BG;
+            }
+    }
+}
+#endif
 /* part k's stack as wl_stack last drew it (WL_TEST_Y): the longest run of points where a shaped older line lies more than 2 px under a newer shaped one (*ne: the shaped older lines,
  * *nl: the lines the lane holds). Shaped, as wl_stack decides: inside the lane's count and not flat (silence, a tail) */
 static uint32_t live_cross(uint32_t k, uint32_t *ne, uint32_t *nl)
 {
     const wl_t *s = &wl[k];
-    const int32_t h = k ? pic_y1 - pic_ym : pic_ym - pic_y0;
-    int32_t a, st, nf = wl_fit(h, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, q, p, best = 0;
+    int32_t a, st, nf = wl_fit(pic_h, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, q, p, best = 0;
     uint32_t shp = 0;
     *ne = 0;
     *nl = (uint32_t)nf;
+#if TIDE_HOME
+    a = WL_HOME_A;                                       /* (HOME: the pictures are kept at one height and drawn at their lane's) */
+#endif
     if (nr < 2 || s->a != (uint8_t)a || (s->flat & 1u))
         return 0;
     for (r = 0; r < nr; r++)
@@ -252,8 +296,8 @@ int main(void)
         for (f = 0; f < 20u; f++) {
             uint32_t p0, p1;
             run(100);
-            p0 = (uint32_t)pieces(pic_y0, pic_ym);
-            p1 = (uint32_t)pieces(pic_ym, pic_y1);
+            p0 = (uint32_t)pieces(pic_y0, pic_e0);
+            p1 = (uint32_t)pieces(pic_s1, pic_y1);
             worst0 = p0 > worst0 ? p0 : worst0;
             worst1 = p1 > worst1 ? p1 : worst1;
         }
@@ -268,9 +312,29 @@ int main(void)
         run(3000);
         pics = (wlh_n - h0) / 2u;
         per = pics ? (wlh_px - px0) / pics : 0u;
-        snprintf(w, sizeof w, "rows: PEDAL BASS, 3 s: %u pictures, %u px of the wave sent a picture on average (the whole one is %u)", pics, per, (unsigned)((pic_y1 - pic_y0) * 240));
-        ok(w, pics >= 20u && per < (uint32_t)((pic_y1 - pic_y0) * 240));
+        snprintf(w, sizeof w, "rows: PEDAL BASS, 3 s: %u pictures, %u px of the wave sent a picture on average (the whole one is %u)", pics, per, (unsigned)pic_px());
+        ok(w, pics >= 20u && per < pic_px());
     }
+
+#if TIDE_HOME
+    /* light: the same loud scene with both parts chosen, then with each alone */
+    {
+        uint32_t sel = song.sel, o, v, m;
+        static const char *const N[3] = {"both parts", "part 1", "part 2"};
+        for (i = 0; i < 3u; i++) {
+            part_select(i ? i - 1u : 2u);
+            run(1200);                                   /* (what ALGORITHM says is gone) */
+            pic_rows();
+            light(3000, &o, &v, &m);
+            snprintf(w, sizeof w, "light: %s chosen, 3 s: the waves moved in %u of 30 looks, %u pixels of the names and knobs changed, %u lit over the bars%s", N[i], m, o, v, i ? "" : " (2 rows there, an older line may reach them: reported only)");
+            ok(w, m >= 20u && !o && (!i || !v));
+        }
+        song.sel = (uint8_t)sel;
+        part_select(2u);
+        run(300);
+        pic_rows();
+    }
+#endif
 
     /* select: PART 1, BOTH, PART 2 on the page (TIDE_PLAYSEL: the middle named by the PLAY MODE row) */
     turn(EN_ALGO, -1);
@@ -322,6 +386,7 @@ int main(void)
         preset_go(24);                                   /* (#25 DRIVEN SAW) */
         SEL_BOTH = 1;
         run(1500);
+        pic_rows();
 #if WL_FLOW
         tf = 12u * WL_FLOW_PACE * (beat_samples() / 4u) / (FS / 1000u) + beat_samples() / (FS / 1000u) + 500u;   /* (b10 wave flow: the stack fills a line every WL_FLOW_PACE 16ths, after a beat
                                                                                                                        * of easing from the rest's pace: the shaped lines are counted once it is full) */
@@ -350,17 +415,20 @@ int main(void)
         web_keys(0);
         snprintf(w, sizeof w, "saw: DRIVEN SAW, a new note every 250 ms: looks where an older line lies over 2 px under a newer one for 4 points %u of 516 (b10: hidden, not drawn: reported only)", xs);
         ok(w, 1);
-        snprintf(w, sizeof w, "saw: the stack moves back whole, none laid flat: %u shaped older lines over %u looks of part 1 from %u ms (the stack full; need 10 a look of %u; b5 0.9 of 5)", es, nes, tf, nl - 1u);
-        ok(w, nes > 0u && es >= 10u * nes);
+        snprintf(w, sizeof w, "saw: the stack moves back whole, none laid flat: %u shaped older lines over %u looks of part 1 from %u ms (the stack full; need 10 a look in 12, here of %u; b5 0.9 of 5)", es, nes, tf, nl - 1u);
+        ok(w, nes > 0u && 12u * es >= 10u * (nl - 1u) * nes);
         snprintf(w, sizeof w, "saw: one held, after 0.6 s: crossings %u of %u looks (hidden behind the newer line since b10: reported only), echoes %u.%02u a look (need 95 %% of %u)", xh, 2u * pics, eh / pics, eh * 100u / pics % 100u, nl - 1u);
         ok(w, 20u * eh >= 19u * (nl - 1u) * pics);
     }
 
     snprintf(w, sizeof w, "rows: all %u halves of the whole run left the panel equal to the canvas (%u pixels differ); %u px of the wave a picture on average over the run", wlh_n, wlh_bad, wlh_n ? wlh_px / (wlh_n / 2u) : 0u);
-    ok(w, wlh_n >= 200u && wlh_bad == 0u && wlh_px / (wlh_n / 2u) < (uint32_t)((pic_y1 - pic_y0) * 240));
+    ok(w, wlh_n >= 200u && wlh_bad == 0u && wlh_px / (wlh_n / 2u) < pic_px());
     {   /* b11 (QC PR 81): the soft ends: the waves' outermost columns (WL_X0, WL_X1) fade fully into the ground in every row of the picture, the middle has ink */
         uint32_t y, outer = 0, mid = 0;
+        pic_rows();
         for (y = (uint32_t)pic_y0; y < (uint32_t)pic_y1; y++) {
+            if (y >= (uint32_t)pic_e0 && y < (uint32_t)pic_s1)
+                continue;
             outer += (swap16(web_fb[y * 240u + WL_X0]) != T_BG) + (swap16(web_fb[y * 240u + WL_X1]) != T_BG);
             mid += swap16(web_fb[y * 240u + 130u]) != T_BG;
         }

@@ -65,7 +65,7 @@ LEGACY = {
 
 # icons the redesign adds (header, dialogs, lists, menu); name -> Fukiai glyph
 EXTRA = {
-    # (1.1: the ones no screen draws are gone: x_pause x_play_o x_star_o x_check x_power x_doc x_plus x_minus
+    # (1.1: the ones no screen draws are gone: x_pause x_play_o x_check x_power x_doc x_plus x_minus
     #  x_undo x_redo x_palette x_back x_down x_up x_hugelton x_fx x_timer; add one back with its first use)
     "x_play": "control_play_f", "x_stop": "control_stop_f", "x_rec": "control_rec_f", "x_rec_o": "control_rec_o",
     # (1.0.2: the tracks' circled numerals are no longer baked: icons.c trk_icon draws a digit on a cushion)
@@ -89,6 +89,8 @@ EXTRA = {
     "x_nofile": "symbol_document_disabled",
     # the MENU's tabs (ui_menu.c, 1.0.5): DISPLAY (CONTROL x_knob, AUDIO x_speaker, 1.2 MIDI midi, SYSTEM x_cog)
     "x_eye": "symbol_eye",
+    # PATCHES' KNOB 3: the star of a sound that is no favourite (its outline; x_star is the filled one)
+    "x_star_o": "symbol_star_o",
 }
 
 # a glyph given as a tuple: the first one the font has (a glyph still to be drawn falls back to a stand-in;
@@ -104,7 +106,7 @@ FIT_TO = {"system_battery_0": "system_battery_4"}
 # new icons that are also needed at 12 px (list rows, menu values)
 # (b20 flash room: only the ones firmware/src names; x_cog x_usb x_warn x_left x_song x_motion_del x_hpf x_reverse
 # x_tstop x_freeze had cells no screen drew. Their enum ids stay, with no cell: AI12_IDX 0xFF)
-SMALL_EXTRA = ["x_star", "x_lock", "x_folder", "x_right",
+SMALL_EXTRA = ["x_star", "x_star_o", "x_lock", "x_folder", "x_right",
                "x_mixer", "x_pattern", "x_motion", "x_motion_rec",
                "x_repeat"]
 # legacy names no screen draws (1.1): kept in the enum (assets/icons.json's order), not rasterised (no cell)

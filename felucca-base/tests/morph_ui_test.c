@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL build step 4b: the MORPH's page, its MIDI CCs, the matrix source, its settings (SPEC 3.4, 3.4a, 3.5, 4.4).
  *   ROUND      MORPH, MORPH SET, MODE, MIXER (v2, SPEC 3.5; 0.2.14: no OVERVIEW): HOME's taps and SELECT; MORPH is the main page
- *   KNOBS      MORPH (v3): KNOB 1 the fader, 2 ROLL A (left) / B (right), 3 nothing (1.0.0-b5: no UNDO; no KEEP), 4 AMOUNT;
+ *   KNOBS      b22: HOME (its page is still called MORPH in the table) has the sound's own four knobs; MORPH by hand is KNOB 1 of AUTO TIDE. The older text, for the page of before (TIDE_HOME 0):
+ *              MORPH (v3): KNOB 1 the fader, 2 ROLL A (left) / B (right), 3 nothing (1.0.0-b5: no UNDO; no KEEP), 4 AMOUNT;
  *              MORPH SET: KNOB 1 SMART, 2 ARP, 3 PITCH, 4 empty (0.2.9: TARGET is ALGORITHM's BOTH on the MORPH page). Each drives
  *              its morph call on the parts TARGET says (SELECTED: the part ALGORITHM picked; BOTH: both)
  *   GESTURE    a nudge below the detent never acts (rested, reversed); one twist past it acts exactly once, however far
@@ -19,6 +20,11 @@
 static unsigned char mtn[4][2];                                   /* each end's new values since its sound's load, 1 = the Original only (morph.c MORPH_TEST_NEW: the count n[] gave up to 1.0.0-b4) */
 #define MORPH_TEST_NEW(pi, e, reset) (mtn[(pi) & 3u][(e) & 1u] = (unsigned char)((reset) ? 1u : mtn[(pi) & 3u][(e) & 1u] + 1u))
 #include "ui_test.c"
+#if TIDE_HOME                                            /* part p's value of parameter id as the sound was loaded (morph.c) */
+#define H1_LOADED(p, id) hm_orig[p][0][home_ix(id)]
+#else
+#define H1_LOADED(p, id) h1_orig[p][(id) == P_FREEA ? 0 : (id) == P_FREEB ? 1 : 2]
+#endif
 
 static int bad, ncheck;
 static int expect(const char *what, int ok)
@@ -166,10 +172,66 @@ static void fresh(void)
  * offers now (t_home1 checks the page's own knobs): K2 left a ROLL of A (MIDI's ROLL A, the same action), right OCT+ held + K1; K4 AMOUNT as the row does it,
  * from the selected part's value onto the selection; K3 nothing (as before) */
 static void turn_ui(uint32_t role, int32_t s) { turn(role, s); }
+static char fader_said[24];                              /* (what the header said to the last turn of MORPH by hand) */
+/* MORPH by hand, s detents: b22 HOME's four knobs are the sound's, the fader is KNOB 1 of AUTO TIDE (there and back again); the MORPH page of before: its own KNOB 1 */
+static void turn_fader(int32_t s)
+{
+#if TIDE_HOME
+    go_title("AUTO TIDE"); frames(32);
+    ui.msg_t = 0;
+    turn_ui(EN_K1, s);
+    str_cpy(fader_said, ui.msg_t ? ui.msg : "", sizeof fader_said);
+    go_title("MORPH"); frames(32);
+#else
+    turn_ui(EN_K1, s);
+#endif
+}
+#if TIDE_HOME
+/* HOME's four knob names, left to right, as drawn (rows HM_K_Y .. the names' last), against the ones of part pi's sound; spaces left out, a name set letter by letter read back together */
+static int home_names_are(uint32_t pi)
+{
+    char want[64] = "", got[64] = "";
+    uint32_t i, k, n = 0, w = 0;
+    int32_t at = -1;
+    for (k = 0; k < 4u; k++) {
+        const char *s = HM_CTL[home_ctl(pi, k)].name;
+        for (; *s && w < sizeof want - 1u; s++)
+            if (*s != ' ')
+                want[w++] = *s;
+    }
+    screen_read();
+    for (;;) {                                           /* (the texts of the row in the order they stand) */
+        uint32_t best = txt_n;
+        for (i = 0; i < txt_n; i++)
+            if (txt_log[i].y0 >= HM_K_Y && txt_log[i].y1 <= HM_K_NBASE + 3 && txt_log[i].x0 > at && (best == txt_n || txt_log[i].x0 < txt_log[best].x0))
+                best = i;
+        if (best == txt_n)
+            break;
+        at = txt_log[best].x0;
+        for (i = 0; txt_log[best].s[i] && n < sizeof got - 1u; i++)
+            if (txt_log[best].s[i] != ' ')
+                got[n++] = txt_log[best].s[i];
+    }
+    if (strcmp(want, got))
+        printf("morphui: HOME's knob names read '%s', want '%s'\n", got, want);
+    return !strcmp(want, got);
+}
+static uint32_t name_ink(uint16_t c)                     /* HOME: the pixels of colour c in the name's strip */
+{
+    uint32_t n = 0, i;
+    for (i = HM_NAME_Y * 240u; i < (uint32_t)(HM_NAME_Y + HM_NAME_H) * 240u; i++)
+        n += host_screen[i] == swap16(c);
+    return n;
+}
+#endif
 static void turn_old(uint32_t role, int32_t s)
 {
-    if (!s || ui.layer || ui.perf || cur_page()->graph != GR_MORPH || (role != EN_K2 && role != EN_K3 && role != EN_K4)) {
+    if (!s || ui.layer || ui.perf || cur_page()->graph != GR_MORPH || (role != EN_K1 && role != EN_K2 && role != EN_K3 && role != EN_K4)) {
         turn_ui(role, s);
+        return;
+    }
+    if (role == EN_K1) {
+        turn_fader(s);
         return;
     }
     if (role == EN_K2) {
@@ -451,16 +513,41 @@ static void t_knobs(void)
     fresh();
     morph_page();
     turn(EN_K1, 10);
-    expect("KNOB 1: the selected part's fader (10; TIDE 20: two steps a detent), the other part's stays (SELECTED)", mph[0].fader == K1F(10u) && mph[1].fader == 0u);
+    expect("MORPH by hand (AUTO TIDE's KNOB 1): the selected part's fader (10; TIDE 20: two steps a detent), the other part's stays (SELECTED)", mph[0].fader == K1F(10u) && mph[1].fader == 0u);
     turn(EN_K1, -3);
-    expect("KNOB 1 left: the fader back (7; TIDE 14)", mph[0].fader == K1F(7u));
+    expect("  .. left: the fader back (7; TIDE 14)", mph[0].fader == K1F(7u));
     turn(EN_K1, -100);
-    expect("KNOB 1 clamps at 0 (A)", mph[0].fader == 0u);
+    expect("  .. clamps at 0 (A)", mph[0].fader == 0u);
     frame();
+#if TIDE_HOME                                            /* (b22: the A-B rail is on AUTO TIDE's knob-1 line, checked below; the fader's place is said as it turns, and HOME's name and values are in the part's colour, which goes from A's to B's) */
+    {
+        uint32_t ok = str_eq(fader_said, "MORPH A"), ink;
+        uint16_t ca, cm, cb;
+        const uint8_t pal = settings.palette;
+        settings.palette = UI_DEFAULT_INDEX; palette_set(UI_DEFAULT_INDEX);   /* (the tests power on in GREY, where every place has one colour) */
+        ui.force = 1; frame(); ui.force = 0;
+        ca = T_PTHEME(0);
+        ink = name_ink(ca) >= 20u;
+        turn(EN_K1, 32);
+        ok &= str_eq(fader_said, "MORPH 64");
+        cm = T_PTHEME(0);
+        ink &= name_ink(cm) >= 20u;
+        turn(EN_K1, 200);
+        ok &= mph[0].fader == 127u && str_eq(fader_said, "MORPH B");
+        cb = T_PTHEME(0);
+        ink &= name_ink(cb) >= 20u;
+        expect("  .. clamps at 127 (B); the header says where it is: MORPH A, MORPH 64, MORPH B", ok);
+        expect("  .. HOME shows it: the sound's name in the part's colour, another one at A, 64 and B", ink && ca != cm && cm != cb && ca != cb);
+        settings.palette = pal; palette_set(pal);
+    }
+    go_title("AUTO TIDE"); frames(32);                   /* (.. where the knob is, its line is the rail) */
+    turn_ui(EN_K1, -200);
+    frame();
+#endif
     expect("knob 1's line is the A-B rail at A (B16: A, the track, B; no MORPH word, no bare letter)", rail_is());
-    turn(EN_K1, 200);
+    turn_ui(EN_K1, 200);
     frame();
-    expect("KNOB 1 clamps at 127 (B), the card shows B", mph[0].fader == 127u && rail_is());
+    expect("KNOB 1 clamps at 127 (B), the rail is there", mph[0].fader == 127u && rail_is());
     {   /* B16: the rail's fill follows the fader: B full, 64 about half, A empty */
         int32_t fb = rail_fill_pct(0), fm, fa;
         mph[0].fader = 64u;
@@ -475,6 +562,7 @@ static void t_knobs(void)
         snprintf(rw, sizeof rw, "the A-B rail's fill follows the fader: B full, 64 about half, A empty (%d%%, %d%%, %d%%)", (int)fb, (int)fm, (int)fa);
         expect(rw, fb >= 95 && fm >= 40 && fm <= 60 && fa == 0);
     }
+    morph_page();
     turn(EN_K1, -127);
     a0 = mph[0].amount;
     a1 = mph[1].amount;
@@ -487,8 +575,12 @@ static void t_knobs(void)
         char pc[12];
         snprintf(pc, sizeof pc, "%s%%", amt_txt);
         (void)pc;
+#if TIDE_HOME
+        expect("  .. HOME's row: the names of the sound's own four knobs and nothing else (no ROLL, no AMOUNT: a TIDE SETTINGS row)", home_names_are(0));
+#else
         expect("  .. 1.0.0-b7: the fader on the knob-1 line (B16: the A-B rail), then the row: FLT, RSN, ECH; no ROLL, no AMOUNT (a TIDE SETTINGS row now)",
                rail_is() && mrow_has("FLT") && mrow_has("RSN") && mrow_has("ECH") && !mrow_has("ROLL") && !mrow_has("AMOUNT"));
+#endif
     }
     {   /* the picture (TIDE: the part's real sound, ui_scope.c): a new one every MV_MS by fm1_ms (b6: mv_clock), not before; none with MENU > ANIM OFF */
         uint32_t s0, s1, s2;
@@ -576,7 +668,11 @@ static void t_far(void)                                  /* (1.0.0-b5: UNDO's ch
     turn(EN_K1, 63);
     frame();
     frame();
+#if TIDE_HOME
+    expect("b22: with the fader between A and B the row still names the sound's four knobs, no ROLL", mph[0].fader > 0u && mph[0].fader < 127u && home_names_are(0));
+#else
     expect("1.0.0-b7: the slim row shows RSN for KNOB 3 and ECH for KNOB 4, no ROLL", mrow_has("RSN") && mrow_has("ECH") && !mrow_has("ROLL"));
+#endif
     settle();
     sa = seed_now(0, 0);
     sb = seed_now(0, 1);
@@ -598,7 +694,7 @@ static void t_target(void)
     algo_turns(ALGO_TO_P2);                             /* */
     expect("ALGORITHM: part 2 selected", song.sel == 1u && !SEL_BOTH && badge_lit() == 2u);
     turn(EN_K1, 20);
-    expect("SELECTED: KNOB 1 now moves part 2's fader only", mph[1].fader == K1F(20u) && mph[0].fader == 0u);
+    expect("SELECTED: MORPH by hand now moves part 2's fader only", mph[1].fader == K1F(20u) && mph[0].fader == 0u);
     turn(EN_K2, -MORPH_DET);
     expect("SELECTED: ROLL A rolls part 2 only", rolls(1, 0) == 2u && rolls(0, 0) == 1u);
     settle();
@@ -618,7 +714,7 @@ static void t_target(void)
     {   /* 1.0.0-b7: each part from its own fader by the same steps */
         uint32_t g0 = mph[0].fader, g1 = mph[1].fader;
         turn(EN_K1, 10);
-        expect("BOTH: KNOB 1 moves each fader from where it is by the same steps (1.0.0-b7)", g0 != g1 && mph[0].fader == g0 + 20u && mph[1].fader == g1 + 20u);
+        expect("BOTH: MORPH by hand moves each fader from where it is by the same steps (1.0.0-b7)", g0 != g1 && mph[0].fader == g0 + 20u && mph[1].fader == g1 + 20u);
     }
     {
         uint32_t b0 = mph[0].amount;
@@ -925,7 +1021,7 @@ static int h1_fits(void)
     tide_knobs = keep;
     return (int)ok;
 }
-/* 1.0.0-b7 (owner 2026-11-10): the MORPH page is the hands-on page */
+/* 1.0.0-b7 (owner 2026-11-10): the MORPH page is the hands-on page. b22: HOME as the sound; the slim row below is the page's of before (TIDE_HOME 0), its widths still kept */
 static void t_home1(void)
 {
     expect("the slim row: the widest value of every knob of every set (STD and the six genres) fits its column, 12 px or more apart", h1_fits());
@@ -937,22 +1033,45 @@ static void t_home1(void)
     SEL_BOTH = 0;
     song.sel = 0;
     morph_do(MQ_FADER, 3u, 0u);
-    turn_ui(EN_K1, 10);
-    expect("K1: two fader steps a detent (half the twisting)", mph[0].fader == 20u);
-    turn_ui(EN_K1, 60);
+    turn_fader(10);
+    expect("MORPH by hand: two fader steps a detent (half the twisting)", mph[0].fader == 20u);
+    turn_fader(60);
     expect("  .. B reached exactly", mph[0].fader == 127u);
-    turn_ui(EN_K1, -64);
+    turn_fader(-64);
     expect("  .. and A", mph[0].fader == 0u);
     morph_do(MQ_FADER, 1u, 10u);
     morph_do(MQ_FADER, 2u, 50u);
     SEL_BOTH = 1;
-    turn_ui(EN_K1, 5);
-    expect("K1 with BOTH: each part from its own fader by the same steps", mph[0].fader == 20u && mph[1].fader == 60u);
+    turn_fader(5);
+    expect("MORPH by hand with BOTH: each part from its own fader by the same steps", mph[0].fader == 20u && mph[1].fader == 60u);
     morph_do(MQ_FADER, 3u, 0u);
     trk[0].p[P_FREEA] = 40; trk[1].p[P_FREEA] = 60;
     trk[0].p[P_FREEB] = 10; trk[1].p[P_FREEB] = 20;
     trk[0].p[P_DLY] = 30; trk[1].p[P_DLY] = 70;
     trk[0].p[P_REL] = 55; trk[1].p[P_REL] = 66;
+#if TIDE_HOME
+    trk[0].p[P_DIST] = 12; trk[1].p[P_DIST] = 33;
+    trk[0].p[P_REV] = 21; trk[1].p[P_REV] = 44;
+    turn_ui(EN_K1, 3);
+    turn_ui(EN_K2, 2);
+    turn_ui(EN_K3, -4);
+    turn_ui(EN_K4, 5);
+    expect("HOME with BOTH: CUTOFF, DRIVE, ECHO, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
+           trk[0].p[P_DIST] == 14 && trk[1].p[P_DIST] == 35 && trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && trk[0].p[P_REV] == 26 && trk[1].p[P_REV] == 49 &&
+           trk[0].p[P_FREEB] == 10 && trk[1].p[P_FREEB] == 20 && trk[0].p[P_REL] == 55 && trk[1].p[P_REL] == 66);
+    SEL_BOTH = 0;
+    turn_ui(EN_K1, -3);
+    expect("  .. PART 1 alone moves part 1 only", home_ctl(0, 0) == HC_CUT && trk[0].p[P_FREEA] == 40 && trk[1].p[P_FREEA] == 63);
+    SEL_BOTH = 1;
+    mods_put(MODS_SENDS, 1u);
+    frame();
+    turn_ui(EN_K3, 5);
+    expect("ECHO with SENDS OFF: the knob does nothing on either part and is drawn as idle", trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && home_idle(0, HC_ECHO, trk[0].p) &&
+           h1_echo_why() && str_eq(h1_echo_why(), "ECHO: SENDS OFF"));
+    turn_ui(EN_K1, 5);
+    expect("CUTOFF with SENDS OFF: the knob still works", trk[0].p[P_FREEA] == 45 && trk[1].p[P_FREEA] == 68);
+    SEL_BOTH = 0;
+#else
     turn_ui(EN_K2, 3);
     turn_ui(EN_K3, 2);
     turn_ui(EN_K4, -4);
@@ -971,6 +1090,7 @@ static void t_home1(void)
     c0 = trk[0].p[P_FREEB];
     turn_ui(EN_K3, 5);
     expect("RSN with SENDS OFF: the knob still works", trk[0].p[P_FREEB] != c0);
+#endif
     mods_put(MODS_SENDS, 0u);
     frame();
     o = song.octave;
@@ -981,9 +1101,29 @@ static void t_home1(void)
     turn_ui(EN_K1, -1);
     btn_up(B_OCTUP); frames(64);
     expect("OCT+ held + K1: End B a new roll, the fader stays, no octave on the release", seed_now(0, 1) != s1 && mph[0].fader == f0 && song.octave == o);
-    c0 = h1_orig[0][0];
-    c1 = h1_orig[0][1];
-    c2 = h1_orig[0][2];
+#if TIDE_HOME
+    {   /* OCT- held + HOME's knobs, BOTH: every one of the four back to the loaded sound's on each part (one part, at A, 64 and B: uitest's test_home_oct) */
+        static const uint8_t ID[4] = {P_FREEA, P_DIST, P_DLY, P_REV};
+        uint32_t q, k, ok = 1;
+        SEL_BOTH = 1;
+        frames(400);
+        for (q = 0; q < 2u; q++)
+            for (k = 0; k < 4u; k++)
+                trk[q].p[ID[k]] = (int16_t)(H1_LOADED(q, ID[k]) > 10 ? H1_LOADED(q, ID[k]) - 10 : H1_LOADED(q, ID[k]) + 10);
+        btn_down(B_OCTDN); frame();
+        for (k = 0; k < 4u; k++)
+            turn_ui(EN_K1 + k, 1);
+        btn_up(B_OCTDN); frames(64);
+        for (q = 0; q < 2u; q++)
+            for (k = 0; k < 4u; k++)
+                ok &= trk[q].p[ID[k]] == H1_LOADED(q, ID[k]);
+        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, ECHO and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
+        SEL_BOTH = 0;
+    }
+#else
+    c0 = H1_LOADED(0, P_FREEA);
+    c1 = H1_LOADED(0, P_FREEB);
+    c2 = H1_LOADED(0, P_DLY);
     trk[0].p[P_FREEA] = (int16_t)(c0 > 10 ? c0 - 10 : c0 + 10);
     trk[0].p[P_FREEB] = (int16_t)(c1 > 10 ? c1 - 10 : c1 + 10);
     trk[0].p[P_DLY] = (int16_t)(c2 > 10 ? c2 - 10 : c2 + 10);
@@ -995,24 +1135,29 @@ static void t_home1(void)
     expect("OCT- + K2 / K3 / K4: FLT, RSN and ECH back to the loaded sound's, no octave", trk[0].p[P_FREEA] == c0 && trk[0].p[P_FREEB] == c1 && trk[0].p[P_DLY] == c2 && song.octave == o);
     SEL_BOTH = 1;
     frames(400);                                        /* (the knobs at rest after the first OCT- gesture) */
-    trk[1].p[P_FREEB] = (int16_t)(h1_orig[1][1] > 10 ? h1_orig[1][1] - 10 : h1_orig[1][1] + 10);
+    trk[1].p[P_FREEB] = (int16_t)(H1_LOADED(1, P_FREEB) > 10 ? H1_LOADED(1, P_FREEB) - 10 : H1_LOADED(1, P_FREEB) + 10);
     btn_down(B_OCTDN); frame();
     turn_ui(EN_K3, 1);
     btn_up(B_OCTDN); frames(64);
-    expect("OCT- + K3 with BOTH: RSN back on both parts", trk[0].p[P_FREEB] == h1_orig[0][1] && trk[1].p[P_FREEB] == h1_orig[1][1]);
+    expect("OCT- + K3 with BOTH: RSN back on both parts", trk[0].p[P_FREEB] == H1_LOADED(0, P_FREEB) && trk[1].p[P_FREEB] == H1_LOADED(1, P_FREEB));
     SEL_BOTH = 0;
+#endif
     morph_do(MQ_FADER, 1u, 90u);
     frames(400);                                        /* (K1 at rest after the OCT+ roll: its further detents were swallowed for 300 ms) */
+#if TIDE_HOME
+    go_title("AUTO TIDE"); frames(32);
+#endif
     btn_down(B_OCTDN); frame();
     turn_ui(EN_K1, 1);
     btn_up(B_OCTDN); frames(64);
-    expect("OCT- + K1: back to the Original (the fader at A)", mph[0].fader == 0u);
+    expect("OCT- + MORPH's knob (AUTO TIDE's KNOB 1): back to the Original (the fader at A)", mph[0].fader == 0u);
+    morph_page();
     /* (the glide is not held by K2..K4: tide_controls_test.c, where the transport plays) */
     morph_do(MQ_AMOUNT, 1u, 20u);
     morph_do(MQ_AMOUNT, 2u, 50u);
     SEL_BOTH = 1;
     jl_put(JL_AMOUNT, 30u);
-    expect("TIDE SETTINGS' AMOUNT row with BOTH: each part by the same steps", mph[0].amount == 30u && mph[1].amount == 60u && str_eq(JL_NAME[JL_AMOUNT], "AMOUNT") && JL_AMOUNT == JL_KNOB + 1u);
+    expect("TIDE SETTINGS' AMOUNT row with BOTH: each part by the same steps", mph[0].amount == 30u && mph[1].amount == 60u && str_eq(JL_NAME[JL_AMOUNT], "AMOUNT") && JL_AMOUNT == JL_ARC + 1u);
     SEL_BOTH = 0;
 }
 

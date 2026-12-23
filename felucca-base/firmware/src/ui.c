@@ -293,7 +293,7 @@ static struct {
         int8_t dir;              /* +1: it went up (the old digit leaves upward), -1: down */
         uint8_t sig;             /* a card: what its value is of (label, unit, track, engine, palette) */
     } roll[5];
-    struct {                     /* the twist gestures (ui_input.c gesture_det): 0 MORPH ROLL, 1 spare, 2 GLO MUTE 1, 3 GLO MUTE 2 */
+    struct {                     /* the twist gestures (ui_input.c gesture_det): 0 MORPH ROLL, 1 PATCHES K3, 2 GLO MUTE 1, 3 GLO MUTE 2 */
         int8_t acc[TIDE_MG_N];   /* detents turned in this gesture, signed (a reversal starts anew); TIDE hook: 4 + GLIDE's */
         uint8_t fired[TIDE_MG_N];  /* the gesture fired: its further detents do nothing until the knob rests */
         uint32_t t[TIDE_MG_N];   /* fm1_ms of its last detent */
@@ -1831,14 +1831,20 @@ static void select_engine(uint32_t e)
  * to the first / last entry) */
 
 /* PATCHES > TYPE (KNOB 2): ALL, FAV (favorites.filter) or one category (category.c): the list mode 0 ALL, 1 FAV,
- * 1 + CAT_* a category. KNOB 2 goes through them in LIST_ORDER (list_types). The category is kept with the settings in a
+ * 1 + CAT_* a category. KNOB 2 goes through them in LIST_ORDER (list_kinds). The category is kept with the settings in a
  * byte no engine uses (ui_lcat: 0 = none, and an engine filter of an older build reads as none; favorites.filter stays 0 / 1 for
  * the editor and backups); the PRESETS knob and page browse that list. The filters look at what the slots hold now */
 #define ui_lcat (favorites.factory[15][11])
 #define LIST_N (1u + CAT_N)                              /* ALL, FAV and the categories */
 static const uint8_t LIST_ORDER[LIST_N] = {              /* KNOB 2's order, FAV last; PERC and OTHER only while a sound is in them (the factory bank has none there) */
     0, 1 + CAT_BASS, 1 + CAT_ACID, 1 + CAT_LEAD, 1 + CAT_PAD, 1 + CAT_PLUCK, 1 + CAT_KEYS, 1 + CAT_FX, 1 + CAT_PERC, 1 + CAT_OTHER, 1};
+/* PATCHES > ENGINE (KNOB 4): ALL (0) or one engine (1 + its index), beside TYPE: the list holds the sounds both let through. Kept with TIDE's settings
+ * (tide_ui.c TS_ENG); an engine this build does not have reads as ALL (list_engine). The knob's order is ENGINE_ORDER's (ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND) */
+static uint8_t list_eng;
+static uint32_t list_engine(void) { return list_eng && eng_ok(list_eng - 1u) ? list_eng : 0u; }
+static const char *eng_label(uint32_t m) { return m ? eng_shown(ENGINES[m - 1u]->name) : "ALL"; }
 static uint32_t list_mode(void) { return favorites.filter ? 1u : ui_lcat && ui_lcat < LIST_N - 1u ? 1u + ui_lcat : 0u; }
+static uint32_t list_part(void) { return list_mode() | list_engine(); }   /* a filter is on: the list is a window of its own, not ALL's round */
 static void list_set(uint32_t m)
 {
     pl_pend_on = 0;
@@ -1849,25 +1855,6 @@ static const char *list_name(uint32_t m)
 {
     return m == 0u ? "ALL" : m == 1u ? "FAV" : CAT_NAME[m - 1u];
 }
-/* the types KNOB 2 shows now, in order, into o (LIST_N bytes): returns how many, *at = the place of the one picked (always shown, also when its
- * last sound has gone) */
-static uint32_t list_types(uint8_t *o, uint32_t *at)
-{
-    uint32_t i, k, n = 0, m = list_mode();
-    for (i = *at = 0; i < LIST_N; i++) {
-        uint32_t t = LIST_ORDER[i];
-        if ((t == 1u + CAT_PERC || t == 1u + CAT_OTHER) && t != m) {
-            for (k = 0; k < UP_VSLOTS && (UP_EMPTY_USER(k) || sl_cat(k) != t - 1u); k++)
-                ;
-            if (k == UP_VSLOTS)
-                continue;
-        }
-        if (t == m)
-            *at = n;
-        o[n++] = (uint8_t)t;
-    }
-    return n;
-}
 /* FAV is the slot's flag (favorites.c: the bits of the bank's 128 slots): it stays through a save and a restore. A place past them (the displaced
  * #125..#128 and the sounds past the 128) has no bit: its flag is its factory sound's own, (engine, factory index) in the settings record's
  * per-engine bytes (favorites.c fav_byte; the editor's ED_FAV_SET writes the same): no new field */
@@ -1876,13 +1863,64 @@ static int list_fav(uint32_t k)
     uint32_t e, fk;
     return k < UP_BANK ? favorite_has(NENGINES, k) : sl_fac(k, &e, &fk) && favorite_has(e, fk);
 }
+static int list_type_keep(uint32_t k, uint32_t m) { return m == 1u ? list_fav(k) : !m || sl_cat(k) == m - 1u; }   /* (k holds a sound) */
 static int list_keep(uint32_t k)
 {
-    uint32_t m = list_mode();
+    uint32_t m = list_mode(), e = list_engine();
     if (UP_EMPTY_USER(k))                                /* U1: an empty USER slot is in ALL only (owner, 2026-12-08: in every TYPE it was in the way); ALL
-                                                         * keeps it at hand for a SAVE */
-        return m == 0u;
-    return m == 1u ? list_fav(k) : m ? sl_cat(k) == m - 1u : 1;
+                                                         * (of both knobs) keeps it at hand for a SAVE */
+        return !(m | e);
+    return (!e || sl_engine(k) == e - 1u) && list_type_keep(k, m);
+}
+/* what the two filter knobs show now, in order: v[0] KNOB 2's types that have a sound on the ENGINE picked, ALL first and FAV last always; v[1] KNOB 4's ALL and the engines that have a
+ * sound of the TYPE picked; n[] how many, at[] the place of the one picked (always shown, also when its last sound has gone). One walk over the places for both */
+typedef struct { uint8_t v[2][NENGINES], n[2], at[2]; } list_kinds_t;
+_Static_assert(LIST_N <= NENGINES && NENG_SHOWN < NENGINES, "list_kinds_t.v holds every type, and ALL with every engine");
+static void list_kind(list_kinds_t *o, uint32_t j, uint32_t t, uint32_t sel, uint32_t has)   /* one more, if it has a sound or is the one picked */
+{
+    if (t == sel)
+        o->at[j] = o->n[j];
+    else if (!((has >> t) & 1u))
+        return;
+    o->v[j][o->n[j]++] = (uint8_t)t;
+}
+static void list_kinds(list_kinds_t *o)
+{
+    uint32_t i, k, m = list_mode(), en = list_engine(), cats = 0, engs = 1;   /* (engs: bit 1 + engine; bit 0 ALL) */
+    for (k = 0; k < UP_VSLOTS; k++) {
+        uint32_t e;
+        if (UP_EMPTY_USER(k))
+            continue;
+        e = 1u + sl_engine(k);
+        if (!en || e == en)
+            cats |= 2u << sl_cat(k);                     /* (bit: the list mode) */
+        if (list_type_keep(k, m))
+            engs |= 1u << e;
+    }
+    memset(o->n, 0, 4);
+    for (i = 0; i < LIST_N; i++)
+        list_kind(o, 0, LIST_ORDER[i], m, cats | 3u);
+    list_kind(o, 1, 0, en, engs);
+    for (i = 0; i < NENG_SHOWN; i++)
+        list_kind(o, 1, 1u + eng_vis(i), en, engs);
+}
+/* KNOB 2 (j 0) or KNOB 4 (j 1) turned, no wrap */
+static void list_turn(uint32_t j, int32_t steps)
+{
+    list_kinds_t o;
+    uint32_t m;
+    list_kinds(&o);
+    m = o.v[j][clamp(o.at[j] + steps, 0, o.n[j] - 1)];
+    if (m == o.v[j][o.at[j]])
+        return;
+    pl_pend_on = 0;
+    if (j)
+        list_eng = (uint8_t)m;                           /* (into TIDE's record by tide_ui.c tide_settings, which saves it) */
+    else {
+        list_set(m);
+        settings_save();
+    }
+    ui_refresh();
 }
 /* the category of the sound track t plays: its slot's, else its factory sound's (the editor's default) */
 static uint32_t track_cat(const track_t *t)
@@ -1966,16 +2004,22 @@ static void pl_poll(void)                                /* every frame */
     else if ((int32_t)(fm1_ms - pl_pend_t) >= 0)
         pl_commit();
 }
+/* a step has nowhere to go: the list shown is empty, or it holds one sound and the part plays it (cur 0: not loaded again, so its edits and the notes stay) */
+static int list_stuck(uint32_t cur, uint32_t total)
+{
+    if (total > 1u || (total && cur))
+        return 0;
+    ui_message(total ? "1 SOUND IN LIST" : list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST");
+    return 1;
+}
 /* K1 / PRESETS: role = the knob's accel role, or 0xFF for no acceleration. steps = the signed detents of this read. KNOB ACCEL OFF (or role 0xFF): one place
  * per read in the direction of the turn, loaded at once, round the ends. */
 static void pl_step(uint32_t role, int32_t steps)
 {
     uint32_t total, cur = pl_cursor(&total);
     int32_t s = steps > 0 ? 1 : -1, t;
-    if (!total) {
-        ui_message(list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST");
+    if (list_stuck(cur, total))
         return;
-    }
     if (role != 0xFFu && (ui_prefs & PREF_ACCEL))
         s = accel(role, steps, (int32_t)total);
     if (s == 1 || s == -1 || cur >= total) {
@@ -1989,14 +2033,7 @@ static void pl_step(uint32_t role, int32_t steps)
     pl_pend_t = fm1_ms + PL_SETTLE_MS;
     ui_refresh();
 }
-/* the slot the cursor is on (also a place a fast turn waits on, pl_pend); UP_SLOTS: none (the list shown is empty, or the part's sound is in no slot of it) */
-static uint32_t pl_cursor_slot(void)
-{
-    uint32_t total, cur = pl_cursor(&total);
-    return cur < total ? preset_at(cur) : UP_VSLOTS;
-}
-
-/* FAV of the selected part's place: its slot, or the read-only place of its factory sound (a sound in neither has no flag: the card says NO SLOT) */
+/* FAV of the selected part's place: its slot, or the read-only place of its factory sound, in the list shown or not (a sound in neither has no flag: NO SLOT) */
 static int preset_favorite(void)
 {
     uint32_t s = slot_place(TSEL);
@@ -2043,6 +2080,8 @@ static void preset_go(uint32_t n)                    /* load place n of the list
  * A sound for part pi: program n = patch slot n (#n + 1), bank 0 and bank 1 alike;
  * bank 2: program n = the place #129 + n (the factory sounds past the 128; none past the last); programs 124..127 = #125..#128, the places the
  * USER slots displaced (their bank 0 numbers); each loads its slot: the saved version, else the factory sound;
+ * banks 3 and 4: the FACTORY sound whatever is saved on its place (a sequencer that must hear the same sound tomorrow): bank 3 program n = #n + 1
+ * (all 128: 124..127 are #125..#128 here, never a USER slot), bank 4 program n = #129 + n (nothing past the last);
  * whatever TYPE the PATCHES page shows (a program number must not move with a browsing filter); loaded as the PRESETS knob loads it
  * (load_begin / load_end: the part's notes off, an engine change fades, the MORPH at A from the new sound), the part's other settings kept,
  * the selection too (the load's functions work on the selected part: it is pointed at pi for the load only).
@@ -2054,7 +2093,8 @@ static void sound_label(const track_t *t, char *b);  /* (ui_draw.c: "#12 FOLD BA
 static int glide_box(uint32_t pi, uint32_t k);       /* (morph_glide.c) */
 static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
 {
-    uint32_t was = song.sel, glide = bank >> 15;
+    uint32_t was = song.sel, glide = bank >> 15, fac, e, fk;
+    char b[24];
     bank &= 0x7FFFu;
     if (pi == PCQ_MULTI) {
         if (prog < MU_SHOWN && project_used(prog)) {
@@ -2066,17 +2106,17 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
     }
     if (bank == 2u)                                  /* bank 2, program n = the place past the 128 (#129 + n; sl_load: 0 for none); 124..127 = #125..#128 */
         prog = prog >= UP_USER0 && prog < UP_BANK ? prog + UP_NUSER : prog + UP_BANK + UP_NUSER;
-    if (pi >= NSHOWN || bank > 2u || prog >= (bank == 2u ? UP_VSLOTS : UP_BANK))
+    else if (bank > 2u)
+        prog += bank > 3u ? UP_BANK + UP_NUSER : prog >= UP_USER0 ? UP_NUSER : 0u;
+    if (pi >= NSHOWN || bank > 4u || prog >= (bank >= 2u ? UP_VSLOTS : UP_BANK))
         return;
-    {                                                /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part
-                                                      * plays glides in (morph_glide.c glide_box); anything else loads as ever */
-        uint32_t e, fk;
-        char b[24];
-        if (glide && !up_used(prog) && sl_fac(prog, &e, &fk) && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
-            up_slot_label(b, prog);
-            b[str_len(b) + 1u] = 0;
-            b[str_len(b)] = ' ';
-            sl_name(prog, b + str_len(b));
+    fac = (bank > 2u || !up_used(prog)) && sl_fac(prog, &e, &fk);   /* (0: a saved sound, or an empty USER slot) */
+    if (fac) {                                       /* ("#12 FOLD BASS"; banks 3 and 4 say it too where a saved sound has the place) */
+        up_slot_label(b, prog);
+        str_cpy(b + str_len(b), " ", 2);
+        str_cpy(b + str_len(b), ds_name(e, fk), 13);
+        /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part plays glides in (morph_glide.c glide_box); anything else loads as ever */
+        if (glide && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
             ui_say(pi ? MSG_PC2 : MSG_PC1, b);
             return;
         }
@@ -2085,19 +2125,26 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
     {                                                /* a PC of a factory sound keeps the part's ducker, over the one a few of them have (owner 2026-12-07, the box: "pump should
                                                       * be applied considerably"), and its DISTANCE (b22, pc_far: as the armed glide does); a saved sound loads its own */
         int16_t dk[P_COUNT];
-        uint32_t i, fac = !up_used(prog);
+        uint32_t i, ok = 1;
         for (i = 0; i < P_COUNT; i++)
             dk[i] = trk[pi].p[i];
         pc_far = (uint8_t)fac;
-        if (sl_load(prog)) {
+        if (fac) {                                   /* (as sl_load loads one) */
+            if (e != TSEL->eng_req)
+                select_engine(e);
+            apply_preset(fk);
+        } else {
+            ok = (uint32_t)sl_load(prog);            /* (a saved one) */
+        }
+        if (ok) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
                 if (duck_param(i))
                     trk[pi].p[i] = dk[i];
             fm1_irq_on();
-        char b[24];
-        sound_label(TSEL, b);
-        ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+            if (!fac)
+                sound_label(TSEL, b);
+            ui_say(pi ? MSG_PC2 : MSG_PC1, b);
         }
         pc_far = 0;
     }
@@ -2117,18 +2164,19 @@ static void pc_poll(void)                            /* every main-loop pass: th
 static void preset_step(int32_t direction)
 {
     uint32_t total, cur = preset_pos(&total);
-    if (!total) { ui_message(list_mode() == 1u ? "NO FAVORITES" : "NO SOUNDS IN LIST"); return; }
+    if (list_stuck(cur, total))
+        return;
     preset_go(cur >= total ? (direction > 0 ? 0 : total - 1) :
               (cur + (direction > 0 ? 1u : total - 1u)) % total);
 }
 
-/* Seven display rows. FAV and a category use a bounded window, not a repeating carousel.
+/* Seven display rows. FAV, a category and an engine use a bounded window, not a repeating carousel.
  * Return total for an empty row; a current sound not in the list shows the start. */
 static uint32_t preset_visible(uint32_t cur, uint32_t total, uint32_t row)
 {
     uint32_t first, last;
     if (!total || row >= 7u) return total;
-    if (!list_mode())
+    if (!list_part())
         return (cur + total * 4u + row - 3u) % total;
     first = cur < total && cur > 3u ? cur - 3u : 0u;
     last = total > 7u ? total - 7u : 0u;

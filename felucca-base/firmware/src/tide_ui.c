@@ -166,12 +166,18 @@ static void tide_save_note(int32_t w)
 }
 
 /* ---------------------------------------------------------------- TIDE SETTINGS --- */
-enum { JL_STYLE, JL_GMODE, JL_ARC, JL_KNOB, JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_input.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
-static const char *const JL_NAME[JL_N] = {"STYLE", "MODE", "ARC", "KNOBS", "AMOUNT", "REC", "PLAY MODE", "XFADE", "SPLIT"};   /* (AMOUNT: how far a roll goes, the part's) */
+/* JLK: the KNOBS row, only where HOME's first page has the genres' macros (TIDE_HOME 0): the knobs of HOME as the sound belong to the sound, and the row did nothing there (its byte is kept, TS_KNOB) */
+#if TIDE_HOME
+#define JLK(x)
+#else
+#define JLK(x) x,
+#endif
+enum { JL_STYLE, JL_GMODE, JL_ARC, JLK(JL_KNOB) JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_input.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
+static const char *const JL_NAME[JL_N] = {"STYLE", "MODE", "ARC", JLK("KNOBS") "AMOUNT", "REC", "PLAY MODE", "XFADE", "SPLIT"};   /* (AMOUNT: how far a roll goes, the part's) */
 /* what kind of row each is: the code branches on the kind, not on the row's place. The order matters: JK_OUT .. JK_SPLIT are the output mode's rows (mode_knob, the last three
  * rows), JK_XFADE and JK_SPLIT are LAYER's only. LIST: a value from JL_V (REC), ARC: the same, and it acts only in automatic EVOLVE / TRAVEL */
 enum { JK_LIST, JK_STYLE, JK_GMODE, JK_ARC, JK_KNOBS, JK_AMOUNT, JK_OUT, JK_XFADE, JK_SPLIT };
-static const uint8_t JL_KIND[JL_N] = {JK_STYLE, JK_GMODE, JK_ARC, JK_KNOBS, JK_AMOUNT, JK_LIST, JK_OUT, JK_XFADE, JK_SPLIT};
+static const uint8_t JL_KIND[JL_N] = {JK_STYLE, JK_GMODE, JK_ARC, JLK(JK_KNOBS) JK_AMOUNT, JK_LIST, JK_OUT, JK_XFADE, JK_SPLIT};
 static uint8_t jl_sel;                                   /* the row picked (K1) */
 /* KNOBS: HOME page 1's knobs 2..4 (knob_sets.h). Stored in TS_KNOB (the byte ROLL TYPE used in older records): 0 or 1 AUTO (1 the default, an older record's 0 / 1 too), 2 STD, 3..8 DB HS TC AC EL AM.
  * AUTO takes the set from the first word of the music's name ("ACID HYPNO", knob_sets.h KN_TAG); any other first word, or no multi: STD */
@@ -262,13 +268,13 @@ static __attribute__((noinline)) const char *jl_needs(uint32_t r)
 static int jl_dimmed(uint32_t r) { return jl_needs(r) != 0; }
 /* the rows as tables: how many values each has, its byte (STYLE, MODE, ARC, REC; ROLL TYPE is the morph's), the values' names, and the
  * header message a change shows: the prefix + the value's name */
-static const uint8_t JL_NV[JL_N] = {7, 2, 3, KS_N + 1, 101, 2, 3, 101, 130};   /* (AMOUNT and XFADE 101: 0..100 %; SPLIT 130: 0 OFF, 1 MIDDLE (mix_split SPLIT_MIDDLE), then the notes 0..127 (mix_split note + 1, the list 2..129): jl_split_ix) */
+static const uint8_t JL_NV[JL_N] = {7, 2, 3, JLK(KS_N + 1) 101, 2, 3, 101, 130};   /* (AMOUNT and XFADE 101: 0..100 %; SPLIT 130: 0 OFF, 1 MIDDLE (mix_split SPLIT_MIDDLE), then the notes 0..127 (mix_split note + 1, the list 2..129): jl_split_ix) */
 static volatile uint8_t *const JL_VAR[JL_N] = {[JL_STYLE] = &tide_style, [JL_GMODE] = &gl.mode, [JL_ARC] = &sqm_arc,
                                                [JL_REC] = &tide_rec_replace};   /* (REC is no part of a STYLE: seq.c, live recording) */
 static const char *const JL_V[] = {"DUB", "DEEP", "MINIMAL", "AMBIENT", "PEAK", "DRONE", "CUSTOM", "OFF", "RISE", "DROP",
                                    "AUTO", "STD", "DUB", "HSE", "TECH", "ACID", "ELEC", "AMB", "ADD", "REPLACE", "LAYER", "STEREO", "DUEL"};
-static const uint8_t JL_V0[JL_N] = {0, 0, 7, 10, 0, 18, 20, 0, 0};   /* (each row's first name in JL_V; MODE's are GL_MODE_NAME) */
-static const char *const JL_SAY[JL_N] = {"STYLE ", "MODE ", "ARC ", "", "AMOUNT ", "REC ", 0, 0, 0};
+static const uint8_t JL_V0[JL_N] = {0, 0, 7, JLK(10) 0, 18, 20, 0, 0};   /* (each row's first name in JL_V; MODE's are GL_MODE_NAME) */
+static const char *const JL_SAY[JL_N] = {"STYLE ", "MODE ", "ARC ", JLK("") "AMOUNT ", "REC ", 0, 0, 0};
 static uint32_t jl_n(uint32_t r) { return JL_NV[r % JL_N]; }
 /* SPLIT: the stored code (core.h mix_split) <-> its place in the list (OFF, MIDDLE, C-1 .. G9) */
 static uint32_t jl_split_ix(uint32_t s) { return s == SPLIT_MIDDLE ? 1u : s && s <= 128u ? s + 1u : 0u; }
@@ -386,6 +392,14 @@ static void tide_list_oct(uint32_t oct)
 }
 
 /* ---------------------------------------------------------------- the knobs --- */
+#if TIDE_HOME
+/* AUTO TIDE: OCT+ held + knob 1 turned: the glide starts, right to B, left to A (stopped, PLAY starts too), on the part(s) the selection names; one that runs goes that way (ui_input.c: once a twist) */
+static void tide_launch(int32_t s)
+{
+    glide_launch(s > 0, morph_mask(song.sel), song.sel);
+    ui_message(s > 0 ? "GLIDE TO B" : "GLIDE TO A");
+}
+#endif
 static void tide_knob(uint32_t slot, int32_t s)
 {
     uint32_t pi = song.sel, mask = morph_mask(pi);
@@ -403,6 +417,12 @@ static void tide_knob(uint32_t slot, int32_t s)
     }
     switch (slot) {
     case 0:                                              /* (gliding, a twist of two detents stops it where it is: PLAY goes on; the next one launches, at one) */
+#if TIDE_HOME                                            /* (HOME's four knobs are the sound's: MORPH by hand is here; OCT+ held + this knob starts the glide, tide_launch; running, it is stopped as below) */
+        if (!glide_running()) {
+            morph_knob(0u, s);
+            break;
+        }
+#endif
         if ((d = gesture_det(TIDE_G_GLIDE, s, glide_running() ? 2 : 1)) != 0 && glide_running()) {
             glide_stop();
             ui_message("GLIDE STOPPED");
@@ -645,7 +665,7 @@ static int tide_foot_parts(void)
 static int tide_foot_two(void)
 {
     uint32_t g = cur_page()->graph;
-    return tide_foot_parts() && !ui.menu && !ui.guide && !ui.confirm && (g == GR_TIDE || g == GR_TIDELIST || g == GR_MORPH);
+    return tide_foot_parts() && !ui.menu && !ui.guide && !ui.confirm && (g == GR_TIDE || g == GR_TIDELIST || (g == GR_MORPH && !TIDE_HOME));
 }
 
 /* ---------------------------------------------------------------- the cards --- */
@@ -700,10 +720,14 @@ static void tide_columns(void)
         k1_after_next = st;                              /* (PART 1, PART 2, BOTH PARTS at the line's right end) */
         k1_after_col = T_MID;
         k1_after_r = 1;
+#if TIDE_HOME                                            /* (knob 1 is MORPH by hand here: how the glide starts) */
+        str_cpy(st, "OCT+ + K1: GLIDE", sizeof st);
+#else
         if (k1_home_hint()) {                            /* away from the Original (paused glide, a hand, a roll): how to get back */
             str_cpy(st, K1_HOME_HINT, sizeof st);
             k1_after_col = T_DIM;
         }
+#endif
         draw_column(0, "GLIDE", val, "", g ? T_ACCENT : VAL(0u), -1, ICON_NONE);
     }
     k1_rail = 0;
@@ -1052,7 +1076,9 @@ static const char JL_HELP[] =
     "The tide's character. One pick sets its mode, pace and arc.\0"
     "EVOLVE reshapes your sound. TRAVEL visits similar sounds.\0"
     "A long build: rise, peak, breakdown. DROP adds a sudden cut.\0"
+#if !TIDE_HOME
     "Which sound controls knobs 2 to 4 play on the MORPH page.\0"
+#endif
     "How far a new End B strays from your sound. Low: close, high: far.\0"
     "ADD keeps the old notes and adds yours. REPLACE swaps them out.\0"
     "LAYER: both on the keys. STEREO: one mix. DUEL: 1 left, 2 right.\0"
@@ -1143,19 +1169,19 @@ static void tide_graph(uint32_t graph)
 }
 
 /* ---------------------------------------------------------------- kept over a power cycle --- */
-/* MODE, TIME, WAIT, the ROLL's MUSIC and WASH LEVEL and the rest (TS_*) in TIDE's own record (tide_store.c: the settings record's reserved tail, so
+/* MODE, TIME, WAIT, the ROLL's MUSIC and WASH LEVEL, PATCHES > ENGINE (TS_ENG: 0 ALL, 1 + the engine) and the rest (TS_*) in TIDE's own record (tide_store.c: the settings record's reserved tail, so
  * every backup holds it; an earlier build's object 48 is read once; plan §4.5), not in the bytes the first build used (1.1 uses them). ARP, PITCH and WILD are the morph's own byte
  * (ui.c ui_morph_cfg). The record is read once at power-on and after a settings restore (none or damaged: the defaults; neither is written back); a change is saved ~2 s after the last one,
  * while stopped and not during ERASE DATA (tide_store_poll) */
-enum { TS_MODE, TS_TIME, TS_TARGET, TS_WAIT, TS_VARY, TS_KNOB, TS_WASH, TS_OLD, TS_TURNS = TS_OLD, TS_POLY, TS_SYNC, TS_ARC, TS_STYLE, TS_REC, TS_ANS, TS_ANSON, TS_N };   /* (TS_OLD: the fields of the first record; a record of that length loads, the later fields at their defaults) */
-static uint8_t tide_seen[TS_N], tide_seen_ok;
+enum { TS_MODE, TS_TIME, TS_TARGET, TS_WAIT, TS_VARY, TS_KNOB, TS_WASH, TS_OLD, TS_TURNS = TS_OLD, TS_POLY, TS_SYNC, TS_ARC, TS_STYLE, TS_REC, TS_ANS, TS_ANSON, TS_ENG, TS_N };   /* (TS_OLD: the fields of the first record; a record of that length loads, the later fields at their defaults) */
+static uint8_t tide_seen[TS_N] __attribute__((aligned(4))), tide_seen_ok;   /* (aligned, as w and b below: 16 bytes copied by the word; by the byte they cost 240 B of flash) */
 /* each field's byte; read back: a value under TS_LIM kept, else TS_DEF (TS_LIM 0: masked with TS_DEF). A field whose feature is gone has no variable
  * (TS_VAR 0): the record keeps its byte (the same size, so a build that reads it still can), read and ignored, always written as TS_DEF: TURNS (TAKE
  * TURNS, 1), and since b21 TARGET (SOUND), VARY BARS, POLY, OFFBEAT (SYNC), ANSWER (BASS LINE) and ANSWER ON (the other part) */
 static volatile uint8_t *const TS_VAR[TS_N] = {&gl.mode, &gl.time, 0, &gl.wait, 0, &tide_knobs, &morph_wlvl, 0, 0,
-                                               0, &sqm_arc, &tide_style, &tide_rec_replace, 0, 0};
-static const uint8_t TS_LIM[TS_N] = {GM_JOURNEY + 1u, GLIDE_TIMES, 3, GLIDE_WAITS, 0, KS_N + 2u, 0, 3, 3, 3, 3, STY_CUSTOM, 2, 6, 2},
-                     TS_DEF[TS_N] = {GM_WANDER, 3, 0, 0, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0, 1, 0};
+                                               0, &sqm_arc, &tide_style, &tide_rec_replace, 0, 0, &list_eng};
+static const uint8_t TS_LIM[TS_N] = {GM_JOURNEY + 1u, GLIDE_TIMES, 3, GLIDE_WAITS, 0, KS_N + 2u, 0, 3, 3, 3, 3, STY_CUSTOM, 2, 6, 2, NENGINES + 1u},
+                     TS_DEF[TS_N] = {GM_WANDER, 3, 0, 0, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0, 1, 0, 0};
 /* While a built-in drone multi (M25, M26: MU_DRONE) is the multi loaded, TIDE plays STYLE DRONE: the five rows are DRONE's and TIDE SETTINGS
  * shows DRONE. What was set (the five rows and STYLE) is kept here and comes back when any other multi (or none) is loaded; the store always gets the
  * kept values, so the saved STYLE never changes. A hand edit of a row while the drone multi is loaded lasts until then. Main loop only (no audio cost) */
@@ -1179,7 +1205,7 @@ static void tide_drone(int reread)
 }
 static void tide_settings(void)
 {
-    uint8_t w[TS_N];
+    uint8_t w[TS_N] __attribute__((aligned(4)));
     uint32_t i;
     int reread = !tide_seen_ok || tide_tail_new;
     if (tide_tail_new) {                                 /* a settings restore (editor_backup.c) brought other fields: read them again */
@@ -1187,7 +1213,7 @@ static void tide_settings(void)
         tide_seen_ok = 0;
     }
     if (!tide_seen_ok) {
-        uint8_t b[TS_N] = {[TS_ARC] = 0u, [TS_STYLE] = STY_CUSTOM, [TS_REC] = 0u};   /* (the defaults of the fields an older record lacks) */
+        uint8_t b[TS_N] __attribute__((aligned(4))) = {[TS_ARC] = 0u, [TS_STYLE] = STY_CUSTOM, [TS_REC] = 0u};   /* (the defaults of the fields an older record lacks) */
         uint32_t have = tide_store_load_min(b, TS_N, TS_OLD);
         if (have) {                                      /* (an older record: STYLE CUSTOM, its values kept) */
             for (i = 0; i < TS_N; i++)
