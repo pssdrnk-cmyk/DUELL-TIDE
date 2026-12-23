@@ -28,6 +28,7 @@
  *       (owner, 2026-10-12: a sound 5..8 dB under the rest was heard "very low" while still above rule 1)  (quiet vs others)
  * Keep-as-designed (exempt from (1), (4) and (6), because the owner loves them as they are): none since 0.2.9 (BACKSPIN, a reversed
  * half-beat that fell away to a quiet body by design, went with the SLICE engine).
+ * GUSTS (INSECT NIGHT, LEAVES; AUDIT_GUSTS): they come and go by themselves; judged by the loudest 1.5 s alone (gust level).
  * A HIT (PERC, and an OTHER that is not sounding at 9 s: a one-shot) is judged by its PEAK alone: between -6 and -3 dBFS
  * (hit level), no weighted-loudness rule. Risers allowed to take longer than 2 s to reach the plateau: WHITE OUT, MOOR WIND,
  * LESLIE STORM (a swell is their sound); nothing else.
@@ -71,10 +72,16 @@
 #define AUDIT_HIT_HI (-3.0)
 #define AUDIT_HIT_TRIM (-4.5)
 #define AUDIT_REL_MARGIN 3.0           /* rule (6): a sustaining sound's MED at most this far under the median MED of the sustaining ones */
-static const char *const AUDIT_RISERS[] = {"WHITE OUT", "MOOR WIND", "LESLIE STORM", "RAIN CHIMES", "VOID SHIMMER"};   /* VOID SHIMMER: b9, its sub an octave under the key swells in over its 20 s cycle (T-3 5 s), a drone by design; RAIN CHIMES: its arp is one LFO phrase now (TRIG NOTE no longer restarts per step), so its 0.25 Hz LFO 2 filter sweep runs its 4 s cycle as the recipe says */
+static const char *const AUDIT_RISERS[] = {"WHITE OUT", "MOOR WIND", "LESLIE STORM", "RAIN CHIMES", "VOID SHIMMER", "NIGHT WIND"};   /* NIGHT WIND: b22, it blows in gusts, and the loudest one may come late; VOID SHIMMER: b9, its sub an octave under the key swells in over its 20 s cycle (T-3 5 s), a drone by design; RAIN CHIMES: its arp is one LFO phrase now (TRIG NOTE no longer restarts per step), so its 0.25 Hz LFO 2 filter sweep runs its 4 s cycle as the recipe says */
 static const char *const AUDIT_KEEP[] = {"RAIN CHIMES"};   /* keep-as-designed: exempt from quiet body, falls away, quiet vs others (BACKSPIN until
                                                 * 0.2.8: retired with SLICE). RAIN CHIMES: a few chimes in a reverb, its median sits on the -21 dBFS line (-20.9 before the reverb's
                                                 * pre-delay, audit E3, moved a little of its tail later: -21.1); the bank lane may lift it */
+
+/* sounds that come and go by themselves under one long note (b22): gusts and chirps with rests between them, so the median, a short tap and the time to the plateau say nothing about how loud
+ * they are, and the insects' 4 to 5.4 kHz read some 3 dB low in the 6 kHz low-pass. Exempt from (1), (2), (4), (5), (6); instead their loudest 1.5 s is at AUDIT_GUST_LO .. HI */
+static const char *const AUDIT_GUSTS[] = {"INSECT NIGHT", "LEAVES"};
+#define AUDIT_GUST_LO (-23.5)
+#define AUDIT_GUST_HI (-17.0)
 
 typedef struct { uint32_t e, k, mode, b, seed, amt, chord, tap; } au_t;   /* b: 0 End A (the sound), 1 its factory End B, 2 seed / amt */
 static void au_setup(void *v)
@@ -108,9 +115,12 @@ static int au_chordy(const ds_sound_t *s) { return s->cat == CAT_PAD || s->cat =
 static int au_wide(const ds_sound_t *s) { return s->cat == CAT_PAD || s->cat == CAT_FX; }
 /* a hit: judged by its peak (PERC, and an OTHER that is not sounding at 9 s) */
 static int au_hit(const ds_sound_t *s, const lz_t *A) { return s->cat == CAT_PERC || (s->cat == CAT_OTHER && A->l9 <= AUDIT_SOUNDING_DB); }
+static int au_gusts(const ds_sound_t *s) { return str_eq(s->name, AUDIT_GUSTS[0]) || str_eq(s->name, AUDIT_GUSTS[1]); }
 static int au_riser(const ds_sound_t *s)
 {
     uint32_t i;
+    if (au_gusts(s))
+        return 1;
     for (i = 0; i < sizeof AUDIT_RISERS / sizeof *AUDIT_RISERS; i++)
         if (str_eq(s->name, AUDIT_RISERS[i]))
             return 1;
@@ -119,6 +129,8 @@ static int au_riser(const ds_sound_t *s)
 static int au_keep(const ds_sound_t *s)
 {
     uint32_t i;
+    if (au_gusts(s))
+        return 1;
     if (s->cat == CAT_ACID)                             /* a 303 (WAVE ACID / ACSQ): a held note settles to its VCA's floor once ENV 2's sweep is over (voice.c ACID_BASE),
                                                          * by design; its loudness is set by the line it plays (the acid multis), not by a held note */
         return 1;
@@ -329,6 +341,8 @@ int main(void)
             why = "FAIL (clips)";
         else if (hit && (A->peak < AUDIT_HIT_LO || A->peak > AUDIT_HIT_HI))
             why = "FAIL (hit level)";
+        else if (au_gusts(s) && (A->loud < AUDIT_GUST_LO || A->loud > AUDIT_GUST_HI))
+            why = "FAIL (gust level)";
         else if (!hit && sound9 && A->med16 < AUDIT_MED_MIN && !au_keep(s))
             why = "FAIL (quiet body)";
         else if (!hit && A->t3 > 2.0 && !au_riser(s))
@@ -339,7 +353,7 @@ int main(void)
             why = "FAIL (falls away)";
         else if (!hit && sound9 && !au_riser(s) && !au_keep(s) && A->med16 < med_all - AUDIT_REL_MARGIN)
             why = "FAIL (quiet vs others)";
-        else if (!hit && T->w05 < AUDIT_TAP_MIN)
+        else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s))
             why = "FAIL (quiet tap)";
         else if (!bok)   /* (DUELL 1.1: an End B the owner made as values (sounds.c ds_endb, PT_VER 4) is his, not a seed's roll: not judged by the seed windows.
                                                          * With TIDE a factory sound's End B is always its seed's MUSICAL roll (morph.c, tide.h TIDE_FACTORY_CFG: the block is not read), so it is judged) */

@@ -17,7 +17,7 @@
 #define FELUCCA_FLASH 1
 #include "ui_test.c"
 #include "endb_store.h"
-#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 182 slots (25 chunks; object 48 stays the old TIDE settings') */
+#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 184 slots (25 chunks; object 48 stays the old TIDE settings') */
 
 static uint8_t nor[0x100000];
 static long cut_bytes = -1;
@@ -817,8 +817,8 @@ int PATCH_TEST_MAIN(void)
         printf("patch: PT_WORST %u bytes (SEQ-arp FM6 record %u, plain %u), PT_K %u per chunk, %u chunks, PT_MAX %u, chunk payload %u (ends at 0x%X)\n",
                (unsigned)PT_WORST, (unsigned)PT_W_SEQ, (unsigned)PT_W_PLAIN, (unsigned)PT_K, (unsigned)PT_NCH, (unsigned)PT_MAX, (unsigned)PT_CAP,
                (unsigned)(PT_CAP + ST_PAYLOAD_OFF));
-        ck("PT_MAX = chunks x records per chunk (b12: 25 x 6 = 150 of the 182 slots), a chunk of PT_K worst records fits its payload",
-           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 182u && UP_SLOTS == UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
+        ck("PT_MAX = chunks x records per chunk (b12: 25 x 6 = 150 of the 184 slots), a chunk of PT_K worst records fits its payload",
+           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 184u && UP_SLOTS == UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
            PT_NCH == 25u && NSAVE == 150u);
         ck("  the payload ends at sector offset 0xF00 (the updater's scan), 16 more A/B pairs at 0xA6000..0xC5FFF (the last one the old TIDE settings'), b12: chunks 21..24 at 0xF4000..0xFBFFF",
            PT_CAP + ST_PAYLOAD_OFF == 0xF00u && pt_obj(20u) == OBJ_PATCHX0 + 14u && pt_obj(21u) == OBJ_PATCHY0 && st_sector(pt_obj(21u), 0) == 0xF4000u &&
@@ -1941,9 +1941,9 @@ int PATCH_TEST_MAIN(void)
                     e3 = DS_MOVED[fe3][0], k3 = DS_MOVED[fe3][1];
                     break;
                 }
-            bad3 |= (k3 < BANK_N[e3]) != (r < 128u);
+            bad3 |= (k3 < BANK_N[e3] || (ENGINES[e3] == &ENG_NOISE && ((k3 == 13u && r == 48u) || (k3 == 14u && r == 50u) || (k3 == 15u && r == 52u)))) != (r < 128u);   /* (b22: VENT SHAFT, HISS CHORD and CITY RAIN took the places of #49, #51 and #53) */
         }
-        ck("sounds past the bank's 128: the browse positions 0..127 hold exactly the bank's sounds (nothing moved), the later ones follow", !bad3 && ds_list_n() == 128u + UP_NXTRA && UP_NXTRA > 0u);
+        ck("sounds past the bank's 128: the browse positions 0..127 hold exactly the bank's sounds (nothing moved; b22: three replaced, #49 #51 #53), the later ones follow", !bad3 && ds_list_n() == 128u + UP_NXTRA && UP_NXTRA > 0u);
         for (r = 0; r < UP_NXTRA; r++) {
             uint32_t pl = UP_BANK + UP_NUSER + r;
             e3 = ds_list_at(128u + r, &k3);

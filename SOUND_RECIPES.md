@@ -402,6 +402,14 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ---
 
+## 5.12 Air under the music (TIDE b22: the Atmosphere role; one long note, all NOISE)
+- **What they share:** they fade in over about half a second and are 20 dB down within a second of the key; every slow movement is a CHAOS LFO or the weather itself, so nothing comes round in 32 bars; a fixed low cut leaves the lows to the bass; no event stands more than about 10 dB over the level around it. Play one root and hold it, set the part low (CC7 about 82 to 99 puts them 12 LU under a pad), let the part's DUCKER take them down on the kick.
+- **#49 VENT SHAFT:** soft brown noise into filter 2's COMB an octave over the key (TUNE +12, RES 57): root and fifth lead a row of partials, exactly in tune. A PHASER whose RATE is moved by LFO 2 (CHAOS over 4 bars) turns the shaft, CYCLE at 3 Hz on the level is the fan. Low shelf -9 dB at 150 Hz. [G]
+- **#51 HISS CHORD:** the same comb two octaves up on three voices (CHRD POW), behind a 24 dB band-pass at 2.4 kHz (nothing under 1 kHz); LFO 2 (sine, one round a beat, PHASE 270, FREE: in time with the bars from PLAY) on AMP LEVEL makes it swell 7 dB between the kicks; the part's DUCKER stays free. [G]
+- **#53 CITY RAIN:** DROPS +50, a high-pass at 300 Hz, a low-pass at 5.5 kHz, a hall. 13 near drops a second at full strength, the spectrum falls 4 dB an octave (rain on hard ground is described as near white to pink, darker with distance). [G]
+- **#179 INSECT NIGHT:** INSECTS at the top, DROPS -11 under them for the air. **#180 LEAVES:** DROPS -50, a high-pass at 700 Hz. [G]
+- **The older four:** #99 NIGHT WIND got DROPS -4 (gusts), #113 MOOR WIND and #162 DUST BED CHAOS LFOs instead of triangles, #113 and #163 TAPE HISS a deep low shelf; #162's VINYL insert went down to DUST 40, NOISE 40 (it stood there from the first sample and for 4 s after the release). Measured with `soundlab texture`, 40 bars at 120 BPM.
+
 # 6. PERC (batch R: the PERC sounds of the retired SLICE replaced)
 
 **Retired in b13 (2026-11-14, owner: the factory drums removed).** The notes below are history; the slots now hold the tonal sounds of 6.5.
@@ -590,10 +598,11 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - **SHP:** STRC (SYMP model: BUZZ).
 - Suits: marimba/kalimba/FM-bell-like modal bells (MODAL: BELL TREE, MARIMBA, KALIMBA), string pluck and harp (STRNG, SYMP: PLUCK, HARP), vibraphone (MODAL, long DAMP, low STRC), hand drums, bowed drones (BOW > 0). Note the FILTER ENV FLT maps to BRIT, so a pluck's brightness decay is available.
 
-## NOISE  [SRC: MODE COLR FREQ RES | MOVE: TRK DENS DRFT CRSH]
+## NOISE  [SRC: MODE COLR DENS DRFT | MOVE: CRSH DROPS INSECTS (-)]  (its own filter FREQ RES TRK is filter 1 now)
 - MODE: ANLG (white noise + impulses), DUST (impulses only), LFSR (shift-register noise, LEN 23..7 bits, CLK semitones above the key), META (short register as a pitched metallic tone). COLR = white->pink->brown. FREQ and RES = state-variable filter, low-pass (RES 0) to narrow band-pass (RES 127). TRK = key tracking of FREQ. DENS = impulse density (LFSR/META: register length), DRFT = slow random wander of FREQ, CRSH = sample-hold + bit reduction (LFSR/META: clock above the key).
 - Maps to: cutoff = FREQ (FLT input moves FREQ), resonance = RES, tilt = COLR.
 - **SHP:** COLR.
+- **b22, the air (`eng_noise.c`):** DROPS to the right is rain (near drops: a sine of 290 Hz to 2.3 kHz that rises a little while it dies in 10 to 20 ms, with a splash; far drops: puffs of dark noise; a wash), to the left wind in leaves (gusts, faster up than down, one in four a real one; grains of rustle; now and then one leaf that crackles 4 to 11 times). The noise of the engine follows the wind on the left side. INSECTS wakes five insects one after the other (4480, 5020, 4230, 5380, 4740 Hz; 23 to 59 pulses a second in chirps of 3 to 13 or a trill of 2 s; after a chirp one time in sixteen a rest of 2 to 5 s). One weather a part: every key opens the same one, so use LEG. Off at 0. The matrix and the MORPH fader do not move the two (their slots were FREQ and RES: an older sound may hold a route there).
 - Suits: noise sweep/riser, wind (WIND), rain, texture, metallic hits (META), arcade noise (LFSR: ARCADE), glitch arps, snare/hat-like parts as percussion layers.
 
 ## GRAIN  [GRAN: SRC POS SIZE DENS | SPRY: PTCH SPRD RAND TONE]

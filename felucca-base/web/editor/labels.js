@@ -221,8 +221,8 @@ const ENGINE_TIP = {
     SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
   },
   NOISE: {
-    DROPS: "The weather. Right of the middle: rain, more and harder the further you turn (near drops with a pitch, far ones, a wash). Left: wind in leaves, which comes in gusts and carries the engine's own noise with it. 0: off. It is one weather for the whole part, whatever keys you hold.",
-    INSECTS: "Wakes up to five insects one after the other, each with its own pitch, pulse and rests. 0: off.",
+    DROPS: "The weather. Right of the middle: rain, more and harder the further you turn (near drops with a pitch, far ones, a wash). Left: wind in leaves, which comes in gusts and carries the engine's own noise with it. 0: off. It is one weather for the whole part, whatever keys you hold. The matrix does not move it.",
+    INSECTS: "Wakes up to five insects one after the other, each with its own pitch, pulse and rests. 0: off. The matrix does not move it.",
   },
   GROUND: {
     RUN: "From a techno rumble (0: one uneven tail that swells after every kick) to a rolling sub in 16ths (127: the kick's own 16th empty, three notes after it).",

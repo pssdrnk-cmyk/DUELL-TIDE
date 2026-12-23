@@ -30,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
      "matrix: the EQ gains and ANALOG WAVE are not offered; ANALOG DTN, FILTER MODE and CUT are");
   ok(!dstOffered(saw, M.SHP) && !dstOffered(saw, M.E2SHP) && dstOffered(pwm, M.SHP) && dstWhy(saw, M.SHP) === "WAVE", "matrix: SHAPE is offered with ANALOG PWM, not with SAW (WAVE)");
   ok(!dstOffered(nois, M.E1) && dstOffered(nois, M.E1 + 1) && !dstOffered(nois, M.E1 + 2) && !dstOffered(nois, M.E1 + 3) && !dstOffered(nois, M.E1 + 4),
-     "matrix: NOISE: the unused slots (its own filter is gone, cloud job J) not offered; MODE removed; COLR offered");
+     "matrix: NOISE: the unused slot E5 not offered; MODE, DROPS and INSECTS (b22: a sound of before may hold a route there) removed; COLR offered");
   ok(dstOffered(wheel, M.E1) && dstOffered(wheel, M.E1 + 7), "matrix: WHEEL's REG and ROTR stay offered");
   ok(dstWhy(saw, M.RES) === null && dstOffered(saw, M.RES), "matrix (T0229, owner): FILTER RES on ANALOG with the multimode filter open: shown normally, never dimmed or hidden by the cutoff");
   { const fm6 = defaultPart(L.ENG.findIndex((e) => e.name === "FM6")); ok(M.AATK === 47 && dstOffered(saw, M.AATK) && dstOffered(saw, M.AATK + 3) && !dstOffered(fm6, M.AATK) && dstWhy(fm6, M.AATK + 2) === "OWN ENV" && !dstOffered(saw, M.BUS + 5),

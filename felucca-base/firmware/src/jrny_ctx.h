@@ -4,7 +4,7 @@
  * (B = log2 Hz - 6, 0..7) in its class's pattern (tests/jrny_ctx.c): what TIDE JOURNEY reads to stay near the Original (tide_ui.c jctx_near). */
 #ifndef JRNY_CTX_H
 #define JRNY_CTX_H
-static const uint8_t JRNY_CTX[178] = {
+static const uint8_t JRNY_CTX[180] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
     155,   /* 0 1 SQUARE 303: -18.2 dB, 526 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
@@ -46,7 +46,7 @@ static const uint8_t JRNY_CTX[178] = {
     130,   /* 0 38 DEEP 303: -21.4 dB, 303 Hz */
     128,   /* 0 39 CARTRIDGE: -20.8 dB, 68 Hz */
      99,   /* 0 40 PIXEL HERO: -24.6 dB, 500 Hz */
-    194,   /* 0 41 WOW FLUTTER: -13.2 dB, 185 Hz */
+    187,   /* 0 41 IRON WORKS: -14.5 dB, 481 Hz */
     129,   /* 0 42 MARBLE RUN: -20.8 dB, 156 Hz */
     132,   /* 0 43 CHIP PULSE: -21.4 dB, 1107 Hz */
     148,   /* 0 44 PIXEL ARP: -18.7 dB, 1030 Hz */
@@ -54,7 +54,7 @@ static const uint8_t JRNY_CTX[178] = {
     122,   /* 0 46 ARP BASS: -22.3 dB, 197 Hz */
     130,   /* 0 47 BREADBIN: -21.4 dB, 193 Hz */
     155,   /* 0 48 BANSHEE: -18.2 dB, 438 Hz */
-    212,   /* 0 49 CHIP CHAPEL: -11.0 dB, 1105 Hz */
+    219,   /* 0 49 RAIN STRINGS: -9.6 dB, 650 Hz */
     220,   /* 0 50 TIN TOLL: -10.4 dB, 803 Hz */
     116,   /* 0 51 PEBBLE POP: -23.4 dB, 840 Hz */
     212,   /* 0 52 BELL RING: -11.1 dB, 1390 Hz */
@@ -65,8 +65,6 @@ static const uint8_t JRNY_CTX[178] = {
     164,   /* 0 57 ARP LEAD: -17.2 dB, 1255 Hz */
     114,   /* 0 58 SID BASS: -23.4 dB, 203 Hz */
     166,   /* 0 59 SYNC BASS: -17.3 dB, 3253 Hz */
-    219,   /* 0 60 RAIN STRINGS: -9.6 dB, 650 Hz */
-    187,   /* 0 61 IRON WORKS: -14.5 dB, 481 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -96,15 +94,20 @@ static const uint8_t JRNY_CTX[178] = {
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
     213,   /* 11 2 SEA ORGAN: -11.0 dB, 1616 Hz */
     130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
-    212,   /* 11 4 MOOR WIND: -11.0 dB, 1204 Hz */
+    213,   /* 11 4 MOOR WIND: -10.9 dB, 2253 Hz */
     223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
-    222,   /* 11 6 NIGHT WIND: -9.7 dB, 3982 Hz */
+    204,   /* 11 6 NIGHT WIND: -12.3 dB, 1379 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
     150,   /* 11 8 GEIGER: -19.2 dB, 3933 Hz */
     149,   /* 11 9 MODEM: -18.8 dB, 1637 Hz */
     149,   /* 11 10 REV CYMBAL: -19.4 dB, 2512 Hz */
-    205,   /* 11 11 DUST BED: -12.5 dB, 1448 Hz */
-    221,   /* 11 12 TAPE HISS: -10.1 dB, 1729 Hz */
+    204,   /* 11 11 DUST BED: -12.5 dB, 1387 Hz */
+    229,   /* 11 12 TAPE HISS: -9.3 dB, 2343 Hz */
+    188,   /* 11 13 VENT SHAFT: -13.8 dB, 920 Hz */
+    214,   /* 11 14 HISS CHORD: -10.9 dB, 3241 Hz */
+    174,   /* 11 15 CITY RAIN: -16.0 dB, 3084 Hz */
+    150,   /* 11 16 INSECT NIGHT: -19.1 dB, 4789 Hz */
+    158,   /* 11 17 LEAVES: -18.0 dB, 4151 Hz */
     154,   /* 12 0 SLAP DOCTOR: -18.3 dB, 278 Hz */
     138,   /* 12 1 HAN SOLO: -19.7 dB, 321 Hz */
      10,   /* 12 2 GLASS HALL: -35.6 dB, 224 Hz */
@@ -154,7 +157,7 @@ static const uint8_t JRNY_CTX[178] = {
     116,   /* 14 28 CHIP LEAD: -22.6 dB, 975 Hz */
     218,   /* 14 29 GRID HUM: -9.5 dB, 315 Hz */
     123,   /* 14 30 WOW BASS: -21.9 dB, 428 Hz */
-    212,   /* 14 31 VESPERS: -11.5 dB, 814 Hz */
+    179,   /* 14 31 SOFT EP: -15.0 dB, 426 Hz */
     132,   /* 14 32 DOO WOP: -20.9 dB, 844 Hz */
     187,   /* 14 33 GHOST VOICES: -13.6 dB, 635 Hz */
     228,   /* 14 34 AAH CHOIR: -9.2 dB, 799 Hz */
@@ -178,7 +181,6 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 14 52 DEEP BLUE: -10.7 dB, 911 Hz */
     218,   /* 14 53 TAPE CLOUD: -10.3 dB, 263 Hz */
     204,   /* 14 54 ICE STAB: -12.4 dB, 989 Hz */
-    179,   /* 14 55 SOFT EP: -15.0 dB, 426 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -187,5 +189,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 62, 62, 62, 62, 62, 75, 75, 87, 87, 100, 118, 118, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 60, 60, 60, 60, 60, 60, 60, 73, 73, 85, 85, 103, 121, 121, 176, 180};
 #endif
