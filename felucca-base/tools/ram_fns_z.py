@@ -50,8 +50,9 @@ GROUPS["B15 FX"] = ["fx_buses_m", "dly_wr", "dly_col", "cho_zrun", "rev_side_mix
 # .. and PERFORM's master stage with its K3 FILTER (its per-sample filter, about 2.3 KB): TIDE's ARC drives that filter (PF_FILT, perform.c tarc_flt) through most of a TRAVEL or EVOLVE
 # trip, +50 us a block on the unit while it runs (work/b15/cpu/root/ROOT_CAUSE.md); b10's "no factory multi uses it" (tools/ram_allow.py) predates ARC
 GROUPS["B15 FX"] += ["perf_master", "perf_filter", "pf_chan", "pf_stage_coefs"]   # (range Z keeps its 8 KB pool headroom: mix_sends, perf_block and pf_fade, branches once a block, stay in the flash)
-# GROUND (b22, eng_ground.c, ground_run.c): its render and its once-a-block step, and the transport / bar watch at the end of events_block (a compare a part while no part is on GROUND)
-GROUPS["GROUND"] = ["ground_render", "ground_block", "ground_tick", "ground_of"]
+# GROUND (b22, eng_ground.c, ground_run.c): its render, and the transport / bar watch at the end of events_block (a compare a part while no part is on GROUND); its once-a-block step
+# is in range X (tools/ram_fns_x.py)
+GROUPS["GROUND"] = ["ground_render", "ground_tick", "ground_of"]
 # b22: NOISE's make-up by mode (eng_noise.c, once a block, called by noise_render in range X, which is full)
 GROUPS["NOISE"] = ["noise_mk"]
 NAMES = [f for fs in GROUPS.values() for f in fs]
