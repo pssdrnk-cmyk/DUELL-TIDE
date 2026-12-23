@@ -265,12 +265,12 @@ static void test_footer_number(void)
     CHECK("footer: at B the destination shows its number and name", !strcmp(b, want) && strcmp(a, b));
 }
 
-/* the footer numbers a destination past the 124 slots too (#125 .. the last read-only place, as PATCHES numbers it): audit PR 1 T1. The expected text is
- * built from the numbers PATCHES shows (rank + 1: #125 for rank 124), not from tide_part_name's own branch */
+/* the footer numbers a destination past the 124 slots too, as PATCHES numbers it: audit PR 1 T1. The expected text is
+ * built from the list's own table (DS_SHOW, b24), not from tide_part_name's own branch */
 static void test_footer_number_past_slots(void)
 {
     char b[20], want[20], num[8];
-    uint32_t n, e = 0, j = 0, ranks = 0, last = UP_BANK + UP_NXTRA - 1u;
+    uint32_t n, no, e = 0, j = 0, ranks = 0, last = UP_BANK + UP_NXTRA - 1u;
     ui_power_on(); frame();
     for (n = UP_USER0; n <= last; n++) {                 /* ranks 124 .. : the first and the last are tried */
         uint32_t ee, jj = 0;
@@ -285,7 +285,8 @@ static void test_footer_number_past_slots(void)
         morph_do(MQ_FADER, 1u, 127u);
         frame();
         tide_part_name(0, b);
-        fmt_int(num, (int32_t)(n + 1u));
+        for (no = 0; no < DS_N && DS_SHOW[no] != DS_ENG_AT[e] + j; no++) ;
+        fmt_int(num, (int32_t)(no + 1u));
         want[0] = '#'; want[1] = 0;
         str_cpy(want + 1, num, 8);
         str_cpy(want + str_len(want), " ", 2);

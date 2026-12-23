@@ -4481,7 +4481,12 @@ static int test_engines_shown(void)
     bad += check("a DIGITAL saved patch (retired): kept in the bank, loads onto the placeholder engine 1 (silent, NO ENGINE), not converted",
                  TSEL->eng_req == 1u && up_rec(7)->engine == 1u && TSEL->user == 8u && ENGINES[1]->npresets == 0u);
     set_engine_of(TSEL, 1);
-    bad += check("engine 1 asked for (the editor's ENG, INIT on such a part): ANALOG, its first sound", TSEL->eng_req == 0u && TSEL->preset == 0u);
+    {
+        char nm1[16];
+        sound_name(TSEL, nm1);
+        bad += check("engine 1 asked for (the editor's ENG, INIT on such a part): ANALOG; it is still the saved sound by name, and no factory sound (b24: DS_NONE, was the engine's first)",
+                     TSEL->eng_req == 0u && TSEL->preset == DS_NONE && TSEL->user == 8u && str_eq(nm1, "OLD PAD"));
+    }
     {   /* favourites of DIGITAL presets (settings PER4): cleared on import, not moved */
         persist_t pe;
         memset(&pe, 0, sizeof pe);
@@ -7522,7 +7527,7 @@ static int test_home_sound(void)
     frames(HM_MS + 200u);                                /* (the page has glided to its layout) */
     for (i = 0; i < UP_VSLOTS; i += 7u) {                /* (some of every engine) */
         char b[20];
-        if (UP_EMPTY_USER(i))
+        if (sl_empty_user(i))
             continue;
         sl_name(i, b);
         sl_load(i); frames(48); ui.msg_t = 0; screen_read();
@@ -8171,6 +8176,14 @@ static uint32_t i157_white(void)                       /* T_TEXT pixels in the t
 #define i157_ink_white_none() (i157_white() == 0u)
 #define i157_ink_white_some() (i157_white() > 0u)
 static int i158_shown(char *d, size_t n);
+/* what program i of bank 0 / 1 says after its recall: the sound's number and name; of an empty USER place (U26 .. U29, b24) that it is empty (the sound stays) */
+static void i157_want(uint32_t part, uint32_t i, char *w)
+{
+    if (sl_empty_user(i))
+        snprintf(w, 24, "U%u EMPTY", 26u + i - UP_USER0);
+    else
+        sound_label(&trk[part], w);
+}
 static int test_item157_pc(void)
 {
     int bad = 0, ok, ok_a = 1, ok_eng = 1, ok_face = 1, ok_col = 1, ok_arrow = 1, ok_fit = 1, ok_sel = 1, ok_dur;
@@ -8215,12 +8228,12 @@ static int test_item157_pc(void)
     frames(160);
     for (part = 0; part < 2u; part++)
         for (i = 0; i < UP_BANK; i++) {                    /* (bank 0 / 1: programs 0..127, the bank's 128; b12 has 175 slots) */
-            uint32_t s0 = song.sel;
+            uint32_t s0 = song.sel, k0 = slot_of(&trk[part]);
             int32_t aw = (AF_T_CAP_H + 1) / 2, ag = text_w(&AF_T, " ");
             ui.msg_t = 0;
             pc_recall(part, i, i & 1u);                    /* (bank 0 and 1 alike) */
-            ok_sel &= song.sel == s0 && slot_of(&trk[part]) == i;
-            sound_label(&trk[part], want);
+            ok_sel &= song.sel == s0 && slot_of(&trk[part]) == (sl_empty_user(i) ? k0 : i);
+            i157_want(part, i, want);
             ok_eng &= ui.msg_t == 40u && ui.msg[0] == (part ? MSG_PC2[0] : MSG_PC1[0]) && !strcmp(ui.msg + 1, want) && strncmp(ui.msg + 1, "ENGINE", 6);
             if (text_w(&AF_T, want) + aw + ag > UT_TITLE_R - UT_TITLE_L) {   /* too wide for the room: shortened in T (counted) */
                 cut++;
@@ -8245,8 +8258,8 @@ static int test_item157_pc(void)
                 ok_arrow &= r > txt_log[at].x1 && l >= txt_log[at].x0 - 1 && i157_col(T_PTHEME(part), r) == 1 && i157_col(T_PTHEME(part), r - aw + 1) == AF_T_CAP_H && r <= 240 - UT_CAP_X - UT_CAP_W - 1;
         }
     printf("    item 157 B (info): %u of 256 program changes have a label too wide for T in the title room (shortened)\n", cut);
-    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch, marked part 1 / part 2, for 40 frames; never an engine name", ok_eng);
-    bad += check("item 157 B:   .. the selected part stays, the part gets slot n", ok_sel);
+    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch ('U26 EMPTY' for an empty USER place, b24), marked part 1 / part 2, for 40 frames; never an engine name", ok_eng);
+    bad += check("item 157 B:   .. the selected part stays, the part gets slot n (an empty USER place: it keeps its sound, b24)", ok_sel);
     bad += check("item 157 B:   .. drawn in the title's face T, its capitals on the title's rows (as AUTO TIDE)", ok_face && ty0 > 0);
     bad += check("item 157 B:   .. inside the title room; no white ink there (the part's colour)", ok_fit && ok_col);
     bad += check("item 157 B:   .. the arrow: part 1 at the left pointing left, part 2 at the right pointing right (tip 1 px, base as tall as the capitals)", ok_arrow);
@@ -8449,7 +8462,7 @@ static int test_item158_pc(void)
                 char want[40];
                 ui.msg_t = 0;
                 pc_recall(part, i, 0);
-                sound_label(&trk[part], want);
+                i157_want(part, i, want);
                 if (!i158_pc_check(part, want, glob, &al, &ar, &so)) {
                     if (glob) okg = 0; else ok = 0;
                 }

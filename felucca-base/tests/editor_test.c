@@ -239,12 +239,37 @@ static int preferences(void)
     bad += check("FAV_SET marks FM6 as a normal engine (DUELL: DRUM is hidden: refused)", host_wire[5] == 3 && favorite_has(ENGI_FM6, 0));
     request(ED_FAV_GET, a, 4);
     bad += check("FAV_GET reads the bounded favorite range", host_wire[5] == 0 && host_wire[10] == 1);
-    a[0] = NENGINES; a[1] = 127; request(ED_FAV_SET, a, 4);          /* (DUELL 0.2.17: every slot of the 128 holds a sound, the factory one or a saved one) */
-    bad += check("a slot that holds its factory sound can be starred (FAV is the slot's)", host_wire[5] == 3 && favorite_has(NENGINES, 127));
+    a[0] = NENGINES; a[1] = 127; request(ED_FAV_SET, a, 4);          /* (DUELL 0.2.17: every slot of the 128 can be starred; 127 is an empty USER one: b24, the star goes at the next start unless a sound is saved there) */
+    bad += check("a slot can be starred", host_wire[5] == 3 && favorite_has(NENGINES, 127));
     up_store(127, "Saved"); request(ED_FAV_SET, a, 4);
     bad += check("  and a saved sound in it keeps the star without changing its sound", host_wire[5] == 3 && favorite_has(NENGINES, 127));
     a[1] = 0; a[2] = 1; request(ED_FAV_SET, a, 4);                   /* (the slot past the last: refused) */
     bad += check("  a slot past the 128 cannot be starred", host_wire[5] == 1);
+    {   /* b24: the saved sounds in the slots past 128 have a row of their own, 13 (FAV_OWN_HI), index = slot - 128; and a slot of row NENGINES that holds no saved sound is its factory sound's star */
+        uint32_t e = 0, k = 0;
+        int ok;
+        up_store(UP_BANK + 46u, "Far");
+        a[0] = FAV_OWN_HI; a[1] = 46; a[2] = 64; a[3] = 1; request(ED_FAV_SET, a, 4);   /* (the index on the wire: low 7 bits, then 64 + the high ones) */
+        ok = FAV_OWN_HI == 13u && host_wire[5] == 3 && favorite_has(FAV_OWN_HI, 46) && list_fav(UP_BANK + 46u) && !favorite_has(NENGINES, 46);
+        request(ED_FAV_GET, a, 4);
+        ok &= host_wire[5] == 0 && host_wire[6] == 13 && host_wire[10] == 1;
+        bad += check("b24: a star on a saved sound past slot 128 (row 13), set and read", ok);
+        a[1] = UP_SLOTS - UP_BANK - 1u; request(ED_FAV_SET, a, 4);
+        ok = host_wire[5] == 3;
+        a[3] = 0; request(ED_FAV_SET, a, 4);
+        a[3] = 1; a[1] = UP_SLOTS - UP_BANK; request(ED_FAV_SET, a, 4);
+        bad += check("  its last slot is taken, the one past it refused", ok && host_wire[5] == 1);
+        a[1] = 46; a[3] = 0; request(ED_FAV_SET, a, 4);
+        bad += check("  .. and off again", host_wire[5] == 3 && !favorite_has(FAV_OWN_HI, 46));
+        up_put(UP_BANK + 46u, 0);
+        a[0] = NENGINES; a[1] = 9; a[3] = 1; request(ED_FAV_SET, a, 4);
+        ok = !up_used(9) && sl_fac(9, &e, &k) && favorite_has(e, k) && !favorite_has(NENGINES, 9);
+        request(ED_FAV_GET, a, 4);
+        bad += check("  an earlier editor stars a slot that holds its factory sound: that sound has the star, and reads it back", ok && host_wire[10] == 1);
+        a[3] = 0; request(ED_FAV_SET, a, 4);
+        bad += check("  .. and off again", !favorite_has(e, k));
+        a[0] = NENGINES; a[3] = 1;
+    }
     a[1] = 127; a[2] = 0;
     a[3] = 32; request(ED_FAV_GET, a, 4);
     bad += check("favorite range cannot cross the end of user slots", host_wire[5] == 1);
