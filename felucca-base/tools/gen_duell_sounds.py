@@ -576,7 +576,7 @@ def table(sounds, lst, engines):
 
 
 PIN = Path(__file__).resolve().parent / "sound_numbering.pin"
-N_PIN = 163                       # #1 .. #163: shipped (the 128 of the bank, MIDI bank 2 programs, favourites): append-only, never renumbered
+N_PIN = 188                       # places 1 .. 188: shipped (the bank's 128 slots, MIDI programs, the saved sounds' slot numbers): append-only, never moved. Not the number shown: sound_numbers.json
 
 
 def pin_lines(sounds, lst, engines):
@@ -584,14 +584,15 @@ def pin_lines(sounds, lst, engines):
 
 
 def check_pin(sounds, lst, engines):
-    """Finding 10 (audit 2026-11-08): the browse numbers #1..#163 (n, engine, idx, name) equal tools/sound_numbering.pin. A new sound
-    goes at the END of duell_sounds.py (a later number, the next idx of its engine); changing the pin is a change of what a user has stored."""
+    """Finding 10 (audit 2026-11-08): the memory places 1..188 (n, engine, idx, name) equal tools/sound_numbering.pin. A new sound
+    goes at the END of duell_sounds.py (a later place, the next idx of its engine); changing the pin is a change of what a user has stored
+    and of what a MIDI program calls. The number a sound SHOWS is another table (number_tables), free to change."""
     got = pin_lines(sounds, lst, engines)
     want = PIN.read_text().splitlines()
     want = [x for x in want if x and not x.startswith("#")]
     bad = [(w, g) for w, g in zip(want, got) if w != g]
     if len(got) != len(want) or bad:
-        die(f"sound numbering #1..#{N_PIN} differs from {PIN.name} (append-only): " + (f"first: pinned {bad[0][0]!r}, now {bad[0][1]!r}" if bad else f"{len(got)} sounds, {len(want)} pinned"))
+        die(f"the memory places 1..{N_PIN} differ from {PIN.name} (append-only): " + (f"first: pinned {bad[0][0]!r}, now {bad[0][1]!r}" if bad else f"{len(got)} sounds, {len(want)} pinned"))
 
 
 def main(argv):
