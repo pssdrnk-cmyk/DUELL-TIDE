@@ -1303,6 +1303,11 @@ Allow up to 5 s for the reply (up to 38 sectors are erased, about 45 ms each, sk
 0 the accent of every sound before b22. With any other WAVE the label is `-` (same range): no card, nothing reads it. `CC` 49.
 A patch record leaves the value out at 0, so older records load as 0; a record with ACC set needs this firmware.
 
+## ANALOG's INT2 (engine 0, id 126; b22)
+
+`P_E7` was an unused slot (`-`, 0..0). `DESC` (scope 0) gives `INT2`, fmt 7 SEMI, -24..24, default 0: OSC 2's INTERVAL in whole semitones, as TRIO's. With WAVE
+ACID or ACSQ the label is `-` (same range): no card, nothing reads it. A patch record leaves the value out at 0; a record with INT2 set needs this firmware.
+
 ## WAVE (engine 14; DUELL 0.2.5)
 
 The wavetable engine (firmware `src/eng_wave.c`, SPEC.md 2.6). `INFO` lists its name `WAVE` as engine 14; `DESC` (scope 0) of

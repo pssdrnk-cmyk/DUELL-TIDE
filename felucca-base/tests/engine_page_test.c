@@ -202,6 +202,13 @@ static void test_knob2(void)
                         ok &= !card_hidden_vp(&TSEL->p[pg_id(e1, i)]);
                 }
                 expect("ANALOG: WAVE ACID / ACSQ: EDIT 1 is NOISE, DRIVE, MIX, ACCENT, all four shown", ok);
+                for (w = 0, ok = e1 != 0; ok && w <= 8u; w++) {   /* b22: every other WAVE has OSC 2's INTERVAL on that last card; no WAVE has an EDIT 2 */
+                    TSEL->p[P_E0] = (int16_t)w;
+                    ok = !page_visible((uint32_t)(e1 - PAGES) + 1u) && str_eq(PAGES[(uint32_t)(e1 - PAGES) + 1u].title, "EDIT 2");
+                    if (w < 7u)
+                        ok &= pg_id(e1, 0) == P_E3 && pg_id(e1, 1) == P_E6 && pg_id(e1, 2) == P_E4 && pg_id(e1, 3) == P_E7 && !card_hidden_vp(&TSEL->p[P_E7]);
+                }
+                expect("ANALOG: every other WAVE: EDIT 1 is NOISE, DRIVE, PW (PWM only), OSC 2 INTERVAL; EDIT 2 is never shown", ok);
             }
             TSEL->p[P_E0] = w0;
         }

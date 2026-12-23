@@ -7,7 +7,9 @@
  *        fx.c mix_ramp): a lock that doubles TRIM on a held sine leaves no step at the block seam (the first difference at the seam under 10 x the steady maximum, a step gave 76 .. 124)
  *   P14  ANALOG's DRV 0 -> 1 is not a step (eng_analog.c an_drive): the level of a held saw changes by less than 0.4 dB (it was 0.9 dB), DRV 8 and up as before
  *   P13  the velocity accent in UNISON (core.h ACCENT_VEL): the accent reads the key's velocity; UNISON lowers the voice's own velocity (vel * 36 / 100), which never
- *        reached the accent's 111, so a hard key never opened the filter there */
+ *        reached the accent's 111, so a hard key never opened the filter there
+ *   b22  ANALOG's OSC 2 INTERVAL (E7, INT2, -24..24 semitones): OSC 2 at that interval on every WAVE (an octave under it on SUB; on SYNC the sweep starts there), DTN on top; 0 is the
+ *        increment OSC 2 always had; on the 303 waves the value changes nothing, bit for bit; the pitch follows the arp's under ARP TARGET OSC B */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -157,6 +159,71 @@ static void arp_modes(void)
     check("U06 ARP MODE places from step 0 (UP 0 1 2, DOWN 2 1 0, UP-DN 0 1 2 1, DN-UP 2 1 0 1); WALK starts at 0; RANDOM and WALK in range", ok && inr);
 }
 
+/* INT2: one held note on wave w; the samples' hash, *cents the pitch OSC 2 ran at above OSC 1's (from its phase over 100 blocks; SYNC restarts it: not measured there) */
+static uint32_t int2_run(int w, int semi, int dtn, int mix, double *cents)
+{
+    int32_t o[2 * CTL];
+    track_t *t = fresh("ANALOG");
+    voice_t *v = &t->v[0];
+    uint32_t h = 2166136261u, b, p0 = 0, p1 = 0;
+    uint64_t a0 = 0, a1 = 0;
+    mod_seed = 0x2545F491u;                              /* (the state fresh() leaves: the same note renders the same) */
+    lim_env = lim_env_r = LIM_T;
+    dc_l = dc_r = dce_l = dce_r = 0;
+    t->p[P_E0] = (int16_t)w;
+    t->p[P_E1] = (int16_t)dtn;
+    t->p[P_E2] = (int16_t)mix;
+    t->p[P_E3] = t->p[P_E6] = 0;
+    t->p[P_E7] = (int16_t)semi;
+    t->p[P_SUS] = 127;
+    trk_note_on(t, 48, 100);
+    for (b = 0; b < 120u; b++) {
+        mix_block(o, CTL);
+        for (uint32_t k = 0; k < 2u * CTL; k++)
+            h = (h ^ (uint32_t)o[k]) * 16777619u;
+        if (b >= 20u) {
+            a0 += v->ph[0] - p0;
+            a1 += v->ph[1] - p1;
+        }
+        p0 = v->ph[0];
+        p1 = v->ph[1];
+    }
+    *cents = 1200.0 * log2((double)a1 / (double)a0);
+    return h;
+}
+static void int2_test(void)
+{
+    static const int S[] = {-24, -12, -5, 0, 7, 12, 19, 24};
+    double c, worst = 0;
+    uint32_t i, h;
+    int w, ok = 1;
+    char s[200];
+    for (w = 0; w <= 6; w++)
+        for (i = 0; i < NELEM(S) && w != AW_SYNC; i++)
+            for (int d = 0; d <= 10; d += 10) {
+                (void)int2_run(w, S[i], d, 64, &c);
+                c = fabs(c - (S[i] * 100.0 + d - (w == AW_SUB ? 1200.0 : 0.0)));
+                worst = c > worst ? c : worst;
+            }
+    snprintf(s, sizeof s, "INT2 on WAVE 0..4 and SUB: OSC 2 is that many semitones (and DTN cents) from its place, worst %.2f cents off", worst);
+    check(s, worst < 1.0);
+    check("INT2 on WAVE SYNC: 3 semitones are 16 steps of SYNC, bit for bit", int2_run(AW_SYNC, 3, 0, 100, &c) == int2_run(AW_SYNC, 0, 16, 100, &c) &&
+          int2_run(AW_SYNC, 3, 0, 100, &c) != int2_run(AW_SYNC, 0, 0, 100, &c));
+    for (w = ACID_WAVE; w <= AW_ACSQ; w++) {
+        h = int2_run(w, 0, 10, 64, &c);
+        for (i = 0; i < NELEM(S); i++)
+            ok &= int2_run(w, S[i], 10, 64, &c) == h;
+    }
+    check("INT2 on the 303 waves: nothing reads it, MIX up or not", ok);
+    {
+        track_t *t = fresh("ANALOG");
+        t->p[P_E0] = 0;
+        ok = str_eq(track_desc(t, P_E7)->label, "INT2") && track_desc(t, P_E7)->min == -24 && track_desc(t, P_E7)->max == 24 && !track_desc(t, P_E7)->def;
+        t->p[P_E0] = ACID_WAVE;
+        check("INT2: a card on every WAVE but the 303's, -24..24, 0 by default", ok && str_eq(track_desc(t, P_E7)->label, "-") && track_desc(t, P_E5)->label[0] == 'A');
+    }
+}
+
 int main(void)
 {
     uint32_t own, v;
@@ -186,6 +253,7 @@ int main(void)
     }
     atg_tie();
     arp_modes();
+    int2_test();
     printf("engleft: %s\n", bad ? "FAILED" : "all ok");
     return bad != 0;
 }

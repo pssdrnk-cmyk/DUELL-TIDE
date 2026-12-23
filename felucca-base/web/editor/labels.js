@@ -210,7 +210,8 @@ const ENGINE_BY = {
   GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
 };
 const ENGINE_TIP = {
-  ANALOG: { ACC: "How hard the accents hit on the 303 waves (ACID, ACSQ): notes played with velocity over 110. 0 is the usual accent. Below it they get softer, at the lowest as loud as a plain note. Above it they open the filter further, up to twice as far. Plain notes do not change." },
+  ANALOG: { ACC: "How hard the accents hit on the 303 waves (ACID, ACSQ): notes played with velocity over 110. 0 is the usual accent. Below it they get softer, at the lowest as loud as a plain note. Above it they open the filter further, up to twice as far. Plain notes do not change.",
+    INT2: "Oscillator 2 above or below oscillator 1, in semitones: 7 is a fifth, 12 an octave. MIX sets how loud it is. Not on the 303 waves." },
   FM6: {
     ALG: "Algorithm: 0 uses the voice's own algorithm, 1 to 32 another one (how the six operators are connected).",
     FB: "Offset on the voice's feedback.", MLVL: "Offset on the output level of the modulator operators (brightness).",

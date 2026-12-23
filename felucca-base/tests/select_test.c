@@ -1817,8 +1817,8 @@ static void test_mod_hide(void)
         ok &= !seen[d] || mod_dst_offered(TSEL, (int32_t)d);
     expect("mod hide: ANALOG SAW: the DEST knob stops on offered destinations only", ok);
     expect("  .. not the EQ gains, not ANALOG WAVE (E1), not SHAPE nor ENV 2 -> SHAPE (SAW)", !seen[MD_EQLO] && !seen[MD_EQMID] && !seen[MD_EQHI] && !seen[MD_E1] && !seen[MD_SHP] && !seen[MD_E2SHP]);
-    expect("  .. the new FILTER MODE, CUT, PAN, PATCH LEVEL and ANALOG's continuous slots (DTN, MIX, NOIS, DRV; CUT RES KTR are unused slots since cloud job J) are offered", seen[MD_FMODE] && seen[MD_CUT] && seen[MD_PAN] && seen[MD_LEVEL] &&
-           seen[MD_E1 + 1] && seen[MD_E1 + 2] && seen[MD_E1 + 3] && seen[MD_E1 + 6] && !seen[MD_E1 + 4] && !seen[MD_E1 + 5] && !seen[MD_E1 + 7] && seen[0]);
+    expect("  .. the new FILTER MODE, CUT, PAN, PATCH LEVEL and ANALOG's slots (DTN, MIX, NOIS, DRV and, b22, INT2, as TRIO's; not PW, not ACC: another WAVE's) are offered", seen[MD_FMODE] && seen[MD_CUT] && seen[MD_PAN] && seen[MD_LEVEL] &&
+           seen[MD_E1 + 1] && seen[MD_E1 + 2] && seen[MD_E1 + 3] && seen[MD_E1 + 6] && !seen[MD_E1 + 4] && !seen[MD_E1 + 5] && seen[MD_E1 + 7] && seen[0]);
     TSEL->p[P_E0] = 4;                                   /* PWM */
     dst_walk(seen);
     expect("mod hide: ANALOG PWM: SHAPE is offered, ENV 2 -> SHAPE is not (DUELL 1.1: FILTER ENV TIMBRE no longer acts, mod.c mod_dst_removed)", seen[MD_SHP] && !seen[MD_E2SHP] && !seen[MD_E1]);

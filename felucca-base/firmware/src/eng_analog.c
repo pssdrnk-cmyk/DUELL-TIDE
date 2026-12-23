@@ -10,12 +10,15 @@
  *         semitone a step of shape, as PWM takes them for its width): the sync sweep. MIX between the two as for
  *         every pair (OSC 2 alone at 127)
  *   SUB   OSC 1 a saw, OSC 2 a square an octave below it (detuned by DTN in cents as before): MIX (shown SUB) is the
- *         sub oscillator's level */
+ *         sub oscillator's level
+ * INT2 (E7, b22): OSC 2 this many whole semitones above or below where the WAVE puts it (-24..24; 0, what every sound without it
+ * stores: bit for bit as before). Not on the 303 waves: a 303 has one oscillator (no card there, and nothing reads the value) */
 static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB", "ACID", "ACSQ"};
 enum { AW_SYNC = 5, AW_SUB = 6, AW_ACSQ = 8 };   /* WAVE 7 ACID / 8 ACSQ: a saw / the 303 square (osc_acsq) that play as a 303 (voice.c acid_on) */
 static const param_desc_t ANALOG_SYNC = {"SYNC", F_INT, 0, 0, 127, 10, 0};   /* DTN's range and default */
 static const param_desc_t ANALOG_SUB = {"SUB", F_PCT, 0, 0, 127, 64, 0};      /* MIX's */
 static const param_desc_t ANALOG_NOACC = {"-", F_BIPCT, 0, -64, 63, 0, 0};    /* ACC's: only a 303 has one */
+static const param_desc_t ANALOG_NOINT = {"-", F_SEMI, 0, -24, 24, 0, 0};     /* INT2's: every WAVE but a 303's has one */
 
 static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
 {
@@ -25,6 +28,8 @@ static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
         return &ANALOG_SUB;
     if (k == 5u && t->p[P_E0] < (int16_t)ACID_WAVE)
         return &ANALOG_NOACC;
+    if (k == 7u && t->p[P_E0] >= (int16_t)ACID_WAVE)
+        return &ANALOG_NOINT;
     return 0;
 }
 
@@ -39,20 +44,28 @@ static void analog_note_on(track_t *t, voice_t *v)
     v->s[3] = 0;                                      /* SYNC: no restart pending */
 }
 
+/* OSC B's increment: its pitch, INT2 semitones on (not on a 303 wave) and DTN cents up. It carries the voice's fine factor (unison detune, TUNE, bend) as OSC A
+ * does (SPEC 2.3: it dropped it before DUELL). Both 0: inc1, OSC A's own increment of that pitch (the two run locked). (One copy, in range Z) */
+static __attribute__((noinline)) uint32_t an_inc2(const int16_t *p, int32_t pitch16, int32_t fine, uint32_t inc1)
+{
+    int32_t semi = p[P_E0] < (int16_t)ACID_WAVE ? p[P_E7] : 0;
+    return semi | p[P_E1] ? cents_inc(pitch16 + semi * 16, p[P_E1], fine) : inc1;
+}
+
 /* ARP TARGET (SPEC 2.3): OSC A (bit 0) and OSC B (bit 1) on the arp's pitch or the root's; the arp's gate on their mix
  * level. Not inlined: only with units masked */
 static uint32_t atg_osc_b(const vmod_t *m)            /* OSC B at DTN 0: on OSC A's increment of its own pitch */
 {
     return (m->amask & 2u) ? atg_inc(m) : m->inc;
 }
-static __attribute__((noinline)) void atg_analog(const vmod_t *m, int32_t det, uint32_t *inc1, uint32_t *inc2,
+static __attribute__((noinline)) void atg_analog(const vmod_t *m, const int16_t *p, uint32_t *inc1, uint32_t *inc2,
                                                  int32_t *m1, int32_t *m2)
 {
     if (m->amask & 1u) {
         *inc1 = atg_inc(m);
         *m1 = mulq15(*m1, m->again);
     }
-    *inc2 = det ? cents_inc(atg_pitch(m, 1), det, m->fine) : atg_osc_b(m);
+    *inc2 = an_inc2(p, atg_pitch(m, 1), m->fine, atg_osc_b(m));
     if (m->amask & 2u)
         *m2 = mulq15(*m2, m->again);
 }
@@ -72,7 +85,7 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
 {
     const int16_t *p = t->p;
     uint32_t sub = p[P_E0] == AW_SUB, i;
-    int32_t det = p[P_E1], mix = p[P_E2], noise = p[P_E3];
+    int32_t mix = p[P_E2], noise = p[P_E3];
     int32_t drive = 32768 + p[P_E6] * 512;
     int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;
     int32_t nz = noise * 200, drv = p[P_E6];
@@ -82,12 +95,12 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
     int32_t pb = m->pitch16;                          /* OSC B's pitch (ARP TARGET: the arp's, SPEC 2.3) */
     if (m->amask) {
         pb = atg_pitch(m, 1);
-        atg_analog(m, 0, &inc1, &inc2, &m1, &m2);     /* (inc2: below) */
+        atg_analog(m, p, &inc1, &inc2, &m1, &m2);     /* (inc2: below) */
     }
-    if (sub) {                                        /* an octave below OSC 1, DTN as OSC 2 always had it */
-        inc2 = (det ? cents_inc(pb, det, m->fine) : atg_osc_b(m)) >> 1;
-    } else {                                          /* DTN and the shape above OSC 1, 3/16 semitone a step */
-        inc2 = pitch_inc(clamp(pb + det * 3 + (((m->shape - (64 << 8)) * 3) >> 8), 0, 2047));
+    if (sub) {                                        /* an octave below OSC 1, INT2 and DTN as on every WAVE */
+        inc2 = an_inc2(p, pb, m->fine, atg_osc_b(m)) >> 1;
+    } else {                                          /* INT2, then DTN and the shape above OSC 1, 3/16 semitone a step */
+        inc2 = pitch_inc(clamp(pb + p[P_E7] * 16 + p[P_E1] * 3 + (((m->shape - (64 << 8)) * 3) >> 8), 0, 2047));
         if (m->fine)
             inc2 += (uint32_t)((int32_t)(inc2 >> 12) * m->fine);
     }
@@ -144,16 +157,14 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
 {
     const int16_t *p = t->p;
     uint32_t wave = (uint32_t)p[P_E0], i;
-    int32_t det = p[P_E1], mix = p[P_E2], noise = p[P_E3];
+    int32_t mix = p[P_E2], noise = p[P_E3];
     int32_t drive = 32768 + p[P_E6] * 512;                       /* 1x .. 3x */
     uint32_t inc1 = m->inc;
-    /* DTN in cents. OSC B carries the voice's fine factor (unison detune, TUNE, bend) as OSC A does (SPEC 2.3: it
-     * dropped it before DUELL) */
-    uint32_t inc2 = det ? cents_inc(m->pitch16, det, m->fine) : inc1;
+    uint32_t inc2 = an_inc2(p, m->pitch16, m->fine, inc1);       /* INT2 semitones, DTN cents */
     uint32_t pw = pulse_pw(m->shape, p[P_E4]);
     int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;                    /* osc mix Q15 */
     if (m->amask)                                               /* ARP TARGET: the units on the arp (SPEC 2.3) */
-        atg_analog(m, det, &inc1, &inc2, &m1, &m2);
+        atg_analog(m, p, &inc1, &inc2, &m1, &m2);
     int32_t nz = noise * 200, drv = p[P_E6];
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
     int32_t nst = v->s[2];
@@ -225,14 +236,14 @@ static __attribute__((noinline)) void analog_render_m(track_t *t, voice_t *v, in
     const int16_t *p = t->p;
     uint32_t wa = (uint32_t)p[P_E0], wb = MXF(t).w[MX_E0] ? MXF(t).b[MX_E0] : wa, i;
     int32_t ww = MXF(t).w[MX_E0];
-    int32_t det = p[P_E1], mix = p[P_E2], noise = p[P_E3];
+    int32_t mix = p[P_E2], noise = p[P_E3];
     int32_t drive = 32768 + p[P_E6] * 512;
     uint32_t inc1 = m->inc;
-    uint32_t inc2 = det ? cents_inc(m->pitch16, det, m->fine) : inc1;
+    uint32_t inc2 = an_inc2(p, m->pitch16, m->fine, inc1);
     uint32_t pw = pulse_pw(m->shape, p[P_E4]);
     int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;
     if (m->amask)
-        atg_analog(m, det, &inc1, &inc2, &m1, &m2);
+        atg_analog(m, p, &inc1, &inc2, &m1, &m2);
     int32_t nz = noise * 200, drv = p[P_E6];
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];
     int32_t nst = v->s[2];
@@ -266,7 +277,7 @@ static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         analog_osc(t, v, out, n, m);
 }
 
-/* {WAVE, DTN, MIX, NOIS, PW, ACC, DRV, -}: CUT RES KTR are filter 1's */
+/* {WAVE, DTN, MIX, NOIS, PW, ACC, DRV, INT2}: CUT RES KTR are filter 1's */
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
 static const preset_t ANALOG_PRESETS[] = {
     {"SAW LEAD", {0, 12, 64, 0, 0, 0, 10, 0}, {4, 70, 100, 50}, 20, 1, FX(0, 10, 45, 30), PAT(4)},
@@ -284,7 +295,7 @@ static const preset_t ANALOG_PRESETS[] = {
 };
 #endif
 
-static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV PW ACC (the last two only where the WAVE has them); the stored ids never move */
+static const uint8_t ANALOG_UIORD[8] = {0, 1, 2, 3, 6, 4, 5, 7};   /* card position -> E index: ENGINE WAVE DTN MIX; EDIT 1 NOIS DRV PW and, on the last card, ACC on the 303 waves or INT2 on every other (params.c pg_id; PW only where the WAVE has it); the stored ids never move */
 
 static const engine_t ENG_ANALOG = {
     .name = "ANALOG",
@@ -297,7 +308,7 @@ static const engine_t ENG_ANALOG = {
         {"PW", F_PCT, 0, 0, 127, 0, 0},              /* PWM's static width (filter 1 is voice.c uf_run): 0 = 50 %, 127 = 90 % duty (dsp.c pulse_pw) */
         {"ACC", F_BIPCT, 0, -64, 63, 0, 0},          /* the 303's ACCENT knob, WAVE ACID / ACSQ only (voice.c acg): 0, what every sound without it stores, is the accent of before b22 */
         {"DRV", F_PCT, 0, 0, 127, 0, 0},
-        {"-", F_INT, 0, 0, 0, 0, 0},
+        {"INT2", F_SEMI, 0, -24, 24, 0, 0},          /* b22: OSC 2 in whole semitones from OSC 1 (every WAVE but the 303's): 0, what every sound without it stores, is as before */
     },
 #if DUELL_PRESETS
     .presets = ANALOG_PRESETS,

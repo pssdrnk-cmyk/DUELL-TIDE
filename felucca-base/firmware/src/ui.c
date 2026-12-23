@@ -710,8 +710,7 @@ static int page_visible(uint32_t i)
     case VIS_TWIN:
         return twin_on(TSEL);
     case VIS_E7: {                                    /* EDIT 2 holds the engine's eighth card: only where the engine has one (ANALOG, TRIO, NOISE, PHASE, WAVE, WHEEL: none) */
-        uint32_t id = pg_id(pg, 0);
-        const char *l = ENGINES[TSEL->eng_req % NENGINES]->edit[(id - P_E0) & 7u].label;
+        const char *l = track_desc(TSEL, pg_id(pg, 0))->label;
         return l && l[0] && l[0] != '-';
     }
     case VIS_ATGT:

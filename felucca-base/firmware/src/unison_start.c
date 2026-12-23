@@ -28,10 +28,11 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
     }
     v->ph[0] += r;
     if (e == &ENG_ANALOG) {
-        uint32_t rate = cents_inc(v->pitch16, p[P_E1], 0);
+        int32_t p2 = v->pitch16 + (p[P_E0] < (int16_t)ACID_WAVE ? p[P_E7] * 16 : 0);   /* (OSC 2's INTERVAL: not on the 303 waves) */
+        uint32_t rate = cents_inc(p2, p[P_E1], 0);
         if (p[P_E0] == AW_SUB) rate >>= 1;
         else if (p[P_E0] == AW_SYNC)
-            rate = pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E1] * 3, 0, 2047));
+            rate = pitch_inc((uint32_t)clamp(p2 + p[P_E1] * 3, 0, 2047));
         v->ph[1] += uni_phase(r, base, rate);
     } else if (e == &ENG_TRIO) {
         v->ph[1] += uni_phase(r, base, cents_inc(v->pitch16 + p[P_E1] * 16, p[P_E3], 0));

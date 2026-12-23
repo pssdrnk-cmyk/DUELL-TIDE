@@ -1155,8 +1155,10 @@ static uint32_t pg_id(const page_t *pg, uint32_t slot)
         if (!TSEL->eng_req && TSEL->p[P_E0] >= (int16_t)ACID_WAVE && (k == 1u || k == 2u || k == 5u))   /* b13-acid: WAVE ACID / ACSQ, the 303's own knobs: the ENGINE page is WAVE,
                                                          * MULTI CUTOFF (ENV 2's depth: the ENV MOD) and DECAY (ENV 2's) in place of DETUNE and MIX; MIX moves to EDIT 1's free card (PW's, which only PWM has), so EDIT 1 is NOISE DRIVE MIX ACCENT; DETUNE (OSC B's) is not shown */
             return k == 1u ? P_E2FLT : k == 2u ? P_E2DEC : P_E2;
+        if (!TSEL->eng_req && k >= 6u && TSEL->p[P_E0] < (int16_t)ACID_WAVE)   /* b22: every other WAVE has no ACCENT: OSC 2's INTERVAL takes its card (EDIT 1's last), and EDIT 2 stays empty (its card is ACCENT's "-") */
+            k ^= 1u;
         if (o)
-            return P_E0 + o[id - P_E0];                        /* (card position id - P_E0 -> E index) */
+            return P_E0 + o[k];                                /* (card position -> E index) */
     }
     return id;
 }

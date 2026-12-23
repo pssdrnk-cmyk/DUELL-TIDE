@@ -10,6 +10,7 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 ## Next (in progress)
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
+- **New (b22):** ANALOG has an INTERVAL for oscillator 2 (EDIT 1's last knob, CC51): -24 to +24 semitones, so one key plays a fifth, an octave or a sub. It is on every WAVE but the 303's, whose EDIT 1 stays NOISE, DRIVE, MIX, ACCENT. Every sound and patch of before is as it was.
 - **New (b22):** the engine GROUND, a deep layer that goes from a techno rumble to a rolling 16th sub on one knob (RUN), pressed down by your kick, running by itself while the transport runs, on the root your other parts play. The kick is all it reacts to: a skipped kick opens it into a drone, the next one snaps it tight. ALIVE sets how far it opens and how much it drifts by itself. Four factory sounds: #175 WAREHOUSE, #176 HYPNO TUNNEL, #177 PSY RUNNER, #178 BEDROCK. No number moves; the PATCHES list has 182 slots.
 - **Fixed (b22, an old fault of the base firmware):** a filter turned nearly shut under a held note could click. NOISE's GEIGER, DUST BED and PHASE's TAPE CLOUD change by an amount you can't hear.
 - **Fixed (b22):** a very loud sound going into filter 2 (NOISE since its levels were evened out: SEA ORGAN, MOOR WIND) could crackle on its highest peaks. The filter's input stops at its limit now; below it nothing changes.
