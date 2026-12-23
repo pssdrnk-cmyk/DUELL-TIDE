@@ -2460,7 +2460,8 @@ static struct {
     uint8_t was, now, show, on, n;                       /* 0 part 1, 1 part 2, 2 both: the layout left, the one chosen, the one whose words are drawn */
 } hm = {0, 0, 0, 0, {256, 0}, {256, 0}, 256, 256, 0, 0, 0, 0, 0};
 static int32_t hm_mix(int32_t one, int32_t two) { return one + ((two - one) * hm.l + 128) / 256; }   /* a place on the page between its two layouts */
-static uint16_t hm_c(uint16_t c, int32_t a) { return a >= 256 ? c : ux_mix(T_BG, c, a * 100 / 256); }
+static uint16_t hm_gray(uint16_t c) { return ux.mono || ux.bw ? ux_gray((uint32_t)c >> 11) : c; }   /* (GREY and MONO: a blend stays gray) */
+static uint16_t hm_c(uint16_t c, int32_t a) { return a >= 256 ? c : hm_gray(ux_mix(T_BG, c, a * 100 / 256)); }
 static int hm_new(void) { return hm.now != (song.both ? 2u : song.sel & 1u); }
 static void hm_step(void)
 {

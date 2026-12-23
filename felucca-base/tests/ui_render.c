@@ -644,6 +644,7 @@ static void mono_check(void)
         if ((c >> 11) != (c & 31u) || (bw ? d < -2 || d > 2 : d != 0)) {
             if (!mono_bad) fprintf(rep, "%s %s: pixel %u,%u = %04x off %s\n", bw ? "MONO" : "GREY", cur_name, i % 240u, i / 240u, c,
                                    bw ? "neutral" : "gray");
+            if (!mono_bad) printf("ui_render: %s %s: pixel %u,%u = %04x off %s\n", bw ? "MONO" : "GREY", cur_name, i % 240u, i / 240u, c, bw ? "neutral" : "gray");   /* (the report is not kept) */
             mono_bad++;
         }
     }

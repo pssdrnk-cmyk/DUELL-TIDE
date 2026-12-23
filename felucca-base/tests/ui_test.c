@@ -7496,7 +7496,7 @@ static int test_home_sound(void)
             if (s & 1u)
                 part_select(2u);
             ui.msg_t = 0;
-            frames(200);
+            frames(HM_MS + 200u);                        /* (the page has glided to its layout) */
             screen_read();
             for (k = 0; k < 4u; k++) {
                 if (s & 1u)
@@ -7519,6 +7519,7 @@ static int test_home_sound(void)
             back &= trk[0].p[k] == v0[k];
     }
     bad += check("HOME as the sound: OCT- + each knob after WAVE went to a 303's and away from it leaves every value as it was loaded", back);
+    frames(HM_MS + 200u);                                /* (the page has glided to its layout) */
     for (i = 0; i < UP_VSLOTS; i += 7u) {                /* (some of every engine) */
         char b[20];
         if (UP_EMPTY_USER(i))

@@ -198,15 +198,16 @@ static void home_zoom(int32_t x0, int32_t base, int32_t z)   /* what stands on t
         uint16_t *q = cv_px + (uint32_t)y * cv_w;
         for (x = x0; x < (int32_t)cv_w; x++) {
             const int32_t sx = x0 * 256 + (x - x0) * 65536 / z, ix = sx >> 8;
-            const uint16_t *s = cv_px + iy * (int32_t)cv_w + ix;
+            const uint16_t *s;
             uint32_t a, b;
             if (iy < 0 || iy + 1 >= (int32_t)cv_h || ix + 1 >= (int32_t)cv_w) {
                 q[x] = swap16(T_BG);
                 continue;
             }
+            s = cv_px + iy * (int32_t)cv_w + ix;
             a = wlg_lerp(wlg_sp(swap16(s[0])), wlg_sp(swap16(s[1])), (uint32_t)(sx & 255) >> 3);
             b = wlg_lerp(wlg_sp(swap16(s[cv_w])), wlg_sp(swap16(s[cv_w + 1u])), (uint32_t)(sx & 255) >> 3);
-            q[x] = wlg_un(wlg_lerp(a, b, (uint32_t)(sy & 255) >> 3));
+            q[x] = swap16(hm_gray(swap16(wlg_un(wlg_lerp(a, b, (uint32_t)(sy & 255) >> 3)))));
         }
     }
 }

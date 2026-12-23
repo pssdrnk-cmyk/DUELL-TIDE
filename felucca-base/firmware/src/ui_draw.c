@@ -3313,11 +3313,16 @@ static uint16_t *tide_pp(int32_t x, int32_t y)
     y += CV_Y;
     return (uint32_t)x < cv_w && (uint32_t)y < cv_h ? &cv_px[(uint32_t)y * cv_w + (uint32_t)x] : 0;
 }
+static uint16_t tide_mix(uint16_t q, uint16_t c, int32_t pct)   /* the canvas pixel q toward c (MONO: blends over blends stay gray) */
+{
+    const uint16_t v = ux_mix(swap16(q), c, pct);
+    return swap16(ux.bw ? ux_gray((uint32_t)v >> 11) : v);
+}
 static void tide_put(int32_t x, int32_t y, uint16_t c, uint32_t a16)   /* blend c over the pixel by a16 / 16 */
 {
     uint16_t *q = tide_pp(x, y);
     if (q && a16)
-        *q = swap16(a16 >= 16u ? c : ux_mix(swap16(*q), c, (int32_t)(a16 * 100u / 16u)));
+        *q = a16 >= 16u ? swap16(c) : tide_mix(*q, c, (int32_t)(a16 * 100u / 16u));
 }
 /* the glow of a line whose middle is yc16 (1/16 px) at column x: r px each way, pct at the line, falling off with the square (b22, the front page's look); the rows from
  * end on are left alone (a nearer swell's) */
@@ -3328,7 +3333,7 @@ static void spl_glow(int32_t x, int32_t yc16, int32_t r, uint16_t c, int32_t pct
         const int32_t d = y * 16 + 8 - yc16, a = r * 16 - (d < 0 ? -d : d);
         uint16_t *q = tide_pp(x, y);
         if (q && a > 0)
-            *q = swap16(ux_mix(swap16(*q), c, pct * a / (r * 16) * a / (r * 16)));
+            *q = tide_mix(*q, c, pct * a / (r * 16) * a / (r * 16));
     }
 }
 /* the ring ri8 .. ro8 (1/8 px) around (cx8, cy8) over the box x0 .. x1, y0 .. y1 (4 x 4 samples a pixel): the D's bowl */
