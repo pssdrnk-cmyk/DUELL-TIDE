@@ -187,7 +187,9 @@ static void watch(uint32_t ms, uint32_t mask, int strike, uint32_t *alive0, uint
 static void light(uint32_t ms, uint32_t *out, uint32_t *over, uint32_t *moved)
 {
     static uint16_t was[240 * 240];
-    const int32_t y1 = song.both ? UT_HM2_WV_END : UT_HM_WV_END, top0 = pic_l0 - pic_h[0] + UT_HM_BAR_TOP, top1 = pic_y1 - pic_h[1] + UT_HM_BAR_TOP;
+    const int32_t y1 = song.both ? UT_HM2_WV_END : UT_HM_WV_END, of = song.both ? -1 : !song.sel;   /* (of: the part further back: it has no bar, its oldest lines may swing
+                                                                                                               * a few rows higher, into the ground above it) */
+    const int32_t top0 = pic_l0 - pic_h[0] + UT_HM_BAR_TOP - (of == 0 ? 4 : 0), top1 = pic_y1 - pic_h[1] + UT_HM_BAR_TOP - (of == 1 ? 4 : 0);
     uint32_t t, last = 0, h;
     int32_t x, y;
     *out = *over = *moved = 0;
