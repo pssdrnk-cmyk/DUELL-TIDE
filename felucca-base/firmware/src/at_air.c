@@ -31,7 +31,7 @@ static __attribute__((noinline)) void at_rain(atmos_t *S, int32_t *b)
         e2 += a >> 1;
         if (!d->a) {                                    /* 260 Hz (a gutter) to 4 kHz (a leaf): two octaves around SIZE */
             int32_t p = 1420 - ((S->k[2] * 9) >> 9) + (int32_t)at_rnd(S, 384);
-            at_tune(d, at_inc(at_key(S, p)), 1);
+            at_tune(d, at_inc(at_land(S, p)), 1);
             R->dec[R->nd] = (int16_t)(300 + p);
             R->top[R->nd] = (int16_t)(a > 30000 ? 30000 : a);
             R->nd = (uint8_t)((R->nd + 1u) % AT_DROPS);
@@ -138,13 +138,14 @@ static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
 /* INSECTS: SWARM how many of the seven sing, SPEED their pulses (a cold night .. a hot one), FAR near and sharp .. a carpet far off, AIR the night's own breath under them.
  * KEY moves the whole swarm so that its leader sits on the note, each keeps its place in it; on BEAT lines they start their chirps together. A kick they do not expect silences them: they come
  * back one after the other, and they get used to a steady one (a thing no other instrument was found to do: work/b22/atmos/research/original.md) */
+#define AT_LOW 2                                        /* the low one, half a frog: the third to wake */
 static const struct { int16_t p16; uint16_t gap; uint8_t on, per, n, lev; } AT_BUG[AT_BUGS] = {   /* tone (1/16 semitone: 4.2 .. 5.4 kHz, a low one 2.1), the pause after a chirp, a pulse's length and distance (blocks), its pulses, its level: field crickets chirp three to five pulses, a tree cricket trills for two seconds. No two times have a common measure */
     {1746, AT_BLK(420), AT_BLK(16), AT_BLK(33), 4, 47},
     {1778, AT_BLK(1500), AT_BLK(12), AT_BLK(23), 90, 24},
-    {1731, AT_BLK(760), AT_BLK(20), AT_BLK(44), 3, 42},
+    {1546, AT_BLK(1900), AT_BLK(28), AT_BLK(61), 6, 30},
     {1797, AT_BLK(640), AT_BLK(9), AT_BLK(17), 13, 28},
     {1762, AT_BLK(540), AT_BLK(15), AT_BLK(30), 5, 19},
-    {1546, AT_BLK(1900), AT_BLK(28), AT_BLK(61), 6, 30},
+    {1731, AT_BLK(760), AT_BLK(20), AT_BLK(44), 3, 42},
     {1822, AT_BLK(230), AT_BLK(5), AT_BLK(11), 40, 13},
 };
 static __attribute__((noinline)) void at_bugs(atmos_t *S, int32_t *b)
@@ -177,7 +178,7 @@ static __attribute__((noinline)) void at_bugs(atmos_t *S, int32_t *b)
             r = noise32(&S->rng);
             if (B->n[i] > 0) {
                 if (B->fresh >> i & 1u)                 /* (its first pulse: the tone is silent now) */
-                    at_tune(u, at_inc(AT_BUG[i].p16 + (int32_t)(r >> 29) + (i == 5 ? at_key(S, AT_BUG[5].p16) - AT_BUG[5].p16 : B->shift)), 1);
+                    at_tune(u, at_inc(AT_BUG[i].p16 + (int32_t)(r >> 29) + (i == AT_LOW ? at_key(S, AT_BUG[AT_LOW].p16) - AT_BUG[AT_LOW].p16 : B->shift)), 1);
                 B->fresh &= (uint8_t)~(1u << i);
                 B->n[i]--;
                 B->t[i] = (int16_t)per;
@@ -198,13 +199,13 @@ static __attribute__((noinline)) void at_bugs(atmos_t *S, int32_t *b)
         if (x | u->a)
             at_run(u, x > 8 ? x : 0, b);
     }
-    air = (air * 5) >> 5;
+    air = mulq15(air, air);
     y = B->lp;
     for (i = 0; i < (int32_t)CTL; i++) {
         x = (int32_t)noise32(&S->rng) >> 17;
         y += ((x - y) * 6) >> 5;
         B->hp += ((y - B->hp) * 3) >> 6;
-        b[i] += ((y - B->hp) * air) >> 14;
+        b[i] += ((y - B->hp) * air) >> 13;
     }
     B->lp = y;
 }

@@ -115,6 +115,14 @@ static void t_key(void)
     ok("KEY 127: every pitch lands on the root, the fifth or an octave", good);
     ok("KEY 127: never more than 4 semitones away", far <= 64);
     ok("KEY 0: every pitch as it is", same);
+    S.rng = 12345, S.root = 48 * 16, S.key = 16384;
+    far = good = 0;
+    for (int i = 0; i < 4000; i++) {
+        int p = 900 + i % 600, q = at_land(&S, p), d = ((q - S.root) % 192 + 192) % 192;
+        good += q == p && d && d != 112;
+        far += q != p && (!d || d == 112);
+    }
+    ok("KEY half way: of what happens half is exactly on the note, half is left alone", good > 1800 && far > 1800 && good + far > 3900);
 }
 static void t_beat(void)
 {

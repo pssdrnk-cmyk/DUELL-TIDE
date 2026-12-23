@@ -2,7 +2,8 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* ATMOS (b22): places, not notes. One voice that plays a SCENE: rain, wind, insects, a city, a plane, the sea, whales, a submarine's sonar, space, a voice that is not one, a climb without an end. Every scene is made as it
  * sounds (no recording), has four knobs of its own (E2..E5, named by the scene: atmos_desc) and two that all share:
- *   KEY    how far the scene's pitched parts (drops, calls, pings, engines) are pulled onto the held note: its root, fifth and octaves. 0: as in nature
+ *   KEY    the scene's pitches on the held note, its fifth and octaves: what sounds on (a whistle, an engine) bends there, of what happens (drops, calls, pings) that share is
+ *          exactly on it (at_key, at_land). 0: as in nature, from 100 up all of it
  *   BEAT   when the scene's events come: FREE as in nature, or on every 1/16 .. 4 BAR line of the clock
  * A new note is an event too: the scene answers at once, in the new key.
  *
@@ -99,17 +100,20 @@ static __attribute__((noinline)) void at_tune(at_tone_t *v, uint32_t inc, int ze
         v->c = 16384;
     }
 }
-/* p (1/16 semitone) pulled by KEY onto the nearest of the held note's root, fifth and their octaves */
-static __attribute__((noinline)) int32_t at_key(const atmos_t *S, int32_t p)
+/* the held note's root, fifth or an octave of them next to p (1/16 semitone) */
+static __attribute__((noinline)) int32_t at_near(const atmos_t *S, int32_t p)
 {
-    int32_t d = p - S->root, o = 0, t;
+    int32_t d = p - S->root, o = S->root;
     while (d < 0)
         d += 192, o -= 192;
     while (d >= 192)
         d -= 192, o += 192;
-    t = d < 56 ? 0 : d < 152 ? 112 : 192;
-    return p + mulq15(S->root + o + t - p, S->key + (S->key >> 14));
+    return o + (d < 56 ? 0 : d < 152 ? 112 : 192);
 }
+/* a pitch that is held (a whistle, a hum, an engine): KEY bends p there, all the way from 100 up */
+static inline int32_t at_key(const atmos_t *S, int32_t p) { return p + mulq15(at_near(S, p) - p, S->key + (S->key >> 14)); }
+/* a pitch that happens (a drop, a call, a ping, where a glide ends): half way there would be out of tune, so KEY is how many of them are on the note, the others stay wild */
+static __attribute__((noinline)) int32_t at_land(atmos_t *S, int32_t p) { return at_rnd(S, 32767) < S->key ? at_near(S, p) : p; }
 static inline uint32_t at_inc(int32_t p) { return pitch_inc((uint32_t)clamp(p, 0, 2047)); }
 /* does an event start in this block? A new note: yes. BEAT: on its lines. FREE: about every `mean` blocks, no two waits alike (half to one and a half) */
 static __attribute__((noinline)) int at_due(atmos_t *S, int32_t mean)
@@ -221,6 +225,8 @@ static void atmos_block(track_t *t)                     /* once a block, before 
             a = clamp(a + S->shp, 0, 127 << 8);
         S->ks[i] = S->n ? S->ks[i] + ((a - S->ks[i]) >> 4) : a;
         a = (S->ks[i] * 258) >> 8;
+        if (i == 4u)                                    /* (KEY: everything on the note from 100 up) */
+            a += (a * 9) >> 5;
         *(i < 4u ? &S->k[i] : &S->key) = a > 32767 ? 32767 : a;
     }
     S->beat = (uint8_t)(t->p[P_E6] & 7);
