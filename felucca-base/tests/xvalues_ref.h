@@ -43,6 +43,8 @@ static uint64_t xv_roll_hash(void)
                                                                 * b21: E5 WARP MODE and E8 POSITION SPREAD likewise, never rolled) */
                 if (en == &ENG_ANALOG && (id == P_E5 || id == P_E7))
                     lo = hi = 0;                               /* (ANALOG's E6 and E8 as they were then, unused slots: the 303's ACCENT and OSC 2's INTERVAL since b22, never rolled) */
+                if (en == &ENG_NOISE && (id == P_E2 || id == P_E3))
+                    lo = hi = 0;                               /* (NOISE's E3 and E4 as they were then, unused slots: DROPS and INSECTS since b22, never rolled) */
                 if (en == &ENG_WAVE && id == P_E0)
                     hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
                 if (en == &ENG_ANALOG && id == P_E0)
