@@ -682,12 +682,12 @@ const KEYS = [1000, 1001, 1005, 1064];
   // the file checks of id 47
   const withSlot = (id, slot) => { const c = clone(f7); c.objects.find((o) => o.id === id).slot = slot; return JSON.stringify(c); };
   ok(throwsMsg(() => readArchive(JSON.stringify({ ...clone(f7), version: 6 })), /no patches of slots 129 to 184/) && throwsMsg(() => readArchive(withSlot(47, 56)), /no valid slot/) && throwsMsg(() => readArchive(withSlot(40, 128)), /no valid slot/),
-     "b12: id 47 in a file of version 6 is refused, and slot bytes out of range (id 47: over 53, id 40: over 127) are no valid slot");
-  // the unit's rules for PUT 47 over the wire: b12 only, begin 13 bytes, byte 0..53
+     "b12: id 47 in a file of version 6 is refused, and slot bytes out of range (id 47: over 55, id 40: over 127) are no valid slot");
+  // the unit's rules for PUT 47 over the wire: b12 only, begin 13 bytes, byte 0..55
   const W = new MockB12({ seed: false }), rw = rqOf(W), rec = buildPatchRecord({ name: "WIRE 47" }), crc = bkCrc(rec);
   await W.request([BK.LIST, []]);
   const b47 = (u, slot) => u.request([PUT, [0, 47, ...bkU32(rec.length), ...bkU32(crc), slot]]);
-  ok((await b47(W, 54))[2] === 1 && (await b47(W, 53))[2] === 0 && (await b47(W, 0))[2] === 0, "b22: PUT 47 begin: a byte over 53 is rc 1, 0..53 is accepted");
+  ok((await b47(W, 56))[2] === 1 && (await b47(W, 55))[2] === 0 && (await b47(W, 0))[2] === 0, "b22: PUT 47 begin: a byte over 55 is rc 1, 0..55 is accepted");
   ok((await b47(new MockUnit({ seed: false }), 0))[2] === 1, "b12: a unit without the bit answers PUT 47 with rc 1 (unknown object)");
   // GET 47 reads slot 128 + byte (rc 1 for byte 5 under id 40: no record there; rc 5 on a unit without the bit: no LIST before, as for any id)
   const G = new MockB12({ seed: false }); recs(G, [133]); await G.request([BK.LIST, []]);
