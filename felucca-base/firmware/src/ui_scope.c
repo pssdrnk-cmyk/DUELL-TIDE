@@ -474,6 +474,11 @@ static uint16_t ui_part_col(uint32_t k, int hot)
 {
     return hot ? T_PTHEME(k) : ux.bw ? T_DIM : ux_mix(T_BG, T_PTHEME(k), 40);
 }
+#if TIDE_HOME
+static int32_t ui_tag_x = 6;                             /* the pill's left edge (HOME as the sound in MONO: at the right end of the knobs' two rows of values too, ui_home.c) */
+#else
+#define ui_tag_x 6
+#endif
 static void ui_part_tag(uint32_t k, int32_t y, int hot)
 {
     /* (the digit centred by its own ink in a pill of the wider digit's ink and 1 px each
@@ -483,7 +488,7 @@ static void ui_part_tag(uint32_t k, int32_t y, int hot)
     const aag_t *g = &AF_S.g[glyph(&AF_S, (uint8_t)d[0])], *g1 = &AF_S.g[glyph(&AF_S, '1')], *g2 = &AF_S.g[glyph(&AF_S, '2')];
     const int32_t wm = (int32_t)(glyph_bw(g1) > glyph_bw(g2) ? glyph_bw(g1) : glyph_bw(g2));   /* (both pills as wide: the wider digit's ink; a "1" in a pill of its own 4 px
                                                                                              * of ink reads as an outlined box with a coloured digit, its stem splitting the fill) */
-    const int32_t px0 = 6, pw = wm + 2, ph = AF_S_CAP_H + 2;   /* (1 px round the ink: AUTO TIDE's two rows are 14 apart, a taller pill loses its foot to the next tag's knockout) */
+    const int32_t px0 = ui_tag_x, pw = wm + 2, ph = AF_S_CAP_H + 2;   /* (1 px round the ink: AUTO TIDE's two rows are 14 apart, a taller pill loses its foot to the next tag's knockout) */
     cv_rect(px0 - 1, y - ph / 2 - 1, pw + 2, ph + 2, T_BG);
     if (hot)
         cv_rrect(px0, y - ph / 2, pw, ph, 2, kc, T_BG);
@@ -564,7 +569,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
     const int hot = ui_part_hot(k);
     const int32_t pct = (int32_t)ux.fader[k & 1u] * 100 / 127, str = hot ? 100 : 55;   /* (the fader as the theme took it: in steps, on a picture's frame (ui_draw.c), so
                                                                                       * a turn of knob 1 redraws the waves with a picture: ui_graph.c graph_signature) */
-    const int32_t fstr = ux.mono || ux.bw ? 100 : str;   /* I12: GREY / MONO: the other part's front line at full strength, so it does not read as switched off */
+    const int32_t fstr = ux.mono || ux.bw ? (TIDE_HOME && !hot ? 75 : 100) : str;   /* (HOME as the sound: quieter than the chosen part's, still brighter than its other lines) I12: GREY / MONO: the other part's front line at full strength, so it does not read as switched off */
     const uint16_t bg = swap16(T_BG);
     const int32_t cx16 = (WL_X0 + WL_X1) * 8, hw16 = (WL_X1 - WL_X0) * 8;   /* (the front's middle and half width, 1/16 px) */
     int32_t a, st, nf = wl_fit(y1 - y0, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, c, gs = 0, left, m0, sp, mid = (y1 - 2 - a) * 16 + 8;
@@ -577,8 +582,13 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 #endif
     if (y1 - y0 < 8)
         return;
+#if TIDE_HOME                                            /* (HOME as the sound: the bar as high as the wave) */
+    if (hot)
+        cv_rect(1, y0 + UT_HM_BAR_TOP, 3, y1 - y0 - UT_HM_BAR_TOP, T_PFILL(k));
+#else
     if (hot)                                         /* the selected part (both with BOTH): a bar at the half's edge (the tag goes over the lines, last) */
-        cv_rect(1, y0 + 1 + UT_HM_BAR_IN, 3, y1 - y0 - 2 - 2 * UT_HM_BAR_IN, T_PFILL(k));
+        cv_rect(1, y0 + 1, 3, y1 - y0 - 2, T_PFILL(k));
+#endif
 #if TIDE_HOME
     wl_sc = a * 256 / (s->a ? s->a : 1);
     a = s->a;
@@ -704,7 +714,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
             }
         }
     }
-    ui_part_tag(k, (y0 + y1) / 2, hot);          /* (over the lines' left edge) */
+    ui_part_tag(k, (y0 + y1 + (TIDE_HOME ? UT_HM_BAR_TOP - 1 : 0)) / 2, hot);          /* (over the lines' left edge) */
 }
 /* the page's clock: arms the gate and says whether this draw makes a new picture (never with ANIM OFF: the tap stays shut) */
 static int wl_tick(void)
@@ -785,8 +795,9 @@ static void wl_rows(uint32_t y)
  * each part's half on a canvas of its own, blitted at its first row */
 static void wl_area(int32_t ay, int32_t ah)
 {
-#if TIDE_HOME                                            /* (HOME as the sound: with both parts chosen each lane stands under its own name: ui_home.c) */
-    const int32_t y1 = song.both ? UT_HM2_WV_END : ay + ah, y2 = song.both ? UT_HM2_WV2_Y : (ay + y1) / 2, ym = song.both ? UT_HM2_NM2_Y : y2;
+#if TIDE_HOME                                            /* (HOME as the sound: with both parts chosen each lane stands under its own name: ui_home.c. A lane's rows end with its canvas; its first
+                                                          * ones, empty, lie above it) */
+    const int32_t ln = song.both ? UT_HM2_LANE : UT_HM_LANE, y1 = song.both ? UT_HM2_WV_END : ay + ah, ym = song.both ? UT_HM2_NM2_Y : y1 - ln, y2 = song.both ? UT_HM2_WV2_Y : ym;
     const int32_t a0 = WL_HOME_A, a1 = WL_HOME_A;
     ay = song.both ? UT_HM2_WV1_Y : ay;
 #else
@@ -802,7 +813,11 @@ static void wl_area(int32_t ay, int32_t ah)
     cv_begin(240, (uint32_t)(ym - ay), T_BG);
     cv_bg = T_BG;
     cv_oy = -ay;
+#if TIDE_HOME
+    wl_stack(0, ym - ln, ym);
+#else
     wl_stack(0, ay, ym);
+#endif
     cv_oy = 0;
 #if WL_ROWS_DIFF
     wl_rows((uint32_t)ay);
@@ -812,7 +827,11 @@ static void wl_area(int32_t ay, int32_t ah)
     cv_begin(240, (uint32_t)(y1 - y2), T_BG);
     cv_bg = T_BG;
     cv_oy = -y2;
+#if TIDE_HOME
+    wl_stack(1, y1 - ln, y1);
+#else
     wl_stack(1, y2, y1);
+#endif
     cv_oy = 0;
 #if WL_ROWS_DIFF
     wl_rows((uint32_t)y2);

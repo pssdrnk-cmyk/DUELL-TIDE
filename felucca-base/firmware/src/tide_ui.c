@@ -386,6 +386,14 @@ static void tide_list_oct(uint32_t oct)
 }
 
 /* ---------------------------------------------------------------- the knobs --- */
+#if TIDE_HOME == 2
+/* AUTO TIDE: OCT+ held + knob 1 turned: the glide starts, right to B, left to A (stopped, PLAY starts too), on the part(s) the selection names; one that runs goes that way (ui_input.c: once a twist) */
+static void tide_launch(int32_t s)
+{
+    glide_launch(s > 0, morph_mask(song.sel), song.sel);
+    ui_message(s > 0 ? "GLIDE TO B" : "GLIDE TO A");
+}
+#endif
 static void tide_knob(uint32_t slot, int32_t s)
 {
     uint32_t pi = song.sel, mask = morph_mask(pi);
@@ -403,7 +411,7 @@ static void tide_knob(uint32_t slot, int32_t s)
     }
     switch (slot) {
     case 0:                                              /* (gliding, a twist of two detents stops it where it is: PLAY goes on; the next one launches, at one) */
-#if TIDE_HOME == 2                                       /* (HOME's four knobs are the sound's: MORPH by hand is here; a glide starts with PLAY or from PERFORM) */
+#if TIDE_HOME == 2                                       /* (HOME's four knobs are the sound's: MORPH by hand is here; OCT+ held + this knob starts the glide, tide_launch; running, it is stopped as below) */
         if (!glide_running()) {
             morph_knob(0u, s);
             break;
@@ -706,10 +714,14 @@ static void tide_columns(void)
         k1_after_next = st;                              /* (PART 1, PART 2, BOTH PARTS at the line's right end) */
         k1_after_col = T_MID;
         k1_after_r = 1;
+#if TIDE_HOME == 2                                       /* (knob 1 is MORPH by hand here: how the glide starts) */
+        str_cpy(st, "OCT+ + K1: GLIDE", sizeof st);
+#else
         if (k1_home_hint()) {                            /* away from the Original (paused glide, a hand, a roll): how to get back */
             str_cpy(st, K1_HOME_HINT, sizeof st);
             k1_after_col = T_DIM;
         }
+#endif
         draw_column(0, "GLIDE", val, "", g ? T_ACCENT : VAL(0u), -1, ICON_NONE);
     }
     k1_rail = 0;

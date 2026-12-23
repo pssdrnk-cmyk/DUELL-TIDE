@@ -1805,7 +1805,9 @@ static int16_t h1_gorig[KN_NID - KN_NP] __attribute__((section(".pool")));
 static int h1_wrp(const track_t *t) { return t->eng_req == ENGI_WAVE; }
 static int16_t h1_worig[NSHOWN] __attribute__((section(".pool")));
 #if TIDE_HOME
-static int16_t hm_orig[NSHOWN][4][2] __attribute__((section(".pool")));   /* HOME as the sound (ui_home.c): the four knobs' values as the sound was loaded (OCT- + the knob) */
+#define HM_NCTL 23u                                      /* (ui_home.c HC_N) */
+static int8_t hm_orig[NSHOWN][HM_NCTL] __attribute__((section(".pool")));   /* HOME as the sound (ui_home.c): the value of every control the page can show as the sound was loaded (OCT- + the knob),
+                                                          * by control and not by knob: another wave or engine brings other knobs */
 static void home_take(uint32_t pi);
 #endif
 static void h1_take(uint32_t pi)

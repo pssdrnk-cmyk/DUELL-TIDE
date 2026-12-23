@@ -1942,15 +1942,27 @@ static void list_row(int32_t y, int sel, const char *tag, uint16_t tc, const cha
 /* a quiet word in part k's colour (its wave's): the colour let down into the background, PT_QUIET a small word beside one in the full colour, PT_LOW the quietest (a word said better elsewhere, a
  * control that does nothing now); a colour too dark for that keeps more of itself: at least 4.5 : 1 and 3 : 1 on the page in every theme and at both MORPH ends (measured: 4.7, 3.3) */
 enum { PT_QUIET, PT_LOW };
-static uint16_t part_tint(uint32_t k, uint32_t low)
+/* colour c let down into the background: p + 4 % of it or, where that reads less than cr (ux_cr, 1/100), as much more as it takes */
+static uint16_t quiet_of(uint16_t c, int32_t p, uint32_t cr)
 {
-    const uint16_t c = T_PTHEME(k);
     uint16_t o;
-    int32_t p = low ? 52 : 70;
     do
         o = ux_mix(T_BG, c, p += 4);
-    while (p < 98 && ux_cr(o, T_BG) < (low ? 370u : 520u));
+    while (p < 98 && ux_cr(o, T_BG) < cr);
     return ux.bw ? ux_gray((uint32_t)o >> 11) : o;       /* (MONO: exact gray) */
+}
+static uint16_t part_tint(uint32_t k, uint32_t low)
+{
+    const uint16_t o = low ? quiet_of(T_PTHEME(k), 52, 370u) : quiet_of(T_PTHEME(k), 70, 520u);
+    int32_t r = o >> 11, g = o >> 6 & 31, b = o & 31, hi = r > g ? r : g, lo = r < g ? r : g;
+    hi = hi > b ? hi : b;
+    lo = lo < b ? lo : b;
+    if (ux.mono || ux.bw || hi == lo || 2 * lo <= hi)
+        return o;
+    r = hi - (hi - r) * (hi - hi / 2) / (hi - lo);       /* (a pale colour let down reads as grey, PINK ICE's blue: the same hue at half saturation) */
+    g = hi - (hi - g) * (hi - hi / 2) / (hi - lo);
+    b = hi - (hi - b) * (hi - hi / 2) / (hi - lo);
+    return (uint16_t)(r << 11 | g << 6 | b);
 }
 /* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
  * UT_L5_H high over x UT_L5_X .. + UT_L5_W, on one line (the capitals' last row top + UT_L5_TEXT_BASE), everything in the part's colour: the slot's number at UT_L5_TAG_X, the name (M) at

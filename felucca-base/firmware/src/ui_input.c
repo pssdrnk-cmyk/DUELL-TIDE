@@ -714,6 +714,9 @@ static void morph_roll_twist(int32_t s)                 /* ROLL A|B with its twi
 static void edit_param(uint32_t slot, int32_t steps);
 static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFFu, 0xFFu}};   /* (the macro's parameter is put in the knob's place before each turn) */
 static int8_t kn_acc[3][3];                              /* the quarter steps not yet moved, per knob and entry */
+#if TIDE_HOME == 2
+static void tide_launch(int32_t s);                      /* (tide_ui.c) */
+#endif
 #if TIDE_HOME
 /* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
  * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE ECHO REVERB and a turn moves both parts, each from its own value.
@@ -738,28 +741,23 @@ static void home_knob(uint32_t slot, int32_t s)
     }
     song.sel = (uint8_t)pi;
 }
-/* .. OCT- held + the knob: back to the loaded sound's value */
+/* .. OCT- held + the knob: back to the loaded sound's value (with both parts chosen each to its own) */
 static int home_reset(uint32_t slot)
 {
     const uint32_t pi = song.sel, c = home_ctl(pi, slot);
-    uint32_t k;
+    uint32_t k, j;
     if (card_hidden_vp(&trk[pi].p[HM_CTL[c].id]))
         return 2;
     for (k = song.both ? 0u : 1u; k < 2u; k++) {
         const uint32_t p = k ? pi : pi ^ 1u;
         track_t *t = &trk[p];
-        if (song.both) {                                 /* (the four of BOTH are among those the genre macros keep: morph.c h1_orig) */
-            t->p[HM_CTL[c].id] = h1_orig[p][c == HC_CUT ? K_FLT : c == HC_DRV ? K_DST : c == HC_ECHO ? K_DLY : K_REV];
-            motion_capture(t, HM_CTL[c].id, t->p[HM_CTL[c].id]);
-            ml_knob(t, HM_CTL[c].id);
-            continue;
+        for (j = 0; j < 2u; j++) {                       /* (the one that goes along first) */
+            const uint32_t id = j ? HM_CTL[c].id : HM_CTL[c].id2;
+            if (!id)
+                continue;
+            t->p[id] = (int16_t)home_orig(p, id);
+            motion_capture(t, id, t->p[id]);
         }
-        if (HM_CTL[c].id2) {
-            t->p[HM_CTL[c].id2] = hm_orig[p][slot][1];
-            motion_capture(t, HM_CTL[c].id2, t->p[HM_CTL[c].id2]);
-        }
-        t->p[HM_CTL[c].id] = hm_orig[p][slot][0];
-        motion_capture(t, HM_CTL[c].id, t->p[HM_CTL[c].id]);
         ml_knob(t, HM_CTL[c].id);
     }
     return 1;
@@ -2465,6 +2463,15 @@ static void in_knob(uint32_t k, int32_t s)
         kr_t[k] = fm1_ms;
         return;
     }
+#if TIDE_HOME == 2
+    if (!k && pg->graph == GR_TIDE && (oct_pend & 2u) && ((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u)) {
+        tide_launch(s);                             /* AUTO TIDE (its knob 1 is MORPH by hand: HOME's four are the sound's): OCT+ held + a click of K1: the glide (once a twist) */
+        oct_mod |= 2u;
+        kr_on[k] = 1;
+        kr_t[k] = fm1_ms;
+        return;
+    }
+#endif
     if (k == 0u && pg->graph == GR_SLOTS) {         /* MULTIS knob 1 wraps (M27 EMPTY is one step from M01) */
         mu_slot_turn(s);
         ui.hot_col = 0u;

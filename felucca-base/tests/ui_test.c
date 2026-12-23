@@ -7348,6 +7348,103 @@ static int test_head_rec_foot(void)
     return bad;
 }
 
+#if TIDE_HOME
+/* HOME as the sound (ui_home.c; built only with the switch on: cc .. -DTIDE_HOME=2): the four values on the page are what each part plays now, at its own MORPH fader, whichever part is chosen;
+ * OCT- + a knob after the knobs changed writes no other control's value; the four knobs stand in the same columns for every sound; OCT+ + knob 1 on AUTO TIDE starts the glide */
+static int home_shows(uint32_t part, uint32_t k, int32_t vbase)   /* knob k's value of part, as it plays, is a text of the page in its column with its last row vbase */
+{
+    const uint32_t c = home_ctl(part, k);
+    char v[PV_LEN + 4];
+    uint32_t i;
+    h1_fmt(track_desc(&trk[part], HM_CTL[c].id), morph_view(part, HM_CTL[c].id), v);
+    for (i = 0; i < txt_n; i++)
+        if (!strcmp(txt_log[i].s, v) && txt_log[i].x0 >= HM_X0 + HM_PITCH * (int32_t)k - 1 && txt_log[i].x0 <= HM_X0 + HM_PITCH * (int32_t)k + 3 && txt_log[i].y1 >= vbase - 1 && txt_log[i].y1 <= vbase + 3)
+            return 1;
+    return 0;
+}
+static uint32_t home_slot(const char *n)
+{
+    uint32_t i;
+    char b[20];
+    for (i = 0; i < UP_VSLOTS; i++) {
+        sl_name(i, b);
+        if (!strcmp(b, n))
+            return i;
+    }
+    return 0;
+}
+static int test_home_sound(void)
+{
+    static const uint8_t FAD[3] = {0, 64, 127};
+    int bad = 0, ok = 1, moved = 0, back = 1, grid = 1;
+    uint32_t f, s, k, i;
+    int32_t v0[P_COUNT];
+    ui_power_on();
+    go_main_to(HP_MORPH);
+    part_select(0); sl_load(home_slot("SQUARE LEAD")); frames(100);
+    part_select(1); sl_load(home_slot("SLOW TIDE")); frames(100);
+    for (f = 0; f < 3u; f++)
+        for (s = 0; s < 4u; s++) {                       /* (part 1, BOTH with part 1 chosen last, part 2, BOTH with part 2 chosen last) */
+            morph_act(MQ_FADER, 3u, FAD[f], 0u);
+            part_select(s / 2u);
+            if (s & 1u)
+                part_select(2u);
+            ui.msg_t = 0;
+            frames(200);
+            screen_read();
+            for (k = 0; k < 4u; k++) {
+                if (s & 1u)
+                    ok &= home_shows(0, k, UT_HM2_K_V1BASE) && home_shows(1, k, UT_HM2_K_V2BASE);
+                else
+                    ok &= home_shows(s / 2u, k, HM_K_VBASE);
+            }
+            moved |= FAD[f] && morph_view(0, P_FREEA) != trk[0].p[P_FREEA];
+        }
+    bad += check("HOME as the sound: every value on the page is what that part plays, at MORPH A, 64 and B, one part or both chosen, whichever was chosen last", ok && moved);
+    morph_act(MQ_FADER, 3u, 0u, 0u);
+    for (i = 0; i < 2u; i++) {                           /* (a pad's wave turned to a 303's, a 303's to a saw: other knobs; nothing else is touched) */
+        part_select(0); sl_load(home_slot(i ? "SQUARE 303" : "SLOW TIDE")); frames(100);
+        trk[0].p[P_E0] = (int16_t)(i ? 0 : ACID_WAVE);
+        for (k = 0; k < P_COUNT; k++)
+            v0[k] = trk[0].p[k];
+        for (k = 0; k < 4u; k++)
+            back &= home_reset(k) == 1;
+        for (k = 0; k < P_COUNT; k++)
+            back &= trk[0].p[k] == v0[k];
+    }
+    bad += check("HOME as the sound: OCT- + each knob after WAVE went to a 303's and away from it leaves every value as it was loaded", back);
+    for (i = 0; i < UP_VSLOTS; i += 7u) {                /* (some of every engine) */
+        char b[20];
+        if (UP_EMPTY_USER(i))
+            continue;
+        sl_name(i, b);
+        sl_load(i); frames(48); ui.msg_t = 0; screen_read();
+        for (k = 0; k < 4u; k++)
+            grid &= home_shows(0, k, HM_K_VBASE);
+    }
+    bad += check("HOME as the sound: the four knobs stand in the same four columns for every sound", grid);
+#if TIDE_HOME == 2
+    {
+        int go;
+        glide_stop();
+        go_main_to(HP_MORPH);
+        for (i = 0; cur_page()->graph != GR_TIDE && i < 6u; i++) { press(B_HOME); frames(400); }
+        frames(500);
+        go = cur_page()->graph == GR_TIDE && !glide_running();
+        turn(EN_K1, 3); frame(); go &= !glide_running() && morph_fader_of(0) > 0;   /* (MORPH by hand) */
+        frames(600);
+        btn_down(B_OCTUP); frame(); turn(EN_K1, 1); frame(); go &= glide_running() && gl.to == 1u; btn_up(B_OCTUP); frames(64); go &= song.octave == 0;
+        frames(600);
+        btn_down(B_OCTUP); frame(); turn(EN_K1, -1); frame(); go &= glide_running() && gl.to == 0u; btn_up(B_OCTUP); frames(64);
+        glide_stop();
+        bad += check("AUTO TIDE with HOME as the sound: knob 1 is MORPH by hand, OCT+ held + knob 1 starts the glide (right to B, left to A) and moves no octave", go);
+    }
+#endif
+    ui_power_on();
+    return bad;
+}
+#endif
+
 /* audit lane T (D26): the tempo in every footer (T12), the capsule's MUTE and HOLD marks (T14), units for a phase and a vowel (T15) */
 static void cap_cell(uint32_t part, uint16_t *out);
 static int test_ui_t(void)
@@ -9928,6 +10025,9 @@ int main(void)
     bad += test_cpu_bar();                          /* (DUELL 0.2.9: the CPU bar under the battery) */
     bad += test_head_ab_fit();                      /* (cloud job G: the A / B letter's room)
     bad += test_head_rec_foot();                    /* (DUELL 0.2.10: no number / REC mark in the header; the footer's armed mark) */
+#if TIDE_HOME
+    bad += test_home_sound();
+#endif
     bad += test_ui_t();                             /* (audit lane T: footer tempo, capsule marks, units) */
     bad += test_cancel_words();
     bad += test_patch_accel();                      /* (DUELL 0.2.16: PATCHES' K1 with KNOB ACCEL ON) */

@@ -74,18 +74,26 @@ static void foot_rec_mark(int32_t right16)
  * The two bitmaps are the pictures' pixels as 4-bit coverage (15 x 9, rows back to back; the corners 10 / 15 are anti-aliased), drawn through the text ramp */
 static const uint8_t BAT_OUT[68] = {175, 255, 255, 255, 255, 255, 160, 15, 0, 0, 0, 0, 0, 15, 0, 240, 0, 0, 0, 0, 0, 240, 15, 0, 0, 0, 0, 0, 15, 204, 240, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 15, 255, 240, 0, 0, 0, 0, 0, 252, 207, 0, 0, 0, 0, 0, 15, 0, 175, 255, 255, 255, 255, 255, 160, 0};
 static const uint8_t BAT_BOLT[68] = {175, 255, 255, 255, 255, 255, 160, 15, 0, 0, 0, 255, 0, 15, 0, 240, 0, 0, 255, 0, 0, 240, 15, 0, 0, 255, 0, 0, 15, 204, 240, 0, 255, 255, 240, 0, 255, 255, 0, 0, 15, 240, 0, 15, 255, 240, 0, 15, 240, 0, 0, 252, 207, 0, 15, 240, 0, 0, 15, 0, 175, 255, 255, 255, 255, 255, 160, 0};
+#if TIDE_HOME
+static int home_on(void);                                /* (ui_home.c) HOME as the sound is on the screen */
+static uint16_t home_mid(void);
+static uint16_t part_tint(uint32_t k, uint32_t low);     /* (ui_graph.c) */
+#define T_FOOT (home_on() ? home_mid() : T_MID)          /* the tempo's, the page number's and the battery's colour: on that page no brighter than the parts' own quiet words */
+#else
+#define T_FOOT T_MID
+#endif
 static void draw_battery(void)
 {
     int32_t lvl = batt_shown(), x = UT_BAT_X, y = UT_BAT_Y - Y_FOOT;
     uint16_t rv[16];
-    ramp_lin(rv, T_MID, T_BG);
+    ramp_lin(rv, T_FOOT, T_BG);
     if (lvl >= 4) {                                     /* charging: the empty outline and the bolt */
         cv_alpha(x, y, UT_BAT_W, UT_BAT_H, BAT_BOLT, rv);
         return;
     }
     cv_alpha(x, y, UT_BAT_W, UT_BAT_H, BAT_OUT, rv);
     if (lvl >= 1)                                       /* the block: 1 / 3, 2 / 3, all of it */
-        cv_rect(x + UT_BAT_FX, y + UT_BAT_FY, lvl >= 3 ? UT_BAT_FW : lvl * (UT_BAT_FW / 3), UT_BAT_FH, lvl == 1 ? T_ACCENT : T_MID);
+        cv_rect(x + UT_BAT_FX, y + UT_BAT_FY, lvl >= 3 ? UT_BAT_FW : lvl * (UT_BAT_FW / 3), UT_BAT_FH, lvl == 1 ? T_ACCENT : T_FOOT);
 }
 
 /* the CPU bar, a 5 px gauge of the audio load under the battery (MENU > DISPLAY > CPU METER, ON by default). The
@@ -348,8 +356,7 @@ static void head_msg(int32_t x, int32_t maxw)
         cv_icon_mid(x + 6, H_HEAD / 2, 16, ICON_X_LOCK, T_THEME, T_BG);
 }
 #if TIDE_HOME
-static int home_on(void);                                /* (ui_home.c) HOME as the sound is on the screen */
-static void home_title(char *tb);                        /* .. its header: "ACID #6" (tb holds 24), its colour */
+static void home_title(char *tb);                        /* (ui_home.c) HOME as the sound: its header, "ACID #6" (tb holds 24), its colour */
 static uint16_t home_title_col(void);
 static void home_foot(char *a, char *b);                 /* .. its footer's two words (each holds 16), and their drawing */
 static void home_foot_draw(const char *a, const char *b, int32_t fy, int32_t r);
@@ -469,7 +476,13 @@ static uint32_t head_marks(uint32_t k)
 }
 static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32_t mk)
 {
+#if TIDE_HOME                                            /* (HOME as the sound, and with it every page: the part not chosen in the low tint of its own colour, as its loop dots beside it; the letters in the
+                                                          * part's colour too) */
+    const uint16_t pc = lit ? T_PTHEME(k) : part_tint(k, 1u), cell = ux_mix(T_BG, T_PTHEME(k), lit ? UT_CAP_DIM_PCT : UT_CAP_OFF_PCT), lc = lit ? T_PTHEME(k) : part_tint(k, 0u), on = lit ? T_TEXT : T_BG;
+#else
     uint16_t pc = lit ? T_PTHEME(k) : T_DIM, cell = lit ? ux_mix(T_BG, pc, UT_CAP_DIM_PCT) : ux_mix(T_BG, T_TEXT, UT_CAP_OFF_PCT);
+    const uint16_t lc = ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT), on = T_TEXT;
+#endif
     char n[8];
     cv_rrect(x, UT_CAP_Y, UT_CAP_W, UT_CAP_H, UT_CAP_R, pc, T_BG);                          /* the outline and the number cell in the part colour (an unlit part: T_DIM) */
     cv_rrect(x + UT_CAP_CELL, UT_CAP_Y + 1, UT_CAP_W - UT_CAP_CELL - 1, UT_CAP_H - 2, UT_CAP_R - 1, cell, pc);   /* the dim part: the letter */
@@ -480,11 +493,11 @@ static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32
         cv_rrect(x + 1, UT_CAP_Y + 1, UT_CAP_CELL - 1, UT_CAP_H - 2, UT_CAP_R - 1, cell, pc);
         cv_rect(x + UT_CAP_CELL - 4, UT_CAP_Y + 1, 4, UT_CAP_H - 2, cell);
     }
-    head_cell_text(x, n, mk & 1u ? (lit ? pc : T_MID) : ux_cr(T_TEXT, pc) >= 300u ? T_TEXT : ux_cr(T_BG, pc) >= ux_cr(T_TEXT, pc) ? T_BG : T_TEXT, mk & 1u ? cell : pc);   /* the part number: T_TEXT (white; dark in the light palettes) where it reads 3:1 on the cell, else the better of BG / TEXT (ORANGE, GREY, MONO: dark) */
+    head_cell_text(x, n, mk & 1u ? (lit ? pc : TIDE_HOME ? lc : T_MID) : ux_cr(on, pc) >= 300u ? on : ux_cr(T_BG, pc) >= ux_cr(T_TEXT, pc) ? T_BG : T_TEXT, mk & 1u ? cell : pc);   /* the part number: T_TEXT (white; dark in the light palettes) where it reads 3:1 on the cell, else the better of BG / TEXT (ORANGE, GREY, MONO: dark) */
     n[0] = b ? 'B' : 'A';
-    head_cell_text(x + UT_CAP_CELL, n, ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT), cell);
+    head_cell_text(x + UT_CAP_CELL, n, lc, cell);
     if (mk & 2u)                                        /* HOLD: a line under the letter */
-        cv_rect(x + UT_CAP_CELL + 2, UT_CAP_Y + UT_CAP_H - 2, 8, 1, T_TEXT);
+        cv_rect(x + UT_CAP_CELL + 2, UT_CAP_Y + UT_CAP_H - 2, 8, 1, TIDE_HOME ? lc : T_TEXT);
 }
 /* the page title, on the header canvas (face T Bold 15, T_TEXT white, centred on the screen's middle, no colour, no line; S when T does not fit; `glob`: no capsules, the whole width).
  * One function for every header: draw_head below and the MENU / ABOUT header (ui_menu.c menu_head) */
@@ -2068,7 +2081,7 @@ static uint32_t tide_dot_now(uint16_t *col)              /* its state now (and c
 {
     uint32_t ext = clock_src() != 0u, rs = run_state();
     uint32_t lit = rs && beat_pos < beat_samples() / 4u;  /* (owner 22 Nov: it blinks on the beat again, as the old beat dot did: full colour in each beat's first quarter, dim between) */
-    *col = rs == 2u ? part_col(song.sel) : rs ? (ext ? T_THEME : T_TEXT) : T_MID;   /* (the waves: the selected part's own colour, the same on a global page and at any fader) */
+    *col = rs == 2u ? part_col(song.sel) : rs ? (ext ? T_THEME : T_TEXT) : T_FOOT;   /* (the waves: the selected part's own colour, the same on a global page and at any fader) */
     if (rs && !lit)
         *col = ux_mix(T_BG, *col, 40);
     return rs | ext << 2 | ux.pal << 3 | lit << 16;
@@ -2316,13 +2329,13 @@ static void draw_foot(void)
         if (fnm & 1u)
             cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
         foot_rec_mark(ctp);
-        cv_text_x16(tpen, fy, &AF_S, tp, T_MID, T_BG);
+        cv_text_x16(tpen, fy, &AF_S, tp, T_FOOT, T_BG);
         if (mk2 >= 0) {                                  /* the sign before row 2's tempo or REC mark */
             tide_dot_x = mk2;
             tide_dot_y = TB_DOT_Y2;
         }
         if (ct[0])
-            cv_text_x16(ctp, fy, &AF_S, ct, T_MID, T_BG);
+            cv_text_x16(ctp, fy, &AF_S, ct, T_FOOT, T_BG);
         draw_battery();
     }
     if (tide_dot_x >= 0) {                               /* (the beat dot in the footer's own canvas: one write a pixel, no flash) */

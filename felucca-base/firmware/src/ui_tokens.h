@@ -370,20 +370,21 @@
 #define UT_A_K1_R 231           /* a right-aligned text after the value (EXAMPLE: C E G) ends here (its ink at x 230) */
 #define UT_A_GR_Y 48            /* the big area: rows 48 .. 149 (holds the measured pictures: ARP 2/3 pattern 68 .. 127, roll 52 .. 143, keyboard 56 .. 130, PERFORM boxes 48 .. 149, QUICK SEQ boxes 49 .. 130, lists 50 .. 145) */
 #define UT_A_GR_H 102
-#define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 179, two lanes of 65; the name above them, the knobs under them */
-#define UT_HM_WV_END 180
-#define UT_HM2_NM_H 24          /* .. both parts chosen: each name (17 px capitals, their last row UT_HM2_NM_BASE down its strip) directly over its own wave, two lanes of 48 rows, and under them the knobs with two values */
-#define UT_HM2_NM_BASE 20
-#define UT_HM2_NM1_Y 25
-#define UT_HM2_WV1_Y (UT_HM2_NM1_Y + UT_HM2_NM_H)
-#define UT_HM2_WV_H 48
-#define UT_HM2_NM2_Y (UT_HM2_WV1_Y + UT_HM2_WV_H)
-#define UT_HM2_WV2_Y (UT_HM2_NM2_Y + UT_HM2_NM_H)
-#define UT_HM2_WV_END (UT_HM2_WV2_Y + UT_HM2_WV_H)
-#define UT_HM2_K_NBASE 183      /* the knobs' names' capitals end here, part 1's values', part 2's */
-#define UT_HM2_K_V1BASE 198
+#define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 174; the name above them, the knobs under them */
+#define UT_HM_WV_END 175
+#define UT_HM_LANE 65           /* .. a lane's rows as the stack is laid out (ui_scope.c wl_stack): its first UT_HM_BAR_TOP hold no line (the oldest ridge is nearly flat) and lie under what stands above it, */
+#define UT_HM_BAR_TOP 11        /* .. so the part's bar and its wave fill the same rows, the lane's from here to its end */
+#define UT_HM2_LANE 48          /* .. both parts chosen: each name (17 px capitals) 6 rows above its own bar and wave, 14 under the other's; then the knobs with two values */
+#define UT_HM2_NM1_Y 25         /* name 1's strip 25 .. 49, its capitals' last row 45 */
+#define UT_HM2_NM1_BASE 45
+#define UT_HM2_WV1_Y 50         /* wave 1's canvas 50 .. 88, its bar 52 .. 88 */
+#define UT_HM2_NM2_Y 89         /* name 2's strip 89 .. 123, its capitals' last row 119 */
+#define UT_HM2_NM2_BASE 119
+#define UT_HM2_WV2_Y 124        /* wave 2's canvas 124 .. 162, its bar 126 .. 162 */
+#define UT_HM2_WV_END 163
+#define UT_HM2_K_NBASE 181      /* the knobs' names' capitals end here, part 1's values', part 2's (the two pills of the knob being turned: 4 rows apart) */
+#define UT_HM2_K_V1BASE 196
 #define UT_HM2_K_V2BASE 213
-#define UT_HM_BAR_IN (TIDE_HOME ? 5 : 0)   /* .. the chosen part's bar this much shorter at both ends: clear of the name above it and of the knobs under it */
 #define UT_A_CARD_Y 150         /* the card row: rows 150 .. 208 (a page with a two-line label: from row 150 - UT_A_LBL2_PITCH) */
 #define UT_A_CARD_H 59
 #define UT_A_X0 3
