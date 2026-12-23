@@ -3,10 +3,11 @@
 typedef struct {                                        /* what both have in front: the block as it is made, at half the rate */
     int32_t n[CTL / 2], x[CTL / 2];                     /* the noise; the sound */
     int32_t z[3], y;                                    /* the air's poles; the last sample */
+    uint32_t r;                                         /* the noise's generator */
     int32_t s;                                          /* where on its line the last thing asked for is (at_pass) */
 } at_half_t;
 typedef struct {
-    uint32_t ph, n;                                     /* its phase, the stroke it is at */
+    uint32_t q;                                         /* its phase, once round in four strokes */
     int32_t y;                                          /* the last sample (it bends the next) */
 } at_motor_t;
 typedef struct { int32_t z0, z1, q; } at_band_t;        /* a two-pole band; how narrow (0: wide) */
