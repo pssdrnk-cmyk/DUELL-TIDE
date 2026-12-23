@@ -1928,7 +1928,7 @@ SOUNDS = [
     # End B: brighter and wider, dies sooner, the tremolo slow.
     dict(engine='FM6', idx=22, place=(2, 'MELLOW EP'), name='REED PIANO', cat='KEYS', bseed=3874, bamt=20,  # #155
          p={
-            'LRATE': 90, 'LD_AMP': 44, 'KTRK': 24, 'DIST': 16, 'CHOR': 14, 'DLY': 16, 'REV': 30, 'SPRD': 24, 'EQLG': -3, 'EQMG': 5, 'FREEA': 66, 'FREEB': 0, 'TRIM': 116, 'E7': 6, 'E8': 49,
+            'LRATE': 90, 'LD_AMP': 44, 'KTRK': 24, 'DIST': 16, 'CHOR': 14, 'DLY': 16, 'REV': 30, 'SPRD': 24, 'EQLG': -3, 'EQMG': 5, 'FREEA': 66, 'FREEB': 0, 'TRIM': 115, 'E7': 6, 'E8': 49,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'SAT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # a plucked comb wavetable: the position falls with the envelope, a plucked string without a body.

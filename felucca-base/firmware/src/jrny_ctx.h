@@ -142,7 +142,7 @@ static const uint8_t JRNY_CTX[188] = {
     148,   /* 12 19 NINTH CHORD: -19.1 dB, 1353 Hz */
     188,   /* 12 20 FIRST LIGHT: -14.3 dB, 940 Hz */
     218,   /* 12 21 FELT PIANO: -9.8 dB, 272 Hz */
-    211,   /* 12 22 REED PIANO: -11.0 dB, 656 Hz */
+    203,   /* 12 22 REED PIANO: -11.5 dB, 656 Hz */
     203,   /* 14 0 PWM PAD: -11.8 dB, 486 Hz */
     204,   /* 14 1 VOWEL PAD: -12.2 dB, 1062 Hz */
     204,   /* 14 2 GLASS PAD: -12.4 dB, 1006 Hz */
