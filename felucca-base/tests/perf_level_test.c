@@ -60,7 +60,7 @@ static int ref_ok(int32_t got, int32_t base, int32_t detents, int32_t up)
 }
 
 /* ------------------------------------------------------------------ the audio --- */
-static uint32_t pl_eng(const char *n)
+static uint32_t lv_eng(const char *n)
 {
     uint32_t e;
     for (e = 0; e < NENGINES; e++)
@@ -87,8 +87,8 @@ static uint64_t pl_render(uint32_t m, uint32_t how, int32_t steps, int32_t l1, i
     duell_mode_force(m == PM_DUEL ? DM_SPLIT : m == PM_STEREO ? DM_STEREO : DM_LAYER);
     mix_xf = m == PM_LAYER_XF ? 60u : 0u;
     mix_split = m == PM_LAYER_SPLIT ? 61u : 0u;
-    host_preset(&trk[0], pl_eng("ANALOG"), 1);
-    host_preset(&trk[1], pl_eng("FM6"), 2);
+    host_preset(&trk[0], lv_eng("ANALOG"), 1);
+    host_preset(&trk[1], lv_eng("FM6"), 2);
     song.g[G_RTYPE] = 2;
     song.g[G_DFDBK] = 70;
     song.g[G_DMIX] = 100;
