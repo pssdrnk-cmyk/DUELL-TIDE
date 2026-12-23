@@ -328,7 +328,19 @@ static void test_takeover_routes(void)
     }
 }
 
-/* owner 2026-11-01: on the TIDE page a K1 twist while gliding stops the glide where it is; PLAY goes on, the next twist launches */
+/* AUTO TIDE's knob 1 as it starts the glide (right to B, left to A): with OCT+ held where HOME is the sound (b22: the knob alone is MORPH by hand), else the plain twist */
+static void k1_launch(int32_t s)
+{
+#if TIDE_HOME
+    ui.page = 0; while (PAGES[ui.page].graph != GR_TIDE) ui.page++;
+    ui.cursor = ui.bank = 0; page_entered(); frame();
+    btn_down(B_OCTUP); frame(); turn(EN_K1, s); btn_up(B_OCTUP); frame();
+#else
+    tide_knob(0, s);
+#endif
+}
+/* owner 2026-11-01: on the TIDE page a K1 twist while gliding stops the glide where it is; PLAY goes on, the next launch starts it again. b22: the launch is OCT+ + K1; the rest of the twist that
+ * stopped it is MORPH by hand, from where it stopped */
 static void test_twist_stop(void)
 {
     uint32_t pg = 0, pages = sizeof PAGES / sizeof PAGES[0], f;
@@ -340,8 +352,9 @@ static void test_twist_stop(void)
     gl.mode = GM_ONCE; gl.time = 0; gl.wait = 0; gl.on = gl.armed = 0;
     song.g[G_BPM] = 120;
     run(480);
-    tide_knob(0, 1);
-    CHECK("twist: a twist launches (and starts PLAY)", gl.on && gl.to == 1u);
+    k1_launch(1);
+    run(32);
+    CHECK("twist: OCT+ + knob 1 launches (and starts PLAY)", gl.on && gl.to == 1u && song.playing && song.octave == 0);
     run(1200);
     f = morph_fader_of(0);
     CHECK("twist:   it is moving", song.playing && gl.on && f > 0u && f < 127u);
@@ -352,11 +365,16 @@ static void test_twist_stop(void)
     f = morph_fader_of(0);
     CHECK("twist: two detents while gliding stop it, PLAY goes on", !glide_running() && song.playing);
     tide_knob(0, 1); tide_knob(0, 1);
+#if TIDE_HOME
+    CHECK("twist:   the rest of the same twist starts nothing: it moves MORPH by hand from where it stopped", !glide_running() && morph_fader_of(0) > f && morph_fader_of(0) < 127u);
+    f = morph_fader_of(0);
+#else
     CHECK("twist:   the rest of the same twist does nothing", !glide_running());
+#endif
     run(1200);
     CHECK("twist:   the sound stays where it stopped", song.playing && morph_fader_of(0) == f && f > 0u && f < 127u);
-    tide_knob(0, -1);
-    CHECK("twist: the next twist launches again", gl.on && gl.to == 0u);
+    k1_launch(-1);
+    CHECK("twist: OCT+ + knob 1 again, left: it launches to A", gl.on && gl.to == 0u);
     gl.on = gl.armed = 0;
     transport_req = 2u; run(48);
 }
@@ -682,6 +700,7 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
         autos += sqm_auto == 1u;
         if (touch && bar == 20u) {
             f = morph_fader_of(0);
+#if !TIDE_HOME
             if (touch == 2) {                            /* 1.0.0-b7: the hand on the MORPH page's K1, two fader steps a detent: 15 detents = the same 30 */
                 ui.page = 0; while (PAGES[ui.page].graph != GR_MORPH) ui.page++;
                 ui.cursor = ui.bank = 0; page_entered(); frame();
@@ -689,6 +708,7 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
                 ui.page = 0; while (PAGES[ui.page].graph != GR_TIDE) ui.page++;   /* (as the MIDI run: AUTO TIDE's page) */
                 page_entered();
             } else
+#endif
                 morph_push(MQ_FADER, 0u, f > 30u ? f - 30u : f + 30u);   /* (a hand pulls it back: MIDI) */
             run(32);
             held = gl.on && gl.hw[0] == 1u;
@@ -706,7 +726,8 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
     glide_stop(); transport_req = 2u; run(48);
     return moved;
 }
-/* 1.0.0-b7: HOME's MORPH page: FILTER, RESONANCE and ECHO turned during a glide do not hold it; MORPH (knob 1) does */
+/* 1.0.0-b7: HOME's FILTER, RESONANCE and ECHO turned during a glide do not hold it. b22: HOME's four knobs are all the sound's, none holds it; MORPH by hand is knob 1 of AUTO TIDE, where a hand on it
+ * while the glide runs stops it for good (two detents) and has the fader: TIDE does not take that back (a MIDI hand still only holds it: mr7_run) */
 static void test_page1_no_hold(void)
 {
     ui_power_on(); frame();
@@ -716,10 +737,26 @@ static void test_page1_no_hold(void)
     glide_launch(1u, 1u, 0); run(2000);
     ui.page = 0; while (PAGES[ui.page].graph != GR_MORPH) ui.page++;
     ui.cursor = ui.bank = 0; page_entered(); frame();
+#if TIDE_HOME
+    {
+        const int32_t p0 = morph_view(0, HM_CTL[home_ctl(0, 0)].id);
+        uint32_t f;
+        turn(EN_K1, p0 > 60 ? -4 : 4); turn(EN_K2, 2); turn(EN_K3, 2); turn(EN_K4, 2); run(64);
+        CHECK("page 1: the sound's four knobs turned during a glide do not hold it", song.playing && glide_running() && !gl.hw[0]);
+        ui.page = 0; while (PAGES[ui.page].graph != GR_TIDE) ui.page++;
+        ui.cursor = ui.bank = 0; page_entered(); run(640);
+        turn(EN_K1, 1); turn(EN_K1, 1); turn(EN_K1, 1); run(64);
+        f = morph_fader_of(0);
+        CHECK("  .. MORPH by hand (knob 1 of AUTO TIDE) stops it, PLAY goes on", song.playing && !glide_running() && f > 0u && f < 127u);
+        run(24000);                                      /* (12 bars at 120: TIDE takes a held part back after 8) */
+        CHECK("  .. and 12 bars on the fader is still the hand's", song.playing && !glide_running() && morph_fader_of(0) == f);
+    }
+#else
     turn(EN_K2, 2); turn(EN_K3, 2); turn(EN_K4, 2); run(64);
     CHECK("page 1: FILTER, RESONANCE, ECHO turned during a glide do not hold it", song.playing && glide_running() && !gl.hw[0]);
     turn(EN_K1, 3); run(64);
     CHECK("  .. MORPH (knob 1) does", gl.hw[0] == 1u);
+#endif
     glide_stop(); transport_req = 2u; run(48);
 }
 static void test_hand_returns(void)
@@ -735,12 +772,14 @@ static void test_hand_returns(void)
     CHECK(l, back >= 28u && back <= 32u);
     CHECK("MR7: ARC's phases equal a run with no touch", same);
     CHECK("MR7: the hand's fader held through bar 27", f1[27] == f1[21]);
+#if !TIDE_HOME                                           /* (b22: no page has a MORPH knob that only holds a running glide: test_page1_no_hold) */
     {   /* 1.0.0-b7: the same hand from the MORPH page's knob 1 (half the twisting): TIDE takes it back as from MIDI */
         uint8_t ph2[64] = {0}, c2[64] = {0};
         uint32_t f2[64] = {0}, back2 = mr7_run(2, ph2, c2, f2);
         snprintf(l, sizeof l, "MR7: a hand on the MORPH page's knob 1 (30 steps in 15 detents) is taken back by bar 32 (from bar %u; fader %u at 21)", (unsigned)back2, (unsigned)f2[21]);
         CHECK(l, back2 >= 28u && back2 <= 32u && f2[21] == f1[21] && f2[27] == f2[21]);
     }
+#endif
     {
         char st[48];                                     /* the page says so */
         ui_power_on(); frame();
@@ -783,7 +822,7 @@ static double j2_launch(uint32_t fader, int *kept)
             fm1_in.notes |= 1u << k;
     run(4000);
     to0 = morph_to_of(0, 1u); s0 = mph[0].seed[1][mph[0].top[1]];
-    tide_knob(0u, 1); tide_knob(0u, 1);                  /* K1: JOURNEY GLIDE TO B */
+    k1_launch(1);                                        /* JOURNEY GLIDE TO B */
     for (i = 0; i < 2000u && blocks < J2_BLOCKS; i++) {       /* (the launch bar, from its downbeat) */
         int32_t out[2 * CTL];
         acc += (uint32_t)FS * 16u;
