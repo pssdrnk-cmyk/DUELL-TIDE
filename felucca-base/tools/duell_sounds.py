@@ -2367,7 +2367,7 @@ SOUNDS = [
     # Someone asleep beside you: each in-breath ends on the 2 bar line, each out-breath hums the held note; now and then a breath does not come. End B: it stops breathing, the note goes on (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=10, name='NOBODY', cat='FX', text=True, bseed=1833, bamt=20,  # #187
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 48, 'VOICE': 'LEG', 'TRIM': 114, 'E1': 9, 'E2': 60, 'E3': 56, 'E4': 60, 'E5': 68, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 48, 'VOICE': 'LEG', 'TRIM': 120, 'E1': 9, 'E2': 60, 'E3': 56, 'E4': 60, 'E5': 68, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'E4': 24, 'E5': 127,

@@ -88,7 +88,7 @@ static const uint8_t JRNY_CTX[188] = {
      58,   /* 8 7 WHALE CALL: -29.7 dB, 342 Hz */
     139,   /* 8 8 SONAR ROOM: -19.9 dB, 476 Hz */
     124,   /* 8 9 WHISTLERS: -22.3 dB, 1065 Hz */
-    148,   /* 8 10 NOBODY: -18.6 dB, 1232 Hz */
+    172,   /* 8 10 NOBODY: -15.6 dB, 1232 Hz */
      99,   /* 8 11 ENDLESS: -24.9 dB, 506 Hz */
      60,   /* 9 0 PAN WHISTLE: -29.7 dB, 991 Hz */
     253,   /* 9 1 SINGING BOWL: -5.5 dB, 2020 Hz */
