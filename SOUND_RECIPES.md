@@ -667,7 +667,7 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
   - WHALE: CALLS deep moans .. a song of cries and whistles, BEND, ROUGH pure .. growling, DEPTH in the bay .. only its echo.
   - SONAR: PING soft and rare .. loud, often and sweeping, ECHO how loud and how far apart the three returns are (half, normal, double), HULL hum and creaks, DEPTH dry .. a long dark tail.
   - SPACE: STORM a rare tick .. a crackle with whistlers over each other, FALL half a beat .. about five, TONES the chord made of noise, HISS.
-  - UNCANNY: VOWEL a hum .. oh to ah .. ah to ee, SIZE giant .. doll, AIR sung .. whispered, WRONG tired .. it stops breathing (about 43) .. its head changes size (55 on) .. its pitch stands still (70) .. two vowels at once (86 on).
+  - UNCANNY: VOWEL a hum .. oh to ah .. ah to ee, SIZE giant .. doll, AIR sung .. only air, WRONG asleep .. the breath is held too long (up to 64) .. some breaths do not come while the note goes on (64 on) .. none come by themselves, and the mouth says two vowels at once (127).
   - ENDLESS: CLIMB falls .. nearly still at 64 .. rises (an octave in 8 s at the ends), ANCHOR the pitch climbs .. only the light on a note that stays, BODY dark .. vocal, SPLIT 64 one climb, left a second one a step ahead, right a second one the other way.
 - **SHP (TIMBRE):** the scene's first knob. A slow LFO there is the weather: more and less rain, traffic, lightning.
 - The insects hear the kick (the part's SIDECHAIN note): one they do not expect silences them, a steady one they get used to. In SPACE a strike that is due waits up to half a second for a kick and then rests for about two bars.
@@ -687,7 +687,7 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
   | #184 WHALE CALL | WHALE | CALLS 64, BEND 64, ROUGH 44, DEPTH 75 | 110 | FREE | reverb 58 | CALLS 104, BEND 96, DEPTH 112 |
   | #185 SONAR ROOM | SONAR | PING 48, ECHO 80, HULL 60, DEPTH 65 | 110 | 2 BAR | reverb 40 | ECHO 112, HULL 110, DEPTH 108 |
   | #186 WHISTLERS | SPACE | STORM 48, FALL 85, TONES 72, HISS 70 | 110 | 2 BAR | reverb 48 | STORM 112, TONES 110, reverb 70 |
-  | #187 NOBODY | UNCANNY | VOWEL 70, SIZE 50, AIR 46, WRONG 60 | 70 | 2 BAR | chorus 16, reverb 54 | AIR 92, WRONG 124 |
+  | #187 NOBODY | UNCANNY | VOWEL 60, SIZE 56, AIR 60, WRONG 68 | 110 | 2 BAR | reverb 48 | AIR 24, WRONG 127 |
   | #188 ENDLESS | ENDLESS | CLIMB 100, ANCHOR 80, BODY 72, SPLIT 64 | 110 | 2 BAR | chorus 30, reverb 50 | ANCHOR 12, BODY 108, reverb 70 |
 
 - Roles: the upper half of an **Atmosphere** part, over GROUND or a pad, low in the mix.

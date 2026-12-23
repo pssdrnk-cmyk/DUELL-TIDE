@@ -75,7 +75,7 @@ The other engines bring their own control:
 | WHALE | calls that get answers | CALLS (a moan or a whole song), BEND (how far they glide), ROUGH, DEPTH (how far away) |
 | SONAR | inside a submarine | PING (soft and rare or loud and often), ECHO (its returns: how loud, how far apart), HULL (hum and creaks), DEPTH |
 | SPACE | falling radio whistlers | STORM (lightning), FALL (how long they fall), TONES (the chord under them), HISS |
-| UNCANNY | a voice, not human | VOWEL, SIZE (a giant's head or a doll's), AIR (sung or whispered), WRONG |
+| UNCANNY | someone asleep beside you, humming your note on each breath out | VOWEL, SIZE (a slow giant or a quick doll), AIR (sung or only air), WRONG (a breath held too long, then breaths that do not come while the note goes on) |
 | ENDLESS | climbs, never arrives | CLIMB (down, still, up), ANCHOR (the pitch climbs, or only the light on it), BODY, SPLIT (middle: one climb; left: a second one a step ahead; right: a second one the other way) |
 
 - **KEY** (EDIT page): how much of the place is in tune with your note. 0 is as in nature. Turned up, more and more of what happens (a drop, a call, a ping) lands exactly on the note's root, fifth or octave, and what sounds on (a whistle, an engine) bends there. From 100 up everything is on the note.

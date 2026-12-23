@@ -2364,13 +2364,13 @@ SOUNDS = [
          bend={
             'E2': 112, 'E4': 110, 'REV': 70,
          }),
-    # A voice on the held note that never breathes (ATMOS). One voice (LEG).
+    # Someone asleep beside you: each in-breath ends on the 2 bar line, each out-breath hums the held note; now and then a breath does not come. End B: it stops breathing, the note goes on (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=10, name='NOBODY', cat='FX', text=True, bseed=1833, bamt=20,  # #187
          p={
-            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 16, 'REV': 54, 'VOICE': 'LEG', 'TRIM': 110, 'E1': 9, 'E2': 70, 'E3': 50, 'E4': 46, 'E5': 60, 'E6': 70, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 48, 'VOICE': 'LEG', 'TRIM': 114, 'E1': 9, 'E2': 60, 'E3': 56, 'E4': 60, 'E5': 68, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
-            'E4': 92, 'E5': 124,
+            'E4': 24, 'E5': 127,
          }),
     # A climb that never arrives: the note stays, the light on it climbs (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=11, name='ENDLESS', cat='FX', text=True, bseed=1870, bamt=20,  # #188
