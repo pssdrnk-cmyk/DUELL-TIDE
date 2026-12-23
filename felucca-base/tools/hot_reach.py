@@ -33,6 +33,8 @@ import elfcheck  # noqa: E402
 
 XIP = 0x02000000                       # the flash is mapped from here; the app image is at 0x02000120
 ROOTS = ("fm1_alnk0_irq", "fm1_c1_main")
+# tables of 16-bit numbers whose words can look like an address: eng_wave.c WV_LO = {0, 257, 386, 515, 580} reads 0x02030182 as a word, inside the flash's code (1.4.0-b10: mbu_put began right there)
+NUMBERS = ("WV_LO",)
 ADDR_REF = re.compile(r"<[^:>]*:\s*([0-9a-f]+)\s*>")       # objdump's "<symbol+off : address >" after an immediate (a call / goto prints the same)
 
 
@@ -102,7 +104,7 @@ def reach(dis, elf=None):
     def table(a, by, seen):
         """the address a of a data object: every function start among its words is reached, every object start among them is looked into"""
         o = data.obj(a)
-        if o is None or o[0] in seen:
+        if o is None or o[0] in seen or o[2] in NUMBERS:
             return
         seen.add(o[0])
         for w in data.words(o[0], o[1]):
