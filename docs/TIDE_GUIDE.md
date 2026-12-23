@@ -10,17 +10,15 @@ Values marked *start* are suggestions for dub and house techno backgrounds, not 
 
 Every sound has two ends, **A** (your sound) and **B** (a variation of it), and a fader between them. TIDE moves that fader by itself, bar by bar, while the music plays; the pattern plays as you wrote it (since b21 TIDE varies no notes: your sequencer, or the box that plays the FM-1, plays the notes, TIDE evolves the sound). Over minutes the part evolves; nothing needs your hands. You can touch it whenever you like.
 
-HOME's round, one tap of **HOME** each: **MORPH → AUTO TIDE → TIDE SETTINGS** (a tap of **HOME** from another page brings back the HOME page you were last on; after power-on that is MORPH). **ALGORITHM** picks PART 1, both parts or PART 2 on all of them.
+HOME's round, one tap of **HOME** each: **SOUND → AUTO TIDE → TIDE SETTINGS** (a tap of **HOME** from another page brings back the HOME page you were last on; after power-on that is SOUND, the first page). **ALGORITHM** picks PART 1, both parts or PART 2 on all of them.
 
-**Header and footer.** Each HOME page is titled by its name (MORPH, TIDE SETTINGS, AUTO TIDE). A part's capsule shows its number and its letter, `1 A`, with no voices count. The tempo is on the footer's first line, `117 BPM`, right-aligned above the page number and the battery; the second line holds part 2's name, whole.
+**Header and footer.** AUTO TIDE and TIDE SETTINGS are titled by their name. The first page is titled by the kind and the number of the sound you hear, `LEAD #25`. A part's capsule shows its number and its letter, `1 A`, with no voices count. On AUTO TIDE and TIDE SETTINGS the tempo is on the footer's first line, `117 BPM`, right-aligned above the page number and the battery; the second line holds part 2's name, whole. The first page has one footer line: the other part's sound and its engine, the tempo, the page number and the battery.
 
 **Is it running?** Every page has a small sign just before the tempo (before the REC mark when that takes the tempo's place): a grey square while stopped, a white triangle while the music plays (the theme colour with MIDI clock in), and two waves in the part's accent colour while AUTO TIDE moves. REC armed shows the red REC mark, as before.
 
-**The A-B rail.** On MORPH and AUTO TIDE, knob 1's line shows the fader as a rail: `A`, a track, `B`. The track fills in the part's colour from A to where the fader is, one track for each part knob 1 moves (two, part 1 above, when ALGORITHM is in the middle). A letter is white while the fader sits at that end, and in the accent colour while the glide is heading there.
+**The A-B rail.** On AUTO TIDE, knob 1's line shows the fader as a rail: `A`, a track, `B`. The track fills in the part's colour from A to where the fader is, one track for each part knob 1 moves (two, part 1 above, when ALGORITHM is in the middle). A letter is white while the fader sits at that end, and in the accent colour while the glide is heading there. On the first page the colour tells you: the sound's name and values go from the part's A colour to its B colour (GREY has one colour for both).
 
-**Genre knobs.** A twist of a genre knob (K2 to K4 on HOME page 1, with KNOBS set) keeps its short name on the row and toasts the full name and value over the title, for example `BLOOM 2.1ms`. On a WAVE part K4 is WARP AMOUNT (`WRP`) instead of the set's third macro; with both parts selected, a WAVE part gets WARP and the other part the macro.
-
-**ALGORITHM and the play mode** (1.0.0-b7). On MORPH, TIDE SETTINGS, AUTO TIDE and in PERFORM it has three positions, a click each: PART 1, the middle, PART 2. The middle selects both parts and plays the mode the **PLAY MODE** row of TIDE SETTINGS is set to, and it is named after it: PART 1, LAYER, PART 2 (or PART 1, STEREO, PART 2; PART 1, DUEL, PART 2).
+**ALGORITHM and the play mode** (1.0.0-b7). On the three HOME pages and in PERFORM it has three positions, a click each: PART 1, the middle, PART 2. The middle selects both parts and plays the mode the **PLAY MODE** row of TIDE SETTINGS is set to, and it is named after it: PART 1, LAYER, PART 2 (or PART 1, STEREO, PART 2; PART 1, DUEL, PART 2).
 
 | Position | The keys play | The knobs, the fader and the glide act on |
 |---|---|---|
@@ -30,7 +28,7 @@ HOME's round, one tap of **HOME** each: **MORPH → AUTO TIDE → TIDE SETTINGS*
 | **the middle: DUEL** | as STEREO, with part 1 hard left and part 2 hard right | both parts |
 | **PART 2** | part 2 alone, on every key | part 2 |
 
-In the middle the header's title is LAYER, STEREO or DUEL, in the theme colour, and both part numbers light.
+In the middle the header's title is LAYER, STEREO or DUEL, and both part numbers light.
 - Changing the PLAY MODE row also moves ALGORITHM to the middle, so you hear the new mode at once.
 - A multi saved in LAYER loads in the middle.
 - Nothing new is stored: the middle is the BOTH of before.
@@ -40,33 +38,44 @@ In the middle the header's title is LAYER, STEREO or DUEL, in the theme colour, 
 
 On these three pages a small dim pill beside part 1's capsule shows the busiest audio block of the last 4 seconds, in % of its time. A red badge beside part 2's capsule shows audio blocks missed recently (a click or dropout was possible); it goes away after a minute with no new miss.
 
-## 1. MORPH (the hand page)
+## 1. SOUND (the first page)
 
-Knobs 2 to 4 below are the STD set (a single sound, or a multi without a genre tag); a factory multi plays its genre's set instead (KNOBS, section 3).
+The first page is the sound you hear: its name in large letters with its engine beside it, the sound itself as waves, and four knobs that belong to it, in whole words with their values. Everything on it has the colour of its part. MORPH, which had knob 1 here, is knob 1 of AUTO TIDE now (section 2).
 
-| Knob | What it does |
-|---|---|
-| 1 | **MORPH**, the fader from A to B, shown as the A-B rail. While a part sounds other than its original, the line's right end says `OCT- + K1: ORIGINAL`. Two steps a click: a full sweep is half the turning of 1.0.0-b6. Moving it by hand holds that part's glide; TIDE takes it back after 8 untouched bars, at the next phrase (see "Your hand on the MORPH fader", section 3). |
-| 2 | **FILTER**: the part's cutoff, the same as knob 1 of QUICK EDIT (hold EDIT). |
-| 3 | **RESONANCE**: the same filter's resonance (RES, the second knob on the FILTER page), on every engine. |
-| 4 | **ECHO**: the part's delay send. Dim when the delay can't be heard (GLO > MODULES SENDS OFF, or the delay's MIX at 0); knob 1's line says which. |
+The four knobs follow the kind of sound. On an ANALOG sound:
 
-These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide (only the MORPH fader does). With ALGORITHM in the middle (both parts) every knob moves each part from its own value by the same amount, so neither part jumps.
+| Sound | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+|---|---|---|---|---|
+| Bass | CUTOFF | RESO | DECAY | DRIVE |
+| Lead | CUTOFF | RESO | DRIVE | ECHO |
+| Pad | CUTOFF | DRIFT | ATTACK | REVERB |
+| Pluck, keys, percussion | CUTOFF | RESO | DECAY | ECHO |
+| FX | CUTOFF | RESO | RELEASE | ECHO |
+| A 303 (WAVE ACID, ACSQ) | CUTOFF | RESO | ENV MOD | DECAY |
 
-**Hold OCT+ and click knob 1** (either way): End B becomes a new random roll; the fader stays where it is and the octave doesn't move. A roll replaces its end; **hold OCT- and turn PRESETS left** to get the End B from before the roll back (right: the roll again; UNDO ROLL B / REDO ROLL B). One step: of two rolls in a row only the last is undone, and the undo is gone as soon as something newer happens (a load, a lock edit, a SEQ tool, an edit of End B by hand, OCT- + K1). How far a roll goes is the AMOUNT row of TIDE SETTINGS.
+The other engines bring their own control:
+- **WAVE** has POSITION on knob 2, the place in the wavetable. WARP is on the WAVE page.
+- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, ECHO, REVERB).
+- **PHYSICAL** has BRIGHT and DAMP on knobs 2 and 3: how hard it is struck and how long it rings.
+- **WHEEL** has BARS on knob 2, the drawbars.
+- **NOISE** has COLOUR.
+- **GROUND** has RUN, TONE, ALIVE and TAIL.
 
-**Hold OCT- and turn a knob:** knob 1 goes back to your original sound (the glide stops, as OCT- + K1 on AUTO TIDE): the fader at A, End A your sound, End B the one the multi (or the sound) was loaded with. Your own knob edits since stay; knobs 2 to 4 go back to the value the loaded sound had.
+**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, ECHO and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 
-- The fader's position (A, 1 to 126, B) sits beside knob 1's label.
-- The slim row under the picture shows knobs 2 to 4, each with its name and value. Which names depends on KNOBS (AUTO by default, from the multi's first word): DUB CHORD shows SND, FDBK and TIME.
-- The footer shows both parts' patches.
-- Most of the page shows the sound itself as waves, like an oscilloscope:
+These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example ECHO with GLO > MODULES SENDS OFF or the delay's MIX at 0.
+
+**Hold OCT+ and click knob 1** (either way): End B becomes a new random roll; the fader stays where it is and the octave doesn't move. A roll replaces its end; **hold OCT- and turn PRESETS left** to get the End B from before the roll back (right: the roll again; UNDO ROLL B / REDO ROLL B). One step: of two rolls in a row only the last is undone, and the undo is gone as soon as something newer happens (a load, a lock edit, a SEQ tool, an edit of End B by hand, OCT- + K1 on AUTO TIDE). How far a roll goes is the AMOUNT row of TIDE SETTINGS.
+
+**Hold OCT- and turn a knob:** that one value goes back to how the sound was loaded, at MORPH A, at B and anywhere between. To get the whole sound back, hold OCT- and turn knob 1 on AUTO TIDE.
+
+- The waves show the sound like an oscilloscope:
   - a held note stands still,
   - a chord beats,
-  - the newest wave in front,
+  - the newest wave in front, glowing (not in GREY, PAPER and MONO); a note makes it brighter,
   - the older ones fainter behind it;
   - at rest the lines lie flat.
-- ALGORITHM picks whose: PART 1, PART 2, or both (the middle: one above the other).
+- ALGORITHM picks whose: PART 1 or PART 2 bright with the other part dim, or both alike (the middle).
 - A tap of **SAVE** opens the SAVE page you used last (PATCHES, PATTERNS, MULTIS or TOOLS), with its list where you left it.
 - **Hold SAVE** saves the patch; with both parts selected each part goes over its own slot.
 
@@ -91,7 +100,7 @@ The glide only moves while the transport plays. **STOP** pauses it; **PLAY** car
 
 | Knob | Name | What it does to the sound | Start |
 |---|---|---|---|
-| 1 | **GLIDE** | The A-B rail shows where the sound is and lights the end it goes to. Twist right: go to B. Twist left: go to A. While the music plays it starts on the next bar; while stopped it starts PLAY too (not with an external clock or REC armed). **Twist two detents again while it runs and it stops where it is**; the sound stays as it is. | Right |
+| 1 | **GLIDE** | **A turn is MORPH by hand:** it moves the fader between A and B, two steps a click, and the header says where it is (`MORPH A`, `MORPH 64`, `MORPH B`). **Hold OCT+ and turn: the glide starts**, right to B, left to A. While the music plays it starts on the next bar; while stopped it starts PLAY too (not with an external clock or REC armed). **Turn two detents without OCT+ while it runs and it stops where it is**; turn on and you move the fader from there. The A-B rail shows where the sound is and lights the end it goes to. | OCT+ and right |
 | 2 | **MODE** (K2) | What happens at each arrival (below). The MODE row of TIDE SETTINGS is the same setting. | EVOLVE (default, from STYLE DUB) |
 | 3 | **TIME** | How many bars one trip takes: 1, 2, 4, 8, 16, 32 or 64. Longer trips also breathe more: the filter dips and the sends swell more over a long trip (full depth from 16 bars). Default 16. | 16 or 32 |
 | 4 | **WAIT** | Bars to hold at each arrival before the next trip: OFF, 1, 2, 4, 8 or 16. Default 2. | 2 to 8 |
@@ -105,7 +114,7 @@ The glide only moves while the transport plays. **STOP** pauses it; **PLAY** car
 
 STYLE DUB, DEEP, MINIMAL and DRONE use EVOLVE; AMBIENT and PEAK use TRAVEL. A saved setup with an old MODE of ONCE, LOOP or DRIFT opens as EVOLVE, and WANDER as EVOLVE too; JOURNEY opens as TRAVEL. On the AUTO TIDE page the top line reads EVOLVING TO B, or in TRAVEL the sound it goes to; ARC's hint reads NEEDS EVOLVE outside EVOLVE and TRAVEL, and "DROP NEEDS EVOLVE/TRAVEL" when it cannot act.
 
-**The status line, in full.** `EVOLVING TO B   BAR 3/16` (with an ARC running, knob 1's line names its phase first, for example `RISE  TO B 2/16`; the arc runs without a picture of its own: its phase is the word on knob 1's line); `TRAVEL TO #168 VOID SHIMMER  2/16` in TRAVEL; `WAITING  1/2` while the trip is held; `GLIDE ON THE NEXT BAR` or `GLIDE STARTS WITH PLAY` before the first trip; `PAUSED: PLAY GOES ON`; `HAND  BACK IN n BARS` after your hand on the fader. On the MORPH page, knob 1's line shows the trip in short: `TO B 1/16` (the fader's number, then the bar, with no mode word).
+**The status line, in full.** `EVOLVING TO B   BAR 3/16` (with an ARC running, knob 1's line names its phase first, for example `RISE  TO B 2/16`; the arc runs without a picture of its own: its phase is the word on knob 1's line); `TRAVEL TO #168 VOID SHIMMER  2/16` in TRAVEL; `WAITING  1/2` while the trip is held; `GLIDE ON THE NEXT BAR` or `GLIDE STARTS WITH PLAY` before the first trip; `PAUSED: PLAY GOES ON`; `HAND  BACK IN n BARS` after your hand on the fader. At rest knob 1's line says how to start: `OCT+ + K1: GLIDE`.
 
 **TAILS.** GLO's page 6 of 13 is TAILS (once COLR LFO), what happens to the echoes. ECHO TO ROOM (KNOB 2, 0 to 100 %, 50 % on a new unit) sends the delay's repeats into the reverb: a stab's echoes melt into a room. KICK DUCK (KNOB 3, 0 to 100 %, 65 % on a new unit) lets each kick on GLO > SIDECHAIN's note push the echoes and the reverb down; they swell back in 200 ms. Both belong to the unit, no multi changes them. COLOR LFO (KNOB 1, 0 to 15) is a slow 0.25 Hz wave that swings the delay's colour, so the repeats breathe. 0 is off; DUB BASIC uses 5, DUB CHORD 2, and a multi stores the value.
 
@@ -135,24 +144,14 @@ Nine rows: STYLE, MODE, ARC, KNOBS and AMOUNT for the tide, then REC, PLAY MODE,
 | **STYLE** | DUB, DEEP, MINIMAL, AMBIENT, PEAK, DRONE, CUSTOM | The top row. One pick sets MODE, TIME, WAIT and ARC, and the wash, which has no row of its own (below). KNOBS stays yours. Changing MODE, TIME, WAIT or ARC by hand turns STYLE into CUSTOM and keeps your values and the wash of the style you came from. Step onto a style and back to CUSTOM, and CUSTOM brings your values back (until a power cycle). The presets are in the table below. | DUB |
 | **MODE** | EVOLVE, TRAVEL (default EVOLVE) | The AUTO TIDE mode, the same setting as K2 on AUTO TIDE (section 2). The default comes from STYLE DUB: EVOLVE. | EVOLVE |
 | **ARC** | OFF, RISE, DROP | In automatic EVOLVE / TRAVEL the tide follows a long shape made of 8-bar phrases: it rises (brighter sounds), holds a peak, then eases into a breakdown (softer sounds), and recovers. One arc is 40 to 64 bars in 8-bar steps: RISE 16 to 32 bars, PEAK 8 to 16, BREAK 8 to 16 (a DROP is its first 8), RECOVER 8. ARC changes the sound, never the notes: the parts play their patterns as stored. The arc moves PERFORM's FILTER while your K3 is at rest: the rise starts muffled (a low-pass near 400 Hz; on the first arc after PLAY only near 2.5 kHz) and opens bar by bar, its last 2 bars pull the low end out like a riser, the peak lands with the full low end on its first beat, and the breakdown keeps its notes without their weight (a high-pass near 140 Hz). Turn K3 and your filter plays instead. DROP drops on the first arc after PLAY (about 40 seconds in), then on about half of the arcs, and the shape differs from night to night. The status line shows the phase. STOP and PLAY only pause the arc: PLAY goes on where it was. A load (multi, project, pattern) or a K1 stop starts it again at RISE. **Hand drop:** hold OCT- and turn K2 on the AUTO TIDE page; the drop lands at the next 8-bar step (a second turn cancels it). | RISE |
-| **KNOBS** | AUTO, STD, DUB, HSE, TECH, ACID, ELEC, AMB | Which set K2, K3 and K4 play on HOME page 1 (K1 is always MORPH). AUTO reads the tag (first word) of the loaded multi's name (a single sound or a name with no tag: STD). The sets are in the table under this one. Every new End B is rolled MUSIC: five dials (bright, movement, shape, space, character) inside the ranges where that kind of sound actually lives, so a brighter end is not a louder one. There is no ROLL TYPE row any more; a unit that had SMART or WILD rolls MUSIC from now on, and sounds saved earlier recall exactly the End B they had. | AUTO |
-| **AMOUNT** | 0 to 100 % | How far a roll may go, the selected part's (with BOTH each part moves by the same steps). *Start: leave it.* The musical roll has its own sensible scale. A sound or multi load keeps your AMOUNT. Not part of a STYLE. It still shapes a roll in TRAVEL (OCT+ and knob 1 on the MORPH page), so it is never dim. Until 1.0.0-b7 it was knob 4 of the MORPH page. | 15 % |
+| **KNOBS** | AUTO, STD, DUB, HSE, TECH, ACID, ELEC, AMB | **Does nothing now.** It picked the set of knobs the MORPH page had; the first page's knobs follow the sound instead (section 1). The row still shows and keeps its value. Every new End B is rolled MUSIC: five dials (bright, movement, shape, space, character) inside the ranges where that kind of sound actually lives, so a brighter end is not a louder one. There is no ROLL TYPE row any more; a unit that had SMART or WILD rolls MUSIC from now on, and sounds saved earlier recall exactly the End B they had. | AUTO |
+| **AMOUNT** | 0 to 100 % | How far a roll may go, the selected part's (with BOTH each part moves by the same steps). *Start: leave it.* The musical roll has its own sensible scale. A sound or multi load keeps your AMOUNT. Not part of a STYLE. It still shapes a roll in TRAVEL (OCT+ and knob 1 on the first page), so it is never dim. Until 1.0.0-b7 it was knob 4 of the MORPH page. | 15 % |
 | **REC** | ADD, REPLACE | Live recording (REC armed while PLAY runs), not part of any STYLE: a STYLE pick leaves it and changing it does not turn STYLE into CUSTOM. ADD: a note you play into a step that already holds notes is added to them (a chord of up to 4; a MONO, LEGATO or UNISON part keeps one note per step). REPLACE: the first note you play into a step in a pass clears that step's old notes and takes their place; more notes played into the same step in that pass (a chord played together) are added; steps you do not play into stay as they are (nothing is erased as the playhead passes). A held note still ties the following steps in both. On an ARP SEQ part a key sets the step's note, in both modes: its steps hold one note each, so a second key into the same step takes its place. A key whose CHRD builds a chord sets the step to the key's own note. REC from stop arms and waits: the first key you play starts PLAY with its note on step 1 (MENU > COUNT-IN on: the count-in first, as before; an external clock: the master's start). In LAYER, while a part records only it hears your keys. Saved with the other settings. | ADD |
 | **PLAY MODE** | LAYER, STEREO, DUEL | The output mode. LAYER: both parts on the keys. STEREO: both parts, one stereo field. DUEL: part 1 left, part 2 right. The header says PLAY MODE and the value. It names ALGORITHM's middle; changing it moves ALGORITHM to the middle. A change lets go of held notes. | LAYER |
 | **XFADE** | 0 to 100 % | The velocity crossfade between the parts. LAYER only. | 0 |
 | **SPLIT** | OFF, MIDDLE, then a note | The key split point: below it part 1, from it part 2. MIDDLE splits the keys in the middle wherever OCT- / OCT+ put them (the 14th of the 27 keys starts part 2: F#4 at octave 0; MIDI notes split at the note that key plays now). Acts in ALGORITHM's middle, in LAYER, STEREO and DUEL (with one part selected it says 2 PARTS ONLY). Out of OFF the first turn right is MIDDLE, the next the note it stands for. | OFF |
 
-The KNOBS sets (HOME page 1; K1 is always MORPH; AUTO picks the set from the tag, the first word of the multi's name; a multi you save with one of these tags as its first word gets that set too):
-
-| Set | K2 | K3 | K4 |
-|---|---|---|---|
-| **STD** (no tag, single sounds) | FLT: cutoff | RSN: resonance | ECH: echo send |
-| **DUB** | SND: echo send, a little reverb | FDBK: feedback up to runaway, repeats darken, the send follows | TIME: delay time in note values (a note value every fourth click), glides |
-| **HSE** house | FLT: cutoff, a touch of resonance | PMP: sidechain pump depth | REV: reverb send, longer release |
-| **TECH** techno | TNS: cutoff, resonance and the filter envelope's depth up (build) | DEC: decay short to long | WSH: reverb and echo sends |
-| **ACID** | SQL: cutoff and resonance (the squelch) | BTE: the filter envelope's depth (ENV 2) and the cutoff up, decay shorter | DRT: saturation |
-| **ELEC** electro / IDM | FLT: cutoff | GRT: saturation and chorus, the cutoff opens a little with it | GLT: shorter gates, dropped steps |
-| **AMB** ambient / drone | BLM: slower attack, longer release, more reverb | DRF: deeper, slower filter wobble, twice as fast to full depth (the cutoff comes down a little so the wobble has room) | SPC: echo and reverb |
+The KNOBS sets (STD, DUB, HSE, TECH, ACID, ELEC, AMB) belonged to the MORPH page of before; no page plays them now.
 
 **What STYLE sets without a row.** Each STYLE has its own wash (the table below); it acts in automatic EVOLVE / TRAVEL:
 
@@ -164,7 +163,7 @@ Vary bars, poly and offbeat, the pattern feel each STYLE had until b21, went wit
 
 **No notes coming in.** With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. A part that waits for keys with HOLD ALL on, or with an arp and nothing held, plays TIDE's own chord while AUTO TIDE runs; a key or MIDI note takes over and the part is yours until the next PLAY. A part with no arp, no steps and HOLD off stays silent until you play it.
 
-**Your hand on the MORPH fader.** Move the MORPH fader (the MORPH page, the mod wheel or CC 70) and TIDE holds only the part you moved. The other part and ARC go on. 8 bars after you let go, at the next phrase, TIDE takes the part back from where you left it (AUTO TIDE says HAND  BACK IN n BARS). A sound load, STOP, HOME or a K1 stop end it as before.
+**Your hand on the MORPH fader.** Move the MORPH fader with PERFORM's knob 1, the mod wheel or CC 70 while a glide runs, and TIDE holds only the part you moved. (AUTO TIDE's knob 1 stops the glide instead.) The other part and ARC go on. 8 bars after you let go, at the next phrase, TIDE takes the part back from where you left it (AUTO TIDE says HAND  BACK IN n BARS). A sound load, STOP, HOME or a K1 stop end it as before.
 
 **Loading.** A multi, project or pattern load starts as written: both loaded parts go back to End A, ARC starts again at RISE, and a running trip begins again from A (MODE and the auto state stay).
 
@@ -173,7 +172,7 @@ Vary bars, poly and offbeat, the pattern feel each STYLE had until b21, went wit
 | When | Settings |
 |---|---|
 | At once (next step or bar) | STYLE's wash, REC (the next note you record), PLAY MODE, XFADE, SPLIT. ARC switched on starts a RISE; switched off it ends the arc. |
-| At the next turn (when the trip arrives) | MODE, WAIT, TIME (also when a STYLE sets it; the page shows the new TIME at once, the bar count goes on with the trip that runs), and KNOBS. |
+| At the next turn (when the trip arrives) | MODE, WAIT, TIME (also when a STYLE sets it; the page shows the new TIME at once, the bar count goes on with the trip that runs). |
 
 Defaults with no saved settings (a new unit, or after ERASE DATA):
 - STYLE DUB, that is MODE EVOLVE, TIME 16, WAIT 2, ARC RISE (and DUB's wash OFF);
@@ -210,7 +209,7 @@ DRONE is for a held chord of one of the factory drone sounds (#164 to #171) with
 
 AMBIENT is TRAVEL: it hops from sound to sound. CUSTOM moved from 5 to 6 in `1.0.0-b4`; an old 5 reads as CUSTOM unless its values are DRONE's.
 
-Dub-techno recipe: STYLE DUB, ALGORITHM LAYER (by hand: **AUTO TIDE** EVOLVE, TIME 16, WAIT 2 to 4; **SETTINGS** ARC RISE; DUB's wash is OFF, so the sounds keep their own level and space). Press PLAY, twist K1 right, walk away.
+Dub-techno recipe: STYLE DUB, ALGORITHM LAYER (by hand: **AUTO TIDE** EVOLVE, TIME 16, WAIT 2 to 4; **SETTINGS** ARC RISE; DUB's wash is OFF, so the sounds keep their own level and space). Press PLAY, hold OCT+ and turn K1 of AUTO TIDE right, walk away.
 
 ## 4. MODE (output)
 
@@ -221,7 +220,7 @@ DUEL (part 1 left, part 2 right, effects separate), STEREO, LAYER. This is stock
 - SPLIT (**OFF**, **MIDDLE**, then a note) acts in ALGORITHM's middle in any PLAY MODE. With one part selected XFADE and SPLIT say **2 PARTS ONLY**.
 - PLAY MODE is what ALGORITHM's middle plays (section 1).
 - They are not part of STYLE (changing them does not turn it into **CUSTOM**). They are kept as before (settings and multis).
-- **MENU > CONTROL > HOME OPENS** = **LAST** (the default) opens the HOME page you were last on (MORPH after power-on); **MORPH** always opens MORPH.
+- **MENU > CONTROL > HOME OPENS** = **LAST** (the default) opens the HOME page you were last on (the first page after power-on); **SOUND** always opens the first page.
 - **MENU > CONTROL > HOME OPENS = SETTINGS** opens TIDE SETTINGS with the PLAY MODE row picked.
 - **MULTI LOAD KEEPS PLAY MODE** (or **SETS PLAY MODE**) says whether a multi load changes these three rows.
 - The MODE row near the top of TIDE SETTINGS and the AUTO TIDE page's K2 (**EVOLVE**, **TRAVEL**) are the tide's mode, a different setting.
@@ -321,7 +320,7 @@ The multi numbers and names in this table are as they were then; today's list is
 
 | Feature | What it does |
 |---|---|
-| **MORPH is the hands-on page** | Knob 1 MORPH at half the turning, knob 2 FILTER, knob 3 RESONANCE, knob 4 ECHO (b8: RESONANCE took LENGTH's place), on the slim row under the wave picture. With both parts selected (ALGORITHM's middle) every knob moves each part by the same amount. A new End B: hold OCT+ and click knob 1. AMOUNT is a TIDE SETTINGS row now; the new-A roll is gone from the page. |
+| **MORPH is the hands-on page** | (Changed since: the first page's knobs belong to the sound, section 1.) Knob 1 MORPH at half the turning, knob 2 FILTER, knob 3 RESONANCE, knob 4 ECHO (b8: RESONANCE took LENGTH's place), on the slim row under the wave picture. With both parts selected (ALGORITHM's middle) every knob moves each part by the same amount. A new End B: hold OCT+ and click knob 1. AMOUNT is a TIDE SETTINGS row now; the new-A roll is gone from the page. |
 | **ALGORITHM's middle is the play mode** | PART 1, the middle, PART 2 on the HOME pages and PERFORM: the middle plays both parts in the PLAY MODE row's mode and the header names it (LAYER, STEREO or DUEL); PART 1 and PART 2 play one part on every key. Changing PLAY MODE moves ALGORITHM to the middle. |
 | **SPLIT MIDDLE** | A SPLIT value after OFF: the keys split in the middle wherever OCT- / OCT+ put them. With SPLIT set, STEREO and DUEL split the keys too. |
 | **A shorter TIDE SETTINGS page** | STYLE, MODE, TARGET, ARC, KNOBS, AMOUNT, then REC, PLAY MODE, XFADE, SPLIT. VARY BARS, POLY, OFFBEAT and WASH are STYLE's values (no rows); ROLL ARP and ROLL PITCH have no row (OFF by default; a unit that had them ON keeps them). The tide's MODE is a row too. A saved STYLE stays that style. |
@@ -345,8 +344,8 @@ The multi numbers and names in this table are as they were then; today's list is
 | Feature | What it does |
 |---|---|
 | **Live assist** | Arm REC and play a take: when it closes, the other part answers it (the ANSWER row: BASS LINE, DOUBLE, REPLY, ECHO, and CHORDS since b13), always inside the part's own loop (LEN). SEQ held + C4 SWELL makes the answer anew, D4 RIPPLE moves a few of its notes; OCT- held + a PRESETS turn goes back along the last 2 takes or forward. See ANSWER in section 3. |
-| **AUTO TIDE, the water page** | Each part's steps stand in the sea, low water at A, high water at B; HOME's round is MORPH, AUTO TIDE, TIDE SETTINGS. |
-| **Night-sea look** | The unit's default colours and every web page wear TIDE's palette. While a pass records, the footer shows a red dot only (b13). |
+| **AUTO TIDE, the water page** | Each part's steps stand in the sea, low water at A, high water at B; HOME's round is the first page, AUTO TIDE, TIDE SETTINGS. |
+| **Night-sea look** | Every web page wears TIDE's palette. On the unit it is MENU > COLOR > TIDE; a new unit starts in PINK MINT (part 1 pink, part 2 green), and one with a saved colour keeps it. While a pass records, the footer shows a red dot only (b13). |
 | **Every sound and multi saveable** | All 180 factory sounds have a slot of their own (the unit keeps up to 150 of your versions at once), and all 26 multis can be saved over. M27 EMPTY is a blank multi for playing live (in LAYER, MIDI program change 26, counting from 0). |
 | **Real acid (b13)** | #5 SAW 303, #6 SQUARE 303 and #27 SCREAM 303: the filter squelches and screams as you turn RES, and the ENGINE page has the 303's CUTOFF (the ENV MOD) and DECAY. The ACID multis are rebuilt around them. |
 | **A 303 (b18)** | WAVE ACID and ACSQ play through the 303's diode ladder: full bass at high RES, the 303's accent (a sharp kick at low RES, a swell that stacks at high RES, +7 dB louder) and ENV MOD that lowers the resting cutoff. ACSQ is the 303's own square. PATCHES > TYPE ACID lists the six 303s: #5 SAW 303, #6 SQUARE 303, #27 SCREAM 303, #172 DIRTY 303, #173 TALK 303, #174 DEEP 303. MODE and SLOPE do nothing on ACID (a 303 has neither). |

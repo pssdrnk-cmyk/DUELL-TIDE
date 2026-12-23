@@ -18,7 +18,7 @@ The first time DUELL starts (and once after an update from an older build) a sho
 - Page 1 asks which mode you want (LAYER is the recommended one).
 - Pages 2–4 explain:
   - the part marker in the header
-  - what PRESETS, ALGORITHM, HOME (MORPH) and a long press of HOME (the MENU) do
+  - what PRESETS, ALGORITHM, HOME (with TIDE: the sound; plain DUELL: MORPH) and a long press of HOME (the MENU) do
   - then PERFORM, QUICK EDIT and STOP ALL
   - then the OCT- reset, SAVE OVER and PARAMETER LOCK (REC armed, then a knob)
 - Page 5 asks whether to set up MIDI now or later.
@@ -38,7 +38,7 @@ Turn **SELECT** (or press **OCT+** / **OCT-**) to go through it; on the two ques
   - A sound brings its own loudness (its **PATCH LEVEL**, saved with the patch, on EDIT > VOICE 2/2 knob 4).
   - Your volume on the mixer (the **LEVEL** cards of the GLO MIXER page, and MIDI CC7) is yours: loading a sound never changes it, and a multi remembers it.
   - The part plays at the patch level and the level together.
-- **HOME** opens the HOME page you were last on (MORPH after power-on; MENU > CONTROL > HOME OPENS can fix it to MORPH or SETTINGS); each tap goes on to the next page of HOME's round (MORPH, MORPH SET, MODE; with TIDE MORPH, AUTO TIDE, TIDE SETTINGS). Hold HOME for the menu (ABOUT shows the version and credits).
+- **HOME** opens the HOME page you were last on (the first page after power-on; MENU > CONTROL > HOME OPENS can fix it to SOUND, the first page, or SETTINGS); each tap goes on to the next page of HOME's round (MORPH, MORPH SET, MODE; with TIDE SOUND, AUTO TIDE, TIDE SETTINGS). Hold HOME for the menu (ABOUT shows the version and credits).
 - **MIXER** (GLO's first page since the 0.2.25 layout round):
   - Both parts are side by side, part 1 left and part 2 right, with the level meters between them.
   - Knob 1 is LEVEL 1, knob 2 LEVEL 2, knob 3 PAN 1, knob 4 PAN 2 (in DUEL the pans are fixed and not shown).
@@ -72,24 +72,22 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 ## Make a first sound
 1. Turn **PRESETS** to hear sounds. Turn **ALGORITHM** to select part 2 and load another.
 2. Go to the MODE page (with TIDE: TIDE SETTINGS, the PLAY MODE row) and try DUEL, STEREO, LAYER.
-3. Press **HOME** for the MORPH page, the hands-on page.
-   - Knob 1 moves the morph from A to B (two steps a click).
-   - Knob 2 is FILTER (the cutoff).
-   - Knob 3 is RESONANCE (the filter's).
-   - Knob 4 is ECHO (the delay send).
-   - Their values sit on the row under the picture.
+3. Press **HOME** for the first page: the sound you hear, by name, with its waves.
+   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB.
+   - Hold **OCT-** and turn a knob: that value goes back to how the sound was loaded.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
-   - **Back to the original:** hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops (the same on AUTO TIDE). Your knob edits stay: OCT- + knobs 2 to 4 put those knobs back to the loaded values.
+   - **MORPH is on the next page, AUTO TIDE:** knob 1 moves the sound from A to B by hand (two steps a click).
+   - **Back to the original:** on AUTO TIDE hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops. Your knob edits stay.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
-   - The middle selects both parts (every knob moves both, each from its own value, both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
+   - The middle selects both parts (the knobs are CUTOFF, DRIVE, ECHO and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
    **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has nine rows:
    - STYLE, MODE, ARC, KNOBS, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
-   - KNOBS picks which knob set HOME page 1 plays. AUTO follows the tag, the first word of the multi's name: DUB, HSE (house), TECH (techno), ACID, ELEC (electro) or AMB (ambient).
+   - KNOBS does nothing now: the first page's knobs follow the sound.
    - AMOUNT is how far a roll goes.
    - STYLE DUB is the default.
 
-   To hear it: twist K1 on AUTO TIDE right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
+   To hear it: on AUTO TIDE hold **OCT+** and turn knob 1 right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
 4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #180, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
@@ -223,13 +221,13 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - REPEAT 1/8, 1/16, 1/32 and REVERSE;
   - TAPE STOP, FREEZE, OCT UP and OCT DN;
   - FLANGER, PHASER, DRIVE and PUMP;
-  - ROLL A and ROLL B (a new MORPH end, as on the MORPH page; with TIDE they glide to A or B instead), MUTE 1 and MUTE 2.
+  - ROLL A and ROLL B (a new MORPH end; with TIDE they glide to A or B instead), MUTE 1 and MUTE 2.
 - The black keys still play notes, and in PERFORM they play in the scale. They follow the SCALE and ROOT of the SCALE page even if OFF-SCALE says PLAY; with SCALE CHROMATIC they play as they are.
 - Knob 1 is MORPH.
 - Knob 2 is SPACE (left a smaller room, right a huge one).
 - Knob 3 is KILL (left low-pass, right high-pass, OFF in the middle).
 - Knob 4 is DEPTH (how strong the held effects are).
-- Here ALGORITHM picks PART 1, the middle (both parts) or PART 2, the same setting as on the MORPH page. PRESETS changes the sound of that part, or of both, each from its own sound.
+- Here ALGORITHM picks PART 1, the middle (both parts) or PART 2, the same setting as on the HOME pages. PRESETS changes the sound of that part, or of both, each from its own sound.
 - SELECT is BALANCE between the two parts.
 - Knob 2 SPACE is the only SPACE knob; the MIXER page has none.
 - Tap FX to go back to where you were. SPACE and KILL then fade back to neutral in under half a second. They do the same when you load another patch or multi.
