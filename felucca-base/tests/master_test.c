@@ -541,9 +541,9 @@ static void test_control(void)
     flush();
     {
         static persist_t p;
-        ok = st_load(OBJ_SETTINGS, &p, sizeof p) > 0 && p.favorites.factory[15][18] == MS_TAG && p.favorites.factory[15][19] == 137u && p.favorites.factory[15][20] == 0u && p.favorites.factory[15][21] == (uint8_t)(BM_DEF + 1) &&
+        ok = st_load(OBJ_SETTINGS, &p, sizeof p) > 0 && p.favorites.factory[15][18] == MS_TAG && p.favorites.factory[15][19] == 137u && p.favorites.factory[15][20] == (0x80u | KD_DEF) && p.favorites.factory[15][21] == (uint8_t)(BM_DEF + 1) &&
              p.magic == PERSIST_MAGIC;
-        expect("a change is saved ~2 s later in the settings record's bytes [15][18..21]: the tag 0xB7, WIDTH 137, 0 (the removed DRIVE's byte), BASS MONO + 1 (0.2.24: 9 = 200 Hz) (same record, same size)", ok);
+        expect("a change is saved ~2 s later in the settings record's bytes [15][18..21]: the tag 0xB7, WIDTH 137, 0x80 | KICK DUCK (the removed DRIVE's byte), BASS MONO + 1 (0.2.24: 9 = 200 Hz) (same record, same size)", ok);
         boot();
         frame();
         expect("a power-on reads it back: WIDTH 137 %, to the audio side", song.ms[0] == 137 && wd_sel == 137u);
@@ -554,7 +554,7 @@ static void test_control(void)
         fm1_ms += 2100u;
         frame();
         flush();
-        expect("a record of 0.2.24 with DRIVE 71 in byte [20]: the value is ignored (WIDTH 137 % read, no saturator anywhere, nothing rewritten)", song.ms[0] == 137 && ui_ms_set[2] == 71u);
+        expect("a record of 0.2.24 with DRIVE 71 in byte [20]: the value is ignored (WIDTH 137 % read, KICK DUCK the default, nothing rewritten)", song.ms[0] == 137 && ui_ms_set[2] == 71u && song.rm[1] == KD_DEF && kd_sel == KD_DEF);
         ok = 1;
         for (v = 0; v < 256u; v++) {
             uint32_t b;
@@ -565,6 +565,7 @@ static void test_control(void)
                 boot();
                 frame();
                 ok &= song.ms[0] >= 0 && song.ms[0] <= 200 && wd_sel <= 200u;
+                ok &= song.rm[1] == (b == 20u && v >= 0x80u && v <= 0x80u + 100u ? (int16_t)(v & 127u) : (int16_t)KD_DEF) && kd_sel == (uint8_t)song.rm[1];   /* KICK DUCK: bit 7 and 0..100, else the default */
                 if (b == 18u && v != MS_TAG)
                     ok &= song.ms[0] == 100;   /* (no tag: the default) */
             }
@@ -622,11 +623,15 @@ static void test_control(void)
             ok &= song.rm[0] == (v >= 128u ? (int16_t)(v & 127u) : (int16_t)ER_DEF) && er_sel == (uint8_t)song.rm[0];
         }
         expect("  .. every byte value: with bit 7 the value, without it (an older record's STYLE byte 0 or 1) the default", ok);
-        song.rm[0] = 33;
+        a = page_desc(&PAGES[tp], 2, &vp);
+        ok = a == &GP[G_KD] && vp == &song.rm[1] && a->min == 0 && a->max == 100 && a->def == KD_DEF && str_eq(desc_shown(a), "KICK\nDUCK") && PAGES[tp].id[3] == 0xFFu;
+        expect("KICK DUCK: K3 of TAILS on song.rm[1], 0..100 %", ok);
+        song.rm[0] = 33, song.rm[1] = 20;
         frame();
+        expect("  .. to the audio side at the next frame, stored in the byte [15][20] with WIDTH's tag, WIDTH and BASS MONO kept", kd_sel == 20u && ui_ms_set[0] == MS_TAG && ui_ms_set[2] == (0x80u | 20u) && song.ms[0] == 100 && song.bm == BM_DEF);
         project_load(MIDX(0));
         frame();
-        expect("  .. a multi load leaves it alone", song.rm[0] == 33);
+        expect("ECHO TO ROOM, KICK DUCK: a multi load leaves them alone", song.rm[0] == 33 && song.rm[1] == 20);
         memset(nor, 0xFF, sizeof nor);
         boot();
         frame();

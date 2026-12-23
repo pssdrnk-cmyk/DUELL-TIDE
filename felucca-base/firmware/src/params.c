@@ -334,7 +334,7 @@ static const param_desc_t *ins_desc(int32_t type, uint32_t k)
     return &INS_DESC[type < 5 ? 0 : type == 5 ? 1 : type < 9 ? 2 : type - 6][k];   /* (IT_SOFT .. IT_FUZZ, IT_CRUSH, the swept ones, TAPE, VINYL) */
 }
 
-static const param_desc_t GP[G_COUNT + 7u] = {
+static const param_desc_t GP[G_COUNT + 8u] = {
     [G_BPM] = PD("TEMPO", F_BPM, 40, 240, 120),
     [G_SWING] = PD("SWG", F_PCT, 50, 75, 50),   /* .. the same, the whole instrument's (TEMPO) */
     [G_CLOCK] = PE("CLK", N_CLOCK, CLK_AUTO),   /* AUTO by default (a fresh unit, ERASE DATA, RESTORE LAST OFF) */
@@ -378,6 +378,7 @@ static const param_desc_t GP[G_COUNT + 7u] = {
     [G_CL] = PD("RELEASE", F_CREL, 0, CMP_REL_N - 1u, CMP_REL_DEF),  /* .. 20 ms .. 2 s, 200 ms */
     [G_WD] = PD("WIDTH", F_PCT, 0, 200, WD_DEF),                  /* the master stereo width (WIDTH page, song.ms[0], a device setting): 0 mono .. 100 as it is .. 200 %; shown as its value */
     [G_ER] = PD("ERTR", F_PCT, 0, 127, ER_DEF),   /* ECHO TO ROOM (TAILS page, song.rm[0], a device setting): the delay's repeats into the reverb, 0 off (fx_room.c) */
+    [G_KD] = PD("KDUCK", F_PCT, 0, 100, KD_DEF),   /* KICK DUCK (TAILS page, song.rm[1], a device setting): the kick pushes the delay's and the reverb's returns down, 0 off (fx_room.c) */
     [G_BM] = PD("BMONO", F_BMONO, 0, BM_N, BM_DEF),   /* BASS MONO (the full name: the editor, the header, the help), the pseudo id past the stored globals (core.h G_BM): song.bm, MASTER K1; "OFF" or the Hz; a unit setting, 200 Hz by default */
 };
 
@@ -1004,8 +1005,8 @@ static const page_t PAGES[] = {
     {"CHORUS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, 0xFF, 0xFF}},
     {"DELAY 1/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DMODE, G_DTIME, G_DFDBK, G_DCOLOR}},   /* MODE first (DIGITAL, PING-PONG, RANDOM, OCT UP: fx_bus.c; in DUEL all mono, PING-PONG as DIGITAL), then the loop: TIME, FDBK, COLR */
     {"DELAY 2/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_PINGSPREAD, G_DMRATE, G_DMDEP, G_DMIX}},   /* SPREAD (PING-PONG, RANDOM, OCT UP), the delay's MODULATION RATE, DEPTH (CHANCE in RANDOM / OCT UP), MIX last */
-    {"TAILS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DCLFO, G_ER, 0xFF, 0xFF}},   /* what happens to the echoes (once the page COLR LFO): K1 the delay colour's slow LFO (CLFO: 0 off, 1..15 = +-8 .. +-120 COLR units
-                                                                             * at 0.25 Hz; DUB BASIC and DUB CHORD use 5), K2 ECHO TO ROOM (the repeats into the reverb, a device setting; fx_room.c) */
+    {"TAILS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DCLFO, G_ER, G_KD, 0xFF}},   /* what happens to the echoes (once the page COLR LFO): K1 the delay colour's slow LFO (CLFO: 0 off, 1..15 = +-8 .. +-120 COLR units
+                                                                             * at 0.25 Hz; DUB BASIC and DUB CHORD use 5), K2 ECHO TO ROOM (the repeats into the reverb), K3 KICK DUCK (the kick pushes the tails down): device settings (fx_room.c) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_RLOCUT}},   /* K4 LOCUT; TYPE: ROOM / SPRING / HALL / SHIM / RESO / PLATE */
     {"SHIMMER", FAM_GLO, SC_GLOBAL, GR_NONE, {G_SHPITCH, G_SHMOD, 0xFF, 0xFF}, VIS_SHIM},   /* SHIM's own page (ui.c page_visible: skipped by the page buttons and SELECT unless TYPE is SHIM): PITCH (UP, DOWN, BOTH), MOD */
     {MASTER_PAGE_TITLE, FAM_GLO, SC_GLOBAL, GR_MSTG, {G_BM, G_WD, 0xFF, 0xFF}},   /* STEREO MASTER, one page for the master stereo stages: K1 BASS MONO (where the low end goes mono:
@@ -1213,7 +1214,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"CUT", "CUTOFF"}, {"VCE", "MODE"}, {"PRIO", "PRIORITY"}, {"GLMOD", "GLIDE MODE"}, {"GLD", "GLIDE"}, {"SPRD", "SPREAD"},
     {"DTUNE", "DETUNE"}, {"DTN", "DETUNE"}, {"DTUN", "DETUNE"},
     {"SWG", "SWING"}, {"CLK", "CLOCK"}, {"COLR", "COLOR"}, {"CRT", "RATE"}, {"CDP", "DEPTH"},
-    {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"}, {"ERTR", "ECHO TO\nROOM"},
+    {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"}, {"ERTR", "ECHO TO\nROOM"}, {"KDUCK", "KICK\nDUCK"},
     {"LVL", "LEVEL"}, {"SCL", "SCALE"}, {"LEN", "LENGTH"}, {"DIV", "DIVISION"},
     /* the engines (EDIT 1 / EDIT 2 and their mode-dependent cards) */
     {"NOIS", "NOISE"}, {"DRV", "DRIVE"},

@@ -240,8 +240,8 @@ int main(void)
     js_descs(&GP[G_CT], 4);
     printf(",\n\"MSTG\":");                      /* 0.2.23: the WIDTH page's card (pseudo id G_WD: the editor reaches it as MENU setting 42; 0.2.25: the saturator's DRIVE is gone) */
     js_descs(&GP[G_WD], 1);
-    printf(",\n\"ROOM\":");                      /* the TAILS page's device setting ECHO TO ROOM (pseudo id G_ER: the editor reaches it as MENU setting 47) */
-    js_descs(&GP[G_ER], 1);
+    printf(",\n\"ROOM\":");                      /* the TAILS page's device settings ECHO TO ROOM and KICK DUCK (pseudo ids G_ER, G_KD: the editor reaches them as MENU settings 47, 48) */
+    js_descs(&GP[G_ER], 2);
     {                                                   /* 0.2.22: the SIDECHAIN page's cards (the editor reaches them as MENU settings 38..41: P1 CH, P1 NOTE, P2 CH, P2 NOTE): the channel 1..16 and the note (0 = ANY) */
         static const param_desc_t SC_CH_D = PD("CH", F_INT, 1, 16, SC_CH_DEF + 1);
         printf(",\n\"SIDECH\":[");

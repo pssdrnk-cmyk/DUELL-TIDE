@@ -42,7 +42,7 @@ ok(JSON.stringify(L.ORDER.map((e) => L.ENG[e].name)) === JSON.stringify(D.ORDER)
 }
 // each page id is a real parameter of its scope
 {
-  const bad = L.PAGES.filter((pg) => pg.ids.some((id) => id >= 0 && pg.scope !== "STEP" && pg.scope !== "TRK" && id >= (pg.scope === "GLOBAL" ? L.G_COUNT + 7 : L.P_COUNT) && !(pg.scope === "TRACK" && id >= L.XW_BASE && id < L.XW_BASE + L.NX) && pg.graph !== "TRK" && pg.graph !== "ROLL")).map((p) => p.title);
+  const bad = L.PAGES.filter((pg) => pg.ids.some((id) => id >= 0 && pg.scope !== "STEP" && pg.scope !== "TRK" && id >= (pg.scope === "GLOBAL" ? L.G_COUNT + 8 : L.P_COUNT) && !(pg.scope === "TRACK" && id >= L.XW_BASE && id < L.XW_BASE + L.NX) && pg.graph !== "TRK" && pg.graph !== "ROLL")).map((p) => p.title);
   ok(bad.length === 0, `pages: every parameter id of PAGES[] is inside its table ${bad.join(" ")}`);
 }
 // 0.2.25 layout round (owner): STEREO MASTER (K1 BASS MONO = G_BM, K2 WIDTH = G_WD) where WIDTH and MASTER were, then COMPRESSOR (K1 RATIO, OFF its lowest value, K2 THRESH, K3 ATTACK,

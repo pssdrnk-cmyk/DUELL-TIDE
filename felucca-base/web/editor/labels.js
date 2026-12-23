@@ -184,6 +184,7 @@ export const MASTER = {
   ATTACK: ["ATTACK", "How fast the compressor reacts."],
   RELEASE: ["RELEASE", "How fast the compressor lets go."],
   WIDTH: ["WIDTH", "100 % is the mix as it is; less narrows it towards mono, more widens it (only above 125 Hz)."],
+  KDUCK: ["KICK DUCK", "How far each kick (GLOBAL > SIDECHAIN's channel and note) pushes the echoes and the reverb down. They come back in 200 ms. 0 is off. A setting of the unit, in no patch or multi."],
   ERTR: ["ECHO TO ROOM", "How much of the echoes goes into the reverb, so the repeats melt into a room. 0 keeps the echoes dry. A setting of the unit, in no patch or multi."],
   CH: ["CHANNEL", "MIDI channel that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
   NOTE: ["NOTE", "MIDI note that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],

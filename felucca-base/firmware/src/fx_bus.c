@@ -808,6 +808,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
             BUS_DLY[w & dmask] = (int16_t)dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(BUS_FX.dly_lp, fb));
             y += BUS_RET[i] = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (the return is the low-passed repeat, the first one too) */
             r = mulq15(a - b, dmix);
+            dsd[i] = r;                                 /* (kept for KICK DUCK: fx_room.c room_rev) */
             mix_l[i] += r;
             mix_r[i] -= r;
         } else {                                        /* DUEL: the one tap */

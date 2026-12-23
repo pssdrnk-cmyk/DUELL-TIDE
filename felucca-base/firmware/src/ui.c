@@ -430,7 +430,7 @@ static uint32_t mods_of(uint32_t glob, uint32_t id)
     if (glob) {
         switch (id) {
         case G_CRATE: case G_CDEPTH: case G_DTIME: case G_DFDBK: case G_DCOLOR: case G_DMIX: case G_PINGSPREAD:
-        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD: case G_ER:
+        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD: case G_ER: case G_KD:
             return MODS_SENDS;
         default:
             return 0;
@@ -1309,32 +1309,36 @@ static void cmp_sync(void)
     cmp_cfg = (uint32_t)song.cp[0] | (uint32_t)song.cp[1] << 8 | (uint32_t)song.cp[2] << 16 | (uint32_t)song.cp[3] << 24;
 }
 /* WIDTH (fx.c width_stage): song.ms[] (WIDTH 0..200 %; core.h G_WD) <-> the settings record's bytes
- * favorites.factory[15][18..21] (ui_ms_set): [18] the tag MS_TAG, [19] WIDTH, [20] unused (never read, written 0), [21] BASS MONO + 1 (0 = the default, ON at 200 Hz). DEVICE settings like COMP: no
+ * favorites.factory[15][18..21] (ui_ms_set): [18] the tag MS_TAG, [19] WIDTH, [20] KICK DUCK (0x80 | 0..100; without bit 7 the default: it was the removed DRIVE's), [21] BASS MONO + 1 (0 = the default, ON at 200 Hz). DEVICE settings like COMP: no
  * multi, project or patch holds them and a load never touches them. Without the tag (every older record: 0, or whatever an older build left) the bytes are the defaults (WIDTH 100 %:
  * the stage off); a value out of range reads as its default. As cmp_sync: written only when changed here (saved ~2 s later), read when changed from outside (power-on,
  * a backup restore), every frame (ui_input.c); the audio side gets wd_sel */
 #define ui_ms_set (&favorites.factory[15][18])
 #define MS_TAG 0xB7u
 static uint32_t ms_last = 0xFFFFFFFFu;
-static uint32_t ms_pack(void) { return (uint32_t)song.ms[0] | (uint32_t)song.bm << 16; }
+static uint32_t ms_pack(void) { return (uint32_t)song.ms[0] | (uint32_t)song.rm[1] << 8 | (uint32_t)song.bm << 16; }
 static void ms_sync(void)
 {
     uint8_t *b = ui_ms_set;
     uint32_t w = b[0] == MS_TAG && b[1] <= 200u ? b[1] : (uint32_t)WD_DEF, ram;
     uint32_t m = b[0] == MS_TAG && b[3] >= 1u && b[3] <= BM_N + 1u ? b[3] - 1u : (uint32_t)BM_DEF;   /* BASS MONO, a device setting: [21] = setting + 1, 0 (and no tag) = the default, ON at 200 Hz */
+    uint32_t k = b[0] == MS_TAG && b[2] >= 0x80u && b[2] <= 0x80u + 100u ? b[2] & 127u : (uint32_t)KD_DEF;   /* KICK DUCK (fx_room.c), a device setting */
+    song.rm[1] = (int16_t)clamp(song.rm[1], 0, 100);
     song.ms[0] = (int16_t)clamp(song.ms[0], 0, 200);                  /* (an editor or a stray write: in range) */
     song.bm = (int16_t)clamp(song.bm, 0, (int32_t)BM_N);
     ram = ms_pack();
     if (ms_last != 0xFFFFFFFFu && ram != ms_last) {                   /* changed here */
-        b[0] = (uint8_t)MS_TAG, b[1] = (uint8_t)song.ms[0], b[2] = 0, b[3] = (uint8_t)(song.bm + 1);
+        b[0] = (uint8_t)MS_TAG, b[1] = (uint8_t)song.ms[0], b[2] = (uint8_t)(0x80 | song.rm[1]), b[3] = (uint8_t)(song.bm + 1);
         ui.mset_dirty = 1;
         ui.mset_t = fm1_ms;
-    } else if (ram != (w | m << 16) || ms_last == 0xFFFFFFFFu) {   /* changed outside, or the first look */
+    } else if (ram != (w | k << 8 | m << 16) || ms_last == 0xFFFFFFFFu) {   /* changed outside, or the first look */
         song.ms[0] = (int16_t)w;
         song.bm = (int16_t)m;
+        song.rm[1] = (int16_t)k;
     }
     ms_last = ms_pack();
     wd_sel = (uint8_t)song.ms[0];
+    kd_sel = (uint8_t)song.rm[1];
 }
 /* ECHO TO ROOM (fx_room.c): song.rm[] <-> the settings record's byte favorites.factory[15][29], 0x80 | the value. A DEVICE setting as WIDTH: no multi, project or patch holds it.
  * Without bit 7 the byte is the default (it was the STYLE byte, 0 or 1; read by nothing since). As ms_sync: written when changed here (saved ~2 s later), read when

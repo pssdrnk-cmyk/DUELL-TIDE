@@ -7,7 +7,13 @@
  *   BOUND    the delay's FDBK and MIX and ECHO TO ROOM at their highest, every reverb TYPE x every delay MODE, STEREO and DUEL: no more than the limit after the notes, and
  *            silence at the end (a run under UBSan: tests of the group ubsanrender's kind, docs in the lane's report)
  *   DUEL     part 1's echoes never reach part 2's side, nor the other way
- *   STEP     the knob from 0 to 127 and back at once under loud echoes: no jump in the reverb's input */
+ *   STEP     the knob from 0 to 127 and back at once under loud echoes: no jump in the reverb's input
+ * KICK DUCK
+ *   OFF      no kick at any depth, and a kick at depth 0: bit for bit the mix without it, in all three modes
+ *   WAY      down in 4 blocks to the depth, back in 200 ms, in lines; a second kick on the way and the depth turned while it is down make no jump
+ *   WHAT     held down at 100 %: exactly the dry parts and the chorus are left, 6 reverbs x every delay mode, plain and modulated, STEREO / LAYER / DUEL
+ *   DUEL     part 1's kick leaves part 2's side bit for bit alone, and the other way
+ *   ONCE     the ring of before the kick goes down the same whether the part has its own MIDI ducker or not */
 #define MODE_TEST_NO_MAIN 1
 #include "mode_test.c"
 #undef expect
@@ -218,6 +224,182 @@ static void t_step(void)
     rx("the knob from 0 to 127 and back at once under a steady echo: the reverb's input moves in a line, at most 1/2000 of it a sample, and arrives", mx * 2000 <= last + 2000 && last > 19900 && ref == 0);
 }
 
+static void kd_rest(uint32_t depth)
+{
+    memset(kd, 0, sizeof kd);
+    kd_run = 0;
+    kd_sel = (uint8_t)depth;
+    sc_midi[0] = sc_midi[2] = SC_CH_DEF, sc_midi[1] = sc_midi[3] = SC_NOTE_DEF;
+}
+static void kick(uint32_t p) { midi_event(0x90u, sc_midi[2u * p], sc_midi[2u * p + 1u], 100); }
+static uint64_t scene_kd(uint32_t mode, uint32_t depth, uint32_t kicks)
+{
+    uint32_t k;
+    dsp_clean(mode);
+    buses(2, DMD_PING, 80);
+    stab(0, 100, 60);
+    stab(1, 60, 80);
+    er_put(64);
+    kd_rest(depth);
+    rec_n = 0;
+    for (k = 0; k < 6u; k++) {
+        if (kicks)
+            kick(0);
+        hit(k & 1u, 1);
+        mblk(FS / 5u / CTL);
+        hit(k & 1u, 0);
+    }
+    return hashr();
+}
+static void t_kd_off(void)
+{
+    uint32_t m, a = 1, b = 1, c = 1;
+    for (m = 0; m < DM_N; m++) {
+        uint64_t h = scene_kd(m, 0, 0);
+        a &= scene_kd(m, 65, 0) == h && scene_kd(m, 100, 0) == h;
+        b &= scene_kd(m, 0, 1) == h;
+        c &= scene_kd(m, 65, 1) != h;
+    }
+    rx("KICK DUCK, all three modes: no kick and 65 or 100 %: the mix bit for bit as with it off", a);
+    rx("  .. kicks at 0 %: the same", b);
+    rx("  .. kicks at 65 % do change it (the test hears them)", c);
+}
+static void t_kd_way(void)
+{
+    uint32_t b, low = 0, back = 0, half = 0;
+    int32_t mx = 0, top = 0, last = 0, jump = 0;
+    dsp_clean(DM_STEREO);
+    kd_rest(65);
+    room_kick(SC_CH_DEF, SC_NOTE_DEF);
+    for (b = 1; b < 2000u && kd_run; b++) {
+        room_breathe();
+        jump |= kd[0].q0 != last;
+        last = kd[0].q;
+        mx = abs(kd[0].q - kd[0].q0) > mx ? abs(kd[0].q - kd[0].q0) : mx;
+        if (kd[0].q > top)
+            top = kd[0].q, low = b;
+        if (!half && low && kd[0].q < top / 2)
+            half = b;
+        if (kd[0].q)
+            back = b;
+    }
+    printf("room:   down %.1f dB in %.1f ms, half way back at %.0f ms, back at %.0f ms, the largest move a sample %.4f\n", 20.0 * log10(1.0 - top / 32768.0), low * CTL * 1000.0 / FS,
+           half * CTL * 1000.0 / FS, back * CTL * 1000.0 / FS, mx / 32768.0 / CTL);
+    rx("KICK DUCK 65 %: -9 dB within 3 ms, back between 190 and 210 ms, then at rest", top == 65 * 32768 / 100 && low <= 4u && back * CTL * 1000u / FS >= 190u && back * CTL * 1000u / FS <= 210u && !kd_run);
+    rx("  .. every block starts where the last one ended", !jump);
+    kd_rest(65);
+    last = 0, jump = 0, mx = 0;
+    for (b = 0; b < 1200u; b++) {
+        if (b % 97u == 0u)
+            room_kick(SC_CH_DEF, SC_NOTE_DEF);
+        kd_sel = b % 31u < 9u ? 0 : b % 31u < 20u ? 100 : 40;
+        room_breathe();
+        jump |= kd[0].q0 != last || kd[0].q < 0 || kd[0].q > 32768;
+        last = kd[0].q;
+        mx = abs(kd[0].q - kd[0].q0) > mx ? abs(kd[0].q - kd[0].q0) : mx;
+    }
+    rx("  .. kicks on the way back and the depth turned 0 / 100 / 40 % all the time: no jump, at most 3/8 of the range in a block (0.7 ms)", !jump && mx <= KD_STEP);
+}
+static void t_kd_what(void)
+{
+    static int32_t kl[MAXB * CTL], kr[MAXB * CTL];
+    uint32_t mode, ty, dm, md, i, n = 0, bad = 0, n0;
+    for (mode = 0; mode < DM_N; mode++)
+        for (ty = 0; ty < 6u; ty++)
+            for (dm = 0; dm < 4u; dm++)
+                for (md = 0; md < 2u; md++) {
+                    uint32_t w, b;
+                    if (md && dm >= DMD_RAND)
+                        continue;
+                    for (w = 0; w < 2u; w++) {           /* the sends at 0, then the sends up and the returns held down at 100 % */
+                        dsp_clean(mode);
+                        buses((int32_t)ty, (int32_t)dm, 80);
+                        song.g[G_PINGSPREAD] = 70;
+                        if (dm < DMD_RAND)
+                            song.g[G_DMDEP] = md ? 80 : 0;
+                        stab(0, w ? 110 : 0, w ? 100 : 0);
+                        stab(1, w ? 90 : 0, w ? 110 : 0);
+                        trk[0].p[P_CHOR] = 90;
+                        er_put(w ? 90 : 0);
+                        kd_rest(100);
+                        rec_n = 0;
+                        hit(0, 1), hit(1, 1);
+                        for (b = 0; b < FS / CTL; b++) {
+                            if (w)
+                                kd[0].x = kd[1].x = kd[0].q = kd[1].q = 32768, kd[0].hit = kd[1].hit = kd_run = 1;
+                            mblk(1);
+                        }
+                        n0 = rec_n;
+                        if (!w)
+                            memcpy(kl, rec_l, n0 * sizeof kl[0]), memcpy(kr, rec_r, n0 * sizeof kr[0]);
+                    }
+                    for (i = 0, b = 0; i < n0; i++)
+                        b += kl[i] != rec_l[i] || kr[i] != rec_r[i];
+                    n++;
+                    if (b)
+                        bad++, printf("room:   mode %u TYPE %u delay %u mod %u: %u samples differ\n", mode, ty, dm, md, b);
+                }
+    printf("room:   %u cases\n", n);
+    rx("KICK DUCK held down at 100 %: what is left is bit for bit the mix with the sends at 0 (dry and chorus), the sides gone too", bad == 0);
+}
+static void t_kd_duel(void)
+{
+    static int32_t keep[2][MAXB * CTL];
+    uint32_t p, k, i, ok = 1, ch = 0;
+    for (p = 0; p < 2u; p++) {
+        for (k = 0; k < 2u; k++) {
+            dsp_clean(DM_SPLIT);
+            buses(5, DMD_DIGITAL, 90);
+            stab(0, 100, 80);
+            stab(1, 100, 80);
+            er_put(90);
+            kd_rest(80);
+            sc_midi[1] = 36, sc_midi[3] = 40;
+            rec_n = 0;
+            hit(0, 1), hit(1, 1);
+            mblk(FS / 4u / CTL);
+            if (k)
+                kick(p);
+            mblk(FS / 2u / CTL);
+            if (!k)
+                memcpy(keep[0], rec_l, rec_n * 4u), memcpy(keep[1], rec_r, rec_n * 4u);
+        }
+        for (i = 0; i < rec_n; i++) {
+            ok &= p ? keep[0][i] == rec_l[i] : keep[1][i] == rec_r[i];
+            ch += p ? keep[1][i] != rec_r[i] : keep[0][i] != rec_l[i];
+        }
+    }
+    rx("DUEL: a part's kick ducks its own side alone, the other side is bit for bit the same", ok && ch > 1000u);
+    kd_rest(0);
+}
+static void t_kd_once(void)
+{
+    static int32_t keep[MAXB * CTL];
+    uint32_t w, i, ok = 1;
+    for (w = 0; w < 2u; w++) {
+        dsp_clean(DM_STEREO);
+        buses(5, DMD_DIGITAL, 90);
+        stab(0, 100, 80);
+        trk[0].p[P_DKSRC] = 2;                          /* the part's own ducker on the same kick, off and at 100 % */
+        trk[0].p[P_DKDEP] = w ? 100 : 0;
+        er_put(64);
+        kd_rest(65);
+        rec_n = 0;
+        hit(0, 1);
+        mblk(FS / 20u / CTL);
+        hit(0, 0);
+        mblk(FS / 2u / CTL);
+        kick(0);
+        i = rec_n;
+        mblk(FS / 2u / CTL);
+        if (!w)
+            memcpy(keep, rec_l, rec_n * 4u);
+    }
+    for (; i < rec_n; i++)
+        ok &= keep[i] == rec_l[i];
+    rx("the ring of before the kick goes down once: bit for bit the same with the part's own MIDI ducker at 100 % beside it", ok);
+}
+
 int main(void)
 {
     t_off();
@@ -225,6 +407,11 @@ int main(void)
     t_bound();
     t_duel();
     t_step();
+    t_kd_off();
+    t_kd_way();
+    t_kd_what();
+    t_kd_duel();
+    t_kd_once();
     printf("ROOM: %s\n", rbad ? "FAIL" : "PASS");
     return rbad != 0;
 }

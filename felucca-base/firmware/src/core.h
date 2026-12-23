@@ -281,8 +281,11 @@ static uint32_t cmp_set;                                 /* the settings record'
 #define WD_DEF 100
 /* The room behind the parts (fx_room.c), page TAILS, DEVICE settings like WIDTH (not in a patch, a multi or the project; a load never touches them): G_ER the K2 ECHO TO ROOM
  * (0..127, shown in %, 0 = off: the delay's repeats into the reverb's input). It lives in song.rm[0] and is stored in the settings record's byte favorites.factory[15][29], bit 7 set
- * (ui.c room_sync; without that bit, every older record, the byte is the default) */
+ * (ui.c room_sync; without that bit, every older record, the byte is the default). G_KD the K3 KICK DUCK (0..100 %, 0 = off: how far a kick on the SIDECHAIN note pushes the
+ * delay's and the reverb's returns down), in song.rm[1], stored in the byte [15][20] of WIDTH's group (its tag, bit 7 set: ui.c ms_sync; the removed DRIVE wrote 0..127 there) */
 #define G_ER (G_COUNT + 6)
+#define G_KD (G_COUNT + 7)
+#define KD_DEF 65                                        /* % = -9.1 dB at the kick */
 #define ER_DEF 64                                        /* 50 %: the gaps of a dub stab fill by 1 to 3 dB, the repeats stand 20 dB above them (measured on DUB BASIC and DUB CHORD, part 1 alone; 12 % moved nothing one could hear) */
 enum { SHP_UP, SHP_DOWN, SHP_N };          /* a stored 2 (or any value out of range) reads UP (project.c, fx_bus.c rev_shimx) */
 /* The DELAY's MODE, the first delay setting (DELAY 1/2 K1), on the id of the inert G_INFO (a placeholder,
@@ -744,7 +747,7 @@ typedef struct {
     int16_t bm;                  /* G_BM: BASS MONO, 0 OFF .. BM_N (at the end: no other field moves) */
     int16_t cp[4];               /* G_CT G_CR G_CA G_CL: the master compressor's THRESH, RATIO, ATTACK, RELEASE (a device setting: cmp_set) */
     int16_t ms[1];               /* G_WD: the master WIDTH (0..200 %) (a device setting: ui.c ms_sync) */
-    int16_t rm[1];               /* G_ER: ECHO TO ROOM (0..127) (a device setting: ui.c room_sync) */
+    int16_t rm[2];               /* G_ER, G_KD: ECHO TO ROOM (0..127), KICK DUCK (0..100 %) (device settings: ui.c room_sync, ms_sync) */
 } song_t;
 
 static track_t trk[NTRK];        /* the instrument: parts A and B */

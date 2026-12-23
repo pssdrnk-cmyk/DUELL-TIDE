@@ -42,7 +42,7 @@
  {"title":"CHORUS","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[10,11,-1,-1],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
  {"title":"DELAY 1/2","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[15,4,5,6],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
  {"title":"DELAY 2/2","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[25,12,13,7],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
- {"title":"TAILS","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[22,33,-1,-1],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
+ {"title":"TAILS","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[22,33,34,-1],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
  {"title":"REVERB","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[24,8,9,21],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
  {"title":"SHIMMER","fam":"GLO","scope":"GLOBAL","graph":"NONE","ids":[26,17,-1,-1],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
  {"title":"STEREO MASTER","fam":"GLO","scope":"GLOBAL","graph":"MSTG","ids":[27,32,-1,-1],"engines":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"global":1},
@@ -217,7 +217,8 @@
   {"label":"ATTACK","fmt":30,"min":0,"max":120,"def":80,"fk":30,"unit":"","names":null,"order":null},
   {"label":"RELEASE","fmt":31,"min":0,"max":80,"def":40,"fk":31,"unit":"","names":null,"order":null}],
 "MSTG":[{"label":"WIDTH","fmt":1,"min":0,"max":200,"def":100,"fk":32,"unit":"","names":null,"order":null}],
-"ROOM":[{"label":"ERTR","fmt":1,"min":0,"max":127,"def":64,"fk":2,"unit":"","names":null,"order":null}],
+"ROOM":[{"label":"ERTR","fmt":1,"min":0,"max":127,"def":64,"fk":2,"unit":"","names":null,"order":null},
+  {"label":"KDUCK","fmt":1,"min":0,"max":100,"def":65,"fk":19,"unit":"","names":null,"order":null}],
 "SIDECH":[{"label":"CH","fmt":0,"min":1,"max":16,"def":10,"fk":-1,"unit":"","names":null,"order":null},{"label":"NOTE","fmt":20,"min":0,"max":127,"def":36,"fk":33,"unit":"","names":null,"order":null}],
 "DMD":{"chance":{"label":"CHANCE","fmt":1,"min":0,"max":100,"def":0,"fk":19,"unit":"","names":null,"order":null},"why":["DIGI","PING","RAND","OCT+"],"full":["DIGITAL","PING-PONG","RANDOM","OCTAVE UP"],"chanceDef":40},
 "ENG":[

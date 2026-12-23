@@ -705,6 +705,9 @@ static uint8_t dm_split;                /* (below: the mix runs SPLIT; RESO read
 /* each bus's delay return of this block (the repeats at MIX, the mid; neither the chorus nor the side): ECHO TO ROOM feeds the block before's to the reverb, KICK DUCK takes
  * it down with the reverb's (fx_room.c) */
 static int32_t dly_ret[CTL], dly_ret_b[CTL];
+static uint32_t kd_run;                 /* KICK DUCK's envelope is on its way (fx_room.c); 0: the buses and the mix as without it */
+static void room_rev(const int32_t *rev_in, int32_t *wet, uint32_t n), room_rev_b(const int32_t *rev_in, int32_t *wet, uint32_t n);   /* the reverb at the end of the bus paths, with KICK DUCK round it */
+static void room_kick(uint32_t ch, uint32_t note);
 #define BUS_FX fx
 #define BUS_EV dlyev
 #define BUS_SHIM shim
@@ -726,11 +729,11 @@ static void tcb_rev(const int32_t *rev_in, int32_t *wet, uint32_t n);
 static void tcb_post(const int32_t *rev_in, uint32_t n);
 static void tcb_c0(uint32_t t);
 #define BUS_RSCR tcb_scr
-#define BUS_REV tcb_rev
+#define BUS_REV room_rev                /* (tcb_rev, with KICK DUCK round it) */
 #define TCB_SIDE_OK && !tcb.rsil              /* (the reverb silent this block: HALL's side is core 1's, twocore_run.c tcb_silent) */
 #else
 #define BUS_RSCR pscr[0].buf
-#define BUS_REV rev_tail
+#define BUS_REV room_rev
 #define TCB_SIDE_OK                     /* (nothing: the plain source text) */
 #endif
 #include "fx_bus.c"
@@ -759,7 +762,7 @@ static void tcb_c0(uint32_t t);
 #define BUS_RET dly_ret_b
 #define BUS_FN(f) f##_b
 #define BUS_RSCR pscr[0].buf
-#define BUS_REV rev_tail_b
+#define BUS_REV room_rev_b
 #include "fx_bus.c"
 #undef BUS_RSCR
 #undef BUS_REV
@@ -2737,6 +2740,8 @@ static uint8_t sc_midi[4] = {SC_CH_DEF, SC_NOTE_DEF, SC_CH_DEF, SC_NOTE_DEF};   
 static uint32_t duck_note(uint32_t ch, uint32_t note, uint32_t on, uint32_t plays)
 {
     uint32_t i, swallow = 0;
+    if (on)
+        room_kick(ch, note);                            /* KICK DUCK (fx_room.c): whatever the parts' SRC, and it takes no note away */
     for (i = 0; i < NSHOWN; i++) {
         uint32_t n = sc_midi[2u * i + 1u];
         if (trk[i].p[P_DKSRC] != 2 || sc_midi[2u * i] != ch || (n && note != n))   /* (SRC 2 = MIDI) */
@@ -3539,6 +3544,8 @@ static __attribute__((noinline)) void mix_sends(uint32_t n)
     }
     if (er_sel | er_g)
         room_feed(n);                                   /* ECHO TO ROOM: the block before's echoes into the reverb's input (0: this test only) */
+    if (kd_run)
+        room_breathe();                                 /* KICK DUCK: this block's gains of the returns (no kick: this test only) */
     if (dm_hold || snd_st == SND_OFF) {                 /* (the dip's silence: the lines being cleared; MODULES SENDS OFF: no bus) */
         for (i = 0; i < n; i++)
             wet[i] = dly_ret[i] = dly_ret_b[i] = 0;     /* (no return is left for the first block after: ECHO TO ROOM) */
@@ -3554,6 +3561,8 @@ static __attribute__((noinline)) void mix_sends(uint32_t n)
 #endif
         if (hl.side TCB_SIDE_OK)
             rev_side_mix(mix_l, mix_r, n);              /* HALL: stereo */
+        if (kd_run && hl.side TCB_SIDE_OK)
+            room_side(rev_side, n);                     /* (KICK DUCK: its side down with it) */
         if (dly_side)
             dly_side_mix(mix_l, mix_r, n);              /* PING-PONG: the repeats left and right */
     }
