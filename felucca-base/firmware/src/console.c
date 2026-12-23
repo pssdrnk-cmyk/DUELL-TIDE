@@ -377,6 +377,16 @@ static void con_pload(const char *p)                   /* (probe) pload N: part 
     pcq_w = (uint8_t)(w + 1u);
     con_kv("pload", n);
 }
+static void con_ncap(const char *p)                    /* (probe) ncap N: N notes a part whatever the NOTES budget says (under the engine's own cap); ncap 0: the budget again. The reply comes before the main loop's next pass sets them */
+{
+    int32_t n = 0;
+    while (*p == ' ')
+        p++;
+    while (*p >= '0' && *p <= '9')
+        n = n * 10 + (*p++ - '0');
+    nc_force = (uint8_t)(n > (int32_t)NOTES_MAX ? (int32_t)NOTES_MAX : n);
+    con_kv("ncap", nc_force);
+}
 #if TCB_ON
 /* TIDE K4 (twocore_run.c tcb_*): `k4` prints the reverb job's figures since the last `k4 clr` (or power-on); `k4 0` / `k4 1` keep the reverb on core 0 / let core 1
  * take it again (the A/B of the unit sweep: jam/measure/cpu_multis.py --k4); `k4 clr` asks the audio interrupt to clear the figures at its next block. Times in us:
@@ -426,6 +436,7 @@ static void con_cpu(void)                              /* (probe) cpu: the longe
     con_kv("cpu_miss", (int32_t)cpu_snap.miss);
     con_kv("cpu_sum_us", (int32_t)cpu_snap.sum);
     con_kv("cpu_n", (int32_t)cpu_snap.n);
+    con_kv("shed", (int32_t)shed_count);               /* (voices faded because a half ran late, since power-on: audio.c) */
 #if AUDIO_RING
     con_kv("ring_debt_pk_us", (int32_t)(ring_debt_pk / FM1_TICKS_PER_US));   /* (the latest an interrupt entered since the last `cpu`: the ring's slack used; a whole half is a miss) */
     ring_debt_pk = 0;
@@ -460,6 +471,7 @@ static void con_cpu(void)                              /* (probe) cpu: the longe
             for (i = 0, nv = 0; i < NVOICE; i++)
                 nv += trk[k].v[i].active != 0;
             con_kv(k ? "voices1" : "voices0", (int32_t)nv);
+            con_kv(k ? "notes1" : "notes0", (int32_t)bnotes[k]);
             con_kv(k ? "fm6_bridge1" : "fm6_bridge0", (int32_t)fm6_xt[k].on);
             con_kv(k ? "valley1" : "valley0", (int32_t)mxs[k].d);
             con_kv(k ? "motion1" : "motion0", (int32_t)mxs[k].motion);
@@ -550,6 +562,8 @@ static void con_exec(const char *p)
         con_mload(p);
     else if (con_word(&p, "pload"))
         con_pload(p);
+    else if (con_word(&p, "ncap"))
+        con_ncap(p);
     else if (con_word(&p, "cpu"))
         con_cpu();
 #if TCB_ON
