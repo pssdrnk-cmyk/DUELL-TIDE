@@ -193,6 +193,7 @@ static void sl_usage(void)
          "  --echo-room N    ECHO TO ROOM 0..127 (the delay's repeats into the reverb, a setting of the unit; default: a new unit's)\n"
          "  --kick           a kick on every beat from PLAY on, as a note-on on part 1's SIDECHAIN channel and note (its sound is not rendered)      --kick-duck N  KICK DUCK 0..100 %\n"
           "  --kick-sound     as --kick, and a plain kick is heard with it in the recording     --pad NAME [--pad-keys C3,G3,C4] [--pad-level V]  a second sound on part 2, its keys held\n"
+         "  --vel V          the --keys come in as MIDI notes of velocity V on part 1's channel (a sequencer), not as the unit's keys (velocity 100)     --cc7 V  .. after a CC7 (volume) of V\n"
          "  --dump-params    also PREFIX.params.tsv: every part and global value at the start of each bar\n"
          "  PREFIX.wav (stereo 16-bit) and PREFIX.json are written.");
 }
@@ -215,6 +216,7 @@ typedef struct {
     int kick, kick_duck;                                /* --kick; --kick-duck, -1: the default */
     int skip;
     int kick_sound, pad, pad_level;                     /* --kick-sound: a plain kick in the recording on every beat; --pad: a second sound on part 2, its chord held */
+    int vel, cc7;                                       /* --vel: the keys as MIDI notes of this velocity (0: the unit's keys); --cc7: that channel's volume first (-1: none) */
     char pad_keys[64];
     const char *out;
     sl_ev_t ev[64];
@@ -438,7 +440,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         morph_ready(0)->fader = morph_ready(1)->fader = (uint8_t)o->morph;
     fader0 = mph[0].fader, fader1 = mph[1].fader;
     /* ---- keys down */
-    if (keys_n) {
+    if (o->cc7 >= 0)
+        midi_event(0xB0u, midi_pch[0], 7u, (uint32_t)o->cc7);
+    if (keys_n && o->vel > 0) {
+        fm1_in.notes = 0u;
+        for (i = 0; i < (uint32_t)keys_n; i++)
+            midi_event(0x90u, midi_pch[0], (uint32_t)keys[i], (uint32_t)o->vel);
+    } else if (keys_n) {
         int16_t trn0 = trk[0].p[P_TRANS];
         if (o->keys_raw)
             trk[0].p[P_TRANS] = 0;                      /* the notes name the keys as they sound with TRN 0: a TRN set by --p or the sound then moves them */
@@ -679,6 +687,8 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
     if (o->ringout > 0.0) {
         uint32_t tb, tn = (uint32_t)(o->ringout * FS / CTL);
         fm1_in.notes = 0u;
+        for (i = 0; o->vel > 0 && i < (uint32_t)keys_n; i++)
+            midi_event(0x80u, midi_pch[0], (uint32_t)keys[i], 0u);
         if (transport)
             transport_req = 2;
         ring_start = (double)nsamp / FS;
@@ -978,6 +988,7 @@ int sl_render_main(int argc, char **argv)
     int a, r = 0;
     memset(&o, 0, sizeof o);
     o.multi = 0, o.sound = -1, o.bars = 16, o.style = -1, o.morph = -1, o.transport = -1, o.skip = -1, o.solo = 0, o.arc = -1, o.echo_room = -1, o.kick_duck = -1;
+    o.cc7 = -1;
     o.pad = -1, o.pad_level = TP[P_LEVEL].def;
     snprintf(o.pad_keys, sizeof o.pad_keys, "C3,G3,C4");
     if (argc < 2) {
@@ -1099,6 +1110,12 @@ int sl_render_main(int argc, char **argv)
         } else if (!strcmp(k, "--ringout")) {
             NEEDV;
             o.ringout = atof(v);
+        } else if (!strcmp(k, "--vel")) {
+            NEEDV;
+            o.vel = atoi(v);
+        } else if (!strcmp(k, "--cc7")) {
+            NEEDV;
+            o.cc7 = atoi(v);
         } else if (!strcmp(k, "--kick-sound")) {
             o.kick = o.kick_sound = 1;
         } else if (!strcmp(k, "--pad")) {
