@@ -1843,7 +1843,7 @@ static inline __attribute__((always_inline)) int midi_is_on(uint32_t pkt) { retu
 /* what MIDI_DRAIN_ON counts: a note-on that starts a voice. One on a channel no part hears does nothing, and a key the arp only collects must be there before
  * the arp's step later in this block, or a chord's first step is a wrong note (b23 review; such keys have MIDI_DRAIN alone as their limit). In LAYER the key's
  * own route counts (SPLIT, a recording part); with both parts on every key, one with an arp and one without, each key starts a voice and the six hold */
-static int on_starts(const track_t *t) { return !arp_mode(t) || atgt_bits(t) || rec_arp_keys(t); }
+static inline __attribute__((always_inline)) int on_starts(const track_t *t) { return !arp_mode(t) || atgt_bits(t) || rec_arp_keys(t); }
 static __attribute__((noinline)) int midi_on_starts(uint32_t pkt)
 {
     uint32_t ch = (pkt >> 8) & 0x0Fu, r;

@@ -227,6 +227,7 @@ ALLOW = {
     "step_set_nudge": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~40 B); reached from rec_note",
     "steps_sig": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~18 B); reached from edit_sig",
     "stop_all": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~258 B); reached from events_block",
+    "midi_on_starts": "event rate: once per MIDI message taken (does this note-on start a voice? the six a block), ~200 B; events_block, its only caller, is in the flash too",
     "midi_drop_on": "once at a STOP ALL (~60 B); reached from events_block",
     "strum_acts": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~54 B); reached from strum_blocks",
     "strum_block": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~374 B); reached from events_block",
