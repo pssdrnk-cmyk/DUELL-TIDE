@@ -33,8 +33,9 @@ import elfcheck  # noqa: E402
 
 XIP = 0x02000000                       # the flash is mapped from here; the app image is at 0x02000120
 ROOTS = ("fm1_alnk0_irq", "fm1_c1_main")
-# tables of 16-bit numbers whose words can look like an address: eng_wave.c WV_LO = {0, 257, 386, 515, 580} reads 0x02030182 as a word, inside the flash's code (1.4.0-b10: mbu_put began right there)
-NUMBERS = ("WV_LO",)
+# tables of 16-bit numbers whose words can look like an address: eng_wave.c WV_LO = {0, 257, 386, 515, 580} reads 0x02030182 as a word, inside the flash's code (1.4.0-b10: mbu_put began right there);
+# params.c ATG_BITS, a table of bytes: 16, 8, 4, 2 in a row read 0x02040810 (b24, the measuring build: run_on began right there)
+NUMBERS = ("WV_LO", "ATG_BITS")
 ADDR_REF = re.compile(r"<[^:>]*:\s*([0-9a-f]+)\s*>")       # objdump's "<symbol+off : address >" after an immediate (a call / goto prints the same)
 
 
