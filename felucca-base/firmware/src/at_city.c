@@ -101,14 +101,16 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
     uint32_t r;
     t = (AT_END << 20) / v;
     if (S->hit || (--C->next <= t && c->t <= t >> 2)) {  /* the next car: it is heard long before it is here (a note calls one that is nearly here) */
-        u = at_meet(S, S->hit ? t >> 2 : t);
+        u = S->hit ? t >> 2 : t;
+        if (S->hit || !(C->nc & 3))                      /* (they come in bunches: the first one on the BEAT line, three close behind it, then a gap) */
+            u = at_meet(S, u);
         S->hit = 0;
         c->p = 560 + (S->rng & 255);                     /* (a lorry .. a small one) */
         c->dir = S->rng >> 31 | 1;
         c->t = u + t;
         C->nc++;
         s = (32767 - S->k[0]) >> 8;
-        C->next = u + 400 + (int32_t)at_rnd(S, (uint32_t)(s * s) << 1);
+        C->next = u + 500 + (int32_t)at_rnd(S, C->nc & 3 ? 1600 : (uint32_t)(s * s) * 5);
     }
     at_roar(S, mulq15(w, 8500 + (S->k[0] >> 1)), C->hi);
     at_motor(S, &C->hum, at_fall(S, at_mains(S), 0), (40000 - w) >> 5);
