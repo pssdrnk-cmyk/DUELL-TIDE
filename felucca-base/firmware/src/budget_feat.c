@@ -16,11 +16,6 @@
 #define BD_WMIR 30u
 #define BD_WFMQ 12u
 #define BD_WAMR 20u
-/* NOISE's air (b22, eng_noise.c noise_block), once a part: DROPS (the noise with its two levels, and all four drops ringing at once), INSECTS (all five singing at once); and a voice, which adds it.
- * est.: 28 + 4 x 11 and 5 x 11 instructions a sample in the unit's build, at GROUND's 0.8; not on the unit's counter yet */
-#define BD_AIR_DROPS 60u
-#define BD_AIR_BUGS 45u
-#define BD_AIR_V 6u
 /* TWIN cost rows, host instructions a sample and voice, in the Mac bench's units. Measured with uf_test's TWIN rows (valgrind callgrind instruction counts, the Linux host has no
  * counter: worst of PHASE and ANALOG, 8 voices, filter 1 running and bypassed), times the Mac / Linux ratio of filter 1 12 dB (46.6 / 69.0 = 0.675), plus 10 %, rounded up: (lin ratio).
  * The design table (30..36, 45..55, 16..22, 12..16, +2..4, 0.2..0.3 points) is an estimate, about half of what was measured */
@@ -67,8 +62,6 @@ static void bd_tw_of(bd_tw_t *w, const engine_t *e, const int16_t *q)
     }
     w->mx = n > w->mx ? n : w->mx;
     w->kt |= q[P_KTRK] != 0;
-    if (e == &ENG_NOISE)
-        w->air |= (q[P_E2] ? 1u : 0u) | (q[P_E3] ? 2u : 0u);
     if (q[XW_BASE + X_SUBLVL] > 0) {
         sw = (uint32_t)q[XW_BASE + X_SUBWAVE] & 3u;
         sw = (sw == 0u ? BD_SUB_SINE : sw == 1u ? BD_SUB_TRI : BD_SUB_PLS) + BD_SUB_BLK;
@@ -103,10 +96,6 @@ static void bd_feat(const track_t *t, bd_part_t *r, const bd_tw_t *wm)
 
     /* the matrix slots, the LFOs they read and KEY TRK (with a filter running): the part's fixed cost, the dearest state's */
     r->misc += w.mx * BD_MX_SLOT + ((w.lf & 1u) + (w.lf >> 1)) * BD_LFO + (r->filt && w.kt ? BD_KTRK : 0u);
-
-    /* NOISE's DROPS and INSECTS (b22), in any state */
-    r->misc += (w.air & 1u ? BD_AIR_DROPS : 0u) + (w.air & 2u ? BD_AIR_BUGS : 0u);
-    r->ext += w.air ? BD_AIR_V : 0u;
 
     /* WAVE STEPS (job F): the rounding of the scan place, a voice, on WAVE with STEPS above OFF */
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E6] > 0)

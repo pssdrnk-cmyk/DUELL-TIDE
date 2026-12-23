@@ -207,7 +207,6 @@ const ENGINE_BY = {
   PHYS: { BEND: "PITCH DROP" },                        // (owner 2026-10-25: POSITION on both unit and editor; BEND is PITCH DROP on the DRUM model, as the unit; WAVE keeps its BEND)
   PHYSICAL: { BEND: "PITCH DROP" },                    // (the engine's shown name: layout.js engineLabel)
   FM6: { SLOT: "SOURCE" },
-  NOISE: { DROPS: "LEAVES TO RAIN", INSECTS: "INSECTS" },
   GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
 };
 const ENGINE_TIP = {
@@ -220,16 +219,17 @@ const ENGINE_TIP = {
     VMOD: "How much velocity moves the modulator levels.", DTUN: "Detune of the operators against each other.",
     SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
   },
-  NOISE: {
-    DROPS: "The weather. Right of the middle: rain, more and harder the further you turn (near drops with a pitch, far ones, a wash). Left: wind in leaves, which comes in gusts and carries the engine's own noise with it. 0: off. It is one weather for the whole part, whatever keys you hold. The matrix does not move it.",
-    INSECTS: "Wakes up to five insects one after the other, each with its own pitch, pulse and rests. 0: off. The matrix does not move it.",
-  },
   GROUND: {
     RUN: "From a techno rumble (0: one uneven tail that swells after every kick) to a rolling sub in 16ths (127: the kick's own 16th empty, three notes after it).",
     TONE: "From a dark sub to a growling low mid: the filter opens, the sub bends, the tail gets more air.",
     DIRT: "Drive after the tail. The level stays about the same.",
     ALIVE: "How strongly it reacts to what the rest plays: a busy band makes it thinner and darker, a gap louder and brighter; no kick for a bar opens it into a drone, the kick's return snaps it tight; it drifts slowly by itself. 0: the kick only.",
     TAIL: "How long the swell after each kick lasts, and the notes of the roll.",
+  },
+  ATMOS: {
+    SCENE: "The place you hear. Each scene has its own four knobs. It is one place for the whole part, whatever keys you hold. The matrix does not move it.",
+    KEY: "0: as in nature. Turned up, the parts with a pitch move onto the held note's root, fifth and octaves, until at the top the whole place is in tune.",
+    BEAT: "When things happen. FREE: by themselves. A note value: on that line of the beat, with the clock.",
   },
   WAVE: { TABLE: "The wavetable this part plays: a factory table, or USER 1 to 3 (your own, imported from a WAV file on the WAVETABLES tab; an empty one is marked EMPTY).",
           STEPS: "Rounds the scan position POS to 2 to 19 places across the table, so it steps from frame to frame instead of gliding. OFF is the smooth scan.",
@@ -243,7 +243,24 @@ const ENGINE_TIP = {
 export const ENGINE_SHOWN = { PHYS: "PHYSICAL" };
 export const engineShown = (name) => ENGINE_SHOWN[name] ?? name;
 export function engineLong(engName, short) { return ENGINE_BY[engName]?.[short] ?? ENGINE_COMMON[short] ?? short; }
-export function engineTip(engName, short) { return ENGINE_TIP[engName]?.[short] ?? `${engName} engine: ${engineLong(engName, short).toLowerCase()}.`; }
+// ATMOS: the scene names its four knobs, and one word means another thing in another scene (SPEED, FAR, AIR, DEPTH, SIZE): the tips go by scene and knob (layout.js marks the descriptors), in SCENE's order
+const ATMOS_TIP = [
+  ["How much rain falls, from a drizzle to a downpour.", "From the far wash to the drops beside you.", "From small high drops to big low ones.", "How much it comes in gusts. 0: an even rain."],            // RAIN
+  ["How hard it blows.", "From a steady stream to gusts with lulls between them.", "The wind whistles in a gap: a pitched part that KEY pulls onto your note.", "Leaves that rustle with the gusts."],    // WIND
+  ["Wakes up to seven insects one after the other. A kick they do not expect silences them for a moment.", "How fast they chirp.", "From beside you to across the field.", "The night air behind them."],                                                        // INSECTS
+  ["How many cars pass.", "How fast they go: the faster, the further their pitch falls as they pass.", "From the kerb to a road far away.", "From a dry road to a wet one that hisses."],                   // CITY
+  ["From a propeller to a jet.", "How high it flies: a high one is duller and quieter.", "How fast it passes.", "The whine of its engines."],                                                             // PLANE
+  ["How big the waves are.", "How hard they break.", "The water that runs back over the stones.", "From the shore to a sea you only hear breathe."],                                                       // SEA
+  ["How often it calls.", "How far its calls glide.", "From a clean call to a rough one.", "How deep and far away it is."],                                                                                // WHALE
+  ["The ping: how loud it is.", "The echoes that come back, each later and duller.", "The hull around you: it hums and creaks.", "How deep you are."],                                                     // SONAR
+  ["How much is going on out there.", "How far the whistlers fall.", "The tones under them.", "The hiss of the plasma."],                                                                                 // SPACE
+  ["The vowel it sings.", "The size of the throat, from small to huge.", "The breath in the voice.", "How wrong it gets."],                                                                               // UNCANNY
+  ["How fast it climbs, without ever arriving.", "How firmly the held note stays under it.", "How much body it has.", "How far the climbing parts stand apart."],                                          // ENDLESS
+];
+export function engineTip(engName, short, d) {
+  if (engName === "ATMOS" && d?.scene !== undefined && ATMOS_TIP[d.scene]?.[d.knob]) return ATMOS_TIP[d.scene][d.knob];
+  return ENGINE_TIP[engName]?.[short] ?? `${engName} engine: ${engineLong(engName, short).toLowerCase()}.`;
+}
 
 // ---- value names: [short, long] by parameter id (part) or "g<id>" (global); the long list keeps the order and the length of the firmware's
 const WAVES = { SIN: "SINE", TRI: "TRIANGLE", SAW: "SAW", SQR: "SQUARE", "S&H": "SAMPLE AND HOLD", CHAOS: "CHAOS", CSTEP: "CHAOS STEP" };
@@ -326,7 +343,7 @@ export function tipOf(key, d) {
   if (key === "g13" && d?.short === "CHANCE") return DMD_CHANCE[1];
   if (typeof key === "string" && key[0] === "g") return GLOBAL[+key.slice(1)]?.[1] ?? "";
   if (typeof key === "string" && key.startsWith("m:")) return MASTER[key.slice(2)]?.[1] ?? "";
-  if (typeof key === "string" && key.startsWith("e:")) return engineTip(key.slice(2), d?.short ?? d?.label);
+  if (typeof key === "string" && key.startsWith("e:")) return engineTip(key.slice(2), d?.short ?? d?.label, d);
   if (typeof key === "string" && /^x\d+$/.test(key)) return XPART[+key.slice(1)]?.[1] ?? "";
   return "";
 }
@@ -353,10 +370,10 @@ export const whyText = (code) => (!code || code === "UNUSED" ? "" : WHY[code] ??
 
 // ---- titles
 export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", TONE: "TONE", BARS: "DRAWBARS",
-  BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL" };
+  BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL", SCENE: "SCENE", PLACE: "PLACE" };
 // T0227 (owner): ONE card for all of an engine's own controls (E1..E8), named after what the engine is; the unit splits them over its ENGINE / EDIT pages, the editor does not
 export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", WHEEL: "DRAWBARS AND TONE",
-  PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL" };
+  PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL", ATMOS: "SCENE" };
 export const TAB = { engine: "ENGINE", filter: "FILTER", envelope: "ENV", lfo: "LFO", matrix: "MATRIX", fx: "FX", arpseq: "ARP", roll: "SEQ", global: "GLOBAL",
   midimap: "MIDI MAP", patches: "PATCHES", multis: "MULTIS", patterns: "PATTERNS", midi: "MIDI", tables: "WAVETABLES", settings: "SETTINGS" };
 // the matrix drop-downs' groups (owner, T0229: MATRIX_LIST_PREVIEW.md): [heading, [stored values]] in the list's order; "" is no heading (OFF). The stored numbers stay;

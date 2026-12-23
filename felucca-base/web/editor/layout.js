@@ -9,6 +9,7 @@ export const L = LAYOUT;
 // 0.2.25: tests/editordump.c writes an enum's names from index 0, not from its min (params.c N_SLOPE {"-", "12dB", "24dB"}, SLOPE 1..2 came out as "-", "12dB": the
 // editor showed "-" for 12 dB). The only enum whose range does not start at 0 is SLOPE; put its names right here until the dump is fixed (see the 0.2.25 report)
 for (const d of [L.TP[48]]) if (d?.names && d.min > 0 && d.names[0] === "-" && d.names.length === d.max - d.min + 1) d.names = d.names.slice(1).concat(d.names.length === 2 && d.names[1] === "12dB" ? ["24dB"] : []);
+for (const [a, , k, d] of L.ENG.find((e) => e.name === "ATMOS")?.dyn ?? []) { d.scene = a; d.knob = k; }   // (ATMOS: which scene's knob this is, for its tip: labels.js ATMOS_TIP)
 export const ID = L.ID;
 export const P_E0 = L.P_E0;
 export const NPART = 2;
@@ -123,7 +124,7 @@ export function inertReason(part, id) {
   if (id === ID.P_LRATE && p[ID.P_LSYNC]) return "SYNC ON";
   if (id === ID.P_L2RATE && p[ID.P_L2SYNC]) return "SYNC ON";
   // (DUELL 1.1, owner 2026-10-25: FM6's AMP ENV knobs show and act on the carrier operators; the matrix destinations for these four stay refused, dstWhy below)
-  if ((id === ID.P_ED_SHP || id === ID.P_LD_SHP || id === ID.P_E2SHP || id === ID.P_L2SHP) && shapeInert(part)) return "WAVE";   // 0.2.25: no shape input with this wave
+  if ((id === ID.P_ED_SHP || id === ID.P_LD_SHP || id === ID.P_E2SHP || id === ID.P_L2SHP) && shapeInert(part)) return shapeWhy(part);   // 0.2.25: no shape input with this wave
   if (p[ID.P_DKSRC] === 3 && (id === ID.P_DKRATE || id === ID.P_DKTHR || id === ID.P_DKDEP || id === ID.P_DKATK || id === ID.P_DKRLS || id === ID.P_DKCRV)) return "DUCK OFF";   // 0.2.24: DUCK SRC OFF (3): nothing ducks, the other DUCK cards are hidden (the unit's card_hidden_vp)
   return null;
 }
@@ -202,6 +203,7 @@ export function dstWaveInert(part, dst) {
 }
 // the SHAPE input unused with this wave: the SHAPE depth cards (AMP DEST, LFO 1 DEST, ENV 2 DEST, LFO 2 DEST) hide, as on the unit (ui_draw.c card_hidden_vp)
 export const shapeInert = (part) => dstWaveInert(part, L.MD.SHP);
+const shapeWhy = (part) => (L.ENG[part.eng]?.name === "ATMOS" ? "UNUSED" : "WAVE");   // (ATMOS has no SHAPE input at all)
 // the matrix destination dst of this part: why it does nothing (the device's mod_dst_why, minus PAN-in-DUEL: the editor cannot read the output mode)
 export function dstWhy(part, dst, g = null) {
   const e = L.ENG[part.eng], M = L.MD;
@@ -210,7 +212,7 @@ export function dstWhy(part, dst, g = null) {
     const k = dst - M.E1;
     return unusedLabel(descOf(part, dst - M.E1 + P_E0)) ? "UNUSED" : e.why[k] ?? (dstWaveInert(part, dst) ? "WAVE" : null);
   }
-  if ((dst === M.SHP || dst === M.E2SHP) && dstWaveInert(part, dst)) return "WAVE";
+  if ((dst === M.SHP || dst === M.E2SHP) && dstWaveInert(part, dst)) return shapeWhy(part);
   if (dst >= M.INSA && dst <= M.IMIX && !part.p[ID.P_ITYPE]) return "INS OFF";
   if (M.CUT2 != null && dst >= M.CUT2 && dst <= M.BLEND && !part.p[ID.P_TWTYPE]) return "TWIN OFF";   // (the unit's mod_dst_why: filter 2's values are offered while its TYPE is not OFF; a stored route keeps playing)
   if (dst === M.RES && !e.ufilt) return "ENGINE";

@@ -4,7 +4,7 @@
  * (B = log2 Hz - 6, 0..7) in its class's pattern (tests/jrny_ctx.c): what TIDE JOURNEY reads to stay near the Original (tide_ui.c jctx_near). */
 #ifndef JRNY_CTX_H
 #define JRNY_CTX_H
-static const uint8_t JRNY_CTX[180] = {
+static const uint8_t JRNY_CTX[188] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
     155,   /* 0 1 SQUARE 303: -18.2 dB, 526 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
@@ -78,6 +78,18 @@ static const uint8_t JRNY_CTX[180] = {
     155,   /* 7 10 HOUSE ORGAN: -17.7 dB, 472 Hz */
     211,   /* 7 11 ORGAN WASH: -10.7 dB, 626 Hz */
     218,   /* 7 12 ROTOR HAZE: -9.7 dB, 322 Hz */
+    150,   /* 8 0 CITY RAIN: -19.3 dB, 2934 Hz */
+    150,   /* 8 1 INSECT NIGHT: -18.8 dB, 4420 Hz */
+    174,   /* 8 2 LEAVES: -15.6 dB, 3556 Hz */
+    165,   /* 8 3 NIGHT WIND: -16.5 dB, 1567 Hz */
+      0,   /* 8 4 NIGHT STREET: -300.7 dB, 0 Hz */
+      0,   /* 8 5 FLYOVER: -300.7 dB, 0 Hz */
+      0,   /* 8 6 BLACK TIDE: -300.7 dB, 0 Hz */
+      0,   /* 8 7 WHALE CALL: -300.7 dB, 0 Hz */
+      0,   /* 8 8 SONAR ROOM: -300.7 dB, 0 Hz */
+      0,   /* 8 9 WHISTLERS: -300.7 dB, 0 Hz */
+      0,   /* 8 10 NOBODY: -300.7 dB, 0 Hz */
+      0,   /* 8 11 ENDLESS: -300.7 dB, 0 Hz */
      60,   /* 9 0 PAN WHISTLE: -29.7 dB, 991 Hz */
     253,   /* 9 1 SINGING BOWL: -5.5 dB, 2020 Hz */
     210,   /* 9 2 GHOST HARP: -10.8 dB, 352 Hz */
@@ -94,9 +106,9 @@ static const uint8_t JRNY_CTX[180] = {
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
     213,   /* 11 2 SEA ORGAN: -11.0 dB, 1616 Hz */
     130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
-    205,   /* 11 4 MOOR WIND: -11.9 dB, 2204 Hz */
+    205,   /* 11 4 MOOR WIND: -11.8 dB, 2254 Hz */
     223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
-    213,   /* 11 6 NIGHT WIND: -11.1 dB, 1787 Hz */
+    222,   /* 11 6 HISS CHORD: -9.6 dB, 3222 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
     150,   /* 11 8 GEIGER: -19.2 dB, 3933 Hz */
     149,   /* 11 9 MODEM: -18.8 dB, 1637 Hz */
@@ -104,10 +116,6 @@ static const uint8_t JRNY_CTX[180] = {
     204,   /* 11 11 DUST BED: -12.5 dB, 1383 Hz */
     229,   /* 11 12 TAPE HISS: -9.3 dB, 2343 Hz */
     204,   /* 11 13 VENT SHAFT: -11.9 dB, 1035 Hz */
-    222,   /* 11 14 HISS CHORD: -9.6 dB, 3222 Hz */
-    174,   /* 11 15 CITY RAIN: -16.5 dB, 3084 Hz */
-    150,   /* 11 16 INSECT NIGHT: -19.1 dB, 4789 Hz */
-    158,   /* 11 17 LEAVES: -18.0 dB, 4151 Hz */
     154,   /* 12 0 SLAP DOCTOR: -18.3 dB, 278 Hz */
     138,   /* 12 1 HAN SOLO: -19.7 dB, 321 Hz */
      10,   /* 12 2 GLASS HALL: -35.6 dB, 224 Hz */
@@ -189,5 +197,5 @@ static const uint8_t JRNY_CTX[180] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 60, 60, 60, 60, 60, 60, 60, 73, 73, 85, 85, 103, 121, 121, 176, 180};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 60, 60, 60, 60, 60, 60, 60, 73, 85, 97, 97, 111, 129, 129, 184, 188};
 #endif

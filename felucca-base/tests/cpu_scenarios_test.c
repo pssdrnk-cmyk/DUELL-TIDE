@@ -771,7 +771,7 @@ int main(void)
         }
     }
     if (strchr(sec, 'F')) {                       /* bursts */
-        static const char *EN2[] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
+        static const char *EN2[] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND", "ATMOS"};
         double st, pk;
         for (i = 0; i < 8; i++) {
             ei = eng_named(EN2[i]);

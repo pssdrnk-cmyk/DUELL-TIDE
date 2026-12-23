@@ -18,12 +18,7 @@
  * State: s[0] the cutoff wander handed to filter 1 (Q8 dial steps), s[2] the random generator (seeded by the note and the unison detune: a
  * note from silence sounds the same each time), s[3] the drift target and its countdown, s[4..6] the pink
  * poles, s[7] the brown pole; ph[0] the clock phase (LFSR, META) or the hold count (CRSH), ph[1] the
- * register, the held sample or META's DC blocker, ph[2] the drift.
- *
- * THE AIR (b22): two sources of a part, not of a voice, beside any MODE, both off at 0:
- *   DROPS    right of 0 rain (drops with a pitch, far patter, a wash), left of 0 wind in leaves (the patter is the rustle, the close events are single leaves, and all of it with the NOISE itself swells in gusts)
- *   INSECTS  how many of five insects are awake
- * noise_block makes one block of it, and every sounding voice adds it with its own amplitude: the night goes on when the root changes, and a chord costs no more than a note. */
+ * register, the held sample or META's DC blocker, ph[2] the drift. */
 static const char *const N_NOISE_MODE[] = {"ANALOG", "DUST", "DIGITAL", "METAL"};
 enum { NZ_ANLG, NZ_DUST, NZ_LFSR, NZ_META };
 static const char *const N_NOISE_LONG[] = {"23 BIT", "20 BIT", "17 BIT", "15 BIT", "13 BIT", "11 BIT", "9 BIT", "7 BIT", 0};
@@ -87,7 +82,7 @@ static void noise_note_on(track_t *t, voice_t *v)
 
 /* the make-up, 1/256 octave (noise_render), most of what the filter takes from white noise back (less for pink and brown), +12 dB for DUST; and (b22) the four modes level at the
  * same knobs: pink takes 6 dB from white noise but lifts a slow clock's steps by up to 12, so COLR (full from 64 on) gives the noise 4.7 dB back and takes from DIGITAL 1.3 dB for
- * each octave its clock is under the top */
+ * each octave its clock is under the top. In range Z (tools/ram_fns_z.py): range X is full */
 static __attribute__((noinline)) int32_t noise_mk(const int16_t *p, const vmod_t *m, uint32_t mode, uint32_t sel, int32_t colr, int32_t cut, int32_t d16)
 {
     int32_t wf = 32767 - ((colr * 230) >> 8), mk = 214 + (((((127 << 8) - cut) >> 8) * 7) * wf >> 15), cq = colr < (64 << 8) ? colr : 64 << 8;
@@ -100,203 +95,9 @@ static __attribute__((noinline)) int32_t noise_mk(const int16_t *p, const vmod_t
     return mk > 1279 ? 1279 : mk;
 }
 
-/* ------------------------------------------------------------ the air --- */
-/* noise_air_t is the last bytes of the part's engine memory (NOISE claims all of it, so it starts as zeros). A COMB's lines lie in the same memory from its start: only the eighth voice's would
- * reach it, and chain_f2.c f2_line ends that one here.
- * One block of the air is made of
- *   dark and bright noise, one source split at a pole, each with a level that far and near events push up and that falls again: the patter and the rustle, over a steady wash
- *   four drops, each a sine that rises a little while it falls (a drop's bubble closes)
- *   five insects, each a sine that opens and shuts
- *   the wind: a strength with slow turns (one in four a real gust, faster up than down) and a flutter on it, which sets how many events there are and how loud
- * What rain, wind in leaves and a warm night need is known from open instruments that play them (NYMA's rain, Shorelines' gusts, Quietude's crickets, all GPL-3.0-only: CREDITS.md); no code of theirs is here. */
-#define NA_BUGS 5u
-#define NA_DROPS 4u
-#define NA_BLK(ms) ((ms) * 1378 / 1000)                 /* milliseconds in blocks */
-typedef struct {
-    int16_t s, c;                                       /* a sine as a rotation (two multiplies a sample) */
-    int16_t k;                                          /* its step, 2 sin(pi f / FS), Q15 */
-    int16_t a;                                          /* its amplitude, Q15 */
-    int16_t t;                                          /* an insect: the blocks to its next pulse. A drop: what its amplitude loses a block, Q15 */
-    int16_t n;                                          /* .. the pulses left in the chirp. .. 0 a free place, 1 it starts, 2 it falls */
-} na_tone_t;
-typedef struct {
-    int16_t buf[CTL];                                   /* the block, half scale */
-    na_tone_t bug[NA_BUGS], drop[NA_DROPS];
-    int32_t rng, lp;
-    int32_t g, gt;                                      /* the wind and where it is going, Q24 */
-    int16_t f, ft, w;                                   /* its flutter; the two together, Q15 */
-    int16_t e1, e2, ev;                                 /* the levels of the dark and the bright noise, the near event's own, Q15 */
-    int16_t gn, fn, ct;                                 /* blocks to the next turn of the wind and of the flutter, to a leaf's next crackle */
-    uint8_t cn, nd, want, pad;                          /* crackles left, the next drop's place, a voice plays: make the next block */
-} noise_air_t;
-_Static_assert(sizeof(noise_air_t) == NOISE_AIR_MEM, "engines.c NOISE_AIR_MEM");
-#define NOISE_AIR(p) ((noise_air_t *)((uint8_t *)ENG_MEM(p) + ENG_MEM_PART - NOISE_AIR_MEM))
-
-/* an insect: its tone (Hz), a pulse's length and distance, the pause after a chirp (blocks), the pulses of a chirp, its level: field crickets chirp three to five pulses at 4 to 5 kHz, a tree
- * cricket trills for two seconds. No two times have a common measure */
-static const struct { uint16_t hz, gap; uint8_t on, per, n, lev; } NA_BUG[NA_BUGS] = {
-    {4480, NA_BLK(420), NA_BLK(16), NA_BLK(33), 4, 47},
-    {5020, NA_BLK(1500), NA_BLK(12), NA_BLK(23), 90, 24},
-    {4230, NA_BLK(760), NA_BLK(20), NA_BLK(44), 3, 42},
-    {5380, NA_BLK(640), NA_BLK(9), NA_BLK(17), 13, 28},
-    {4740, NA_BLK(540), NA_BLK(15), NA_BLK(30), 5, 19},
-};
-/* the two weathers, 0 leaves and 1 rain: the chance of a far and of a near event in a block at full wind (Q16), the wash, the least wind (Q15), what their noise loses a block (Q8), the pole
- * between dark and bright (32nds) */
-static const struct { uint16_t far, near, wash, calm; uint8_t d1, d2, lp, pad; } NA_W[2] = {
-    {15000, 420, 9000, 7000, 14, 90, 16, 0},
-    {6500, 900, 12500, 17000, 40, 100, 12, 0},
-};
-
-static __attribute__((noinline)) void na_run(na_tone_t *v, int32_t a1, int32_t *b)   /* one block of a tone, its amplitude in a line to a1 */
-{
-    int32_t s = v->s, c = v->c, k = v->k, a = v->a << 5, d = a1 - v->a;
-    uint32_t i;
-    for (i = 0; i < CTL; i++) {
-        a += d;
-        s += (k * c) >> 15;
-        c -= (k * s) >> 15;
-        b[i] += (s * (a >> 5)) >> 13;
-    }
-    v->s = (int16_t)s;
-    v->c = (int16_t)c;
-    v->a = (int16_t)a1;
-}
-static __attribute__((noinline)) void na_tune(na_tone_t *v, uint32_t hz)   /* a silent tone starts at a zero crossing */
-{
-    v->k = (int16_t)(2 * sine_i(hz * 48696u));          /* 2 sin(pi hz / FS), Q15 (2^32 / 44100 / 2 = 48695.8; up to 7 kHz) */
-    v->s = 0;
-    v->c = 16384;
-}
-
-static __attribute__((noinline)) void noise_weather(noise_air_t *S, int32_t dr, int32_t *b)
-{
-    uint32_t k = dr > 0, r = noise32(&S->rng);
-    int32_t lp = S->lp, a, d1, d2, e1, e2, w, lev, i;
-    /* the wind: a new strength every 1 to 4 s, a gust one time in four: up in under a second, down in one and a half; the flutter turns ten times as often */
-    if (--S->gn <= 0) {
-        S->gn = (int16_t)(1400 + (r & 4095u));
-        S->gt = (int32_t)((r >> 22 & 3u ? 5000u : 24000u) + (r >> 24 & 31u) * 270u) << 9;
-    }
-    S->g += (S->gt - S->g) >> (S->gt > S->g ? 10 : 11);
-    if (--S->fn <= 0) {
-        S->fn = (int16_t)(50 + (r >> 12 & 255u));
-        S->ft = (int16_t)(16000 + (r >> 8 & 0x3FFFu));
-    }
-    S->f += (int16_t)((S->ft - S->f) >> 6);
-    w = NA_W[k].calm + mulq15(mulq15(S->g >> 9, S->f), 32767 - NA_W[k].calm);
-    S->w = (int16_t)w;
-    lev = (w * (dr > 0 ? dr : -dr)) >> 6;
-    /* a far one: a short puff of dark noise, most of them soft */
-    r = noise32(&S->rng);
-    a = r & 0xFFu;
-    e1 = S->e1 - ((S->e1 * NA_W[k].d1) >> 8);
-    if ((int32_t)(r >> 16) < mulq15(NA_W[k].far, w))
-        e1 += mulq15((a * a) >> 1, lev);
-    /* a near one: a drop with a pitch and its splash, or a leaf that crackles a few times */
-    r = noise32(&S->rng);
-    a = r & 0xFFu;
-    e2 = S->e2 - ((S->e2 * NA_W[k].d2) >> 8);
-    if ((int32_t)(r >> 16) < mulq15(NA_W[k].near, w)) {
-        a = S->ev = (int16_t)mulq15(3000 + ((a * a) >> 2), lev);
-        if (k) {
-            na_tone_t *d = &S->drop[S->nd++ & (NA_DROPS - 1u)];
-            e2 += a >> 1;
-            if (!d->n) {                                /* (a place that still sounds: only the splash) */
-                uint32_t q = 34u + (r >> 8 & 63u);      /* 290 Hz to 2.3 kHz, a higher one shorter: 10 to 20 ms */
-                na_tune(d, (q * q) >> 2);
-                d->t = (int16_t)(700 + (q << 4));
-                d->n = 1;
-            }
-        } else {
-            S->cn = (uint8_t)(4u + (r >> 8 & 7u));
-            S->ct = 1;
-        }
-    }
-    if (S->cn && --S->ct <= 0) {
-        S->cn--;
-        S->ct = (int16_t)(2 + (r >> 11 & 15u));
-        e2 += (S->ev * (int32_t)(8u + (r >> 24 & 15u))) >> 4;
-    }
-    e1 = e1 > 26000 ? 26000 : e1;
-    e2 = e2 > 32000 ? 32000 : e2;
-    d1 = e1 - S->e1;
-    d2 = e2 - S->e2;
-    a = (S->e1 + mulq15(NA_W[k].wash, lev)) << 5;
-    w = S->e2 << 5;
-    for (i = 0; i < (int32_t)CTL; i++) {
-        int32_t x = (int32_t)noise32(&S->rng) >> 17;
-        lp += ((x - lp) * NA_W[k].lp) >> 5;
-        a += d1;
-        w += d2;
-        b[i] = (lp * (a >> 5) + (x - lp) * ((w + (a >> 1)) >> 5)) >> 12;
-    }
-    S->lp = lp;
-    S->e1 = (int16_t)e1;
-    S->e2 = (int16_t)e2;
-    for (i = 0; i < (int32_t)NA_DROPS; i++) {
-        na_tone_t *d = &S->drop[i];
-        if (!d->n)
-            continue;
-        a = d->n == 1 ? (3 * S->ev) >> 1 : d->a - ((d->a * d->t) >> 15);
-        d->n = a > 40 ? 2 : 0;
-        d->k += (int16_t)(d->k >> 7);
-        na_run(d, d->n ? a : 0, b);
-    }
-}
-
-static void noise_block(track_t *t)                     /* once a block, before the part's voices (engine_t.block) */
-{
-    noise_air_t *S;
-    int32_t dr = t->p[P_E2], bg = t->p[P_E3], b[CTL], i;
-    if (!(dr | bg) || (uint32_t)(t - trk) >= NLIVE)
-        return;
-    S = NOISE_AIR((uint32_t)(t - trk));
-    if (!S->want)                                       /* (no voice played the last one: the night stands still) */
-        return;
-    S->want = 0;
-    if (!S->rng) {                                      /* a new part */
-        S->rng = (int32_t)(0x5EED0A17u + (uint32_t)(t - trk) * 0x9E3779B9u);   /* (each part its own: the same rain on both is two rains, not one twice as loud) */
-        S->g = 8 << 20;
-        S->f = 24000;
-    }
-    for (i = 0; i < (int32_t)CTL; i++)
-        b[i] = 0;
-    if (dr)
-        noise_weather(S, dr, b);
-    for (i = 0; i < (int32_t)NA_BUGS; i++) {
-        na_tone_t *u = &S->bug[i];
-        int32_t x, y, a = bg * (int32_t)NA_BUGS - i * 127;   /* the knob wakes them one after the other */
-        if (a <= 0 && !u->a)
-            continue;
-        a = clamp(a, 0, 127);
-        if (--u->t <= 0) {
-            uint32_t r = noise32(&S->rng);
-            if (u->n > 0) {
-                u->n--;
-                u->t = NA_BUG[i].per;
-            } else {                                    /* the chirp is over: a pause, no two alike, and one time in sixteen a rest of 2 to 5 s */
-                u->n = (int16_t)(NA_BUG[i].n + ((r & 7u) * NA_BUG[i].n >> 3));
-                u->t = (int16_t)(NA_BUG[i].gap + ((r >> 3 & 255u) * NA_BUG[i].gap >> 10) + (r >> 11 & 15u ? 0u : 2500u + (r >> 15 & 4095u)));
-                na_tune(u, NA_BUG[i].hz + (r >> 27));
-            }
-        }
-        x = NA_BUG[i].per - u->t;                       /* the pulse: a hill `on` blocks long, flat on top */
-        y = NA_BUG[i].on - x;
-        x = x < y ? x : y;
-        x = x < 0 ? 0 : x > 6 ? 6 : x;
-        x = (x * a * NA_BUG[i].lev) >> 2;
-        if (x | u->a)
-            na_run(u, x, b);
-    }
-    for (i = 0; i < (int32_t)CTL; i++)
-        S->buf[i] = (int16_t)clamp(b[i] >> 1, -30000, 30000);   /* (voice_amp's bound) */
-}
-
 static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
-    const int16_t *air = 0;
     uint32_t mode = (uint32_t)p[P_E0] & 3u, sel = ((uint32_t)p[P_E5] >> 4) & 7u, i;
     int32_t drft = p[P_E6], crsh = mode < NZ_LFSR ? p[P_E7] : 0;
     int32_t rng = v->s[2], b0 = v->s[4], b1 = v->s[5], b2 = v->s[6], br = v->s[7];
@@ -315,13 +116,6 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         drift += (tg * 16 - drift) >> 10;             /* Q19 */
         d16 = ((drift >> 11) * drft * drft) >> 14;    /* up to about +-16 semitones */
         gain = 32767 - ((((32767 - (drift >> 4)) >> 1) * drft) >> 8);   /* down to -6 dB as it falls */
-    }
-    if ((p[P_E2] | p[P_E3]) && (uint32_t)(t - trk) < NLIVE) {
-        noise_air_t *S = NOISE_AIR((uint32_t)(t - trk));
-        S->want = 1;
-        air = S->buf;
-        if (p[P_E2] < 0)                              /* the leaves' wind carries the noise too */
-            gain = mulq15(gain, S->w);
     }
     /* COLR (+ SHP), 0..127 << 8: white -> pink -> brown */
     colr = clamp((p[P_E1] << 8) + m->shape - (64 << 8), 0, 127 << 8);
@@ -416,9 +210,6 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         }
         out[i] += voice_amp(y, m, i) * (1 << sh);
     }
-    if (air)
-        for (i = 0; i < n; i++)
-            out[i] += voice_amp(air[i] * 2, m, i);
     v->s[0] = wand;
     v->s[2] = rng;
     v->s[4] = b0;
@@ -430,7 +221,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     v->ph[2] = (uint32_t)drift;
 }
 
-/* {MODE, COLR, DROPS, INSECTS, -, DENS, DRFT, CRSH / CLK} (FREQ RES TRK are filter 1's) */
+/* {MODE, COLR, -, -, -, DENS, DRFT, CRSH / CLK} (FREQ RES TRK are filter 1's) */
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
 static const preset_t NOISE_PRESETS[] = {
     {"WIND", {NZ_ANLG, 64, 0, 0, 0, 0, 70, 0}, {90, 90, 110, 90}, 0, 0, FX(0, 30, 20, 80), PAT(5)},
@@ -450,8 +241,8 @@ static const engine_t ENG_NOISE = {
     .edit = {
         {"MODE", F_ENUM, 0, 0, 3, 0, N_NOISE_MODE},
         {"COLR", F_PCT, 0, 0, 127, 64, 0},
-        {"DROPS", F_BIPCT, 0, -64, 63, 0, 0},        /* the air: leaves < 0 < rain (its CUT once: a multi of that time holds one, project.c ec_old) */
-        {"INSECTS", F_PCT, 0, 0, 127, 0, 0},         /* .. and the insects (once RES) */
+        {"-", F_INT, 0, 0, 0, 0, 0},                 /* unused: filter 1's CUT */
+        {"-", F_INT, 0, 0, 0, 0, 0},                 /* unused: filter 1's RES and MODE */
         {"-", F_INT, 0, 0, 0, 0, 0},                 /* unused: filter 1's KEY TRK */
         {"DENS", F_PCT, 0, 0, 127, 0, 0},           /* LFSR, META: the register (noise_desc) */
         {"DRFT", F_PCT, 0, 0, 127, 0, 0},
@@ -463,8 +254,6 @@ static const engine_t ENG_NOISE = {
 #endif
     .note_on = noise_note_on,
     .render = noise_render,
-    .block = noise_block,
-    .mem = ENG_MEM_PART,         /* (all of it: the air at its end, a COMB's lines from the front; zeroed when another engine had it) */
     .knob = {P_FREEA, P_FREEB, P_E1, P_REL},   /* filter 1's CUT and RES */
     .keep = 0xF1,                /* the wander handed to filter 1, the colour poles */
     .desc = noise_desc,
