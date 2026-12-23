@@ -23,7 +23,7 @@ ENGINES = {
     "GROUND": ["ground_block"],                   # (b22: once a block, from range Z, which has no room for it any more; it calls div_samples there)
     # (b22: ATMOS, eng_atmos.c: the frame once a block, its helpers, and one function a scene; they call pitch_inc, div_samples, lchaos_step and memset in RAM)
     "ATMOS": ["atmos_render", "atmos_block", "atmos_clock", "at_rnd", "at_run", "at_tune", "at_key", "at_due", "at_wind", "at_up",
-              "at_rain", "at_windy", "at_bugs", "at_city", "at_plane", "at_sea", "at_whale", "at_sonar", "at_space", "at_odd"],
+              "at_rain", "at_windy", "at_bugs", "at_city", "at_plane", "at_sea", "at_whale", "at_sonar", "at_space", "at_odd", "at_climb"],
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]
 # DUELL_TWOCORE=1: core 1's own code (hal/fm1_core1.h: the waiting loop fm1_c1_main with the job inlined, and the entry stub fm1_c1_entry, both in the section

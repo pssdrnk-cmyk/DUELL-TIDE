@@ -8,5 +8,6 @@
     /* SEA     */ {AT_K("SWELL"), AT_K("BREAK"), AT_K("PEBBLES"), AT_K("FAR")},
     /* WHALE   */ {AT_K("CALLS"), AT_K("BEND"), AT_K("ROUGH"), AT_K("DEPTH")},
     /* SONAR   */ {AT_K("PING"), AT_K("ECHO"), AT_K("HULL"), AT_K("DEPTH")},
-    /* SPACE   */ {AT_K("WAVES"), AT_K("CHORUS"), AT_K("PULSAR"), AT_K("DRIFT")},
-    /* UNCANNY */ {AT_K("VOICE"), AT_K("FALL"), AT_K("BREATH"), AT_K("NEAR")},
+    /* SPACE   */ {AT_K("STORM"), AT_K("FALL"), AT_K("TONES"), AT_K("HISS")},
+    /* UNCANNY */ {AT_K("VOWEL"), AT_K("SIZE"), AT_K("AIR"), AT_K("WRONG")},
+    /* ENDLESS */ {AT_K("CLIMB"), AT_K("ANCHOR"), AT_K("BODY"), AT_K("SPLIT")},

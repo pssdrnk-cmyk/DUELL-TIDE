@@ -2352,4 +2352,8 @@ SOUNDS = [
          p={
             'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 9, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
+    dict(engine='ATMOS', idx=10, name='SCN ENDLESS', cat='FX', text=True, bseed=1870, bamt=20,  # #191
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 10, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
 ]

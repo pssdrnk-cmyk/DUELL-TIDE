@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* ATMOS (b22): places, not notes. One voice that plays a SCENE: rain, wind, insects, a city, a plane, the sea, whales, a submarine's sonar, space, something uncanny. Every scene is made as it
+/* ATMOS (b22): places, not notes. One voice that plays a SCENE: rain, wind, insects, a city, a plane, the sea, whales, a submarine's sonar, space, a voice that is not one, a climb without an end. Every scene is made as it
  * sounds (no recording), has four knobs of its own (E2..E5, named by the scene: atmos_desc) and two that all share:
  *   KEY    how far the scene's pitched parts (drops, calls, pings, engines) are pulled onto the held note: its root, fifth and octaves. 0: as in nature
  *   BEAT   when the scene's events come: FREE as in nature, or on every 1/16 .. 4 BAR line of the clock
  * A new note is an event too: the scene answers at once, in the new key.
  *
- * This file is the frame: knobs, key, clock, the fade between two scenes, the way to the voice. The scenes are in at_air.c (rain, wind, insects), at_city.c (city, plane), at_sea.c (sea, whale, sonar)
- * and at_space.c (space, uncanny), one function each:
+ * This file is the frame: knobs, key, clock, the fade between two scenes, the way to the voice. The scenes are in at_air.c (rain, wind, insects), at_city.c (city, plane), at_sea.c, at_deep.c (whale, sonar),
+ * at_space.c and at_odd.c (uncanny, endless), one function each, their state in at_*_st.h:
  *     static void at_NAME(atmos_t *S, int32_t *b)      adds one block (CTL = 32 samples at FS) to b, full scale +-32767 (the frame clips softly above it)
  * It runs once a block from RAM range X: it may call only what is in RAM (the helpers here and in dsp.c that are inline, pitch_inc, div_samples, lchaos_step), no 64-bit division, no pointer to a function
  * or to flash code. Its own state is its member of S->u, all zero when the scene starts (S->n is 0 in that block, so a scene can set itself up). */
-enum { AS_RAIN, AS_WIND, AS_BUGS, AS_CITY, AS_PLANE, AS_SEA, AS_WHALE, AS_SONAR, AS_SPACE, AS_ODD, AS_N };
-static const char *const N_ATMOS[AS_N] = {"RAIN", "WIND", "INSECTS", "CITY", "PLANE", "SEA", "WHALE", "SONAR", "SPACE", "UNCANNY"};
+enum { AS_RAIN, AS_WIND, AS_BUGS, AS_CITY, AS_PLANE, AS_SEA, AS_WHALE, AS_SONAR, AS_SPACE, AS_ODD, AS_CLIMB, AS_N };
+static const char *const N_ATMOS[AS_N] = {"RAIN", "WIND", "INSECTS", "CITY", "PLANE", "SEA", "WHALE", "SONAR", "SPACE", "UNCANNY", "ENDLESS"};
 static const char *const N_ATBEAT[8] = {"FREE", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BAR", "4 BAR"};
 static const uint8_t AT_LINE[8] = {0, 1, 2, 4, 8, 16, 32, 64};   /* .. in 16ths */
 static uint32_t div_samples(uint32_t div);              /* (fx.c) */
@@ -65,6 +65,7 @@ struct atmos_s {
         at_sonar_t sonar;
         at_space_t space;
         at_odd_t odd;
+        at_climb_t climb;
     } u;
 };
 ENG_MEM_FITS("ATMOS", sizeof(atmos_t));
@@ -154,7 +155,9 @@ static __attribute__((noinline)) void at_up(const int32_t *x, uint32_t sh, int32
 #include "at_air.c"
 #include "at_city.c"
 #include "at_sea.c"
+#include "at_deep.c"
 #include "at_space.c"
+#include "at_odd.c"
 
 /* ------------------------------------------------------------ the frame --- */
 static __attribute__((noinline)) void atmos_clock(atmos_t *S, uint32_t line)      /* the BEAT lines: the transport's own 16ths while it runs, else counted at its tempo */
@@ -233,7 +236,8 @@ static void atmos_block(track_t *t)                     /* once a block, before 
     case AS_WHALE: at_whale(S, b); break;
     case AS_SONAR: at_sonar(S, b); break;
     case AS_SPACE: at_space(S, b); break;
-    default: at_odd(S, b); break;
+    case AS_ODD: at_odd(S, b); break;
+    default: at_climb(S, b); break;
     }
     S->n++;
     d = clamp(S->pan, -16384, 16384) - S->pans;
@@ -269,12 +273,12 @@ static const param_desc_t *atmos_desc(const track_t *t, uint32_t k)
 {
     return k - 1u < 4u ? &AT_DESC[clamp(t->p[P_E0], 0, AS_N - 1)][k - 1u] : 0;
 }
-_Static_assert(AS_N == 10, "SCENE's range below");
+_Static_assert(AS_N == 11, "SCENE's range below");
 static const engine_t ENG_ATMOS = {
     .name = "ATMOS",
     .page_title = {"SCENE", "PLACE"},
     .edit = {
-        {"SCENE", F_ENUM, 0, 0, 9, 0, N_ATMOS},
+        {"SCENE", F_ENUM, 0, 0, 10, 0, N_ATMOS},
         {"ONE", F_PCT, 0, 0, 127, 64, 0},            /* (these four are named by the scene: atmos_desc) */
         {"TWO", F_PCT, 0, 0, 127, 64, 0},
         {"THREE", F_PCT, 0, 0, 127, 64, 0},
