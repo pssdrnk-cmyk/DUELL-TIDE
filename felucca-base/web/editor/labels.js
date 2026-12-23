@@ -254,7 +254,7 @@ const ATMOS_TIP = [
   ["How often it calls.", "How far its calls glide.", "From a clean call to a rough one.", "How deep and far away it is."],                                                                                // WHALE
   ["The ping: how loud it is.", "The echoes that come back, each later and duller.", "The hull around you: it hums and creaks.", "How deep you are."],                                                     // SONAR
   ["How much is going on out there.", "How far the whistlers fall.", "The tones under them.", "The hiss of the plasma."],                                                                                 // SPACE
-  ["The vowel it sings.", "The size of the throat, from small to huge.", "The breath in the voice.", "How wrong it gets."],                                                                               // UNCANNY
+  ["Someone asleep: the vowel hummed with each out-breath, from a closed hum over oh and ah to ee.", "Who sleeps there: a slow giant, a person, a quick doll.", "From a sung breath to only air that still holds the note.", "Asleep, then the breath is held too long, then some breaths do not come while the note goes on, at last none."],   // UNCANNY
   ["How fast it climbs, without ever arriving.", "How firmly the held note stays under it.", "How much body it has.", "How far the climbing parts stand apart."],                                          // ENDLESS
 ];
 export function engineTip(engName, short, d) {

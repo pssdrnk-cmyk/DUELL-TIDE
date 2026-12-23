@@ -5,10 +5,11 @@ typedef struct {
     int32_t inc, v, z[2];                               /* its step (half rate), its last sample; the resonance that goes with it (at_res) */
 } at_reed_t;
 typedef struct {
-    int32_t inc, y;                                     /* the throat's step (half rate); the half rate's last sample */
-    int32_t m, to, alt;                                 /* the mouth: where it is between the two ends of its way (Q25), where it goes (Q15), which end that is */
-    int32_t e, n, fl, slow;                             /* the voice's level; the breath's noise; the flutter; a turn of 6 s */
-    at_reed_t r;
+    int32_t inc, y;                                     /* the held note's step (half rate); the half rate's last sample */
+    int32_t r, l, in;                                   /* the breath: blocks until its in-breath ends, and all of them; 1: it goes in */
+    int32_t am;                                         /* this breath: how deep (0: it does not come) */
+    int32_t e, h, n, slow, size;                        /* the level of the air, of the voice; the air's noise; a turn of 6 s; the head (1/16 semitone) */
+    at_reed_t r1;
     struct { int32_t z[2], p; } f[3];                   /* the mouth's three resonances, and where each is (1/16 semitone, Q8) */
 } at_odd_t;
 typedef struct {

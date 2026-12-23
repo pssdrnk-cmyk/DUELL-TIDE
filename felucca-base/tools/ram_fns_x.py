@@ -25,7 +25,7 @@ ENGINES = {
     "ATMOS": ["atmos_render", "atmos_block", "atmos_clock", "at_rnd", "at_run", "at_tune", "at_near", "at_land", "at_due", "at_wind", "at_up",
               "at_rain", "at_windy", "at_bugs", "at_pass", "at_way", "at_meet", "at_fall", "at_mains", "at_motor", "at_band", "at_roar", "at_city",
               "at_plane", "at_go", "at_wave", "at_sea", "at_hz", "at_water", "at_curve", "at_sing", "at_whale", "at_sonar", "at_whist",
-              "at_line", "at_space", "at_res", "at_reed", "at_sin", "at_step", "at_fold", "at_vow", "at_throat", "at_odd", "at_node", "at_layer",
+              "at_line", "at_space", "at_res", "at_reed", "at_sin", "at_step", "at_fold", "at_vow", "at_breath", "at_throat", "at_odd", "at_node", "at_layer",
               "at_climb"],
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]
