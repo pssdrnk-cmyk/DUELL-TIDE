@@ -10,6 +10,13 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 ## Next (in progress)
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
+- **Changed (b24, the numbers of the sounds):** one clean numbering. The 188 factory sounds are #1 to #188 without a gap, sorted by type: basses #1 to #24, acid #25 to #32, leads #33 to #54, pads #55 to #91, plucks #92 to #112, keys #113 to #151, effects #152 to #188. Every factory number is new except the last eight, NIGHT STREET, FLYOVER, BLACK TIDE, WHALE CALL, SONAR ROOM, WHISTLERS, NOBODY and ENDLESS (#181 to #188). The sounds you saved come after them as U1, U2 and so on. Only the number on the screen changes: every sound, project and multi plays as before, and a MIDI program change calls the same sound as ever. The lines below for b22 and b23 still name the old numbers.
+  - A factory sound you had saved over is in the list again, beside yours.
+  - SAVE never writes over a sound by itself any more. On a factory sound it makes a new one of yours at the next free number (`SAVE AS U26?`), on one of yours it asks `OVERWRITE U2 NAME?`, with both parts `SAVE BOTH SOUNDS?` and the two numbers. Knob 1 picks another place, as before. 150 sounds can be saved, then it says `STORE FULL`.
+  - SAVE > TOOLS says `DELETE ALL MY SOUNDS` (it was RESTORE ALL PATCHES); the factory sounds stay. A deleted sound takes its star with it.
+  - A sound of yours keeps its number and name after the unit was off, and a factory sound keeps them when you turn ENGINE.
+  - The empty places U1 to U4 of before are no longer in the list. A program change to an empty place says so (`U26 EMPTY`) and leaves the sound as it is.
+  - Yours and the factory sound it was saved over have a star each now. A star on a sound you saved over #125 or a later old number marks the factory sound there: set it again on yours.
 - **New (b23, 31 factory sounds):** the 31 weakest factory sounds make room for new ones, each at the number of the one it replaces; every other sound keeps its number and plays as before.
   - Basses and 303s: #10 SOLID BASS, #11 SUB 303, #12 DUB FLOOR, #13 LIQUID 303, #14 SOFT SQUARE, #16 FADED BASS.
   - Leads: #15 MELODICA, #32 BLUE RAIN, #34 VOX HUMANA, #35 LONG GUITAR, #71 SUNBLEACHED, #72 MUTED HORN, #106 GREY LINE, #120 SPIN CYCLE, #124 FIFTH LEAD, and the effect #107 DUB SIREN.
