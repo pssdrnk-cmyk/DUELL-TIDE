@@ -378,9 +378,9 @@ static void nm_title(char *b)
     if (nm.kind == NK_PATTERN)
         str_cpy(b + 5, "PATTERN", 12);
     else if (nm.kind == NK_SAVE_NAME)
-        up_slot_label(b + 5, ui.svs % UP_SLOTS);       /* "NAME #17": the slot it will be saved to */
+        own_label(b + 5, ui.svs % UP_SLOTS);           /* "NAME U26": where it will be saved */
     else if (nm.kind <= NK_USER_RENAME)
-        up_slot_label(b + 5, nm.slot);
+        own_label(b + 5, nm.slot);
     else
         str_cpy(b + 5, nm.ph, 12);                     /* "MULTI M05" */
 }

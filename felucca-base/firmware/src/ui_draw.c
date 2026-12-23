@@ -1950,19 +1950,19 @@ static void draw_act_column(uint32_t c, const char *label, uint16_t vc, uint32_t
 static void sound_name(const track_t *t, char *b)
 {
     b[0] = 0;
-    if (UP_REC_USER(t))   /* (an empty USER slot has no sound of its own: the part keeps the one it plays) */
+    if (UP_REC_USER(t))
         sl_name((uint32_t)t->user - 1u, b);
     else
-        str_cpy(b, ds_name(t->eng_req % NENGINES, t->preset), 16);   /* (DUELL: sounds.c; INIT for none) */
+        part_fac_name(t, b);
 }
 
-/* the same for the footer: "#12 FOLD BASS" (b holds 20): the number of the slot the sound is in, then its name; a sound in no slot: the name alone */
+/* the same for the footer: "#8 FOLD BASS", "U26 MY BASS" (b holds 20): the sound's number, then its name; a sound with no number: the name alone */
 static void sound_label(const track_t *t, char *b)
 {
-    uint32_t sl = slot_place(t);                       /* (TIDE: the read-only places past the slots have their number too, #125 .. #188: up_slot_label) */
+    uint32_t p = slot_place(t);
     b[0] = 0;
-    if (sl < UP_VSLOTS) {
-        up_slot_label(b, sl);
+    if (p != PL_NONE) {
+        pl_label(b, p);
         str_cpy(b + str_len(b), " ", 2);
     }
     sound_name(t, b + str_len(b));
@@ -2965,14 +2965,15 @@ static void cols_scale(char *val)
     }
     draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);
 }
-/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the slot's number), K2 TYPE, K3 the star (left) and SAVE (right: the save window), K4 ENGINE */
+/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the sound's number), K2 TYPE, K3 the star (left) and SAVE (right: the save window), K4 ENGINE */
 static void cols_browse(void)
 {
-    uint32_t total, cur = pl_cursor(&total), k = cur < total ? preset_at(cur) : UP_VSLOTS;
+    uint32_t total, cur = pl_cursor(&total), k = cur < total ? preset_at(cur) : PL_NONE;
     list_kinds_t o;
     char sl[6];
-    up_slot_label(sl, k < UP_VSLOTS ? k : 0u);
-    draw_column(0, "PATCH", k < UP_VSLOTS ? sl : "--", "", VAL(0u), cur < total && total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : -1, ICON_NONE);
+    if (k != PL_NONE)
+        pl_label(sl, k);
+    draw_column(0, "PATCH", k != PL_NONE ? sl : "--", "", VAL(0u), cur < total && total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : -1, ICON_NONE);
     list_kinds(&o);                                /* (TEMPLATE 9: TYPE and ENGINE are CHOICES: the segment line) */
     cell_seg_n = o.n[0];
     cell_seg_i = o.at[0];
@@ -2981,9 +2982,9 @@ static void cols_browse(void)
     cell_seg_i = o.at[1];
     draw_column(3, "ENGINE", eng_label(list_engine()), "", VAL(3u), -1, ICON_NONE);
     cell_seg_n = cell_seg_i = 0;
-    if (k >= UP_VSLOTS)                            /* (the filters leave the sound that plays out: its star all the same, as SAVE is its) */
+    if (k == PL_NONE)                              /* (the filters leave the sound that plays out: its star all the same, as SAVE is its) */
         k = slot_place(TSEL);
-    draw_column(2, "TURN", (const char[2]){(char)(k >= UP_VSLOTS ? K3_SAVE : list_fav(k) ? K3_FAV : K3_STAR), 0}, "", VAL(2u), -1, ICON_NONE);   /* (a turn right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
+    draw_column(2, "TURN", (const char[2]){(char)(k == PL_NONE ? K3_SAVE : list_fav(k) ? K3_FAV : K3_STAR), 0}, "", VAL(2u), -1, ICON_NONE);   /* (a turn right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
 }
 /* SLOT, then LOAD SAVE (GO buttons) */
 static void cols_pats(void)
@@ -3662,25 +3663,32 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
     case CF_INIT_SOUND:
         str_cpy(a, "INITIALIZE SOUND?", 24);
         break;
-    case CF_SAVE_OVER: {                                /* SAVE held: the sound over a slot (ui_input.c patch_save_ask; K1 picks the slot) */
+    case CF_SAVE_OVER: {                                /* SAVE held: the sound as a new one, or over a saved one (ui_input.c patch_save_ask; K1 picks the U place) */
         char n[2][13], l[6], src[13];
-        if (k >= 2u) {                                  /* both parts, each over its own slot */
+        if (k >= 2u) {                                  /* both parts, each its own place */
             uint32_t i;
-            str_cpy(a, "OVERWRITE BOTH PATCHES?", 32);
+            str_cpy(a, "SAVE BOTH SOUNDS?", 32);
             b[0] = 0;
             for (i = 0; i < 2u; i++) {
-                up_slot_label(l, slot_both(i));
+                own_label(l, slot_both(i));
                 str_cpy(b + str_len(b), i ? " + " : "", 4);
                 str_cpy(b + str_len(b), l, 6);
             }
             break;
         }
         sl_name(ui.svs % UP_SLOTS, n[0]);
-        up_slot_label(l, ui.svs % UP_SLOTS);
+        own_label(l, ui.svs % UP_SLOTS);
         if (save_nm[0])
             str_cpy(src, save_nm, sizeof src);           /* RENAME (K2) */
         else
             sound_name(&trk[k], src);
+        if (!up_used(ui.svs % UP_SLOTS)) {
+            str_cpy(a, "SAVE AS ", 32);
+            str_cpy(a + str_len(a), l, 6);
+            str_cpy(a + str_len(a), "?", 2);
+            str_cpy(b, src, 14);
+            break;
+        }
         str_cpy(a, "OVERWRITE ", 32);
         str_cpy(a + str_len(a), l, 6);
         str_cpy(a + str_len(a), " ", 2);
@@ -3694,8 +3702,8 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(a, "CLEAR PARAMETER LOCKS?", 32);     /* (the part on the second line: "CLEAR PART 2 PARAMETER LOCKS?" is wider than the dialog) */
         str_cpy(b, "PART 1", 32); b[5] = (char)('1' + k % NTRK);
         break;
-    case CF_RESTORE_ALL:                            /* SAVE > TOOLS: every slot back to its factory sound */
-        str_cpy(a, "RESTORE ALL PATCHES?", 32);
+    case CF_RESTORE_ALL:                            /* SAVE > TOOLS: every saved sound deleted, the factory sounds stay */
+        str_cpy(a, "DELETE ALL MY SOUNDS?", 32);
         str_cpy(b, "SAVED SOUNDS ARE LOST", 32);
         break;
     case CF_LOAD_PAT: {

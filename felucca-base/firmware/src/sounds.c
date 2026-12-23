@@ -165,6 +165,14 @@ static uint32_t ds_list_rank(uint32_t e, uint32_t k)   /* (e, k)'s entry, 0xFFFF
     return 0xFFFFFFFFu;
 }
 
+/* where v stands in a table of n (n: nowhere): the number, from 0, of a factory sound in DS_SHOW and of a slot in OWN_SLOT (upreset.c num_label) */
+static uint32_t tab_at(const uint8_t *t, uint32_t n, uint32_t v)
+{
+    uint32_t i;
+    for (i = 0; i < n && t[i] != v; i++)
+        ;
+    return i;
+}
 /* the hash seed of (e, k): 1..65535 (so neighbours roll unalike) */
 static uint32_t ds_hash(uint32_t e, uint32_t k)
 {

@@ -79,7 +79,7 @@ static const uint8_t HM_SET[][HK_N][4] = {
 /* BOTH parts chosen: four knobs every sound has, always the same four in the same places; a turn moves both parts, each from its own value */
 static const uint8_t HM_BOTH[4] = {HC_CUT, HC_DRV, HC_ECHO, HC_REV};
 static int32_t tide_heard_to(uint32_t pi);              /* (tide_ui.c) */
-/* the sound part pi plays now: its name (nm holds 14), its number (no holds 6: "#131", "U1", empty in no slot) -> its category (CAT_*). The heard one, as the other pages' footers name it
+/* the sound part pi plays now: its name (nm holds 14), its number (no holds 6: "#57", "U1", empty for none) -> its category (CAT_*). The heard one, as the other pages' footers name it
  * (tide_ui.c tide_part_name) */
 static uint32_t home_sound(uint32_t pi, char *nm, char *no)
 {
@@ -89,7 +89,7 @@ static uint32_t home_sound(uint32_t pi, char *nm, char *no)
     uint32_t i = 0;
     tide_part_name(pi, b);
     no[0] = 0;
-    if (to >= 0 ? b[0] == '#' : slot_place(t) < UP_VSLOTS) {   /* (the label starts with the number: "#131 SLOW TIDE", "U1 MY BASS") */
+    if (to >= 0 ? b[0] == '#' : slot_place(t) != PL_NONE) {   /* (the label starts with the number: "#57 SLOW TIDE", "U1 MY BASS") */
         for (; b[i] && b[i] != ' ' && i < 5u; i++)
             no[i] = b[i];
         no[i] = 0;

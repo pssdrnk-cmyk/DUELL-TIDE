@@ -18,9 +18,7 @@
 
 #define UP_NUSER 4u
 #define PS_NUSER 4u
-#define UP_EMPTY_USER(k) sl_empty_user(k)           /* U1 (upreset.c): slot k is an empty USER voice slot */
-#define UP_PTR_EMPTY(k) (UP_SLOTS + 1u + (k) - UP_USER0)   /* t->user of a part pointed at the empty USER slot k (SAVE offers it): past UP_SLOTS, so it is no record */
-#define UP_REC_USER(t) ((t)->user && (t)->user <= UP_SLOTS)   /* the part plays a stored record (a pointer at an empty USER slot still plays its factory sound); plain arithmetic: every TU that includes morph.c has it */
+#define UP_REC_USER(t) ((t)->user != 0u)            /* the part's sound is a slot's: a saved sound, or a factory sound under another engine (ui.c set_engine_of); plain arithmetic: every TU that includes morph.c has it */
 
 /* H2b (seq.c, audio path): ARP SEQ with no key held plays on PLAY from a stand-in, the part's last chord or C4 (the steps as written). Since b21
  * (owner, 8 December 2026) TIDE varies no notes: every part plays its stored pattern as stored */
@@ -225,9 +223,10 @@ static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c
 
 
 /* U1 (upreset.c, patslot.c, ui*.c): the last UP_NUSER voice slots of the bank and PS_NUSER pattern slots are USER slots, empty until saved. The factory
- * sounds / patterns they displace stay listed after them (voice places UP_BANK.., pattern places PS_SLOTS.., read-only). No record moves.
+ * sounds / patterns they displace are in the slots after them (voice slots UP_BANK.., pattern places PS_SLOTS.., read-only). No record moves.
  * The factory sounds past the 128 of the bank (sounds.c DS_N, tools/duell_sounds.py N_BASE) follow the displaced ones (UP_NXTRA). Every voice place is a
- * slot (UP_SLOTS = UP_VSLOTS): the displaced #125..#128 and #129..#188 are slots 128..191, saved over and restored as any other */
+ * slot (UP_SLOTS = UP_VSLOTS): the sounds of the browse positions 124..127 and 128.. are in slots 128..191. (The numbers on
+ * the screen are another matter: sounds.c DS_SHOW and OWN_SLOT, upreset.c THE NUMBERS) */
 #define UP_NXTRA (DS_N > UP_BANK ? DS_N - UP_BANK : 0u)
 #define UP_USER0 (UP_BANK - UP_NUSER)
 #define UP_VSLOTS (UP_BANK + UP_NUSER + UP_NXTRA)

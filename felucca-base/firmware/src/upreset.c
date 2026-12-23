@@ -3,7 +3,7 @@
 /* DUELL's PATCH store (SAVE > PATCHES, SPEC 3.6; editor protocol v2, cmds 16-21): ONE list of UP_SLOTS patch slots (192, every factory sound
  * and the USER slots, the store holds 150 records: see below).
  * Slot k holds a SAVED record if one was written (SAVE overwrites the slot it is told to), else the FACTORY sound at browse position k
- * (sounds.c DS_LIST: category, engine, name = the #NN numbers): a virtual fallback, nothing is written at first boot, a fresh or erased
+ * (sounds.c DS_LIST; the numbers on the screen are THE NUMBERS below): a virtual fallback, nothing is written at first boot, a fresh or erased
  * unit shows the factory sounds in all 128 slots. RESTORE removes the record of a slot, so the factory sound comes back; the factory sound
  * a slot falls back to is the one at that position in the INSTALLED firmware (the factory set changes between versions; a saved record
  * stays in its slot number: no compatibility is promised before the alpha). The slot layer is at the end of this file (sl_*).
@@ -1160,35 +1160,40 @@ static int up_put(uint32_t k, const up_rec_t *r)
     return rc;
 }
 
-static void up_slot_label(char *b, uint32_t k)  /* "#7", "#128", "U1" (b holds 5): the number of the slot, 1..128; the USER slots U1..; a displaced factory place keeps its number */
+/* THE NUMBERS (b24). A sound shows "#1".."#188" (a factory sound: its place in DS_SHOW) or "U1".. (a saved one: its slot's place in OWN_SLOT). Every label is made here (b holds 5) */
+static void num_label(char *b, char c, uint32_t n)       /* n from 0 */
 {
-    uint32_t n = k + 1u, i = 0;
-#if UP_NUSER
-    if (k >= UP_USER0 && k < UP_BANK) {
-        b[0] = 'U';
-        b[1] = (char)('1' + k - UP_USER0);
-        b[2] = 0;
-        return;
-    }
-    if (k >= UP_BANK)
-        n -= UP_NUSER;
-#endif
-    b[i++] = '#';
+    *b++ = c;
+    n++;
     if (n >= 100u)
-        b[i++] = (char)('0' + n / 100u % 10u);
+        *b++ = (char)('0' + n / 100u);
     if (n >= 10u)
-        b[i++] = (char)('0' + n / 10u % 10u);
-    b[i++] = (char)('0' + n % 10u);
-    b[i] = 0;
+        *b++ = (char)('0' + n / 10u % 10u);
+    *b++ = (char)('0' + n % 10u);
+    *b = 0;
+}
+static void own_label(char *b, uint32_t k) { num_label(b, 'U', tab_at(OWN_SLOT, UP_SLOTS, k)); }
+static void pl_label(char *b, uint32_t p)
+{
+    if (p < UP_SLOTS)
+        own_label(b, p);
+    else
+        num_label(b, '#', tab_at(DS_SHOW, DS_N, p - PL_FAC));
+}
+static uint32_t pl_of_fac(uint32_t e, uint32_t fk) { return fk < ds_count(e) ? PL_FAC + DS_ENG_AT[e] + fk : PL_NONE; }   /* factory sound (e, fk)'s place */
+static void up_slot_label(char *b, uint32_t k)
+{
+    uint32_t e, fk;
+    pl_label(b, !up_used(k) && sl_fac(k, &e, &fk) ? pl_of_fac(e, fk) : k);
 }
 
-/* the automatic name of engine e's sound in slot k: engine name + slot number ("ANALOG 7"); b holds 13 */
+/* the automatic name of engine e's sound in slot k: engine name + its U number ("ANALOG 26"); b holds 13 */
 static void up_auto_name(char *b, uint32_t e, uint32_t k)
 {
     char l[6];
     e = ENGI_CUT(e % NENGINES) ? up_engine(k) : e % NENGINES;   /* (a cut engine's record: the engine it plays on) */
     str_cpy(b, eng_shown(ENGINES[eng_safe(e)]->name), 9);   /* (a DIGITAL record plays as FM6) */
-    up_slot_label(l, k);
+    own_label(l, k);
     str_cpy(b + str_len(b), " ", 2);
     str_cpy(b + str_len(b), l + 1, 4);
 }
@@ -1341,7 +1346,8 @@ static int up_load(uint32_t k)
         for (i = 0; i < NX; i++)                        /* the extension slots: the record's, the defaults for what it does not name (up_rec) */
             XV(t, i) = up_xval(r, i);
         duck_set_part(trk_index(t));                    /* (DUCK SRC PART on one part only: the other part's ducker goes OFF, params.c) */
-        t->preset = 0;
+        t->preset = DS_NONE;                            /* (no factory sound: in a multi, which has no room for the slot, it reads INIT, not the engine's first) */
+        fac_from[song.sel % NSHOWN] = 0;
         lchaos_reset(t);                                /* (the CHAOS LFOs from the part's own point: the same at every load, ui.c) */
         fm1_irq_on();
         upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
@@ -1476,7 +1482,7 @@ static void sl_tab(void)
     sl_tn = (uint8_t)(n < UP_BANK + UP_NXTRA ? n : UP_BANK + UP_NXTRA);
 }
 /* U1: slots UP_USER0.. (USER 1..) hold no factory sound: an empty one is empty, a record is the owner's. The factory sounds at the browse positions they stand
- * on are the read-only places UP_SLOTS.. (browse order: #1..#124, U1..U4, then these places, numbered #125..#128), never written. Nothing is stored for them */
+ * on are in the slots UP_BANK.. after them. Shown as U26..U29 (OWN_SLOT) */
 #if UP_NUSER
 static int sl_user(uint32_t k) { return k >= UP_USER0 && k < UP_BANK; }
 static int sl_empty_user(uint32_t k) { return sl_user(k) && !up_used(k); }
@@ -1535,11 +1541,8 @@ static int sl_load(uint32_t k)
     if (k >= UP_VSLOTS)
         return 0;
 #if UP_NUSER
-    if (sl_empty_user(k)) {                        /* U1: an empty USER slot loads nothing: the sound stays, the part points at the slot (SAVE offers it) */
-        TSEL->user = (uint8_t)UP_PTR_EMPTY(k);
-        mph[song.sel].user = TSEL->user;
-        return 1;
-    }
+    if (sl_empty_user(k))                          /* an empty USER slot loads nothing: the sound stays */
+        return 0;
 #endif
     if (up_used(k) && !up_load(k))                 /* (up_load: 0 = the record loaded) */
         return 1;
@@ -1581,6 +1584,10 @@ static void sl_reload_parts(uint32_t mask)       /* bit i: part i played a slot 
     for (i = 0; i < NSHOWN; i++) {
         if (!((mask >> i) & 1u) || !trk[i].user || up_used((uint32_t)trk[i].user - 1u))
             continue;
+        if (sl_user((uint32_t)trk[i].user - 1u)) {      /* (U26 .. U29: no factory sound there, the part keeps what it plays) */
+            trk[i].user = mph[i].user = 0;
+            continue;
+        }
         song.sel = (uint8_t)i;
         sl_load((uint32_t)trk[i].user - 1u);
     }
@@ -1588,7 +1595,7 @@ static void sl_reload_parts(uint32_t mask)       /* bit i: part i played a slot 
     sync_reload = 1;
     ui_redraw();
 }
-/* RESTORE: slot k's record removed, its factory sound is back (the parts that played the record play the factory sound). 0 ok (also: it was
+/* RESTORE: slot k's record removed, and its star; the slot's factory sound is back (the parts that played the record play the factory sound). 0 ok (also: it was
  * the factory sound already), 1 bad slot, 2 flash error / transport, 3 no flash (kept in RAM) */
 static int sl_restore(uint32_t k)
 {
@@ -1601,8 +1608,11 @@ static int sl_restore(uint32_t k)
     for (i = 0; i < NSHOWN; i++)
         m |= (uint32_t)(trk[i].user == k + 1u) << i;
     rc = up_put(k, 0);
-    if (rc == 0 || rc == 3)
+    if (rc == 0 || rc == 3) {
+        if (own_star(k, 0))
+            settings_save();
         sl_reload_parts(m);
+    }
     return rc;
 }
 /* RESTORE ALL: every record removed, chunk by chunk (each chunk one atomic commit-last write: a power cut leaves some slots restored and the
@@ -1626,6 +1636,11 @@ static int sl_restore_all(void)
         if (r == 3)
             rc = 3;
     }
+    for (i = 0, c = 0; i < UP_SLOTS; i++)
+        if (!up_used(i))
+            c |= (uint32_t)own_star(i, 0);
+    if (c)
+        settings_save();
     up_gen++;
     sl_reload_parts(m);
     return rc;
@@ -1640,43 +1655,102 @@ static uint32_t slot_of(const track_t *t)
 {
     uint32_t e = t->eng_req % NENGINES, r;
     if (t->user) {
-#if UP_NUSER
-        if (t->user > UP_SLOTS)
-            return t->user <= UP_SLOTS + UP_NUSER ? UP_USER0 + (uint32_t)t->user - 1u - UP_SLOTS : UP_SLOTS;
-#endif
         return t->user - 1u < UP_SLOTS ? (uint32_t)t->user - 1u : UP_SLOTS;
     }
     r = sl_place_of(ds_list_rank(e, t->preset));
     return r < UP_SLOTS && !up_used(r) ? r : UP_SLOTS;
 }
-/* the browse place of part t's sound: its slot (every place is a slot); UP_VSLOTS: none */
-static uint32_t slot_place(const track_t *t) { return slot_of(t); }
-/* factory sound (e, k) by name with the number PATCHES gives it (b holds 20): its slot's while the slot still holds it, the read-only place past the slots (#125 .. #171)
- * for one a USER slot or the list's end displaced; a sound whose slot a saved patch took has no place, so no number (as PATCHES). This is
- * the one rule for every list that names a factory sound (TIDE's parts, TRAVEL, SAVE > MULTIS' parts) */
+/* the place of part t's sound in the PATCHES list: the saved sound it is, else its factory sound (also under another engine: the slot it came from, or fac_from); PL_NONE: neither */
+static uint32_t slot_place(const track_t *t)
+{
+    uint32_t e = t->eng_req % NENGINES, fk = t->preset, from = fac_from[trk_index(t) % NSHOWN];
+    if (t->user) {
+        if (up_used((uint32_t)t->user - 1u))
+            return (uint32_t)t->user - 1u;
+        if (!sl_fac((uint32_t)t->user - 1u, &e, &fk))
+            return PL_NONE;
+    } else if (fk == DS_NONE && from) {
+        return PL_FAC + from - 1u;
+    }
+    return pl_of_fac(e, fk);
+}
+/* THE PLACES (ui.c PL_FAC): what one is, its name, category and engine, and its load */
+static int pl_fac(uint32_t p, uint32_t *e, uint32_t *fk)
+{
+    if (p < PL_FAC || p >= PL_FAC + DS_N)
+        return 0;
+    *e = DS_SOUNDS[p - PL_FAC].eng;
+    *fk = p - PL_FAC - DS_ENG_AT[*e];
+    return 1;
+}
+static void pl_name(uint32_t p, char *b)
+{
+    uint32_t e, fk;
+    if (pl_fac(p, &e, &fk))
+        str_cpy(b, ds_name(e, fk), 13);
+    else
+        sl_name(p, b);
+}
+static void part_fac_name(const track_t *t, char *b)
+{
+    uint32_t p = slot_place(t);
+    if (p != PL_NONE)
+        pl_name(p, b);
+    else
+        str_cpy(b, "INIT", 13);
+}
+static uint32_t pl_cat(uint32_t p)
+{
+    uint32_t e, fk;
+    return pl_fac(p, &e, &fk) ? preset_cat(e, fk) : sl_cat(p);
+}
+static uint32_t pl_eng(uint32_t p)
+{
+    uint32_t e, fk;
+    return pl_fac(p, &e, &fk) ? eng_safe(e) : sl_engine(p);
+}
+static void pl_load(uint32_t p)
+{
+    uint32_t e, fk;
+    if (!pl_fac(p, &e, &fk)) {
+        (void)sl_load(p);
+        return;
+    }
+    if (e != TSEL->eng_req)
+        select_engine(e);
+    apply_preset(fk);
+}
+/* factory sound (e, k) by name with its number (b holds 20), whatever is saved in its slot. This is the one rule for every list that names a factory sound (TIDE's parts, TRAVEL,
+ * SAVE > MULTIS' parts, a program change) */
 static void ds_label(uint32_t e, uint32_t k, char *b)
 {
-    const uint32_t r = ds_list_rank(e % NENGINES, k);
+    const uint32_t p = pl_of_fac(e % NENGINES, k);
     b[0] = 0;
-    const uint32_t p = sl_place_of(r);
-    if (p < UP_SLOTS && !up_used(p)) {
-        up_slot_label(b, p);
+    if (p != PL_NONE) {
+        pl_label(b, p);
         str_cpy(b + str_len(b), " ", 2);
     }
     str_cpy(b + str_len(b), ds_name(e % NENGINES, k), 16);
 }
-/* where SAVE offers to write part t's sound: its slot; else the slot its factory sound belongs to (even if that holds a record; a displaced one and one
- * past the 128 have their own slot too); else #1 */
-static uint32_t slot_home(const track_t *t)
+/* where SAVE offers to write part t's sound: over the saved sound it is, else the next free U place (never over another sound: K1 in the dialog picks one). U1 .. U(OWN_FIRST) come last,
+ * so a deleted one of them is not filled by the next new sound: a sequencer may ask for its slot */
+static uint32_t own_free(uint32_t skip)          /* the first free one, not slot `skip`; UP_SLOTS: none (OWN_SAVE saved: the store is full) */
 {
-    uint32_t r;
-    if (slot_of(t) < UP_SLOTS)
-        return slot_of(t);
-    r = sl_place_of(ds_list_rank(t->eng_req % NENGINES, t->preset));
-    return r < UP_SLOTS ? r : 0u;
+    uint32_t i, k;
+    for (i = 0; i < OWN_SAVE; i++) {
+        k = OWN_SLOT[(i + OWN_FIRST) % OWN_SAVE];
+        if (k != skip && !up_used(k))
+            return k;
+    }
+    return UP_SLOTS;
 }
-/* SAVE with BOTH: part pi's slot (every factory sound has its own, so two parts share one only when they play the same sound: the ask says so) */
-static uint32_t slot_both(uint32_t pi) { return slot_home(&trk[pi % NSHOWN]); }
+static uint32_t slot_next(const track_t *t, uint32_t skip)
+{
+    uint32_t p = slot_place(t);
+    return p < UP_SLOTS ? p : own_free(skip);
+}
+static uint32_t slot_home(const track_t *t) { return slot_next(t, UP_SLOTS); }
+static uint32_t slot_both(uint32_t pi) { return slot_next(&trk[pi % NSHOWN], pi ? slot_home(&trk[0]) : UP_SLOTS); }   /* SAVE with BOTH: part 2's is not the one part 1 takes */
 
 /* ---- SAVE (hold SAVE, ui_input.c patch_save_ask) ---- */
 _Static_assert(UP_MB_N == MB_N, "morph.c MB_N");
@@ -1718,7 +1792,7 @@ static int up_patch_save_part(uint32_t pi, uint32_t k)
     else if (UP_REC_USER(t))   /* its slot's name; else the factory sound it plays */
         sl_name((uint32_t)t->user - 1u, nm);
     else
-        str_cpy(nm, ds_name(t->eng_req % NENGINES, t->preset), 13);
+        part_fac_name(t, nm);
     if (!nm[0] || str_eq(nm, "INIT"))
         up_auto_name(nm, t->eng_req, k);
     up_bv_take(pi, bv);
@@ -1744,7 +1818,7 @@ static void patch_save_do(uint32_t both)
         rc = up_patch_save_part(pi, both ? slot_both(pi) : ui.svs % UP_SLOTS);
     both_names = 0;
     save_nm[0] = 0;
-    up_slot_label(l, ui.svs % UP_SLOTS);
+    own_label(l, ui.svs % UP_SLOTS);
     if (rc)
         ui_message(TIDE_SAVE_ERROR(rc));
     else if (n > 1u)
@@ -1755,7 +1829,7 @@ static void patch_save_do(uint32_t both)
     ui_redraw();
 }
 
-/* ---- RESTORE (SAVE > TOOLS: RESTORE ALL; patch_restore_do is called by the host tests) ---- */
+/* ---- RESTORE (SAVE > TOOLS: DELETE ALL MY SOUNDS; patch_restore_do is called by the host tests) ---- */
 /* RESTORE: the selected part loads the SAVED version of the slot it plays again, its unsaved edits gone (one undo:
  * load_begin in up_load / apply_preset). The saved record is never touched or deleted, the factory sound only comes for a slot that holds none */
 static void patch_restore_do(uint32_t k)
@@ -1775,14 +1849,10 @@ static void patch_restore_do(uint32_t k)
 static void patch_restore_all_do(void)
 {
     int rc = sl_restore_all();
-    if (rc == 0)
-        ui_message("ALL RESTORED");
-    else if (rc == 3)
-        ui_message("RESTORED (RAM)");
-    else if (rc != 2)
-        ui_message("RESTORE ERROR");
-    else if (!transport_busy())
-        ui_message("RESTORE ERROR");
+    if (rc == 0 || rc == 3)
+        ui_message(rc ? "DELETED (RAM)" : "ALL DELETED");
+    else if (rc != 2 || !transport_busy())
+        ui_message("DELETE ERROR");
     ui_redraw();
 }
 

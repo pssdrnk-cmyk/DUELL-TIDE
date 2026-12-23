@@ -1890,7 +1890,7 @@ static uint32_t graph_signature(void)
     }
     if (pg->graph == GR_PATS)                        /* (U3: the preview's slot record, the pattern loaded now) */
         h = (h ^ (ps_gen() + 1u) * 0x9E3779B1u ^ (uint32_t)pat_last[song.sel % NTRK] << 16) * 16777619u;
-    if (pg->graph == GR_TOOLS)                       /* TOOLS: the third row (RESTORE ALL PATCHES) is dimmed while no slot holds a saved sound */
+    if (pg->graph == GR_TOOLS)                       /* TOOLS: the third row (DELETE ALL MY SOUNDS) is dimmed while no sound is saved */
         h = (h ^ (up_count() != 0u) * 0x27D4EB2Fu) * 16777619u;
     if (pg->graph == GR_EVENTS)                      /* PARAMETER LOCKS: the rows, the one selected, + ADD's place, PLAY,
                                                       * QUANTIZE */
@@ -1967,24 +1967,24 @@ static uint16_t part_tint(uint32_t k, uint32_t low)
 /* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
  * UT_L5_H high over x UT_L5_X .. + UT_L5_W, on one line (the capitals' last row top + UT_L5_TEXT_BASE), everything in the part's colour: the slot's number at UT_L5_TAG_X, the name (M) at
  * UT_L5_PNAME_X in full, its engine (S, quiet) ending at UT_L5_ENG_R, a favourite's star at UT_L5_STAR_X; the selected row filled in the part's colour with dark text. A sound the player saved has
- * its number in a pill (the part tag's of the MORPH page), a factory sound's is plain; an empty USER slot is dim */
-static void list_row5(uint32_t k, uint32_t slot, int sel)
+ * its number (U..) in a pill (the part tag's of the MORPH page), a factory sound's (#..) is plain */
+static void list_row5(uint32_t k, uint32_t place, int sel)   /* place: ui.c PL_FAC */
 {
     const int32_t top = UT_L5_Y0 + UT_L5_PITCH * (int32_t)k, ty = UT_TY(M, top + UT_L5_TEXT_BASE), sy = UT_TY(S, top + UT_L5_TEXT_BASE);
-    const int empty = UP_EMPTY_USER(slot);
-    const uint16_t bg = sel ? T_THEME : T_BG, fg = sel ? T_INK : empty ? T_DIM : T_THEME, q = sel ? ux_mix(T_THEME, T_INK, UT_L5_SEL_PCT) : empty ? T_DIM : part_tint(song.sel, PT_QUIET), pill = sel ? T_INK : q;
-    const char *en = empty ? "" : eng_shown(ENGINES[sl_engine(slot) % NENGINES]->name);
+    const int own = place < UP_SLOTS;
+    const uint16_t bg = sel ? T_THEME : T_BG, fg = sel ? T_INK : T_THEME, q = sel ? ux_mix(T_THEME, T_INK, UT_L5_SEL_PCT) : part_tint(song.sel, PT_QUIET), pill = sel ? T_INK : q;
+    const char *en = eng_shown(ENGINES[pl_eng(place) % NENGINES]->name);
     char tag[6], nm[13];
-    up_slot_label(tag, slot);
-    sl_name(slot, nm);
+    pl_label(tag, place);
+    pl_name(place, nm);
     if (sel)
         { CV_HL(UT_L5_X, top, UT_L5_W, UT_L5_H); cv_rrect(UT_L5_X, top, UT_L5_W, UT_L5_H, UT_T3_ROW_R, T_THEME, T_BG); }
-    if (up_used(slot))
+    if (own)
         cv_rrect(UT_L5_TAG_X - 2, top + UT_L5_TEXT_BASE - AF_M_CAP_H, text_w(&AF_M, tag) + 4, AF_M_CAP_H + 2, 3, pill, bg);
-    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, up_used(slot) ? bg : q, up_used(slot) ? pill : bg);
+    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, own ? bg : q, own ? pill : bg);
     cv_free_text(UT_L5_PNAME_X, ty, &AF_M, nm, fg, bg, UT_L5_ENG_R - text_w(&AF_S, en) - 4 - UT_L5_PNAME_X);
     cv_text_r(UT_L5_ENG_R, sy, &AF_S, en, q, bg);
-    if (list_fav(slot))
+    if (list_fav(place))
         cv_icon_in(UT_L5_STAR_X, top + UT_T3_STAR_DY, 0, 12, 12, ICON_X_STAR, fg, bg);
 }
 /* an empty list in the area (PATCHES: no favourites, no sound of a type): the title (M, white) on the first row's text line and the hint (S, a key pill allowed) on the second's, LEFT aligned
@@ -2001,8 +2001,8 @@ static uint32_t list5_first(uint32_t cur, uint32_t n)
     uint32_t first = cur > UT_L5_ROWS / 2u ? cur - UT_L5_ROWS / 2u : 0u, last = n > UT_L5_ROWS ? n - UT_L5_ROWS : 0u;
     return first > last ? last : first;
 }
-/* PATCHES (SPEC 3.6): ONE list of the 128 slots around the cursor (the TYPE and the ENGINE shown). Row: the slot's number
- * (#NN), its name, a favourite starred (the accent). No row is "empty" and none is a "user" one */
+/* PATCHES (SPEC 3.6): ONE list around the cursor (the TYPE and the ENGINE shown): the factory sounds #1.., then the saved ones U1... Row: its number,
+ * its name, a favourite starred (the accent). No row is "empty" */
 static void graph_browse(void)
 {
     uint32_t total, cur = pl_cursor(&total), c0;
@@ -2035,8 +2035,8 @@ static void graph_browse(void)
  * template 9). Each row, screen rows, the rows TOOLS_PITCH apart: the numbered knob dot (11 px, white, its digit dark) at x TOOLS_DOT_X, its top on the name's capitals' first row; the action's
  * NAME in the names face (AF_NAME: Bold 20, capitals 14 rows), left aligned at x TOOLS_NAME_X; under it the sub line (M, the 11-row face, the selected part's colour) at the same x, and the OCT+ key
  * pill (the accent: OCT+ does it) in one common column at x TOOLS_PILL_X, centred on the sub line's capitals (the pill is 13 rows, the capitals 11). Rows: CLEAR PATTERN / PART n, INITIALIZE SOUND /
- * PART n (both act on the selected part), RESTORE ALL PATCHES / EVERY SLOT REPLACED; with no saved sound in any slot the third row is dimmed whole (dot, name, sub line, pill) and its sub line
- * reads NOTHING TO RESTORE. Two strips (the canvas holds 124 rows, the body 190): rows TOOLS_Y0 .. TOOLS_Y1 - 1 and TOOLS_Y1 .. TOOLS_END - 1; every part of a row lies inside one strip.
+ * PART n (both act on the selected part), DELETE ALL MY SOUNDS / FACTORY STAYS; with no saved sound the third row is dimmed whole (dot, name, sub line, pill) and its sub line
+ * reads NOTHING SAVED. Two strips (the canvas holds 124 rows, the body 190): rows TOOLS_Y0 .. TOOLS_Y1 - 1 and TOOLS_Y1 .. TOOLS_END - 1; every part of a row lies inside one strip.
  * The page draws its strips itself (as graph_mods): it must be called before draw_graph's shared canvas, with no cards on the page (interface request: ui_draw.c, ui.c, draw_graph) */
 #define TOOLS_Y0 27             /* strip 1: rows 27 .. 119 (row 1 whole, row 2's dot and name) */
 #define TOOLS_Y1 120            /* strip 2: rows 120 .. 216 (row 2's sub line and pill, row 3 whole) */
@@ -2068,7 +2068,7 @@ static void graph_tools(void)
 {
     char part[16] = "PART 1";
     uint32_t s;
-    int restore = up_count() != 0u;                     /* a slot holds a saved sound: RESTORE ALL PATCHES would act */
+    int restore = up_count() != 0u;                     /* a sound is saved: DELETE ALL MY SOUNDS would act */
     part[5] = (char)('1' + song.sel % NTRK);
     for (s = 0; s < 2u; s++) {
         int32_t y0 = s ? TOOLS_Y1 : TOOLS_Y0, y1 = s ? TOOLS_END : TOOLS_Y1;
@@ -2077,7 +2077,7 @@ static void graph_tools(void)
             cv_bg = T_BG;
             cv_oy = -y0;
             tools_block(0u, y0, y1, "INITIALIZE SOUND", part, 1);
-            tools_block(1u, y0, y1, "RESTORE ALL PATCHES", restore ? "EVERY SLOT REPLACED" : "NOTHING TO RESTORE", restore);
+            tools_block(1u, y0, y1, "DELETE ALL MY SOUNDS", restore ? "FACTORY STAYS" : "NOTHING SAVED", restore);
             cv_oy = 0;
             cv_blit(0, (uint32_t)y0);
         }
