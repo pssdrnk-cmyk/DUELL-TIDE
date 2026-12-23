@@ -727,7 +727,7 @@ mk = lambda p: types.SimpleNamespace(NO_OWNER=True, SOUNDS=list(d.SOUNDS) + [{"e
 sounds, lst, engines, cats, idname = gen.build(mk({"SUB LEVEL": 80, "CYCLE RISE": 33, "TWIN LINK": "OFF", "CYCLE MODE": "ONCE"}))
 x = [s for s in sounds if s["name"] == "XLOADTEST"][0]
 assert dict(x["pairs"])[128 + 6] == 80 and dict(x["pairs"])[128 + 11] == 33 and dict(x["pairs"])[128 + 1] == 0 and dict(x["pairs"])[128 + 10] == 1, x["pairs"]
-gen.emit("build/gen_xv/duell_sounds.h", sounds, lst, engines, cats, idname)
+gen.emit("build/gen_xv/duell_sounds.h", sounds, lst, engines, cats, idname, (lst, list(range(len(lst) + 3)), 150, 0))   # (one sound more than the numbers list: any numbers do here)
 for bad in ({"SUB LEVEL": 128}, {"SUB NOPE": 1}, {"CYCLE MODE": "SPIN"}):      # out of range / unknown / unknown name: the generator refuses
     try:
         gen.build(mk(bad)); sys.exit("accepted " + repr(bad))
