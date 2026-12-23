@@ -19,6 +19,7 @@ static union {
 } eng_mem[NLIVE] __attribute__((section(".pool")));   /* (DUELL: the shown parts only; tracks 3..4 never render) */
 static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in the region, 0 = none (zeros) */
 #define ENG_MEM(p) ((uint32_t)(p) < NLIVE ? (void *)eng_mem[(uint32_t)(p)].b : (void *)0)   /* part p's region, 0 for a hidden part */
+#define NOISE_AIR_MEM 212u                /* the end of NOISE's region: its air (eng_noise.c noise_air_t); a COMB's last line stops there (chain_f2.c f2_line) */
 #define ENG_MEM_FITS(name, size) _Static_assert((size) <= ENG_MEM_PART, name " state over ENG_MEM_PART")
 
 #include "eng_analog.c"

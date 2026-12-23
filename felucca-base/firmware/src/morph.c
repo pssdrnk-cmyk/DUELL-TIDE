@@ -224,7 +224,7 @@ static const metag_t MET[] = {
     {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC, INT2 (E5 E6 E8) never roll: filter 1 rolls as on every engine */
     {&ENG_WHEEL, {T_F, T_EX, T_C, T_C, T_HARD, T_C, T_C, T_HARD}},                               /* E2 (its own SUB) is an unused slot */
     {&ENG_PHYS, {T_HARD, T_C, T_C, T_CF(MF_CEIL, 110), T_C, T_C, T_CF(MF_CEIL, 100), T_C}},
-    {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* FREQ RES TRK (E3 E4 E5) are unused slots: filter 1 */
+    {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* DROPS, INSECTS (E3 E4) never roll, WILD too (they draw as the unused slots did: MORPH_E7_OLD): no roll opens rain; E5 is an unused slot */
     {&ENG_FM6, {T_HARD, T_CF(MF_CEIL, 4), T_CF(MF_RISE | MF_CAP, 12), T_PIT, T_C, T_C, T_CF(MF_CAP, 35), T_EX}},                    /* FB, MLVL, MEG, VMOD move; ALG, MRAT, SLOT not */
     /* WAVE (DUELL): TABLE never (not in WILD either: a new table is built, the part silent meanwhile: no fade can hide it); POS
      * continuous; BEND and SYNC continuous, a move at most 32 in SMART (both speed the read up, and a sweep of both across the
@@ -1127,7 +1127,7 @@ static void morph_roll_step(const int8_t *org, const int8_t *st, int8_t *end, co
     amount = amount > 100u ? 100u : amount;
     for (id = 0; id < P_COUNT; id++) {
         mtag_t g = morph_tag(e, o, id, stereo);
-        const param_desc_t *pd = (e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7)) || (e == &ENG_ANALOG && (id == P_E5 || id == P_E7)) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : id == P_LWAVE || id == P_L2WAVE ? &MORPH_LW_OLD : morph_desc(e, id);
+        const param_desc_t *pd = (e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7)) || (e == &ENG_ANALOG && (id == P_E5 || id == P_E7)) || (e == &ENG_NOISE && (id == P_E2 || id == P_E3)) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : id == P_LWAVE || id == P_L2WAVE ? &MORPH_LW_OLD : morph_desc(e, id);
         uint32_t *r = id >= P_E2FLT && id <= P_L2SHP ? &rs2 : &rs;   /* (ENV 2 / LFO 2 DEST: their own stream, so a seed of
                                                                        * before draws every other value as it did) */
         if (MORPH_OLD(id)) {                             /* the TWIN FILTER's ids: the draws they had (task 3 rolls their new values) */

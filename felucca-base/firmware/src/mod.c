@@ -159,7 +159,7 @@ static uint32_t mod_param(uint32_t d)
 
 /* Engine slot k (P_E0 + k) of engine e: why the matrix does not move it, 0 = it does. A slot the engine does not use ("-");
  * WAVE's TABLE (a change builds a new table, the notes silent meanwhile: not a modulation); FM6's SLOT (the main loop loads
- * the patch, the audio never reads it); a value the engine reads only as a note starts (AT NOTE: SAMPLE SET, SLICE SRC DIV START
+ * the patch, the audio never reads it); NOISE's DROPS and INSECTS; a value the engine reads only as a note starts (AT NOTE: SAMPLE SET, SLICE SRC DIV START
  * REV: both engines are retired; none today). The MATRIX page shows such a route faded with the reason (<= 8
  * characters, a card's); it does nothing: mod_begin skips TABLE (the one an engine would act on in the block: wave_block),
  * the others have no reader between mod_begin and mod_end (the value written there is put back unread) */
@@ -172,6 +172,8 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
         return "REBUILD";
     if (e == ENGI_FM6 && k == 7u)
         return "LOADS";
+    if (e == ENGI_NOISE && (k == 2u || k == 3u))         /* (b22: DROPS and INSECTS stand where NOISE's own filter had its CUT and RES: a sound of before with a route there must not start to rain) */
+        return "NO MOD";
     return 0;
 }
 
@@ -213,7 +215,8 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
     if (!MD_ENGINE(d))
         return 0;
     m = e == &ENG_ANALOG ? 0x01u
-      : e == &ENG_PHYS || e == &ENG_NOISE || e == &ENG_FM6 ? 0x01u : 0u;
+      : e == &ENG_NOISE ? 0x0Du                                           /* (with DROPS and INSECTS, which a route does not move: mod_e_why) */
+      : e == &ENG_PHYS || e == &ENG_FM6 ? 0x01u : 0u;
     return (int)((m >> k) & 1u);
 }
 
@@ -703,8 +706,8 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
         {                                               /* per block: AMT 64 = the whole range */
             uint32_t id = mod_param(d);
             const param_desc_t *pd;
-            if (id == P_E0 && t->engine == ENGI_WAVE)
-                continue;                               /* (WAVE's TABLE: a change would build a new table. The other slots mod_e_why
+            if (t->engine == ENGI_WAVE ? id == P_E0 : t->engine == ENGI_NOISE && (id == P_E2 || id == P_E3))
+                continue;                               /* (WAVE's TABLE: a change would build a new table; NOISE's DROPS and INSECTS: mod_e_why. The other slots it
                                                          * fades, unused, FM6's SLOT, read at a note-on, have no reader in the block) */
             pd = mod_pd(t, id);
             for (j = 0; j < mod->nk && mod->kid[j] != id; j++)
@@ -1068,7 +1071,7 @@ static __attribute__((noinline)) void mod_dst_line(const track_t *t, int32_t v, 
           : why[0] == 'L' ? "SLOT LOADS A WHOLE PATCH" : why[0] == 'A' ? "READ ONLY AS A NOTE STARTS"
           : why[0] == 'D' ? "DUEL: EACH PART ON ITS SIDE" : why[0] == 'I' ? "THE INSERT TYPE IS OFF"
           : why[0] == 'W' ? "NOT USED WITH THIS WAVE" : why[0] == 'O' ? "NOT USED BY THIS ENGINE"   /* (the matrix lines do nothing on FM6; the knobs act, the lines say so plainly) */
-          : why[0] == 'T' ? "THE TWIN FILTER IS OFF"
+          : why[0] == 'T' ? "THE TWIN FILTER IS OFF" : why[0] == 'N' ? "THE MATRIX DOES NOT MOVE IT"
           : "THIS ENGINE HAS ITS OWN FILTER";
     if (!why && v == MD_SPACE)                           /* SPACE is one value for the instrument, in every mode */
         *more = "SHARED: BOTH PARTS ADD";
