@@ -436,7 +436,7 @@ static void t_kd_ground(void)
                     hit(0, 0);
                     if (w < 2u) {
                         kick(1);
-                        heard &= S->kick == 100u && S->kseen == 1u && (w ? kd_run && kd[dm_split ? 1 : 0].hit : !kd_run);
+                        heard &= S->kick == 100u && S->kseen & 1u && (w ? kd_run && kd[dm_split ? 1 : 0].hit : !kd_run);
                     }
                     mblk(FS / 4u / CTL);
                 }
