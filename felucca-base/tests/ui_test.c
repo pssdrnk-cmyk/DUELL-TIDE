@@ -286,6 +286,7 @@ static void ui_power_on(void)
     proj_name[0] = 0;
     proj_cur = PROJ_NO_SLOT;
     memset(&favorites, 0, sizeof favorites);
+    list_eng = 0;                                 /* (PATCHES' two filters: TYPE is in favorites, ENGINE is TIDE's TS_ENG) */
     ml_off();                                     /* (MIDI LEARN off, nothing learned) */
     midi_map_ready = 0;                           /* (the MIDI MAP as at power-on: the shipped list, loaded at its first use) */
     memset(&undo, 0, sizeof undo);

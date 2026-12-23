@@ -1277,11 +1277,23 @@ int PATCH_TEST_MAIN(void)
     trk[0].p[P_E4] = (int16_t)(trk[0].p[P_E4] + 7);
     ui.msg_t = 0;
     ui.force = 1; frame();
-    ck("the slot the part plays (a factory sound, edited): the FAV card is drawn", ui.col[3][0] != 0x7f && ui.col[0][0] != 0x7f);
-    turn(EN_K4, 1);
-    ck("K4 there is FAV (1.1: the page has no RESTORE): no dialog, slot #11 starred", !ui.confirm && favorite_has(NENGINES, 10u));
-    turn(EN_K4, -1);
-    ck("  K4 left: the star off, nothing else changes", !ui.confirm && !favorite_has(NENGINES, 10u));
+    ck("the slot the part plays (a factory sound, edited): four cards", ui.col[3][0] != 0x7f && ui.col[2][0] != 0x7f && ui.col[0][0] != 0x7f);
+    frames(500);
+    turn(EN_K3, -1);
+    ck("K3 turned left is the star (b22: K4 is ENGINE): no dialog, slot #11 starred", !ui.confirm && favorite_has(NENGINES, 10u));
+    turn(EN_K3, -1);
+    turn(EN_K3, -1);
+    ck("  the same turn going on: nothing more, the star stays", !ui.confirm && favorite_has(NENGINES, 10u));
+    turn(EN_K3, 1);
+    ck("  and its bounce back opens no save window", !ui.confirm && favorite_has(NENGINES, 10u));
+    frames(500);
+    turn(EN_K3, -1);
+    ck("  K3 left again after a rest: the star off, nothing else changes", !ui.confirm && !favorite_has(NENGINES, 10u));
+    frames(500);
+    turn(EN_K3, 1);
+    ck("  K3 right: the save window, as SAVE held", ui.confirm == CF_SAVE_OVER && ui.svs == 10u && !favorite_has(NENGINES, 10u));
+    press(B_OCTDN);
+    frames(500);
     hold(B_SAVE);
     ck("hold SAVE: the OVERWRITE dialog, the slot the sound came from offered (#11), nothing written yet", ui.confirm == CF_SAVE_OVER && ui.svs == 10u && !up_count());
     {
@@ -1356,15 +1368,18 @@ int PATCH_TEST_MAIN(void)
     ck("  OCT+: SAVED #13: that slot holds the sound now, the part plays it, one record, the list is still 128 slots, the cursor on it", up_used(12) && up_count() == 1u &&
        trk[0].user == 13u && !strncmp(ui.msg, "SAVED", 5) && pl_cursor(&total) == total - 1u - UP_NUSER && preset_at(pl_cursor(&total)) == 12u && total == UP_VSLOTS && up_rec(12)->engine == trk[0].eng_req);   /* (a saved sound follows the factory sounds, whatever its slot; the four empty USER slots are after it) */
     kk = 12u;
-    turn(EN_K4, 1);
-    ck("K4 on a saved slot: FAV too, no dialog; the record, the part and the cursor stay (1.1: RESTORE ALL in SAVE > TOOLS is the only restore)",
+    frames(500);
+    turn(EN_K3, -1);
+    ck("K3 left on a saved slot: the star too, no dialog; the record, the part and the cursor stay (1.1: RESTORE ALL in SAVE > TOOLS is the only restore)",
        !ui.confirm && favorite_has(NENGINES, 12u) && up_used(12) && up_count() == 1u && trk[0].user == 13u && pl_cursor(&total) == total - 1u - UP_NUSER && preset_at(pl_cursor(&total)) == 12u);
-    turn(EN_K4, -1);
+    frames(500);
+    turn(EN_K3, -1);
+    ck("  and off again", !favorite_has(NENGINES, 12u));
     (void)sl_restore(12u);                              /* (the record out of the way for the checks below) */
     {
         static const char *const WANT[9] = {"ALL", "BASS", "ACID", "LEAD", "PAD", "PLUCK", "KEYS", "FX", "FAV"};
-        uint32_t eng0 = TSEL->eng_req, at;
-        uint8_t o[LIST_N];
+        uint32_t eng0 = TSEL->eng_req;
+        list_kinds_t o;
         up_rec_t r;
         ok = !list_mode();
         for (i = 0; i < 9u; i++) {
@@ -1376,17 +1391,18 @@ int PATCH_TEST_MAIN(void)
         for (i = 0; i < 40u && list_mode(); i++)
             turn(EN_K2, -1);
         ck("  K2 back to ALL", !list_mode());
-        ok = list_types(o, &at) == 9u && at == 0u;
+        list_kinds(&o);
+        ok = o.n[0] == 9u && o.at[0] == 0u;
         ok &= up_patch_save_part(0, 12u) == 0 || up_used(12);
         r = *up_rec(12);
         up_set_cat(&r, CAT_OTHER);
         ok &= up_put(12u, &r) == 0 && sl_cat(12u) == CAT_OTHER;
-        n = list_types(o, &at);
-        ok &= n == 10u && o[7] == 1u + CAT_FX && o[8] == 1u + CAT_OTHER && o[9] == 1u;
+        list_kinds(&o);
+        ok &= o.n[0] == 10u && o.v[0][7] == 1u + CAT_FX && o.v[0][8] == 1u + CAT_OTHER && o.v[0][9] == 1u;
         up_set_cat(&r, CAT_PERC);
         ok &= up_put(12u, &r) == 0;
-        n = list_types(o, &at);
-        ok &= n == 10u && o[8] == 1u + CAT_PERC && o[9] == 1u;
+        list_kinds(&o);
+        ok &= o.n[0] == 10u && o.v[0][8] == 1u + CAT_PERC && o.v[0][9] == 1u;
         ck("  a saved sound in OTHER (then in PERC) brings that type in after FX, FAV stays last", ok);
         for (i = 0; i < 20u; i++)
             turn(EN_K2, 1);
@@ -1395,20 +1411,156 @@ int PATCH_TEST_MAIN(void)
         (void)preset_pos(&total);
         ok &= list_mode() == 1u + CAT_PERC && total >= 1u && list_keep(12u);
         (void)sl_restore(12u);
-        n = list_types(o, &at);
-        ok &= n == 10u && at == 8u;                       /* (picked: it stays until the knob leaves it) */
+        list_kinds(&o);
+        ok &= o.n[0] == 10u && o.at[0] == 8u;             /* (picked: it stays until the knob leaves it) */
         turn(EN_K2, -1);
-        ok &= list_mode() == 1u + CAT_FX && list_types(o, &at) == 9u && at == 7u;
+        list_kinds(&o);
+        ok &= list_mode() == 1u + CAT_FX && o.n[0] == 9u && o.at[0] == 7u;
         ck("  its last sound gone: the picked type stays until K2 leaves it to FX, then it is hidden", ok);
         ui_lcat = CAT_N + 3u;
         ck("  an engine filter kept by 1.3.0 reads as ALL", list_mode() == 0u);
         list_set(0);
     }
+    {   /* b22: K4 ENGINE, a second filter beside TYPE (owner, 2026-12-23) */
+        static const uint8_t FIRST[7] = {0, ENGI_FM6, 7, ENGI_PHYS, 11, ENGI_WAVE, ENGI_GROUND};   /* ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND */
+        uint32_t eng0 = TSEL->eng_req, pre0 = TSEL->preset, m, e, all, sum, seen, combos = 0;
+        list_kinds_t o;
+        up_rec_t r;
+        list_kinds(&o);
+        ok = o.n[1] == 1u + NENG_SHOWN && o.at[1] == 0u && o.v[1][0] == 0u && list_engine() == 0u;
+        for (i = 0; i < 7u; i++)
+            ok &= o.v[1][1u + i] == 1u + FIRST[i];
+        ck("K4 ENGINE offers ALL ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND, then any other engine this build has", ok);
+        ok = 1;
+        for (i = 0; i < o.n[1]; i++) {
+            ok &= list_engine() == o.v[1][i];
+            turn(EN_K4, 1);
+        }
+        ok &= list_engine() == o.v[1][o.n[1] - 1u];
+        ck("  turned right it goes through them and stops at the last (no wrap); the part's sound and engine stay, TYPE stays ALL", ok && TSEL->eng_req == eng0 && TSEL->preset == pre0 && !list_mode());
+        for (i = 0; i < 40u; i++)
+            turn(EN_K4, -1);
+        ck("  turned left it stops at ALL", !list_engine());
+        (void)preset_pos(&all);
+        ok = 1;
+        for (sum = 0, i = 1; i < o.n[1]; i++) {         /* every engine: its sounds and no other, no empty USER slot; together they are ALL */
+            list_eng = o.v[1][i];
+            (void)preset_pos(&n);
+            ok &= n > 0u;
+            for (k = 0; k < n; k++)
+                ok &= sl_engine(preset_at(k)) == o.v[1][i] - 1u && !UP_EMPTY_USER(preset_at(k));
+            sum += n;
+        }
+        ck("  each engine lists its own sounds only, no empty USER slot; all of them together are ALL without the empty USER slots", ok && sum == all - UP_NUSER);
+        ok = 1;
+        for (m = 0; m < LIST_N; m++)                    /* every pair the two knobs can reach: a sound in it (but FAV) */
+            for (e = 0; e <= NENGINES; e++) {
+                uint32_t t_ok = 0, e_ok = 0, at_t, at_e;
+                list_set(m);
+                list_eng = (uint8_t)e;
+                if (list_engine() != e)
+                    continue;
+                (void)preset_pos(&n);
+                for (k = seen = 0; k < UP_VSLOTS; k++)
+                    seen += !UP_EMPTY_USER(k) ? (!m || (m == 1u ? list_fav(k) : sl_cat(k) == m - 1u)) && (!e || sl_engine(k) == e - 1u) : !m && !e;
+                ok &= n == seen;
+                list_set(m);
+                list_eng = 0;
+                list_kinds(&o);
+                for (k = 0; k < o.n[1]; k++) e_ok |= o.v[1][k] == e;
+                list_set(0);
+                list_eng = (uint8_t)e;
+                list_kinds(&o);
+                for (k = 0; k < o.n[0]; k++) t_ok |= o.v[0][k] == m;
+                at_t = o.v[0][0];
+                at_e = o.v[0][o.n[0] - 1u];
+                ok &= at_t == 0u && at_e == 1u;         /* (ALL first, FAV last, always) */
+                if (m != 1u)                            /* (ALL is offered on both, always) */
+                    ok &= (!e || n) == (int)e_ok && (!m || n) == (int)t_ok;
+                combos += n > 0u;
+            }
+        list_set(0);
+        list_eng = 0;
+        ck("  the two together: a pair lists what is in both, the knobs offer a pair exactly when it has a sound (FAV always)", ok && combos > 30u);
+        {   /* the player's own sounds: the engine of the record, whatever the slot's factory sound is */
+            uint32_t w = 0, a0;
+            while (sl_engine(w) != ENGI_WAVE) w++;
+            sl_load(w);
+            list_eng = 1u + ENGI_WAVE;
+            (void)preset_pos(&n);
+            for (a0 = 0; sl_engine(a0) != 0u; a0++) ;
+            ok = up_patch_save_part(0, a0) == 0 || up_used(a0);
+            (void)preset_pos(&total);
+            ok &= up_used(a0) && total == n + 1u && preset_at(total - 1u) == a0 && list_keep(a0);
+            list_eng = 1u;
+            ok &= !list_keep(a0);
+            ck("  a WAVE sound saved over an ANALOG slot is listed under WAVE (last), not under ANALOG", ok);
+            list_eng = 1u + ENGI_WAVE;
+            favorite_set(NENGINES, a0, 1);
+            list_set(1u);
+            (void)preset_pos(&total);
+            ok = total == 1u && preset_at(0) == a0;
+            list_kinds(&o);
+            ok &= o.n[1] == 2u && o.at[1] == 1u;        /* (ALL and WAVE: no other engine has a favourite) */
+            ck("  FAV with WAVE: the favourites on WAVE; K4 offers only the engines that have a favourite", ok);
+            favorite_set(NENGINES, a0, 0);
+            (void)preset_pos(&total);
+            list_kinds(&o);
+            ok = total == 0u && list_engine() == 1u + ENGI_WAVE && o.n[1] == 2u && o.at[1] == 1u;
+            go_title("PATCHES");
+            ui.force = 1; frame();
+            turn(EN_K1, 1);
+            ok &= !strcmp(ui.msg, "NO FAVORITES");
+            turn(EN_K4, -1);
+            list_kinds(&o);
+            ck("  its last favourite gone: WAVE stays shown until K4 leaves it, then only ALL is there", ok && !list_engine() && o.n[1] == 1u);
+            list_set(0);
+            up_put(a0, 0);
+        }
+        /* PERC and OTHER sounds of one engine: a type comes in only on the engine it is on */
+        sl_load(0u);
+        ok = up_patch_save_part(0, 12u) == 0 || up_used(12);
+        r = *up_rec(12);
+        up_set_cat(&r, CAT_PERC);
+        ok &= up_put(12u, &r) == 0;
+        list_eng = (uint8_t)(1u + sl_engine(12u));
+        list_kinds(&o);
+        ok &= o.v[0][o.n[0] - 2u] == 1u + CAT_PERC;
+        list_eng = (uint8_t)(sl_engine(12u) == ENGI_WAVE ? 1u : 1u + ENGI_WAVE);
+        list_kinds(&o);
+        ok &= o.v[0][o.n[0] - 2u] != 1u + CAT_PERC;
+        ck("  a saved PERC sound: PERC is offered on its engine and not on another", ok);
+        (void)sl_restore(12u);
+        list_eng = 2u;                                    /* DIGITAL, retired: no engine of this build */
+        ok = !list_engine();
+        list_eng = 200u;
+        ok &= !list_engine();
+        ck("  a stored engine this build does not have reads as ALL", ok);
+        list_eng = 0;
+        {   /* the page: the sound that plays is not in the list: no number, no star, only SAVE */
+            sl_load(0u);
+            list_eng = (uint8_t)(sl_engine(0u) == ENGI_WAVE ? 1u : 1u + ENGI_WAVE);
+            go_title("PATCHES");
+            frames(500);
+            ok = pl_cursor(&total) == 0xFFFFFFFFu && total > 0u && !favorite_has(NENGINES, 0u);
+            turn(EN_K3, -1);
+            ok &= !favorite_has(NENGINES, 0u) && !ui.confirm;
+            frames(500);
+            turn(EN_K3, 1);
+            ok &= ui.confirm == CF_SAVE_OVER;
+            press(B_OCTDN);
+            frames(500);
+            turn(EN_K1, 1);
+            ck("  the playing sound outside the list: K3 has no star and still saves; K1 goes to the list's first sound", ok && pl_cursor(&total) == 0u && sl_engine(preset_at(0)) == list_engine() - 1u);
+            list_eng = 0;
+        }
+    }
     go_title("PATCHES");
     sl_load(5u);
     frame();
-    turn(EN_K4, 1);
-    ck("K4 FAV marks the cursor's slot", preset_favorite() && favorite_has(NENGINES, 5u));
+    frames(500);
+    turn(EN_K3, -1);
+    ck("K3 left marks the cursor's slot", preset_favorite() && favorite_has(NENGINES, 5u));
     {   /* TYPE FAV lists the starred slots; a saved sound in a starred slot stays in it */
         list_set(1u);
         (void)preset_pos(&total);

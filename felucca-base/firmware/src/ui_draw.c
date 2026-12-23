@@ -1163,11 +1163,12 @@ static int32_t card_uw(const card_geo_t *g, const aafont_t *vf, const char *unit
  * that do it; the area card row: two lines where it does not fit, section C); the value on ONE baseline for every face: (N for figures,) L, else M, else S (a two-line value in S has its own two baselines and no bar;
  * templates 2, 8 and 9 never ellipsise a value either: too wide it is cut by the card's edge and listed by the lint); the unit on the value's baseline (card_unit); the bar at one row. big (HOME's K1): the value in X,
  * no label, no dot, the bar under it as the others' */
+enum { K3_SAVE = 1, K3_STAR, K3_FAV };                   /* the "value" of PATCHES' KNOB 3 card, one byte no text has: SAVE only, with the star's outline, with the star filled */
 static void card_paint(const card_geo_t *g, uint32_t c, int32_t gx, int32_t gw, int32_t gh, const char *label, const char *vb, const char *val, const char *unit,
                        uint16_t vc, int32_t ratio, int hot, int ctr, int big)
 {
     const aafont_t *vf = &AF_L;                         /* text sizes: every card value one size, L (23 px); N (31) only for a page's one hero figure: none now */
-    int32_t pad = g->pad, room = gw - 2 * pad, uw, x, i, two = 0, kn = -1, vtrk = 0;
+    int32_t pad = g->pad, room = gw - 2 * pad + (AREA_ON && c == 3u && cur_page()->graph == GR_BROWSE ? 3 : 0), uw, x, i, two = 0, kn = -1, vtrk = 0;   /* (PATCHES' ENGINE, the last card: ANALOG in L, as GROUND) */
     uint32_t kl;
     uint16_t col;
     if (ux.glob && !ux.bw && vc == T_THEME)           /* a GLOBAL page: the value in the gradient's colour at this card */
@@ -1242,6 +1243,13 @@ static void card_paint(const card_geo_t *g, uint32_t c, int32_t gx, int32_t gw, 
                 cv_text_fit(pad, UT_TY(S, g->val2_b2), &AF_S, val + i + 1, col, T_BG, room);
             }
             two = 1;
+        } else if (vb[0] && (uint8_t)vb[0] <= K3_FAV) {  /* PATCHES' KNOB 3 (cols_browse): what a turn left and a turn right do, "< star" and "SAVE >", in T on the values' baseline */
+            const int32_t ty = UT_TY(T, g->val_base);
+            if (vb[0] != K3_SAVE) {                      /* (no star: the sound has no place to keep one) */
+                x = cv_text_on(pad, ty, &AF_T, "<", col, T_BG);
+                cv_icon_in(x + 2, g->val_base + 1 - AF_T_CAP_H, 0, AF_T_CAP_H, 12, vb[0] == K3_FAV ? ICON_X_STAR : ICON_X_STAR_O, col, T_BG);
+            }
+            cv_text_r(gw - 4, ty, &AF_T, "SAVE >", col, T_BG);
         } else if (vb[0]) {
             int32_t ty = card_ty(vf, g->val_base), ug;
             uint16_t ucol;
@@ -2965,31 +2973,23 @@ static void cols_scale(char *val)
     }
     draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);
 }
-/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the slot's number), K2 TYPE, K3 SAVE (the save window), K4 FAV */
+/* PATCHES (change list A.9, PATCHES_MULTIS_NEW_LAYOUT_V3): K1 PATCH (the slot's number), K2 TYPE, K3 the star (left) and SAVE (right: the save window), K4 ENGINE */
 static void cols_browse(void)
 {
-    uint32_t total, cur = pl_cursor(&total), k = pl_cursor_slot();
+    uint32_t total, cur = pl_cursor(&total), k = cur < total ? preset_at(cur) : UP_VSLOTS;
+    list_kinds_t o;
     char sl[6];
     up_slot_label(sl, k < UP_VSLOTS ? k : 0u);
     draw_column(0, "PATCH", k < UP_VSLOTS ? sl : "--", "", VAL(0u), cur < total && total > 1u ? (int32_t)(cur * 1000u / (total - 1u)) : -1, ICON_NONE);
-    if (CARD_SEG_ON) {                             /* (TEMPLATE 9: TYPE is a CHOICE of the list's kinds: the segment line) */
-        uint8_t o[LIST_N];
-        uint32_t at;
-        cell_seg_n = (uint8_t)list_types(o, &at);
-        cell_seg_i = (uint8_t)at;
-    }
-    draw_column(1, "TYPE", list_name(list_mode()), "", VAL(1u), -1, ICON_X_FOLDER);
+    list_kinds(&o);                                /* (TEMPLATE 9: TYPE and ENGINE are CHOICES: the segment line) */
+    cell_seg_n = o.n[0];
+    cell_seg_i = o.at[0];
+    draw_column(1, "TYPE", list_name(list_mode()), "", VAL(1u), -1, ICON_NONE);
+    cell_seg_n = o.n[1];
+    cell_seg_i = o.at[1];
+    draw_column(3, "ENGINE", eng_label(list_engine()), "", VAL(3u), -1, ICON_NONE);
     cell_seg_n = cell_seg_i = 0;
-    draw_column(2, "SAVE", "TURN >", "", T_THEME, -1, ICON_AUTO);   /* (K3 turned right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
-    if (k < UP_VSLOTS) {
-        if (CARD_SEG_ON) {                         /* (TEMPLATE 9: a switch: OFF the left half, ON the right) */
-            cell_seg_n = 2;
-            cell_seg_i = (uint8_t)(list_fav(k) != 0);
-        }
-        draw_column(3, "FAV", list_fav(k) ? "ON" : "OFF", "", VAL(3u), -1, ICON_X_STAR);   /* (the picture's head label) */
-        cell_seg_n = cell_seg_i = 0;
-    } else
-        draw_column_hide(3);
+    draw_column(2, "TURN", (const char[2]){(char)(k >= UP_VSLOTS ? K3_SAVE : list_fav(k) ? K3_FAV : K3_STAR), 0}, "", VAL(2u), -1, ICON_NONE);   /* (a turn right opens the save window; OCT+ here is the octave, so no OCT+ pill) */
 }
 /* SLOT, then LOAD SAVE (GO buttons) */
 static void cols_pats(void)

@@ -596,7 +596,7 @@ static void step_edit(uint32_t slot, int32_t steps)
  * through the queue morph_poll runs, with the same messages */
 #define MORPH_DET 3                                     /* detents a twist needs: one or two are a nudge, nothing (the tests' turn; ROLL fires on one) */
 #define MORPH_REST_MS 400u                              /* .. a knob at rest this long: the gesture is over */
-/* the gesture of KNOB 2 ROLL (g 0) / (g 1 spare) / GLO's KNOB 1 MUTE 1 (g 2) / KNOB 2 MUTE 2 (g 3) turned s now: -1 / +1 when it fires (once), 0 not (yet). A nudge below the
+/* the gesture of KNOB 2 ROLL (g 0) / PATCHES' KNOB 3 star and SAVE (g 1) / GLO's KNOB 1 MUTE 1 (g 2) / KNOB 2 MUTE 2 (g 3) turned s now: -1 / +1 when it fires (once), 0 not (yet). A nudge below the
  * detent left alone fades (the rest); a reversal starts anew; a gesture that fired swallows its further detents until
  * the knob rests, so one twist is one action however far it turns */
 static int32_t gesture_det(uint32_t g, int32_t s, int32_t det)
@@ -1383,21 +1383,16 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->graph == GR_BROWSE) {                         /* PATCHES: KNOB 1 the patch (the slot), KNOB 2 TYPE, */
         if (slot != 0u)
             pl_commit();                                  /* (a waiting accelerated step loads before another knob acts) */
-        if (slot == 0u) {                                 /* KNOB 3 SAVE (a turn right opens the save window), KNOB 4 FAV. No engine here */
+        if (slot == 0u) {                                 /* KNOB 3 the star (left) and SAVE (right), KNOB 4 ENGINE: a filter, the part's engine stays */
             pl_step(EN_K1, steps);                        /* (KNOB ACCEL ON: by the turn speed, the sound it ends on loads: ui.c pl_step) */
-        } else if (slot == 1u) {                          /* TYPE: ALL BASS ACID .. FX FAV (ui.c list_types), no wrap */
-            uint8_t o[LIST_N];
-            uint32_t at, n = list_types(o, &at), m = o[clamp((int32_t)at + steps, 0, (int32_t)n - 1)];
-            if (m != list_mode()) {
-                list_set(m);
-                ui_refresh();
-                settings_save();
-            }
-        } else if (slot == 2u) {                          /* SAVE: the same window as the SAVE button held (rename, another slot, overwrite) */
-            if (steps > 0)
+        } else if (slot != 2u) {                          /* TYPE: ALL BASS ACID .. FX FAV, ENGINE: ALL ANALOG FM6 .. (ui.c list_kinds), no wrap */
+            list_turn(slot == 3u, steps);
+        } else {                                          /* one act a turn, however far it goes (gesture 1), so a bounce back after the star opens no window */
+            int32_t d = gesture_det(1u, steps, 1);
+            if (d > 0)                                    /* SAVE: the same window as the SAVE button held (rename, another slot, overwrite) */
                 patch_save_ask();
-        } else if (pl_cursor_slot() < UP_VSLOTS) {        /* FAV (a place with no flag: no FAV card, the knob does nothing) */
-            preset_mark(steps > 0);
+            else if (d && pl_cursor_slot() < UP_VSLOTS)   /* the star on / off (a place with no flag: no star on the card, nothing) */
+                preset_mark(!preset_favorite());
         }
         return;
     }

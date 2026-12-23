@@ -1828,7 +1828,7 @@ static uint32_t graph_signature(void)
         for (i = 0; i < NX; i++)
             h = (h ^ (uint32_t)XV(t, i)) * 16777619u;
     h = (h ^ ((uint32_t)scale_g | (uint32_t)root_g << 4 | (uint32_t)offscale_g << 8)) * 16777619u;   /* (the global scale, core.h) */
-    h ^= (uint32_t)TSEL->preset * 7u + (uint32_t)song.g[G_SLOT] * 13u + TSEL->user * 257u + up_gen * 7919u + list_mode() * 15485863u +
+    h ^= (uint32_t)TSEL->preset * 7u + (uint32_t)song.g[G_SLOT] * 13u + TSEL->user * 257u + up_gen * 7919u + list_mode() * 15485863u + list_eng * 32452843u +
          ui.ppick * 1299709u;
     if ((pg->graph == GR_SLOTS || pg->graph == GR_PATS) && song.playing)   /* (note strip: a preview's playhead moves) */
         h = (h ^ (TIDE_PLAY_IDX(&trk[0]) * 31u + TIDE_PLAY_IDX(&trk[1]) * 977u)) * 16777619u;
@@ -2001,12 +2001,12 @@ static uint32_t list5_first(uint32_t cur, uint32_t n)
     uint32_t first = cur > UT_L5_ROWS / 2u ? cur - UT_L5_ROWS / 2u : 0u, last = n > UT_L5_ROWS ? n - UT_L5_ROWS : 0u;
     return first > last ? last : first;
 }
-/* PATCHES (SPEC 3.6): ONE list of the 128 slots around the cursor (the TYPE shown: ALL, FAV, a category or an engine). Row: the slot's number
+/* PATCHES (SPEC 3.6): ONE list of the 128 slots around the cursor (the TYPE and the ENGINE shown). Row: the slot's number
  * (#NN), its name, a favourite starred (the accent). No row is "empty" and none is a "user" one */
 static void graph_browse(void)
 {
     uint32_t total, cur = pl_cursor(&total), c0;
-    {                                                   /* TEMPLATE 9: five rows, the cursor on the middle one (ALL goes round; a type is a bounded window) */
+    {                                                   /* TEMPLATE 9: five rows, the cursor on the middle one (ALL goes round; a type or an engine is a bounded window) */
         uint32_t r;
         if (!total) {
             char b[24];
@@ -2014,16 +2014,16 @@ static void graph_browse(void)
                 list5_note("NO FAVORITES", "TYPE ALL TO ADD SOUNDS");
                 return;
             }
-            str_cpy(b, "NO ", sizeof b);                /* a type with no sound (its last one was erased or given another category) */
-            str_cpy(b + 3, list_name(list_mode()), sizeof b - 3);
+            str_cpy(b, "NO ", sizeof b);                /* a type or an engine with no sound (its last one was erased or given another category) */
+            str_cpy(b + 3, list_mode() ? list_name(list_mode()) : eng_label(list_engine()), sizeof b - 3);
             str_cpy(b + str_len(b), " SOUNDS", sizeof b - str_len(b));
-            list5_note(b, "[K2] ANOTHER TYPE");
+            list5_note(b, list_mode() ? "[K2] ANOTHER TYPE" : "[K4] ANOTHER ENGINE");
             return;
         }
         c0 = cur < total ? cur : 0u;
         for (r = 0; r < UT_L5_ROWS; r++) {
             uint32_t index;
-            if (!list_mode())
+            if (!list_part())
                 index = (c0 + total * 4u + r - UT_L5_ROWS / 2u) % total;
             else {
                 index = list5_first(cur < total ? cur : 0u, total) + r;

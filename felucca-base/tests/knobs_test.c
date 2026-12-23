@@ -349,6 +349,28 @@ int main(void)
             tide_settings();
             expect("an older record reads AUTO (0 or 1), a stored KNOBS set is kept, a damaged byte reads the default", tide_knobs == WANT[k] && (k == 2u ? jl_get(JL_KNOB) == 4u : jl_get(JL_KNOB) == 0u));
         }
+        {   /* PATCHES > ENGINE (TS_ENG, b22): a record of before (15 fields) reads ALL, a stored engine comes back, a damaged byte reads ALL, a turn is written */
+            uint8_t w[TS_N];
+            memcpy(w, R[0], TS_N);
+            list_eng = 5u;
+            memset(tide_tail, 0, sizeof tide_tail);
+            tide_store_mark(w, TS_ENG);
+            tide_seen_ok = 0;
+            tide_settings();
+            expect("PATCHES > ENGINE: a record of an earlier build reads ALL and is not written again", tide_tail[4] == TS_ENG && list_eng == 0u && tide_tail[5 + TS_ENG] == 0u);
+            list_eng = 1u + ENGI_WAVE;
+            tide_settings();
+            expect("  .. K4 turned to WAVE is in the record", tide_tail[4] == TS_N && tide_tail[5 + TS_ENG] == 1u + ENGI_WAVE);
+            list_eng = 0;
+            tide_seen_ok = 0;                                /* (a power cycle) */
+            tide_settings();
+            expect("  .. and comes back", list_eng == 1u + ENGI_WAVE && list_engine() == 1u + ENGI_WAVE);
+            w[TS_ENG] = NENGINES + 1u;
+            tide_store_mark(w, TS_N);
+            tide_seen_ok = 0;
+            tide_settings();
+            expect("  .. a damaged byte reads ALL", list_eng == 0u);
+        }
         memcpy(tide_tail, keep, sizeof keep);
         tide_store_dirty = 0;
         tide_seen_ok = 0;

@@ -293,7 +293,7 @@ static struct {
         int8_t dir;              /* +1: it went up (the old digit leaves upward), -1: down */
         uint8_t sig;             /* a card: what its value is of (label, unit, track, engine, palette) */
     } roll[5];
-    struct {                     /* the twist gestures (ui_input.c gesture_det): 0 MORPH ROLL, 1 spare, 2 GLO MUTE 1, 3 GLO MUTE 2 */
+    struct {                     /* the twist gestures (ui_input.c gesture_det): 0 MORPH ROLL, 1 PATCHES K3, 2 GLO MUTE 1, 3 GLO MUTE 2 */
         int8_t acc[TIDE_MG_N];   /* detents turned in this gesture, signed (a reversal starts anew); TIDE hook: 4 + GLIDE's */
         uint8_t fired[TIDE_MG_N];  /* the gesture fired: its further detents do nothing until the knob rests */
         uint32_t t[TIDE_MG_N];   /* fm1_ms of its last detent */
@@ -1831,14 +1831,21 @@ static void select_engine(uint32_t e)
  * to the first / last entry) */
 
 /* PATCHES > TYPE (KNOB 2): ALL, FAV (favorites.filter) or one category (category.c): the list mode 0 ALL, 1 FAV,
- * 1 + CAT_* a category. KNOB 2 goes through them in LIST_ORDER (list_types). The category is kept with the settings in a
+ * 1 + CAT_* a category. KNOB 2 goes through them in LIST_ORDER (list_kinds). The category is kept with the settings in a
  * byte no engine uses (ui_lcat: 0 = none, and an engine filter of an older build reads as none; favorites.filter stays 0 / 1 for
  * the editor and backups); the PRESETS knob and page browse that list. The filters look at what the slots hold now */
 #define ui_lcat (favorites.factory[15][11])
 #define LIST_N (1u + CAT_N)                              /* ALL, FAV and the categories */
 static const uint8_t LIST_ORDER[LIST_N] = {              /* KNOB 2's order, FAV last; PERC and OTHER only while a sound is in them (the factory bank has none there) */
     0, 1 + CAT_BASS, 1 + CAT_ACID, 1 + CAT_LEAD, 1 + CAT_PAD, 1 + CAT_PLUCK, 1 + CAT_KEYS, 1 + CAT_FX, 1 + CAT_PERC, 1 + CAT_OTHER, 1};
+/* PATCHES > ENGINE (KNOB 4): ALL (0) or one engine (1 + its index), beside TYPE: the list holds the sounds both let through. Kept with TIDE's settings
+ * (tide_ui.c TS_ENG); an engine this build does not have reads as ALL (list_engine). The knob's order is ENGINE_ORDER's, the engines of LIST_ENG1 first */
+static uint8_t list_eng;
+#define LIST_ENG1 (1u << 0 | 1u << ENGI_FM6 | 1u << 7 | 1u << ENGI_PHYS | 1u << 11 | 1u << ENGI_WAVE | 1u << ENGI_GROUND)   /* ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND */
+static uint32_t list_engine(void) { return list_eng && eng_ok(list_eng - 1u) ? list_eng : 0u; }
+static const char *eng_label(uint32_t m) { return m ? eng_shown(ENGINES[m - 1u]->name) : "ALL"; }
 static uint32_t list_mode(void) { return favorites.filter ? 1u : ui_lcat && ui_lcat < LIST_N - 1u ? 1u + ui_lcat : 0u; }
+static uint32_t list_part(void) { return list_mode() | list_engine(); }   /* a filter is on: the list is a window of its own, not ALL's round */
 static void list_set(uint32_t m)
 {
     pl_pend_on = 0;
@@ -1849,25 +1856,6 @@ static const char *list_name(uint32_t m)
 {
     return m == 0u ? "ALL" : m == 1u ? "FAV" : CAT_NAME[m - 1u];
 }
-/* the types KNOB 2 shows now, in order, into o (LIST_N bytes): returns how many, *at = the place of the one picked (always shown, also when its
- * last sound has gone) */
-static uint32_t list_types(uint8_t *o, uint32_t *at)
-{
-    uint32_t i, k, n = 0, m = list_mode();
-    for (i = *at = 0; i < LIST_N; i++) {
-        uint32_t t = LIST_ORDER[i];
-        if ((t == 1u + CAT_PERC || t == 1u + CAT_OTHER) && t != m) {
-            for (k = 0; k < UP_VSLOTS && (UP_EMPTY_USER(k) || sl_cat(k) != t - 1u); k++)
-                ;
-            if (k == UP_VSLOTS)
-                continue;
-        }
-        if (t == m)
-            *at = n;
-        o[n++] = (uint8_t)t;
-    }
-    return n;
-}
 /* FAV is the slot's flag (favorites.c: the bits of the bank's 128 slots): it stays through a save and a restore. A place past them (the displaced
  * #125..#128 and the sounds past the 128) has no bit: its flag is its factory sound's own, (engine, factory index) in the settings record's
  * per-engine bytes (favorites.c fav_byte; the editor's ED_FAV_SET writes the same): no new field */
@@ -1876,13 +1864,64 @@ static int list_fav(uint32_t k)
     uint32_t e, fk;
     return k < UP_BANK ? favorite_has(NENGINES, k) : sl_fac(k, &e, &fk) && favorite_has(e, fk);
 }
+static int list_type_keep(uint32_t k, uint32_t m) { return m == 1u ? list_fav(k) : !m || sl_cat(k) == m - 1u; }   /* (k holds a sound) */
 static int list_keep(uint32_t k)
 {
-    uint32_t m = list_mode();
+    uint32_t m = list_mode(), e = list_engine();
     if (UP_EMPTY_USER(k))                                /* U1: an empty USER slot is in ALL only (owner, 2026-12-08: in every TYPE it was in the way); ALL
-                                                         * keeps it at hand for a SAVE */
-        return m == 0u;
-    return m == 1u ? list_fav(k) : m ? sl_cat(k) == m - 1u : 1;
+                                                         * (of both knobs) keeps it at hand for a SAVE */
+        return !(m | e);
+    return (!e || sl_engine(k) == e - 1u) && list_type_keep(k, m);
+}
+/* what the two filter knobs show now, in order: v[0] KNOB 2's types that have a sound on the ENGINE picked, ALL first and FAV last always; v[1] KNOB 4's ALL and the engines that have a
+ * sound of the TYPE picked; n[] how many, at[] the place of the one picked (always shown, also when its last sound has gone). One walk over the places for both */
+typedef struct { uint8_t v[2][NENGINES], n[2], at[2]; } list_kinds_t;
+_Static_assert(LIST_N <= NENGINES && NENG_SHOWN < NENGINES, "list_kinds_t.v holds every type, and ALL with every engine");
+static void list_kind(list_kinds_t *o, uint32_t j, uint32_t t, uint32_t sel, uint32_t has)   /* one more, if it has a sound or is the one picked */
+{
+    if (t == sel)
+        o->at[j] = o->n[j];
+    else if (!((has >> t) & 1u))
+        return;
+    o->v[j][o->n[j]++] = (uint8_t)t;
+}
+static void list_kinds(list_kinds_t *o)
+{
+    uint32_t i, k, m = list_mode(), en = list_engine(), cats = 0, engs = 1;   /* (engs: bit 1 + engine; bit 0 ALL) */
+    for (k = 0; k < UP_VSLOTS; k++) {
+        uint32_t e;
+        if (UP_EMPTY_USER(k))
+            continue;
+        e = 1u + sl_engine(k);
+        if (!en || e == en)
+            cats |= 2u << sl_cat(k);                     /* (bit: the list mode) */
+        if (list_type_keep(k, m))
+            engs |= 1u << e;
+    }
+    memset(o->n, 0, 4);
+    for (i = 0; i < LIST_N; i++)
+        list_kind(o, 0, LIST_ORDER[i], m, cats | 3u);
+    list_kind(o, 1, 0, en, engs);
+    for (i = 0; i < 2u * NENG_SHOWN; i++)                /* (twice round ENGINE_ORDER: LIST_ENG1's engines, then any other) */
+        if (((LIST_ENG1 >> eng_vis(i)) & 1u) == (i < NENG_SHOWN))
+            list_kind(o, 1, 1u + eng_vis(i), en, engs);
+}
+/* KNOB 2 (j 0) or KNOB 4 (j 1) turned, no wrap */
+static void list_turn(uint32_t j, int32_t steps)
+{
+    list_kinds_t o;
+    uint32_t m;
+    list_kinds(&o);
+    m = o.v[j][clamp(o.at[j] + steps, 0, o.n[j] - 1)];
+    if (m == o.v[j][o.at[j]])
+        return;
+    if (j)
+        list_eng = (uint8_t)m;                           /* (into TIDE's record by tide_ui.c tide_settings, which saves it) */
+    else
+        list_set(m);
+    pl_pend_on = 0;
+    ui_refresh();
+    settings_save();
 }
 /* the category of the sound track t plays: its slot's, else its factory sound's (the editor's default) */
 static uint32_t track_cat(const track_t *t)
@@ -2122,13 +2161,13 @@ static void preset_step(int32_t direction)
               (cur + (direction > 0 ? 1u : total - 1u)) % total);
 }
 
-/* Seven display rows. FAV and a category use a bounded window, not a repeating carousel.
+/* Seven display rows. FAV, a category and an engine use a bounded window, not a repeating carousel.
  * Return total for an empty row; a current sound not in the list shows the start. */
 static uint32_t preset_visible(uint32_t cur, uint32_t total, uint32_t row)
 {
     uint32_t first, last;
     if (!total || row >= 7u) return total;
-    if (!list_mode())
+    if (!list_part())
         return (cur + total * 4u + row - 3u) % total;
     first = cur < total && cur > 3u ? cur - 3u : 0u;
     last = total > 7u ? total - 7u : 0u;

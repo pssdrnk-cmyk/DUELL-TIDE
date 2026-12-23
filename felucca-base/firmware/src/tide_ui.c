@@ -1161,19 +1161,19 @@ static void tide_graph(uint32_t graph)
 }
 
 /* ---------------------------------------------------------------- kept over a power cycle --- */
-/* MODE, TIME, WAIT, the ROLL's MUSIC and WASH LEVEL and the rest (TS_*) in TIDE's own record (tide_store.c: the settings record's reserved tail, so
+/* MODE, TIME, WAIT, the ROLL's MUSIC and WASH LEVEL, PATCHES > ENGINE (TS_ENG: 0 ALL, 1 + the engine) and the rest (TS_*) in TIDE's own record (tide_store.c: the settings record's reserved tail, so
  * every backup holds it; an earlier build's object 48 is read once; plan §4.5), not in the bytes the first build used (1.1 uses them). ARP, PITCH and WILD are the morph's own byte
  * (ui.c ui_morph_cfg). The record is read once at power-on and after a settings restore (none or damaged: the defaults; neither is written back); a change is saved ~2 s after the last one,
  * while stopped and not during ERASE DATA (tide_store_poll) */
-enum { TS_MODE, TS_TIME, TS_TARGET, TS_WAIT, TS_VARY, TS_KNOB, TS_WASH, TS_OLD, TS_TURNS = TS_OLD, TS_POLY, TS_SYNC, TS_ARC, TS_STYLE, TS_REC, TS_ANS, TS_ANSON, TS_N };   /* (TS_OLD: the fields of the first record; a record of that length loads, the later fields at their defaults) */
-static uint8_t tide_seen[TS_N], tide_seen_ok;
+enum { TS_MODE, TS_TIME, TS_TARGET, TS_WAIT, TS_VARY, TS_KNOB, TS_WASH, TS_OLD, TS_TURNS = TS_OLD, TS_POLY, TS_SYNC, TS_ARC, TS_STYLE, TS_REC, TS_ANS, TS_ANSON, TS_ENG, TS_N };   /* (TS_OLD: the fields of the first record; a record of that length loads, the later fields at their defaults) */
+static uint8_t tide_seen[TS_N] __attribute__((aligned(4))), tide_seen_ok;   /* (aligned, as w and b below: 16 bytes copied by the word; by the byte they cost 240 B of flash) */
 /* each field's byte; read back: a value under TS_LIM kept, else TS_DEF (TS_LIM 0: masked with TS_DEF). A field whose feature is gone has no variable
  * (TS_VAR 0): the record keeps its byte (the same size, so a build that reads it still can), read and ignored, always written as TS_DEF: TURNS (TAKE
  * TURNS, 1), and since b21 TARGET (SOUND), VARY BARS, POLY, OFFBEAT (SYNC), ANSWER (BASS LINE) and ANSWER ON (the other part) */
 static volatile uint8_t *const TS_VAR[TS_N] = {&gl.mode, &gl.time, 0, &gl.wait, 0, &tide_knobs, &morph_wlvl, 0, 0,
-                                               0, &sqm_arc, &tide_style, &tide_rec_replace, 0, 0};
-static const uint8_t TS_LIM[TS_N] = {GM_JOURNEY + 1u, GLIDE_TIMES, 3, GLIDE_WAITS, 0, KS_N + 2u, 0, 3, 3, 3, 3, STY_CUSTOM, 2, 6, 2},
-                     TS_DEF[TS_N] = {GM_WANDER, 3, 0, 0, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0, 1, 0};
+                                               0, &sqm_arc, &tide_style, &tide_rec_replace, 0, 0, &list_eng};
+static const uint8_t TS_LIM[TS_N] = {GM_JOURNEY + 1u, GLIDE_TIMES, 3, GLIDE_WAITS, 0, KS_N + 2u, 0, 3, 3, 3, 3, STY_CUSTOM, 2, 6, 2, NENGINES + 1u},
+                     TS_DEF[TS_N] = {GM_WANDER, 3, 0, 0, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0, 1, 0, 0};
 /* While a built-in drone multi (M25, M26: MU_DRONE) is the multi loaded, TIDE plays STYLE DRONE: the five rows are DRONE's and TIDE SETTINGS
  * shows DRONE. What was set (the five rows and STYLE) is kept here and comes back when any other multi (or none) is loaded; the store always gets the
  * kept values, so the saved STYLE never changes. A hand edit of a row while the drone multi is loaded lasts until then. Main loop only (no audio cost) */
@@ -1197,7 +1197,7 @@ static void tide_drone(int reread)
 }
 static void tide_settings(void)
 {
-    uint8_t w[TS_N];
+    uint8_t w[TS_N] __attribute__((aligned(4)));
     uint32_t i;
     int reread = !tide_seen_ok || tide_tail_new;
     if (tide_tail_new) {                                 /* a settings restore (editor_backup.c) brought other fields: read them again */
@@ -1205,7 +1205,7 @@ static void tide_settings(void)
         tide_seen_ok = 0;
     }
     if (!tide_seen_ok) {
-        uint8_t b[TS_N] = {[TS_ARC] = 0u, [TS_STYLE] = STY_CUSTOM, [TS_REC] = 0u};   /* (the defaults of the fields an older record lacks) */
+        uint8_t b[TS_N] __attribute__((aligned(4))) = {[TS_ARC] = 0u, [TS_STYLE] = STY_CUSTOM, [TS_REC] = 0u};   /* (the defaults of the fields an older record lacks) */
         uint32_t have = tide_store_load_min(b, TS_N, TS_OLD);
         if (have) {                                      /* (an older record: STYLE CUSTOM, its values kept) */
             for (i = 0; i < TS_N; i++)

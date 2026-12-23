@@ -93,20 +93,23 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #178, and four USER slots.
 
    - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
-   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those under ALL only, not in a TYPE).
+   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those only while TYPE and ENGINE are both ALL).
    - **Hold SAVE** asks "OVERWRITE #12 \<name\>?" — the slot your sound came from.
      - Turn **knob 1** in the dialog to pick another slot.
      - Turn **knob 2 (RENAME)** to give the sound a new name first: the NAME screen opens; OCT+ there brings you back to the dialog with the new name. OCT+ says yes.
    - Whatever was in that slot is replaced.
    - With TIDE, if TRAVEL has moved the part to another sound, the dialog adds "SAVES THE LOADED SOUND / KEEP FIRST = AS HEARD": SAVE stores the sound as loaded, so do KEEP first to save what you hear (TIDE guide, KEEP).
-   - Knob 4 **RESTORE** takes your sound out of the slot again and the factory sound comes back.
+   - To get one factory sound back, use **Restore** on the slot in the web editor. SAVE > TOOLS has RESTORE ALL, for every slot at once.
    **Tip:** a short press of SAVE opens the SAVE page you used last, with its list where you left it. From a sequencer page (STEP, PARAMETER LOCKS) it opens PATTERNS; the first press after power-on opens MULTIS in LAYER and PATCHES in DUEL and STEREO. SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Hold SAVE on PATTERNS or MULTIS saves over the slot you picked ("SAVE OVER <name>?", OCT+ yes); an empty multi slot asks for a name first.
 
 ## Saving things
 - **PATCHES**: one list of 182 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 50 more (#129 to #178; #164 to #171 are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #178), and any can be marked FAV.
   - **The list order:** all the factory sounds (#1 to #124, then #125 to #178), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
   - A slot holds the sound you saved there, or else its factory sound.
-  - Knob 1 steps the slots, knob 2 filters by type, knob 3 marks favourites, knob 4 RESTORE brings the factory sound back (the card is not shown when the slot holds the factory sound already).
+  - **Knob 1 PATCH** steps the list you see and loads each sound.
+  - **Knob 2 TYPE** filters by kind: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, and FAV (your favourites) last.
+  - **Knob 3**: a turn left puts the star on the sound or takes it off, a turn right opens the save window (the same as holding SAVE). One turn is one change; let the knob rest for a moment before the next.
+  - **Knob 4 ENGINE** filters by engine: ALL, ANALOG, FM6, WHEEL, PHYSICAL, NOISE, WAVE, GROUND. TYPE and ENGINE work together (PAD with WAVE: the WAVE pads), and each only offers what has a sound under the other. Neither changes the sound that plays, and both are kept over a restart.
   - **SAVE > TOOLS** has RESTORE ALL (every slot gets its factory sound).
   - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 49 is #178, programs 124 to 127 are #125 to #128).
   - CC119 (any value but 0) just before a program change on a part's channel (STEREO or DUEL) makes that program change glide: a factory sound of the engine the part plays goes on the other MORPH end, and one AUTO TIDE trip glides there with AUTO TIDE's TIME and the STYLE's wash, from the next downbeat, while PLAY runs, or on an external MIDI clock that arrives without a Start (then from the next beat); notes are not cut. Another engine or a saved (USER) sound loads as before, and so does every program change while AUTO TIDE's own trip runs. CC119 0 cancels. Made for a sequencer that picks the FM-1's sounds (owner's Blipbrain box).
