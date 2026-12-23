@@ -7,7 +7,7 @@ typedef struct {
     int32_t a, e, f, h;                                 /* the level of the last block; the lumps in it; its level a moment ago; the height of the wave */
 } at_wave_t;
 typedef struct {
-    int32_t cur, set;                                   /* the wave that breaks next; where the set is */
+    int32_t cur, set, boom;                             /* the wave that breaks next; where the set is; the blocks to the thump */
     int32_t z[3][3];                                    /* the stones' ring and the hollow's two: pitch and state */
     int32_t y;                                          /* the half rate's last sample */
     at_wave_t w[2];

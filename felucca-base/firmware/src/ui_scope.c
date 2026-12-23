@@ -69,7 +69,7 @@
 #define WLG_FOOT 5                                   /* the rows at the lane's top and foot over which it runs out */
 #define WLG_D (WLG_K * WLG_P * 4)                    /* (the reach in 1/4 px: the table of the light's colours) */
 #if TIDE_HOME
-#define WLG_LOW (WLG_K > 2 ? WLG_D - WLG_D * hm.l / 1280 : WLG_D)   /* .. in the lanes of now (ui_graph.c hm: 4/5 of it with both parts chosen, gliding there) */
+#define WLG_LOW (WLG_K > 2 ? WLG_D - WLG_D * clamp(UT_HM_LANE_ON - (y1 - y0), 0, 30) / 150 : WLG_D)   /* .. in the lane of now (4/5 of it in a low one, gliding there) */
 #else
 #define WLG_LOW (WLG_K > 2 && y1 - y0 < 56 ? WLG_D * 4 / 5 : WLG_D)
 #endif
@@ -530,7 +530,7 @@ static void ui_part_tag(uint32_t k, int32_t y, int hot)
  * ridge's, as tall, at the top) and how many fit WL_STEP apart (the return) */
 static int32_t wl_fit(int32_t h, int32_t *a, int32_t *st)
 {
-    const int32_t aa = clamp(h * 3 / 10, 2, WL_AMAX), room = h - 3 - 2 * aa;   /* (the front fills most of the lane: 20 px of a 68-row half) */
+    const int32_t aa = clamp(h * 3 / 10 + (TIDE_HOME && h > 65 ? (h - 65) / 4 : 0), 2, WL_AMAX), room = h - 3 - 2 * aa;   /* (the front fills most of the lane: 20 px of a 68-row half) */
     int32_t n = clamp(room / WL_STEP + 1, 1, WL_HN);
     *a = aa;
     *st = room;
@@ -572,7 +572,7 @@ static void wl_col(int32_t x, int32_t ya, int32_t yb, int32_t w16, uint16_t c, i
 #if TIDE_HOME
 static int32_t wl_sc = 256;                              /* (HOME as the sound: the pictures are kept at one height, WL_HOME_A, and drawn at their lane's, 1/256: with both parts chosen the lanes are
                                                           * lower, and the stacks stay whole as the selection moves instead of starting over) */
-#define WL_HOME_A 19                                     /* (wl_fit's of a lane of the page with one part chosen) */
+#define WL_HOME_A 26                                     /* (wl_fit's of a lane of the page with one part chosen) */
 #endif
 static int32_t wl_atx(const wl_t *s, uint32_t r, int32_t x16, int32_t xl16, int32_t mul)
 {
@@ -635,8 +635,8 @@ static int32_t wlg_edge(const int16_t *z)
 {
     return wlg_max(z[0] + WLG_P * 16, wlg_max(wlg_max(z[-1], z[1]) + (WLG_P == 4 ? 55 : 73), wlg_max(z[-2], z[2]) + (WLG_P == 4 ? 0 : 48)));
 }
-/* the light on one side of the front (sg -1: over it, 1: under it) in rows y0 .. y1. fy: the front's height in every column, 1/16 px; t, end: wlg_tab's */
-static void wlg_side(const int16_t *fy, int32_t sg, int32_t y0, int32_t y1, const uint16_t *t, int32_t end)
+/* the light on one side of the front (sg -1: over it, 1: under it) in rows y0 .. y1, the line in px short of the lane at each end. fy: the front's height in every column, 1/16 px; t, end: wlg_tab's */
+static void wlg_side(const int16_t *fy, int32_t sg, int32_t y0, int32_t y1, const uint16_t *t, int32_t end, int32_t in)
 {
     enum { N = WLG_NC / 2 };
     const int32_t st = sg * (int32_t)cv_w, kmin = sg > 0 ? y0 : -1 - y1, kmax = sg > 0 ? y1 + 1 : -y0;   /* (over the line row y is -1 - y) */
@@ -653,7 +653,7 @@ static void wlg_side(const int16_t *fy, int32_t sg, int32_t y0, int32_t y1, cons
             const int32_t r2 = wlg_edge(z + j + 2), n2 = (r0 + 2 * r1 + r2) >> 2;
             if (j >= 0) {
                 for (i = 0; i < 2; i++) {
-                    const int32_t x = 2 * j + i, e = wl_abs(2 * x - (WLG_NC - 1)) - (WLG_NC - 1 - 2 * WL_SOFT);   /* (1/2 px into a soft end) */
+                    const int32_t x = 2 * j + i, e = wl_abs(2 * x - (WLG_NC - 1)) - (WLG_NC - 1 - 2 * (WL_SOFT + in));   /* (1/2 px into a soft end) */
                     const int32_t d = e > 0 ? ds + e * e * (end >> 2) / (WL_SOFT * WL_SOFT) : ds;   /* (toward the soft ends as if further away: gone where the line is) */
                     int32_t a = (3 * z[j] + (i ? z[j + 1] : o)) >> 2;
                     if (!ds)                         /* (the line itself, its own rows too: the two sides meet in its middle, so it never lies on plain background) */
@@ -711,7 +711,9 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                                                                                       * a turn of knob 1 redraws the waves with a picture: ui_graph.c graph_signature) */
     const int32_t fstr = ux.mono || ux.bw ? (TIDE_HOME ? 75 + 25 * br / 256 : 100) : str;   /* (HOME as the sound: quieter than the chosen part's, still brighter than its other lines) I12: GREY / MONO: the other part's front line at full strength, so it does not read as switched off */
     const uint16_t bg = swap16(T_BG);
-    const int32_t cx16 = (WL_X0 + WL_X1) * 8, hw16 = (WL_X1 - WL_X0) * 8;   /* (the front's middle and half width, 1/16 px) */
+    const int32_t in = TIDE_HOME ? UT_HM_OFF_IN * (256 - br) / 256 : 0, x0 = WL_X0 + in, x1 = WL_X1 - in, lw = TIDE_HOME ? 12 + 6 * br / 256 : 14;   /* (HOME as the sound: the part that is not chosen stands further back: narrower, its
+                                                                      * line thinner. lw: half the front line, 1/16 px) */
+    const int32_t cx16 = (WL_X0 + WL_X1) * 8, hw16 = (x1 - x0) * 8;   /* (the front's middle and half width, 1/16 px) */
     int32_t a, st, nf = wl_fit(y1 - y0, &a, &st), nr = s->hn < (uint32_t)nf ? (int32_t)s->hn : nf, r, c, gs = 0, left, m0, sp, mid = (y1 - 2 - a) * 16 + 8;
     int32_t yb[WL_HN], xl[WL_HN], xr[WL_HN], mul[WL_HN], py[WL_HN];
     uint16_t col[WL_HN], ft[WL_HN][17];              /* (each ridge's colours by the share of a pixel its stroke covers, 0 .. 16 sixteenths: on the background) */
@@ -794,16 +796,16 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
         int16_t fy[WLG_NC + 1];                      /* (the front's height in every column, the last one twice) */
         const uint32_t xf = ux_mix(T_BG, col[0], fstr), xc = wlg_sp(xf), xh = wlg_sp(ux_mix((uint16_t)xf, 0xFFFFu, WLG_WHITE * br / 256)), xb = wlg_sp(T_BG);   /* (the tube's colour, its core's and the background, spread) */
         for (c = 0; c < WLG_NC; c++)
-            fy[c] = (int16_t)(yb[0] + (shp & 1u ? wl_atx(s, 0u, (c + WL_X0) * 16, xl[0], mul[0]) : WL_RP(0, wl_ripc(k, c + WL_X0 - 1) + 16384u / 150u)));
+            fy[c] = (int16_t)(yb[0] + (shp & 1u ? wl_atx(s, 0u, clamp(c + WL_X0, x0, x1) * 16, xl[0], mul[0]) : WL_RP(0, wl_ripc(k, c + WL_X0 - 1) + 16384u / 150u)));
         fy[WLG_NC] = fy[WLG_NC - 1];
         if (glow) {
             uint16_t gt[WLG_D];
             const int32_t end = wlg_tab(gt, col[0], (WLG_REST + s->lum) * (WLG_DIM + (100 - WLG_DIM) * br / 256) / 100, WLG_LOW);   /* (a low lane, both parts chosen: a smaller light on the smaller wave) */
             const int32_t lo = wlg_max(ymin, y0 + (TIDE_HOME ? UT_HM_BAR_TOP : 1));   /* (the bar's rows: no light on the name over them) */
             for (r = -1; r < 2; r += 2)
-                wlg_side(fy, r, lo, ymax, gt, end);
+                wlg_side(fy, r, lo, ymax, gt, end, in);
         }
-        int32_t y0f = fy[0], fm = 0;                 /* (fm: the front's height between the last column and this one) */
+        int32_t y0f = fy[in], fm = 0;                 /* (fm: the front's height between the last column and this one) */
 #if WL_FLOW
         const int32_t lst = 256 - (int32_t)(wl_bpos & 255u);   /* (what is left of the last ridge, 1/256) */
 #else
@@ -812,7 +814,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 #else
         int32_t y0f = shp & 1u ? yb[0] + wl_atx(s, 0u, WL_X0 * 16, xl[0], mul[0]) : yb[0] + WL_RP(0, wl_ripc(k, WL_X0));   /* (the front's height in this column; the next one's is found in the loop) */
 #endif
-        for (c = WL_X0; c <= WL_X1; c++) {
+        for (c = x0; c <= x1; c++) {
 #if WL_FLOW
             const uint32_t cph = wl_ripc(k, c);
 #if !WL_GLOW
@@ -820,7 +822,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
 #endif
 #endif
 #if WL_GLOW
-            const int32_t x16 = c * 16, yn = fy[c + 1 - WL_X0], e = c - WL_X0 < WL_X1 - c ? c - WL_X0 : WL_X1 - c, sf = glow && e < WL_SOFT ? e * 32 / WL_SOFT : 32;   /* (sf: the soft ends, 1/32) */
+            const int32_t x16 = c * 16, yn = fy[c + 1 - WL_X0], e = c - x0 < x1 - c ? c - x0 : x1 - c, sf = glow && e < WL_SOFT ? e * 32 / WL_SOFT : 32;   /* (sf: the soft ends, 1/32) */
 #else
             const int32_t x16 = c * 16, yn = (shp & 1u) && c < WL_X1 ? yb[0] + wl_atx(s, 0u, x16 + 16, xl[0], mul[0]) : !(shp & 1u) && c < WL_X1 ? yb[0] + WL_RP(0, nph) : y0f;
 #endif
@@ -849,11 +851,11 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
                     const int32_t a0 = (ya + y[0]) / 2, a1 = (y[0] + yn) / 2;
 #if WL_GLOW
                     fm = a0;
-                    wlg_tube(c, (a0 < a1 ? a0 : a1) - 14, (a0 < a1 ? a1 : a0) + 14, glow ? 0 : ft[0], xc, xh, sf, ymin, ymax);
+                    wlg_tube(c, (a0 < a1 ? a0 : a1) - lw, (a0 < a1 ? a1 : a0) + lw, glow ? 0 : ft[0], xc, xh, sf, ymin, ymax);
 #else
                     wl_col(c, a0, a1, 28, col[0], fstr, y0 + 1, y1 - 1, ft[0], bg);
 #endif
-                    hz = ((a0 < a1 ? a0 : a1) - 14) >> 4;
+                    hz = ((a0 < a1 ? a0 : a1) - lw) >> 4;
                 } else {                             /* (an older ridge: a 1-px stroke from its height in the last column, anti-aliased as the front (a plain whole-row line
                                                       * moves in 1-px jumps), the rows above the horizon only) */
                     const int32_t t16 = (ya < y[r] ? ya : y[r]) - 8, b16 = (ya < y[r] ? y[r] : ya) + 8;   /* (the stroke's top and bottom, 1/16 px) */
@@ -891,10 +893,10 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
     }
     if (!glow) {   /* b11 MORPH polish (design review 2.1): soft ends: the columns within WL_SOFT px of each end fade into the background (with the light every line has faded itself) */
         int32_t row;
-        for (c = WL_X0; c <= WL_X1; c++) {
-            const int32_t e = c - WL_X0 < WL_X1 - c ? c - WL_X0 : WL_X1 - c;
+        for (c = x0; c <= x1; c++) {
+            const int32_t e = c - x0 < x1 - c ? c - x0 : x1 - c;
             if (e >= WL_SOFT) {
-                c = WL_X1 - WL_SOFT;                     /* (the middle is untouched: on to the right end) */
+                c = x1 - WL_SOFT;                     /* (the middle is untouched: on to the right end) */
                 continue;
             }
             for (row = y0 + 1; row < y1; row++) {             /* (every row a line can reach: wl_col's y0 + 1 .. y1 - 1) */
@@ -988,14 +990,17 @@ static void wl_rows(uint32_t y)
 /* TEMPLATE 9: the picture in the big area, screen rows ay .. ay + ah - 1, all of it (the hint is in the slim row under it). Taller than one canvas (gfx.c CV_MAX, 124 rows):
  * each part's half on a canvas of its own, blitted at its first row */
 #if TIDE_HOME                                            /* (the rows between the two waves, where sound 2's name stands with both chosen: they open as the lanes part; ui_home.c home_names) */
-#define HM_GAP_Y hm_mix(UT_HM_WV_END - UT_HM_LANE, UT_HM2_NM2_Y)
-#define HM_GAP_END hm_mix(UT_HM_WV_END - UT_HM_LANE, UT_HM2_WV2_Y)
+#define HM_TO(k, off, on) ((off) + ((on) - (off)) * (256 + hm.b[k] - hm.b[(k) ^ 1]) / 512)   /* (one part chosen: a place between part k in the back and in front; both: halfway) */
+#define HM_LN(k) hm_mix(HM_TO(k, UT_HM_LANE_OFF, UT_HM_LANE_ON), UT_HM2_LANE)
+#define HM_CUT HM_TO(0, UT_HM_CUT_OFF, UT_HM_CUT_ON)
+#define HM_GAP_Y hm_mix(HM_CUT, UT_HM2_NM2_Y)
+#define HM_GAP_END hm_mix(HM_CUT, UT_HM2_WV2_Y)
 #endif
 static void wl_area(int32_t ay, int32_t ah)
 {
 #if TIDE_HOME                                            /* (HOME as the sound: with both parts chosen each lane stands under its own name: ui_home.c. A lane's rows end with its canvas; its first
                                                           * ones, empty, lie above it) */
-    const int32_t ln = hm_mix(UT_HM_LANE, UT_HM2_LANE), y1 = hm_mix(ay + ah, UT_HM2_WV_END), ym = HM_GAP_Y, y2 = HM_GAP_END;
+    const int32_t y0e = hm_mix(HM_TO(0, UT_HM_WV1_OFF, UT_HM_WV1_ON), UT_HM2_NM2_Y), y1 = hm_mix(ay + ah, UT_HM2_WV_END), ym = HM_GAP_Y, y2 = HM_GAP_END;
     const int32_t a0 = WL_HOME_A, a1 = WL_HOME_A;
     ay = hm_mix(ay, UT_HM2_WV1_Y);
 #else
@@ -1012,7 +1017,7 @@ static void wl_area(int32_t ay, int32_t ah)
     cv_bg = T_BG;
     cv_oy = -ay;
 #if TIDE_HOME
-    wl_stack(0, ym - ln, ym);
+    wl_stack(0, y0e - HM_LN(0), y0e);
 #else
     wl_stack(0, ay, ym);
 #endif
@@ -1026,7 +1031,7 @@ static void wl_area(int32_t ay, int32_t ah)
     cv_bg = T_BG;
     cv_oy = -y2;
 #if TIDE_HOME
-    wl_stack(1, y1 - ln, y1);
+    wl_stack(1, y1 - HM_LN(1), y1);
 #else
     wl_stack(1, y2, y1);
 #endif

@@ -2319,7 +2319,7 @@ SOUNDS = [
     # Cars that pass on a wet road at night: each one's fall ends on the held note; between them the city hums (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=4, name='NIGHT STREET', cat='FX', text=True, bseed=1611, bamt=20,  # #181
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 119, 'E1': 3, 'E2': 58, 'E3': 52, 'E4': 46, 'E5': 70, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 111, 'E1': 3, 'E2': 58, 'E3': 52, 'E4': 46, 'E5': 70, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'E2': 112, 'E5': 116, 'REV': 56,
@@ -2327,10 +2327,10 @@ SOUNDS = [
     # A plane over the house: its echo from the ground sweeps down to the note and up again (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=5, name='FLYOVER', cat='FX', text=True, bseed=1648, bamt=20,  # #182
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 113, 'E1': 4, 'E2': 85, 'E3': 60, 'E4': 60, 'E5': 44, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 113, 'E1': 4, 'E2': 85, 'E3': 60, 'E4': 80, 'E5': 50, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
-            'E2': 20, 'E3': 90, 'REV': 70,
+            'E4': 110, 'E5': 127, 'REV': 70,
          }),
     # The sea in the dark: waves, each another, and the suck back over the stones (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=6, name='BLACK TIDE', cat='FX', text=True, bseed=1685, bamt=20,  # #183

@@ -69,8 +69,8 @@ The other engines bring their own control:
 | RAIN | a far wash, near drops | AMOUNT, CLOSE (far or beside you), SIZE (small high drops or big low ones), WIND (gusts) |
 | WIND | gusts that whistle | FORCE, GUSTS, WHISTLE (it sings on your note), LEAVES |
 | INSECTS | a warm night | SWARM (up to seven), SPEED, FAR, AIR (the night behind them) |
-| CITY | cars going past | TRAFFIC, SPEED (faster falls further), FAR (the kerb or behind the houses), WET |
-| PLANE | right over the house | JET (propellers or a jet), HEIGHT, SPEED, WHINE (the turbine) |
+| CITY | cars going past | TRAFFIC (cars in bunches, or a stream), SPEED (faster falls further), FAR (the kerb or behind the houses), WET |
+| PLANE | right over the house | JET (propellers or a jet), HEIGHT, HOLLOW (a plain roar or a ringing one), HOLD (it passes, or it hangs overhead as a drone) |
 | SEA | waves on stones | SWELL (small and quick or big and slow), BREAK (heaves or crashes), PEBBLES, FAR |
 | WHALE | calls that get answers | CALLS (a moan or a whole song), BEND (how far they glide), ROUGH, DEPTH (how far away) |
 | SONAR | inside a submarine | PING (soft and rare or loud and often), ECHO (its returns: how loud, how far apart), HULL (hum and creaks), DEPTH |
@@ -94,6 +94,7 @@ These are the sound's own settings: they record into the pattern with REC armed,
 - The waves show the sound like an oscilloscope:
   - a held note stands still,
   - a chord beats,
+  - the selected sound's wave is the large one, the other sound's stands smaller behind it,
   - the newest wave in front, glowing (not in GREY, PAPER and MONO); a note makes it brighter,
   - the older ones fainter behind it;
   - at rest the lines lie flat.

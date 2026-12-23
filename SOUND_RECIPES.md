@@ -661,10 +661,10 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
   - RAIN: AMOUNT drizzle .. downpour, CLOSE far wash .. near drops, SIZE small high .. big low drops, WIND even .. gusts.
   - WIND: FORCE, GUSTS steady .. gusts and lulls, WHISTLE two bands on the note and its fifth, LEAVES.
   - INSECTS: SWARM one after the other, up to seven, SPEED cold .. hot night, FAR near .. a carpet far off, AIR.
-  - CITY: TRAFFIC a car now and then .. a stream, SPEED and with it the fall of the pitch (hardly .. seven semitones), FAR kerb .. behind the houses, WET dry .. spray that hangs in the air.
-  - PLANE: JET propellers .. jet, HEIGHT over the roof .. high up, SPEED (and whether the propellers fall from the fifth or the octave), WHINE the turbine, heard while it comes.
-  - SEA: SWELL small and quick (2.5 s) .. big and slow (14 s; on a BEAT line only the size), BREAK heaves .. booms on the note and crashes, PEBBLES sand .. shingle, FAR at your feet .. behind the dunes. The biggest wave is every eighth.
-  - WHALE: CALLS deep moans .. a song of cries and whistles, BEND, ROUGH pure .. growling, DEPTH beside you .. only its echo.
+  - CITY: TRAFFIC bunches of four with long gaps .. a stream (on a BEAT line the first of a bunch is on it), SPEED and with it the fall of the pitch (hardly .. seven semitones), FAR kerb .. behind the houses, WET dry .. spray that hangs in the air.
+  - PLANE: JET propellers .. jet (its turbine from the middle up, heard while it comes), HEIGHT over the roof .. high up, HOLLOW a plain roar .. a deep ringing one (the echo from the ground, on the note overhead), HOLD it passes .. slows down overhead .. hangs there, a drone, until the knob comes back.
+  - SEA: SWELL small and quick (2.5 s) .. big and slow (14 s; on a BEAT line only the size), BREAK heaves .. crashes, with a thump on the note a 16th later, PEBBLES sand .. shingle, FAR at your feet .. behind the dunes. The biggest wave is every eighth.
+  - WHALE: CALLS deep moans .. a song of cries and whistles, BEND, ROUGH pure .. growling, DEPTH in the bay .. only its echo.
   - SONAR: PING soft and rare .. loud, often and sweeping, ECHO how loud and how far apart the three returns are (half, normal, double), HULL hum and creaks, DEPTH dry .. a long dark tail.
   - SPACE: STORM a rare tick .. a crackle with whistlers over each other, FALL half a beat .. about five, TONES the chord made of noise, HISS.
   - UNCANNY: VOWEL a hum .. oh to ah .. ah to ee, SIZE giant .. doll, AIR sung .. whispered, WRONG tired .. it stops breathing (about 43) .. its head changes size (55 on) .. its pitch stands still (70) .. two vowels at once (86 on).
@@ -682,7 +682,7 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
   | #179 INSECT NIGHT | INSECTS | SWARM 104, SPEED 60, FAR 36, AIR 44 | 90 | FREE | chorus 20, reverb 40 | SWARM 50, FAR 76, AIR 84, reverb 60 |
   | #180 LEAVES | WIND | FORCE 118, GUSTS 90, WHISTLE 0, LEAVES 127 | 100 | FREE | chorus 24, reverb 30 | FORCE 110, LEAVES 127, reverb 50 |
   | #181 NIGHT STREET | CITY | TRAFFIC 58, SPEED 52, FAR 46, WET 70 | 110 | 2 BAR | reverb 34 | TRAFFIC 112, WET 116, reverb 56 |
-  | #182 FLYOVER | PLANE | JET 85, HEIGHT 60, SPEED 60, WHINE 44 | 110 | 4 BAR | reverb 34 | JET 20, HEIGHT 90, reverb 70 |
+  | #182 FLYOVER | PLANE | JET 85, HEIGHT 60, HOLLOW 80, HOLD 50 | 110 | 4 BAR | reverb 34 | HOLLOW 110, HOLD 127, reverb 70 |
   | #183 BLACK TIDE | SEA | SWELL 80, BREAK 86, PEBBLES 72, FAR 25 | 110 | 4 BAR | reverb 30 | BREAK 50, FAR 104, reverb 72 |
   | #184 WHALE CALL | WHALE | CALLS 64, BEND 64, ROUGH 44, DEPTH 75 | 110 | FREE | reverb 58 | CALLS 104, BEND 96, DEPTH 112 |
   | #185 SONAR ROOM | SONAR | PING 48, ECHO 80, HULL 60, DEPTH 65 | 110 | 2 BAR | reverb 40 | ECHO 112, HULL 110, DEPTH 108 |

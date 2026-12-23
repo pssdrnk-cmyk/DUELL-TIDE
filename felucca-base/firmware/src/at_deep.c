@@ -9,12 +9,12 @@ AT_FN int32_t at_hz(int32_t p)                       /* the step of a pitch; wha
     return at_step(p < 0 ? 0 : p);
 }
 
-/* the water both are in, on b: four allpasses in a ring of 0.37 s at a quarter of the rate, darker at every turn. DEPTH (knob 4): how long it rings and how little is left of the thing itself.
+/* the water both are in, on b: four allpasses in a ring of 0.37 s at a quarter of the rate, darker at every turn. dp (knob 4, DEPTH): how long it rings and how little is left of the thing itself.
  * Its level jumps about by 6 dB as the sea's does (a few strong scatterers), and it is never quite silent */
-AT_FN void at_water(atmos_t *S, at_water_t *T, int32_t *b)
+AT_FN void at_water(atmos_t *S, at_water_t *T, int32_t dp, int32_t *b)
 {
     static const uint16_t LEN[4] = {331, 613, 1171, 1980};
-    int32_t x[CTL / 4], dp = S->k[3], i, j, a, y;
+    int32_t x[CTL / 4], i, j, a, y;
     at_wind(S, 0);
     for (i = 0; i < (int32_t)CTL / 4; i++) {
         uint32_t p = T->p--;
@@ -36,7 +36,7 @@ AT_FN void at_water(atmos_t *S, at_water_t *T, int32_t *b)
     S->pan = (S->g >> 9) - 10000;                       /* (all of it drifts as the gusts go) */
 }
 
-/* WHALE: CALLS (a low moan now and then .. a song of cries and whistles), BEND how far they glide, ROUGH a pure tone .. a throat that growls and breaks, DEPTH beside you .. miles away.
+/* WHALE: CALLS (a low moan now and then .. a song of cries and whistles), BEND how far they glide, ROUGH a pure tone .. a throat that growls and breaks, DEPTH in the bay .. miles away.
  * A call is a line of pitch and a line of loudness with their own peaks, five points each. It ends on the held note, its fifth or its octave (KEY); on BEAT lines it arrives there ON the line. Four calls
  * make a phrase, then a second animal far off answers, then there is a rest; a phrase comes back a few times before there is a new one */
 static const int8_t AT_CALL[8][12] = {   /* pitch (quarter semitones from where it lands) at 0, 1/4, 1/2, 3/4, the end; loudness at 1/4, 1/2, 3/4, the end; length (64 blocks: 46 ms); semitones above the held note; how much throat */
@@ -115,7 +115,7 @@ AT_FN void at_whale(atmos_t *S, int32_t *b)
     }
     S->hit = 0;
     at_sing(S, W, b);
-    at_water(S, &W->w, b);
+    at_water(S, &W->w, 11000 + ((S->k[3] * 5) >> 3), b);  /* (a whale is never right beside you) */
 }
 
 /* SONAR: PING (a soft one now and then .. a sharp one that sweeps, again and again), ECHO how loud and how far apart its three returns are, HULL the boat: its hum on the note, and steel that creaks,
@@ -148,7 +148,7 @@ AT_FN void at_sonar(atmos_t *S, int32_t *b)
         at_echo_t *o = &R->o[i];
         int32_t ev = i > 7 ? S->f : i > 4 ? slip : ping;
         if (i == 8)
-            at_water(S, &R->w, b);
+            at_water(S, &R->w, S->k[3], b);
         if (ev && !o->wait) {                           /* (a return still on its way is left alone) */
             a = mulq15(AT_PING[i].lev << 7, ev);
             if (i > 1)
