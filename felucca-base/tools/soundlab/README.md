@@ -27,7 +27,7 @@ Renders are deterministic: same tree + same options = identical bytes. `multi` N
 The options added by lanes A / B beyond this list (`--dry`, `--solo`, `--fx`, `--ringout`, `--g NAME=VAL`, `--dump-params`) are in `soundlab --help`.
 Every metric, its JSON path and the old script it comes from: `METRICS.md`. Proof that soundlab gives the old lanes numbers: `REPRODUCE.md`.
 Known limits: per-part figures (steals, odd/even per part) use the mix, not stems (`--solo` stems are not wired into `measure` yet), and the voice log has no voice ids.
-Old "chord held" renders (`RR_SHIFT -12`) held only G3: use `--keys chord:G3` to compare; a full chord picks an octave that reaches every note (`keys_octave` in the JSON). `--keys` notes are what SOUNDS (a part TRN is compensated): `--keys-raw` presses the keys as they sound with TRN 0 so TRN shows, `--keys-turn MS` presses the keys one after another in the order given (PRIO, arp ORDER).
+Old "chord held" renders (`RR_SHIFT -12`) held only G3: use `--keys chord:G3` to compare; a full chord picks an octave that reaches every note (`keys_octave` in the JSON). `--keys` notes are what SOUNDS (a part TRN is compensated): `--keys-raw` presses the keys as they sound with TRN 0 so TRN shows, `--keys-turn MS` presses the keys one after another in the order given (PRIO, arp ORDER). `--keys-gap AT:MS` lets every key go AT ms into the recording and strikes it again MS ms later (a repeated note: how far does the level dip).
 ## Metrics (`PREFIX.metrics.json`; all dB are dBFS or ratios as stated)
 
 | Group | Metric | Definition |

@@ -187,6 +187,7 @@ static void sl_usage(void)
          "  --dry | --fx dry|delay|reverb|full   FX sends: all 0 | none of delay+reverb | delay only | reverb only | as stored      --nofx drc  letters: d delay, r reverb, c chorus sends 0\n"
          "  --solo 1|2       the other part's LEVEL 0     --g NAME=V  a global (BPM DTIME DFDBK DCOLOR DMDEP DMODE .. or its label)     --p [1.|2.]NAME=V  a part value (DLY REV CHOR LEVEL SUBLVL SUBOCT .. or its label)\n"
          "  --keys-raw       the keys by what they sound with TRN 0 (default: the notes are what SOUNDS, TRN is compensated)     --keys-turn MS  keys pressed one after another, MS apart, in the order given\n"
+         "  --keys-gap AT:MS every key let go AT ms into the recording and struck again MS ms later (a repeated note)\n"
          "  --ringout SEC    after the last bar: keys up, transport stopped, SEC more seconds (the tails)      --skip N  bars played and not recorded (default 4 with TIDE, else 0)\n"
          "  --transport on|off   the sequencer (default on for a multi, off for a sound: the held keys alone, bars by time)      --uncap  no NOTES budget\n"
          "  --echo-room N    ECHO TO ROOM 0..127 (the delay's repeats into the reverb, a setting of the unit; default: a new unit's)\n"
@@ -207,6 +208,7 @@ typedef struct {
     char nofx[8];
     int solo, uncap, transport, dump_params, control;   /* transport -1: default */
     int keys_raw, keys_turn_ms, arc;                    /* (arc: --arc off|rise|drop after the style, -1 = the style's) */                         /* --keys-raw: the keys as pressed (part 1's TRN not compensated); --keys-turn MS: pressed one after another, in the order given */
+    int gap_at, gap_ms;                                 /* --keys-gap AT:MS: the keys up from AT ms for MS ms, then down again */
     double ringout;
     int echo_room;                                      /* --echo-room, -1: the default */
     int kick, kick_duck;                                /* --kick; --kick-duck, -1: the default */
@@ -281,6 +283,7 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
     char fn[600], keytext[96], sname[48];
     uint32_t i, p, b, macc = 0, bar = 0, curbar = 0, started = 0, nsamp = 0, perbar, guard, skip, nb = (uint32_t)o->bars, bar_rec = 0;
     int transport = o->transport >= 0 ? o->transport : (o->multi > 0 ? 1 : 0), style = o->style, ev_i, fire_end;
+    uint32_t gap_keys = 0;
     int keys_n = 0, keys[8], keys_oct = 0, keys_drop = 0, k0_set = 0, stag_n = 0;
     uint32_t stag_bit[8] = {0};
     double bar_t[4096], ring_start = -1.0;
@@ -570,6 +573,13 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
             for (i2 = 0; i2 < due && i2 < (uint32_t)keys_n; i2++)
                 m |= stag_bit[i2];
             fm1_in.notes = m;
+        }
+        if (o->gap_ms > 0) {                            /* --keys-gap */
+            uint32_t a = (uint32_t)o->gap_at * (FS / 100u) / 10u, z = a + (uint32_t)o->gap_ms * (FS / 100u) / 10u;
+            if (nsamp < a)
+                gap_keys = fm1_in.notes;
+            else
+                fm1_in.notes = nsamp < z ? 0u : gap_keys;
         }
         /* ---- events at the start of a bar (bar 0 ones ran before PLAY) */
         if (bar_rec > 0) {
@@ -1058,6 +1068,10 @@ int sl_render_main(int argc, char **argv)
         } else if (!strcmp(k, "--keys-turn")) {
             NEEDV;
             o.keys_turn_ms = atoi(v);
+        } else if (!strcmp(k, "--keys-gap")) {
+            NEEDV;
+            if (sscanf(v, "%d:%d", &o.gap_at, &o.gap_ms) != 2 || o.gap_at < 1 || o.gap_ms < 1)
+                return fprintf(stderr, "soundlab render: --keys-gap AT:MS, both in ms\n"), 2;
         } else if (!strcmp(k, "--ringout")) {
             NEEDV;
             o.ringout = atof(v);
