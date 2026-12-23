@@ -115,6 +115,12 @@ static int settings_import(persist_t *p, int n)
 #ifdef FELUCCA_FAVORITES
     memcpy(&favorites, &p->favorites, sizeof favorites);
     favorites.filter = favorites.filter == 1u;
+    {   /* a starred factory sound of an engine that was cut (engconv.c): the star goes where the sound went (sounds.c DS_MOVED) */
+        uint32_t i;
+        for (i = 0; i < DS_NMOVED; i++)
+            if (favorite_set(DS_MOVED[i][0], DS_MOVED[i][1], 0))
+                favorite_set(DS_MOVED[i][2], DS_MOVED[i][3], 1);
+    }
     memset(favorites.factory[FAV_WAVE_ROW], 0, FAV_GROUND_AT);   /* DIGITAL's starred presets (engine 1, not in the product): cleared (bytes 8..15 hold GROUND's flags, 16..31 WAVE's, favorites.c) */
 #endif
     if (tide_tail_ok(p->map_tail + TIDE_TAIL_AT)) {   /* (no TIDE record in it: the unit's own stays) */

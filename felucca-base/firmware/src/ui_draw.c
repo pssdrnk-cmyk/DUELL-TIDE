@@ -831,7 +831,7 @@ static uint8_t grid_mot;                               /* the next grid card's p
  * Set by cells_plan (ui_draw_page, before the frame is drawn); a change of either draws the page whole (its cells move). cell_seg_n / cell_seg_i: the CHOICE the next card shows (its option count and
  * the option's place in the knob's order), set by draw_columns for that card only; 0: not a choice */
 static uint8_t cell_n, cell_at[4] = {0xFFu, 0xFFu, 0xFFu, 0xFFu}, cell_seg_n, cell_seg_i;
-#define CELLS_ON (grid_on == 14 || grid_on == 15)       /* the cells of template 8, also on the ENGINE page of LOFI / NOISE (grid_on 15: K1 is the engine row, the cards K2 .. K4 are cells) */
+#define CELLS_ON (grid_on == 14 || grid_on == 15)       /* the cells of template 8, also on the ENGINE page of NOISE / GROUND (grid_on 15: K1 is the engine row, the cards K2 .. K4 are cells) */
 #define ENG_LIST_ON (grid_on == 15 && ui.hot_t && ui.hot_col == 0u)   /* K1 turning on that page: the engine list in the top cell's place (ui_graph.c draw_graph) */
 /* TEMPLATE 9, the AREA page (grid_on 16, ui_tokens.h UT_A_*; LAYOUT_IMPLEMENTATION_PLAN.md block A): knob 1 is a LINE (no card) on rows 27 .. 47, the page's picture is drawn into the big area (area_rect),
  * knobs 2 .. 4 are cards in ONE card row. area_cols: 3 (columns of 76) or 2 (columns of 118); area_two: a card label of this page needs two lines, so every card of the page starts one label line higher
@@ -1415,7 +1415,7 @@ static void draw_card_grid(uint32_t c, const char *label, const char *val, const
                 cv_blit((uint32_t)gx, (uint32_t)gy);
                 continue;
             }
-            if (CELLS_ON) {                                     /* TEMPLATE 8: a cell of the CELL pages (the ENGINE page of LOFI / NOISE) */
+            if (CELLS_ON) {                                     /* TEMPLATE 8: a cell of the CELL pages (the ENGINE page of NOISE / GROUND) */
                 card_paint(&CG8, c, gx, gw, gh, label[0] ? lb : "", vb, val, unit, vc, ratio, hot, ctr, 0);
                 cv_blit((uint32_t)gx, (uint32_t)gy);
                 continue;
@@ -1855,11 +1855,9 @@ static int card_hidden_vp(const int16_t *vp)
         return 1;
     /* (FM6's AMP ENV knobs show; they carry the carrier operators' envelopes, eng_fm6.c fm6_env_derive) */
     if ((vp == &t->p[P_ED_SHP] || vp == &t->p[P_LD_SHP] || vp == &t->p[P_E2SHP] || vp == &t->p[P_L2SHP]) && mod_shp_inert(t))   /* the SHAPE depths
-                                                         * of AMP DEST, LFO 1 DEST, ENV 2 DEST, LFO 2 DEST with a wave that has no shape input (mod.c mod_shp_inert: ANALOG not PWM / SYNC, LOFI not PLS, TRIO with no pulse) */
+                                                         * of AMP DEST, LFO 1 DEST, ENV 2 DEST, LFO 2 DEST with a wave that has no shape input (mod.c mod_shp_inert: ANALOG not PWM / SYNC) */
         return 1;
     if (ENGINES[t->eng_req % NENGINES]->ownenv && (vp == &t->p[P_ED_PIT] || vp == &t->p[P_ED_SHP] || vp == &XV(t, X_ESAT)))   /* AMP DEST's PITCH, TIMBRE and SATURATION take ENV 1, which an engine with its own operator envelopes (FM6) does not run (core.h ownenv; docs/MOD_INERT_TABLE.md OWN ENV) */
-        return 1;
-    if (ENGINES[t->eng_req % NENGINES] == &ENG_LOFI && vp == &t->p[P_E2] && t->p[P_E1] != RW_PLS)   /* DUELL 1.1: LOFI's PULSE WIDTH (K4) is the pulse's only; every other WAVE hides it */
         return 1;
     if (ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG && vp == &t->p[P_E4] && t->p[P_E0] != 4)   /* ANALOG's PW (audit P09) is PWM's width only: every other WAVE hides it */
         return 1;
@@ -2286,7 +2284,7 @@ static void draw_foot(void)
 static void engine_card(uint32_t c)
 {
     uint32_t e = TSEL->eng_req % NENGINES;
-    if (grid_on == 5 || grid_on == 15) {   /* TEMPLATE 2 row 1 (FINAL_V1_02_engine): the card, the knob mark 1 and the engine's name (M, left aligned, one baseline, no highlight pill); the same row over LOFI's / NOISE's cells */
+    if (grid_on == 5 || grid_on == 15) {   /* TEMPLATE 2 row 1 (FINAL_V1_02_engine): the card, the knob mark 1 and the engine's name (M, left aligned, one baseline, no highlight pill); the same row over NOISE's / GROUND's cells */
         char key[16];
         uint32_t h, i, hot = c == ui.hot_col && ui.hot_t;
         const char *nm = eng_shown(ENGINES[e]->name);
@@ -2470,13 +2468,13 @@ static int area_plan(const page_t *pg, uint32_t g)
     area_two = (uint8_t)two;
     return moved;
 }
-/* the ENGINE pages without a picture: LOFI and NOISE (grid_on 15; the ENGINE page's K1 slot has no card, so cells_plan gives K2 .. K4 the cells) */
+/* the ENGINE pages without a picture: NOISE and GROUND (grid_on 15; the ENGINE page's K1 slot has no card, so cells_plan gives K2 .. K4 the cells) */
 static int eng_cells(const page_t *pg)
 {
     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
-    return pg->graph == GR_ENGINE && (e == &ENG_LOFI || e == &ENG_NOISE || e == &ENG_GROUND);
+    return pg->graph == GR_ENGINE && (e == &ENG_NOISE || e == &ENG_GROUND);
 }
-/* K1 turning from an ENGINE page with a picture (grid_on 5) onto LOFI / NOISE (15) or back: the page is drawn again WITHOUT the body's BG fill (no flicker on a knob
+/* K1 turning from an ENGINE page with a picture (grid_on 5) onto NOISE / GROUND (15) or back: the page is drawn again WITHOUT the body's BG fill (no flicker on a knob
  * turn); only the rows the NEW layout leaves between its strips and cells are filled here, the pixels that end as BG anyway (none of them is drawn over afterwards) */
 static void eng_gaps(void)
 {
@@ -3916,7 +3914,7 @@ static void ui_draw_page(uint32_t counting)
         if (!ui.perf && !page_over && gp->scope == SC_TRACK && gp->graph == GR_MOD)
             g = 4;
         if (!ui.perf && !page_over && gp->graph == GR_ENGINE)
-            g = eng_cells(gp) ? 15 : 5;                 /* (LOFI and NOISE have no picture: cells under the K1 row) */
+            g = eng_cells(gp) ? 15 : 5;                 /* (NOISE and GROUND have no picture: cells under the K1 row) */
         if (!ui.perf && !page_over && (area_page(gp) || TIDE_PAGE(gp) || TIDE_WAVE_PAGE(gp)))   /* TIDE hook; TEMPLATE 9 (block C): the AREA pages (over the ARP / list / STEP exceptions above: ARP 1/3, ARP 2/3, PARAMETER LOCKS, SEQUENCER, GLOBAL SCALE, CHORD, PATCHES, MULTIS, PATTERNS) */
             g = 16;
         if (perf_pg)                                    /* TEMPLATE 9: the PERFORM page (PERFORM_NEW_LAYOUT_V4: knob 1's line with SELECT = BALANCE, the 4 x 4 boxes in the area, three cards) */
@@ -3931,7 +3929,7 @@ static void ui_draw_page(uint32_t counting)
             g = 13;
         {
             static uint8_t list_was;
-            int sw = (g == 15 && grid_on == 5) || (g == 5 && grid_on == 15);   /* (K1 turning onto LOFI / NOISE or off them) */
+            int sw = (g == 15 && grid_on == 5) || (g == 5 && grid_on == 15);   /* (K1 turning onto NOISE / GROUND or off them) */
             int moved = (g == 14 || g == 15) && cells_plan(gp);
             if ((g == 16 || g == 5) && area_plan(gp, g))   /* (TEMPLATE 9: the card row's columns or its two-line row changed) */
                 moved = 1;

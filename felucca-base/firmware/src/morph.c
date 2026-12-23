@@ -9,8 +9,8 @@
  * DUELL/release_drafts). A sound's saved or factory End B, a SAVE's re-make and the settings' fresh B still roll once from the Original (morph_roll_cfg).
  *
  * SMART rules: a smooth value rolls also from 0 (no wake-up coin); a matrix amount rolls only when it is not 0 (WILD wakes zeros); never rolled: switches and
- * choices, whole-semitone pitch (WILD only), the LFO LEVELs, SUB HARMONICS and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (LOFI SWEEP / VIBRATO / PULSE WIDTH,
- * FORMANT SHIFT, PHYSICAL BOW, PHASE and WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
+ * choices, whole-semitone pitch (WILD only), the LFO LEVELs, SUB HARMONICS and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
+ * PHYSICAL BOW, WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
  * Tags (MT[] below, the engines' MET[]; SPEC appendix B, REVIEW_LIST.md):
  *   MK_CONT  continuous: an end = the original + an offset uniform over 0 .. AMOUNT % of the range (truncated, so never
  *            more; at least one step), random sign (every parameter moves: many small changes,
@@ -26,7 +26,7 @@
  *            in WILD (the EQ: a mix tool; its limits stay in WILD); MF_DUCK: the DUCK values roll in SMART only while the ducker is on (DEPTH > 0), in WILD always. Every limit keeps |offset| <= AMOUNT %
  *   MK_FADE  a choice that the audio path cross-fades (mxf, core.h): AMOUNT % chance that an end differs; then any other
  *            allowed value (MF_NFADE: only 0..lim-1, an original outside that is never rolled). The multimode filter's SLOPE
- *            and an engine's choices (P_E0..P_E7: ANALOG E0, LOFI E1, ..) are switches: SMART draws them (MF_SW) but never sets them, WILD flips
+ *            and an engine's choices (P_E0..P_E7: ANALOG E0, ..) are switches: SMART draws them (MF_SW) but never sets them, WILD flips
  *            them; the morph_build still cross-fades an end that differs (a WILD or hand-set end). The LFO shapes (P_LWAVE, P_L2WAVE) are the same
  *   MK_SLOT  a matrix slot (SRC DST AMT as one route). SMART: an assigned route stays as it is, SRC and
  *            DST never change, no route is added or removed; only AMT rolls (continuous, by the one percentage), also of a route whose destination the roll does not move. A slot that is
@@ -37,13 +37,13 @@
  *   MK_HARD  a choice that cannot be faded: never rolled (rule 2)
  *   MK_EX    never rolled at all (rule 3): engine, level, tuning, voice mode, arp, LFO polarity, insert type, ...
  * Mode-dependent tags (B.4) are read with the original's mode (morph_tag); a roll never changes a mode.
- * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_open): no dead filter path (ANALOG,
- * TRIO: low-pass never below ~130 Hz; a band-pass / high-pass end keeps its band at ~200 Hz..3 kHz / below ~1.3 kHz over the
+ * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_open): no dead filter path (
+ * ANALOG: low-pass never below ~130 Hz; a band-pass / high-pass end keeps its band at ~200 Hz..3 kHz / below ~1.3 kHz over the
  * ENV -> FLT sweep and half the LFO -> FLT one, lower for ANALOG SIN / TRI; when only a move beyond AMOUNT would do that,
- * the end keeps the original's TYPE; NOISE / LOFI tone floors), resonance against drive (ANALOG: a
+ * the end keeps the original's TYPE; NOISE's tone floors), resonance against drive (ANALOG: a
  * roll that lifts RES above 100 does not lift DRV), ATK never above max(original, ~1 s) (never silent), source levels and
- * depths that only rise a little (MF_RISE: noise, sub, DIST send, LFO -> AMP), SUS floor, ceilings for PHYS DAMP and BOW and
- * VOICE BRTH (no endless notes, no lost voicing). New matrix routes only by morph_add_routes, no self-loops (see MK_SLOT).
+ * depths that only rise a little (MF_RISE: noise, sub, DIST send, LFO -> AMP), SUS floor, ceilings for PHYS DAMP and BOW
+ * (no endless notes). New matrix routes only by morph_add_routes, no self-loops (see MK_SLOT).
  * FM6's sound is its patch (fm6_patch), not t->p: morph_fm_* moves 65 of its bytes too (operator OL and EG rates / levels, pitch EG,
  * LFO speed / delay / depths), blended per block into fm6_eff (eng_fm6.c fm6_morph hook), never into the stored patch. Not done: the spec's
  * render of a test note at roll time (an engine's state is the part's own: a test render would disturb the live voices);
@@ -51,7 +51,7 @@
  *
  * The fader (morph_apply): continuous values blend linearly (Q8, rounded: fader 0 is End A and 127 End B exactly); a choice
  * that differs fades through mxf (the other end's value and its weight: LFO WAVE 1/2 cross-fade both shapes, ANALOG WAVE 0..4
- * and filter TYPE, PHASE WAVE / WAVE2, TRIO MODE, WHEEL REG, LOFI WAVE PLS / TRI / SAW); a matrix slot whose route is the same
+ * and filter TYPE, WHEEL REG); a matrix slot whose route is the same
  * at both ends only moves its amount, a slot whose route differs fades the A route out over the first half of the fader and
  * the B route in over the second (the switch happens at amount 0: no jump; nothing needs a ninth slot).
  *
@@ -220,11 +220,7 @@ static const mtag_t MTX[NX] = {
  * E excluded */
 typedef struct { const engine_t *e; mtag_t t[8]; } metag_t;
 static const metag_t MET[] = {
-    {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC (E5 E6) never roll, E8 is unused: filter 1 rolls as on every engine */
-    {&ENG_PHASE, {T_F, T_F, T_C, T_C, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX}},   /* E7 (its own SUB) is an unused slot */
-    {&ENG_LOFI, {T_HARD, T_FN(3), T_C, T_C, T_C, T_C, T_HARD, T_C}},
-    {&ENG_FORMANT, {T_C, T_C, T_CL, T_CF(MF_CAP, 3), T_C, T_CF(MF_CEIL, 100), T_C, T_C}},
-    {&ENG_TRIO, {T_EX, T_PIT, T_PIT, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX, T_C}},   /* MODE CUT RES (E5 E6 E7) are unused slots: filter 2's TYPE CUTOFF 2 RES 2 roll on the TWIN stream */
+    {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC, INT2 (E5 E6 E8) never roll: filter 1 rolls as on every engine */
     {&ENG_WHEEL, {T_F, T_EX, T_C, T_C, T_HARD, T_C, T_C, T_HARD}},                               /* E2 (its own SUB) is an unused slot */
     {&ENG_PHYS, {T_HARD, T_C, T_C, T_CF(MF_CEIL, 110), T_C, T_C, T_CF(MF_CEIL, 100), T_C}},
     {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* FREQ RES TRK (E3 E4 E5) are unused slots: filter 1 */
@@ -233,7 +229,7 @@ static const metag_t MET[] = {
      * continuous; BEND and SYNC continuous, a move at most 32 in SMART (both speed the read up, and a sweep of both across the
      * band-limited levels took a sparse table's top partials away within a few % of the fader: a cliff, rule 3-bis), and SYNC
      * rolls also from 0; (SUB: an unused slot); DTN
-     * as PHASE's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
+     * as ANALOG's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
      * b21's WARP MODE (E5) and POSITION SPREAD (E8) are never rolled, WILD too (they draw as the unused slots did: a stored seed rolls the End B it did; BEND's amount is WARP's); what a roll or an edit made of it blends in the morph_build: between two counts continuously (rounded), OFF against a count it flips at the middle */
     {&ENG_WAVE, {T_NEV, T_C, T_CF(MF_CAP, 32), T_CF(MF_CAP, 32), T_EX, T_CF(MF_CAP, 10), T_EX, T_EX}},
     {&ENG_GROUND, {T_C, T_C, T_C, T_C, T_C, T_EX, T_EX, T_EX}},   /* RUN TONE DIRT ALIVE TAIL: every one continuous without a jump */
@@ -286,7 +282,7 @@ static mtag_t morph_cfg_tag(mtag_t g, const engine_t *e, uint32_t id, uint32_t s
     if ((g.flags & MF_STEREO) && !stereo)
         g.kind = MK_EX;
     if (g.kind == MK_FADE && (id >= P_E0 || id == P_LWAVE || id == P_L2WAVE) && !(mrc & MC_LIST))
-        g.flags |= MF_SW;                               /* SMART: an engine's choice (ANALOG E0, LOFI E1, PHASE, WHEEL ..) and the LFO shapes are switches: drawn, not set (WILD flips them above) */
+        g.flags |= MF_SW;                               /* SMART: an engine's choice (ANALOG E0, WHEEL ..) and the LFO shapes are switches: drawn, not set (WILD flips them above) */
     if (pit) {                                          /* PITCH ON, smart: the whole-number ones step, zero stays zero is lifted */
         if (g.kind == MK_EX)
             g.kind = MK_STEP;
@@ -365,9 +361,6 @@ static mtag_t morph_tag(const engine_t *e, const int8_t *o, uint32_t id, uint32_
         }
     if (e == &ENG_ANALOG && k == 1u && o[P_E0] == AW_SYNC)
         g.flags &= (uint16_t)~MF_CAP;                   /* SYNC: the sync interval, not a detune */
-    else if (e == &ENG_LOFI && (k == 3u || k == 2u) && o[P_E0] == BITS_STEP)
-        g.kind = MK_HARD;                               /* CRSH is the stepped envelope there; PULSE WIDTH steps there (12.5 / 25 / 50 / 75 %): a value that steps rolls in WILD only:
-                                                         * MK_HARD is never rolled in SMART and morph_cfg_tag turns it into a MK_STEP choice in WILD */
     else if (e == &ENG_PHYS && k == 1u && o[P_E0] == PM_SYMP)
         g.kind = MK_HARD;                               /* CHRD tunes the sympathetic strings */
     else if (e == &ENG_NOISE && k == 5u && o[P_E0] >= NZ_LFSR)
@@ -377,7 +370,7 @@ static mtag_t morph_tag(const engine_t *e, const int8_t *o, uint32_t id, uint32_
         g.flags |= MF_PIT;
     }
     if (g.kind == MK_FADE && (g.flags & MF_NFADE) && (o[id] < 0 || o[id] >= g.lim))
-        g.kind = MK_HARD;                               /* outside the faded values (ANALOG SYNC / SUB, LOFI NOISE / wave RAM) */
+        g.kind = MK_HARD;                               /* outside the faded values (ANALOG SYNC / SUB) */
     g = morph_cfg_tag(g, e, id, stereo);
     return g;                                           /* (PHYSICAL BOW, also on MEMBRANE, and WAVE SYNC roll also from 0) */
 }
@@ -429,10 +422,10 @@ static int morph_loop(uint32_t s, uint32_t d)          /* an LFO that would modu
 #define MS_N_OLD (MS_DUCK + 1)                           /* the sources of cloud/base3: a WILD roll picks a route's new source among these only, so a stored seed (a patch's saved End B) rolls the End B it did;
                                                           * the CYCLE source is not drawn for (a roll's draws would move), a stored route from it is left whole like MORPH's */
 static int morph_src_ok(uint32_t s) { return s > MS_OFF && s < MS_N_OLD && !MS_PERF(s) && s != MS_MORPH; }   /* (never MORPH) */
-/* engine parameter k that rolls though its tag once kept it out (pitch-like or a choice: LOFI PULSE WIDTH, SWEEP, VIBRATO; PHASE and WAVE DETUNE; PHYSICAL BOW on MEMBRANE): it is still no route destination */
+/* engine parameter k that rolls though its tag once kept it out (pitch-like: WAVE DETUNE; PHYSICAL BOW on MEMBRANE): it is still no route destination */
 static int morph_pitchlike_e(const engine_t *e, const int8_t *o, uint32_t k)
 {
-    return (e == &ENG_LOFI && (k == 2u || k == 4u || k == 5u)) || (e == &ENG_PHASE && k == 4u) || (e == &ENG_WAVE && k == 5u) ||
+    return (e == &ENG_WAVE && k == 5u) ||
            (e == &ENG_PHYS && k == 6u && o[P_E0] == PM_MEMB);
 }
 static int morph_dst_ok(const engine_t *e, const int8_t *o, uint32_t s, uint32_t d, uint32_t stereo)
@@ -581,21 +574,15 @@ static int morph_resp(const engine_t *e, const int8_t *end, uint32_t d)
     if (d == MD_CUT)                                    /* a multimode-filter engine answers to CUT even bypassed (WHEEL too) */
         return 1;                                           /* (the multimode filter is on every engine, bypassed or not: a route to CUT may be added) */
     if (d == MD_SHP)
-        return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_FORMANT || e == &ENG_NOISE ||
-               e == &ENG_PHASE || e == &ENG_TRIO || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
+        return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_NOISE ||
+               e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
     return 1;
-}
-static int morph_cutlike(const engine_t *e, uint32_t k)   /* engine parameter k is a filter cutoff */
-{
-    return e == &ENG_LOFI && k == 7u;
 }
 static int morph_route_e_ok(const engine_t *e, const int8_t *o, uint32_t k, uint32_t stereo)
 {
     mtag_t g = morph_tag(e, o, P_E0 + k, stereo);
     if (g.kind != MK_CONT || (g.flags & (MF_ZERO | MF_CAP | MF_RISE | MF_CEIL | MF_FLOOR)) || morph_pitchlike_e(e, o, k))
         return 0;
-    if (e == &ENG_LOFI && k == 3u)
-        return 0;                                       /* CRSH: the hold / bit steps */
     if (e == &ENG_NOISE && k == 7u)
         return 0;                                       /* CRSH */
     if (e == &ENG_FM6 && k != 1u && k != 2u)
@@ -655,12 +642,12 @@ static void morph_add_routes(uint32_t *rs, const engine_t *e, const int8_t *o, i
             continue;
         d = dd[mr_below(rs, nd)];
         m = 6u + mr_below(rs, 1u + amount * 18u / 100u);   /* 6 .. 24 (heard: CUT 6 is +-0.4 octave) */
-        if (d == MD_CUT || (MD_ENGINE(d) && morph_cutlike(e, d - MD_E1)))
+        if (d == MD_CUT)
             m = m > 16u ? 16u : m;                      /* a cutoff: ~1 octave at most (a dead filter is no sound) .. */
         else if (d == MD_SHP)
             m = m > 20u ? 20u : m;
         a = (mr_below(rs, 2u) ? -(int32_t)m : (int32_t)m);
-        if (a < 0 && !MS_BIPOLAR(s) && (d == MD_CUT || (MD_ENGINE(d) && morph_cutlike(e, d - MD_E1))))
+        if (a < 0 && !MS_BIPOLAR(s) && d == MD_CUT)
             a = -a;                                     /* .. and an envelope / VEL never closes it below the floor */
         for (i = 0, n = 0; i < NMSLOT; i++)
             if (!(end[MSLOT_ID(i)] && end[MSLOT_ID(i) + 1u] && end[MSLOT_ID(i) + 2u])) {
@@ -831,8 +818,8 @@ static void morph_open(int8_t *end, const int8_t *o, uint32_t cut, uint32_t ftid
 /* ------------------------------------------------ loudness rules --- */
 /* A SMART roll keeps the loudness near the Original's (tests/roll_loudness.c: at AMOUNT 20, 90 % of the rolls within +-4.5 dB,
  * 99 % within +-8 dB). Measured there, the big swings came from: the DIST insert switched on from 0 (its clipper and make-up,
- * ~-3 dB at any amount: a DIST from 0 rises only by the AMOUNT, up to its +40 limit), FM6 carriers' levels and decay rates (fm_tag), PHASE's resonant waves (~9 dB under
- * the others), the filter's net cutoff closing (CUT plus the envelopes' FLT depths), the sustain level and, on a sound that
+ * ~-3 dB at any amount: a DIST from 0 rises only by the AMOUNT, up to its +40 limit), FM6 carriers' levels and decay rates (fm_tag),
+ * the filter's net cutoff closing (CUT plus the envelopes' FLT depths), the sustain level and, on a sound that
  * decays, its decay time. The rules steer before they cap: a move that would push the loudness too far goes the other way
  * by as much (the move stays whole); only when that does not fit is it shortened. Tone parameters keep the full window.
  * The LFOs' -> FLT depths (LFO 1, LFO 2) move at most 32 steps (MT: at AMOUNT 100 a deep LFO trough, an ENV 2 sweep and a matrix route
@@ -921,16 +908,6 @@ static void morph_env_level(int8_t *end, const int8_t *o, const int8_t *st, uint
     if (s < 48 && d > 0 && (end[P_DEC] > dhi || end[P_DEC] < dlo))
         end[P_DEC] = (int8_t)(end[P_DEC] > dhi ? dhi : dlo);
 }
-/* PHASE: the resonant waves (RSAW RTRI RTRP) sound ~9 dB under the others: a roll stays on the Original's side */
-#define PD_RESO(w) ((w) >= 5)
-static int32_t morph_pd_side(int32_t w, int32_t o)      /* w moved into o's side (never o itself when there is another) */
-{
-    int32_t lo = PD_RESO(o) ? 5 : 0, n = PD_RESO(o) ? 3 : 5, k;
-    if (PD_RESO(w) == PD_RESO(o))
-        return w;
-    k = lo + (w + o) % (n - 1);
-    return k >= o ? k + 1 : k;
-}
 /* the multimode filter's rolled CUT / RES / MODE / SLOPE (SMART and WILD): never silent or dead. The output is the low-pass, band-pass and
  * high-pass shares of the rolled MODE (voice.c uf_run: lw, bw, hw in 1/64); a share of at least a quarter needs its CUT where the content is:
  * band-pass share: CUT 30 .. 50 (~500 Hz .. 2 kHz) and SLOPE 12 dB, RES at most MORPH_UF_RESBP (a thin resonant slice otherwise); low-pass share
@@ -984,7 +961,7 @@ static void morph_uf_safe(const int8_t *o, const int8_t *org, int8_t *end, uint3
     if (end[P_FREEB] > (rq > MORPH_UF_RES ? rq : MORPH_UF_RES))
         end[P_FREEB] = (int8_t)(rq > MORPH_UF_RES ? rq : MORPH_UF_RES);
 }
-/* filter 1 on ANALOG and TRIO (the "no dead path" rule of morph_open does not apply): a band-pass or high-pass share keeps its band where the notes
+/* filter 1 on ANALOG (the "no dead path" rule of morph_open does not apply): a band-pass or high-pass share keeps its band where the notes
  * are over the sweeps of ENV 1 / ENV 2 / LFO -> FLT (dial steps: a depth of 58 moves the cutoff 58 steps, 7 octaves: the band left the sound). The depths go back toward the original's, then CUT
  * (inside morph_uf_safe's window again). A sine or triangle source has no harmonics above the note: its window is the lower one */
 static void morph_uf_open(const int8_t *o, int8_t *end, const engine_t *e)
@@ -1040,30 +1017,10 @@ static void morph_rules(const engine_t *e, const int8_t *o, const int8_t *st, in
 {
     int32_t win = (int32_t)amount * 127 / 100;
     morph_env_level(end, o, st, amount);
-    if (e == &ENG_ANALOG || e == &ENG_TRIO) {           /* their cutoff steering (morph_cut_steer, with ENV 1 / ENV 2 / matrix routes to CUT): filter 1 closed by a rolled ENV -> FLT depth and a lower CUT would
+    if (e == &ENG_ANALOG) {                             /* its cutoff steering (morph_cut_steer, with ENV 1 / ENV 2 / matrix routes to CUT): filter 1 closed by a rolled ENV -> FLT depth and a lower CUT would
                                                          * silence the sound. Steered on filter 1's CUT with filter 1's MODE as the type (morph_uf_safe then keeps its windows) */
         int32_t m = end[P_FREEC], bw = m <= 64 ? m : (127 - m) * 64 / 63, lw = m < 64 ? 64 - m : 0, hw = m > 64 ? (m - 64) * 64 / 63 : 0;
         morph_cut_steer(end, o, st, P_FREEA, win, bw >= lw && bw >= hw && bw >= 16 ? 1 : hw > lw ? 2 : 0);
-    }
-    if (e == &ENG_PHASE) {                              /* (SMART never sets the waves, MF_SW: with the start as the side this stays a no-op on a chain too) */
-        int32_t wa = st[P_E1] ? st[P_E1] - 1 : st[P_E0];   /* WAVE2 "-" plays WAVE */
-        end[P_E0] = (int8_t)morph_pd_side(end[P_E0], st[P_E0]);
-        if (end[P_E1] && PD_RESO(end[P_E1] - 1) != PD_RESO(wa))
-            end[P_E1] = (int8_t)(morph_pd_side(end[P_E1] - 1, wa) + 1);
-    }
-    if (e == &ENG_LOFI) {
-        {                                               /* the tone floor: min(Original, start, 20); a move below it turns the other way about the start */
-            int32_t s7 = st[P_E7], m7 = o[P_E7] < 20 ? o[P_E7] : 20, y = 2 * s7 - end[P_E7];
-            m7 = s7 < m7 ? s7 : m7;
-            if (end[P_E7] < m7)
-                end[P_E7] = (int8_t)(y <= 127 ? y : m7);
-        }
-        if (st[P_E0] == BITS_8BIT) {                    /* CRSH > 64 drops the 8-bit chip to a 4-bit staircase (eng_lofi.c): */
-            if (st[P_E3] > 64 && end[P_E3] < 65)        /* the end stays on its side of it (3-bis: no cliff; the start's side, the Original's on a chain of SMART rolls) */
-                end[P_E3] = 65;
-            else if (st[P_E3] <= 64 && end[P_E3] > 64)
-                end[P_E3] = 64;
-        }
     }
 }
 
@@ -1169,7 +1126,7 @@ static void morph_roll_step(const int8_t *org, const int8_t *st, int8_t *end, co
     amount = amount > 100u ? 100u : amount;
     for (id = 0; id < P_COUNT; id++) {
         mtag_t g = morph_tag(e, o, id, stereo);
-        const param_desc_t *pd = (e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7)) || (e == &ENG_ANALOG && id == P_E5) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : id == P_LWAVE || id == P_L2WAVE ? &MORPH_LW_OLD : morph_desc(e, id);
+        const param_desc_t *pd = (e == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7)) || (e == &ENG_ANALOG && (id == P_E5 || id == P_E7)) ? &MORPH_E7_OLD : e == &ENG_ANALOG && id == P_E0 ? &MORPH_AW_OLD : id == P_LWAVE || id == P_L2WAVE ? &MORPH_LW_OLD : morph_desc(e, id);
         uint32_t *r = id >= P_E2FLT && id <= P_L2SHP ? &rs2 : &rs;   /* (ENV 2 / LFO 2 DEST: their own stream, so a seed of
                                                                        * before draws every other value as it did) */
         if (MORPH_OLD(id)) {                             /* the TWIN FILTER's ids: the draws they had (task 3 rolls their new values) */
@@ -1230,7 +1187,7 @@ static void morph_roll_step(const int8_t *org, const int8_t *st, int8_t *end, co
         morph_rules(e, org, st, end, amount);                 /* (WILD: no dead-filter, resonance, tone or loudness rule) */
     if (e->ufilt)
         morph_uf_safe(st, org, end, amount);                 /* (the multimode filter, SMART and WILD: never a silent or dead combination) */
-    if ((e == &ENG_ANALOG || e == &ENG_TRIO) && !(mrc & MC_WILD))
+    if (e == &ENG_ANALOG && !(mrc & MC_WILD))
         morph_uf_open(st, end, e);
     morph_twin_roll(o, st, org, end, e, amount, seed, part);     /* the TWIN FILTER's, the sub's and CYCLE's values: their own stream, after everything else */
     if (!(mrc & MC_WILD))
@@ -2324,6 +2281,26 @@ static uint32_t morph_bv_size(const uint8_t *b, uint32_t avail, uint32_t eng)
     len = TIDE_MBV_SIZE(b, avail, len);                  /* TIDE hook (H9) */
     return len;
 }
+/* the block's bitmap and values: engine eng's End B v against the Original ref (both by wide id), into out (its bitmap and values zero): the next free bit, on a byte */
+static uint32_t morph_bv_put(uint32_t eng, const int16_t *v, const int16_t *ref, uint8_t *out)
+{
+    uint32_t w, at = MBV_HDR * 8u;
+    for (w = 0; w < EXT_P_LEN; w++)
+        if (mbv_wid(w) && !mbv_never(w) && wv_code(eng, w, v[w]) != wv_code(eng, w, ref[w])) {
+            out[2u + w / 8u] |= (uint8_t)(1u << (w % 8u));
+            bs_put(out, &at, wv_code(eng, w, v[w]), wv_bits(eng, w));
+        }
+    return (at + 7u) & ~7u;
+}
+/* .. and back: the values the block b names into end (by wide id, the others as they are); the bit after them, on a byte */
+static uint32_t morph_bv_get(uint32_t eng, const uint8_t *b, int8_t *end)
+{
+    uint32_t w, at = MBV_HDR * 8u;
+    for (w = 0; w < EXT_P_LEN; w++)
+        if (b[2u + w / 8u] >> (w % 8u) & 1u)
+            end[w] = (int8_t)clamp(wv_val(eng, w, bs_get(b, &at, wv_bitsl(eng, w, b[0] & MBV_W4))), -128, 127);
+    return (at + 7u) & ~7u;
+}
 /* part pi's End B as a block into out (MBV_MAX bytes), against the Original ref (EXT_P_LEN values by wide id: what the record / project stores of the sound;
  * the gap at 127 is not read): its length, 0 = no block (the part's morph was never used, or it belongs to another sound). End B as the B end sounds it
  * (the live values with the morph at 127, no ramp: morph_effective_x); nothing of the morph changes */
@@ -2331,7 +2308,7 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
 {
     morph_part_t *mp;
     int16_t v[EXT_P_LEN];
-    uint32_t w, at, eng, i, any = 0;
+    uint32_t at, eng, i, any = 0;
     if (pi >= NSHOWN || !mph[pi].n[0] || morph_stale(&trk[pi], &mph[pi]))
         return 0;
     mp = &mph[pi];
@@ -2340,14 +2317,7 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
     memset(out, 0, MBV_MAX);
     out[0] = MBV_W4;
     out[1] = (uint8_t)(mp->amount + 1u);
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (mbv_wid(w) && !mbv_never(w) && wv_code(eng, w, v[w]) != wv_code(eng, w, ref[w]))
-            out[2u + w / 8u] |= (uint8_t)(1u << (w % 8u));
-    at = MBV_HDR * 8u;
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (out[2u + w / 8u] >> (w % 8u) & 1u)
-            bs_put(out, &at, wv_code(eng, w, v[w]), wv_bits(eng, w));
-    at = (at + 7u) & ~7u;
+    at = morph_bv_put(eng, v, ref, out);
     {
         const uint8_t *pn = mp->pin[mp->top[1] % EDITB_PINH];
         for (i = 0; i < PIN_BYTES; i++)
@@ -2378,18 +2348,14 @@ static uint32_t morph_bv_make(uint32_t pi, const int16_t *ref, uint8_t *out)
 static void morph_bv_load(uint32_t pi, const uint8_t *b)
 {
     morph_part_t *mp = &mph[pi];
-    uint32_t eng = mp->eng, len = morph_bv_size(b, MBV_MAX, eng), w, at, k, i;
+    uint32_t eng = mp->eng, len = morph_bv_size(b, MBV_MAX, eng), at, k, i;
     int8_t end[EXT_P_LEN];
     if (!len)
         return;
     if (b[1])
         mp->amount = (uint8_t)(b[1] - 1u);
     memcpy(end, mp->base, EXT_P_LEN);
-    at = MBV_HDR * 8u;
-    for (w = 0; w < EXT_P_LEN; w++)
-        if (b[2u + w / 8u] >> (w % 8u) & 1u)
-            end[w] = (int8_t)clamp(wv_val(eng, w, bs_get(b, &at, wv_bitsl(eng, w, b[0] & MBV_W4))), -128, 127);
-    at = (at + 7u) & ~7u;
+    at = morph_bv_get(eng, b, end);
     MORPH_LOCK();
     k = (mp->top[1] + 1u) % MORPH_HIST;
     memcpy(mp->h[1][k], end, P_COUNT);

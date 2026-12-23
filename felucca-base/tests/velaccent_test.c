@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 1.1: the velocity ACCENT LIFT is smooth and loudness never falls as velocity rises (release_drafts/VELOCITY_AFTERTOUCH_V1.md). Before, a velocity
- * above 110 added the envelope x 24 >> 7 to the filter / vowel at once (a step at 111): 24 of 127 sounds got QUIETER there, by up to 5.2 dB. Causes and fixes:
+ * above 110 added the envelope x 24 >> 7 to the filter at once (a step at 111): 24 of 127 sounds got QUIETER there, by up to 5.2 dB. Causes and fixes:
  * core.h (accent_lift, accent_dir_*): the lift now ramps from 0 at 110 to 24 at 127, and a filter opens the way its MODE / TYPE opens (LP up, HP down, BP none);
- * eng_noise.c: the make-up gain no longer follows the lifted cutoff; eng_formant.c: the lift opens the presence instead of moving the vowel; eng_phys.c: the lift
+ * eng_noise.c: the make-up gain no longer follows the lifted cutoff; eng_phys.c: the lift
  * is the model's accent instead of its exciter brightness.
- * Scan: every non-retired engine but LOFI (someone else's), its first 8 presets (host_preset) and first 8 factory sounds (host_ds_load), one note (C3, 48),
+ * Scan: every non-retired engine, its first 8 presets (host_preset) and first 8 factory sounds (host_ds_load), one note (C3, 48),
  * velocity 1..127, sends off, STEREO, the RMS of the part's mix 0.5 s after a 4-block skip. Per sound the running maximum of the level over the lower velocities is
  * kept; the sound FAILS if at some velocity its level is more than its allowance below that maximum (levels under FLOOR_DB are not compared).
- * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG PHASE WAVE WHEEL VOICE TRIO NOISE PHYS are exactly monotone (0.00 dB), so their
+ * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG WAVE WHEEL NOISE PHYS are exactly monotone (0.00 dB), so their
  * allowance is NOISE_DB 0.02 dB (rounding). KNOWN exceptions, each printed (KNOWN), and what is left of them:
  *  - FM6, 1.5 dB (largest 1.49, sound 7 near velocity 124): FM6 is an exact DX7 copy; its velocity table raises the modulation index with velocity and the Bessel ripple of FM
  *    moves the level by itself. Not a bug, not changed.
@@ -189,8 +189,6 @@ int main(void)
     lvl = mmap(0, sizeof(double), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
     for (n = 0; n < NENG_SHOWN; n++) {
         e = eng_vis(n);
-        if (str_eq(ENGINES[e]->name, "LOFI"))            /* (eng_lofi.c is being changed by someone else) */
-            continue;
         for (pi = 0; pi < 16u; pi++) {
             if (pi < 8u ? pi >= ENGINES[e]->npresets : pi - 8u >= ds_count(e))
                 continue;
@@ -230,6 +228,6 @@ int main(void)
             nfall += phys_sweep(eng_vis(n), &nrender, &nnan, &worst_all);
     printf("velaccent: %u sounds, %u renders, largest fall %.2f dB (allowance 0.02, FM6 1.5, ANALOG factory 4 1.10, PHYS sweep curved bridge / bowed 2.5: %.2f), %u sounds fall more, %u NaN levels\n", nsound, nrender, worst_all,
            NOISE_DB, nfall, nnan);
-    printf("velaccent: no sound is quieter at a harder velocity (velocity 1..127, every engine but LOFI, 8 presets + 8 factory sounds each)  %s\n", nfall || nnan ? "FAIL" : "ok");
+    printf("velaccent: no sound is quieter at a harder velocity (velocity 1..127, every engine, 8 presets + 8 factory sounds each)  %s\n", nfall || nnan ? "FAIL" : "ok");
     return nfall || nnan ? 1 : 0;
 }

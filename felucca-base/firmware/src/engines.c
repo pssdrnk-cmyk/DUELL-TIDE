@@ -22,10 +22,6 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #define ENG_MEM_FITS(name, size) _Static_assert((size) <= ENG_MEM_PART, name " state over ENG_MEM_PART")
 
 #include "eng_analog.c"
-#include "eng_phase.c"
-#include "eng_lofi.c"
-#include "eng_formant.c"
-#include "eng_trio.c"
 #include "eng_wheel.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_noise.c"
@@ -52,16 +48,54 @@ static const engine_t ENG_RETIRED = {
     .knob = {P_E4, P_E5, P_E6, P_REL},
 };
 #undef RETIRED_E
+/* The engines cut in b22 (core.h ENGI_CUT): no code either, but the ranges and defaults of their eight values, which the stored sounds' bits rest on: engconv.c reads a sound by them and
+ * makes it one of the engine that comes nearest. None of this is shown or played */
+#define CUT_E(hi, def) {"-", F_INT, 0, 0, hi, def, 0}
+#define CUT_S(hi, def) {"-", F_INT, 0, -(hi), hi, def, 0}
+static const engine_t ENG_CUT2 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(7, 0), CUT_E(8, 0), CUT_E(127, 60), CUT_E(127, 64), CUT_E(127, 0), CUT_E(1, 0), CUT_E(0, 0), CUT_E(0, 0)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E2, P_E3, P_E4, P_REL},
+};
+static const engine_t ENG_CUT3 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(4, 0), CUT_E(14, 0), CUT_E(127, 64), CUT_E(127, 0), CUT_E(127, 0), CUT_E(127, 0), CUT_E(3, 0), CUT_E(127, 127)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E4, P_E5, P_E6, P_REL},
+};
+static const engine_t ENG_CUT5 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(127, 0), CUT_E(127, 64), CUT_E(127, 0), CUT_S(12, 0), CUT_E(127, 64), CUT_E(127, 10), CUT_E(127, 64), CUT_E(127, 0)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E4, P_E5, P_E6, P_REL},
+};
+static const engine_t ENG_CUT6 = {
+    .name = "-",
+    .page_title = {"-", "-"},
+    .edit = {CUT_E(15, 0), CUT_S(24, 0), CUT_S(24, -12), CUT_E(50, 6), CUT_E(0, 0), CUT_E(0, 0), CUT_E(0, 0), CUT_E(127, 64)},
+    .note_on = retired_note_on,
+    .render = retired_render,
+    .knob = {P_E4, P_E5, P_E6, P_REL},
+};
+#undef CUT_E
+#undef CUT_S
 
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
     &ENG_ANALOG,                 /* 0 */
     &ENG_RETIRED,                /* 1: reserved (DIGITAL; FM6 is the FM engine) */
-    &ENG_PHASE,                  /* 2 */
-    &ENG_LOFI,                   /* 3 */
+    &ENG_CUT2,                   /* 2: reserved (cut in b22) */
+    &ENG_CUT3,                   /* 3: reserved (cut in b22: its sounds are converted, engconv.c) */
     &ENG_RETIRED,                /* 4: reserved (SAMPLE: silent, core.h ENGI_RETIRED) */
-    &ENG_FORMANT,                /* 5 VOICE (eng_formant.c: "voice" is a sounding note in voice.c) */
-    &ENG_TRIO,                   /* 6 */
+    &ENG_CUT5,                   /* 5: reserved (cut in b22) */
+    &ENG_CUT6,                   /* 6: reserved (cut in b22) */
     &ENG_WHEEL,                  /* 7 */
     &ENG_RETIRED,                /* 8: reserved (GRAIN) */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
@@ -110,7 +144,7 @@ static int eng_gone_on(const track_t *t, uint32_t *code)
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     0,                           /* ANALOG */
     12,                          /* FM6 */
-    2, 3, 5, 6, 7, 9,            /* PHASE LOFI VOICE TRIO WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired) */
+    7, 9,                        /* WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 2, 3, 5, 6: cut) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
     14,                          /* WAVE (DUELL) */
     15,                          /* GROUND (TIDE) */
@@ -328,7 +362,7 @@ static __attribute__((noinline)) uint32_t pat_fl(uint32_t k, uint32_t i)
  * (FM6 until its sounds come); the host renders (tests/hostsim.c host_preset) still read Felucca's presets with it */
 static const uint8_t TRK_DEF[NPART][3] = {{0, 4, 0}, {ENGI_FM6, 4, 0}   /* ANALOG ACID, FM6 PAD */
 #if NPART > 2
-                                          , {3, 0, 0}, {0, 0, 0}                /* (the host rig with four parts: LOFI PULSE LD, ANALOG) */
+                                          , {0, 0, 0}, {0, 0, 0}                /* (the host rig with four parts: ANALOG) */
 #endif
 };
 static uint32_t trk_def_engine(uint32_t i) { return TRK_DEF[i % NPART][0]; }

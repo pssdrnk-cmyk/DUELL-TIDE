@@ -51,8 +51,8 @@ const clickTab = (col, name) => E(`(() => { const b = [...document.querySelector
 await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 1080);
 await c.until("!!window.__app && !!window.__app.unit && !!window.__app.mock", 15000);
 await idle();
-// part 1 on PHASE: an engine with the multimode filter (ufilt 1), so MULTI FILTER 2/2 shows the ENV 2 / LFO 1 / LFO 2 depth sliders (on ANALOG the routes drive its own filter: hidden there, as on the unit)
-await E("(async () => { const u = window.__app.unit; const list = u.info.engines || []; const e = list.indexOf('PHASE'); if (e >= 0 && u.parts[0].eng !== e) await u.setEngine(0, e); return true; })()");
+// part 1 on WHEEL: an engine with the multimode filter (ufilt 1), so MULTI FILTER 2/2 shows the ENV 2 / LFO 1 / LFO 2 depth sliders (on ANALOG the routes drive its own filter: hidden there, as on the unit)
+await E("(async () => { const u = window.__app.unit; const list = u.info.engines || []; const e = list.indexOf('WHEEL'); if (e >= 0 && u.parts[0].eng !== e) await u.setEngine(0, e); return true; })()");
 await idle(); await c.sleep(100);
 await E("(async () => { window.__app.unit.writeParam(0, 43, 1); await window.__app.unit.idle(); return true; })()");   // (cloud job I: the second filter on (LP), so TWIN FILTER, TWIN CUTOFF MOD and TWIN CHAIN are drawn and their sliders dragged)
 await idle(); await c.sleep(100);

@@ -23,7 +23,7 @@
  * running MULTI (whose BD_F12 already holds the chain path), and the extra of the chain when filter 1 is bypassed. DRIVE + PARALLEL + ENV 2 together measured 54 .. 66: split by the design table's ratios */
 #define BD_TW_CHAIN 0u                  /* the chain path with filter 1 running: inside BD_F12 now */
 #define BD_TW_CHAIN_BYP 36u             /* .. with filter 1 bypassed (TWIN LP alone 128 over the bypass, less the LP's 86) */
-#define BD_TW_SVF 61u                   /* LP, BP, HP, NOTCH (TRIO's filter) */
+#define BD_TW_SVF 61u                   /* LP, BP, HP, NOTCH (chain_f2.c f2_svf) */
 #define BD_TW_LADDER 55u                /* LADDER */
 #define BD_TW_COMB 70u                  /* COMB */
 #define BD_TW_DRIVE 18u                 /* DRIVE above 0 */

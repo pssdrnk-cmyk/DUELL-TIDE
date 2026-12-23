@@ -48,8 +48,14 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
  * (eng_ok) and are in no list. A stored sound / part / patch / multi / project that names one loads as it was stored (every value
  * kept, so a save writes it back unchanged) and plays SILENT on the placeholder; the UI says NO ENGINE once (ui_input.c gone_notice)
  * and its engine shows "-" */
-#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u)
-#define NENG_RETIRED 5
+#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u || ENGI_CUT(e))
+#define NENG_RETIRED 9
+/* The engines cut in b22 (a bit per engine number: 2, 3, 5, 6): reserved numbers too, but their stored sounds are not silent, they are converted as they load to the nearest engine there
+ * is (engconv.c, the one place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
+#ifndef ENGI_CUT_MASK
+#define ENGI_CUT_MASK 0x006Cu
+#endif
+#define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_BANK 128u             /* the bank of 128 (program change bank 0 / 1, the favorites' slot bits): #1..#124 and the USER slots U1..U4 (tide.h) */
 #define UP_SLOTS 182u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
@@ -58,12 +64,12 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 /* The velocity ACCENT LIFT (release_drafts/VELOCITY_AFTERTOUCH_V1.md): above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
  * (cutoff += envq15 x ACCENT_MAX >> 7). A step lift made sounds QUIETER at a harder key (up to 5 dB), so it grows
  * linearly from 0 at ACCENT_V0 to ACCENT_MAX (24) at ACCENT_V1 (Q8 weight, 256 at 127): no step. All sites (voice.c twice,
- * voice_chain.c, chain_f2.c) call accent_lift(); the VOICE and PHYS engines read the engine's lift through m->cutoff.
+ * voice_chain.c, chain_f2.c) call accent_lift(); the engine PHYS reads the engine's lift through m->cutoff.
  * Per-site rules (each checked by switching one site off in the 127-sound scan, tests/velaccent_test.c):
  *   - the lift always moved a filter's cutoff UP, but only a low-pass opens that way: a high-pass opens DOWN, a band-pass / notch has no opening (the band only
  *     moves). Filter 1 follows its MODE (accent_dir_mode), filter 2 its TYPE (accent_dir_type): LP up, HP down, BP / NOTCH / COMB none.
  *   - NOISE's make-up gain (eng_noise.c) follows the cutoff without the lift (the lifted cutoff would take gain away as the filter opened) (vmod_t.ucn).
- *   - VOICE does not move the VOWEL with the lift (eng_formant.c: another vowel, another level): the presence of the voice opens; PHYS does not raise the exciter's
+ *   - PHYS does not raise the exciter's
  *     brightness with it (a lower strike level, the modes ripple): the accent of the model (ACC) takes it. */
 #ifndef ACCENT_MAX
 #define ACCENT_MAX 24
@@ -119,7 +125,7 @@ enum {
     F_DSEMI,                               /* TWIN FILTER (ext.h): filter 2's OFFSET, whole dial steps shown as semitones with one decimal (a dial step is 0.1103 octave: 1.3236 st), "+1.3" "-83.4" st */
     F_N99,                                 /* FM6's AMP ENV knobs, 0..127 shown as the DX7 number 0..99 of the loudest carrier ((v * 99 + 63) / 127), no unit (appended: the fmt numbers are in the protocol) */
     F_DEG,                                 /* a phase 0..127 shown as 0..357 degrees ("deg": the LFO's start PHS; appended) */
-    F_VOWL,                                /* VOICE's vowel position 0..127 shown as A E I O U with ">" between two ("A>E"; appended) */
+    F_VOWL,                                /* unused since b22 (the vowel of the engine VOICE; kept: the fmt numbers are in the protocol) */
     F_CLFO                                 /* the delay colour LFO, 0 shown OFF, 1..15 the number (appended) */
 };
 
@@ -388,8 +394,8 @@ typedef struct {                 /* an LFO's state (voice.c lfo_tick): track_t's
 /* DUELL MORPH (morph.c, SPEC 3.3): the cross-fade of a choice that differs between the morph's two ends. While a part's block
  * renders (fx.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
  * weight w (Q15, 1..32767; 0 = no fade, the code path unchanged). Readers: the LFO waves (voice.c lfo_tick), ANALOG's
- * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m), PHASE's WAVE / WAVE2 (eng_phase.c), TRIO's MODE (eng_trio.c),
- * WHEEL's REG (eng_wheel.c), LOFI's WAVE PLS / TRI / SAW (eng_lofi.c). mxf.on = 0: every reader skips it */
+ * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m),
+ * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it */
 enum { MX_LWAVE, MX_L2WAVE, MX_FTYPE, MX_SLOPE, MX_E0, MX_N = MX_E0 + 8 };   /* MX_E0 + k: P_E0 + k of the part's engine; MX_SLOPE: the multimode filter's SLOPE */
 typedef struct {
     uint8_t on;                  /* some w below is not 0 */
@@ -408,7 +414,7 @@ typedef struct {                 /* per-voice control-rate modulation, computed 
                                   * engine's order), 0 = none (every unit on pitch16 / inc, as always: the rest unset) */
     int32_t adelta;              /* .. their pitch: pitch16 + adelta (1/16 semitone), with the same fine */
     int32_t again;               /* .. their level, Q15 (voice.c atg_voice) */
-    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, TRIO, NOISE), inside cutoff and ucut; 0 when it took none */
+    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff and ucut; 0 when it took none */
     int32_t ucn;                 /* filter 1's effective cutoff without the accent (filter 2 LINK and NOISE's make-up follow this) */
     int32_t ucut;                /* filter 1's effective cutoff for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): NOISE's loudness make-up reads it */
 } vmod_t;
@@ -500,10 +506,10 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
     uint8_t atgt;                /* ARP TARGET's units (SPEC 2.3, params.c atgt_bits): ATG_*, 0 = none (ALL only) */
     uint8_t ufilt;               /* 1 = the engine has no filter of its own: the cutoff routes (ENV / LFO FLT, the matrix's CUT) and the FILTER page's
                                   * CUT RES MODE SLOPE (P_FREEA..D) drive the per-voice multimode filter (voice.c uf_run), not the engine's tone control.
-                                  * Every engine has it (ANALOG, TRIO and NOISE have the TWIN FILTER instead of their own: TWIN_FILTER_DESIGN_2); 0 only for an
+                                  * Every engine has it (ANALOG and NOISE have the TWIN FILTER instead of their own: TWIN_FILTER_DESIGN_2); 0 only for an
                                   * engine slot that is not one (engines.c). The multimode filter is bypassed by default (MODE LP, CUT open: bit for bit as without it) */
 } engine_t;
-enum { ATG_NONE, ATG_ANALOG, ATG_TRIO, ATG_FM6, ATG_KINDS };
+enum { ATG_NONE, ATG_ANALOG, ATG_FM6, ATG_KINDS };
 
 /* ------------------------------------------------- tracks, the song --- */
 enum { ST_NOTE, ST_TIE, ST_REST };

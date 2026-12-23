@@ -6,12 +6,12 @@
 #define JRNY_CTX_H
 static const uint8_t JRNY_CTX[178] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
-    155,   /* 0 1 SQUARE 303: -18.2 dB, 527 Hz */
+    155,   /* 0 1 SQUARE 303: -18.2 dB, 526 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
     154,   /* 0 3 RUBBER BAND: -18.2 dB, 197 Hz */
     140,   /* 0 4 SAW 303: -20.3 dB, 1002 Hz */
     178,   /* 0 5 TORCH SONG: -14.9 dB, 187 Hz */
-    117,   /* 0 6 SCREAM 303: -22.7 dB, 1614 Hz */
+    117,   /* 0 6 SCREAM 303: -22.7 dB, 1608 Hz */
     211,   /* 0 7 FUNFARE: -11.4 dB, 657 Hz */
     147,   /* 0 8 WALL OF SAW: -19.0 dB, 619 Hz */
     203,   /* 0 9 SILK CHORUS: -11.7 dB, 485 Hz */
@@ -41,60 +41,32 @@ static const uint8_t JRNY_CTX[178] = {
     202,   /* 0 33 NIGHT DRONE: -12.4 dB, 338 Hz */
     227,   /* 0 34 NEON BRASS: -9.0 dB, 443 Hz */
     251,   /* 0 35 SOLAR WIND: -6.0 dB, 368 Hz */
-    148,   /* 0 36 DIRTY 303: -18.9 dB, 1166 Hz */
+    148,   /* 0 36 DIRTY 303: -18.9 dB, 1165 Hz */
     116,   /* 0 37 TALK 303: -22.8 dB, 1035 Hz */
     130,   /* 0 38 DEEP 303: -21.4 dB, 303 Hz */
-    122,   /* 2 0 ELASTIC BASS: -21.7 dB, 293 Hz */
-    146,   /* 2 1 BRAZEN: -19.4 dB, 205 Hz */
-    179,   /* 2 2 LAMPLIGHT: -15.2 dB, 438 Hz */
-    131,   /* 2 3 WIRE HARP: -21.2 dB, 386 Hz */
-    226,   /* 2 4 CLAVICLE: -8.9 dB, 232 Hz */
-    162,   /* 2 5 PHASE BRASS: -16.6 dB, 256 Hz */
-     97,   /* 2 6 NIGHT REESE: -24.6 dB, 106 Hz */
-    162,   /* 2 7 PHASE STRING: -16.6 dB, 282 Hz */
-    202,   /* 2 8 FAKE KOTO: -12.3 dB, 248 Hz */
-    114,   /* 2 9 FUZZ BASS: -22.5 dB, 306 Hz */
-    147,   /* 2 10 PHASE ORGAN: -18.6 dB, 420 Hz */
-    219,   /* 2 11 AIR SHIMMER: -10.4 dB, 547 Hz */
-    212,   /* 2 12 STAR FIELD: -10.5 dB, 1050 Hz */
-    234,   /* 2 13 MELLOW EP: -8.1 dB, 342 Hz */
-    212,   /* 2 14 DEEP BLUE: -10.8 dB, 812 Hz */
-    218,   /* 2 15 TAPE CLOUD: -9.9 dB, 219 Hz */
-    196,   /* 2 16 ICE STAB: -13.2 dB, 1063 Hz */
-    178,   /* 2 17 SOFT EP: -14.8 dB, 345 Hz */
-    128,   /* 3 0 CARTRIDGE: -20.7 dB, 89 Hz */
-    115,   /* 3 1 PIXEL HERO: -22.9 dB, 513 Hz */
-    209,   /* 3 2 WOW FLUTTER: -11.4 dB, 178 Hz */
-    130,   /* 3 3 MARBLE RUN: -20.7 dB, 338 Hz */
-    125,   /* 3 4 CHIP LEAD: -22.2 dB, 1860 Hz */
-    132,   /* 3 5 CHIP PULSE: -21.3 dB, 1440 Hz */
-    156,   /* 3 6 PIXEL ARP: -18.3 dB, 1232 Hz */
-    203,   /* 3 7 DUSTY DRONE: -11.6 dB, 409 Hz */
-    114,   /* 3 8 ARP BASS: -23.3 dB, 186 Hz */
-    210,   /* 3 9 GRID HUM: -11.0 dB, 324 Hz */
-     99,   /* 5 0 WOW BASS: -25.0 dB, 528 Hz */
-    187,   /* 5 1 VESPERS: -13.9 dB, 430 Hz */
-     83,   /* 5 2 DOO WOP: -27.4 dB, 457 Hz */
-    171,   /* 5 3 GHOST VOICES: -15.7 dB, 668 Hz */
-    220,   /* 5 4 AAH CHOIR: -10.3 dB, 744 Hz */
-    212,   /* 5 5 WHISPER PAD: -11.5 dB, 749 Hz */
-    202,   /* 5 6 PLATE CHOIR: -11.9 dB, 319 Hz */
-    148,   /* 5 7 YO YA: -19.2 dB, 817 Hz */
-    129,   /* 6 0 BREADBIN: -21.0 dB, 156 Hz */
-    147,   /* 6 1 BANSHEE: -18.5 dB, 430 Hz */
-    212,   /* 6 2 CHIP CHAPEL: -11.1 dB, 1137 Hz */
-    211,   /* 6 3 TIN TOLL: -11.4 dB, 724 Hz */
-    115,   /* 6 4 PEBBLE POP: -22.7 dB, 615 Hz */
-    204,   /* 6 5 BELL RING: -12.0 dB, 1170 Hz */
-    220,   /* 6 6 PWM STRINGS: -10.3 dB, 823 Hz */
-    106,   /* 6 7 FAT MONO: -24.4 dB, 182 Hz */
-     99,   /* 6 8 OBOE-ISH: -25.3 dB, 497 Hz */
-    212,   /* 6 9 STRING MACH: -11.2 dB, 1088 Hz */
-    164,   /* 6 10 ARP LEAD: -16.7 dB, 1004 Hz */
-    129,   /* 6 11 SID BASS: -21.3 dB, 150 Hz */
-    166,   /* 6 12 SYNC BASS: -17.4 dB, 3397 Hz */
-    227,   /* 6 13 RAIN STRINGS: -9.3 dB, 656 Hz */
-    195,   /* 6 14 IRON WORKS: -12.6 dB, 565 Hz */
+    128,   /* 0 39 CARTRIDGE: -20.8 dB, 68 Hz */
+     99,   /* 0 40 PIXEL HERO: -24.6 dB, 500 Hz */
+    194,   /* 0 41 WOW FLUTTER: -13.2 dB, 185 Hz */
+    129,   /* 0 42 MARBLE RUN: -20.8 dB, 156 Hz */
+    132,   /* 0 43 CHIP PULSE: -21.4 dB, 1107 Hz */
+    148,   /* 0 44 PIXEL ARP: -18.7 dB, 1030 Hz */
+    203,   /* 0 45 DUSTY DRONE: -11.9 dB, 414 Hz */
+    122,   /* 0 46 ARP BASS: -22.3 dB, 197 Hz */
+    130,   /* 0 47 BREADBIN: -21.4 dB, 193 Hz */
+    155,   /* 0 48 BANSHEE: -18.2 dB, 438 Hz */
+    212,   /* 0 49 CHIP CHAPEL: -11.0 dB, 1105 Hz */
+    220,   /* 0 50 TIN TOLL: -10.4 dB, 803 Hz */
+    116,   /* 0 51 PEBBLE POP: -23.4 dB, 840 Hz */
+    212,   /* 0 52 BELL RING: -11.1 dB, 1390 Hz */
+    220,   /* 0 53 PWM STRINGS: -10.2 dB, 847 Hz */
+    113,   /* 0 54 FAT MONO: -23.2 dB, 175 Hz */
+     76,   /* 0 55 OBOE-ISH: -27.9 dB, 765 Hz */
+    204,   /* 0 56 STRING MACH: -11.5 dB, 1151 Hz */
+    164,   /* 0 57 ARP LEAD: -17.2 dB, 1255 Hz */
+    114,   /* 0 58 SID BASS: -23.4 dB, 203 Hz */
+    166,   /* 0 59 SYNC BASS: -17.3 dB, 3253 Hz */
+    219,   /* 0 60 RAIN STRINGS: -9.6 dB, 650 Hz */
+    187,   /* 0 61 IRON WORKS: -14.5 dB, 481 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -122,9 +94,9 @@ static const uint8_t JRNY_CTX[178] = {
     154,   /* 9 11 PLUCK BASS: -17.5 dB, 234 Hz */
     140,   /* 11 0 GEARBOX: -20.0 dB, 726 Hz */
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
-    213,   /* 11 2 SEA ORGAN: -11.0 dB, 1618 Hz */
+    213,   /* 11 2 SEA ORGAN: -11.0 dB, 1616 Hz */
     130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
-    212,   /* 11 4 MOOR WIND: -11.0 dB, 1213 Hz */
+    212,   /* 11 4 MOOR WIND: -11.0 dB, 1204 Hz */
     223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
     222,   /* 11 6 NIGHT WIND: -9.7 dB, 3982 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
@@ -179,6 +151,34 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 14 25 BOTTLE TAP: -11.4 dB, 1346 Hz */
     212,   /* 14 26 SAND THROAT: -10.5 dB, 988 Hz */
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
+    116,   /* 14 28 CHIP LEAD: -22.6 dB, 975 Hz */
+    218,   /* 14 29 GRID HUM: -9.5 dB, 315 Hz */
+    123,   /* 14 30 WOW BASS: -21.9 dB, 428 Hz */
+    212,   /* 14 31 VESPERS: -11.5 dB, 814 Hz */
+    132,   /* 14 32 DOO WOP: -20.9 dB, 844 Hz */
+    187,   /* 14 33 GHOST VOICES: -13.6 dB, 635 Hz */
+    228,   /* 14 34 AAH CHOIR: -9.2 dB, 799 Hz */
+    212,   /* 14 35 WHISPER PAD: -11.1 dB, 796 Hz */
+    211,   /* 14 36 PLATE CHOIR: -11.3 dB, 566 Hz */
+    131,   /* 14 37 YO YA: -21.5 dB, 687 Hz */
+    122,   /* 14 38 ELASTIC BASS: -21.5 dB, 250 Hz */
+    106,   /* 14 39 BRAZEN: -23.9 dB, 227 Hz */
+    194,   /* 14 40 LAMPLIGHT: -13.1 dB, 300 Hz */
+    122,   /* 14 41 WIRE HARP: -22.2 dB, 284 Hz */
+    218,   /* 14 42 CLAVICLE: -9.7 dB, 264 Hz */
+    154,   /* 14 43 PHASE BRASS: -17.9 dB, 223 Hz */
+     81,   /* 14 44 NIGHT REESE: -27.4 dB, 113 Hz */
+    147,   /* 14 45 PHASE STRING: -18.9 dB, 560 Hz */
+    186,   /* 14 46 FAKE KOTO: -13.6 dB, 223 Hz */
+    122,   /* 14 47 FUZZ BASS: -21.6 dB, 271 Hz */
+    147,   /* 14 48 PHASE ORGAN: -19.4 dB, 394 Hz */
+    211,   /* 14 49 AIR SHIMMER: -11.3 dB, 427 Hz */
+    220,   /* 14 50 STAR FIELD: -10.5 dB, 956 Hz */
+    235,   /* 14 51 MELLOW EP: -8.4 dB, 363 Hz */
+    212,   /* 14 52 DEEP BLUE: -10.7 dB, 911 Hz */
+    218,   /* 14 53 TAPE CLOUD: -10.3 dB, 263 Hz */
+    204,   /* 14 54 ICE STAB: -12.4 dB, 989 Hz */
+    179,   /* 14 55 SOFT EP: -15.0 dB, 426 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -187,5 +187,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 62, 62, 62, 62, 62, 75, 75, 87, 87, 100, 118, 118, 174, 178};
 #endif

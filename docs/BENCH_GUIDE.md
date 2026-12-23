@@ -75,7 +75,7 @@ The CSV has more: the voices that sounded (`vox`), the voices cut (`shed`), the 
 ## The rows
 
 - **IDLE ST / LAYER / DUEL**: nothing playing (the mixer and the effect buses as at power-on). **NO FX ST**: the same with SENDS OFF (the mixer alone).
-- **ANALOG 1 .. WAVE 4**: each engine's dearest factory sound (the one the model finds dearest: ANALOG GLASS SHARDS, FM6 HAN SOLO, PHASE WIRE HARP, LOFI WOW FLUTTER, VOICE VESPERS, TRIO CHIP CHAPEL, WHEEL LESLIE STORM, PHYS PAN WHISTLE, NOISE SEA ORGAN, WAVE PWM PAD), 1 and 4 notes, STEREO, no effect.
+- **ANALOG 1 .. WAVE 4**: each engine's dearest factory sound (the one the model finds dearest: ANALOG GLASS SHARDS, FM6 HAN SOLO, WHEEL LESLIE STORM, PHYS PAN WHISTLE, NOISE SEA ORGAN, WAVE PWM PAD), 1 and 4 notes, STEREO, no effect.
 - **INS SOFT .. INS VINYL, SAT 64, EQ 1/2/3 BANDS, DUCK PUMP**: each part stage on one ANALOG voice (compare with ANALOG 1).
 - **FLT OPEN / 12DB / 24DB**: the multimode filter on 4 WAVE voices.
 - **BUS OFF / BUS ON / CHORUS / DL DIGI, PING, RAND, OCT+ / RV ROOM .. PLATE / SHIM DN**, each in STEREO (ST) and DUEL (DU): both parts one ANALOG voice, one effect fed at 100 (compare with BUS OFF). RV SHIM is SHIM with PITCH UP.

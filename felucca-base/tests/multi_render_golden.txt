@@ -58,6 +58,12 @@
 # Made in WSL, where the runs of the commit before each had the old values. S07 f63 and f127 differ in WSL from this file since before b22: theirs come from the Linux CI.
 # b22, on purpose, 12 renders, WSL = the Linux CI. The 303's envelope and filter (b20, PR 198, not re-pinned then): S01 f63 f127, S08 S09. S07 f63 f127: PHYS (the engine audit; the two that differed on WSL agree now).
 # The nearly shut filter's click fix (voice.c uf_run): M14 f63, S15 f0 (at most 57 of 32768, the level the same).
+# b22: the LOFI engine is cut: S16_TEST_4_MIX, the one scene with a LOFI part, plays that part converted (firmware/src/engconv.c): its three renders re-made once. With LOFI in the build (28c97b5f) all 108 are the old ones.
+# b22: the TRIO engine is cut: S10_FINAL_REEL, X13_BASILDON, X08_MONO_DUEL, the scenes with a TRIO part, play it converted: nine renders re-made once. The code before the cut with TRIO converted by the same rows gives these nine, without them all 108 old ones.
+# b22: the VOICE engine is cut: S02_WHISPER_TIDE, S03_EERIE_SIGNAL, the scenes with a VOICE part, play it converted: six renders re-made once. The code before the cut with VOICE converted by the same rows gives these six, without them all 108 old ones.
+# b22: the PHASE engine is cut: S14_TEST_2_PHASE, S15_TEST_3_HEAVY, X14_SEVENOAKS, the scenes with a PHASE part, play it converted: nine renders re-made once. The code before the cut with PHASE converted by the same
+# rows gives these nine. M04 M07 M11 M14 hold the converted sounds themselves (tools/factory_multis.py): twelve; End A (f0) is what that code gives for the stored multis of before, End B is rolled on WAVE. S02 f63 f127: a
+# stored VOICE part keeps its RANDOM route (engconv.c, slot 8), the code before the cut gives these two as well.
 M01 f0 65396cca464d6267
 M01 f63 8bb6ff32c3cd6af3
 M01 f127 d45e30bc9770fa8d
@@ -67,18 +73,18 @@ M02 f127 219429e8e8de2823
 M03 f0 82b98c995391426c
 M03 f63 ad8b753609edbf12
 M03 f127 2fb0b30ebddb2343
-M04 f0 3714a80917d99ab5
-M04 f63 245f42014d9b6c87
-M04 f127 4df56bcdbe2c7801
+M04 f0 95a02ab33b3022ab
+M04 f63 26bb1b896ab24517
+M04 f127 ae4b5fde0bad9c0e
 M05 f0 72ca1194d369edc5
 M05 f63 993db6a5389f392c
 M05 f127 a1269ec24e75b2e8
 M06 f0 cfee2a2777ba8f86
 M06 f63 c21cf81b117e920b
 M06 f127 d757435a3353de6f
-M07 f0 c9b84941a2a658e7
-M07 f63 adda4cc319a0a618
-M07 f127 e8aafbb918d335af
+M07 f0 ff2977d7fe1252db
+M07 f63 85fea44d29a864e1
+M07 f127 9afa3d071750f385
 M08 f0 669590af83d876d6
 M08 f63 3e15a2099ceb2103
 M08 f127 8fb2bb3d6529c4e2
@@ -88,18 +94,18 @@ M09 f127 a27ed7ef86f46854
 M10 f0 67d53501a19ab987
 M10 f63 5ade66a9c4dfc23d
 M10 f127 a15992dee9d924ab
-M11 f0 c47e5c9011ba684b
-M11 f63 dd9d7e7d335afd33
-M11 f127 247f9646578e1602
+M11 f0 2409a710a41f9053
+M11 f63 3242ae9c6bb2a4e5
+M11 f127 19f2c73cd46aede1
 M12 f0 8ea36f7ee76a907f
 M12 f63 23698ffb12bbd4a5
 M12 f127 87fb406c822fc9b2
 M13 f0 dc3450d77f47b5f5
 M13 f63 825fb460b6bffc35
 M13 f127 d23bf590f3d14fcb
-M14 f0 27e40511e8e44ec5
-M14 f63 d4b681544e1a7740
-M14 f127 51935c66e8b0d6fd
+M14 f0 807ef5dbeab56d18
+M14 f63 c71426584971f779
+M14 f127 73a6bc29ba9714cd
 M15 f0 f192e3c769f1e740
 M15 f63 0a760abda48baf0b
 M15 f127 33f858a03e6c6297
@@ -109,12 +115,12 @@ M16 f127 5233aa243376ec17
 S01_REESE_SWAMP f0 6207d4bdeb7d8a3e
 S01_REESE_SWAMP f63 80b05f0ff6ba5453
 S01_REESE_SWAMP f127 f76ad553304d59f5
-S02_WHISPER_TIDE f0 6e8c4782f910df2f
-S02_WHISPER_TIDE f63 d7e328fc7e78f078
-S02_WHISPER_TIDE f127 7731dc9a291e3c8c
-S03_EERIE_SIGNAL f0 390f3f85a67e6206
-S03_EERIE_SIGNAL f63 c8927a7e316df030
-S03_EERIE_SIGNAL f127 5eb1c3f50814010c
+S02_WHISPER_TIDE f0 277ff9373f918bca
+S02_WHISPER_TIDE f63 36d77b782cfca4a4
+S02_WHISPER_TIDE f127 819f77853d2264df
+S03_EERIE_SIGNAL f0 2dc25434ba719bd0
+S03_EERIE_SIGNAL f63 9ce6c6cbff4d73c8
+S03_EERIE_SIGNAL f127 991121dad0393a05
 S04_WIRED_SNAIL f0 2ddec2b5f26e65b9
 S04_WIRED_SNAIL f63 0970603cd79a35dc
 S04_WIRED_SNAIL f127 44ebb65cdd94fc4b
@@ -133,36 +139,36 @@ S08_GARGLE_ACID f127 10123b875c37b814
 S09_NIGHT_ORGAN f0 e5fd3370e03ce2a8
 S09_NIGHT_ORGAN f63 1090b4be57eaa688
 S09_NIGHT_ORGAN f127 2f560be4ca432385
-S10_FINAL_REEL f0 1c4050d99404e156
-S10_FINAL_REEL f63 f775909d47294ade
-S10_FINAL_REEL f127 503927f070054123
+S10_FINAL_REEL f0 6516fb26ea688f22
+S10_FINAL_REEL f63 92d79a6605b31960
+S10_FINAL_REEL f127 8c3a7b91b769c5fc
 S13_TEST_1_BASE f0 d4ce8e47f4a38341
 S13_TEST_1_BASE f63 8705e6cf96cb3e44
 S13_TEST_1_BASE f127 ccc3888f35466110
-S14_TEST_2_PHASE f0 2266f66edfb7b733
-S14_TEST_2_PHASE f63 41a6861981ebc068
-S14_TEST_2_PHASE f127 fde0d38ab8d3d62e
-S15_TEST_3_HEAVY f0 6eebf4eb34de4e9b
-S15_TEST_3_HEAVY f63 00c6666718f2cd6c
-S15_TEST_3_HEAVY f127 25192905d31ebb28
-S16_TEST_4_MIX f0 6b439afc98f9613b
-S16_TEST_4_MIX f63 836e9f6a015fb50a
-S16_TEST_4_MIX f127 0b9522aaa9353863
+S14_TEST_2_PHASE f0 ca087adf1d318a1a
+S14_TEST_2_PHASE f63 753008287303b05e
+S14_TEST_2_PHASE f127 69ac8210bf6d671d
+S15_TEST_3_HEAVY f0 ed4ba4b08d30032d
+S15_TEST_3_HEAVY f63 bae098efb74a97ab
+S15_TEST_3_HEAVY f127 a49ea730049292b7
+S16_TEST_4_MIX f0 12bccdb2e362b5de
+S16_TEST_4_MIX f63 f7526b74d0191f9f
+S16_TEST_4_MIX f127 954b80b2b1405009
 X06_TINE_STRINGS f0 8d3eac7e82a61b7c
 X06_TINE_STRINGS f63 17db4c27b4f77f20
 X06_TINE_STRINGS f127 be269b0cd30405f7
 X07_BOWL_AND_WIND f0 9d895a974e1a53c3
 X07_BOWL_AND_WIND f63 189095c0c16ec57e
 X07_BOWL_AND_WIND f127 3946817e408d2135
-X14_SEVENOAKS f0 4454751400cbf7e4
-X14_SEVENOAKS f63 fc892c83af5ae36b
-X14_SEVENOAKS f127 53d91a6cf9a311e4
-X13_BASILDON f0 5be942ecbac534d6
-X13_BASILDON f63 4c6de840b1017dab
-X13_BASILDON f127 e064b5de6f43bb9a
-X08_MONO_DUEL f0 79f9fc9a7beb1c9a
-X08_MONO_DUEL f63 aa9c1817b2e5ab38
-X08_MONO_DUEL f127 1313ee2f606ac520
+X14_SEVENOAKS f0 b546be8dc1fa6cfe
+X14_SEVENOAKS f63 1612bf328cc29355
+X14_SEVENOAKS f127 1383906a8f1046f2
+X13_BASILDON f0 08e19ee4b28fad7f
+X13_BASILDON f63 967e92f17c9ff6cc
+X13_BASILDON f127 d140265d035c361b
+X08_MONO_DUEL f0 3e1b09a1e8edc96f
+X08_MONO_DUEL f63 b8962e61613f5713
+X08_MONO_DUEL f127 5e8a939f48f876de
 S17_STRESS_TEST f0 34fa2425118575d0
 S17_STRESS_TEST f63 3f252e21bd370d1c
 S17_STRESS_TEST f127 b85c469f9a353bd4

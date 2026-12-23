@@ -137,6 +137,7 @@ OLD_EDIT = {
     "PHASE": [("WAVE 1", 0), ("WAVE 2", 0), ("DCW", 60), ("ENV", 64), ("DTN", 0), ("LINE", 0), ("SUB", 0), ("-", 0)],
     "WHEEL": [("REG", 4), ("SUB", 0), ("BODY", 0), ("TOP", 0), ("PERC", 0), ("CLICK", 40), ("DRV", 0), ("ROTR", 1)],
     "LOFI": [("CHIP", 0), ("WAVE", 0), ("DUTY", 64), ("CRSH", 0), ("SWP", 0), ("VIB", 0), ("ARP", 0), ("TONE", 90)],
+    "VOICE": [("VOWL", 0), ("VOWL2", 64), ("TALK", 0), ("SHIFT", 0), ("BUZZ", 64), ("BRTH", 10), ("Q", 64), ("RAND", 0)],
 }
 OLD_NAMES = {("TRIO", 4): ["LP", "BP", "HP", "NOT"]}            # a value written as a name in a sound list
 FREED = {"ANALOG": (4, 5, 7), "TRIO": (4, 5, 6), "NOISE": (2, 3, 4)}   # the E slots that are unused now

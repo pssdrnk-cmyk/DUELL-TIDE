@@ -12,7 +12,7 @@
 #include "ui_test.c"
 #include "scenes.h"
 
-enum { E_ANALOG = 0, E_PHASE = 2, E_LOFI = 3, E_WHEEL = 7, E_PHYS = 9, E_NOISE = 11, E_FM6 = 12 };
+enum { E_ANALOG = 0, E_WHEEL = 7, E_PHYS = 9, E_NOISE = 11, E_FM6 = 12, E_WAVE = 14 };
 typedef struct {
     const char *name;
     uint8_t eng[2], idx[2];
@@ -20,13 +20,13 @@ typedef struct {
     uint8_t sends[3];                            /* CHO DLY REV of both parts */
     uint8_t rate;                                /* the arp's RATE (N_DIV index) */
 } scn_t;
-/* sound indexes: duell_sounds.py (engine, factory index): WHEEL 3 JAZZ CLUB, ANALOG 9 SILK CHORUS, PHASE 5 CRYSTAL CAVE, FM6 4 TINE ROOM,
- * NOISE 2 SEA ORGAN, LOFI 2 WOW FLUTTER (PHYS has 3 voices per part: it cannot fill the 8) */
+/* sound indexes: duell_sounds.py (engine, factory index): WHEEL 3 JAZZ CLUB, ANALOG 9 SILK CHORUS, WAVE 43 PHASE BRASS (PHASE 5 when tests/scenes were made: the stored M14 and M15 are converted at load), FM6 4 TINE ROOM,
+ * NOISE 2 SEA ORGAN, ANALOG 41 WOW FLUTTER (it was a LOFI sound when tests/scenes were made: the stored M16 is converted at load; PHYS has 3 voices per part: it cannot fill the 8) */
 static const scn_t SC[4] = {
     {"TEST 1 BASE",  {E_WHEEL, E_ANALOG}, {3, 9}, DM_LAYER, 2, 0, {6, 8}, {40, 40, 40}, 2},
-    {"TEST 2 PHASE", {E_PHASE, E_ANALOG}, {5, 9}, DM_LAYER, 2, 0, {6, 8}, {40, 40, 40}, 2},
-    {"TEST 3 HEAVY", {E_FM6, E_PHASE},    {4, 5}, DM_SPLIT, 3, 1, {7, 7}, {50, 50, 50}, 2},
-    {"TEST 4 MIX",   {E_NOISE, E_LOFI},   {2, 2}, DM_LAYER, 2, 0, {8, 6}, {60, 60, 60}, 2},
+    {"TEST 2 PHASE", {E_WAVE, E_ANALOG}, {43, 9}, DM_LAYER, 2, 0, {6, 8}, {40, 40, 40}, 2},
+    {"TEST 3 HEAVY", {E_FM6, E_WAVE},     {4, 43}, DM_SPLIT, 3, 1, {7, 7}, {50, 50, 50}, 2},
+    {"TEST 4 MIX",   {E_NOISE, E_ANALOG}, {2, 41},DM_LAYER, 2, 0, {8, 6}, {60, 60, 60}, 2},
 };
 static int rel_value(void)                       /* the REL whose text is nearest to 500 ms */
 {

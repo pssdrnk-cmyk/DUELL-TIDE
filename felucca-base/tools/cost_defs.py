@@ -78,11 +78,11 @@ TT = {"LP": 1, "BP": 2, "HP": 3, "NOTCH": 4, "LAD": 5, "COMB": 6}      # params.
 # ------------------------------------------------------------------------------------------------ engines
 # name: (engine index in ENGINES[], the engine's own voice limit per part (core.h engine_t.poly; 0: the pool), the dearest sound's number (bench_model.h BENCH_DEAR))
 ENGINES = {
-    "ANALOG": (0, 0), "PHASE": (2, 0), "LOFI": (3, 0), "VOICE": (5, 4), "TRIO": (6, 0), "WHEEL": (7, 0), "PHYS": (9, 3), "NOISE": (11, 0), "FM6": (12, 6), "WAVE": (14, 0),
+    "ANALOG": (0, 0), "WHEEL": (7, 0), "PHYS": (9, 3), "NOISE": (11, 0), "FM6": (12, 6), "WAVE": (14, 0),
 }
-ENG_ORDER = ["ANALOG", "PHASE", "WAVE", "WHEEL", "VOICE", "FM6", "PHYS", "TRIO", "NOISE", "LOFI"]     # (gen_polymax_suite.py's order)
+ENG_ORDER = ["ANALOG", "WAVE", "WHEEL", "FM6", "PHYS", "NOISE"]     # (gen_polymax_suite.py's order)
 NVOICE = 8                                                   # core.h NVOICE: the pool a part has today (budget OPEN: every voice the engine and the pool give)
-SOUND_COUNTS_FALLBACK = {"ANALOG": 20, "PHASE": 11, "LOFI": 9, "VOICE": 8, "TRIO": 13, "WHEEL": 7, "PHYS": 12, "NOISE": 11, "FM6": 14, "WAVE": 23}
+SOUND_COUNTS_FALLBACK = {"ANALOG": 20, "WHEEL": 7, "PHYS": 12, "NOISE": 11, "FM6": 14, "WAVE": 23}
 
 
 def sound_counts():
@@ -283,12 +283,8 @@ HOLD = [
     ("ANALOG", 1, 3, "LAYER", dict(filt=12, sub="SINE", ins=8, eq=3, sends=True, cho=100, rev=100, rtype=2)),
     ("WAVE", 1, 4, "LAYER", dict(filt=24, twin="LP", sat=1, mx="LFO", sends=True, dly=100, dmode=1)),
     ("FM6", 1, 3, "LAYER", dict(filt=12, morph="ST", sends=True, rev=100, rtype=3, duck=1)),
-    ("PHASE", 2, 4, "LAYER", dict(filt=12, twin="LAD", sub="SQ", ins=4)),
-    ("TRIO", 2, 6, "LAYER", dict(filt=24, eq=2, sends=True, cho=100, dly=100, dmode=2, comp=4)),
-    ("LOFI", 1, 6, "LAYER", dict(filt=12, ins=2)),
     ("WHEEL", 2, 3, "LAYER", dict(morph="SW", sends=True, rev=100, rtype=5, width=150, bm=8)),
     ("NOISE", 1, 3, "LAYER", dict(filt=12, twin="COMB", sub="PULSE")),
-    ("VOICE", 2, 3, "LAYER", dict(filt=24, sat=1, ins=9, sends=True, rev=100, rtype=0, dly=100, dmode=3)),
     ("ANALOG", 2, 8, "LAYER", dict(filt=12, twin="LP", twdrv=1, twpar=1, twmod=1, mx="CYC", ins=6, sends=True, cho=100, rev=100, dly=100)),
     ("PHYS", 1, 2, "LAYER", dict(filt=12, eq=1, sends=True, cho=100)),
     ("ANALOG", 1, 4, "DUEL", dict(filt=12, sends=True, rev=100, rtype=3, shp=1, shm=50, dly=100, dmode=3)),
@@ -406,7 +402,7 @@ def seconds_of(t):
 
 MAXPCT = 70.0                      # a planned test is cut down to the key count whose predicted load (the table of 1.1, HINT) stays under this: a clipped run measures nothing
 HINT = dict(                       # the rows of budget.c / budget_feat.c of 1.1.0-test5, frozen: for PLANNING only (the fit reads the sources' rows itself, cost_fit.read_model)
-    eng=dict(ANALOG=109, FM6=184, PHASE=124, LOFI=78, VOICE=165, TRIO=100, WHEEL=166, PHYS=433, NOISE=101, WAVE=123),
+    eng=dict(ANALOG=109, FM6=184, WHEEL=166, PHYS=433, NOISE=101, WAVE=123),
     eng2={},
     g=dict(f12=89, f24=123, ktrk=1, morph_st=16, morph_sw=16, morph_fix_st=0, morph_fix_sw=0, tw_svf=86, tw_ladder=88, tw_comb=90, tw_chain_byp=42, tw_drive=46, tw_par=15, tw_mod=5,
            sub_SINE=30, sub_TRI=26, sub_SQ=43, sub_PULSE=43, mx_slot=8, mx_lfo=5, mx_cyc=1, mx_fix=0, uni_extra=0, part_on=64, ins=[0, 94, 88, 92, 96, 61, 106, 86, 89, 105, 103], sat=46,

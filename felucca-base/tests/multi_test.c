@@ -661,6 +661,39 @@ static void drones(void)
     (void)amt; (void)set;
 }
 
+/* b22: every value that can be locked, on both parts, through SAVE, a power cycle and LOAD. (A lock on a target from 128 up, PITCH, TIMBRE, LEVEL, SUB LEVEL, the buses, SPACE, saved and then read DAMAGED:
+ * its flag, the place byte's bit 7, was taken for a part number) */
+static void locks_all(void)
+{
+    static motion_store_t was;
+    uint32_t id, pi, i, n = 0, far = 0;
+    char msg[48];
+    power_cycle();
+    song.playing = 0;
+    project_load(4u);
+    motion.count = 0;
+    for (id = 0; id < 256u; id++)
+        for (pi = 0; pi < NSHOWN && motion_param(id); pi++) {
+            const param_desc_t *d = lock_desc_of(eng_idx(trk[pi].eng_req), id);
+            n++;
+            far += id >= 128u && motion_put(&trk[pi], 3u + pi, id, (int16_t)(d->min + (d->max - d->min) / 3), MOTION_LOCK) == 0;
+            if (id < 128u)
+                (void)motion_put(&trk[pi], 3u + pi, id, (int16_t)(d->min + (d->max - d->min) / 3), MOTION_LOCK);
+        }
+    was = motion;
+    ck("b22: a lock on every value that can have one, on both parts (at least 12 targets from 128 up), is taken", was.count == n && n <= MOTION_MAX && far >= 24u);
+    ck("  the multi with them saves", project_save_as(4u, "ALL LOCKS") == 0u);
+    power_cycle();
+    ck("  after a power cycle its slot is not DAMAGED", project_used(4u) && !multi_bad(4u) && !project_factory(4u));
+    project_load(4u);
+    str_cpy(msg, ui.msg, sizeof msg);
+    for (i = 0; i < was.count && i < motion.count; i++)
+        if (memcmp(&was.event[i], &motion.event[i], sizeof was.event[0]))
+            break;
+    printf("multi: %u locks saved, %u loaded (%s)\n", was.count, motion.count, msg);
+    ck("  it loads with every lock as it was, on its part, step and target", motion.count == was.count && i == was.count);
+    project_erase(4u);
+}
 int main(void)
 {
     static track_t ref[NSHOWN];
@@ -1209,6 +1242,23 @@ int main(void)
         }
         project_erase(15);
         ck("  the STRESS TEST scene: the 24 dB filters and three sends on both parts, insert + SAT on part 1, EQ + ducker on part 2, RANDOM delay, SHIM (the record's PITCH BOTH loads as UP, 0.2.25), part 2's arp", ok);
+        {   /* b22: WIRED SNAIL's record (its first version) holds the 64 of ANALOG's old filter KEY TRK in the byte that is INT2 now, on both parts */
+            static project_t q;
+            uint32_t m6 = 0;
+            scene_load(15, "M04_WIRED_SNAIL");
+            ok = !trk[0].eng_req && !trk[1].eng_req && !trk[0].p[P_E7] && !trk[1].p[P_E7];
+            project_erase(15);
+            memset(&q, 0, sizeof q);
+            q.t[0].p[P_E7] = 64;
+            q.t[1].p[P_E7] = -24;
+            q.motion.event[m6].place = MOTION_PLACE(0, 0, P_E7); q.motion.event[m6].param = MOTION_PARAM(P_E7, MOTION_LOCK); q.motion.event[m6++].value = 64;
+            q.motion.event[m6].place = MOTION_PLACE(0, 1, P_E7); q.motion.event[m6].param = MOTION_PARAM(P_E7, MOTION_LOCK); q.motion.event[m6++].value = 7;
+            q.motion.event[m6].place = MOTION_PLACE(0, 2, P_E1); q.motion.event[m6].param = MOTION_PARAM(P_E1, MOTION_LOCK); q.motion.event[m6++].value = 64;
+            q.motion.count = (uint8_t)m6;
+            ec_project(&q);
+            ok &= !q.t[0].p[P_E7] && q.t[1].p[P_E7] == -24 && q.motion.count == 2u && q.motion.event[0].value == 7 && q.motion.event[1].value == 64 && !q.motion.event[2].param;
+        }
+        ck("  b22: ANALOG's old KEY TRK (64) in a multi of before is no OSC 2 interval, nor is its lock; an INT2 of -24 and a lock of 7 stay", ok);
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
         memcpy(before, nor, sizeof nor);
         ck("project_erase of an unchanged factory slot: ALREADY FACTORY, nothing written (1.1: no ERASE card)", project_erase(0) == 1 && msg_is("ALREADY FACTORY") &&
@@ -1267,8 +1317,8 @@ int main(void)
         turn(EN_K3, 1);
         ck("  one more right: M11 TECH MINIMAL (b10 genre order)", proj_cur == 10u && loaded_is(10u));
         turn(EN_K3, 4);
-        ck("  4 more right: M15 ACID LINES (ANALOG SAW 303 + PHASE DEEP BLUE; b13-multis: the acid run at M13 .. M15)", proj_cur == 14u &&
-           trk[0].eng_req == 0u && trk[1].eng_req == 2u && str_eq(ds_name(trk[0].eng_req, trk[0].preset), "SAW 303") &&
+        ck("  4 more right: M15 ACID LINES (ANALOG SAW 303 + WAVE DEEP BLUE; b13-multis: the acid run at M13 .. M15)", proj_cur == 14u &&
+           trk[0].eng_req == 0u && trk[1].eng_req == ENGI_WAVE && str_eq(ds_name(trk[0].eng_req, trk[0].preset), "SAW 303") &&
            str_eq(ds_name(trk[1].eng_req, trk[1].preset), "DEEP BLUE") && loaded_is(14u));
         test_multi_name(b);
         sound_name(&trk[0], nm_a);
@@ -1277,7 +1327,7 @@ int main(void)
         turn(EN_K3, 40);
         ck("  many detents right: stops at the last used, M26 AMB GROWL (the last ROM multi)", proj_cur == MU_SHOWN - 1u && loaded_is(MU_SHOWN - 1u));
         turn(EN_K3, -(int32_t)(MU_SHOWN - 15u));
-        ck("  back to M15 ACID LINES (ANALOG + PHASE)", proj_cur == 14u && trk[0].eng_req == 0u && str_eq(ENGINES[trk[1].eng_req]->name, "PHASE"));
+        ck("  back to M15 ACID LINES (ANALOG + WAVE)", proj_cur == 14u && trk[0].eng_req == 0u && str_eq(ENGINES[trk[1].eng_req]->name, "WAVE"));
         turn(EN_K3, (int32_t)(MU_SHOWN - 15u));
         f0 = (uint32_t)proj_cur;
         turn(EN_K3, 1);
@@ -1771,6 +1821,7 @@ int main(void)
            MU_G_AT + 2u * MU_NG + NSHOWN * (MU_PART_FIX + MBV_MAX + NSTEP * MU_STEP + UPF_PK) + 1u + 2u <= MU_REC_MAX);
     }
     drones();                                        /* TIDE b6: M17 AMB DUNEHORN, M18 AMB GROWL, ROM only */
+    locks_all();
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
     editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed: last) */
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);

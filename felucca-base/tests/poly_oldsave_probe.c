@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* HANDOFF_V2 item 89 (owner: test3 plays one note). Build the SAME file against the 1.0 sources (add -DOLD) and against these: "w FILE" writes the old save (M02 NIGHT ORGAN as the
- * session, settings + autosave), "r FILE" boots from it and plays 6 keys with part 1 on WAVE / LOFI / ANALOG / FM6 (POLY, LAYER). Prints the NOTES budget, the AVAILABLE VOICES number and the voices
+ * session, settings + autosave), "r FILE" boots from it and plays 6 keys with part 1 on WAVE / WHEEL / ANALOG / FM6 (POLY, LAYER). Prints the NOTES budget, the AVAILABLE VOICES number and the voices
  * that sound; "with key sensing on" = the device builds with KEY VELOCITY or AFTERTOUCH ON (+57, budget.c bd_global). Same cc line as poly_probe_test.c. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
@@ -51,7 +51,7 @@ static void play(const char *what)
 static void boot(void) { ui_power_on(); flash_ok = 1; persist_boot(); settings_init(); autosave_boot(1); fr(); }
 int main(int argc, char **argv)
 {
-    FILE *f; uint32_t e, k; static const char *const E[] = {"WAVE", "LOFI", "ANALOG", "FM6"};
+    FILE *f; uint32_t e, k; static const char *const E[] = {"WAVE", "WHEEL", "ANALOG", "FM6"};
     if (argc > 2 && argv[1][0] == 'w') {
         memset(nor, 0xFF, sizeof nor); boot(); ui_prefs2 |= PREF_MODE_RECALL >> 16; project_load(MIDX(1)); fr();
         settings_save(); project_capture(&proj_scratch); proj_wire_gen++; proj_pack(&proj_wire, &proj_scratch); st_save(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);

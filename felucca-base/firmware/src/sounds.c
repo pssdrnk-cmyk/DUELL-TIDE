@@ -46,6 +46,7 @@ typedef struct {
 _Static_assert(DS_NENG >= NENGINES && DS_N <= 255u, "duell_sounds.h: DS_ENG_AT covers every engine, DS_LIST bytes");
 _Static_assert(DS_PACKED_BITS <= 0xFFFFFFu, "duell_sounds.h: packed sound bit offsets fit ds_sound_t.at");
 
+#define DS_NONE 255u             /* t->preset: the part's sound came from no factory sound (its name reads INIT) */
 static uint32_t ds_count(uint32_t e) { return e < NENGINES ? (uint32_t)(DS_ENG_AT[e + 1u] - DS_ENG_AT[e]) : 0u; }
 static const ds_sound_t *ds_get(uint32_t e, uint32_t k) { return k < ds_count(e) ? &DS_SOUNDS[DS_ENG_AT[e] + k] : 0; }
 static const char *ds_name(uint32_t e, uint32_t k)
@@ -118,6 +119,16 @@ static int32_t ds_value(const ds_sound_t *s, uint32_t id, int32_t def)   /* soun
         if (q.id == id)
             return q.v;
     return def;
+}
+
+/* factory sound k of an engine that was cut (engconv.c): its index on engine ne, where it was moved to; DS_NONE: it is not there (the sound was turned into another kind) */
+static uint32_t ds_moved(uint32_t e, uint32_t k, uint32_t ne)
+{
+    uint32_t i;
+    for (i = 0; i < DS_NMOVED; i++)
+        if (DS_MOVED[i][0] == e && DS_MOVED[i][1] == k)
+            return DS_MOVED[i][2] == ne ? DS_MOVED[i][3] : DS_NONE;
+    return DS_NONE;
 }
 
 /* the browse list: DS_LIST without the engines this build hides */

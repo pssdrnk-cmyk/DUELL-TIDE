@@ -41,8 +41,8 @@ static uint64_t xv_roll_hash(void)
                 if (en == &ENG_WAVE && (id == P_E6 || id == P_E4 || id == P_E7))
                     lo = hi = 0;                               /* (WAVE's E7 as it was when the hash was made, an unused slot: STEPS has a range now; a roll draws it as it did, morph.c MORPH_E7_OLD;
                                                                 * b21: E5 WARP MODE and E8 POSITION SPREAD likewise, never rolled) */
-                if (en == &ENG_ANALOG && id == P_E5)
-                    lo = hi = 0;                               /* (ANALOG's E6 as it was then, an unused slot: the 303's ACCENT since b22, never rolled) */
+                if (en == &ENG_ANALOG && (id == P_E5 || id == P_E7))
+                    lo = hi = 0;                               /* (ANALOG's E6 and E8 as they were then, unused slots: the 303's ACCENT and OSC 2's INTERVAL since b22, never rolled) */
                 if (en == &ENG_WAVE && id == P_E0)
                     hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
                 if (en == &ENG_ANALOG && id == P_E0)
@@ -86,7 +86,7 @@ static uint64_t xv_matrix_hash(void)
     uint32_t k, i, b, nb = 2u * FS / CTL;
     host_tracks_init();
     host_preset(&trk[0], scn_eng("ANALOG"), 1);
-    host_preset(&trk[1], scn_eng("PHASE"), 2);
+    host_preset(&trk[1], scn_eng("FM6"), 2);
     song.g[G_RTYPE] = 0;
     song.g[G_DMIX] = 100;
     for (k = 0; k < 2u; k++) {

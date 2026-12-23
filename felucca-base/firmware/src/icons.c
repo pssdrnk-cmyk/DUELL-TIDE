@@ -146,12 +146,11 @@ static const icon_map_t ICON_MAP[] = {
     {"DTN", ICON_DETUNE}, {"NOIS", ICON_NOISE}, {"CUT", ICON_CUTOFF}, {"RES", ICON_RESO},
     {"DRV", ICON_DRIVE}, {"KTR", ICON_KEYTRACK}, {"ALG", ICON_ALGORITHM}, {"R2", ICON_RATIO},
     {"R3", ICON_RATIO}, {"R4", ICON_RATIO}, {"IDX", ICON_MOD}, {"MDEC", ICON_DECAY},
-    {"FB", ICON_FEEDBACK}, {"PULSE WIDTH", ICON_PULSE}, {"CRSH", ICON_BITS},
-    {"SWP", ICON_SWEEP}, {"VIB", ICON_VIBRATO}, {"ARP", ICON_ARP}, {"TONE", ICON_TONE},
-    {"BITS", ICON_BITS}, {"WAVE 2", ICON_WAVE}, {"WAVE2", ICON_WAVE},
-    {"DCW", ICON_SHAPE}, {"ENV", ICON_ENV}, {"LINE", ICON_MIX}, {"SUB", ICON_SUB},
-    {"FOLD", ICON_FOLD}, {"DCY", ICON_DECAY}, {"INT2", ICON_TRANSPOSE},
-    {"INT3", ICON_TRANSPOSE}, {"PW", ICON_PULSE},
+    {"FB", ICON_FEEDBACK}, {"CRSH", ICON_BITS},
+    {"VIB", ICON_VIBRATO}, {"ARP", ICON_ARP}, {"TONE", ICON_TONE},
+    {"BITS", ICON_BITS}, {"WAVE2", ICON_WAVE}, {"SUB", ICON_SUB},
+    {"FOLD", ICON_FOLD}, {"INT2", ICON_TRANSPOSE},
+    {"PW", ICON_PULSE},
     {"REG", ICON_DRAWBAR}, {"BODY", ICON_LEVEL}, {"TOP", ICON_TONE}, {"PERC", ICON_DECAY},
     {"CLICK", ICON_ATTACK}, {"ROTR", ICON_VIBRATO},
     {"POS", ICON_PHASE}, {"DENS", ICON_GRAIN}, {"SPRD", ICON_NOISE},
@@ -159,8 +158,7 @@ static const icon_map_t ICON_MAP[] = {
     {"HARM", ICON_RATIO}, {"BEND", ICON_SWEEP}, {"CHRD", ICON_SCALE}, {"SYMP", ICON_MIX}, {"DECY", ICON_DECAY},
     {"RUN", ICON_STEPS}, {"DIRT", ICON_DRIVE}, {"ALIVE", ICON_VIBRATO}, {"TAIL", ICON_REVERB},   /* GROUND (TONE: above) */
     {"SNAP", ICON_NOISE},                                                    /* PHYS: MEMB, SYMP */
-    {"VOWL 1", ICON_VOICE}, {"VOWL 2", ICON_VOICE}, {"TALK", ICON_SWEEP}, {"SHIFT", ICON_TRANSPOSE},
-    {"BUZZ", ICON_PULSE}, {"BRTH", ICON_NOISE}, {"Q", ICON_RESO}, {"RAND", ICON_PROB},
+    {"BUZZ", ICON_PULSE}, {"Q", ICON_RESO},
     {"FREQ", ICON_CUTOFF}, {"TRK", ICON_KEYTRACK}, {"DRFT", ICON_SWEEP},   /* NOISE (COLR, DENS, CRSH: above) */
     {"MLVL", ICON_MOD}, {"MRAT", ICON_RATIO}, {"MEG", ICON_DECAY}, {"VMOD", ICON_ACCENT}, {"DTUN", ICON_DETUNE},
     {"SLOT", ICON_LOAD},                                                    /* FM6 (ALG, FB: above) */
@@ -185,11 +183,8 @@ static uint32_t icon_for_label(const char *l)
 /* WAVE / WAVE2 set to a shape: that shape's icon (value names of the engines and the LFO) */
 static const icon_map_t WAVE_ICON[] = {
     {"SIN", ICON_W_SIN}, {"TRI", ICON_W_TRI}, {"SAW", ICON_W_SAW}, {"SQR", ICON_W_SQR},
-    {"PLS", ICON_W_PLS}, {"PWM", ICON_W_PWM}, {"S&H", ICON_W_SH}, {"NOIS", ICON_NOISE},
-    {"DOUBLE\nSINE", ICON_W_DSIN}, {"NOISE", ICON_NOISE}, {"SPLS", ICON_W_SPLS}, {"RSAW", ICON_W_RSAW}, {"RTRI", ICON_W_RTRI},
-    {"RTRP", ICON_W_RTRP},
-    {"SQUARE", ICON_W_SQR}, {"PULSE", ICON_W_PLS}, {"SAW\nPULSE", ICON_W_SPLS}, {"RESONANT\nSAW", ICON_W_RSAW},
-    {"RESONANT\nTRIANGLE", ICON_W_RTRI}, {"RESONANT\nTRAPEZOID", ICON_W_RTRP},
+    {"PWM", ICON_W_PWM}, {"S&H", ICON_W_SH}, {"NOIS", ICON_NOISE},
+    {"NOISE", ICON_NOISE}, {"SQUARE", ICON_W_SQR}, {"PULSE", ICON_W_PLS},
 };
 
 static uint32_t param_icon(const param_desc_t *d, int32_t v)
@@ -198,7 +193,7 @@ static uint32_t param_icon(const param_desc_t *d, int32_t v)
     if (!d)
         return ICON_NONE;
     if (d->fmt == F_ENUM && d->names && v >= d->min && v <= d->max &&
-        (str_eq(d->label, "WAVE") || str_eq(d->label, "WAVE 1") || str_eq(d->label, "WAVE 2") || str_eq(d->label, "WAVE2")))
+        (str_eq(d->label, "WAVE") || str_eq(d->label, "WAVE2")))
         for (i = 0; i < sizeof(WAVE_ICON) / sizeof(WAVE_ICON[0]); i++)
             if (str_eq(d->names[v], WAVE_ICON[i].label))
                 return WAVE_ICON[i].icon;
@@ -206,8 +201,6 @@ static uint32_t param_icon(const param_desc_t *d, int32_t v)
         return ICON_LFO_WAVE;                 /* "WAVE" is also the oscillator wave */
     if (d == &TP[P_ARATE])
         return ICON_DIVISION;                 /* the arp's RATE is a note division, not Hz */
-    if (d->names == N_TRIO_MODE)
-        return ICON_CUTOFF;                   /* TRIO's MODE is the filter type, not the arp mode */
     if (d == &TP[P_TWTYPE] || d == &TP[P_FREEC] || d == &TP[P_FREED])
         return ICON_CUTOFF;                   /* ANALOG's filter TYPE: "TYPE" is also the reverb's; the multimode filter's MODE, SLOPE */
     if (d == &TP[P_DKRATE])
@@ -260,8 +253,7 @@ static uint32_t engine_icon(const char *name)
 {
     static const icon_map_t M[] = {
         {"ANALOG", ICON_WAVE},
-        {"PHASE", ICON_PHASE}, {"LOFI", ICON_BITS},
-        {"VOICE", ICON_MOUTH}, {"TRIO", ICON_TRIO}, {"WHEEL", ICON_DRAWBAR},
+        {"WHEEL", ICON_DRAWBAR},
         {"PHYS", ICON_PHYS},
         {"NOISE", ICON_NOISE},
         {"GROUND", ICON_SUB},

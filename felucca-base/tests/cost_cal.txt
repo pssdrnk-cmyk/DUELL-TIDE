@@ -2,24 +2,16 @@
 # 3281.25 = 100 % of a half; 625 + 124 runs of 2026-10-26). 'key value tag'. budget_test.c checks the model's table against these (the Mac figures of bench_baseline.txt stay for the rows that were not re-measured).
 eng.ANALOG 111.48 GOOD
 eng2.ANALOG 114.11 GOOD
-eng.PHASE 98.72 GOOD
-eng2.PHASE 98.70 GOOD
 eng.WAVE 92.82 GOOD
 eng2.WAVE 118.80 GOOD
 eng.WHEEL 150.79 GOOD
 eng2.WHEEL 153.27 GOOD
-eng.VOICE 171.77 GOOD
-eng2.VOICE 172.50 GOOD
 eng.FM6 149.90 GOOD
 eng2.FM6 151.51 GOOD
 eng.PHYS 404.00 GOOD
 eng2.PHYS 405.47 GOOD
-eng.TRIO 104.96 GOOD
-eng2.TRIO 104.86 GOOD
 eng.NOISE 86.46 GOOD
 eng2.NOISE 86.53 GOOD
-eng.LOFI 51.63 GOOD
-eng2.LOFI 52.09 GOOD
 idle.LAYER 316.64 OK
 idle.DUEL 318.28 OK
 part_on 96.19 ESTIMATE

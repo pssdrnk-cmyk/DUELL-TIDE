@@ -12,7 +12,7 @@ keys with no missed half and a peak under the limit.
   python3 tools/gen_polymax_suite.py            [--quick]   (--quick: 1, 2, 4, 6, 8 keys only)
 
 DUELL 1.1 item 142 (HANDOFF_V2 items 139, 140): POLY-MAX-BUDGET stays as it is (the realistic case: the loaded patch with its MORPH and its own matrix, SUB, SAT ..; the host
-predicts its numbers: tests/poly_limits_test.c "state S"). A third suite POLY-MAX-BUDGET-A tests STATE A on the unit, the state of the host's caps tables: ANALOG, TRIO and WAVE
+predicts its numbers: tests/poly_limits_test.c "state S"). A third suite POLY-MAX-BUDGET-A tests STATE A on the unit, the state of the host's caps tables: ANALOG and WAVE
 (their first factory patch, both parts), MOFF / M12 / M12TW, `budget ON`, two cores 4 to 8 keys and one core 2 to 4 keys, each test twice (`repeat 2`). On top of POLY-MAX-BUDGET's
 `set` values it clears the 8 matrix slots (ids 49 .. 72), the extension values (ids 128 .. 152: SUB LEVEL 134, the TWIN's ROUTE / KEY TRK 2 / ENV 2 / LFO 1 / LFO 2 ..; LINK 129
 stays, and the two LFO LEVELs 153 / 154 and 155 are not touched, as tests/poly_limits_test.c clean() leaves LINK and the levels), DRIVE 2 (26), SAT (33), the EQ gains (8, 88, 103) and DUCK (107), then `morph 1 OFF` /
@@ -24,7 +24,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENGINES = ["ANALOG", "PHASE", "WAVE", "WHEEL", "VOICE", "FM6", "PHYS", "TRIO", "NOISE", "LOFI"]
+ENGINES = ["ANALOG", "WAVE", "WHEEL", "FM6", "PHYS", "NOISE"]
 # parameter ids (core.h; the bench's `set PART ID VALUE` takes the id): P_FREEA 45 (MULTI CUT, 82 = open), P_FREEC 47 (MODE, 0 = LP), P_FREED 48 (SLOPE), P_KTRK 27,
 # P_TWTYPE 43 (0 OFF, 1 LP), P_CUT2 106, P_VOICE 37 (POLY = 0), P_AMODE 17 (arp off), the cutoff depths P_LD_FLT 14, P_ED_FLT 5, P_E2FLT 114, P_L2FLT 117,
 # P_CHRD 81 (chord keys, 0 = OFF: factory patches such as ANALOG #01 BEHIVE carry a chord, which would play 3 notes per key)
@@ -38,9 +38,9 @@ NOTES = ["C3", "E3", "G3", "B3", "D4", "F4", "A4", "C5"]
 # item 142: STATE A on top of CLEAN (see the docstring): the matrix slots, the extension values but LINK / LFO 1 LEVEL / LFO 2 LEVEL, DRIVE 2, SAT, EQ, DUCK
 CLEAN_A = ([(str(i), 0) for i in range(49, 73)] + [(str(128 + i), 0) for i in range(25) if i != 1] +   # (128 .. 152: X27 / 155, the KEY OFFSET, is left alone: it costs nothing and item 141 removes it)
            [("26", 0), ("33", 0), ("8", 0), ("88", 0), ("103", 0), ("107", 0)])
-A_ENGINES = ["ANALOG", "TRIO", "WAVE"]
+A_ENGINES = ["ANALOG", "WAVE"]
 # the host's caps of exactly this state (budget.c at BUDGET_LIMIT 84, margin 1.00, KEY SENSE +57; HANDOFF_V2 item 142's probe): one core / two cores a part
-A_CAPS = {("ANALOG", "MOFF"): (8, 8), ("ANALOG", "M12"): (4, 8), ("ANALOG", "M12TW"): (3, 7), ("TRIO", "MOFF"): (8, 8), ("TRIO", "M12"): (4, 8), ("TRIO", "M12TW"): (3, 7),
+A_CAPS = {("ANALOG", "MOFF"): (8, 8), ("ANALOG", "M12"): (4, 8), ("ANALOG", "M12TW"): (3, 7),
           ("WAVE", "MOFF"): (7, 8), ("WAVE", "M12"): (4, 8), ("WAVE", "M12TW"): (3, 7)}
 
 
@@ -103,7 +103,7 @@ def build(name, budget, quick):
            f"# LAYER, both parts the engine's first factory patch, the NOTES budget {'held open' if budget == 'OPEN' else 'ON (as the owner plays it)'}. Read the result with tools/polymax_report.py.", f"suite {name}", "diag", ""]
     n = 0
     for e in ENGINES:
-        p = first.get(e) or first.get("VOICE" if e == "VOICE" else e)
+        p = first.get(e)
         if not p:
             continue
         for v, sets in VARIANTS.items():

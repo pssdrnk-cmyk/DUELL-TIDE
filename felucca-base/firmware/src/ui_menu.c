@@ -212,7 +212,7 @@ static const menu_credit_t MENU_CREDITS[] = {
     {"", MC_TEXT},
     {"H\xFCgelton Instruments", MC_TITLE},  /* Felucca's own: above; these are ours too */
     {"Leo Kuroshita", MC_TEXT},
-    {"CrispyZebra (PHASE waveforms): GPL-3.0", MC_TEXT},
+    {"CrispyZebra (the former PHASE engine): GPL-3.0", MC_TEXT},
     {"Fukiai icon font: MIT", MC_TEXT},
     {"https://github.com/hugelton", MC_URL},
     {"", MC_TEXT},

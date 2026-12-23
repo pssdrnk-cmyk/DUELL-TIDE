@@ -3,7 +3,7 @@
  * moment a patch or a multi was loaded although the steady load was fine: one half buffer (128 frames, 4 mix blocks of CTL) took
  * longer than its 2.9 ms because a change did a lump of work in the audio ISR (a 16 KB delay slice and the buses' lines cleared byte
  * by byte, coefficients designed with 64-bit shift-and-subtract divides ...) or kept the interrupts off (a project load: 74 k
- * instructions). This test applies each kind of change on top of a steady render of M15 TEST 3 HEAVY (FM6 + PHASE, SPLIT, SHIM,
+ * instructions). This test applies each kind of change on top of a steady render of M15 TEST 3 HEAVY (FM6 + WAVE (PHASE when it was made), SPLIT, SHIM,
  * PING-PONG, FLANGER inserts, EQ, ducker; a chord of 4 notes on each part, pressed again every 24 halves) and counts the host
  * instructions (proc_pid_rusage, as mode_test.c) of every half (4 blocks) afterwards.
  *   extra of an operation = its worst half - the busiest half of the steady state before / after it (the lump, not the new sound's price)
@@ -450,7 +450,7 @@ static void op_mods(uint32_t a) { mods_put(a & 0xFFu, (a >> 8) & 1u); }
 static void pre_mods(uint32_t a) { mods_put(a, 1u); }
 
 /* ------------------------------------------------------------------ the table --- */
-static const char *const ENGN[12] = {"ANALOG", "FM6", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "NOISE", "SLICE"};
+static const char *const ENGN[8] = {"ANALOG", "FM6", "SAMPLE", "WHEEL", "GRAIN", "PHYS", "NOISE", "SLICE"};
 static const char *const RN[6] = {"ROOM", "SPRING", "HALL", "SHIM", "RESO", "PLATE"};
 static const char *const IN[9] = {"OFF", "SOFT CLIP", "HARD CLIP", "FOLD", "FUZZ", "BIT CRUSHER", "PHASER", "FLANGER", "CHORUS"};
 static char cname[112];
@@ -528,7 +528,7 @@ static void table(void)
     uint32_t e, k, from;
     printf("loadcost: steady scene = M15 TEST 3 HEAVY (SPLIT) with 4 + 4 notes held; extra = worst half (4 blocks) minus the steady half, "
            "of %.0f instr\n", HALF_BUDGET);
-    for (e = 0; e < 12u; e++) {                          /* patch loads: every sound of the engine over M15's FM6 / PHASE */
+    for (e = 0; e < 12u; e++) {                          /* patch loads: every sound of the engine over M15's FM6 / WAVE */
         uint32_t ei = eng_named(ENGN[e]), n = ds_count(ei), wk = 0;
         res_t w = {0};
         char tag[24];

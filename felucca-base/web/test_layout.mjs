@@ -227,7 +227,7 @@ async function spacing() {
     const cardsOf = async (tab, part = 0) => { await E(`window.__app.setPartTab(${part}, '${tab}'); true`); await c.sleep(250); return JSON.parse(await E(`JSON.stringify([...window.__app.cols[${part}].body.querySelectorAll('.card')].filter((x) => !x.hidden && x.offsetParent).map((x) => ({ t: x.querySelector('h3 .ttl')?.textContent ?? '', labs: [...x.querySelectorAll('.cell:not([hidden]) .lab')].map((l) => [...l.childNodes].filter((q) => !(q.classList && q.classList.contains('km'))).map((q) => q.textContent).join('')), flow: x.querySelector('.flow')?.textContent ?? null })))`)); };
     const labs = (cs, t) => cs.find((x) => x.t === t)?.labs.join();
     const engIdx = (n) => E(`[...window.__app.cols[0].engSel.options].find((o) => o.textContent === '${n === "PHYS" ? "PHYSICAL" : n}').value`);   // (labels.js ENGINE_SHOWN: the picker says PHYSICAL)
-    for (const n of ["ANALOG", "PHASE", "WAVE", "PHYS", "FM6"]) {
+    for (const n of ["ANALOG", "WHEEL", "WAVE", "PHYS", "FM6"]) {
       await E(`window.__app.unit.setEngine(0, ${await engIdx(n)}).then(() => true)`); await c.sleep(300);
       await U(`u.writeParam(0, 43, 0)`);
       // the tab strip: one line at 1280 wide (the stop rule: if it did not fit, nothing is shrunk, the widths are reported)
@@ -283,7 +283,7 @@ async function spacing() {
       await U(`u.writeParam(0, 43, 0)`);
     }
     // the matrix: CYCLE as a source, the new destinations by the firmware's names, offered by the TWIN TYPE
-    await E(`window.__app.unit.setEngine(0, ${await engIdx("PHASE")}).then(() => true)`); await c.sleep(300);
+    await E(`window.__app.unit.setEngine(0, ${await engIdx("WHEEL")}).then(() => true)`); await c.sleep(300);
     await U(`u.writeParam(0, 43, 1)`); await E(`window.__app.setPartTab(0, 'matrix'); true`); await c.sleep(300);
     const mt = JSON.parse(await E(`JSON.stringify((() => { const r = window.__app.cols[0].body.querySelector('.mrow:not(.mhead)'); const sel = r.querySelectorAll('select'); const txt = (s) => [...s.options].filter((o) => !o.hidden && !o.disabled).map((o) => o.textContent);
       return { src: txt(sel[0]), dst: txt(sel[1]) }; })())`));

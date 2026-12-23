@@ -41,7 +41,7 @@ DIR = ROOT / "tools" / "factory_multis"
 GEN = ROOT / "build" / "gen_mm"
 REC_MAX, MU_G_AT, MB_N, PS_STEP, NAME_MAX = 1916, 20, 7, 9, 12
 MU_VER, MU_STEP, NX, UPF_PK = 8, 7, 28, 112                # multi.c MU_VER 8 (ROLL CHAINED storage, 2026-10-29): End B as values after a length byte, the NX slots dense, 7-byte steps, the FM6 patch packed 8 to 7, only the globals a multi loads
-ENGINES = ["ANALOG", "DIGITAL", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE", "GROUND"]
+ENGINES = ["ANALOG", "DIGITAL", "-", "-", "SAMPLE", "-", "-", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE", "GROUND"]
 MODES = {"DUEL": 0, "STEREO": 1, "LAYER": 2}           # core.h DM_SPLIT (shown DUEL), DM_STEREO, DM_LAYER: the record's byte 4
 NOTE = {n: i for i, n in enumerate(["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])}
 
@@ -703,7 +703,7 @@ def check(snd=None):
     snd = snd or sounds()
     resolve(snd)
     by_idx = {(s["engine"], s["idx"]): s["name"] for s in snd}
-    cat = {s["name"]: (s["engine"], s["cat"]) for s in snd}
+    cat = {s["name"]: ("%s (was %d)" % (s["engine"], s["was"][0]) if s.get("was") else s["engine"], s["cat"]) for s in snd}   # (b22: a sound of an engine that was cut is another kind than its new engine's own)
     acid = {s["name"] for s in snd if s["engine"] == "ANALOG" and s["p"].get("E1") in (7, 8)}   # (b13-acid: the 303 voices are ACID in the sound itself, not by a part's WAVE)
     P = p_ids()
     err, entries = [], []
@@ -729,6 +729,7 @@ def check(snd=None):
                 if p.get("set", {}).get("E:WAVE") in (7, 8) or (snds[t] in acid and "E:WAVE" not in p.get("set", {})):
                     snds, kinds[t] = (snds if snds[t] in acid else snds[:t] + ("%s+WAVE%d" % (snds[t], p["set"]["E:WAVE"]),) + snds[t + 1:]), (kinds[t][0], "ACID")
             entries.append((m["slot"], m["name"], b[4], snds, b[-1], tuple(kinds), bool(m.get("owner"))))
+    was = {s["was"]: s["name"] for s in snd if s.get("was")}   # (b22: a spare record may hold the sound by the number it had on an engine that was cut)
     for m in SPARE:                                   # (the spare records exist and name their sounds)
         for t, p in enumerate(m["parts"]):
             if p.get("steps"):
@@ -739,8 +740,9 @@ def check(snd=None):
         else:
             parts, _ = parts_of(f.read_bytes())
             for t, (eng, idx, _at) in enumerate(parts):
-                if by_idx.get((ENGINES[eng], idx)) != m["parts"][t]["sound"]:
-                    err.append("spare %s part %d: the record holds %r, the list says %r" % (m["name"], t + 1, by_idx.get((ENGINES[eng], idx)), m["parts"][t]["sound"]))
+                have = by_idx.get((ENGINES[eng], idx)) or was.get((eng, idx))
+                if have != m["parts"][t]["sound"]:
+                    err.append("spare %s part %d: the record holds %r, the list says %r" % (m["name"], t + 1, have, m["parts"][t]["sound"]))
     sim, allowed = check_similar(entries)
     for e in err + sim + allowed:
         print("factory_multis:", e)

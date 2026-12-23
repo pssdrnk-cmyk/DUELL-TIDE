@@ -169,7 +169,7 @@ static void test_knob2(void)
             int16_t v0;
             if (!d || !d->label || d->label[0] == '-' || d->max == d->min)
                 continue;
-            if (card_hidden_vp(&TSEL->p[id]))        /* DUELL 1.1: a card the selection hides is not drawn and its knob does nothing (LOFI's PULSE WIDTH, K4, shows with WAVE = PLS only; tested below) */
+            if (card_hidden_vp(&TSEL->p[id]))        /* DUELL 1.1: a card the selection hides is not drawn and its knob does nothing (ANALOG's PW shows with WAVE = PWM only) */
                 continue;
             v0 = TSEL->p[id];
             turn(EN_K1 + j, v0 < d->max ? 1 : -1);
@@ -202,20 +202,15 @@ static void test_knob2(void)
                         ok &= !card_hidden_vp(&TSEL->p[pg_id(e1, i)]);
                 }
                 expect("ANALOG: WAVE ACID / ACSQ: EDIT 1 is NOISE, DRIVE, MIX, ACCENT, all four shown", ok);
+                for (w = 0, ok = e1 != 0; ok && w <= 8u; w++) {   /* b22: every other WAVE has OSC 2's INTERVAL on that last card; no WAVE has an EDIT 2 */
+                    TSEL->p[P_E0] = (int16_t)w;
+                    ok = !page_visible((uint32_t)(e1 - PAGES) + 1u) && str_eq(PAGES[(uint32_t)(e1 - PAGES) + 1u].title, "EDIT 2");
+                    if (w < 7u)
+                        ok &= pg_id(e1, 0) == P_E3 && pg_id(e1, 1) == P_E6 && pg_id(e1, 2) == P_E4 && pg_id(e1, 3) == P_E7 && !card_hidden_vp(&TSEL->p[P_E7]);
+                }
+                expect("ANALOG: every other WAVE: EDIT 1 is NOISE, DRIVE, PW (PWM only), OSC 2 INTERVAL; EDIT 2 is never shown", ok);
             }
             TSEL->p[P_E0] = w0;
-        }
-        if (ENGINES[e] == &ENG_LOFI) {               /* DUELL 1.1: K4 (PULSE WIDTH) is a card with WAVE = PLS only; with any other WAVE it is hidden and its knob does nothing */
-            int16_t w0, p0;
-            TSEL->p[P_E1] = RW_PLS;
-            p0 = TSEL->p[P_E2];
-            turn(EN_K1 + 3, p0 < 127 ? 1 : -1);
-            ok = TSEL->p[P_E2] != p0 && !card_hidden_vp(&TSEL->p[P_E2]);
-            TSEL->p[P_E1] = RW_SAW;
-            w0 = TSEL->p[P_E2];
-            turn(EN_K1 + 3, w0 < 127 ? 1 : -1);
-            ok &= TSEL->p[P_E2] == w0 && card_hidden_vp(&TSEL->p[P_E2]);
-            expect("LOFI: K4 PULSE WIDTH turns with WAVE = PLS; with WAVE = SAW the card is hidden and the knob does nothing", ok);
         }
     }
 }

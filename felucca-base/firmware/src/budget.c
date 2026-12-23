@@ -61,8 +61,8 @@
 /* COST-CAL (bench_runs/cost_merged/cost_fit/report.txt, 625 + 124 runs on the unit's own counter): per engine the DEARER of the one-core row and the two-core
  * critical-path row, rounded up (the model charges one row on both paths; only WAVE differs by more than 3 %: 93 one core, 119 on the critical path) */
 static const struct { const engine_t *e; uint16_t c; } BD_ENG[] = {   /* (cal) */
-    {&ENG_ANALOG, 115}, {&ENG_FM6, 152}, {&ENG_PHASE, 99}, {&ENG_LOFI, 53}, {&ENG_FORMANT, 173},   /* (FORMANT is the engine VOICE) */
-    {&ENG_TRIO, 105}, {&ENG_WHEEL, 154}, {&ENG_PHYS, 406}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
+    {&ENG_ANALOG, 115}, {&ENG_FM6, 152},
+    {&ENG_WHEEL, 154}, {&ENG_PHYS, 406}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
 };
 /* PHYS is charged 406 for EVERY model (the unit's COST-CAL row, MODAL's dearest sound; audit Q14). On the host the other models cost less: STRING about 0.48 x, MEMB 0.72 x, SYMP 0.86 x (the dearest factory sound of
  * each model against MODAL's; tests/phys_cost_probe.c, host_tests.sh physcost; the audit's wall-clock ratios were SYMP 0.65, a plain string 0.35 .. 0.5). Those are the EXPECTED values of the unit's per-model rows

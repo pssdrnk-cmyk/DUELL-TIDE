@@ -145,7 +145,7 @@ static void map_target_info(uint32_t code, const track_t *t, map_info_t *r)
         r->automation = (uint8_t)motion_param(code);
         r->inert = d->max <= d->min || !d->label || d->label[0] == '-' || code == P_DKSRC ||
                    code == P_ED_FLT || code == P_E2SHP || code == P_L2PIT || code == P_L2FLT || code == P_L2SHP ||   /* (the five cards of morph.c T_GONE: a map saved with one shows it doing nothing) */
-                   ((code == P_IA || code == P_IB || code == P_IC || code == P_IMIX) && !t->p[P_ITYPE]) || card_hidden_vp(&t->p[code]);   /* (LOFI PULSE WIDTH with WAVE not PLS, UNISON DETUNE in POLY, ...) */
+                   ((code == P_IA || code == P_IB || code == P_IC || code == P_IMIX) && !t->p[P_ITYPE]) || card_hidden_vp(&t->p[code]);   /* (ANALOG PULSE WIDTH with WAVE not PWM, UNISON DETUNE in POLY, ...) */
         if (code == P_TWTYPE || code == P_CUT2 || code == P_RES2 || code == P_DRV2 || code == P_BLEND) {   /* (ext.h aliases: the TWIN filter) */
             r->kind = code == P_TWTYPE ? MAP_K_STEPPED : MAP_K_CONTINUOUS;
             r->inert = (code != P_TWTYPE && !t->p[P_TWTYPE]) || (code == P_BLEND && !XV(t, X_ROUTE));

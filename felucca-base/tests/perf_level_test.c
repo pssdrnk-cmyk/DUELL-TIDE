@@ -88,7 +88,7 @@ static uint64_t pl_render(uint32_t m, uint32_t how, int32_t steps, int32_t l1, i
     mix_xf = m == PM_LAYER_XF ? 60u : 0u;
     mix_split = m == PM_LAYER_SPLIT ? 61u : 0u;
     host_preset(&trk[0], pl_eng("ANALOG"), 1);
-    host_preset(&trk[1], pl_eng("PHASE"), 2);
+    host_preset(&trk[1], pl_eng("FM6"), 2);
     song.g[G_RTYPE] = 2;
     song.g[G_DFDBK] = 70;
     song.g[G_DMIX] = 100;
@@ -161,7 +161,7 @@ static uint64_t pl_child(uint32_t m, uint32_t how, int32_t steps, int32_t l1, in
 }
 /* the renders of the tree BEFORE item 160 (old balance 0, the shipped state), how 0, by mode: built with -DPL_RECORD=1 against that tree */
 static const uint64_t PL_HASH[PM_N] = {
-    0x74AB07F9FB2EE094ull, 0x32978EC05ABF45D2ull, 0xE74429E334D8BC2Eull, 0xFAFD525807DEFA81ull, 0xBC385940F0272377ull,   /* (RE-BASED 2026-11-15, B13 level: the master knee's ceiling 32767 -> 21900, only samples past the limiter's threshold change; were 0xCDDEC676B041158D, 0x1E195A8B3C012F87, 0xC9F7BE519A92D705, 0xB79A1F9AA83B6641, 0xA9F05B17C13995D9) */ /* (RE-BASED 2026-11-11, b9 G1/G2 echo: the delay's first repeat through the loop low-pass, the loop low cut 165 -> 219 Hz; were 0x895CE8A03A366F4E, 0xBF33CC568290F6E8, 0x08D638A559B56213, 0x74FD1E781F01A47D, 0xB03262537719E68A) */   /* (audit R09 / E2 / E3, on purpose: the scene runs HALL and the delay: ROOM on the HALL code, the delay loop's low cut and soft knee, HALL's pre-delay from SIZE (fx-extend merge 793f41f); were 0xC2F503A14B289389, 0xA337016B36C39A2A, 0xAB136CD077A628B1, 0x7F460E543C3B2773, 0x80DDA616C1A1C1CF); (audit R08, on purpose: the loops' dead bands closed; were 0x14F3B1973E0CBF3C, 0x849A20FED5E27553, 0xE0E12BF2823EE61C, 0xB7C26D36BEF222DB, 0x0DAE6363315F15FA)  (item 160: the tree before it, 2026-10-28; re-based on purpose for the master soft knee, audit R05 / D22: was 0xD60A01CCF705A4B9, 0x1FD88D10F5B987DA, 0xF49F6F3CADC3896F, 0x88D3570D3A4EC29E, 0x73B251DCBB68F496) */
+    0x8E564B67EC5A09B6ull, 0x4640B674EC98B9ECull, 0x1970842CC95A6FEEull, 0x0AC162351EC26E65ull, 0xD9D2AD832D6222C8ull,   /* (RE-BASED 2026-12-23, b22: part 2 plays FM6, as PHASE is cut; the code before the cut gives these five too; were 0x74AB07F9FB2EE094, 0x32978EC05ABF45D2, 0xE74429E334D8BC2E, 0xFAFD525807DEFA81, 0xBC385940F0272377) (RE-BASED 2026-11-15, B13 level: the master knee's ceiling 32767 -> 21900, only samples past the limiter's threshold change; were 0xCDDEC676B041158D, 0x1E195A8B3C012F87, 0xC9F7BE519A92D705, 0xB79A1F9AA83B6641, 0xA9F05B17C13995D9) */ /* (RE-BASED 2026-11-11, b9 G1/G2 echo: the delay's first repeat through the loop low-pass, the loop low cut 165 -> 219 Hz; were 0x895CE8A03A366F4E, 0xBF33CC568290F6E8, 0x08D638A559B56213, 0x74FD1E781F01A47D, 0xB03262537719E68A) */   /* (audit R09 / E2 / E3, on purpose: the scene runs HALL and the delay: ROOM on the HALL code, the delay loop's low cut and soft knee, HALL's pre-delay from SIZE (fx-extend merge 793f41f); were 0xC2F503A14B289389, 0xA337016B36C39A2A, 0xAB136CD077A628B1, 0x7F460E543C3B2773, 0x80DDA616C1A1C1CF); (audit R08, on purpose: the loops' dead bands closed; were 0x14F3B1973E0CBF3C, 0x849A20FED5E27553, 0xE0E12BF2823EE61C, 0xB7C26D36BEF222DB, 0x0DAE6363315F15FA)  (item 160: the tree before it, 2026-10-28; re-based on purpose for the master soft knee, audit R05 / D22: was 0xD60A01CCF705A4B9, 0x1FD88D10F5B987DA, 0xF49F6F3CADC3896F, 0x88D3570D3A4EC29E, 0x73B251DCBB68F496) */
 };
 static void t_audio(void)
 {

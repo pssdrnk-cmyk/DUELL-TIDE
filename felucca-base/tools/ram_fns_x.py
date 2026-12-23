@@ -2,7 +2,7 @@
 """DUELL_RAMPLACE (two-core stage 1a, developer builds only): the code of range X, the old program RAM 0x01C00000..0x01C07F00.
 
 X is 31.75 KB (32,512 B; crt0 keeps a debug area at 0x01C07F00). From there a direct call (+-4 MiB) does not reach the flash
-(0x02000120 is 0x400120 away) and the flash cannot call into it. So X holds closed clusters only: the render side of seven engines.
+(0x02000120 is 0x400120 away) and the flash cannot call into it. So X holds closed clusters only: the render side of these engines.
 Each engine is entered through its engine_t pointers (render, amp: no reach limit) and calls nothing but itself and range Z or the hot
 block (RAM to RAM calls always reach). What they called in the flash before (memset, part_rand, PHYS's phys_slot_of / phys_reset,
 which phys_note_on in the flash also calls) is in range Z (tools/ram_fns_z.py), which both the flash and X reach.
@@ -10,7 +10,7 @@ which phys_note_on in the flash also calls) is in range Z (tools/ram_fns_z.py), 
 The sets are the closures of each engine's audio entries (render, amp) in the call graph of felucca.o (relocations), measured on cloud/base
 85dee78 (-Os): no function of a set has a caller in the flash. tools/ram_place.py checks that again at every RAMPLACE build (before the
 link) and tools/elfcheck.py checks the linked result (no call from X leaves RAM). Device sizes of that build:
-  PHYS 8,256 B, ANALOG 8,646, TRIO 3,464, PHASE 3,722, LOFI 2,490, VOICE 2,404, NOISE 1,650: 30,632 B of 32,512.
+  PHYS 8,256 B, ANALOG 8,646, NOISE 1,650: 18,552 B of 32,512.
 """
 import os
 
@@ -19,10 +19,6 @@ ENGINES = {
              "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2", "px_svf_coef",
              "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan"],
     "ANALOG": ["analog_render", "an_drive", "analog_render_m", "analog_render_x", "atg_analog", "atg_osc_b"],
-    "TRIO": ["trio_render", "trio_pass", "trio_naive"],
-    "PHASE": ["phase_render", "phase_render_m", "pd_line", "pd_edge", "pd_setup", "pd_wave", "pd_sl", "pd_pair", "pd_gap"],
-    "LOFI": ["lofi_render", "lofi_render_m", "lofi_amp"],
-    "VOICE": ["formant_render", "fres_coef", "vowel_at", "fmt_ratio"],
     "NOISE": ["noise_render", "noise_inc"],
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]

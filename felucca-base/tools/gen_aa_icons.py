@@ -59,9 +59,7 @@ LEGACY = {
     "midi": "port_midi", "save": "symbol_download_as", "load": "symbol_folder_open", "clear": "symbol_trash",
     "w_sin": "waveform_sine", "w_tri": "waveform_triangle_ac", "w_saw": "waveform_sawtooth_ac",
     "w_sqr": "waveform_square", "w_pls": "waveform_pulse_quarter", "w_pwm": "waveform_pulse_half",
-    "w_sh": "waveform_noise_step", "w_dsin": "function_signal_double", "w_spls": "waveform_pulse_eighth",
-    "w_rsaw": "waveform_sawtooth_ac_inv", "w_rtri": "waveform_triangle_dc", "w_rtrp": "waveform_triangle_dc_inv",
-    "mouth": "symbol_mouth", "trio": "symbol_primitives_o",
+    "w_sh": "waveform_noise_step",
     "drawbar": ("symbol_drawbar", "ui_slider_vertical"), "grain": "symbol_cloud_o", "phys": "symbol_pick",
 }
 
@@ -120,7 +118,7 @@ HUGE_DEFAULT = ["x_bat0", "x_bat1", "x_bat3", "x_bat4", "x_bat_chg", "x_usb"]   
 # (1.0.5: the MENU rows lost their icons, the tabs carry them)
 BIG_DEFAULT = ["x_play", "x_stop", "x_rec", "x_rec_o", "x_usb", "x_star",
                "x_cog", "x_warn", "x_speaker", "x_info", "x_eye", "midi",
-               "wave", "algorithm", "phase", "bits", "mouth", "trio", "drawbar", "grain",
+               "wave", "algorithm", "phase", "bits", "drawbar", "grain",
                "phys", "noise", "mod", "tempo",
                "x_song", "x_motion", "x_motion_del", "x_doctor", "x_knob", "rate", "x_bat0", "x_bat1", "x_bat3", "x_bat4", "x_bat_chg",
                "x_nofile"]

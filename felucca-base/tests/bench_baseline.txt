@@ -3,10 +3,6 @@
 idle 501
 voice/ANALOG 385
 voice/FM6 365
-voice/PHASE 320
-voice/LOFI 251
-voice/VOICE 349
-voice/TRIO 347
 voice/WHEEL 359
 voice/PHYS 610
 voice/NOISE 327

@@ -359,14 +359,13 @@ static int mu_unpack(project_t *q, uint8_t amt[NSHOWN], uint8_t set[6], const ui
         return 0;
     memset(&q->motion, 0, sizeof q->motion);       /* (tracks 3..4: none in DUELL) */
     for (i = 0; i < n; i++, pos += 3u) {
-        if ((b[pos] >> 6) >= NSHOWN)
-            return 0;
-        q->motion.event[i].place = b[pos];
+        q->motion.event[i].place = b[pos];           /* (every byte names a step of one of the two parts; bit 7 is the target's, core.h MOTION_XFLAG: read as a part it made a multi with a lock on PITCH, LEVEL, SPACE .. DAMAGED) */
         q->motion.event[i].param = b[pos + 1];
         q->motion.event[i].value = (int8_t)b[pos + 2];
     }
     q->motion.count = (uint8_t)n;
     q->motion.on = b[7];
+    ec_project(q);                                  /* (a part of an engine that was cut: engconv.c) */
     motion_sanitize(&q->motion);                    /* (events an older firmware recorded on a target that is no longer one are dropped, not the multi) */
     if (!motion_valid(&q->motion))
         return 0;

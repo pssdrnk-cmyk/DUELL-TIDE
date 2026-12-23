@@ -28,23 +28,18 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
     }
     v->ph[0] += r;
     if (e == &ENG_ANALOG) {
-        uint32_t rate = cents_inc(v->pitch16, p[P_E1], 0);
+        int32_t p2 = v->pitch16 + (p[P_E0] < (int16_t)ACID_WAVE ? p[P_E7] * 16 : 0);   /* (OSC 2's INTERVAL: not on the 303 waves) */
+        uint32_t rate = cents_inc(p2, p[P_E1], 0);
         if (p[P_E0] == AW_SUB) rate >>= 1;
         else if (p[P_E0] == AW_SYNC)
-            rate = pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E1] * 3, 0, 2047));
+            rate = pitch_inc((uint32_t)clamp(p2 + p[P_E1] * 3, 0, 2047));
         v->ph[1] += uni_phase(r, base, rate);
-    } else if (e == &ENG_TRIO) {
-        v->ph[1] += uni_phase(r, base, cents_inc(v->pitch16 + p[P_E1] * 16, p[P_E3], 0));
-        v->ph[2] += uni_phase(r, base, cents_inc(v->pitch16 + p[P_E2] * 16, -p[P_E3], 0));
-    } else if (e == &ENG_PHASE) {
-        v->ph[1] += uni_phase(r, base, pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E4] * 16 / 100, 0, 2047)));
-        v->ph[2] += r >> 1;
     } else if (e == &ENG_WAVE) {
         v->ph[1] += r;
         v->s[4] = (int32_t)v->ph[0];
         v->s[5] = (int32_t)v->ph[1];
-    } else if (e == &ENG_NOISE || e == &ENG_LOFI) {
-        v->s[2] = (int32_t)(((uint32_t)v->s[2] ^ r) & (e == &ENG_LOFI ? 0x7FFFu : 0xFFFFFFFFu));
+    } else if (e == &ENG_NOISE) {
+        v->s[2] = (int32_t)((uint32_t)v->s[2] ^ r);
         if (!v->s[2]) v->s[2] = 1;
     }
 }

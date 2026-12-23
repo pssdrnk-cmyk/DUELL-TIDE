@@ -175,7 +175,7 @@ static double cal_get(const char *key)
 }
 static void t_model(void)
 {
-    static const char *const ENG[10] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
+    static const char *const ENG[6] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE"};
     static const char *const BN[18] = {"nothing fed (HALL, DIGITAL: power-on)", "CHORUS (STEREO: the stereo chorus)", "DIGITAL", "PING-PONG", "RANDOM", "OCT UP",
                                        "ROOM", "SPRING", "HALL", "SHIM", "RESO", "PLATE", "SHIM PITCH DOWN", "SHIM PITCH UP + MOD 50"};
     static const struct { int cho, dly, rev, dmode, rtype, shp, shm; } BS[14] = {
@@ -204,7 +204,7 @@ static void t_model(void)
             ok &= (raw(part_cost(&trk[0])) >= (e1 > e2 ? e1 : e2) - 0.01 && raw(part_cost(&trk[0])) <= (e1 > e2 ? e1 : e2) + 1.3) || (printf("budget:   engine alone %s model %.2f rows %.2f %.2f <-- OUT\n", ENG[i], raw(part_cost(&trk[0])), e1, e2), 0);
         n++;
     }
-    bchk("model: one more note of each of the 10 engines within 5 % of the COST-CAL rows (MULTI 12 dB: the shared row, LOW); the engine alone never below the dearer row", ok);
+    bchk("model: one more note of each of the 6 engines within 5 % of the COST-CAL rows (MULTI 12 dB: the shared row, LOW); the engine alone never below the dearer row", ok);
     ok = 1;
     for (i = 1; i < NELEM(N_ITYPE); i++) {                          /* the INSERT types */
         neutral(&trk[0], eng_named("ANALOG"));
@@ -543,7 +543,7 @@ static void mono_step(uint32_t p, void (*part_on)(track_t *), void (*glob_on)(vo
 static void t_monotone(void)
 {
     uint32_t i, p, k, it;
-    static const char *const ENG[10] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
+    static const char *const ENG[6] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE"};
     t_mono_viol = t_mono_other = t_mono_n = 0;
     for (i = 0; i < MU_SHOWN; i++) {
         load_multi(i);
@@ -562,7 +562,7 @@ static void t_monotone(void)
         clean_globals(rnd() % 3u == 0 ? DM_SPLIT : rnd() % 2u ? DM_STEREO : DM_LAYER);
         for (p = 0; p < 2u; p++) {
             track_t *t = &trk[p];
-            neutral(t, eng_named(ENG[rnd() % 10u]));
+            neutral(t, eng_named(ENG[rnd() % 6u]));
             if (rnd() % 4u == 0) t->p[P_MUTE] = 1;
             if (rnd() % 3u == 0) s_ins(t), t->p[P_ITYPE] = (int16_t)(1 + rnd() % 10u);
             if (rnd() % 3u == 0) s_f24(t), t->p[P_FREED] = (int16_t)(1 + rnd() % 2u);
@@ -843,7 +843,7 @@ static void t_bits(void)
 static void t_pure(void)
 {
     uint32_t i, p, bad = 0, it;
-    static const char *const ENG[10] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
+    static const char *const ENG[6] = {"ANALOG", "FM6", "WHEEL", "PHYS", "NOISE", "WAVE"};
     for (i = 0; i < MU_SHOWN; i++) {
         uint32_t a0, a1, r0, r1, b0, b1, s0, s1;
         load_multi(i);
@@ -878,7 +878,7 @@ static void t_pure(void)
         uint32_t x[4], y[4];
         clean_globals(rnd() % 3u == 0 ? DM_SPLIT : DM_STEREO);
         for (p = 0; p < 2u; p++) {
-            neutral(&trk[p], eng_named(ENG[rnd() % 10u]));
+            neutral(&trk[p], eng_named(ENG[rnd() % 6u]));
             if (rnd() % 4u == 0) trk[p].p[P_MUTE] = 1;
             if (rnd() % 2u) s_ins(&trk[p]);
             if (rnd() % 2u) s_f24(&trk[p]);
@@ -897,10 +897,10 @@ static void t_pure(void)
     {   /* sanity of the numbers: monotone in the pool of settings and the extremes */
         uint32_t a;
         clean_globals(DM_STEREO);
-        trk[1].p[P_MUTE] = 1;                                    /* the other part muted: part 1 alone, LOFI-like cheap -> the pool */
-        neutral(&trk[0], eng_named("LOFI"));
+        trk[1].p[P_MUTE] = 1;                                    /* the other part muted: part 1 alone, a cheap engine -> the pool */
+        neutral(&trk[0], eng_named("NOISE"));
         a = part_notes(0);
-        bchk("sanity: a plain LOFI part beside a muted part gets the whole pool", a == NVOICE && part_notes_reason(0) == NR_NONE);
+        bchk("sanity: a plain NOISE part beside a muted part gets the whole pool", a == NVOICE && part_notes_reason(0) == NR_NONE);
         neutral(&trk[0], eng_named("PHYS"));
         a = part_notes(0);
         bchk("sanity: PHYS gets its own limit of 3 and the reason is the engine", a == 3u && part_notes_reason(0) == NR_ENGINE);
@@ -912,8 +912,9 @@ static void t_pure(void)
 }
 
 /* ---- DUELL 1.1 item 142 (HANDOFF_V2 item 140): the morph ends charged as they SOUND (budget.c bd_end: morph_apply on the live values), not as stored ---- */
-#define LOADED_REF 0x8ff37edfd2e86372ull  /* RE-BASED 2026-11-27 (b18 acid: WAVE ACID / ACSQ run the 303's diode ladder, charged BD_FACID in place of the 24 dB slope; three new 303 sounds #172-#174 add 9 loads; M09-M11 re-voiced on them; was 0x1a29262a399c541e). RE-BASED 2026-11-17 (b14 skips2, M07 TRAVEL 32 skipping: budget_feat.c bd_tw_of charges the SUB, CYCLE, the matrix slots, their LFOs and KEY TRK from the MORPH ends as they sound too, as the filters already were; a load's rolled End B that switches one on is now charged; was 0x5c8ae3fa0ad5fe1e). RE-BASED 2026-11-11 (b9 rework3: the records of M02 (EQ, phaser) and M06 HSE FRENCH (MELLOW EP + FRETLESS, was HSE PIANO) and M18 (PRIO LOW) load other sounds and values; no firmware source changed; was 0x47b7533193cf99f7). RE-BASED 2026-11-11 (b9 rework2: the records of M02, M07, M08, M12, M15, M16 and the drone M18 AMB GROWL load other sounds, notes and values; no firmware source changed; was 0x61ceefbef895917e). RE-BASED 2026-11-11 (b9 sound: the records of M01 and M02 (dub p3: M01's tape insert, the held low beds), of M03-M08 (lane A) and M09-M16 (lane B: M13's pad is written chords, M11 keeps DEEP BLUE with a lower shelf) load other sounds, patterns, inserts and values; 529 loads as before; the echo firmware G1/G2 moves no cost item; was 0xc0a9103b126b8460). RE-BASED 2026-11-10 (b8 acid integration: M09, M10 and M11 with the ACID accent fix and their 303 levels raised; was 0x7d5ed57debed09a5). RE-BASED 2026-11-10 (b8 acid integration: M09 HYPNO 303 and M11 ACID LINES together; was 0xd7c5ac26d592b2e6). RE-BASED 2026-11-10 (b8 M11 ACID LINES: ACID wave line, 122 BPM, new values; was 0x4c642f4226d7c3ef). RE-BASED 2026-11-10 (the reel re-voiced; was 0xcd9e425c23edb180). RE-BASED 2026-11-10 (reel, 2026-11-10: the fifteen new factory multis M01, M03..M16 load other sounds, patterns and values; no firmware source and no cost model changed, the records only; 529 loads as before; was 0x9e5cca7913088276). RE-BASED 2026-11-09 (TIDE b7, lane TECHNO: the electronic scenes in M03, M04, M07, M13, M14, M15 (acid, electro, techno, IDM, Berlin school, Detroit) load other sounds; 529 loads as before; was 0xe5b687d8ed9ef10e). RE-BASED 2026-11-08 (b2: the eight drones #164-#171 add 24 loads, 505 -> 529; the FM6 bridge's charge at rest is BD_TIDE_FM6_IDLE = 7, the old BD_TIDE_FM6, so no other item moved; was 0x69ae1aa76f399b4e). RE-BASED 2026-11-05 (D31, audit G14: the 16 factory multis in the curated dub / house order, six new (BASIC CHORD, ORGAN SKANK, WARM ECHO, MINIMAL 12, TINE DUB, DEEP 332) in the places of REESE SWAMP, ACID ETHER, WIRED SNAIL, DEAD BUFFER, GARGLE ACID and WOOD & SKIN: only the multis' parts moved, 505 loads as before, no cost model or sound changed; was 0xe7fbeb090fbff946). RE-BASED 2026-11-05 (audit A01: TIDE's DSP items, budget.c BD_TIDE_*: the valley where the voices' filter cannot carry the crossing's dip, the dip a voice and FM6's bridge a voice, on every part with a MORPH; 62 of 1010 factory part-loads lose one note, none more; was 0x1663cf4cccc3982e). RE-BASED 2026-11-05 on integ 202400b, two content merges, no cost model moved: 9aaac54 fix/bank-content (audit G06, G10, G12, G15: ARP PLUCK / SINGING BOWL re-voiced, three FM6 dub voices inserted among #129-#163 so 505 loads not 496 and the places after them shift, the sounds' SAT / insert / extra items move with their new positions; was 0x5939e5cf85fd3753) and 3cdfd21 fix/bank-tail (audit G16-G18: two places swapped and renamed, #147 / #148 and #145 / #146 / #154 / #155; was 0x70b2cc96010324ee). Per-load comparison: the same items, in new places, +9 loads. */ /* RE-BASED 2026-11-05 (audit R09: ROOM runs the HALL's code, budget.c BD_REV charges it as HALL; was 0x8d8f9d7d6e7bf6a6) */ /* RE-BASED 2026-11-05 (D18, fix/fm6-voices: FM6's engine cap 6 -> 8 moves the caps hashed for the FM6 loads, no item or cost moved; was 0xc49b4d760eb50a42). RE-BASED 2026-11-04 on integ 81db7db: the loads now cover every factory place (UP_VSLOTS: the 124 before the USER slots, the 4 displaced ones and the 32 added sounds #129-#160 = 160, times 3 modes) and the 16 multis = 496 loads. Content only: the same loads limited to the first 128 places + 16 multis (400) give 0x3aca82b7860fa0e3, the value before the factory sounds / patterns merges, so no charge moved; was 0x49103b27c8056c73. */ /* RE-BASED 2026-11-04 on integ f3a6007 + U2 B (integ alone gives 0x4e7ee632ae102deb: its factory sounds / patterns moved the hash; was 0x3aca82b7860fa0e3 before that merge). RE-BASED 2026-11-03 (U2 B: ten factory multis hold sequences / other arps now, M03 M05 M06 M07 M08 M10 M11 M12 M13 M16; was 0x727755da7c33f13b). RE-BASED 2026-11-03 on Linux for jam11 (DUELL 1.1 stock gives 0xe127c9153f522b4b): the factory sounds now load their End B as exact values (owner 2026-10-29, sounds.c ds_endb, PT_VER 4) and the multis' End B is rolled by 1.1's reworked ROLL B (jam11: TIDE's roll changes too); was 0x94a8602e9043143f. */              /* RE-BASED 2026-10-27 (item 147: SAT charged from the played ends, so the sat item of the patches with SAT on at End B only moves; was 0x066513d172b83ac7). Earlier: RE-BASED (item 146: SMART no longer rolls a switch, so 16 factory patches' and 4 multis' End B differ; was 0xcea8e1e6db6eb3b7): the hash below on the sources BEFORE item 142 (scratch copy of 2026-10-27 01:10, bd_slope8 / morph_cur), this test */ /* (b9: b10 U4: a flash slot behind every multi position (M17..M26: OBJ_MULTIX0..4 at 0xEA000), backup ids 42..46 (caps bit 6, archive version 6), proven by revert; was 0x398bffdd7fd9f1c1) */ /* (b9: Merge remote-tracking branch 'fork/b10-mr9' into b10/u4, proven by revert; was 0x3c025d6ca5143a92) */ /* (b9: b10 round 5: DUB MINIMAL's tape hiss a steady quiet floor; DUB CHORD's stab cleaner and steadier, proven by revert; was 0xb0dec6078f62aed0) */ /* (b9: tests: budget and deadline build the shipped configuration (FELUCCA_MOVECOST=1), proven by revert; was 0xb79b8c951346b89e) *//* (b11: the cause behind that commit is 8cf2b7d, b10 round 6: with MOVECOST on a part at rest is charged for the wash meter only, not the valley/wash/dip of a transition; the groups had never built the shipped configuration) */ /* (b9: b13 sound work combined (PR 110 + PR 111 + rc18c fixes), the cause for repin, proven by revert; was 0xa6d179fb55e14094) */ /* (b9: The 12 factory drum slots become tonal sounds: an imported FM piano, three Clipper translations, eight hand-voiced, proven by revert; was 0xb662f6ab4c64c5d1) */ /* (b9: Ex-drum slots: only human-made patches (owner) - eight slots take Felucca's own engine presets, proven by revert; was 0x38a76c4bf4848a95) */ /* (b9: rc19 red after PR 113: real categories for the ex-drum slots, HOUSE PIANO's release, the measure suite, proven by revert; was 0xf05c4441bc4b6a80) */ /* (b9: Acid made real: SAW 303, SQUARE 303, SCREAM 303 on the 303's documented ranges (Open303); M09 M10 M11 rebuilt around them, proven by revert; was 0x2ba2a44a43f4c480) */ /* (b9: 11 weak sounds replaced by human-made patches: 9 Felucca engine presets, two curated FM voices (BRASS STAB, FM STRINGS), proven by revert; was 0x269b8d3155412b16) */ /* (b9: Five gap-genre multis from real sounds and documented practice: HSE CHICAGO, ELEC CRISP (IDM), DUB ROOTS, ELEC OUTRUN (synthwave), AMB JUNGLE (atmospheric DnB), proven by revert; was 0xb5ba8e0f306a29de) */ /* (b9: Blipbrain box: sound glide on CC119, clock-only glide, kick pump (1.4.0-b2) (#186), proven by revert; was 0x29b254f4cce86272) */
+#define LOADED_REF 0x01c05434e5816cc0ull  /* RE-BASED for the PHASE cut (b22: its eighteen sounds moved to MOVED_REF, and M04 M07 M11 M14 M20 M21 M24 M26 play a moved one; load by load, the items of the other 498 are what they were; was 0xbccd2ba857ec1209). RE-BASED for the VOICE cut (b22: its eight sounds moved to MOVED_REF; load by load, the items of the other 536 are what they were; was 0x3f80404e342eb27c). RE-BASED for the TRIO cut (b22: its fifteen sounds moved to MOVED_REF, and M22's part 1 is a converted one; load by load, the items of the other 514 are what they were; was 0x9b5876a6d7d86682). RE-BASED for the LOFI cut (b22: its ten sounds are hashed on their own, MOVED_REF; with the LOFI engine left out the code before the cut gives this number too; was 0x8ff37edfd2e86372). RE-BASED 2026-11-27 (b18 acid: WAVE ACID / ACSQ run the 303's diode ladder, charged BD_FACID in place of the 24 dB slope; three new 303 sounds #172-#174 add 9 loads; M09-M11 re-voiced on them; was 0x1a29262a399c541e). RE-BASED 2026-11-17 (b14 skips2, M07 TRAVEL 32 skipping: budget_feat.c bd_tw_of charges the SUB, CYCLE, the matrix slots, their LFOs and KEY TRK from the MORPH ends as they sound too, as the filters already were; a load's rolled End B that switches one on is now charged; was 0x5c8ae3fa0ad5fe1e). RE-BASED 2026-11-11 (b9 rework3: the records of M02 (EQ, phaser) and M06 HSE FRENCH (MELLOW EP + FRETLESS, was HSE PIANO) and M18 (PRIO LOW) load other sounds and values; no firmware source changed; was 0x47b7533193cf99f7). RE-BASED 2026-11-11 (b9 rework2: the records of M02, M07, M08, M12, M15, M16 and the drone M18 AMB GROWL load other sounds, notes and values; no firmware source changed; was 0x61ceefbef895917e). RE-BASED 2026-11-11 (b9 sound: the records of M01 and M02 (dub p3: M01's tape insert, the held low beds), of M03-M08 (lane A) and M09-M16 (lane B: M13's pad is written chords, M11 keeps DEEP BLUE with a lower shelf) load other sounds, patterns, inserts and values; 529 loads as before; the echo firmware G1/G2 moves no cost item; was 0xc0a9103b126b8460). RE-BASED 2026-11-10 (b8 acid integration: M09, M10 and M11 with the ACID accent fix and their 303 levels raised; was 0x7d5ed57debed09a5). RE-BASED 2026-11-10 (b8 acid integration: M09 HYPNO 303 and M11 ACID LINES together; was 0xd7c5ac26d592b2e6). RE-BASED 2026-11-10 (b8 M11 ACID LINES: ACID wave line, 122 BPM, new values; was 0x4c642f4226d7c3ef). RE-BASED 2026-11-10 (the reel re-voiced; was 0xcd9e425c23edb180). RE-BASED 2026-11-10 (reel, 2026-11-10: the fifteen new factory multis M01, M03..M16 load other sounds, patterns and values; no firmware source and no cost model changed, the records only; 529 loads as before; was 0x9e5cca7913088276). RE-BASED 2026-11-09 (TIDE b7, lane TECHNO: the electronic scenes in M03, M04, M07, M13, M14, M15 (acid, electro, techno, IDM, Berlin school, Detroit) load other sounds; 529 loads as before; was 0xe5b687d8ed9ef10e). RE-BASED 2026-11-08 (b2: the eight drones #164-#171 add 24 loads, 505 -> 529; the FM6 bridge's charge at rest is BD_TIDE_FM6_IDLE = 7, the old BD_TIDE_FM6, so no other item moved; was 0x69ae1aa76f399b4e). RE-BASED 2026-11-05 (D31, audit G14: the 16 factory multis in the curated dub / house order, six new (BASIC CHORD, ORGAN SKANK, WARM ECHO, MINIMAL 12, TINE DUB, DEEP 332) in the places of REESE SWAMP, ACID ETHER, WIRED SNAIL, DEAD BUFFER, GARGLE ACID and WOOD & SKIN: only the multis' parts moved, 505 loads as before, no cost model or sound changed; was 0xe7fbeb090fbff946). RE-BASED 2026-11-05 (audit A01: TIDE's DSP items, budget.c BD_TIDE_*: the valley where the voices' filter cannot carry the crossing's dip, the dip a voice and FM6's bridge a voice, on every part with a MORPH; 62 of 1010 factory part-loads lose one note, none more; was 0x1663cf4cccc3982e). RE-BASED 2026-11-05 on integ 202400b, two content merges, no cost model moved: 9aaac54 fix/bank-content (audit G06, G10, G12, G15: ARP PLUCK / SINGING BOWL re-voiced, three FM6 dub voices inserted among #129-#163 so 505 loads not 496 and the places after them shift, the sounds' SAT / insert / extra items move with their new positions; was 0x5939e5cf85fd3753) and 3cdfd21 fix/bank-tail (audit G16-G18: two places swapped and renamed, #147 / #148 and #145 / #146 / #154 / #155; was 0x70b2cc96010324ee). Per-load comparison: the same items, in new places, +9 loads. */ /* RE-BASED 2026-11-05 (audit R09: ROOM runs the HALL's code, budget.c BD_REV charges it as HALL; was 0x8d8f9d7d6e7bf6a6) */ /* RE-BASED 2026-11-05 (D18, fix/fm6-voices: FM6's engine cap 6 -> 8 moves the caps hashed for the FM6 loads, no item or cost moved; was 0xc49b4d760eb50a42). RE-BASED 2026-11-04 on integ 81db7db: the loads now cover every factory place (UP_VSLOTS: the 124 before the USER slots, the 4 displaced ones and the 32 added sounds #129-#160 = 160, times 3 modes) and the 16 multis = 496 loads. Content only: the same loads limited to the first 128 places + 16 multis (400) give 0x3aca82b7860fa0e3, the value before the factory sounds / patterns merges, so no charge moved; was 0x49103b27c8056c73. */ /* RE-BASED 2026-11-04 on integ f3a6007 + U2 B (integ alone gives 0x4e7ee632ae102deb: its factory sounds / patterns moved the hash; was 0x3aca82b7860fa0e3 before that merge). RE-BASED 2026-11-03 (U2 B: ten factory multis hold sequences / other arps now, M03 M05 M06 M07 M08 M10 M11 M12 M13 M16; was 0x727755da7c33f13b). RE-BASED 2026-11-03 on Linux for jam11 (DUELL 1.1 stock gives 0xe127c9153f522b4b): the factory sounds now load their End B as exact values (owner 2026-10-29, sounds.c ds_endb, PT_VER 4) and the multis' End B is rolled by 1.1's reworked ROLL B (jam11: TIDE's roll changes too); was 0x94a8602e9043143f. */              /* RE-BASED 2026-10-27 (item 147: SAT charged from the played ends, so the sat item of the patches with SAT on at End B only moves; was 0x066513d172b83ac7). Earlier: RE-BASED (item 146: SMART no longer rolls a switch, so 16 factory patches' and 4 multis' End B differ; was 0xcea8e1e6db6eb3b7): the hash below on the sources BEFORE item 142 (scratch copy of 2026-10-27 01:10, bd_slope8 / morph_cur), this test */ /* (b9: b10 U4: a flash slot behind every multi position (M17..M26: OBJ_MULTIX0..4 at 0xEA000), backup ids 42..46 (caps bit 6, archive version 6), proven by revert; was 0x398bffdd7fd9f1c1) */ /* (b9: Merge remote-tracking branch 'fork/b10-mr9' into b10/u4, proven by revert; was 0x3c025d6ca5143a92) */ /* (b9: b10 round 5: DUB MINIMAL's tape hiss a steady quiet floor; DUB CHORD's stab cleaner and steadier, proven by revert; was 0xb0dec6078f62aed0) */ /* (b9: tests: budget and deadline build the shipped configuration (FELUCCA_MOVECOST=1), proven by revert; was 0xb79b8c951346b89e) *//* (b11: the cause behind that commit is 8cf2b7d, b10 round 6: with MOVECOST on a part at rest is charged for the wash meter only, not the valley/wash/dip of a transition; the groups had never built the shipped configuration) */ /* (b9: b13 sound work combined (PR 110 + PR 111 + rc18c fixes), the cause for repin, proven by revert; was 0xa6d179fb55e14094) */ /* (b9: The 12 factory drum slots become tonal sounds: an imported FM piano, three Clipper translations, eight hand-voiced, proven by revert; was 0xb662f6ab4c64c5d1) */ /* (b9: Ex-drum slots: only human-made patches (owner) - eight slots take Felucca's own engine presets, proven by revert; was 0x38a76c4bf4848a95) */ /* (b9: rc19 red after PR 113: real categories for the ex-drum slots, HOUSE PIANO's release, the measure suite, proven by revert; was 0xf05c4441bc4b6a80) */ /* (b9: Acid made real: SAW 303, SQUARE 303, SCREAM 303 on the 303's documented ranges (Open303); M09 M10 M11 rebuilt around them, proven by revert; was 0x2ba2a44a43f4c480) */ /* (b9: 11 weak sounds replaced by human-made patches: 9 Felucca engine presets, two curated FM voices (BRASS STAB, FM STRINGS), proven by revert; was 0x269b8d3155412b16) */ /* (b9: Five gap-genre multis from real sounds and documented practice: HSE CHICAGO, ELEC CRISP (IDM), DUB ROOTS, ELEC OUTRUN (synthwave), AMB JUNGLE (atmospheric DnB), proven by revert; was 0xb5ba8e0f306a29de) */ /* (b9: Blipbrain box: sound glide on CC119, clock-only glide, kick pump (1.4.0-b2) (#186), proven by revert; was 0x29b254f4cce86272) */
 #define GROUND_REF 0x27fb90ae3c34c843ull  /* (b22) */
+#define MOVED_REF 0xf333b14427dd4dcfull   /* (b22: the factory sounds of cut engines as they are now, tools/duell_sounds.py `was`: LOFI's ten, TRIO's fifteen, VOICE's eight, PHASE's eighteen) */
 static uint64_t lh = 1469598103934665603ull;
 static void lput(uint32_t v)
 {
@@ -1002,7 +1003,8 @@ static void t_loaded(void)
 {
     static const uint32_t MODES[3] = {DM_LAYER, DM_STEREO, DM_SPLIT};
     uint32_t m, s, nl = 0, nm = 0, ng = 0;
-    uint64_t lg = 1469598103934665603ull;
+    uint64_t lg = 1469598103934665603ull, lm = 1469598103934665603ull;
+    uint32_t nc = 0;
     bd_t b, bo;
     uint32_t tide_n[2][4] = {{0}}, tide_parts = 0, tide_valley = 0;      /* A01: parts whose cap TIDE's items lower, by 0, 1, 2, 3+ notes: [rule][drop] (rule 0 one core, 1 two cores) */
     printf("budget: --- item 142: every factory patch AS LOADED (both parts, LAYER / STEREO / DUEL; its MORPH End B rolled by the load): the items, the caps and the deadline items as before\n");
@@ -1014,12 +1016,19 @@ static void t_loaded(void)
             nm += (mph[0].nid || mph[0].fnid) && (mph[1].nid || mph[1].fnid) && !morph_stale(&trk[0], &mph[0]) && !morph_stale(&trk[1], &mph[1]);
             bd_build(&b);
             {
-                uint64_t was = lh;                       /* (b22: GROUND's sounds have a hash of their own, so the reference of every sound before them stays as it was) */
-                if (trk[0].eng_req == ENGI_GROUND)
+                uint64_t was = lh;                       /* (b22: GROUND's sounds and those of an engine that was cut have hashes of their own, so the reference of every other sound says that none moved) */
+                uint32_t gr = trk[0].eng_req == ENGI_GROUND, mv = 0, q;
+                for (q = 0; q < DS_NMOVED; q++)
+                    mv |= DS_MOVED[q][2] == trk[0].eng_req && DS_MOVED[q][3] == trk[0].preset;
+                if (gr)
                     lh = lg;
+                else if (mv)
+                    lh = lm;
                 items_put(&b);
-                if (trk[0].eng_req == ENGI_GROUND)
+                if (gr)
                     lg = lh, lh = was, ng++;
+                else if (mv)
+                    lm = lh, lh = was, nc++;
             }
             tide_count(&b, tide_n, &tide_parts, &tide_valley);
             nl++;
@@ -1038,6 +1047,8 @@ static void t_loaded(void)
     printf("budget:     %u loads (%u with a live morph on both parts), items hash 0x%016llx (before item 142: 0x%016llx)\n", nl, nm, (unsigned long long)lh, (unsigned long long)LOADED_REF);
     bchk("item 142 (a): every factory patch and multi as loaded gives the items of the reference (every factory place and multi; re-based for item 147: SAT from the played ends)", lh == LOADED_REF && nm > 100u);
     printf("budget:     GROUND: %u loads, items hash 0x%016llx\n", ng, (unsigned long long)lg);
+    printf("budget:     sounds of cut engines: %u loads, items hash 0x%016llx\n", nc, (unsigned long long)lm);
+    bchk("b22: the sounds of an engine that was cut, converted, give the items of their own reference", lm == MOVED_REF && nc == 3u * DS_NMOVED);
     bchk("b22: the four GROUND sounds as loaded give the items of their own reference", lg == GROUND_REF && ng == 12u);
     bchk("A01: TIDE's DSP items only ever lower a factory sound's cap, by one note at most (a conservative estimate: the unit's measurement replaces BD_TIDE_*)", !tide_bad_caps && tide_parts == 2u * nl);   /* (both parts of every load carry a morph: 2 x the loads, 1058 for 529 loads at 2026-11-08; derived, a new sound moves it) */
 
@@ -1086,11 +1097,11 @@ static void t_loaded(void)
         bchk("item 142 (c): a TWIN TYPE pinned at End B (set by hand) is charged although the live TWIN is OFF; without the pin it is not",
              tw_pin >= tw_free + 55u && tw_pin == tw_live);
     }
-    /* (d) End B moves the cutoff: TRIO's first patch with MULTI off (cutoff open, no depth, no slot) runs the filter toward End B (live + (B - Original) closes it): charged.
+    /* (d) End B moves the cutoff: #15 (BREADBIN, a TRIO sound until b22) with MULTI off (cutoff open, no depth, no slot) runs the filter toward End B (live + (B - Original) closes it): charged.
      *     A mutant that blends both ends at A (bd_end with w = 0) fails here */
     {
         uint32_t k, i, f;
-        load_both(DM_LAYER, 14);                        /* #15 TRIO's first patch (tools/gen_polymax_suite.py) */
+        load_both(DM_LAYER, 14);                        /* #15 BREADBIN */
         for (k = 0; k < 2u; k++) {
             track_t *t = &trk[k];
             for (i = 0; i < NMSLOT; i++)
@@ -1104,10 +1115,10 @@ static void t_loaded(void)
         for (k = 0; k < 2u; k++)
             mph[k].nid = mph[k].fnid = 0;
         bd_build(&bo);
-        printf("budget:     TRIO #15 MULTI off (open, no depth): filter %u a voice with its morph (End B closes it), %u with the morph off\n", f, bo.p[0].filt);
-        bchk("item 142 (d): End B's own cutoff (TRIO, MULTI off) is still charged: the filter runs toward B", eng_of_slot_named("TRIO") && f == 89u && bo.p[0].filt == 0u);
+        printf("budget:     #15 MULTI off (open, no depth): filter %u a voice with its morph (End B closes it), %u with the morph off\n", f, bo.p[0].filt);
+        bchk("item 142 (d): End B's own cutoff (#15, MULTI off) is still charged: the filter runs toward B", eng_of_slot_named("ANALOG") && f == 89u && bo.p[0].filt == 0u);
     }
-    /* (e) End A rolled away from the Original (ROLL on A, WILD, AMOUNT 100; 64 seeds, TRIO MULTI off as in (d)): bd_part's End A shortcut (End A = the Original -> the live values) must not
+    /* (e) End A rolled away from the Original (ROLL on A, WILD, AMOUNT 100; 64 seeds, #15 MULTI off as in (d)): bd_part's End A shortcut (End A = the Original -> the live values) must not
      *     be taken; the filter charged is the one of the live values and both ends as morph.c plays them (morph_effective_x) */
     {
         uint32_t sd, k, i, bad = 0, adiff = 0;

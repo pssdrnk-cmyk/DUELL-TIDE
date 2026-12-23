@@ -122,8 +122,6 @@ static void js_vis(const page_t *pg)
             ok = en == &ENG_ANALOG;
         else if ((pg->id[0] == P_FREEA && pg->id[3] == P_FREED) || (pg->scope == SC_TRACK && pg->id[0] == P_KTRK))
             ok = en->ufilt != 0;
-        else if (pg->scope == SC_TRACK && pg->id[0] == P_E4)
-            ok = en == &ENG_TRIO;
         else if (pg->scope == SC_TRACK && pg->id[0] == P_E2)
             ok = en == &ENG_NOISE;
         else if (pg->graph >= GR_FMOP && pg->graph <= GR_FMENV)
@@ -334,6 +332,10 @@ int main(void)
     printf("],\n\"ORDER\":[");
     for (k = 0; k < NENG_SHOWN; k++)
         printf("%s%u", k ? "," : "", (unsigned)eng_vis(k));
+    printf("],\n\"CUT\":[");                        /* b22: the engines that were cut (core.h ENGI_CUT): a stored sound of one is converted by the unit when it loads (engconv.c) */
+    for (k = 0; k < NENGINES; k++)
+        if (ENGI_CUT(k))
+            printf("%s%u", ENGI_CUT_MASK & ((1u << k) - 1u) ? "," : "", (unsigned)k);
     /* 0.2.17: place i holds the factory sound at browse position i: [engine, factory index]. With the USER slots (tide.h UP_NUSER) the last UP_NUSER slots are null (USER EMPTY until saved)
      * and the factory sounds they displace follow them, then the sounds past the bank's 128 (upreset.c sl_fac), numbered as the unit does; b12: every place is a slot (SLOTS 182) */
     printf("],\n\"SLOTS\":%u,\n\"BROWSE\":[", (unsigned)UP_SLOTS);
@@ -376,7 +378,7 @@ int main(void)
         printf("],\"eng\":[");
         for (e = 0; e < NENGINES; e++) {
             const engine_t *en = ENGINES[e];
-            int32_t key = en == &ENG_LOFI ? 1 : (en == &ENG_ANALOG || en == &ENG_TRIO) ? 0 : -1;
+            int32_t key = en == &ENG_ANALOG ? 0 : -1;
             printf("%s[%u,[", e ? "," : "", (unsigned)e);
             for (k = 0, first = 1; k < 8u; k++)
                 if (mod_dst_removed(e, MD_E1 + (int32_t)k))

@@ -123,7 +123,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test TRIO-17  TRIO #17 SYNC BASS
+test ANALOG-17  ANALOG #17 SYNC BASS
 mode STEREO
 load patch 1 #17 "SYNC BASS"
 at 0.0  note C3 vel 100 len 1.5
@@ -135,7 +135,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test TRIO-54  TRIO #54 STRING MACH
+test ANALOG-54  ANALOG #54 STRING MACH
 mode STEREO
 load patch 1 #54 "STRING MACH"
 at 0.0  note C3 vel 100 len 1.5
@@ -147,7 +147,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test PHASE-10  PHASE #10 ELASTIC BASS
+test WAVE-10  WAVE #10 ELASTIC BASS
 mode STEREO
 load patch 1 #10 "ELASTIC BASS"
 at 0.0  note C3 vel 100 len 1.5
@@ -159,7 +159,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test PHASE-31  PHASE #32 BRAZEN (the test keeps its old name)
+test WAVE-31  WAVE #32 BRAZEN (the test keeps its old name)
 mode STEREO
 load patch 1 #32 "BRAZEN"
 at 0.0  note C3 vel 100 len 1.5
@@ -171,7 +171,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test LOFI-13  LOFI #13 CARTRIDGE
+test ANALOG-13  ANALOG #13 CARTRIDGE
 mode STEREO
 load patch 1 #13 "CARTRIDGE"
 at 0.0  note C3 vel 100 len 1.5
@@ -183,7 +183,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test LOFI-71  LOFI #71 MARBLE RUN
+test ANALOG-71  ANALOG #71 MARBLE RUN
 mode STEREO
 load patch 1 #71 "MARBLE RUN"
 at 0.0  note C3 vel 100 len 1.5
@@ -195,7 +195,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test VOICE-51  VOICE #51 VESPERS
+test WAVE-51  WAVE #51 VESPERS
 mode STEREO
 load patch 1 #51 "VESPERS"
 at 0.0  note C3 vel 100 len 1.5
@@ -207,7 +207,7 @@ tail 3
 measure 0.0 9.0
 expect close
 
-test VOICE-107  VOICE #107 GHOST VOICES
+test WAVE-107  WAVE #107 GHOST VOICES
 mode STEREO
 load patch 1 #107 "GHOST VOICES"
 at 0.0  note C3 vel 100 len 1.5

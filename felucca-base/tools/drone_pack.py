@@ -91,14 +91,14 @@ MORE = [
                      steps="n31v112 - - n31v90 . . n34v100 n36v96 . . n38v108 - - . n34v92 . "
                            "n36v112 - - n36v90 . . n38v100 n41v96 . . n43v108 - - . n38v92 .", bars=2, bseed=35683, amt=30, b={"P_FREEA": 44}),
                 dict(sound="PHASE ORGAN", set={"P_AMODE": "OFF", "P_SGATE": 36, "P_TRANS": 0, "P_REL": 20, "P_EQLG": -6, "P_EQLF": 12, "P_EQHG": -4,
-                                                "P_CHOR": 30, "P_SPRD": 40, "P_DLY": 96, "P_REV": 40, "P_TRIM": 104, "P_LEVEL": 102},
+                                                "P_CHOR": 30, "P_SPRD": 40, "P_DLY": 96, "P_REV": 40, "P_TRIM": 122, "P_LEVEL": 102},
                      steps=". . . . n55+58+62v104 . . . . . . . n55+58+62v96 . . . "
                            ". . . . n55+60+63v104 . . . . . . . n55+60+63v96 . . .", bars=2, bseed=14853, amt=30, b={"P_FREEA": 60})]),
     dict(rom=21, slot=5, name="HSE LOFI", mode="LAYER",
          what="lo-fi house, D sharp minor (118 BPM, swing 70 %): a soft electric piano through worn tape, two seventh chords inside one octave a bar (D sharp minor 7 and G sharp minor 7, the eleventh in place of the fifth, the seventh at the bottom), a long dark hall and a dotted echo; a round bass on the off-beats, offset from the chords",
          g=dict(G_BPM=118, G_DTIME="8D", G_DFDBK=50, G_DMIX=64, G_DMODE="DIGI", G_DCOLOR=24, G_RTYPE="HALL", G_RSIZE=96, G_RDAMP=80),
          parts=[dict(sound="SOFT EP", set={"P_AMODE": "OFF", "P_SGATE": 110, "P_SSWING": 70, "P_ITYPE": "TAPE", "P_IA": 50, "P_IB": 60, "P_IC": 70, "P_IMIX": 80, "P_FREEA": 50,
-                                             "P_CHOR": 60, "P_SPRD": 50, "P_DLY": 34, "P_REV": 60, "P_TRIM": 91, "P_LEVEL": 108},
+                                             "P_CHOR": 60, "P_SPRD": 50, "P_DLY": 34, "P_REV": 60, "P_TRIM": 106, "P_LEVEL": 108},
                      steps="n61+63+66+68v100 - - n61+63+66+68v80 - . n54+56+59+61v100 - - - n54+56+59+61v84 - . n61+63+66+68v72 . n54+56+59+61v92", len=16, bseed=25255, amt=30, b={"P_FREEA": 56}),
                 dict(sound="FM BASS 2", set={"P_AMODE": "OFF", "P_SGATE": 90, "P_SSWING": 70, "P_TRANS": 0, "P_DKDEP": 0, "P_DLY": 0, "P_REV": 8, "P_TRIM": 115, "P_LEVEL": 104},
                      steps=". . . n39v104 . . . . . n44v96 . . . . n39v90 .", len=16, bseed=4325, amt=30, b={})]),
@@ -108,12 +108,12 @@ MORE = [
          # GENRES.md 16: "A driving 16th saw bass on F1-C2 with beat-one notes removed, syncopated against the kick" + "long legato strings on C5 / F4" [W24]; NI "unhurried" 100 [W24];
          # Nightcall bass "two saws an octave apart" [W23]; core pair "the sequenced saw bass" + "a chorused arp or string pad" (derived); strings widened [W22 W23]
          g=dict(G_BPM=100, G_DTIME="8D", G_DFDBK=44, G_DMIX=60, G_DMODE="PING", G_DCOLOR=36, G_RTYPE="HALL", G_RSIZE=100, G_RDAMP=60),
-         parts=[dict(sound="FAT MONO", set={"P_AMODE": "OFF", "P_SGATE": 80, "P_TRANS": 0, "P_GLIDE": 0, "P_DKDEP": 0, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 10, "P_REV": 6, "P_TRIM": 112, "P_LEVEL": 120},
+         parts=[dict(sound="FAT MONO", set={"P_AMODE": "OFF", "P_SGATE": 80, "P_TRANS": 0, "P_GLIDE": 0, "P_DKDEP": 0, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 10, "P_REV": 6, "P_TRIM": 108, "P_LEVEL": 120},
                      steps=". n33v100 n33v84 n33v92 . n33v100 n33v84 n45v96 . n33v100 n33v84 n33v92 . n33v100 n45v88 n33v92 "
                            ". n29v100 n29v84 n29v92 . n29v100 n29v84 n41v96 . n29v100 n29v84 n29v92 . n29v100 n41v88 n29v92 "
                            ". n36v100 n36v84 n36v92 . n36v100 n36v84 n48v96 . n36v100 n36v84 n36v92 . n36v100 n48v88 n36v92 "
                            ". n31v100 n31v84 n31v92 . n31v100 n31v84 n43v96 . n31v100 n31v84 n31v92 . n31v100 n43v88 n31v92", len=64, bseed=8464, amt=30, b={"P_FREEA": 52}),
-                dict(sound="PWM STRINGS", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 127, "P_TRANS": 0, "P_CHOR": 90, "P_SPRD": 64, "P_DLY": 26, "P_REV": 64, "P_TRIM": 90, "P_LEVEL": 90},
+                dict(sound="PWM STRINGS", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 127, "P_TRANS": 0, "P_CHOR": 90, "P_SPRD": 64, "P_DLY": 26, "P_REV": 64, "P_TRIM": 97, "P_LEVEL": 90},
                      steps="n64+69+72v96 - - - - - - - - - - - - - - - "
                            "n65+69+72v92 - - - - - - - - - - - - - - - "
                            "n64+67+72v96 - - - - - - - - - - - - - - - "
@@ -132,7 +132,7 @@ MORE = [
          what="minimal techno, A minor (125 BPM): a long-ringing koto pluck going back and forth between A3 and E4 six times a bar, through a slow phaser, chorus and a dotted ping-pong echo; under it a sub pluck on A2 (its sub on A1) on the off-beat 16ths, never on the beat",
          g=dict(G_BPM=125, G_DTIME="8D", G_DFDBK=56, G_DMIX=82, G_DMODE="PING", G_DCOLOR=30, G_RTYPE="PLATE", G_RSIZE=96, G_RDAMP=66),
          parts=[dict(sound="FAKE KOTO", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 127, "P_TRANS": 0, "P_DEC": 116, "P_SUS": 40, "P_REL": 118, "P_FREEA": 56, "P_LRATE": 12, "P_LD_FLT": 10,
-                                               "P_ITYPE": "PHASER", "P_IA": 24, "P_IB": 32, "P_IC": 30, "P_IMIX": 50, "P_CHOR": 60, "P_SPRD": 60, "P_DLY": 60, "P_REV": 44, "P_TRIM": 77, "P_LEVEL": 120},
+                                               "P_ITYPE": "PHASER", "P_IA": 24, "P_IB": 32, "P_IC": 30, "P_IMIX": 50, "P_CHOR": 60, "P_SPRD": 60, "P_DLY": 60, "P_REV": 44, "P_TRIM": 95, "P_LEVEL": 120},
                      steps="n57v110 . n64v84 . . n57v96 . n64v80 . . n57v100 . n64v88 . . .", len=16, bseed=36321, amt=30, b={"P_FREEA": 64}),
                 dict(sound="SUB PLUCK", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 80, "P_TRANS": 0, "P_SPRD": 30, "P_DLY": 16, "P_REV": 6, "P_TRIM": 98, "P_LEVEL": 120},
                      steps=". . n45v110 n45v70 . . n45v100 . . . n45v110 . . . n45v100 .", len=16, bseed=35683, amt=30, b={})]),
@@ -157,10 +157,10 @@ MORE = [
          # the Reese on a Casio CZ phase-distortion synth [W3]; modern Reese: slow LFO, kick-ducked [W4]; NI kicks on the 1st and 6th 8th [W11]; pad high-passed at 200 Hz,
          # ~20 % reverb [W11]; "Timeless": string parts [W7]; light side: ambient pads, strings [W2]
          g=dict(G_BPM=174, G_DTIME="4D", G_DFDBK=40, G_DMIX=56, G_DMODE="PING", G_DCOLOR=30, G_RTYPE="HALL", G_RSIZE=96, G_RDAMP=64),
-         parts=[dict(sound="NIGHT REESE", set={"P_AMODE": "OFF", "P_SDIV": "1/8", "P_SGATE": 127, "P_TRANS": 0, "P_DKSRC": "PUMP", "P_DKRATE": "1/2", "P_DKDEP": 18, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 0, "P_REV": 8, "P_TRIM": 94, "P_LEVEL": 112},
+         parts=[dict(sound="NIGHT REESE", set={"P_AMODE": "OFF", "P_SDIV": "1/8", "P_SGATE": 127, "P_TRANS": 0, "P_DKSRC": "PUMP", "P_DKRATE": "1/2", "P_DKDEP": 18, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 0, "P_REV": 8, "P_TRIM": 112, "P_LEVEL": 112},
                      steps="n38v110 - - - - n38v96 - - n36v110 - - - - n33v100 - - "
                            "n34v110 - - - - n34v96 - - n36v110 - - - - n33v100 - n31v92", len=32, bseed=55474, amt=30, b={"P_FREEA": 64}),
-                dict(sound="PHASE STRING", set={"P_AMODE": "OFF", "P_SDIV": "1/8", "P_SGATE": 127, "P_TRANS": 0, "P_EQLG": -9, "P_EQLF": 10, "P_CHOR": 60, "P_SPRD": 60, "P_DLY": 16, "P_REV": 44, "P_TRIM": 90, "P_LEVEL": 94},
+                dict(sound="PHASE STRING", set={"P_AMODE": "OFF", "P_SDIV": "1/8", "P_SGATE": 127, "P_TRANS": 0, "P_EQLG": -9, "P_EQLF": 10, "P_CHOR": 60, "P_SPRD": 60, "P_DLY": 16, "P_REV": 44, "P_TRIM": 102, "P_LEVEL": 94},
                      steps="n53+57+60+64v96 - - - - - - - - - - - - - - - "
                            "n50+53+57+62v92 - - - - - - - - - - - - - - - "
                            "n50+55+58+62v96 - - - - - - - - - - - - - - - "

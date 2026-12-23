@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Cloud job E (the TWIN FILTER's filter 2 and DRIVE: firmware/src/chain_f2.c, twin_graph.c; TWIN_FILTER_DESIGN.md 2, TWIN_FILTER_DESIGN_2.md 2 and 3). What uf_test.c, mx_step_test.c, xvalues_test.c and
  * partindep / twocore cannot show; built with -DDUELL_TWIN_COUNT (chain_f2.c counts the runs of DRIVE).
- *   TYPES     every type measured through chain_f2 on sines: the response against twin_graph_db (the closed form the pages draw), TRIO's filter never whistles (Q <= 4, an impulse dies), LADDER
+ *   TYPES     every type measured through chain_f2 on sines: the response against twin_graph_db (the closed form the pages draw), the 12 dB types never whistle (Q <= 4, an impulse dies), LADDER
  *             sings and is bounded, its bass thins with RES, COMB rings with + and is hollow with - and is capped below 100 %
  *   TUNING    COMB tuned to the note across the range (the period of its echoes against the note's, in cents), an octave up for a note under 55 Hz, TUNE moves it, the lines cleared at a note's
  *             start and after an engine change, COMB on WAVE / PHYS reads LP
@@ -200,8 +200,8 @@ static void t_types(void)
         printf("twin:   %-6s resonant (RES %d): the largest difference %.2f dB\n", NM[j], TY[j] == TT_LADDER ? 60 : 100, worst);
         ok_all &= ok;
     }
-    ck("  .. with resonance (RES 100, LADDER 60): within 3 dB (the drift moves TRIO's cutoff a few hundredths of an octave)", ok_all);
-    /* TRIO's filter never whistles: the peak of RES 127 stays under Q 4 (+12 dB, a few dB more for the drift), and an impulse dies */
+    ck("  .. with resonance (RES 100, LADDER 60): within 3 dB (the drift moves the cutoff a few hundredths of an octave)", ok_all);
+    /* the 12 dB types never whistle: the peak of RES 127 stays under Q 4 (+12 dB, a few dB more for the drift), and an impulse dies */
     {
         double pk = -99, tail;
         int32_t *tl;
@@ -220,7 +220,7 @@ static void t_types(void)
         twin_set(TT_LP, 127, 0, 1);
         st_impulse(20000, 700);
         tl = bout + 600u * CTL;
-        {   /* (the AC part: the integer filter keeps a dead band of a few tens of units of DC, TRIO's own) */
+        {   /* (the AC part: the integer filter keeps a dead band of a few tens of units of DC) */
             double dc = 0;
             for (i = 0; i < 100u * CTL; i++)
                 dc += tl[i];
@@ -597,7 +597,7 @@ static void t_cutoff(void)
         for (b = 0; b < 2u; b++) {
             st_reset(0);
             host_tracks_init();
-            host_preset(T0, scn_eng("PHASE"), 0);
+            host_preset(T0, scn_eng("FM6"), 0);
             T0->p[P_SUS] = 100;
             T0->p[P_E2ATK] = 0;
             T0->p[P_TWTYPE] = b ? TT_LP : TT_OFF;
@@ -700,7 +700,7 @@ static void render_link_c(int32_t *out)
     static int32_t o[2 * CTL];
     uint32_t b, i;
     fw_clean();
-    host_preset(T0, scn_eng("PHASE"), 1);
+    host_preset(T0, scn_eng("FM6"), 1);
     T0->p[P_VOICE] = V_POLY;
     T0->p[P_SUS] = 110;
     T0->p[P_CHOR] = T0->p[P_DLY] = T0->p[P_REV] = 0;
@@ -834,7 +834,7 @@ static void click_c(int32_t *out)
     uint32_t b, i;
     int k;
     fw_clean();
-    host_preset(T0, scn_eng("PHASE"), 0);
+    host_preset(T0, scn_eng("FM6"), 0);
     for (i = 0; i < 7u; i++)
         T0->p[P_E0 + i] = 0;                            /* a sine */
     T0->p[P_ED_FLT] = T0->p[P_ED_SHP] = T0->p[P_ED_PIT] = 0;
@@ -1106,7 +1106,7 @@ static void linkknob_c(int32_t *out)
     static int32_t o[2 * CTL];
     uint32_t b, i;
     fw_clean();
-    host_preset(T0, scn_eng("PHASE"), 1);
+    host_preset(T0, scn_eng("FM6"), 1);
     T0->p[P_VOICE] = V_POLY;
     T0->p[P_SUS] = 110;
     T0->p[P_CHOR] = T0->p[P_DLY] = T0->p[P_REV] = 0;
@@ -1154,7 +1154,7 @@ static void combmem_c(int32_t *out)
     static int32_t o[2 * CTL];
     uint32_t b, i;
     fw_clean();
-    if (cm_mode == 1) {                                 /* ANALOG first: a comb rings in the region, then the engine changes to PHASE */
+    if (cm_mode == 1) {                                 /* ANALOG first: a comb rings in the region, then the engine changes to FM6 */
         host_preset(T0, scn_eng("ANALOG"), 0);
         T0->p[P_VOICE] = V_POLY;
         T0->p[P_SUS] = 110;
@@ -1169,11 +1169,11 @@ static void combmem_c(int32_t *out)
         trk_note_off(T0, 60);
         for (b = 0; b < 80u; b++)
             mix_block(o, CTL);
-        host_preset_req(T0, scn_eng("PHASE"), 0);       /* the UI's request: engine_block switches at the next block */
+        host_preset_req(T0, scn_eng("FM6"), 0);       /* the UI's request: engine_block switches at the next block */
         for (b = 0; b < 4u; b++)
             mix_block(o, CTL);
     } else {
-        host_preset(T0, scn_eng("PHASE"), 0);
+        host_preset(T0, scn_eng("FM6"), 0);
     }
     fw_master_reset();
     T0->p[P_VOICE] = V_POLY;
@@ -1296,7 +1296,7 @@ static void t_combmem(void)
     child_run(combmem_c, b);
     for (i = 0; i < 60u * CTL; i++)
         same &= a[i] == b[i];
-    ck("COMB's lines are cleared at a note's start: a note on PHASE after an engine change from ANALOG (a comb rang in the region) is the render of a fresh part, bit for bit", same && peakof(a, 60 * CTL) > 500);
+    ck("COMB's lines are cleared at a note's start: a note on FM6 after an engine change from ANALOG (a comb rang in the region) is the render of a fresh part, bit for bit", same && peakof(a, 60 * CTL) > 500);
     cf_type = TT_LP;
     child_run(fm6mem_c, a);
     cf_type = TT_COMB;
@@ -1336,7 +1336,7 @@ static void morph_c(int32_t *out)
     int8_t *ea, *eb;
     int last_ty = -1, sw_block = -1, last_rt = -1, last_lk = -1;
     fw_clean();
-    host_preset(T0, scn_eng("PHASE"), 0);
+    host_preset(T0, scn_eng("FM6"), 0);
     for (i = 0; i < 7u; i++)
         T0->p[P_E0 + i] = 0;
     T0->p[P_ED_FLT] = T0->p[P_ED_SHP] = T0->p[P_ED_PIT] = T0->p[P_LD_PIT] = T0->p[P_LD_FLT] = T0->p[P_LD_SHP] = T0->p[P_LD_AMP] = 0;
@@ -1425,7 +1425,7 @@ static void modes_c(int32_t *out)
     uint64_t h = 0xCBF29CE484222325ull;
     fw_clean();
     host_preset(&trk[0], scn_eng(md_eng0 ? "FM6" : "ANALOG"), 1);
-    host_preset(&trk[1], scn_eng(md_eng1 ? "TRIO" : "PHASE"), 1);
+    host_preset(&trk[1], scn_eng(md_eng1 ? "NOISE" : "FM6"), 1);
     if (md_mode == 1) {
         duell_mode_force(DM_SPLIT);
     } else if (md_mode == 2) {
@@ -1498,7 +1498,7 @@ static void t_modes(void)
             uint64_t a = modes_hash((int)m, 0, (int)e, (int)e, &u), b = modes_hash((int)m, 1, (int)e, (int)e, 0);
             ok &= a == b && !u;
         }
-    ck("TYPE OFF with every other TWIN value off its default (RES 2, DRIVE, BLEND, CUTOFF 2, ROUTE, LINK, KEY TRK 2, ENV 2, LFO 1, LFO 2): STEREO, DUEL and LAYER, ANALOG / FM6 and PHASE / TRIO are bit for bit the defaults' render, and filter 2's state is never touched", ok);
+    ck("TYPE OFF with every other TWIN value off its default (RES 2, DRIVE, BLEND, CUTOFF 2, ROUTE, LINK, KEY TRK 2, ENV 2, LFO 1, LFO 2): STEREO, DUEL and LAYER, ANALOG / FM6 and FM6 / NOISE are bit for bit the defaults' render, and filter 2's state is never touched", ok);
     for (m = 0; m < 3u; m++) {
         uint32_t chn;
         uint64_t a = modes_hash((int)m, 0, 0, 0, &u);

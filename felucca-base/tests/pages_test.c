@@ -395,7 +395,7 @@ static void test_cards(void)
     expect("(c) .. K4 does nothing", TSEL->p[P_BLEND] == -20 && TSEL->p[P_DRV2] == 40);
 
     /* filter 1's cards never hide, whatever filter 2 is */
-    fresh(ENGI_WAVE);                                    /* (an engine with the multimode filter and its three amount cards; ANALOG, TRIO, NOISE are job J's) */
+    fresh(ENGI_WAVE);                                    /* (an engine with the multimode filter and its three amount cards; ANALOG, NOISE are job J's) */
     for (ty = 0, ok = 1; ty <= TT_LADDER; ty++) {
         set_twin((int)ty, (int)(ty & 1u));
         goto_page("MULTI FILTER 1/2");

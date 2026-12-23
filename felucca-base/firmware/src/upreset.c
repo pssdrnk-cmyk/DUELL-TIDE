@@ -47,7 +47,7 @@
  * its layout of ids 8, 61..80 and 83..90), the drum-grid versions and the mapping of a record by parameter count are not read, and there are no
  * conversions of PHYS MODEL 2 (DUST) or of the filter's CUT from older records. A record of PHYS MODEL 4 or SAMPLE SET 4, or of the
  * retired engines (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE: 1, 4, 8, 10, 13), stays as stored and loads onto the silent placeholder
- * (engines.c ENG_RETIRED).
+ * (engines.c ENG_RETIRED); one of an engine cut in b22 (3, 6) stays as stored too and loads as a sound of the nearest engine (engconv.c).
  * A note pattern keeps each step's RATCH in its flags (core.h SF_RATCH, 8 | 16; 0 = x1). A pattern keeps no step's NUDGE (core.h
  * SF_NUDGE: its bit 4 would read as the tie here): the step on its start.
  *
@@ -102,6 +102,14 @@ static int16_t up_value(const up_rec_t *r, uint32_t k) { return (int16_t)r->pack
 static int16_t up_xval(const up_rec_t *r, uint32_t k) { return (int16_t)(r->xz[k] ^ xb_def(k)) - 64; }              /* extension slot k of the record */
 static void up_set_xval(up_rec_t *r, uint32_t k, int16_t v) { r->xz[k] = (uint8_t)(((v < -64 ? -64 : v > 127 ? 127 : v) + 64) ^ xb_def(k)); }
 static void up_set_value(up_rec_t *r, uint32_t k, int16_t v) { r->packed[k] = (uint8_t)(v + 64); }
+static void up_from_wide(up_rec_t *r, const int16_t *v)      /* the values by wide id (EXT_P_LEN) into the record */
+{
+    uint32_t i;
+    for (i = 0; i < P_COUNT; i++)
+        up_set_value(r, i, v[i]);
+    for (i = 0; i < NX; i++)
+        up_set_xval(r, i, v[XW_BASE + i]);
+}
 static void up_pat_norm(uint8_t *note, uint8_t *flags);
 
 /* the sparse store's default of parameter id for engine eng: params.c's, except the two LFO TRIGs, the DUCK's CURVE and the multimode
@@ -202,6 +210,7 @@ static int up_parse(const uint8_t *a, uint32_t na, up_rec_t *r, uint32_t *slot)
 }
 
 #ifndef UP_HOST
+#include "engconv.c"                           /* the stored sounds of an engine that was cut, converted as they load (the project and the multis use it too) */
 static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values clamped for its engine */
 {
     uint32_t i;
@@ -476,6 +485,30 @@ static void pt_tally(void)                       /* each chunk's live records an
             pt_len[c] = (uint16_t)(pt_len[c] + PT_HDR);
     pt_rgen++;
 }
+/* record p's values by wide id (EXT_P_LEN), as they are stored: PT_VER 4, a value per set bit, in wide id order, at its range's bits; the others at their stored default */
+static void pt_wide(const uint8_t *p, int16_t *v)
+{
+    const uint8_t *bm = p + PT_FIX;
+    uint32_t at = (PT_FIX + PT_VB) * 8u, w;
+    for (w = 0; w < EXT_P_LEN; w++) {
+        v[w] = (int16_t)(w < P_COUNT ? up_def(p[5], w) : w >= XW_BASE ? (int32_t)xb_def(w - XW_BASE) - 64 : 0);
+        if ((bm[w / 8u] >> (w % 8u) & 1u) && mbv_wid(w))
+            v[w] = (int16_t)wv_val(p[5], w, bs_get(p, &at, wv_bitsl(p[5], w, p[4] & PTF_W4)));
+    }
+    if (!(p[4] & PTF_TR)) {                          /* a record without PTF_TR: its LEVEL is the sound's loudness, the trim (and the pair of its TRIM's id is the
+                                                      * legacy DUCK HOLD): the trim it is; the mixer level is no record's */
+        v[P_TRIM] = v[P_LEVEL];
+        v[P_LEVEL] = (int16_t)up_def(p[5], P_LEVEL);
+    }
+}
+/* the engine record p's sound plays on: its own, or the one a cut engine's sound becomes (engconv.c) */
+static uint32_t pt_engine(const uint8_t *p)
+{
+    if (!ENGI_CUT(p[5]))
+        return p[5];
+    pt_wide(p, ec_in);
+    return ec_sound(p[5], ec_in, 0, 0);
+}
 /* chunk c's image (len bytes) into the directory: a record becomes its slot's entry when the slot has none or it has the newer revision
  * (a record twice, a move cut short, keeps the newer; an equal one the first); a record that is no record is passed over (flash follows
  * at the chunk's next write: pt_build) */
@@ -499,7 +532,7 @@ static void pt_scan_img(uint32_t c, const uint8_t *img, uint32_t len)
                 e->len = (uint16_t)rl;
                 e->ch = (uint8_t)c;
                 e->rev = p[3];
-                e->eng = p[5];
+                e->eng = (uint8_t)pt_engine(p);
                 e->cat = p[6];
                 memcpy(e->name, p + 7, 12);
             } else if (e->ch != c)
@@ -747,10 +780,11 @@ static int ak_get(uint32_t k, ak_t *a)
     return b && ak_dec(b + 2, pt_rd16(b), pt_raw(k)[5], a);
 }
 
-/* record k decoded (the ring of four: a pointer stays good through three more calls); an unused slot: all zero */
+/* record k decoded (the ring of four: a pointer stays good through three more calls); an unused slot: all zero. up_rec_raw: as it is stored (a rename, a new FM6 patch writes
+ * it back); up_rec: the sound a load gives, a cut engine's converted (every other reader) */
 static up_rec_t up_ring[4] __attribute__((section(".pool")));
 static uint32_t up_ring_n;
-static up_rec_t *up_rec(uint32_t k)
+static up_rec_t *up_rec_raw(uint32_t k)
 {
     up_rec_t *r = &up_ring[up_ring_n++ & 3u];
     const uint8_t *p = pt_raw(k);
@@ -764,24 +798,8 @@ static up_rec_t *up_rec(uint32_t k)
     r->engine = p[5];
     r->np = P_COUNT;
     memcpy(r->name, p + 7, 12);
-    for (i = 0; i < P_COUNT; i++)
-        up_set_value(r, i, (int16_t)up_def(r->engine, i));
-    {                                                /* PT_VER 4: a value per set bit, in wide id order, at its range's bits (the extension slots too: the others stay at their default, xz 0) */
-        uint32_t at = (pr + PT_VB) * 8u, w;
-        for (w = 0; w < EXT_P_LEN; w++)
-            if ((p[pr + w / 8u] >> (w % 8u) & 1u) && mbv_wid(w)) {
-                int32_t v = wv_val(r->engine, w, bs_get(p, &at, wv_bitsl(r->engine, w, p[4] & PTF_W4)));
-                if (w < P_COUNT)
-                    up_set_value(r, w, (int16_t)v);
-                else
-                    up_set_xval(r, w - XW_BASE, (int16_t)v);
-            }
-    }
-    if (!(p[4] & PTF_TR)) {                          /* a record without PTF_TR: its LEVEL is the sound's loudness, the trim (and the pair of its TRIM's id is the
-                                                      * legacy DUCK HOLD): the trim it is; the mixer level is no record's */
-        up_set_value(r, P_TRIM, up_value(r, P_LEVEL));
-        up_set_value(r, P_LEVEL, (int16_t)up_def(r->engine, P_LEVEL));
-    }
+    pt_wide(p, ec_in);
+    up_from_wide(r, ec_in);
     r->packed[UP_CAT_AT] = p[6];
     /* (End B, PTF_MB: not decoded here; up_load hands the raw block to the morph) */
     if (p[4] & PTF_PAT) {
@@ -803,6 +821,20 @@ static up_rec_t *up_rec(uint32_t k)
                 up_pat_from(r, a.st);
             }
         }
+    }
+    return r;
+}
+static up_rec_t *up_rec(uint32_t k)
+{
+    up_rec_t *r = up_rec_raw(k);
+    uint32_t i;
+    if (r->used && ENGI_CUT(r->engine)) {
+        for (i = 0; i < P_COUNT; i++)
+            ec_in[i] = up_value(r, i);
+        for (i = 0; i < NX; i++)
+            ec_in[XW_BASE + i] = up_xval(r, i);
+        r->engine = (uint8_t)ec_sound(r->engine, ec_in, 0, 0);
+        up_from_wide(r, ec_in);
     }
     return r;
 }
@@ -1154,7 +1186,7 @@ static void up_slot_label(char *b, uint32_t k)  /* "#7", "#128", "U1" (b holds 5
 static void up_auto_name(char *b, uint32_t e, uint32_t k)
 {
     char l[6];
-    e %= NENGINES;
+    e = ENGI_CUT(e % NENGINES) ? up_engine(k) : e % NENGINES;   /* (a cut engine's record: the engine it plays on) */
     str_cpy(b, eng_shown(ENGINES[eng_safe(e)]->name), 9);   /* (a DIGITAL record plays as FM6) */
     up_slot_label(l, k);
     str_cpy(b + str_len(b), " ", 2);
@@ -1224,7 +1256,7 @@ static int up_rename_cat(uint32_t k, const char *name, uint32_t cat)
     int rc;
     if (!up_used(k))
         return 1;
-    r = *up_rec(k);
+    r = *up_rec_raw(k);                                 /* (as stored: a rename converts nothing) */
     up_set_name(&r, k, name);
     up_set_cat(&r, cat);
     if (!upf_get(k, pk))                                /* (an FM6 sound keeps its patch) */
@@ -1357,6 +1389,10 @@ static const uint8_t *up_ldv(uint32_t k, uint8_t *bv)
     if (!n || n > MBV_MAX)
         return 0;
     memcpy(bv, p + mb, n);
+    if (ENGI_CUT(p[5])) {                               /* (a cut engine's End B becomes the new engine's, as its Original does: engconv.c) */
+        pt_wide(p, ec_in);
+        ec_sound(p[5], ec_in, bv, &n);
+    }
     return bv;
 }
 /* a part given back a stored USER record without a load (the load UNDO, AUTO TIDE's HOME) gets that record's own End B at the
