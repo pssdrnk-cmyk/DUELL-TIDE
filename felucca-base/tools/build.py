@@ -395,6 +395,9 @@ def build_app():
     v = os.environ.get("DUELL_HOME")   # firmware/src/tide.h TIDE_HOME (b22): HOME as the sound, 1 (MORPH on knob 1) or 2 (all four knobs the sound's); unset or 0: the MORPH page
     if v in ("1", "2"):
         flags.append(f"-DTIDE_HOME={v}")
+    v = os.environ.get("DUELL_GLOW")   # firmware/src/ui_scope.c WL_GLOW (b22): the wave's front line glows, 1 subtle, 2 medium, 3 strong; unset or 0: no glow
+    if v in ("1", "2", "3"):
+        flags.append(f"-DWL_GLOW={v}")
     v = os.environ.get("FELUCCA_USB_LAYOUT")   # firmware/src/usb.c: how the USB composite presents itself (#67), 0..3
     if v in ("0", "1", "2", "3"):
         flags.append(f"-DFELUCCA_USB_LAYOUT={v}")
