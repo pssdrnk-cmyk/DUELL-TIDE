@@ -158,14 +158,15 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
     const int16_t *p = t->p;
     uint32_t wave = (uint32_t)p[P_E0], i;
     int32_t mix = p[P_E2], noise = p[P_E3];
-    int32_t drive = 32768 + p[P_E6] * 512;                       /* 1x .. 3x */
+    int32_t drv = p[P_E6] + (wave >= ACID_WAVE ? v->acx >> 3 : 0);   /* (ACID: the upper half of ACCENT drives the accented note, DRV + 0..15) */
+    int32_t drive = 32768 + drv * 512;                           /* 1x .. 3x */
     uint32_t inc1 = m->inc;
     uint32_t inc2 = an_inc2(p, m->pitch16, m->fine, inc1);       /* INT2 semitones, DTN cents */
     uint32_t pw = pulse_pw(m->shape, p[P_E4]);
     int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;                    /* osc mix Q15 */
     if (m->amask)                                               /* ARP TARGET: the units on the arp (SPEC 2.3) */
         atg_analog(m, p, &inc1, &inc2, &m1, &m2);
-    int32_t nz = noise * 200, drv = p[P_E6];
+    int32_t nz = noise * 200;
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
     int32_t nst = v->s[2];
     /* DRV on a 303 wave alone (OSC 2 and the noise silent): the plain wave is driven and the finished edge band-limited (b22), jh its half height (the saw falls, the square rises); driving the band-limited wave made the edge hard again */
@@ -306,7 +307,7 @@ static const engine_t ENG_ANALOG = {
         {"MIX", F_PCT, 0, 0, 127, 64, 0},
         {"NOIS", F_PCT, 0, 0, 127, 0, 0},
         {"PW", F_PCT, 0, 0, 127, 0, 0},              /* PWM's static width (filter 1 is voice.c uf_run): 0 = 50 %, 127 = 90 % duty (dsp.c pulse_pw) */
-        {"ACC", F_BIPCT, 0, -64, 63, 0, 0},          /* the 303's ACCENT knob, WAVE ACID / ACSQ only (voice.c acg): 0, what every sound without it stores, is the accent of before b22 */
+        {"ACC", F_BIPCT, 0, -64, 63, 0, 0},          /* the 303's ACCENT knob, WAVE ACID / ACSQ only (voice.c acg): 0, what every sound without it stores, is the accent of before b22; above 0 louder, more resonant, more driven (v->acx) */
         {"DRV", F_PCT, 0, 0, 127, 0, 0},
         {"INT2", F_SEMI, 0, -24, 24, 0, 0},          /* b22: OSC 2 in whole semitones from OSC 1 (every WAVE but the 303's): 0, what every sound without it stores, is as before */
     },

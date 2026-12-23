@@ -599,6 +599,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->env_out = 0;
         v->env2 = 0;
         v->uft = 0;                                     /* the multimode filter from rest */
+        v->acx = 0;                                     /* (ACID: no rest of the accent before) */
         v->chn = VCH_FRESH;                              /* the voice chain: a note that has not rendered yet (voice_chain.h) */
         v->side = t->sp_alt;                            /* SPREAD: left, right, left .. (UNISON: mono_play); a */
         t->sp_alt ^= 1u;                                /* sounding voice keeps its side (no jump) */
@@ -1184,7 +1185,7 @@ static __attribute__((noinline)) void uf_coef(tsvf_t *f, int32_t idx, int32_t k)
  *   (each stage's current depends on its neighbours, unlike a Moog ladder: the resonance builds steeply and its peak sits below the stages' cutoff) -> times g2
  *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 7 kHz (v->ufw[2] is the limit: g2 / 8 is 31321 of 32767 there at RES 127, over it at 8 kHz; tools/gen_tables.py ACID_B0 / ACID_K); at that top it still runs (b22: never
  *   bypassed by the cutoff, the resonance is what an open 303 sounds like; only the BYPASS switch takes it out); RES is skewed as the
- *   303's pot, 1 - e^(-3 r). The coefficients are worked out once a block and ramped over it. State: v->uf[0..3] the stages, v->s[4..7] the two
+ *   303's pot, 1 - e^(-3 r); ax (v->acx, core.h ACID_XRES): the upper half of ACCENT raises RES and the level. The coefficients are worked out once a block and ramped over it. State: v->uf[0..3] the stages, v->s[4..7] the two
  *   high-passes and v->s[0..1] the output's (Q8 of the signal), v->ufw[0..2] the last block's b0 (Q16), k (Q9) and g2 (Q9) */
 #define AL_HP1_B 65329                                  /* the input high-pass, 44.486 Hz: b0 = (1 + a1) / 2 and a1, Q16 */
 #define AL_HP1_A 65122
@@ -1203,16 +1204,17 @@ static inline int32_t al_sat(int32_t t)                 /* a guard on the ladder
     return softclip(h) * 2048 + (t - h * 2048);   /* (x 2048, not << 11: h is signed) */
 }
 /* the block's coefficients (once a block, out of line in the flash: the per-sample loop below is what runs in RAM): cf[0] b0 (Q16), cf[1] k r (Q12), cf[2] g2 (Q12) */
-static __attribute__((noinline)) void acid_coef(int32_t uc, const int16_t *p, int32_t *cf)
+static __attribute__((noinline)) void acid_coef(int32_t uc, const int16_t *p, int32_t ax, int32_t *cf)
 {
     int32_t idx = clamp(40 + ((clamp(uc, 0, UF_TOP) * 99) >> 6), 0, 127 * 256), j = idx >> 9, f = (idx >> 1) & 255;
-    int32_t r = (int32_t)(((32768 - (int32_t)exp2_neg((uint32_t)clamp(p[P_FREEB], 0, 127) * 2233u)) * 34485) >> 15);   /* the skewed RES, Q15 */
+    int32_t res = clamp(p[P_FREEB], 0, 127);
+    int32_t r = (int32_t)(((32768 - (int32_t)exp2_neg((uint32_t)(res * 2233 + (((127 - res) * res * ax) >> ACID_XRES)))) * 34485) >> 15);   /* the skewed RES, Q15 */
     int32_t b0 = ACID_B0[j] + (((ACID_B0[j + 1] - ACID_B0[j]) * f) >> 8);   /* (tools/gen_tables.py: Open303's fits at the cut index, Q16 and Q10) */
     int32_t kq = (ACID_K[j] + (((ACID_K[j + 1] - ACID_K[j]) * f) >> 8)) << 2;   /* Q12 */
     int32_t a = (int32_t)(((((int64_t)kq * 3855 >> 16) - 4096) * r) >> 15) + 4096;   /* g2 = 2 ((k / 17 - 1) r + 1) (1 + r), Q12 (3855 / 65536: 1 / 17) */
     int32_t g2 = (int32_t)(((int64_t)2 * a * (32768 + r)) >> 15);
     int32_t kr = (int32_t)(((int64_t)kq * r) >> 15);   /* k r, Q12 */
-    g2 = (g2 * AL_GAIN) >> 2;                           /* .. and the voice's level into the part (AL_GAIN / 4) */
+    g2 = (((g2 * AL_GAIN) >> 2) * (256 + ax)) >> 8;     /* .. and the voice's level into the part (AL_GAIN / 4), the accent's */
     cf[0] = b0; cf[1] = kr; cf[2] = g2;
 }
 #define UF_LAD 4u                                       /* v->uft: last ran the diode ladder */
@@ -1221,7 +1223,7 @@ static __attribute__((noinline)) void acid_lad(voice_t *v, int32_t *buf, uint32_
     int32_t cf[3], b0, kr, g2, i;
     int32_t y1 = v->uf[0], y2 = v->uf[1], y3 = v->uf[2], y4 = v->uf[3], hx = v->s[4], hy = v->s[5], fx1 = v->s[6], fy = v->s[7], ox = v->s[0], oy = v->s[1];
     int32_t b0a, ka, g2a, db0, dk, dg2;
-    acid_coef(uc, p, cf);
+    acid_coef(uc, p, v->acx, cf);
     b0 = cf[0]; kr = cf[1]; g2 = cf[2];
     if (v->uft != UF_LAD) {                             /* from rest (or from the multimode filter, whose state is not the ladder's) */
         y1 = y2 = y3 = y4 = hy = fx1 = fy = ox = oy = 0;
@@ -1229,7 +1231,7 @@ static __attribute__((noinline)) void acid_lad(voice_t *v, int32_t *buf, uint32_
         v->ufw[0] = (int16_t)b0; v->ufw[1] = (int16_t)(kr >> 3); v->ufw[2] = (int16_t)(g2 >> 3);
     }
     v->uft = UF_LAD;
-    b0a = v->ufw[0] << 16; ka = (v->ufw[1] << 3) << 12; g2a = (v->ufw[2] << 3) << 12;   /* (the ramps: 16, 12, 12 more bits) */
+    b0a = v->ufw[0] << 16; ka = (v->ufw[1] << 3) << 12; g2a = ((uint16_t)v->ufw[2] << 3) << 12;   /* (the ramps: 16, 12, 12 more bits; g2 / 8 is up to 46250 with the accent's level: unsigned) */
     db0 = ((b0 << 16) - b0a) / (int32_t)n; dk = ((kr << 12) - ka) / (int32_t)n; dg2 = ((g2 << 12) - g2a) / (int32_t)n;
     for (i = 0; i < (int32_t)n; i++) {
         int32_t xin = buf[i] * 256, u, fbt, bq, kk, t;
@@ -1414,6 +1416,20 @@ static void tune_get(int32_t *u, int32_t *f)
     *u = tune_u;
     *f = tune_f;
 }
+/* ACID's level for the block (Q15): fixed (ACID_BASE), and ENV 2 adds a bump: 0.45 of it on a plain note, up to unity on an accent (Open303's VCA). acg: the ACCENT knob, 64 the middle: the accent's part of
+ * the bump x acg / 64, held at unity (above it the amp ramp's multiplies overflow), so above the middle the accent stays loud longer; and there v->acx: RES, the ladder's level and DRV (core.h ACID_XRES) */
+static __attribute__((noinline)) int32_t acid_level(voice_t *v, int32_t acg)
+{
+    int32_t b = ACID_BASE * 45 / 100, e2 = v->env2 >> 9, ax = 0;
+    if (v->vel > ACCENT_V0) {
+        b += ((32767 - ACID_BASE - ACID_BASE * 45 / 100) * acg) >> 6;
+        if (acg > 64)
+            ax = ((acg - 64) * e2) >> 14;
+    }
+    v->acx = (uint8_t)((v->acx * 3 + ax) >> 2);         /* (in and out within 3 ms; exactly 0 again) */
+    b = ACID_BASE + mulq15(b, e2);
+    return b < 32767 ? b : 32767;
+}
 /* render one block of a part into out (cleared here); returns the voices rendered */
 /* Channel bend is live performance state, outside projects/presets. Q8 semitones. */
 static int32_t midi_bend_q8[NTRK], midi_bend_target[NTRK];
@@ -1431,7 +1447,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     /* DUELL (SPEC 2.4, the classic arrangement): ENV 2 DEST / LFO 2 DEST, their own depths: either set, that one runs
      * (as when the matrix reads it); all 0, neither costs anything (every sound of before) */
     uint32_t acid = acid_on(t);                         /* ACID */
-    int32_t acg = acid ? 64 + p[P_E5] : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0): the push x acg / 64, the level burst x acg / 64 up to its full at 64 */
+    int32_t acg = acid ? 64 + p[P_E5] : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0): the push and the level burst x acg / 64 (the burst's full at 64); above it v->acx too */
     uint32_t e2on = acid || (mod->on && mod->e2) || p[P_E2FLT] || (p[P_TWTYPE] && XV(t, X_ENV2));   /* (TWIN FILTER: filter 2's ENV 2 amount; ACID: its ENV 2 is the accent's sweep) */
     uint32_t l2on = (mod->on && mod->l2) || (p[P_TWTYPE] && XV(t, X_LFO2));   /* (LFO 2 DEST's PITCH / MULTI CUTOFF / TIMBRE cards do not act: they reach the engine through the matrix) */   /* (.. and its LFO 2 amount) */
     int32_t tune, tune_fine;                           /* MASTER TUNE (tune_get above): whole 1/16 semitones in the pitch, the rest as a fine factor (no dead zone) */
@@ -1517,8 +1533,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
                 env = e->amp(t, v, env);
             m.envq15 = e->ownenv ? 0 : env;
             m.amp1 = e->ownenv ? env : mulq15(env, Q15_FROM_127(v->vel));
-            if (acid)                                   /* ACID: the level is fixed (ACID_BASE) and ENV 2 adds a bump: 0.45 of it on a plain note, up to unity on an accent (Open303's VCA) */
-                m.amp1 = mulq15(env, ACID_BASE + mulq15(v->vel > ACCENT_V0 ? ACID_BASE * 45 / 100 + (((32767 - ACID_BASE - ACID_BASE * 45 / 100) * (acg < 64 ? acg : 64)) >> 6) : ACID_BASE * 45 / 100, v->env2 >> 9));
+            if (acid)
+                m.amp1 = mulq15(env, acid_level(v, acg));
             if (v->xg)                                  /* LAYER XFADE (core.h mix_xf): the note's share between the parts */
                 m.amp1 = mulq15(m.amp1, v->xg);
             if (p[P_LD_AMP] && !BYP(t, BY_LFO1))
