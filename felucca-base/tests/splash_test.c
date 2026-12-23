@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL: the power-on splash, the VIOLET default, the version name and the CPU load meter's window maths.
- *   TIDE       a fresh unit's theme is TIDE (b10 TIDE identity: UI_DEFAULT_INDEX, an appended palette); a unit with a saved colour keeps it
+ *   COLOR      a fresh unit's theme is PINK MINT (the owner, 2026-12-23: UI_DEFAULT_INDEX, an appended palette); a unit with a saved colour keeps it
  *   VERSION    the shown version is "DUELL <VERSION> beta" (the VERSION file -> build/gen/duell_version.h)
  *   SPLASH     begun at once, it lasts SPLASH_MS (1.2 s) and then the UI is drawn again; any button, key or knob ends it and is
  *              used up by that (the page does not change); a MIDI note does not end it and sounds; ANIM OFF: one still frame
@@ -34,13 +34,13 @@ int main(void)
 {
     uint32_t i, p0, page0;
     setvbuf(stdout, NULL, _IONBF, 0);
-    expect("MENU > COLOR: TIDE (the default) PAPER GREY MONO keep their ids (b10, owner 2026-11-12), the pink unit's three come after them", !strcmp(UI_PALETTES[UI_DEFAULT_INDEX].name, "TIDE") && NPALETTES == 7u && !strcmp(UI_PALETTES[4].name, "PINK MINT") &&
+    expect("MENU > COLOR: TIDE PAPER GREY MONO keep their ids (b10, owner 2026-11-12), the pink unit's three come after them; PINK MINT is the default", !strcmp(UI_PALETTES[0].name, "TIDE") && NPALETTES == 7u && !strcmp(UI_PALETTES[4].name, "PINK MINT") &&
            !strcmp(UI_PALETTES[5].name, "PINK GOLD") && !strcmp(UI_PALETTES[6].name, "PINK ICE") &&
-           UI_DEFAULT_INDEX == 0u && !strcmp(UI_PALETTES[1].name, "PAPER") && UI_GREY_INDEX == 2u && UI_BW_INDEX == 3u);
-    expect("a fresh unit (settings blank) starts in TIDE", (settings.magic = 0, settings_init(), settings.palette == UI_DEFAULT_INDEX));
+           UI_DEFAULT_INDEX == 4u && !strcmp(UI_PALETTES[1].name, "PAPER") && UI_GREY_INDEX == 2u && UI_BW_INDEX == 3u);
+    expect("a fresh unit (settings blank) starts in PINK MINT", (settings.magic = 0, settings_init(), settings.palette == UI_DEFAULT_INDEX));
     expect("a unit with GREY saved keeps GREY", palette_from_stored(palette_to_stored(UI_GREY_INDEX)) == UI_GREY_INDEX);
-    expect("the ten themes of before (stored as UI_PAL_TAG_OLD + index): GREY, MONO and TIDE keep their place, every removed theme is TIDE",
-           palette_from_stored(UI_PAL_TAG_OLD + 7u) == UI_GREY_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 8u) == UI_BW_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 9u) == UI_DEFAULT_INDEX &&
+    expect("the ten themes of before (stored as UI_PAL_TAG_OLD + index): GREY, MONO and TIDE keep their place, every removed theme is the default",
+           palette_from_stored(UI_PAL_TAG_OLD + 7u) == UI_GREY_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 8u) == UI_BW_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 9u) == 0u &&
            palette_from_stored(UI_PAL_TAG_OLD + 0u) == UI_DEFAULT_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 4u) == UI_DEFAULT_INDEX && palette_from_stored(UI_PAL_TAG_OLD + 6u) == UI_DEFAULT_INDEX &&
            palette_from_stored(UI_PAL_TAG_OLD + 10u) == UI_DEFAULT_INDEX && palette_from_stored(13u) == UI_DEFAULT_INDEX);
     expect("a backup with a removed theme still restores (its id is valid), a made-up id does not", palette_stored_ok(UI_PAL_TAG_OLD + 3u) && palette_stored_ok(UI_PAL_TAG_OLD + 9u) &&

@@ -111,7 +111,7 @@ static void settings_init(void)
     }
     if (settings.magic != SETTINGS_MAGIC || settings.palette >= NPALETTES) {
         settings.magic = SETTINGS_MAGIC;
-        settings.palette = UI_DEFAULT_INDEX;   /* a new unit: the TIDE theme (gen_ui_palettes.py DEFAULT_THEME) */
+        settings.palette = UI_DEFAULT_INDEX;   /* a new unit: PINK MINT (gen_ui_palettes.py DEFAULT_THEME) */
         settings.rsv = 0;
         settings.zoom = 0;                     /* (the LEDS setting lives in this field, settings_persist.c) */
     }

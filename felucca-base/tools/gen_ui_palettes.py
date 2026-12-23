@@ -46,7 +46,7 @@ THEMES = []   # b10 palettes (owner 2026-11-12): MENU > COLOR had four themes, T
 # 0.2.24: the GLOBAL colour of each theme (g; its accent ga is g moved toward the text colour, dark themes, or toward black, light ones): apart from both parts' hues
 GLOBAL = {"GREY": (200, 200, 200), "MONO": (255, 255, 255), "TIDE": "#F6E7A6", "PAPER": (40, 72, 150), "PINK MINT": "#F6E7A6", "PINK GOLD": "#F2E6FF", "PINK ICE": "#F6E7A6"}   # (PAPER: a deep blue, apart from its teal and brown part colours)
 # Appended AFTER the legacy rows (GREY, MONO): saved theme ids are indices, so existing ids keep their theme.
-# b10 TIDE identity (design consult direction A, owner 2026-11-12): TIDE, the night sea: part 1 sea glass, part 2 coral. A new unit starts in it
+# b10 TIDE identity (design consult direction A, owner 2026-11-12): TIDE, the night sea: part 1 sea glass, part 2 coral. A new unit started in it until 1.4.0-b9
 # (DEFAULT_THEME); a unit with a saved colour keeps that one
 THEMES_EXTRA = [
     ("TIDE", "#02070D", "#030A11", None, "#071420", "#0D2434", "#F2FBFF", "#9CC2D3", "#1D5E77",
@@ -63,7 +63,7 @@ THEMES_PINK = [
     ("PINK ICE", "#0C0411", "#0C0716", None, "#1D0F27", "#321F41", "#FCF4FB", "#CAB0D2", "#6A4681",
      ("#FD7AD6", "#CF68EE", "#A0E8FF", "#75BAFF"), 0),
 ]
-DEFAULT_THEME = "TIDE"   # the palette a new unit (or an unreadable stored id) starts in
+DEFAULT_THEME = "PINK MINT"   # the palette a new unit (or an unreadable stored id) starts in (the owner, 2026-12-23; TIDE before)
 # name, bg, surf, text, theme, accent, theme2 (8-bit RGB; stored as RGB565). theme2: DUELL's part 2 colour (SPEC 5a)
 LEGACY = [
     ("GREY",   (14, 14, 14),    (36, 36, 36),    (204, 204, 204), (232, 232, 232), (255, 255, 255), (190, 190, 190)),   # (b4, UI audit 2: part 2 was 150 = the label grey MID, its values looked disabled)
@@ -341,7 +341,7 @@ def main():
         for d in rows:
             out.append(f'    {{"{d["name"]}", {f4(d["bg"])}, 0x{d["bgl"]:04x}, {f4(d["surf"])}, 0x{d["text"]:04x}, 0x{d["mid"]:04x}, '
                        f'{f4(d["line"])}, {f4(d["raise_"])}, 0x{d["rec"]:04x}, {f4(d["c"])}, {f4(d["r"])}, {f4(d["a"])}, 0x{d["g"]:04x}, 0x{d["ga"]:04x}, {d["hc"]}}},')
-        out += ["};", f"#define UI_NPALETTES {len(rows)}u", f"#define UI_DEFAULT_INDEX {names.index(DEFAULT_THEME)}u          /* a new unit's theme: {DEFAULT_THEME} (b10 TIDE identity) */",
+        out += ["};", f"#define UI_NPALETTES {len(rows)}u", f"#define UI_DEFAULT_INDEX {names.index(DEFAULT_THEME)}u          /* a new unit's theme: {DEFAULT_THEME} */",
                 f"#define UI_GREY_INDEX {names.index('GREY')}u          /* GREY (hidden-test palette) */",
                 f"#define UI_BW_INDEX {names.index(BW)}u          /* MONO: black and white (src/gfx.c palette_set) */",
                 f"#define UI_BW_GREY 0x{to565(BW_GREY):04x}u          /* MONO's one grey: DIM LINE RAISE LANE */",
