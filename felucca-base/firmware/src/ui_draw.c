@@ -481,7 +481,8 @@ static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32
     const uint16_t pc = lit ? T_PTHEME(k) : part_tint(k, 1u), cell = ux_mix(T_BG, T_PTHEME(k), lit ? UT_CAP_DIM_PCT : UT_CAP_OFF_PCT), lc = lit ? T_PTHEME(k) : part_tint(k, 0u), on = lit ? T_TEXT : T_BG;
 #else
     uint16_t pc = lit ? T_PTHEME(k) : T_DIM, cell = lit ? ux_mix(T_BG, pc, UT_CAP_DIM_PCT) : ux_mix(T_BG, T_TEXT, UT_CAP_OFF_PCT);
-    const uint16_t lc = ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT), on = T_TEXT;
+#define lc ux_mix(T_BG, T_TEXT, UT_CAP_LETTER_PCT)       /* (macros, not values: with the switch off the build stays what it was, byte for byte) */
+#define on T_TEXT
 #endif
     char n[8];
     cv_rrect(x, UT_CAP_Y, UT_CAP_W, UT_CAP_H, UT_CAP_R, pc, T_BG);                          /* the outline and the number cell in the part colour (an unlit part: T_DIM) */
@@ -498,6 +499,8 @@ static void head_capsule(int32_t x, uint32_t k, uint32_t lit, uint32_t b, uint32
     head_cell_text(x + UT_CAP_CELL, n, lc, cell);
     if (mk & 2u)                                        /* HOLD: a line under the letter */
         cv_rect(x + UT_CAP_CELL + 2, UT_CAP_Y + UT_CAP_H - 2, 8, 1, TIDE_HOME ? lc : T_TEXT);
+#undef lc
+#undef on
 }
 /* the page title, on the header canvas (face T Bold 15, T_TEXT white, centred on the screen's middle, no colour, no line; S when T does not fit; `glob`: no capsules, the whole width).
  * One function for every header: draw_head below and the MENU / ABOUT header (ui_menu.c menu_head) */
