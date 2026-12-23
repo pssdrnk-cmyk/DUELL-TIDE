@@ -27,7 +27,7 @@ A fresh unit comes up ready: multi **M02 DUB CHORD**, AUTO TIDE on EVOLVE, both 
 
 ## How it works
 
-Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing; the first page and the colours of a new unit have changed since. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
+Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing; the first page, the colours of a new unit and the SAVE dialog have changed since. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
 
 ### AUTO TIDE: the glide
 

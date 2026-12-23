@@ -17,6 +17,9 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
   - A sound of yours keeps its number and name after the unit was off, and a factory sound keeps them when you turn ENGINE.
   - The empty places U1 to U4 of before are no longer in the list. A program change to an empty place says so (`U26 EMPTY`) and leaves the sound as it is.
   - Yours and the factory sound it was saved over have a star each now. A star on a sound you saved over #125 or a later old number marks the factory sound there: set it again on yours.
+  - The web editor lists the sounds the same way: #1 to #188, then yours. A new sound, a copy or an import goes to your next free numbers and never onto a factory sound; "Restore factory sound" is "Delete" now. It shows the unit's stars and can set them. An older unit looks as before, and files and backups of before go back where they were.
+  - The list with the number, the engine, the type and the MIDI program of every sound is `docs/PATCH_NUMBERS.md`. A number is not a MIDI program.
+- **Fixed (b24, an old fault):** when the web editor asked the unit for the values of a factory sound (to download or copy it), the unit could write a few values past the end of their space in memory.
 - **New (b23, 31 factory sounds):** the 31 weakest factory sounds make room for new ones, each at the number of the one it replaces; every other sound keeps its number and plays as before.
   - Basses and 303s: #10 SOLID BASS, #11 SUB 303, #12 DUB FLOOR, #13 LIQUID 303, #14 SOFT SQUARE, #16 FADED BASS.
   - Leads: #15 MELODICA, #32 BLUE RAIN, #34 VOX HUMANA, #35 LONG GUITAR, #71 SUNBLEACHED, #72 MUTED HORN, #106 GREY LINE, #120 SPIN CYCLE, #124 FIFTH LEAD, and the effect #107 DUB SIREN.

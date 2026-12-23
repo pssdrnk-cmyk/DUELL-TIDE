@@ -93,7 +93,7 @@ for (const pal of palettes) {
   for (let k = 0; k < 6; k++) { d.tap(B.EDIT); d.render(150); d.ex.web_keys(1 << 7); run(d, `${p}_edit${k}`, 2, 150); d.ex.web_keys(0); }   // the EDIT family's pages (MULTI FILTER among them), one frame pair each
   // ---- FM6 (#133 BIG STAB): AMP ENV has no envelope of its own to follow, AMP DEST draws the operator envelope and follows it
   preset(107);
-  d.tap(B.LFO); d.tap(B.ENV); d.tap(B.ENV); d.tap(B.ENV); d.render(200);   // ENV re-enters the matrix page; two more taps wrap round to AMP ENV
+  d.tap(B.LFO); d.tap(B.ENV); d.render(200);          // (from another family ENV opens AMP ENV, ENV 1/6)
   d.ex.web_keys(1 << 7);
   const fa = run(d, `${p}_fm6_amp_env`, 6, 70);
   d.ex.web_keys(0); d.render(2000);
