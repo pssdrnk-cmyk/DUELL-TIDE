@@ -112,7 +112,7 @@ static const uint16_t BD_SHM[2] = {390, 758};                                   
 #define BD_WIDTH 39u
 #define BD_BMONO 38u
 static const uint8_t BD_KDUCK[2] = {60, 84};                                    /* KICK DUCK while it ducks (fx_room.c; b22, not on the unit's counter yet): the host's 59 a sample in STEREO, 83 in DUEL. Charged
-                                                                                 * from the first kick after the power-on: a player without one keeps his notes. ECHO TO ROOM is under 1 % of a block (17 .. 24 a sample): not charged */
+                                                                                 * from the first kick after the power-on: a player without one keeps his notes. ECHO TO ROOM is just under 1 % of a block (17 a sample in STEREO, 32 in DUEL): not charged */
 
 /* ----------------------------------------------------------------- the parts --- */
 typedef struct {                /* per-part CPU budget breakdown: engine + filter slope + morph extras; insert + sat + EQ + misc (ducker, keys, matrix, LFOs); base work; optional TIDE DSP; polyphony cap; mute flag */
