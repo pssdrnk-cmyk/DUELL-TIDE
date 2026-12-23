@@ -1733,13 +1733,16 @@ static void ds_label(uint32_t e, uint32_t k, char *b)
     str_cpy(b + str_len(b), ds_name(e % NENGINES, k), 16);
 }
 /* where SAVE offers to write part t's sound: over the saved sound it is, else the next free U place (never over another sound: K1 in the dialog picks one). U1 .. U(OWN_FIRST) come last,
- * so a deleted one of them is not filled by the next new sound: a sequencer may ask for its slot */
-static uint32_t own_free(uint32_t skip)          /* the first free one, not slot `skip`; UP_SLOTS: none (OWN_SAVE saved: the store is full) */
+ * so a deleted one of them is not filled by the next new sound: a sequencer may ask for its slot. The store has two rooms (TIDE_PT_NOLD: 126 records for the slots below UP_BANK, 24
+ * for those past them): a place whose room is full is passed over (a sound saved past U150 by an earlier build counts there too) */
+static uint32_t own_free(uint32_t skip)          /* the first free one, not slot `skip` (which counts as taken); UP_SLOTS: none (OWN_SAVE saved: the store is full) */
 {
-    uint32_t i, k;
+    uint32_t i, k, n[2] = {0, 0};
+    for (i = 0; i < UP_SLOTS; i++)
+        n[i >= UP_BANK] += i == skip || up_used(i);
     for (i = 0; i < OWN_SAVE; i++) {
         k = OWN_SLOT[(i + OWN_FIRST) % OWN_SAVE];
-        if (k != skip && !up_used(k))
+        if (k != skip && !up_used(k) && n[k >= UP_BANK] < (k < UP_BANK ? TIDE_PT_NOLD : PT_NCH - TIDE_PT_NOLD) * PT_K)
             return k;
     }
     return UP_SLOTS;
