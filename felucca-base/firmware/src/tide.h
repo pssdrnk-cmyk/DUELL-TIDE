@@ -6,10 +6,13 @@
 #ifndef TIDE_H
 #define TIDE_H
 
-/* HOME (b22): what the first page shows. 0: the MORPH page (MORPH, three knobs by the multi's genre). 1 and 2: the sound itself (ui_home.c): its name large, its type, the waves,
- * and knobs that belong to it; 1 (A) keeps MORPH on knob 1 and gives the sound three, 2 (B) gives the sound all four and MORPH knob 1 of AUTO TIDE. (build.py: DUELL_HOME) */
+/* HOME (b22): what the first page shows. 2 (the default): the sound itself (ui_home.c): its name large, its type, the waves, and four knobs that belong to it; MORPH is knob 1 of
+ * AUTO TIDE. 0: the page before it (MORPH, three knobs by the multi's genre). (build.py: DUELL_HOME; the version that was 1 is gone) */
 #ifndef TIDE_HOME
-#define TIDE_HOME 0
+#define TIDE_HOME 2
+#endif
+#if TIDE_HOME != 0 && TIDE_HOME != 2
+#error "TIDE_HOME: 0 or 2"
 #endif
 
 

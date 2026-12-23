@@ -50,13 +50,13 @@
 #define WL_FLOW_PACE 1                               /* THE SPEED while a part sounds: 16th notes a line moves back */
 #define WL_FLOW_IDLE 3                               /* THE SPEED at rest (no part above the wave's floor): 16ths a line */
 #define WL_RIP_A 12                                  /* the ripples' height, 1/16 px (0.75 px each way) */
-/* THE GLOW (the owner, 2026-12-23: "a glow sounds good"): the front line as a neon tube, by strength: 0 none (today's picture), 1 subtle, 2 medium, 3 strong. The light goes on the plain
+/* THE GLOW (the owner, 2026-12-23: "a glow sounds good"): the front line as a neon tube, by strength: 0 none (the picture before it), 1 subtle, 2 medium, 3 strong (the owner's choice, the default; build.py: DUELL_GLOW). The light goes on the plain
  * background first (wlg_side), outward from the line in steps of WLG_P px of TRUE distance: an edge lies where a disc of that size laid along the edge before reaches, so a steep part shines as wide
  * as a flat one and a jump leaves no hole. The first step starts at the line's own height in every column; the edges after it are kept for every 2nd column, smoothed over their neighbours and drawn
  * straight between them: no streaks, and half the work. An older line adds its colour to the light it lies in (wlg_add: lit, never darkened), the front goes over it as the tube (wlg_tube), and every
- * line fades itself toward the soft ends. GREY, MONO and a light theme: no light, today's picture. The edges and the colours are on the stack; the light's level is in a spare byte (wl_t.lum) */
+ * line fades itself toward the soft ends. GREY, MONO and a light theme: no light, the picture before it. The edges and the colours are on the stack; the light's level is in a spare byte (wl_t.lum) */
 #ifndef WL_GLOW
-#define WL_GLOW 0
+#define WL_GLOW 3
 #endif
 #define WLG_PICK(a, b, c) (WL_GLOW == 1 ? (a) : WL_GLOW == 2 ? (b) : (c))
 #define WLG_K WLG_PICK(2, 3, 3)                      /* the light's reach: steps of .. (both parts chosen, their lanes low: 4/5 of it, but for the subtle one) */

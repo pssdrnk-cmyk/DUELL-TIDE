@@ -392,11 +392,11 @@ def build_app():
         flags.append(f"-DFELUCCA_HANDSKIP={v}")
     if os.environ.get("DUELL_WAVE_ROWS", "1") == "1":   # ROADMAP Later 21: the wave page sends only the screen rows that changed (ui_scope.c wl_rows); ON by default since the rc3.1 package (0 turns it off), +188 B
         flags.append("-DWL_ROWS_DIFF=1")
-    v = os.environ.get("DUELL_HOME")   # firmware/src/tide.h TIDE_HOME (b22): HOME as the sound, 1 (MORPH on knob 1) or 2 (all four knobs the sound's); unset or 0: the MORPH page
-    if v in ("1", "2"):
+    v = os.environ.get("DUELL_HOME", "2")   # firmware/src/tide.h TIDE_HOME (b22): HOME as the sound (2, the default there too); 0: the MORPH page of before
+    if v in ("0", "2"):
         flags.append(f"-DTIDE_HOME={v}")
-    v = os.environ.get("DUELL_GLOW")   # firmware/src/ui_scope.c WL_GLOW (b22): the wave's front line glows, 1 subtle, 2 medium, 3 strong; unset or 0: no glow
-    if v in ("1", "2", "3"):
+    v = os.environ.get("DUELL_GLOW", "3")   # firmware/src/ui_scope.c WL_GLOW (b22): the wave's front line glows, 1 subtle, 2 medium, 3 strong (the default there too); 0: no glow
+    if v in ("0", "1", "2", "3"):
         flags.append(f"-DWL_GLOW={v}")
     v = os.environ.get("FELUCCA_USB_LAYOUT")   # firmware/src/usb.c: how the USB composite presents itself (#67), 0..3
     if v in ("0", "1", "2", "3"):
