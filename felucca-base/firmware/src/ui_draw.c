@@ -3421,14 +3421,15 @@ static void about_keys(int32_t y)                      /* SCROLL and HEADINGS on
  * toward the horizon, 13 lines, no fills. Far lines small, close together and dim; near lines long, tall, thicker and bright, crossing each other. Line k of 13
  * (u = k / 12): centre row 122 + 86 u^1.55, amplitude 1.2 + 9.5 u^1.3 px, wavelength 46 + 120 u px, width 1 + 1.5 u px, phase 1.9 k rad; the part 1 colour
  * (sea glass) at the horizon to the part 2 colour (coral) at the front by u^1.2, at strength 0.30 + 0.70 u^0.8; each swell hides what is behind it (drawn
- * front to back: a line only shows above the nearer ones). Both sides fade out over 24 px; rows up to 217. In the loop the near lines roll up to three
- * times faster than the far ones (sp). The constants are the recipe's, computed once: 1/16 px, 2^32 a turn (sine_i). */
+ * front to back: a line only shows above the nearer ones). Both sides fade out over 24 px; rows up to 217. In the loop the near lines roll faster
+ * than the far ones (sp). Four of them (lines 3, 6, 9 and 12) are the big swells, about twice as tall and two to three times as fast, and the ones between lie calm at half to
+ * three quarters of the recipe's height (the owner, 2026-12-23: "make some of the waves go more than the others"). The constants are the recipe's, computed once: 1/16 px, 2^32 a turn (sine_i). */
 static const struct { uint16_t y16, a16; uint32_t dx, ph; uint8_t w16, sp, mix, al; } SPL_SEA[13] = {
-    {1952, 19, 93368854u, 0u, 16, 1, 0, 30},           {1981, 25, 76695845u, 1298774024u, 18, 1, 5, 40},  {2038, 34, 65075262u, 2597548047u, 20, 1, 12, 47},
-    {2112, 44, 56512728u, 3896322071u, 22, 1, 19, 53}, {2203, 56, 49941480u, 900128798u, 24, 2, 27, 59},  {2306, 68, 44739243u, 2198902822u, 26, 2, 35, 65},
-    {2422, 81, 40518559u, 3497676846u, 28, 2, 44, 70}, {2549, 95, 37025580u, 501483573u, 30, 2, 52, 75},  {2686, 109, 34087042u, 1800257597u, 32, 2, 61, 81},
-    {2833, 124, 31580642u, 3099031620u, 34, 3, 71, 86}, {2989, 139, 29417584u, 102838348u, 36, 3, 80, 90}, {3154, 155, 27531842u, 1401612372u, 38, 3, 90, 95},
-    {3286, 171, 25873297u, 2700386395u, 40, 3, 100, 100}};
+    {1952, 15, 93368854u, 0u, 16, 1, 0, 30}, {1981, 18, 76695845u, 1298774024u, 18, 1, 5, 40}, {2038, 68, 65075262u, 2597548047u, 20, 2, 12, 47},
+    {2112, 26, 56512728u, 3896322071u, 22, 1, 19, 53}, {2203, 45, 49941480u, 900128798u, 24, 1, 27, 59}, {2306, 150, 44739243u, 2198902822u, 26, 4, 35, 65},
+    {2422, 40, 40518559u, 3497676846u, 28, 1, 44, 70}, {2549, 76, 37025580u, 501483573u, 30, 2, 52, 75}, {2686, 218, 34087042u, 1800257597u, 32, 5, 61, 81},
+    {2833, 62, 31580642u, 3099031620u, 34, 2, 71, 86}, {2989, 104, 29417584u, 102838348u, 36, 2, 80, 90}, {3154, 240, 27531842u, 1401612372u, 38, 6, 90, 95},
+    {3286, 103, 25873297u, 2700386395u, 40, 2, 100, 100}};
 #define SPL_SEA_Y1 218                                   /* the sea's last row + 1 (the credit line below it) */
 static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
 {
