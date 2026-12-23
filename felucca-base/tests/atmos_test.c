@@ -8,6 +8,7 @@
  *   SCENES   from one scene to another while it sounds: no step larger than the two scenes make, silent in between, the new one within half a second
  *   KICK     insects fall silent at a kick they do not expect, come back, and are used to a steady one after two bars
  *   PLACE    the pan of a passing car or plane moves to both sides and back; no other engine's pan is touched
+ *   TIMBRE   LFO 1's TIMBRE depth moves the scene's first knob, up and down, and no other
  *   STILL    no voice: the scene stands still and costs nothing */
 #define MODE_TEST_NO_MAIN 1
 #include "mode_test.c"
@@ -213,6 +214,24 @@ static void t_place(void)
     mblk(50);
     ok("another engine's pan is not touched", !atmos_pan(&trk[0]) && !atmos_pan(&trk[1]));
 }
+static void t_timbre(void)
+{
+    int lo = 99999, hi = 0, other = 0;
+    rig(AS_RAIN, 64, 40, 50, 60, 100, 0);
+    trk[0].p[P_LD_SHP] = 63;
+    key(48, 1);
+    mblk(SEC(1));
+    for (int i = 0; i < 400; i++) {
+        rec_n = 0;
+        mblk(SEC(.01));
+        lo = am()->k[0] < lo ? am()->k[0] : lo;
+        hi = am()->k[0] > hi ? am()->k[0] : hi;
+        other |= abs(am()->k[1] - 40 * 258) > 200 || abs(am()->k[2] - 50 * 258) > 200 || abs(am()->k[3] - 60 * 258) > 200;
+    }
+    char s[120];
+    snprintf(s, sizeof s, "TIMBRE from LFO 1: the first knob goes %d .. %d %%, no other moves", lo * 100 / 32767, hi * 100 / 32767);
+    ok(s, lo < 12000 && hi > 21000 && !other);
+}
 static void t_still(void)
 {
     uint32_t n;
@@ -237,6 +256,7 @@ int main(void)
     t_scenes();
     t_kick();
     t_place();
+    t_timbre();
     t_still();
     printf("atmos: %d checks, %d failed\n", ncheck, bad);
     return bad != 0;

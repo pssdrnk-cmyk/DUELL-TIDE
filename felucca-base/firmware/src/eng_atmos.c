@@ -53,6 +53,7 @@ struct atmos_s {
     int16_t fade;
     uint8_t sc, st, want, clk;
     int32_t next;                                       /* at_due's */
+    int32_t shp;                                        /* TIMBRE of the part's LFOs and envelopes, in 1/256 of a knob's step */
     int16_t buf[CTL];
     union {
         at_rain_t rain;
@@ -216,6 +217,8 @@ static void atmos_block(track_t *t)                     /* once a block, before 
         S->fade = (int16_t)(S->fade > 32767 - 256 ? 32767 : S->fade + 256);
     for (i = 0; i < 5u; i++) {
         a = t->p[P_E1 + i] << 8;
+        if (!i)                                         /* (TIMBRE of an LFO or an envelope: the scene's first knob) */
+            a = clamp(a + S->shp, 0, 127 << 8);
         S->ks[i] = S->n ? S->ks[i] + ((a - S->ks[i]) >> 4) : a;
         a = (S->ks[i] * 258) >> 8;
         *(i < 4u ? &S->k[i] : &S->key) = a > 32767 ? 32767 : a;
@@ -254,6 +257,7 @@ static void atmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         return;
     S->want = 1;
     S->root = m->pitch16;
+    S->shp = m->shape - (64 << 8);
     for (i = 0; i < n; i++)
         out[i] += voice_amp(S->buf[i], m, i);
 }
