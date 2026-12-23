@@ -10,6 +10,7 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 ## Next (in progress)
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
+- **Changed (b23, the 303):** the upper half of ACCENT now does more than open the filter: turned up from the middle, accented notes also get louder (2 to 4 dB at the top), more resonant and more driven, even with DRV at 0. The middle, everything below it and plain notes sound exactly as before.
 - **Changed (owner, 2026-12-23: "make some of the waves go more than the others"):** on the power-on screen and in ABOUT four of the thirteen waves are big swells, about twice as tall and two to three times as fast as before; the ones between lie calmer.
 - **New (b22): the engine ATMOS, places you play.** SCENE picks one of eleven: RAIN (far wash, near drops), WIND (gusts that whistle), INSECTS (a warm night), CITY (cars going past), PLANE (right over the house), SEA (waves on stones), WHALE (calls that get answers), SONAR (inside a submarine), SPACE (falling radio whistlers), UNCANNY (someone asleep who may stop breathing), ENDLESS (climbs, never arrives). All are made as they sound, no recording; the four knobs change with the scene and say what they do.
 - KEY sets how much of the place is in tune with your note. Turned up, more and more drops, calls and pings land exactly on its root, fifth and octaves, and whistles and engines bend there; from 100 up everything does. 0 is as in nature.
