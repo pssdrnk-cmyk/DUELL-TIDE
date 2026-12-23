@@ -18,7 +18,7 @@
 
 #define UP_NUSER 4u
 #define PS_NUSER 4u
-#define UP_REC_USER(t) ((t)->user != 0u)            /* the part's sound is a slot's: a saved sound, or a factory sound under another engine (ui.c set_engine_of); plain arithmetic: every TU that includes morph.c has it */
+#define UP_REC_USER(t) ((t)->user != 0u)            /* the part's sound is a slot's: a saved sound, also under another engine (a factory sound under another engine: ui.c fac_from); plain arithmetic: every TU that includes morph.c has it */
 
 /* H2b (seq.c, audio path): ARP SEQ with no key held plays on PLAY from a stand-in, the part's last chord or C4 (the steps as written). Since b21
  * (owner, 8 December 2026) TIDE varies no notes: every part plays its stored pattern as stored */

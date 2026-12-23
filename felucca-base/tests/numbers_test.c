@@ -8,6 +8,8 @@
  *   4  each of the 25 deleted: SAVE still offers U26, never a place a sequencer may ask for; only the last places of a full store are those
  *   5  a sound deleted while it plays: a USER place's stays as it sounds, any other gives its place's factory sound; its star goes too, also after a restart
  *   6  ENGINE turned on a factory sound under a saved one: its number and name stay; a saved sound keeps its number and name after a restart
+ *      a factory sound under another engine never takes the number, the name or the place of a sound saved in its slot (the fifth new sound of a player with 25 is saved in one that has
+ *      a factory sound): one part and both saved, for every such pair of slot and sound; and it is not known by a deleted or an older sound
  *   7  SAVE with both parts; STORE FULL at 150; a saved sound past U150 (an earlier build could) does not stop the places before it
  *   8  the stars of an earlier build: a star on a slot with a factory sound goes to that sound, one on a saved sound stays
  * (The star of a slot past 128 through the editor: editor_test.c. The generator's stops: tests/numbers_gen_test.py.)
@@ -396,6 +398,130 @@ static void t_engine(void)
     nk("   but not when it is no longer there", !trk[0].user && ({ char b[24]; sound_label(&trk[0], b); b[0] != 'U'; }));
 }
 
+/* b24 review: ENGINE turned on the factory sound of the slot the next new sound goes to */
+static uint32_t home_differs(const track_t *t, uint32_t pi)   /* the front page's kind and number are not PATCHES' */
+{
+    char tb[24], w[24], l[8];
+    const uint32_t p = slot_place(t), cat = pl_cat(p);
+    song.sel = (uint8_t)pi;
+    home_title(tb);
+    pl_label(l, p);
+    snprintf(w, sizeof w, "%s%s%s", cat && cat != CAT_OTHER ? CAT_NAME[cat] : "", cat && cat != CAT_OTHER ? " " : "", l);
+    song.sel = 0;
+    if (strcmp(tb, w)) printf("numbers:   HOME reads '%s', wanted '%s'\n", tb, w);
+    return strcmp(tb, w) != 0;
+}
+static void t_engine_slots(void)
+{
+    static uint8_t nor29[sizeof nor];
+    uint32_t i, k, n = 0, both = 0, one = 0, sec = 0, head = 0, e = 0, fk = 0;
+    char w[24], w1[24], w2[24], nm1[16];
+    /* HOME's kind of the sound: hidden by a saved one or not, on every engine */
+    for (k = 0; k < 2u; k++)
+        for (i = 0; i < N25; i++) {
+            if (k) start25(); else if (!i) restart_empty();
+            pl_load(fac_pl(OWN_SLOT[i]));
+            for (e = 0; e < NENGINES; e++) {
+                if (!eng_ok(e)) continue;
+                set_engine_of(&trk[0], e);
+                head += home_differs(&trk[0], 0);
+            }
+        }
+    nk("   HOME says its kind and number on every engine (BASS #1), with and without a saved sound in its slot", !head);
+
+    start25();
+    pl_load(PL_FAC + 5u);
+    for (i = 0; i < 4u; i++) up_store_trk(&trk[0], own_free(UP_SLOTS), "MORE", CAT_PAD);
+    memcpy(nor29, nor, sizeof nor);
+    go_main_to(HP_MORPH);
+    while ((k = own_free(UP_SLOTS)) < UP_SLOTS && sl_fac(k, &e, &fk)) {   /* each next slot with a factory sound in it, up to U150 */
+        const uint32_t fp = pl_of_fac(e, fk), at = own_no(k), other = PL_FAC + (fp - PL_FAC + 60u) % DS_N;
+        const uint32_t e2 = e == ENGI_PHYS ? 0u : ENGI_PHYS, cnt = up_count();
+        uint32_t k2;
+        n++;
+        memcpy(nor29, nor, sizeof nor);
+        for (i = 0; i < 3u; i++) {                        /* 0: part 2 is the engine-turned one, both saved; 1: part 1 is; 2: part 2, part 1 saved alone */
+            const uint32_t q = i == 1u ? 0u : 1u;         /* (the part under another engine) */
+            memcpy(nor, nor29, sizeof nor);
+            power_on();
+            go_main_to(HP_MORPH);
+            song.sel = (uint8_t)q; pl_load(fp); set_engine_of(&trk[q], e2); trk[q].p[P_REL] = 22;
+            song.sel = (uint8_t)!q; pl_load(other); trk[!q].p[P_REL] = 11;
+            song.sel = 0;
+            sound_label(&trk[1], w2);
+            k2 = own_free(k);
+            if (i < 2u) {
+                if (k2 >= UP_SLOTS) continue;             /* (the last place: STORE FULL for two) */
+                SEL_BOTH = 1;
+                snprintf(w, sizeof w, "U%u + U%u", at + 1u, own_no(k2) + 1u);
+                if (!ask_says("SAVE BOTH SOUNDS?", w)) both++;
+                press(B_OCTUP);
+                SEL_BOTH = 0;
+                both += !str_eq(ui.msg, "SAVED 1+2") || up_count() != cnt + 2u || trk[0].user != k + 1u || trk[1].user != k2 + 1u;
+                pl_name(i ? fp : other, nm1); snprintf(w1, sizeof w1, "U%u %s", at + 1u, nm1);
+                pl_name(i ? other : fp, nm1); snprintf(w, sizeof w, "U%u %s", own_no(k2) + 1u, nm1);
+                both += !label_of(0, w1) || !label_of(1, w);
+                sl_load(k); both += trk[0].p[P_REL] != (i ? 22 : 11) || trk[0].eng_req != (i ? e2 : pl_eng(other));
+                sl_load(k2); both += trk[0].p[P_REL] != (i ? 11 : 22) || trk[0].eng_req != (i ? pl_eng(other) : e2);
+            } else {
+                ask();
+                press(B_OCTUP);
+                one += !up_used(k) || up_count() != cnt + 1u || trk[0].user != k + 1u || trk[1].user || !label_of(1, w2) || slot_home(&trk[1]) != own_free(UP_SLOTS);
+                sl_restore(k);                            /* (deleted again: part 2 is no part that played it) */
+                one += trk[1].eng_req != e2 || trk[1].p[P_REL] != 22 || !label_of(1, w2);
+            }
+        }
+        memcpy(nor, nor29, sizeof nor);
+        power_on();
+        song.sel = 0; pl_load(PL_FAC + 5u);
+        up_store_trk(&trk[0], k, "MORE", CAT_PAD);
+        if (up_count() >= OWN_SAVE) break;
+    }
+    printf("numbers:   %u slots with a factory sound, from U30 on\n", n);
+    nk("   ENGINE turned on the factory sound of the next free slot, every such slot: SAVE BOTH writes two sounds, each its own", n > 100u && !both);
+    nk("   .. and the other part saved there alone: this one keeps its number, its name and its sound, SAVE offers it the next place", !one);
+
+    /* the editor's ways to write a slot, a restore too, end in up_put: no part becomes that slot's */
+    start25();
+    for (k = 0; k < UP_SLOTS && (up_used(k) || !sl_fac(k, &e, &fk)); k++) ;
+    song.sel = 1; pl_load(pl_of_fac(e, fk)); set_engine_of(&trk[1], e == ENGI_PHYS ? 0u : ENGI_PHYS);
+    sound_label(&trk[1], w);
+    song.sel = 0;
+    {
+        up_rec_t r = *up_rec_raw(OWN_SLOT[0]);
+        nk("   a record put in its slot from outside: the same", !up_put(k, &r) && up_used(k) && label_of(1, w) && !trk[1].user);
+    }
+
+    /* fac_from is the last sound's, never an older one's */
+    start25();
+    pl_load(fac_pl(OWN_SLOT[1])); set_engine_of(&trk[0], ENGI_PHYS);
+    pl_load(PL_FAC + 101u); sound_label(&trk[0], w); set_engine_of(&trk[0], trk[0].eng_req == ENGI_WAVE ? 0u : ENGI_WAVE);
+    ask(); press(B_OCTUP);
+    sec += trk[0].user != U26 + 1u;
+    sl_restore(U26);
+    sec += trk[0].user || !label_of(0, w);
+    start25();
+    pl_load(fac_pl(OWN_SLOT[1])); set_engine_of(&trk[0], ENGI_PHYS);
+    pl_load(PL_FAC + 101u);
+    ask(); press(B_OCTUP);                                /* (saved first, then ENGINE: once deleted it has no number) */
+    set_engine_of(&trk[0], trk[0].eng_req == ENGI_WAVE ? 0u : ENGI_WAVE);
+    sl_restore(U26);
+    sec += !label_of(0, "INIT");
+    nk("   a saved sound deleted: the part is not named after a sound it played before", !sec);
+
+    /* UNDO to a saved sound that was deleted meanwhile: the next sound saved in that slot is not the part's */
+    start25();
+    sl_load(OWN_SLOT[3]);
+    trk[0].p[P_REL] = 24;                                 /* (an edit: UNDO goes back to here) */
+    pl_load(PL_FAC + 5u);
+    sl_restore(OWN_SLOT[3]);
+    undo_swap();
+    sec = trk[0].user || trk[0].p[P_REL] != 24;
+    song.sel = 1; up_store_trk(&trk[1], OWN_SLOT[3], "NEXT", CAT_PAD); song.sel = 0;
+    sound_label(&trk[0], w);
+    nk("   UNDO to a sound deleted since: it sounds as it did, without a number, also when another one is saved there", !sec && w[0] != 'U');
+}
+
 /* ---- 7 ---- */
 static void fill(void)
 {
@@ -523,6 +649,7 @@ int main(void)
     t_delete();
     t_delete_playing();
     t_engine();
+    t_engine_slots();
     t_save();
     t_old_stars();
     printf("numbers: %s (%d)\n", nbad ? "FAILED" : "all ok", nbad);

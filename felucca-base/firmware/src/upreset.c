@@ -1663,19 +1663,15 @@ static uint32_t slot_of(const track_t *t)
     r = sl_place_of(ds_list_rank(e, t->preset));
     return r < UP_SLOTS && !up_used(r) ? r : UP_SLOTS;
 }
-/* the place of part t's sound in the PATCHES list: the saved sound it is, else its factory sound (also under another engine: the slot it came from, or fac_from); PL_NONE: neither */
+/* the place of part t's sound in the PATCHES list: the saved sound it is, else its factory sound (also under another engine: fac_from); PL_NONE: neither */
 static uint32_t slot_place(const track_t *t)
 {
-    uint32_t e = t->eng_req % NENGINES, fk = t->preset, from = fac_from[trk_index(t) % NSHOWN];
-    if (t->user) {
-        if (up_used((uint32_t)t->user - 1u))
-            return (uint32_t)t->user - 1u;
-        if (!sl_fac((uint32_t)t->user - 1u, &e, &fk))
-            return PL_NONE;
-    } else if (fk == DS_NONE && from) {
+    uint32_t from = fac_from[trk_index(t) % NSHOWN];
+    if (t->user)
+        return up_used((uint32_t)t->user - 1u) ? (uint32_t)t->user - 1u : PL_NONE;
+    if (t->preset == DS_NONE && from)
         return PL_FAC + from - 1u;
-    }
-    return pl_of_fac(e, fk);
+    return pl_of_fac(t->eng_req % NENGINES, t->preset);
 }
 /* THE PLACES (ui.c PL_FAC): what one is, its name, category and engine, and its load */
 static int pl_fac(uint32_t p, uint32_t *e, uint32_t *fk)
@@ -1795,9 +1791,7 @@ static int up_patch_save_part(uint32_t pi, uint32_t k)
         return 1;
     if (save_nm[0] && !both_names)                      /* RENAME in the SAVE dialog (one part only) */
         str_cpy(nm, save_nm, sizeof nm);
-    else if (UP_REC_USER(t))   /* its slot's name; else the factory sound it plays */
-        sl_name((uint32_t)t->user - 1u, nm);
-    else
+    else                                                /* its slot's name; else the factory sound it plays */
         part_fac_name(t, nm);
     if (!nm[0] || str_eq(nm, "INIT"))
         up_auto_name(nm, t->eng_req, k);
@@ -1813,6 +1807,7 @@ static int up_patch_save_part(uint32_t pi, uint32_t k)
 static void patch_save_do(uint32_t both)
 {
     uint32_t pi, first = both ? 0u : song.sel < NSHOWN ? song.sel : 0u, end = both ? NSHOWN : first + 1u, n = 0;
+    const uint32_t to[2] = {both ? slot_both(0) : ui.svs % UP_SLOTS, both ? slot_both(1) : 0u};   /* (the places the dialog names, before the first write changes what is free) */
     char l[6];
     int rc = 0;
     if (song.playing || transport_req == 1u) {
@@ -1821,7 +1816,7 @@ static void patch_save_do(uint32_t both)
     }
     both_names = (uint8_t)both;
     for (pi = first; pi < end && !rc; pi++, n++)
-        rc = up_patch_save_part(pi, both ? slot_both(pi) : ui.svs % UP_SLOTS);
+        rc = up_patch_save_part(pi, to[n]);
     both_names = 0;
     save_nm[0] = 0;
     own_label(l, ui.svs % UP_SLOTS);

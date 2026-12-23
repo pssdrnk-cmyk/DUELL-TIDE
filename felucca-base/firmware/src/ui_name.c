@@ -101,8 +101,8 @@ static void name_open(uint32_t kind, uint32_t slot)
         up_auto_name(nm.ph, e, slot);
         if (kind == NK_USER_RENAME)
             up_name(slot, b);
-        else if (slot_of(TSEL) < UP_SLOTS)             /* the sound's own name */
-            sl_name(slot_of(TSEL), b);
+        else if (slot_place(TSEL) != PL_NONE)          /* the sound's own name */
+            sound_name(TSEL, b);
         nm.cat = (uint8_t)(kind == NK_USER_RENAME ? sl_cat(slot) : track_cat(TSEL));
     } else if (kind == NK_SAVE_NAME) {                 /* the SAVE dialog's RENAME: the name chosen before, else the sound's (slot = the part) */
         str_cpy(nm.ph, "PATCH", sizeof nm.ph);

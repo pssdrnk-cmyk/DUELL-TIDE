@@ -592,7 +592,7 @@ static void tide_journey(uint32_t mask, uint32_t x, uint32_t snd)
             continue;
         if ((snd >> k) & 1u) {
             const morph_part_t *mp = morph_ready(k);
-            uint32_t e = t->eng_req, fam = UP_REC_USER(t) ? fam_of(sl_cat((uint32_t)t->user - 1u)) : fam_of_sound(e, t->preset);
+            uint32_t e = t->eng_req, fam = t->preset < ds_count(e) && !UP_REC_USER(t) ? fam_of_sound(e, t->preset) : fam_of(track_cat(t));
             int32_t at = morph_to_of(k, x ^ 1u), was = morph_to_of(k, x);
             if (at < 0 && !UP_REC_USER(t))                      /* (the end reached is the Original or a roll: not the Original's own sound) */
                 at = (int32_t)t->preset;

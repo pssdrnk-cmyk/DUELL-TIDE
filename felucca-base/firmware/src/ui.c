@@ -26,9 +26,9 @@ static void pl_load(uint32_t p);
 static int pl_fac(uint32_t p, uint32_t *e, uint32_t *fk);   /* 1: a factory sound, engine *e, its index *fk */
 static int own_star(uint32_t k, int on);          /* the star of the saved sound in slot k; 1: it changed */
 static void settings_save(void);
-static void part_fac_name(const track_t *t, char *b);   /* the name of a part that plays no saved sound: its factory sound's, INIT for none (b holds 13) */
-static uint8_t fac_from[NSHOWN];                  /* the factory sound a part's sound was made from with the ENGINE knob, + 1: a saved sound has its slot, so t->user cannot say it (it counts
-                                                   * while t->preset is DS_NONE and t->user 0) */
+static void part_fac_name(const track_t *t, char *b);   /* the name of a part's sound: the saved one's, its factory sound's, INIT for none (b holds 13) */
+static uint8_t fac_from[NSHOWN];                  /* the factory sound a part's sound was made from with the ENGINE knob, + 1 (it counts while t->preset is DS_NONE and t->user 0). Never its slot in
+                                                   * t->user: that is a saved sound's alone, or the next sound saved in that slot would become the part's (b24) */
 static void ds_label(uint32_t e, uint32_t k, char *b);   /* factory sound (e, k) by name with its number, "#31 DEEP PAD" (b holds 20): upreset.c */
 static void up_ui(uint32_t op, uint32_t k);
 static int ps_changed(uint32_t k);               /* DUELL: the pattern slots P01..P32 (patslot.c) */
@@ -1407,7 +1407,7 @@ static __attribute__((noinline)) void undo_swap(void)
         panic_req |= (uint8_t)(1u << trk_index(t));
         t->eng_req = undo.eng;
         t->preset = undo.preset;
-        t->user = undo.user;
+        t->user = undo.user && up_used(undo.user - 1u) ? undo.user : 0;   /* (deleted since: the sound without its number, not the next one saved there) */
         undo.eng = e;
         undo.preset = pr;
         undo.user = u;
@@ -1719,6 +1719,7 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     n = ds_count(en);
     e = ENGINES[en];
     t->user = 0;
+    fac_from[trk_index(t) % NSHOWN] = 0;
     if (t == TSEL)
         sync_reload = 1;
     t->preset = (uint8_t)(n ? pi % n : 0u);
@@ -1778,15 +1779,9 @@ static void set_engine_of(track_t *t, uint32_t ei)
     e = ENGINES[ei];
     oe = ENGINES[old];
     load_begin(t, UNDO_SOUND | UNDO_ENG);
-    {                                                   /* the patch stays the one it came from: a factory sound's slot becomes the part's slot (t->user), so the
-                                                         * name and the number shown (footer, PATCHES) stay */
-        uint32_t sl = slot_of(t);
-        if (!t->user && sl < UP_SLOTS)
-            t->user = (uint8_t)(sl + 1u);
-        else if (!t->user) {                            /* (a factory sound whose slot a saved sound has: noted beside it) */
-            sl = slot_place(t);
-            fac_from[k % NSHOWN] = (uint8_t)(sl != PL_NONE ? sl - PL_FAC + 1u : 0u);
-        }
+    if (!t->user) {                                     /* the patch stays the one it came from (a saved one is by t->user): the name and the number shown (footer, PATCHES) stay */
+        i = slot_place(t);
+        fac_from[k % NSHOWN] = (uint8_t)(i != PL_NONE ? i - PL_FAC + 1u : 0u);
     }
     fm1_irq_off();
     memcpy(was, &t->p[P_E0], sizeof was);

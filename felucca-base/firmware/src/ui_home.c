@@ -96,7 +96,7 @@ static uint32_t home_sound(uint32_t pi, char *nm, char *no)
         i += b[i] == ' ';
     }
     str_cpy(nm, b + i, 14);
-    return to >= 0 ? preset_cat(t->eng_req % NENGINES, (uint32_t)to) : UP_REC_USER(t) ? sl_cat((uint32_t)t->user - 1u) : preset_cat(t->eng_req % NENGINES, t->preset);
+    return to >= 0 ? preset_cat(t->eng_req % NENGINES, (uint32_t)to) : track_cat(t);
 }
 static const char *home_eng(uint32_t pi) { return ENGINES[trk[pi % NSHOWN].eng_req % NENGINES]->name; }   /* (its short name, PHYS: the long one leaves a large name no room) */
 /* part pi's set of controls (HM_SET's row), by its engine and its sound's category; the control (HC_*) of set s knob k (0 .. 3) turns. An FM6 algorithm of carriers only (32: DUB DRAWBAR's) has

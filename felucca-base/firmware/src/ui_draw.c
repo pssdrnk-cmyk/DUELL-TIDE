@@ -1946,14 +1946,10 @@ static void draw_act_column(uint32_t c, const char *label, uint16_t vc, uint32_t
     draw_column(c, label, picked || (AREA_ON && !AREA_LIST_PG()) ? "[OCT+]" : AREA_LIST_PG() ? "" : "--", "", picked ? (act_ready() ? T_ACCENT : T_DIM) : vc, -1, icon);   /* (TEMPLATE 9, as the pictures: the OCT+ pill always, plain until the knob picks it; DIM: it cannot act) */
 }
 
-/* the sound's name on the track: its slot's (a saved record's or a factory sound's), else the factory sound it plays (b holds 16) */
+/* the sound's name on the track: the saved sound's, else the factory sound's it plays or was made from (b holds 16) */
 static void sound_name(const track_t *t, char *b)
 {
-    b[0] = 0;
-    if (UP_REC_USER(t))
-        sl_name((uint32_t)t->user - 1u, b);
-    else
-        part_fac_name(t, b);
+    part_fac_name(t, b);
 }
 
 /* the same for the footer: "#8 FOLD BASS", "U26 MY BASS" (b holds 20): the sound's number, then its name; a sound with no number: the name alone */
