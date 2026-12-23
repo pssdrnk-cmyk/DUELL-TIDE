@@ -569,7 +569,7 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
     if (y1 - y0 < 8)
         return;
     if (hot)                                         /* the selected part (both with BOTH): a bar at the half's edge (the tag goes over the lines, last) */
-        cv_rect(1, y0 + 1, 3, y1 - y0 - 2, T_PFILL(k));
+        cv_rect(1, y0 + 1 + UT_HM_BAR_IN, 3, y1 - y0 - 2 - 2 * UT_HM_BAR_IN, T_PFILL(k));
     if (nr < 1 || s->a != (uint8_t)a || (s->flat & ((1u << nr) - 1u)) == (1u << nr) - 1u)
         nr = 0;                                      /* nothing yet, made for another box, or silence: every lane at rest, flat */
     for (r = 0; r + 1 < nf; r++)

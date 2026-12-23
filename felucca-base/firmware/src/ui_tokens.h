@@ -370,6 +370,9 @@
 #define UT_A_K1_R 231           /* a right-aligned text after the value (EXAMPLE: C E G) ends here (its ink at x 230) */
 #define UT_A_GR_Y 48            /* the big area: rows 48 .. 149 (holds the measured pictures: ARP 2/3 pattern 68 .. 127, roll 52 .. 143, keyboard 56 .. 130, PERFORM boxes 48 .. 149, QUICK SEQ boxes 49 .. 130, lists 50 .. 145) */
 #define UT_A_GR_H 102
+#define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 179, two lanes of 65; the name above them, the knobs under them */
+#define UT_HM_WV_END 180
+#define UT_HM_BAR_IN (TIDE_HOME ? 5 : 0)   /* .. the chosen part's bar this much shorter at both ends: clear of the name above it and of the knobs under it */
 #define UT_A_CARD_Y 150         /* the card row: rows 150 .. 208 (a page with a two-line label: from row 150 - UT_A_LBL2_PITCH) */
 #define UT_A_CARD_H 59
 #define UT_A_X0 3

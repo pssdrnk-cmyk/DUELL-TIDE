@@ -6,6 +6,12 @@
 #ifndef TIDE_H
 #define TIDE_H
 
+/* HOME (b22): what the first page shows. 0: the MORPH page (MORPH, three knobs by the multi's genre). 1 and 2: the sound itself (ui_home.c): its name large, its type, the waves,
+ * and knobs that belong to it; 1 (A) keeps MORPH on knob 1 and gives the sound three, 2 (B) gives the sound all four and MORPH knob 1 of AUTO TIDE. (build.py: DUELL_HOME) */
+#ifndef TIDE_HOME
+#define TIDE_HOME 0
+#endif
+
 
 #define UP_NUSER 4u
 #define PS_NUSER 4u
@@ -163,7 +169,13 @@ static void tide_loaded(uint32_t mask);                  /* (seq_arc.c) */
 static int32_t tarc_bright(void);                        /* ARC's brightness lean for the next sound (seq_arc.c) */
 #define TIDE_FOOT_NAME(t, b) do { if (tide_foot_parts()) tide_part_name(trk_index(t), (b)); else sound_label((t), (b)); } while (0)
 static int tide_foot_two(void);
+#if TIDE_HOME
+static int home_on(void);
+#define TIDE_FOOT_PART(sel) (tide_foot_two() ? 1u : home_on() ? (sel) ^ 1u : (sel))   /* (HOME as the sound: the footer names the other part) */
+#else
+#define home_on() 0
 #define TIDE_FOOT_PART(sel) (tide_foot_two() ? 1u : (sel))   /* the part footer row 2 names: on TIDE and TIDE SET part 2 (row 1: part 1) */
+#endif
 #define OBJ_TIDE (OBJ_PATCHX0 + 15u)                     /* patch chunk 21's object: where earlier TIDE builds kept the settings (read once, never written: tide_store.c) */
 #define TIDE_PT_NCH 25u                                  /* the patch store's chunks with TIDE: 0..20 and 21..24 (objects 55..58 at 0xF4000): 150 saved patches at most (126 + 24: TIDE_PT_NOLD) */
 #define TIDE_PT_NEXT(k) ((k) + 1u == TIDE_PT_NOLD * 6u ? UP_BANK : (k) + 1u)   /* (the tests: the slots a full store holds, in order: 1..126, then 129..152) */

@@ -403,6 +403,12 @@ static void tide_knob(uint32_t slot, int32_t s)
     }
     switch (slot) {
     case 0:                                              /* (gliding, a twist of two detents stops it where it is: PLAY goes on; the next one launches, at one) */
+#if TIDE_HOME == 2                                       /* (HOME's four knobs are the sound's: MORPH by hand is here; a glide starts with PLAY or from PERFORM) */
+        if (!glide_running()) {
+            morph_knob(0u, s);
+            break;
+        }
+#endif
         if ((d = gesture_det(TIDE_G_GLIDE, s, glide_running() ? 2 : 1)) != 0 && glide_running()) {
             glide_stop();
             ui_message("GLIDE STOPPED");
@@ -645,7 +651,7 @@ static int tide_foot_parts(void)
 static int tide_foot_two(void)
 {
     uint32_t g = cur_page()->graph;
-    return tide_foot_parts() && !ui.menu && !ui.guide && !ui.confirm && (g == GR_TIDE || g == GR_TIDELIST || g == GR_MORPH);
+    return tide_foot_parts() && !ui.menu && !ui.guide && !ui.confirm && (g == GR_TIDE || g == GR_TIDELIST || (g == GR_MORPH && !TIDE_HOME));
 }
 
 /* ---------------------------------------------------------------- the cards --- */

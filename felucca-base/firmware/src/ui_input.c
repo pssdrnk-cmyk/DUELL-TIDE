@@ -714,8 +714,81 @@ static void morph_roll_twist(int32_t s)                 /* ROLL A|B with its twi
 static void edit_param(uint32_t slot, int32_t steps);
 static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFFu, 0xFFu}};   /* (the macro's parameter is put in the knob's place before each turn) */
 static int8_t kn_acc[3][3];                              /* the quarter steps not yet moved, per knob and entry */
+#if TIDE_HOME
+/* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen a knob moves both where both have that control in that place (CUTOFF nearly always),
+ * else the named part alone. Said over the header: "RESONANCE 74%" */
+static void home_knob(uint32_t slot, int32_t s)
+{
+    const uint32_t pi = song.sel, c = home_ctl(pi, slot), et = ui.enc_t[EN_K1 + slot];
+    uint32_t k;
+    char nm[14], v[PV_LEN + 4];
+    for (k = song.both ? 0u : 1u; k < 2u; k++) {         /* (the other part first, so MIDI LEARN picks the named one's) */
+        const uint32_t p = k ? pi : pi ^ 1u;
+        if (home_ctl(p, slot) != c)
+            continue;
+        song.sel = (uint8_t)p;
+        page_over = &H1_PG;
+        if (HM_CTL[c].id2) {
+            ui.enc_t[EN_K1 + slot] = et;
+            H1_PG.id[slot] = HM_CTL[c].id2;
+            edit_param(slot, s);
+        }
+        ui.enc_t[EN_K1 + slot] = et;
+        H1_PG.id[slot] = HM_CTL[c].id;
+        edit_param(slot, s);
+        page_over = 0;
+    }
+    song.sel = (uint8_t)pi;
+    home_val(pi, c, v);
+    str_cpy(nm, HM_CTL[c].name, 12);
+    str_cpy(nm + str_len(nm), " ", 2);
+    ui_say(nm, v);
+}
+/* .. OCT- held + the knob: back to the loaded sound's value */
+static int home_reset(uint32_t slot)
+{
+    const uint32_t pi = song.sel, c = home_ctl(pi, slot);
+    uint32_t k;
+    if (card_hidden_vp(&trk[pi].p[HM_CTL[c].id]))
+        return 2;
+    for (k = song.both ? 0u : 1u; k < 2u; k++) {
+        const uint32_t p = k ? pi : pi ^ 1u;
+        track_t *t = &trk[p];
+        if (home_ctl(p, slot) != c)
+            continue;
+        if (HM_CTL[c].id2) {
+            t->p[HM_CTL[c].id2] = hm_orig[p][slot][1];
+            motion_capture(t, HM_CTL[c].id2, t->p[HM_CTL[c].id2]);
+        }
+        t->p[HM_CTL[c].id] = hm_orig[p][slot][0];
+        motion_capture(t, HM_CTL[c].id, t->p[HM_CTL[c].id]);
+        ml_knob(t, HM_CTL[c].id);
+    }
+    return 1;
+}
+#endif
+#if TIDE_HOME
+/* the fader in words, over the header as the other knobs' values: "MORPH A", "MORPH 64", "MORPH B" */
+static void home_say_morph(void)
+{
+    const uint32_t f = morph_fader_of(song.sel);
+    char v[PV_LEN];
+    if (f == 0u || f == 127u)
+        str_cpy(v, f ? "B" : "A", sizeof v);
+    else
+        fmt_int(v, (int32_t)f);
+    ui_say("MORPH ", v);
+}
+#endif
 static void morph_knob(uint32_t slot, int32_t s)
 {
+#if TIDE_HOME
+    if (cur_page()->graph == GR_MORPH && home_ctl(song.sel, slot)) {   /* (AUTO TIDE's knob 1 comes here for the fader itself) */
+        home_knob(slot, s);
+        return;
+    }
+#endif
     uint32_t pi = song.sel, n = song.both ? NSHOWN : 1u, k, p, j, et = ui.enc_t[EN_K1 + slot];
     const kn_e *en = KN_E[kn_cur()][slot ? slot - 1u : 0u];
     int32_t d = slot ? 0 : accel(EN_K1, s, 127) * 2, st[3] = {0, 0, 0}, gdone = 0;
@@ -759,6 +832,10 @@ static void morph_knob(uint32_t slot, int32_t s)
         gdone = 1;
     }
     song.sel = (uint8_t)pi;
+#if TIDE_HOME
+    if (!slot)
+        home_say_morph();
+#endif
     if (slot == 3u && h1_wrp(TSEL)) {
         char v[PV_LEN + 4];
         h1_wval(TSEL, v);
@@ -1506,11 +1583,18 @@ static int reset_morph(uint32_t k)
 {
     uint32_t mask = morph_mask(song.sel), p, j, wm = 0;
     const kn_e *en = KN_E[kn_cur()][(k - 1u) % 3u];
+#if TIDE_HOME == 2
+    if (k == 0u)
+        return home_reset(0u);
+#endif
     if (k == 0u) {
         tide_home(mask);
         ui_message("BACK TO ORIGINAL");
         return 1;
     }
+#if TIDE_HOME
+    return home_reset(k);
+#endif
     for (p = 0; k == 3u && p < NSHOWN; p++)              /* (b21: a WAVE part's K4 is WARP AMOUNT: back to the sound's, morph.c h1_worig) */
         if (((mask >> p) & 1u) && h1_wrp(&trk[p])) {
             wm |= 1u << p;

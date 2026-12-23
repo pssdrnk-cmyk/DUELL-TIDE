@@ -347,6 +347,11 @@ static void head_msg(int32_t x, int32_t maxw)
     if (lock)
         cv_icon_mid(x + 6, H_HEAD / 2, 16, ICON_X_LOCK, T_THEME, T_BG);
 }
+#if TIDE_HOME
+static int home_on(void);                                /* (ui_home.c) HOME as the sound is on the screen */
+static void home_title(char *tb);                        /* .. its header: "ANALOG #6" (tb holds 24) */
+static void home_foot(char *no, char *nm);               /* .. its footer: the other part's number (no holds 6) and name (nm holds 14) */
+#endif
 static void nm_title(char *b);                         /* ui_name.c: NAME's title ("SAVE U07") */
 /* the header's centre text: what the screen is called. Over a page, the PAGE NAME (params.c titles; EDIT's: the engine's; the piano roll
  * "STEP C MIN", the GRID "GRID"; OVERVIEW); the full-screen dialogs and NAME their own title; a layer shows its label as a message
@@ -372,6 +377,10 @@ static void head_page_title(char *tb, uint32_t *pi)
         int roll = page_parts(nm, ct);
         str_cpy(tb, roll ? "SEQUENCER" : nm, 40);            /* (the piano roll's title is STEP, no scale name; the name is the SCALE page's) */
         *pi = page_icon(cur_page());
+#if TIDE_HOME
+        if (home_on())
+            home_title(tb);
+#endif
         /* (HOME's pages are titled by their names, MORPH / TIDE SETTINGS / AUTO TIDE, also with both parts selected; the play position
          * (PART 1, LAYER, STEREO, DUEL, PART 2) is at the right end of knob 1's line on those pages (ui_draw.c MORPH, tide_ui.c), and ALGORITHM still says it as it turns) */
     }
@@ -662,6 +671,11 @@ static void draw_head(void)
     } else if (msg) {                                  /* a message / a layer's label: centred, over the page name */
         head_msg(-1, HEAD_TITLE_R - HEAD_TITLE_L);
     } else {
+#if TIDE_HOME
+        if (home_on())                                 /* (the sound's name under it is this page's title: the line above it is quiet) */
+            cv_text_in(UT_TITLE_L, UT_CAP_BASE - AF_S_CAP_Y - AF_S_CAP_H + 1 - Y_HEAD, UT_TITLE_R - UT_TITLE_L, &AF_S, tb, T_MID, T_BG);
+        else
+#endif
         head_title_draw(tb, glob);
     }
 #if DUELL_TEST_MODE
@@ -860,6 +874,9 @@ static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (
 #define RAIL_LG 5                                       /* a letter -> the track */
 #define RAIL_MAX 56                                     /* (fixed, so B never moves with the text's bar count) */
 #define RAIL_MIN 40
+#if TIDE_HOME == 1
+static uint8_t k1_rail_w;                               /* the track's length on HOME (ui_home.c: its column is one of four), letters 3 px from it; 0: RAIL_MAX as above */
+#endif
 static uint32_t k1_rail_key(void)
 {
     return k1_rail ? k1_rail * 7u + k1_rail_to * 131u + song.sel * 65537u + morph_fader_of(0) * 257u + morph_fader_of(1) * 33023u + 0x5A11u : 0u;
@@ -884,6 +901,13 @@ static int32_t k1_rail_draw(int32_t x, int32_t base, int32_t right)
     x0 = cv_text_on(x, ty, &AF_S, "A", rail_letter(0), T_BG) + RAIL_LG;
     w = right - RAIL_LG - wb - x0;
     w = w >= RAIL_MAX || w < RAIL_MIN ? RAIL_MAX : w;   /* (a text that does not fit even then is not drawn: the rail keeps its length) */
+#if TIDE_HOME == 1
+    if (k1_rail_w) {
+        x0 -= RAIL_LG - 3;
+        w = k1_rail_w;
+        (void)cv_text_on(x0 + w + 3, ty, &AF_S, "B", rail_letter(127), T_BG);
+    }
+#endif
     y = mid - (n * RAIL_T + (n - 1) * RAIL_GAP) / 2;
     for (k = 0; k < 2u; k++) {
         int32_t f;
@@ -895,6 +919,10 @@ static int32_t k1_rail_draw(int32_t x, int32_t base, int32_t right)
             cv_rrect(x0, y + i * (RAIL_T + RAIL_GAP), f < RAIL_T ? RAIL_T : f, RAIL_T, RAIL_T / 2, part_col(k), track);
         i++;
     }
+#if TIDE_HOME == 1
+    if (k1_rail_w)
+        return x0 + w + 3 + wb;
+#endif
     return cv_text_on(x0 + w + RAIL_LG, ty, &AF_S, "B", rail_letter(127), T_BG);
 }
 /* the big area of an area page now (screen rows): the picture code of the page draws into rows *y .. *y + *h - 1 (x 0 .. 239). A page with a two-line card label leaves its last UT_A_LBL2_PITCH rows to the cards */
@@ -910,8 +938,15 @@ static void area_rect(int32_t *y, int32_t *h)
     *h = UT_A_GR_H - (area_two ? UT_A_LBL2_PITCH : 0);
     if (AREA_LIST_PG())
         *h = LP_CARD_Y - UT_A_GR_Y;
+#if TIDE_HOME
+    if (TIDE_WAVE_PAGE(cur_page())) {                  /* (HOME as the sound: the waves between the name and the knobs) */
+        *y = UT_HM_WV_Y;
+        *h = UT_HM_WV_END - UT_HM_WV_Y;
+    }
+#else
     if (TIDE_WAVE_PAGE(cur_page()))                    /* (the MORPH page: the waves down to its compact row) */
         *h = MROW_WAVES_END - UT_A_GR_Y;
+#endif
 }
 /* the card of knob c (1 .. 3) in the area card row: x, y, w, h (w = h = 0: no card in that column) */
 static int foot_steps(void);
@@ -2136,6 +2171,13 @@ static void draw_foot(void)
         en1 = eng_shown(ENGINES[trk[0].eng_req % NENGINES]->name);
         ename = ENGINES[trk[1].eng_req % NENGINES]->name;
     }
+#if TIDE_HOME
+    char hno[6];
+    if (home_on()) {                                   /* HOME as the sound: the other part, its number in its colour where the engine's name stands */
+        home_foot(hno, pn);
+        ename = hno;
+    }
+#endif
     if (ui.layer) {                                    /* a layer's map: its button and kind in the page's place */
         layer_foot_title(ti, ct);
     } else if (ui.guide) {                             /* the GUIDE / SETUP page's counter, "1/5" (the MENU's copy "1/3"), where every other page has its number */
@@ -2257,7 +2299,7 @@ static void draw_foot(void)
         nw = nr - nx;
         if (fnm & 2u) {
             cv_scroll = 1;                              /* (a scrolled view: the lint knows the name runs on under the marks) */
-            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
+            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, home_on() ? T_MID : T_TEXT, T_BG);   /* (HOME as the sound: the second name on the page is grey) (the name first: the margins, the engine and the marks are drawn over it) */
             cv_scroll = 0;
             cv_rect(0, fy, nx, 20, T_BG);
             cv_rect(nr, fy, 240 - nr, 20, T_BG);
@@ -2557,6 +2599,9 @@ static int32_t h1_wrp_x(uint32_t set, const track_t *t)
     lim = 237 - text_w(&AF_S, "WRP") - 5 - text_w(&AF_S, b);
     return KN_X[set][2] < lim ? KN_X[set][2] : lim;
 }
+#if TIDE_HOME
+#include "ui_home.c"            /* HOME as the sound (b22) */
+#endif
 static void morph_row(void)
 {
     static char last[24];
@@ -2726,6 +2771,10 @@ static void cols_morph(char *val)
         draw_column(3, "", "", "", T_THEME, -1, ICON_NONE);   /* (an empty column: KNOB 4 does nothing here) */
         return;
     }
+#if TIDE_HOME
+    home_knobs(home_name());                       /* (HOME as the sound: its name and its four knobs, no line and no row of the MORPH page) */
+    return;
+#endif
     if (f == 0u || f == 127u)                      /* the fader: its ends by their letters, between them 1..126 */
         str_cpy(val, f ? "B" : "A", PV_LEN);
     else
