@@ -3315,6 +3315,17 @@ static void tide_put(int32_t x, int32_t y, uint16_t c, uint32_t a16)   /* blend 
     if (q && a16)
         *q = swap16(a16 >= 16u ? c : ux_mix(swap16(*q), c, (int32_t)(a16 * 100u / 16u)));
 }
+/* the glow of a line whose middle is yc16 (1/16 px) at column x: r px each way, pct at the line, falling off with the square (b22, the front page's look) */
+static void spl_glow(int32_t x, int32_t yc16, int32_t r, uint16_t c, int32_t pct)
+{
+    int32_t y;
+    for (y = (yc16 >> 4) - r; y <= (yc16 >> 4) + r; y++) {
+        const int32_t d = y * 16 + 8 - yc16, a = r * 16 - (d < 0 ? -d : d);
+        uint16_t *q = tide_pp(x, y);
+        if (q && a > 0)
+            *q = swap16(ux_mix(swap16(*q), c, pct * a / (r * 16) * a / (r * 16)));
+    }
+}
 /* the ring ri8 .. ro8 (1/8 px) around (cx8, cy8) over the box x0 .. x1, y0 .. y1 (4 x 4 samples a pixel): the D's bowl */
 static void tide_ring(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t cx8, int32_t cy8, int32_t ro8, int32_t ri8, uint16_t c)
 {
@@ -3376,6 +3387,8 @@ static void splash_logo_draw(int32_t y0, int32_t h)
                 a = a * clamp(ad - 16, 0, 16) / 16;
             *q = swap16(ux_mix(T_BG, d > 0 ? sea : T_TEXT, a));
         }
+        if (!pl->hc)
+            spl_glow(x, wy16, 8, ln, (int32_t)(fade * 3u));
         for (y = (wy16 >> 4) - 1; y <= (wy16 >> 4) + 1 && fade; y++) {   /* the water line, 1.25 px, anti-aliased */
             int32_t lo = wy16 - 10, hi = wy16 + 10, a0 = y * 16, a1 = a0 + 16, cov = (a1 < hi ? a1 : hi) - (a0 > lo ? a0 : lo);
             if (cov > 0)
@@ -3405,16 +3418,20 @@ static const struct { uint16_t y16, a16; uint32_t dx, ph; uint8_t w16, sp, mix, 
     {2112, 44, 56512728u, 3896322071u, 22, 1, 19, 53}, {2203, 56, 49941480u, 900128798u, 24, 2, 27, 59},  {2306, 68, 44739243u, 2198902822u, 26, 2, 35, 65},
     {2422, 81, 40518559u, 3497676846u, 28, 2, 44, 70}, {2549, 95, 37025580u, 501483573u, 30, 2, 52, 75},  {2686, 109, 34087042u, 1800257597u, 32, 2, 61, 81},
     {2833, 124, 31580642u, 3099031620u, 34, 3, 71, 86}, {2989, 139, 29417584u, 102838348u, 36, 3, 80, 90}, {3154, 155, 27531842u, 1401612372u, 38, 3, 90, 95},
-    {3328, 171, 25873297u, 2700386395u, 40, 3, 100, 100}};
+    {3286, 171, 25873297u, 2700386395u, 40, 3, 100, 100}};
 #define SPL_SEA_Y1 218                                   /* the sea's last row + 1 (the credit line below it) */
 static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
 {
     const uint32_t t = 478495693u + st * 24606583u;      /* (0.7 rad, then 2 pi in 144 steps of 66 ms: a slow swell, a third of the drawing's speed) */
     const int hc = UI_PALETTES[ux.pal % NPALETTES].hc;   /* (POLICE: two flat colours, no blend: the far half part 1's, the near half part 2's, a pixel drawn whole or not) */
     uint16_t col[13];
-    int32_t x, k;
+    int32_t x, k, far = 0;
+    for (k = 0; k < 3; k++) {                            /* (true opposites, as PINK MINT's pink and green, blend to grey mud: every channel swings by half its range or more. Then the far half is part 1's, the near one part 2's) */
+        const int32_t d = (k ? c1 >> (k == 1 ? 6 : 0) : c1 >> 11) % 32 - (k ? c2 >> (k == 1 ? 6 : 0) : c2 >> 11) % 32;
+        far += d >= 16 || d <= -16;
+    }
     for (k = 0; k < 13; k++)
-        col[k] = hc ? (k < 7 ? c1 : c2) : ux_mix(c1, c2, SPL_SEA[k].mix);
+        col[k] = hc ? (k < 7 ? c1 : c2) : far == 3 ? (k < 6 ? c1 : c2) : ux_mix(c1, c2, SPL_SEA[k].mix);
     for (x = 0; x < 240; x++) {
         const int32_t e = x < 239 - x ? x : 239 - x, f = e < 24 ? e : 24;   /* the sides fade over 24 px */
         int32_t cov = SPL_SEA_Y1 * 16;                    /* rows from here down are hidden by a nearer swell */
@@ -3429,6 +3446,8 @@ static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
                 if (hc ? c >= 8 && f >= 12 : c > 0)
                     tide_put(x, y, col[k], hc ? 16u : (uint32_t)(c * SPL_SEA[k].al * f) / 2400u);
             }
+            if (!hc && k > 8 && yc < cov)                 /* the four nearest glow */
+                spl_glow(x, yc, k - 6, col[k], (k - 5) * 7 * f / 24);
             cov = lo < cov ? lo : cov;
         }
     }

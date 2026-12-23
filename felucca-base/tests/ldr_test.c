@@ -207,26 +207,22 @@ static void ppm(const char *name)
     fclose(f);
 }
 #define LS_PLAIN_MAX 14000u                         /* (the wordmark, the texts, the line and the pill: measured 0 at the first version, see the printf) */
-static int line_ok(uint32_t pct)                   /* the water line: sea glass up to ls_bar_end, the line colour after it (each column has a fully covered row), the ground above and below */
+static int line_ok(uint32_t pct)                   /* the two waves: each column up to ls_bar_end has a row in part 1's pink, most have one in part 2's green (pink crosses over it); after it neither, but the thin line; the ground above and below */
 {
-    uint32_t x, y, bad = 0, xe = pct ? ls_bar_end(pct) : 0u;
+    uint32_t x, y, bad = 0, green = 0, on = 0, xe = pct ? ls_bar_end(pct) : 0u;
     for (x = LS_BAR_X0 + LS_SOFT; x + LS_SOFT <= LS_BAR_X1; x++) {
-        uint32_t want = pct && x + 2u <= xe ? LS_C0 : !pct || x >= xe + 2u ? LS_LINE : 0u, hit = 0;
-        for (y = LS_LINE_Y - 3u; y <= LS_LINE_Y + 3u; y++)
-            hit |= want && panel[y * 240 + x] == want;
-        bad += want && !hit;
-        bad += panel[(LS_LINE_Y - 5u) * 240 + x] != LS_BG || panel[(LS_LINE_Y + 5u) * 240 + x] != LS_BG;
+        uint32_t p = 0, g = 0, any = 0;
+        for (y = LS_LINE_Y - 10u; y <= LS_LINE_Y + 10u; y++) {
+            const uint16_t c = panel[y * 240 + x];
+            p |= c == LS_C0; g |= c == LS_C2; any |= c != LS_BG;
+        }
+        if (pct && x <= xe) {
+            on++; green += g; bad += !p;
+        } else
+            bad += p || g || !any;
+        bad += panel[(LS_LINE_Y - 11u) * 240 + x] != LS_BG || panel[(LS_LINE_Y + 11u) * 240 + x] != LS_BG;
     }
-    return bad == 0;
-}
-static uint32_t pinkish(void)                      /* b11 (owner: "it's pink"): pixels whose red and blue both stand well above their green (pink, violet, magenta; never a grey) */
-{
-    uint32_t i, n = 0;
-    for (i = 0; i < 240u * 240u; i++) {
-        const int32_t c = panel[i], r = (c >> 11) & 31, g = ((c >> 5) & 63) / 2, b = c & 31;
-        n += r - g > 4 && b - g > 4;
-    }
-    return n;
+    return bad == 0 && green * 10u >= on * 7u;
 }
 static uint32_t lit(uint32_t x0, uint32_t y0, uint32_t x1, uint32_t y1)     /* pixels in the box that are not the ground */
 {
@@ -272,18 +268,18 @@ static int screen_checks(const uint8_t *newapp, const uint8_t *oldapp, uint8_t *
     bad += check("screen: the strip was drawn without leaving the panel (nothing outside 240 x 240)", 1);
     new_screen_at(0);
     ppm("0");
-    bad += check("screen 0%: the water line empty (the line colour only)", line_ok(0));
+    bad += check("screen 0%: both waves thin, nothing filled", line_ok(0));
     bad += check("screen 0%: the wordmark, WRITING, 0 % are drawn (bright pixels in their boxes)",
                  ink(40, 40, 200, 72) > 800 && lit(90, 104, 150, 118) > 60 && ink(100, 126, 140, 152) > 40);
     bad += check("screen 0%: DO NOT SWITCH OFF in its pill (amber, the text in the ground colour)",
                  count_col(52, 186, 188, 205, LS_WARN) > 1000 && count_col(62, 190, 178, 201, LS_BG) > 150);
-    bad += check("screen 0%: no pink or violet (the night sea)", pinkish() == 0);
+    bad += check("screen 0%: the wordmark's water line is part 1's pink, no green yet (PINK MINT)", count_col(20, 66, 220, 80, LS_C0) > 60 && count_col(0, 0, 240, 240, LS_C2) == 0);
     new_screen_at(50);
     ppm("50");
-    bad += check("screen 50%: the water line sea glass to 50 %", line_ok(50) && ink(90, 126, 150, 152) > 150);
+    bad += check("screen 50%: both waves glow to 50 %", line_ok(50) && ink(90, 126, 150, 152) > 150);
     new_screen_at(100);
     ppm("100");
-    bad += check("screen 100%: the water line sea glass to the end", line_ok(100) && ink(80, 126, 160, 152) > 200);
+    bad += check("screen 100%: both waves glow to the end", line_ok(100) && ink(80, 126, 160, 152) > 200);
     {
         uint32_t n = 0, i;
         for (i = 0; i < 240u * 240u; i++)
