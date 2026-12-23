@@ -1464,8 +1464,9 @@ static __attribute__((noinline)) void uf_voice(const engine_t *e, track_t *t, vo
  * soft knee, and it starts from rest: the step between the two would be ~4 x the music's sharpest. A voice that crosses the edge while it
  * sounds has one block cross-faded: in = the filter starts (from rest) and the block goes from the dry signal to the filter's;
  * out = the filter runs one more block at the open end and the block goes from it to the dry signal. Out of line, in the flash, as
- * uf_voice (CHAIN_ALL: a voice's filter and its bypass edge run in the voice chain, voice_chain.c chain_f1); a voice that never crosses, and a note's start, play bit for bit as without it. v->uft 3: bypassed while sounding
- * (the next filtered block fades in); 0: from rest (a new note) */
+ * uf_voice: with CHAIN_ALL a voice's filter and its bypass edge run in the voice chain (voice_chain.c chain_f1), and these two only in the fade of an engine switch (at most 4 blocks) from an
+ * ANALOG sound with the filter bypassed to a sound whose P_E0 is ACID_WAVE or more: track_render's `acid` is read before the fade puts the old values back, chain_f1_on asks after.
+ * A voice that never crosses, and a note's start, play bit for bit as without it. v->uft 3: bypassed while sounding (the next filtered block fades in); 0: from rest (a new note) */
 #define UF_BYP 3u
 static __attribute__((noinline)) void uf_edge(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, const vmod_t *m, int32_t uc, int in)
 {
