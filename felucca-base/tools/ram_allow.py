@@ -41,6 +41,7 @@ ALLOW = {
     "ground_hush": "event rate: GROUND falls silent (a stop, or once when MUTE goes on: it sets the flag that keeps it from running again); reached from ground_end and ground_tick",
     "ground_bar": "event rate: GROUND picks its root, once a bar; reached from ground_tick",
     "ground_root": "event rate: GROUND's root changes (a held note, or once a bar); reached from ground_on, ground_off and ground_tick",
+    "ground_midi": "event rate: does a GROUND part hold a MIDI note (a note-on or a note-off); reached from ground_on and ground_off",
     "ground_low": "event rate: the lowest key held on a GROUND part (a note, or once a bar); reached from ground_on, ground_off and ground_tick",
     "ground_hear": "event rate: a MIDI note-on, for GROUND's ears (two compares while no part is on GROUND); reached from midi_event",
     "ground_part": "event rate: a note-on, for GROUND's ears (two compares while no part is on GROUND); reached from trk_note_on_1",

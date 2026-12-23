@@ -9,6 +9,7 @@
  *   LATCH   with the clock a note of the unit's own goes on after the note-off; transport stop, CC 123, CC 120, MUTE, a sound load, the key again: silent within 100 ms; without the clock it ends with the note
  *   END     a note from MIDI ends: a gap of 1/16 .. 1 beat before the next one changes no sample, at 60, 125, 174 BPM on either clock; with no next one it fades at the end of the next beat
  *   MIXED   keys and MIDI at once: who holds, else who latched, has the root
+ *   HANDS   a MIDI chord let go one by one ends on its own root; after the pedal or an arp the latched key's root is back; the latched key under a MIDI note, also the very same note
  *   GHOST   soft kicks on 16ths 4, 8, 11: they dent as deep as they are loud, the roll counts on, no 16th is emptied; at 75 it is a full kick
  *   ROLL    a kick roll of a beat or a bar in 16ths, 32nds, 64ths, soft, loud, rising, falling: no click, no silence past its end, no pile-up, tight on the next kick
  *   GLIDE   #175 WAREHOUSE to #176 HYPNO TUNNEL by CC119 and a program change, playing: the values travel, the same voice, no hole
@@ -470,6 +471,60 @@ static void t_mixed(void)
         GATE(a && held > -40 && !((ground_t *)ENG_MEM(p))->run && !trk[p].v[0].active, "MIXED   a MIDI note %s: plays (%.1f dB) and ends as any (%s)", W[k], held, trk[p].v[0].active ? "still on" : "gone");
     }
 }
+static void hand(uint32_t note)                         /* a real key of the unit, down and up (seq.c keyboard_block: what a MIDI note on the same pitch does to it counts) */
+{
+    uint32_t k = key_of(note);
+    fm1_in.notes |= 1u << k, mblk(2);
+    fm1_in.notes &= ~(1u << k), mblk(2);
+    now += 4 * CTL;
+}
+static void t_hands(void)
+{
+    static const uint8_t CEG[3] = {48, 52, 55}, UP[4][3] = {{0, 1, 2}, {2, 1, 0}, {1, 0, 2}, {1, 2, 0}};
+    int w, i, ok = 1, run;
+    uint32_t r1, r2;
+    for (w = 0; w < 4; w++) {
+        rig(0, 40, 40, 64, 80), go();
+        for (i = 0; i < 3; i++)
+            midi(0x90, midi_pch[0], CEG[i], 100);
+        play(4.5);
+        for (i = 0; i < 3; i++)
+            midi(0x80, midi_pch[0], CEG[UP[w][i]], 0), mblk(14), now += 14 * CTL;   /* 10 ms apart */
+        ok &= root_now() == 0 && gs()->run;
+        play(1), ok &= root_now() == 0;
+        play(2), ok &= !gs()->run && !trk[0].v[0].active;
+    }
+    GATE(ok, "HANDS   a MIDI chord C E G let go one by one in any order: its last beats stay on C");
+    rig(0, 40, 40, 64, 80), go();
+    midi(0x90, midi_pch[0], 48, 100), midi(0x90, midi_pch[0], 52, 100), play(2), midi(0x80, midi_pch[0], 48, 0), play(1), r1 = root_now(), midi(0x80, midi_pch[0], 52, 0), play(.5), r2 = root_now();
+    GATE(r1 == 4 && r2 == 4, "HANDS   C let go, E a beat later: no chord, the root %u, then %u", r1, r2);
+    rig(0, 40, 40, 64, 80), go();
+    tap(48), play(1), midi(0xB0, midi_pch[0], 64, 127), midi(0x90, midi_pch[0], 52, 100), play(1), midi(0x80, midi_pch[0], 52, 0), play(1), r1 = root_now(), midi(0xB0, midi_pch[0], 64, 0), play(1);
+    GATE(r1 == 4 && root_now() == 0 && gs()->run, "HANDS   a latched C, a MIDI E on the pedal: root %u, the pedal up %u", r1, root_now());
+    for (w = 0, ok = 1; w < 6; w++) {                   /* (let go in a step and between two) */
+        rig(0, 40, 40, 64, 80), go();
+        tap(48), play(1), trk[0].p[P_AMODE] = 1, midi(0x90, midi_pch[0], 52, 100), midi(0x90, midi_pch[0], 55, 100), play(2 + w / 24.0);
+        ok &= root_now() != 0;
+        midi(0x80, midi_pch[0], 52, 0), midi(0x80, midi_pch[0], 55, 0), play(1), ok &= root_now() == 0 && gs()->run;
+    }
+    GATE(ok, "HANDS   a latched C, an arp of the MIDI notes E G, let go at six places of a step: back on C");
+    rig(0, 40, 40, 64, 80), go();
+    hand(60), play(1), midi(0x90, midi_pch[0], 52, 100), play(1), hand(60), play(1), r1 = root_now(), run = gs()->run, midi(0x80, midi_pch[0], 52, 0), play(4);
+    GATE(r1 == 4 && run && !gs()->run && !trk[0].v[0].active, "HANDS   a latched C, its key again under a MIDI E: E goes on (root %u) and ends as a MIDI note, no C after it", r1);
+    for (w = 1; w < 3; w++) {
+        rig(0, 40, 40, 64, 80), go();
+        midi(0x90, midi_pch[0], 60, 100), play(1);
+        for (i = 0; i < w; i++)
+            hand(60);
+        play(1), midi(0x80, midi_pch[0], 60, 0), play(4);
+        GATE(gs()->run == (w == 1) && trk[0].v[0].active == (w == 1), "HANDS   a MIDI C held, the key of the same C pressed %s: after the MIDI note it %s", w == 1 ? "once" : "twice", gs()->run ? "goes on" : "ends");
+    }
+    for (w = 0; w < 2; w++) {                           /* no transport: a key let go latches nothing, also not under a MIDI note */
+        rig(0, 40, 40, 64, 80);
+        midi(0x90, midi_pch[0], w ? 60 : 52, 100), mblk(200), hand(60), mblk(200), go(), play(2), midi(0x80, midi_pch[0], w ? 60 : 52, 0), play(4);
+        GATE(!gs()->run && !trk[0].v[0].active, "HANDS   stopped, a MIDI %s held, the key C pressed; PLAY, the MIDI note's end: it ends too", w ? "C" : "E");
+    }
+}
 static void ds_rig(int k)                               /* factory sound k of GROUND */
 {
     rig(0, 0, 0, 0, 0);
@@ -604,6 +659,21 @@ static void t_roll(void)
             stp = fmax(stp, s1 / (s0 * pow(10, fmax(0, a1 - top) / 20)));   /* (against the usual largest step, as loud as it is) */
         }
         GATE(in < 1 && after < 4.5 && hole < .3 && dip < 3 && stp < 1.25, "ROLL    RUN %3d, 48 kick rolls: at most %+.1f dB in them, %+.1f after (over the usual loudest, < 4.5), a hole at most %.2f beats longer than the roll (< 0.3), the next kick's dip at most %.1f dB shallower than usual under what follows it (< 3), the largest step %.2f x the usual (< 1.25)", R[r], in, after, hole, dip, stp);
+    }
+    {                                                   /* kicks an 8th apart, a hair early too, are no roll: each throws all of its burst */
+        int32_t k0, k1 = 32767;
+        rig(0, 40, 40, 64, 80);
+        go();
+        midi(0x90, midi_pch[0], 33, 100);
+        play(.2), k0 = 0;
+        kpat = "9.", kstep = 1;
+        for (i = 0; i < 4000; i++) {
+            int32_t was_ke = gs()->ke;
+            play(CTL / BEAT);
+            if (gs()->ke > was_ke && gs()->pos == 0 && now > BEAT)
+                k0 = gs()->ke > k0 ? gs()->ke : k0, k1 = gs()->ke < k1 ? gs()->ke : k1;
+        }
+        GATE(k0 > 25000 && k0 - k1 < 100 && gr_hit(GR_16TH * 15 / 8) == 32768 && gr_hit(GR_16TH * 15 / 8 - 1) > 32700, "ROLL    kicks an 8th apart: every burst the whole one (%d .. %d)", (int)k1, (int)k0);
     }
     bpm = was;
 }
@@ -1059,6 +1129,7 @@ int main(int argc, char **argv)
     t_latch();
     t_end();
     t_mixed();
+    t_hands();
     t_mute();
     t_alive();
     t_breakdown();

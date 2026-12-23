@@ -40,7 +40,8 @@ typedef struct {
     uint8_t kick;                                       /* a kick for the next block: its velocity, 0 none */
     uint8_t kseen;                                      /* a kick note was heard since the transport started (else the clock's beat stands in); above 1: a full one (until then a soft one counts in full) */
     uint8_t clk, was, skey, vel;                        /* the last 16th seen, the transport as last seen, the unit's key that stopped it, the velocity it started with */
-    uint8_t latch, off, kroot;                          /* a note of the unit's own keeps it going; the beats a MIDI note let go still has, + 1 (0: none); the root the latched note goes back to */
+    uint8_t latch, off, kroot;                          /* a note of the unit's own keeps it going; the beats a MIDI note let go still has, + 1 (0: none); the root to go back to: the latched note's, a chord's */
+    uint8_t mid, rel;                                   /* a MIDI note has had the root since the latch; the blocks in which a note-off still belongs to the chord of the one before */
     int32_t pos, dpos;                                  /* 16ths since the (full) kick, Q20, and a block's step of it */
     int32_t open, kv;                                   /* the breakdown, the kick's velocity (Q15) */
     int32_t idle, gd, dent;                             /* 16ths since any kick, soft or full (Q20); a soft one's depth and what it leaves now (Q15) */
@@ -131,10 +132,11 @@ static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
 #define GR_SOFT 59u                                     /* (written patterns: ghosts 40 .. 60, kicks 90 .. 127, nothing between; what lies there comes from a roll played by pressure) */
 #define GR_FULL 75u
 #define GR_OPEN 17                                      /* 16ths without any kick until it opens: a bar, and one more (a single kick a bar, a little late, is no breakdown) */
-/* the burst of a hit p 16ths after the one before (Q20), 32768 = all of it: in a roll each hit throws less, so the diffusion does not fill up (the rumble came back 5 dB louder after one) */
+/* the burst of a hit p 16ths after the one before (Q20), 32768 = all of it: in a roll each hit throws less, so the diffusion does not fill up (the rumble came back 5 dB louder after one).
+ * All of it from 1 7/8 on: kicks an 8th apart, a little early or late, are no roll */
 static inline int32_t gr_hit(int32_t p)
 {
-    return p < 2 * GR_16TH ? 11264 + (((p >> 6) * 21) >> 5) : 32768;
+    return p < GR_16TH * 15 / 8 ? 11168 + (((p >> 6) * 45) >> 6) : 32768;
 }
 static void ground_block(track_t *t)
 {
@@ -154,7 +156,7 @@ static void ground_block(track_t *t)
         S->kv = (int32_t)k * 258;
         S->pos = 0;
         S->sw = 32767;
-        e = mulq15(14000 + mulq15(18767, S->kv), gr_hit(ago));
+        e = 14000 + mulq15(18767, S->kv);
         S->open = S->gd = 0;                             /* (the kick is back: tight on this very hit; the dip hides the change) */
         if (k >= GR_FULL)
             S->kseen |= (uint8_t)(S->kseen << 1);
@@ -164,7 +166,7 @@ static void ground_block(track_t *t)
             S->pos -= GR_BAR;
         if (k) {
             int32_t h = k > GR_SOFT ? (int32_t)(k - GR_SOFT) : 0;
-            e = mulq15((14000 + (int32_t)k * 148) * h >> 4, gr_hit(ago));
+            e = (14000 + (int32_t)k * 148) * h >> 4;
             S->gd = (int32_t)k * 256 + h * 667;          /* (at GR_FULL the full kick's own depth) */
             S->sw += ((32767 - S->sw) * h) >> 4;
         }
@@ -174,7 +176,10 @@ static void ground_block(track_t *t)
             S->dent = gr_dip(S->idle, 32767 - S->gd, 32767);
         }
     }
-    S->ke = e > S->ke ? e : S->ke;
+    if (k) {
+        e = mulq15(e, gr_hit(ago));
+        S->ke = e > S->ke ? e : S->ke;
+    }
     if (S->idle > (clk ? GR_OPEN * GR_16TH : 4 * GR_16TH)) {
         S->open += S->dpos / 192;                        /* the full drone 6 16ths later: inside the next half bar */
         S->open = S->open > 32767 ? 32767 : S->open;
