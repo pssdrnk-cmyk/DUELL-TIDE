@@ -62,7 +62,7 @@
  * critical-path row, rounded up (the model charges one row on both paths; only WAVE differs by more than 3 %: 93 one core, 119 on the critical path) */
 static const struct { const engine_t *e; uint16_t c; } BD_ENG[] = {   /* (cal) */
     {&ENG_ANALOG, 115}, {&ENG_FM6, 152},
-    {&ENG_WHEEL, 154}, {&ENG_PHYS, 406}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
+    {&ENG_WHEEL, 154}, {&ENG_PHYS, 406}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120}, {&ENG_ATMOS, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
 };
 /* PHYS is charged 406 for EVERY model (the unit's COST-CAL row, MODAL's dearest sound; audit Q14). On the host the other models cost less: STRING about 0.48 x, MEMB 0.72 x, SYMP 0.86 x (the dearest factory sound of
  * each model against MODAL's; tests/phys_cost_probe.c, host_tests.sh physcost; the audit's wall-clock ratios were SYMP 0.65, a plain string 0.35 .. 0.5). Those are the EXPECTED values of the unit's per-model rows
@@ -176,7 +176,7 @@ static void bd_part(const track_t *t, bd_part_t *r)
     uint32_t i, sl, bands, pi = (uint32_t)(t - trk), by = pi < 2u ? byp_m[pi] : 0u;   /* by: the BYPASS switches of the part (SAT, INSERT and EQ bypassed measured as not running) */
     uint32_t tide = 0, tide_v = 0;                      /* TIDE's DSP items of the part (BD_TIDE_*) */
     uint32_t sat = p[P_DIST] != 0;                      /* SAT on in the live values or at either morph end as it sounds */
-    bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};           /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
+    bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0};            /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
     memset(r, 0, sizeof *r);
     r->cap = vc_eng_cap(e);
     r->cap = r->cap < NOTES_MAX ? r->cap : NOTES_MAX;

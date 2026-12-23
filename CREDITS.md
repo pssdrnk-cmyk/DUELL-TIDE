@@ -18,7 +18,7 @@ Thank you. Each line names the source, the link, the licence and what DUELL uses
 **Ideas and code that came into DUELL**
 - **Velo** (fm1-velocity) by **Charles Vestal**, <https://github.com/charlesvestal/fm1-velocity>, GPL-3.0-only. The method of key velocity and aftertouch (KEY SENSE). The code is written again for DUELL; none is copied.
 - **JIANT** by juanjiant-bit, <https://github.com/juanjiant-bit/JIANT>, GPL-3.0. The SHIM and RESO reverbs.
-- **NYMA**, **Shorelines** and **Quietude** (FM-1 firmwares), GPL-3.0-only: how rain, gusts of wind and night insects are put together (near drops, far drops and a wash; faster up than down, one gust in four a real one; gated tones between 4 and 5.5 kHz with rests). NOISE's DROPS and INSECTS are written new after that; no code copied.
+- **NYMA**, **Shorelines** and **Quietude** (FM-1 firmwares), GPL-3.0-only: how rain, gusts of wind and night insects are put together (near drops, far drops and a wash; faster up than down, one gust in four a real one; gated tones between 4 and 5.5 kHz with rests). ATMOS's scenes RAIN, WIND and INSECTS (`at_air.c`) are written new after that; no code copied.
 - **CHOMPI Club**, <https://github.com/CHOMPI-Club/CHOMPI>, MIT. The idea of the PLATE reverb (Emilie Gillet's plate reverb, rewritten as integer code) and of the RAND and OCT+ delay modes; no code copied. The name and logo of CHOMPI are not used.
 - **Emilie Gillet** (Mutable Instruments), <https://github.com/pichenettes/eurorack>, MIT. Rings and Clouds reverb design, and Rings' sympathetic strings (PHYS engine).
 - **DaisySP** by Electrosmith, <https://github.com/electro-smith/DaisySP>, MIT. The PHYS engine's modal and string models.

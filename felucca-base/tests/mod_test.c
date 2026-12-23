@@ -1006,9 +1006,9 @@ static void test_dest027(void)
             check("  .. E7: \"DEST: WAVE STEPS\", nothing against it", str_eq(b2, "DEST: WAVE STEPS") && !more);
         }
     }
-    {   /* a faded slot does nothing: the phrase bit for bit as with no route (FM6 SLOT, a retired engine's slot (SAMPLE, GRAIN, SLICE:
+    {   /* a faded slot does nothing: the phrase bit for bit as with no route (FM6 SLOT, a retired engine's slot (SAMPLE, DRUM, SLICE:
          * DUELL 0.2.9, silent, every slot "-"), WAVE TABLE; WAVE's E7 is STEPS since cloud job F, E8 POSITION SPREAD since PR 189) */
-        static const uint8_t EK[5][2] = {{ENGI_FM6, 7}, {13, 0}, {4, 0}, {8, 3}, {ENGI_WAVE, 0}};
+        static const uint8_t EK[5][2] = {{ENGI_FM6, 7}, {13, 0}, {4, 0}, {10, 3}, {ENGI_WAVE, 0}};
         static const char *const WHY[5] = {"LOADS", "UNUSED", "UNUSED", "UNUSED", "REBUILD"};
         for (k = 0, ok = 1; k < 5u; k++) {
             uint64_t h0 = route_child(EK[k][0], 0, 0), h1 = route_child(EK[k][0], MD_E1 + EK[k][1], 63);
@@ -1017,7 +1017,7 @@ static void test_dest027(void)
             if (h0 != h1)
                 printf("mod:   engine %u slot %u: the route changes the sound\n", EK[k][0], EK[k][1]);
         }
-        check("faded engine slots do nothing (FM6 SLOT, a retired engine's (SAMPLE GRAIN SLICE: UNUSED), WAVE TABLE: bit for bit)", ok);
+        check("faded engine slots do nothing (FM6 SLOT, a retired engine's (SAMPLE DRUM SLICE: UNUSED), WAVE TABLE: bit for bit)", ok);
     }
 
     /* a slot keeps its destination over an engine change: then it is the new engine's slot of that index (named, or faded) */

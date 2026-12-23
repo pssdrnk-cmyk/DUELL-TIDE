@@ -182,8 +182,11 @@ static __attribute__((noinline)) void ground_hear(uint32_t ch, uint32_t note, ui
     uint32_t p;
     for (p = 0; p < NSHOWN; p++) {
         ground_t *S = ground_of(&trk[p]);
-        if (!S)
+        if (!S) {
+            if (trk[p].engine == ENGI_ATMOS && eng_mem_owner[p] == ENGI_ATMOS + 1u && ch == sc_midi[2u * p] && (!sc_midi[2u * p + 1u] || note == sc_midi[2u * p + 1u]))
+                ((atmos_t *)ENG_MEM(p))->kin = (uint8_t)vel;   /* (ATMOS hears the kick too: eng_atmos.c) */
             continue;
+        }
         if (ch == sc_midi[2u * p]) {
             if (!sc_midi[2u * p + 1u] || note == sc_midi[2u * p + 1u]) {
                 S->kick = (uint8_t)(vel > S->kick ? vel : S->kick);

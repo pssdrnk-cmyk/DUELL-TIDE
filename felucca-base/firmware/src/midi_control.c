@@ -379,7 +379,7 @@ static uint32_t map_line(uint32_t cc)
 static const uint8_t MIDI_CC_ENG[NENGINES] = {
     MCC_UF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, MCC_UF,   /* ANALOG UF, - (1, DIGITAL: reserved), - (2, 3: reserved), - (SAMPLE: reserved),
                                                        * - (5, 6: reserved), WHEEL UF */
-    0x00, MCC_UF, 0x00, MCC_UF, MCC_UF,               /* - (GRAIN: reserved), PHYS UF, - (10, DRUM: reserved), NOISE UF, FM6 UF */
+    MCC_UF, MCC_UF, 0x00, MCC_UF, MCC_UF,             /* ATMOS UF, PHYS UF, - (10, DRUM: reserved), NOISE UF, FM6 UF */
     0x00,                                             /* - (13, SLICE: reserved) */
     MCC_UF,                                           /* WAVE UF (DUELL) */
     MCC_UF,                                           /* GROUND UF (TIDE) */

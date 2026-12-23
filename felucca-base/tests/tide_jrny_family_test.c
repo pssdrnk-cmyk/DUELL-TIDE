@@ -188,7 +188,8 @@ int main(void)
     {
         static const char *const TEXTS[] = {"DUST BED", "TAPE HISS", "MOOR WIND", "WHITE OUT", "NIGHT DRONE", "STORM FRONT", "TAPE DRONE", "FROZEN AIR",
                                               "SOLAR WIND", "GRID HUM", "IRON WORKS", "NIGHT WIND", "BEDROCK",
-                                              "VENT SHAFT", "HISS CHORD", "CITY RAIN", "INSECT NIGHT", "LEAVES"};   /* (+ the five air sounds, b22; + three of the b2 drones, #169-#171, 2026-11-08; + NIGHT WIND, #99, b13: an ex-drum slot; + BEDROCK, #178, b22: GROUND's) */
+                                              "VENT SHAFT", "HISS CHORD", "CITY RAIN", "INSECT NIGHT", "LEAVES",
+                                              "NIGHT STREET", "FLYOVER", "BLACK TIDE", "WHALE CALL", "SONAR ROOM", "WHISTLERS", "NOBODY", "ENDLESS"};   /* (+ the air sounds and the places of ATMOS, b22; + three of the b2 drones, #169-#171, 2026-11-08; + NIGHT WIND, #99, b13: an ex-drum slot; + BEDROCK, #178, b22: GROUND's) */
         uint32_t g, nflag = 0, nonfx = 0, named = 0, fl, un, di, te, tj;
         const uint32_t NT = (uint32_t)(sizeof TEXTS / sizeof TEXTS[0]);   /* the names listed above: the flagged count is derived from them */
         for (g = 0; g < DS_N; g++) {

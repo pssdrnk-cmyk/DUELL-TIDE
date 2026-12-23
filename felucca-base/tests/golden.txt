@@ -39,8 +39,8 @@
 # LOFI NOISE TRIO WAVE WHEEL, the sends and the 4-track mix fall to -40 .. -52 dB residual, which is (2) BIT DEPTH (the level stages keep the two low bits), REVERB_FIX (comb damping and
 # delay feedback rounded, tails end in exact silence), the SHIM rework. (3) The rest: the velocity accent and PHYS exciter brightness from the key (not the velocity), the string loop's
 # tuning (phys_dsp.c), PHASE's bend, and the factory sounds' new recipes, TRANS and End B as values (tools/duell_sounds.py): the sound/ renders and the PHYS / PHASE / VOICE presets.
-# b22, the air, on purpose: NIGHT WIND, MOOR WIND, DUST BED and TAPE HISS got new values (tools/duell_sounds.py; with their old values in the list this build gives the old four hashes),
-# VENT SHAFT, HISS CHORD, CITY RAIN, INSECT NIGHT and LEAVES are new; IRON WORKS, RAIN STRINGS and SOFT EP have a new index and the same hash.
+# b22, on purpose: MOOR WIND, DUST BED and TAPE HISS got new values (tools/duell_sounds.py), VENT SHAFT and HISS CHORD are new on NOISE; ATMOS is new, and CITY RAIN, INSECT NIGHT, LEAVES
+# and NIGHT WIND are its sounds; IRON WORKS, RAIN STRINGS and SOFT EP have a new index and the same hash.
 preset/ANALOG/00_SAW_LEAD 9275d7150efc57f7
 preset/ANALOG/01_SOFT_PAD 04b453e6f56a4dcb
 preset/ANALOG/02_SQR_BASS 5c5ef9fbef9a9061
@@ -163,6 +163,18 @@ sound/WHEEL/09_SOFT_ORGAN fea4473e4f2fa7e7
 sound/WHEEL/10_HOUSE_ORGAN b092325e490922e8
 sound/WHEEL/11_ORGAN_WASH 84ef13a17e26b957
 sound/WHEEL/12_ROTOR_HAZE fe5b841a9c517b2a
+sound/ATMOS/00_CITY_RAIN 747f891b318cb71f
+sound/ATMOS/01_INSECT_NIGHT a733b3f430c505f7
+sound/ATMOS/02_LEAVES a40fd24abfe2f5c5
+sound/ATMOS/03_NIGHT_WIND 49aa0e418e398016
+sound/ATMOS/04_NIGHT_STREET 022d9dc5b2c50ce2
+sound/ATMOS/05_FLYOVER 6c0f218f61e397c6
+sound/ATMOS/06_BLACK_TIDE bd79ae5a78a81d67
+sound/ATMOS/07_WHALE_CALL c7fffbb42de478de
+sound/ATMOS/08_SONAR_ROOM 720643a828d672ff
+sound/ATMOS/09_WHISTLERS 58e82c77d6d530f2
+sound/ATMOS/10_NOBODY aedcda6b0ca39616
+sound/ATMOS/11_ENDLESS de584244c8c48c30
 sound/PHYS/00_PAN_WHISTLE 26b34e3f6c433f9a
 sound/PHYS/01_SINGING_BOWL 8d10a1332bea55ea
 sound/PHYS/02_GHOST_HARP da4ef07495a1085e
@@ -181,7 +193,7 @@ sound/NOISE/02_SEA_ORGAN 18fee5be3bb2d2f5
 sound/NOISE/03_WHITE_OUT 13716669286ed935
 sound/NOISE/04_MOOR_WIND faf7b65e8a75aad7
 sound/NOISE/05_STEEL_NOISE d8e6fc2500a4e9c9
-sound/NOISE/06_NIGHT_WIND 101a2c637580569a
+sound/NOISE/06_HISS_CHORD d9301994305381b7
 sound/NOISE/07_RETRO_ZAP 5ed90989988e306a
 sound/NOISE/08_GEIGER 1210c45704acc74c
 sound/NOISE/09_MODEM b2d3678117341485
@@ -189,10 +201,6 @@ sound/NOISE/10_REV_CYMBAL a99700dcc64586a5
 sound/NOISE/11_DUST_BED a3c9db305a95b306
 sound/NOISE/12_TAPE_HISS 4cb9543254b4ff8c
 sound/NOISE/13_VENT_SHAFT 21027b672dee1b42
-sound/NOISE/14_HISS_CHORD d9301994305381b7
-sound/NOISE/15_CITY_RAIN b9ffd34f84155bb8
-sound/NOISE/16_INSECT_NIGHT 3ffa78c45c376605
-sound/NOISE/17_LEAVES 8e3dca04c816a628
 sound/FM6/00_SLAP_DOCTOR 418afe42a8f72078
 sound/FM6/01_HAN_SOLO c53d6de5dd7ee1cd
 sound/FM6/02_GLASS_HALL 7d53cd2e752e0a50

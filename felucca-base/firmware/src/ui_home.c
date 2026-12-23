@@ -7,7 +7,7 @@
  * One part chosen:
  *   rows   0 ..  23  the header: the capsules and the loop dots; in the title's place the sound's type and number
  *         25 ..  49  the name (HM_NAME_BASE its capitals' last row), its engine at the right on the same line
- *         UT_HM_WV_Y .. UT_HM_WV_END - 1  the waves, two lanes: the chosen part's in full, the other's dimmed
+ *         UT_HM_WV_Y .. UT_HM_WV_END - 1  the waves, two lanes: the chosen part's in front (larger, wider, in full), the other's behind it (smaller, dimmed)
  *        184 .. 210  the knobs: the name (S) and under it the value (S), in four fixed columns; the one being turned: its value in a filled pill
  *        217 .. 239  the footer's one row: the other part's name and engine, the tempo, the page's number, the battery
  * Both parts chosen (song.both; ui_tokens.h UT_HM2_*): two equals. Each sound's name, number and engine directly above its own wave, both waves in full; the same four knobs whatever the sounds
@@ -35,7 +35,7 @@ typedef struct {
     uint8_t id, id2;
 } hm_ctl_t;
 enum { HC_CUT, HC_RES, HC_EMOD, HC_DEC3, HC_DEC, HC_DECF, HC_ATK, HC_REL, HC_ECHO, HC_REV, HC_DRV, HC_DRFT, HC_POS, HC_BRT, HC_BRTP, HC_DAMP, HC_BARS, HC_COL, HC_RUN,
-       HC_TONE, HC_ALIVE, HC_TAIL, HC_N };
+       HC_TONE, HC_ALIVE, HC_TAIL, HC_A1, HC_A2, HC_A3, HC_A4, HC_N };
 static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_CUT] = {"CUTOFF", P_FREEA, 0},
     [HC_RES] = {"RESO", P_FREEB, 0},                      /* (RESONANCE is 73 px: it pushed the other three knobs out of their places) */
@@ -58,7 +58,8 @@ static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_RUN] = {"RUN", P_E0, 0},                          /* GROUND: rumble .. rolling sub */
     [HC_TONE] = {"TONE", P_E1, 0},
     [HC_ALIVE] = {"ALIVE", P_E3, 0},
-    [HC_TAIL] = {"TAIL", P_E4, 0}};
+    [HC_TAIL] = {"TAIL", P_E4, 0},
+    [HC_A1] = {0, P_E1, 0}, [HC_A2] = {0, P_E2, 0}, [HC_A3] = {0, P_E3, 0}, [HC_A4] = {0, P_E4, 0}};   /* ATMOS: the scene's own four, by the names it gives them (home_name) */
 /* the four knobs by engine and kind of sound, always in one order so the hand learns it: 1 how open, 2 its character, 3 its time, 4 its space (a 303 and GROUND have an order of
  * their own) */
 enum { HK_BASS, HK_LEAD, HK_PAD, HK_KEYS, HK_FX, HK_N };
@@ -66,7 +67,7 @@ static const uint8_t HM_KIND[CAT_N] = {[CAT_NONE] = HK_FX, [CAT_BASS] = HK_BASS,
                                        [CAT_PERC] = HK_KEYS, [CAT_FX] = HK_FX, [CAT_OTHER] = HK_FX, [CAT_ACID] = HK_BASS};
 /* .. a lead that plays through a filter as good as open, where RESO is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
 static const uint8_t HM_OPEN[4] = {HC_CUT, HC_DRV, HC_DEC, HC_ECHO};
-static const uint8_t HM_ACID[4] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3}, HM_GROUND[4] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL};
+static const uint8_t HM_ACID[4] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3}, HM_GROUND[4] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL}, HM_ATMOS[4] = {HC_A1, HC_A2, HC_A3, HC_A4};
 static const uint8_t HM_SET[][HK_N][4] = {
     /*  BASS                                 LEAD                                   PAD                                   PLUCK KEYS PERC                       FX OTHER */
     {{HC_CUT, HC_RES, HC_DEC, HC_DRV},  {HC_CUT, HC_RES, HC_DRV, HC_ECHO},  {HC_CUT, HC_DRFT, HC_ATK, HC_REV}, {HC_CUT, HC_RES, HC_DEC, HC_ECHO},  {HC_CUT, HC_RES, HC_REL, HC_ECHO}},   /* ANALOG (and any engine without a row) */
@@ -107,6 +108,7 @@ static const uint8_t *home_set(uint32_t pi)
     char nm[14], no[6];
     const uint32_t cat = home_sound(pi, nm, no);
     return e == ENGI_GROUND ? HM_GROUND
+           : e == ENGI_ATMOS ? HM_ATMOS
            : !e && t->p[P_E0] >= ACID_WAVE ? HM_ACID
            : !e && (str_eq(nm, "DRIVEN SAW") || str_eq(nm, "TORCH SONG")) ? HM_OPEN
            : e == ENGI_FM6 && fm6_carriers(a - 1u < 32u ? a - 1u : fm6_patch[pi % NSHOWN][FP_ALG]) == 63u ? HM_BOTH
@@ -315,7 +317,7 @@ static void home_knobs(void)
             key = str_hash(key + c[i] * 131u, v[k][i]);
         }
     }
-    key += idle * 0x2F1Bu;
+    key += idle * 0x2F1Bu + (HM_CTL[c[0]].name ? 0u : (uint32_t)trk[pi].p[P_E0] * 7919u);   /* (ATMOS: the names change with the scene) */
     if (!ui.force && key == last)
         return;
     last = key;
@@ -327,7 +329,7 @@ static void home_knobs(void)
     for (i = 0; i < 4u && !hint; i++) {
         const int off = both ? ((idle >> i) & 0x11u) == 0x11u : (idle >> (pi * 4u + i)) & 1u;
         const int32_t x = HM_X0 + HM_PITCH * (int32_t)i;
-        const char *n = HM_CTL[c[i]].name;
+        const char *n = HM_CTL[c[i]].name ? HM_CTL[c[i]].name : track_desc(&trk[pi], HM_CTL[c[i]].id)->label;   /* (ATMOS: the scene's own) */
         home_word(&AF_S, x * 16, UT_TY(S, nb), n, text_w(&AF_S, n) > HM_COLW ? -8 : 0,
                   hm_c(both ? (off ? T_DIM : hot == i ? T_MID : home_mid()) : (off ? part_tint(pi, PT_LOW) : hot == i ? T_PTHEME(pi) : part_tint(pi, PT_QUIET)), al));
         for (k = k0; k <= k1; k++) {

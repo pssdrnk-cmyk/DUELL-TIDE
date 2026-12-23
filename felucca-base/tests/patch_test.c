@@ -17,7 +17,7 @@
 #define FELUCCA_FLASH 1
 #include "ui_test.c"
 #include "endb_store.h"
-#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 184 slots (25 chunks; object 48 stays the old TIDE settings') */
+#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 192 slots (25 chunks; object 48 stays the old TIDE settings') */
 
 static uint8_t nor[0x100000];
 static long cut_bytes = -1;
@@ -817,8 +817,8 @@ int PATCH_TEST_MAIN(void)
         printf("patch: PT_WORST %u bytes (SEQ-arp FM6 record %u, plain %u), PT_K %u per chunk, %u chunks, PT_MAX %u, chunk payload %u (ends at 0x%X)\n",
                (unsigned)PT_WORST, (unsigned)PT_W_SEQ, (unsigned)PT_W_PLAIN, (unsigned)PT_K, (unsigned)PT_NCH, (unsigned)PT_MAX, (unsigned)PT_CAP,
                (unsigned)(PT_CAP + ST_PAYLOAD_OFF));
-        ck("PT_MAX = chunks x records per chunk (b12: 25 x 6 = 150 of the 184 slots), a chunk of PT_K worst records fits its payload",
-           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 184u && UP_SLOTS == UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
+        ck("PT_MAX = chunks x records per chunk (b12: 25 x 6 = 150 of the 192 slots), a chunk of PT_K worst records fits its payload",
+           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 192u && UP_SLOTS == UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
            PT_NCH == 25u && NSAVE == 150u);
         ck("  the payload ends at sector offset 0xF00 (the updater's scan), 16 more A/B pairs at 0xA6000..0xC5FFF (the last one the old TIDE settings'), b12: chunks 21..24 at 0xF4000..0xFBFFF",
            PT_CAP + ST_PAYLOAD_OFF == 0xF00u && pt_obj(20u) == OBJ_PATCHX0 + 14u && pt_obj(21u) == OBJ_PATCHY0 && st_sector(pt_obj(21u), 0) == 0xF4000u &&
@@ -1575,15 +1575,15 @@ int PATCH_TEST_MAIN(void)
         list_set(0);
     }
     {   /* b22: K4 ENGINE, a second filter beside TYPE (owner, 2026-12-23) */
-        static const uint8_t FIRST[7] = {0, ENGI_FM6, 7, ENGI_PHYS, 11, ENGI_WAVE, ENGI_GROUND};   /* ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND */
+        static const uint8_t FIRST[8] = {0, ENGI_FM6, 7, ENGI_PHYS, 11, ENGI_WAVE, ENGI_GROUND, ENGI_ATMOS};   /* ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND ATMOS */
         uint32_t eng0 = TSEL->eng_req, pre0 = TSEL->preset, m, e, all, sum, seen, combos = 0;
         list_kinds_t o;
         up_rec_t r;
         list_kinds(&o);
         ok = o.n[1] == 1u + NENG_SHOWN && o.at[1] == 0u && o.v[1][0] == 0u && list_engine() == 0u;
-        for (i = 0; i < 7u; i++)
+        for (i = 0; i < NELEM(FIRST); i++)
             ok &= o.v[1][1u + i] == 1u + FIRST[i];
-        ck("K4 ENGINE offers ALL ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND, then any other engine this build has", ok);
+        ck("K4 ENGINE offers ALL ANALOG FM6 WHEEL PHYS NOISE WAVE GROUND ATMOS, then any other engine this build has", ok);
         ok = 1;
         for (i = 0; i < o.n[1]; i++) {
             ok &= list_engine() == o.v[1][i];
@@ -1941,7 +1941,7 @@ int PATCH_TEST_MAIN(void)
                     e3 = DS_MOVED[fe3][0], k3 = DS_MOVED[fe3][1];
                     break;
                 }
-            bad3 |= (k3 < BANK_N[e3] || (ENGINES[e3] == &ENG_NOISE && ((k3 == 13u && r == 48u) || (k3 == 14u && r == 50u) || (k3 == 15u && r == 52u)))) != (r < 128u);   /* (b22: VENT SHAFT, HISS CHORD and CITY RAIN took the places of #49, #51 and #53) */
+            bad3 |= (k3 < BANK_N[e3] || (ENGINES[e3] == &ENG_NOISE && k3 == 13u && r == 48u) || (e3 == ENGI_ATMOS && ((!k3 && r == 52u) || (k3 == 3u && r == 98u)))) != (r < 128u);   /* (b22: VENT SHAFT, HISS CHORD and CITY RAIN took the places of #49, #51 and #53; HISS CHORD has the index NIGHT WIND left on NOISE, and NIGHT WIND is #99 as it was, on ATMOS) */
         }
         ck("sounds past the bank's 128: the browse positions 0..127 hold exactly the bank's sounds (nothing moved; b22: three replaced, #49 #51 #53), the later ones follow", !bad3 && ds_list_n() == 128u + UP_NXTRA && UP_NXTRA > 0u);
         for (r = 0; r < UP_NXTRA; r++) {

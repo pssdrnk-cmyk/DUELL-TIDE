@@ -19,7 +19,6 @@ static union {
 } eng_mem[NLIVE] __attribute__((section(".pool")));   /* (DUELL: the shown parts only; tracks 3..4 never render) */
 static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in the region, 0 = none (zeros) */
 #define ENG_MEM(p) ((uint32_t)(p) < NLIVE ? (void *)eng_mem[(uint32_t)(p)].b : (void *)0)   /* part p's region, 0 for a hidden part */
-#define NOISE_AIR_MEM 212u                /* the end of NOISE's region: its air (eng_noise.c noise_air_t); a COMB's last line stops there (chain_f2.c f2_line) */
 #define ENG_MEM_FITS(name, size) _Static_assert((size) <= ENG_MEM_PART, name " state over ENG_MEM_PART")
 
 #include "eng_analog.c"
@@ -27,6 +26,7 @@ static uint8_t eng_mem_owner[NPART];       /* engine index + 1 whose state is in
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_noise.c"
 #include "eng_fm6.c"            /* FM6: 6-operator FM, msfa ported (fm6_core.c, Apache-2.0) */
+#include "eng_atmos.c"          /* ATMOS (TIDE): places: rain, a city, the sea, whales, space */
 #include "eng_ground.c"         /* GROUND (TIDE): the deep layer, a rumble that turns into a rolling sub; its ears are ground_run.c */
 #include "eng_wave.c"           /* WAVE (DUELL): the wavetable engine, its tables built from recipes into the part's engine memory */
 
@@ -98,7 +98,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_CUT5,                   /* 5: reserved (cut in b22) */
     &ENG_CUT6,                   /* 6: reserved (cut in b22) */
     &ENG_WHEEL,                  /* 7 */
-    &ENG_RETIRED,                /* 8: reserved (GRAIN) */
+    &ENG_ATMOS,                  /* 8 (ENGI_ATMOS; GRAIN once) */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
     &ENG_RETIRED,                /* 10: reserved (DRUM) */
     &ENG_NOISE,                  /* 11 */
@@ -145,10 +145,11 @@ static int eng_gone_on(const track_t *t, uint32_t *code)
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     0,                           /* ANALOG */
     12,                          /* FM6 */
-    7, 9,                        /* WHEEL PHYS (not DIGITAL 1, SAMPLE 4, GRAIN 8: retired; 2, 3, 5, 6: cut) */
+    7, 9,                        /* WHEEL PHYS (not DIGITAL 1, SAMPLE 4: retired; 2, 3, 5, 6: cut) */
     11,                          /* NOISE (not DRUM 10, SLICE 13: retired) */
     14,                          /* WAVE (DUELL) */
     15,                          /* GROUND (TIDE) */
+    8,                           /* ATMOS (TIDE) */
 };
 
 /* the engines one can pick (never a retired one), in ENGINE_ORDER: eng_ok(e), the n-th of them

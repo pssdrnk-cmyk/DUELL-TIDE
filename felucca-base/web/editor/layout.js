@@ -9,6 +9,7 @@ export const L = LAYOUT;
 // 0.2.25: tests/editordump.c writes an enum's names from index 0, not from its min (params.c N_SLOPE {"-", "12dB", "24dB"}, SLOPE 1..2 came out as "-", "12dB": the
 // editor showed "-" for 12 dB). The only enum whose range does not start at 0 is SLOPE; put its names right here until the dump is fixed (see the 0.2.25 report)
 for (const d of [L.TP[48]]) if (d?.names && d.min > 0 && d.names[0] === "-" && d.names.length === d.max - d.min + 1) d.names = d.names.slice(1).concat(d.names.length === 2 && d.names[1] === "12dB" ? ["24dB"] : []);
+for (const [a, , k, d] of L.ENG.find((e) => e.name === "ATMOS")?.dyn ?? []) { d.scene = a; d.knob = k; }   // (ATMOS: which scene's knob this is, for its tip: labels.js ATMOS_TIP)
 export const ID = L.ID;
 export const P_E0 = L.P_E0;
 export const NPART = 2;

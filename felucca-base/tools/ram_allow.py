@@ -35,6 +35,8 @@ ALLOW = {
     "phys_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (92 B); reached through the engine table",
     "retired_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (4 B); reached through the engine table",
     "ground_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample (174 B); reached through the engine table",
+    "atmos_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; reached through the engine table",
+    "atmos_desc": "a table lookup (engine_t.desc: the names of a scene's four knobs) for the UI and the matrix's ranges, not per sample; reached through the engine table",
     "ground_on": "event rate: a note-on of a part on GROUND (ground_run.c); reached from trk_note_on_1",
     "ground_off": "event rate: a note-off of a part on GROUND (ground_run.c); reached from trk_note_off_1",
     "ground_end": "event rate: GROUND stops (the transport, all notes off, its key again); reached from trk_all_off_1 and ground_tick",

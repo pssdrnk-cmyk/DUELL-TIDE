@@ -73,7 +73,7 @@ CATS = ["BASS", "LEAD", "PAD", "PLUCK", "KEYS", "PERC", "FX", "OTHER", "ACID"]
 MAX_PAIRS = 64
 # the engines' order the browse numbers were made with (engine numbers: ENGINE_ORDER as it was with PHASE 2, LOFI 3, VOICE 5 and TRIO 6 in it). A cut engine keeps its rank here, for the sounds that
 # 'was' on it; a new engine is appended
-PLACE_ENGINES = [0, 12, 2, 3, 5, 6, 7, 9, 11, 14, 15]
+PLACE_ENGINES = [0, 12, 2, 3, 5, 6, 7, 9, 11, 14, 15, 8]
 # a factory sound's End B AMOUNT (%) by category (owner, 2026-10-11): conventional sounds move a little, pads (drones too)
 # and effects more. A sound's own 'bamt' overrides it (by a small step, the reason in its recipe comment)
 CAT_BAMT = {"BASS": 7, "KEYS": 11, "PLUCK": 11, "PERC": 11, "LEAD": 17, "PAD": 27, "FX": 31, "OTHER": 17, "ACID": 7}

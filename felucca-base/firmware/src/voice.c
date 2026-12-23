@@ -175,7 +175,7 @@ _Static_assert(NPART > 2 || NPART * NVOICE <= VPOOL, "voice.c: with two parts a 
 #if DUELL_VCAP
 static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cpu_scenarios_test.c CPU_SCEN=P: the heaviest sound, its voices) */
     {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_WHEEL, 59},
-    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 52},   /* (FM6: 6 voices, PHYS 3; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
+    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 52}, {&ENG_ATMOS, 52},   /* (FM6: 6 voices, PHYS 3; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
 };
 #endif
 /* voices the engine may use (POLY and UNISON): its cap, else all of them; and the part's VOICE CAP; and the part's NOTES

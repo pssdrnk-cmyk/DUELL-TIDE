@@ -10,7 +10,7 @@
  * the store's geometry (chunks, records a chunk). The PHYSICAL chunks, ids 6, 7, 9..12, 27..31 and 35..39
  * (OBJ_PATCH0 .. OBJ_PATCHX0..9), are not archived: a LIST does not list them, GET and PUT answer rc 1; an old archive of chunks is refused by the editor.
  *   LIST (no argument)        stops the transport, takes the snapshot, lists the other objects (ids 0..5, 8, 13..26, 32..34: 24 in all)
- *   LIST page                 (page 1 .. 6, pages 5 and 6 list slots 128..183 by slot - 128, their id 47; needs the LIST before) the saved patches of slots 32 (page - 1) .. 32 page - 1: count, then per saved
+ *   LIST page                 (page 1 .. 6, pages 5 and 6 list slots 128..191 by slot - 128, their id 47; needs the LIST before) the saved patches of slots 32 (page - 1) .. 32 page - 1: count, then per saved
  *                             patch slot (the id byte), size u32, crc u32 (a slot that holds its factory sound is not listed: it has no record)
  *   GET 40 off count slot     (9 bytes: id, offset u32, count lo, count hi, slot) a piece of the record; the reply is the usual one with id 40
  *   PUT begin 40 size crc slot (13 bytes) / data / commit / abort as every object; the record goes in through up_put_raw (refused at commit, rc 2, when the store would not
@@ -42,7 +42,7 @@
 #define ED_BK_PAT0 21u
 #define ED_BK_WT0 24u
 #define ED_BK_PATCH 40u                         /* a patch record, with its slot (see the top) */
-#define ED_BK_PATCH2 47u                        /* (INFO 44 01 bit 2, archive version 7): the same for the slots 128..183 (#129..#184 of the list), slot byte = slot - 128 */
+#define ED_BK_PATCH2 47u                        /* (INFO 44 01 bit 2, archive version 7): the same for the slots 128..191 (#129..#192 of the list), slot byte = slot - 128 */
 static uint32_t ed_bk_pslot(uint32_t id, uint32_t b) { return id == ED_BK_PATCH ? b : id == ED_BK_PATCH2 ? 128u + b : UP_SLOTS; }   /* (UP_SLOTS: no patch id) */
 #define ED_BK_ISP(id) ((id) == ED_BK_PATCH || (id) == ED_BK_PATCH2)
 #define ED_BK_MULX0 42u                         /* ids 42..46: the multi objects 8..12 (M17..M26, b10 U4, INFO 42 01 caps bit 6): always all five, the flash has room for M26 (MU_OBJ_ALL); the ones past MU_SLOTS read empty; 41 is the voice bank */

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.25 (owner: the hide rule applies to modulation, its depths and destinations; docs/MOD_INERT_TABLE.md): the table of what a wave leaves without effect
- * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the six engines and every value of the slot that picks its wave (ANALOG
+ * (mod.c mod_shp_inert, mod_e_inert), proved by rendering. For each of the seven engines and every value of the slot that picks its wave (ANALOG
  * WAVE; the other engines their first sound), a held note:
  *   SHAPE  the shape input moved (AMP DEST SHP 63 and LFO 1 DEST SHP 63, the LFO running) against none: the render is bit for bit the same exactly where the table
  *          says SHAPE does nothing, and differs everywhere else
@@ -69,6 +69,7 @@ static void clean(void)
     dc_l = dc_r = dce_l = dce_r = 0;
     memset(&bm, 0, sizeof bm);
     host_tracks_init();
+    memset(ENG_MEM(0), 0, ENG_MEM_PART);                /* (an engine that keeps a state of its own, ATMOS, starts the same each time) */
     song.g[G_RTYPE] = 0;
     song.g[G_RLOCUT] = 0;
     song.sel = 0;
@@ -112,15 +113,15 @@ static uint64_t render(uint32_t e, int key, int w, int k, int v, int shp)
 
 int main(void)
 {
-    static const char *const EN[6] = {"ANALOG", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE"};
+    static const char *const EN[7] = {"ANALOG", "WHEEL", "PHYS", "NOISE", "FM6", "WAVE", "ATMOS"};
     char line[200];
     uint32_t j, nshp = 0, nslot = 0, okall;
     setvbuf(stdout, NULL, _IONBF, 0);
     ui_power_on();
-    for (j = 0; j < 6u; j++) {
+    for (j = 0; j < 7u; j++) {
         uint32_t e = scn_eng(EN[j]);
         const engine_t *en = ENGINES[e];
-        int key = en == &ENG_ANALOG ? 0 : -1;
+        int key = en == &ENG_ANALOG || en == &ENG_ATMOS ? 0 : -1;
         int w0 = key < 0 ? 0 : en->edit[key].min, w1 = key < 0 ? 0 : en->edit[key].max, w;
         for (w = w0; w <= w1; w++) {
             track_t q;
@@ -154,10 +155,10 @@ int main(void)
     }
     printf("modinert: SHAPE checked on %u engine / wave pairs, the slots on %u\n", nshp, nslot);
     {   /* LIST */
-        static const struct { const char *e; uint32_t m; } RM[6] = {{"ANALOG", 0x01}, {"WHEEL", 0},
-                                                                    {"PHYS", 0x01}, {"NOISE", 0x0D}, {"FM6", 0x01}, {"WAVE", 0}};   /* (NOISE 0x0C: b22, DROPS and INSECTS, where an older sound may hold a route) */
+        static const struct { const char *e; uint32_t m; } RM[7] = {{"ANALOG", 0x01}, {"WHEEL", 0},
+                                                                    {"PHYS", 0x01}, {"NOISE", 0x01}, {"FM6", 0x01}, {"WAVE", 0}, {"ATMOS", 0xE1}};   /* (ATMOS: SCENE, KEY, BEAT are choices, its eighth slot is unused) */
         int32_t d;
-        for (j = 0, okall = 1; j < 6u; j++) {
+        for (j = 0, okall = 1; j < NELEM(RM); j++) {
             uint32_t e = scn_eng(RM[j].e), k;
             okall &= mod_dst_removed(e, MD_EQLO) && mod_dst_removed(e, MD_EQMID) && mod_dst_removed(e, MD_EQHI) && mod_dst_removed(e, MD_RSIZE) && !mod_dst_removed(e, MD_DEPTH) && !mod_dst_removed(e, MD_DEPTH2)
                      && mod_dst_removed(e, MD_E2SHP);   /* (DUELL-TIDE T0: DUELL 1.1 removed FILTER ENV's TIMBRE depth too, mod.c mod_dst_removed) */

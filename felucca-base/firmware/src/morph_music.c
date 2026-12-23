@@ -49,7 +49,7 @@ static const int8_t MM_BAND[MMR_N][MB_N][2] = {
 
 /* the engines' own values a SOURCE move may take, with their bands (the factory sounds' 10 .. 90 %); eng: the engine's index (engines.c ENGINES[]) */
 typedef struct { uint8_t eng, e; int8_t lo, hi, bright, pit; uint8_t turn; } mm_src_t;   /* bright: up brightens (or turns metallic); pit: a pitch value; turn: which way CHAR moves it (the row's number of b8, by three: a stored sound's End B is rolled again from its seed, so a row keeps its own when an engine goes; a new row takes any) */
-static const mm_src_t MM_ENG[] = {                     /* 0 ANALOG, 7 WHEEL, 9 PHYS, 11 NOISE, 12 FM6, 14 WAVE, 15 GROUND */
+static const mm_src_t MM_ENG[] = {                     /* 0 ANALOG, 7 WHEEL, 9 PHYS, 11 NOISE, 12 FM6, 14 WAVE, 15 GROUND, 8 ATMOS */
     {0, 1, 0, 37, 0, 1, 0}, {0, 2, 0, 102, 0, 0, 1},
     {7, 2, -4, 0, 0, 0, 2}, {7, 3, -8, 2, 1, 0, 0}, {7, 5, 0, 50, 1, 0, 1},
     {9, 1, 8, 116, 1, 0, 2}, {9, 2, 47, 100, 1, 0, 0}, {9, 3, 56, 120, 0, 0, 1}, {9, 4, 10, 44, 0, 0, 2},
@@ -57,6 +57,7 @@ static const mm_src_t MM_ENG[] = {                     /* 0 ANALOG, 7 WHEEL, 9 P
     {12, 2, -8, 14, 1, 0, 2}, {12, 4, 0, 25, 1, 0, 0}, {12, 6, 0, 70, 1, 1, 1},
     {14, 1, 10, 50, 0, 0, 2}, {14, 5, 0, 10, 0, 1, 0},
     {15, 4, 10, 127, 0, 0, 1}, {15, 0, 0, 127, 0, 0, 2}, {15, 1, 20, 104, 0, 0, 0},   /* GROUND: TAIL first, so it goes against RUN and TONE: more roll, brighter, shorter (DIRT is drive, ALIVE the player's) */
+    {8, 1, 16, 116, 0, 0, 1}, {8, 2, 16, 112, 0, 0, 2}, {8, 3, 12, 116, 1, 0, 0},   /* ATMOS: the scene's first three knobs */
 };
 
 static int mm_role(const int8_t *o)

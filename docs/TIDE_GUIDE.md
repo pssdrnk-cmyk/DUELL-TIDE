@@ -60,6 +60,28 @@ The other engines bring their own control:
 - **WHEEL** has BARS on knob 2, the drawbars.
 - **NOISE** has COLOUR.
 - **GROUND** has RUN, TONE, ALIVE and TAIL.
+- **ATMOS** has the four knobs of its scene, for the rain AMOUNT, CLOSE, SIZE and WIND. See below.
+
+**ATMOS, places you play.** Hold one long note, low in the mix, and pick a SCENE on the ENGINE page. The part is one place, however many keys you hold.
+
+| SCENE | What it is | Its four knobs |
+|---|---|---|
+| RAIN | a far wash, near drops | AMOUNT, CLOSE (far or beside you), SIZE (small high drops or big low ones), WIND (gusts) |
+| WIND | gusts that whistle | FORCE, GUSTS, WHISTLE (it sings on your note), LEAVES |
+| INSECTS | a warm night | SWARM (up to seven), SPEED, FAR, AIR (the night behind them) |
+| CITY | cars going past | TRAFFIC (cars in bunches, or a stream), SPEED (faster falls further), FAR (the kerb or behind the houses), WET |
+| PLANE | right over the house | JET (propellers or a jet), HEIGHT, HOLLOW (a plain roar or a ringing one), HOLD (it passes, or it hangs overhead as a drone) |
+| SEA | waves on stones | SWELL (small and quick or big and slow), BREAK (heaves or crashes), PEBBLES, FAR |
+| WHALE | calls that get answers | CALLS (a moan or a whole song), BEND (how far they glide), ROUGH, DEPTH (how far away) |
+| SONAR | inside a submarine | PING (soft and rare or loud and often), ECHO (its returns: how loud, how far apart), HULL (hum and creaks), DEPTH |
+| SPACE | falling radio whistlers | STORM (lightning), FALL (how long they fall), TONES (the chord under them), HISS |
+| UNCANNY | someone asleep beside you, humming your note on each breath out | VOWEL, SIZE (a slow giant or a quick doll), AIR (sung or only air), WRONG (a breath held too long, then breaths that do not come while the note goes on) |
+| ENDLESS | climbs, never arrives | CLIMB (down, still, up), ANCHOR (the pitch climbs, or only the light on it), BODY, SPLIT (middle: one climb; left: a second one a step ahead; right: a second one the other way) |
+
+- **KEY** (EDIT page): how much of the place is in tune with your note. 0 is as in nature. Turned up, more and more of what happens (a drop, a call, a ping) lands exactly on the note's root, fifth or octave, and what sounds on (a whistle, an engine) bends there. From 100 up everything is on the note.
+- **BEAT** (EDIT page): FREE lets things happen by themselves. From 1/16 to 4 BAR they fall on that line of the clock: the car is beside you, the wave breaks, the call lands. A new note sets something off soon, in the new key; the insects only take its pitch.
+- **TIMBRE** of an LFO or an envelope moves the scene's first knob: a slow LFO 1 TIMBRE makes the rain come and go. The matrix reaches all four knobs, not SCENE, KEY and BEAT.
+- **The kick:** one the insects do not expect silences them, a steady one they get used to. In SPACE it can be the lightning that starts a whistler.
 
 **Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, ECHO and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 
@@ -72,6 +94,7 @@ These are the sound's own settings: they record into the pattern with REC armed,
 - The waves show the sound like an oscilloscope:
   - a held note stands still,
   - a chord beats,
+  - the selected sound's wave is the large one, the other sound's stands smaller behind it,
   - the newest wave in front, glowing (not in GREY, PAPER and MONO); a note makes it brighter,
   - the older ones fainter behind it;
   - at rest the lines lie flat.
@@ -347,7 +370,7 @@ The multi numbers and names in this table are as they were then; today's list is
 | **Live assist** | Arm REC and play a take: when it closes, the other part answers it (the ANSWER row: BASS LINE, DOUBLE, REPLY, ECHO, and CHORDS since b13), always inside the part's own loop (LEN). SEQ held + C4 SWELL makes the answer anew, D4 RIPPLE moves a few of its notes; OCT- held + a PRESETS turn goes back along the last 2 takes or forward. See ANSWER in section 3. |
 | **AUTO TIDE, the water page** | Each part's steps stand in the sea, low water at A, high water at B; HOME's round is the first page, AUTO TIDE, TIDE SETTINGS. |
 | **Night-sea look** | Every web page wears TIDE's palette. On the unit it is MENU > COLOR > TIDE; a new unit starts in PINK MINT (part 1 pink, part 2 green), and one with a saved colour keeps it. While a pass records, the footer shows a red dot only (b13). |
-| **Every sound and multi saveable** | All 180 factory sounds have a slot of their own (the unit keeps up to 150 of your versions at once), and all 26 multis can be saved over. M27 EMPTY is a blank multi for playing live (in LAYER, MIDI program change 26, counting from 0). |
+| **Every sound and multi saveable** | All 188 factory sounds have a slot of their own (the unit keeps up to 150 of your versions at once), and all 26 multis can be saved over. M27 EMPTY is a blank multi for playing live (in LAYER, MIDI program change 26, counting from 0). |
 | **Real acid (b13)** | #5 SAW 303, #6 SQUARE 303 and #27 SCREAM 303: the filter squelches and screams as you turn RES, and the ENGINE page has the 303's CUTOFF (the ENV MOD) and DECAY. The ACID multis are rebuilt around them. |
 | **A 303 (b18)** | WAVE ACID and ACSQ play through the 303's diode ladder: full bass at high RES, the 303's accent (a sharp kick at low RES, a swell that stacks at high RES, +7 dB louder) and ENV MOD that lowers the resting cutoff. ACSQ is the 303's own square. PATCHES > TYPE ACID lists the six 303s: #5 SAW 303, #6 SQUARE 303, #27 SCREAM 303, #172 DIRTY 303, #173 TALK 303, #174 DEEP 303. MODE and SLOPE do nothing on ACID (a 303 has neither). |
 | **Human-made sounds (b13)** | The 12 factory drums are gone: their numbers hold tonal sounds (#95 NIGHT REESE to #126 MARIMBA). 11 weak sounds are replaced at the same numbers, and 57 sounds are tuned. A sound you saved over yourself stays yours; RESTORE gives the new factory sound. |

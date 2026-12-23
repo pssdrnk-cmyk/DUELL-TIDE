@@ -110,7 +110,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
 static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "-" /* 2: unused id */, "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "-" /* 5: unused id */,
-                                             "-" /* 6: unused id */, "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
+                                             "-" /* 6: unused id */, "WHEEL", "ATMOS" /* 8 (TIDE) */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
                                              "GROUND", /* 15 (TIDE) */
@@ -1222,7 +1222,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"CRSH", "CRUSH"}, {"VIB", "VIBRATO"},
     {"ROTR", "ROTARY\nSPEAKER"}, {"INT2", "OSC 2\nINTERVAL"}, {"REG", "BARS"},   /* (WHEEL's registration list is BARS) */
     {"STRC", "TEXTURE"}, {"BRIT", "BRIGHT"}, {"ACC", "ACCENT"}, {"EXC", "EXCITER\nMIX"}, {"CHRD", "CHORD"},
-    {"DENS", "DENSITY"}, {"DRFT", "DRIFT"}, {"DROPS", "LEAVES\nRAIN"},
+    {"DENS", "DENSITY"}, {"DRFT", "DRIFT"},
     {"ALG", "ALGO"}, {"FB", "FEEDBACK"}, {"MLVL", "MOD LEVEL"}, {"MRAT", "MOD RATIO"}, {"MEG", "MOD ENV"}, {"VMOD", "VELOCITY MOD"},
     /* a label is a full word wherever one fits: the editor's own word, where it is one plain word */
     {"QNTZ", "QUANTIZE"}, {"ARP", "ARPEGGIO"}, {"PW", "PULSE WIDTH"}, {"POS", "POSITION"}, {"PERC", "PERCUSSION"}, {"CLICK", "KEY\nCLICK"}, {"Q", "RESONANCE"},   /* (WHEEL, PHYSICAL) */ {"DAMP", "DAMPING"}, {"HARM", "HARMONICS"},

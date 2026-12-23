@@ -160,7 +160,6 @@ static const icon_map_t ICON_MAP[] = {
     {"SNAP", ICON_NOISE},                                                    /* PHYS: MEMB, SYMP */
     {"BUZZ", ICON_PULSE}, {"Q", ICON_RESO},
     {"FREQ", ICON_CUTOFF}, {"TRK", ICON_KEYTRACK}, {"DRFT", ICON_SWEEP},   /* NOISE (COLR, DENS, CRSH: above) */
-    {"DROPS", ICON_GRAIN}, {"INSECTS", ICON_PULSE},
     {"MLVL", ICON_MOD}, {"MRAT", ICON_RATIO}, {"MEG", ICON_DECAY}, {"VMOD", ICON_ACCENT}, {"DTUN", ICON_DETUNE},
     {"SLOT", ICON_LOAD},                                                    /* FM6 (ALG, FB: above) */
     /* fixed columns drawn by ui_draw.c (STEP page, preset browser) */
@@ -258,6 +257,7 @@ static uint32_t engine_icon(const char *name)
         {"PHYS", ICON_PHYS},
         {"NOISE", ICON_NOISE},
         {"GROUND", ICON_SUB},
+        {"ATMOS", ICON_NOISE},
         {"FM6", ICON_MOD},                    /* (symbol_modular: six operators patched; a glyph of its own wanted) */
     };
     uint32_t i;

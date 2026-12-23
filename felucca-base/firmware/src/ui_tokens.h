@@ -372,7 +372,13 @@
 #define UT_A_GR_H 102
 #define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 174; the name above them, the knobs under them */
 #define UT_HM_WV_END 175
-#define UT_HM_LANE 65           /* .. a lane's rows as the stack is laid out (ui_scope.c wl_stack): its first UT_HM_BAR_TOP hold no line (the oldest ridge is nearly flat) and lie under what stands above it, */
+#define UT_HM_LANE_ON 77        /* .. a lane's rows as the stack is laid out (ui_scope.c wl_stack), the chosen part's, in front: its first UT_HM_BAR_TOP hold no line (the oldest ridge is nearly flat) and lie under what stands above it, */
+#define UT_HM_LANE_OFF 42       /* .. and the other part's, further back: lower, narrower by UT_HM_OFF_IN px at each end, its line thinner. As the choice moves one grows while the other shrinks */
+#define UT_HM_OFF_IN 20
+#define UT_HM_WV1_ON 118        /* .. wave 1's last row + 1 as the chosen one (its first line's room lies under the name), and as the other; wave 2 always stands on UT_HM_WV_END */
+#define UT_HM_WV1_OFF 87
+#define UT_HM_CUT_ON 118        /* .. where the one canvas ends and the next begins (each at most gfx.c CV_BAND, 68 rows: 50 .. 117 and 107 .. 174), sound 1 chosen and sound 2 */
+#define UT_HM_CUT_OFF 107
 #define UT_HM_BAR_TOP 11        /* .. so the part's bar and its wave fill the same rows, the lane's from here to its end */
 #define UT_HM2_LANE 48          /* .. both parts chosen: each name (17 px capitals) 6 rows above its own bar and wave, 14 under the other's; then the knobs with two values */
 #define UT_HM2_NM1_Y 25         /* name 1's strip 25 .. 49, its capitals' last row 45 */

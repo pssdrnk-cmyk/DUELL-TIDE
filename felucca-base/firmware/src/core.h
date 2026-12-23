@@ -39,18 +39,19 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (a key waits 0..1 half, then plays 1 half later) */
 #define NENGINES 16              /* DUELL: WAVE (14) appended after SLICE (13), GROUND (15) after it; the engine numbers never move (the stores and the
                                   * editor protocol hold them: append, never renumber) */
+#define ENGI_ATMOS 8u            /* TIDE: places (eng_atmos.c), on the number of GRAIN, which no store of this firmware ever held playing */
 #define ENGI_NOISE 11u
 #define ENGI_WAVE 14u            /* DUELL: the wavetable engine (eng_wave.c) */
 #define ENGI_GROUND 15u          /* TIDE: the deep layer (eng_ground.c, ground_run.c) */
-#define ENGI_NO_COMB(e) ((e) == ENGI_WAVE || (e) == ENGI_PHYS || (e) == ENGI_GROUND)   /* filter 2's COMB keeps its line in the part's engine memory, which these use */
+#define ENGI_NO_COMB(e) ((e) == ENGI_WAVE || (e) == ENGI_PHYS || (e) == ENGI_GROUND || (e) == ENGI_ATMOS)   /* filter 2's COMB keeps its line in the part's engine memory, which these use */
 /* Reserved engine numbers. The engine numbers never move (the stores and the editor protocol hold them), so an unused engine keeps its
- * number as a reserved one: DIGITAL (1), SAMPLE (4), GRAIN (8), the DRUM kit (10) and SLICE (13).
+ * number as a reserved one: DIGITAL (1), SAMPLE (4), the DRUM kit (10) and SLICE (13).
  * They have no code and no presets (engines.c: the silent placeholder "-"), are never selectable
  * (eng_ok) and are in no list. A stored sound / part / patch / multi / project that names one loads as it was stored (every value
  * kept, so a save writes it back unchanged) and plays SILENT on the placeholder; the UI says NO ENGINE once (ui_input.c gone_notice)
  * and its engine shows "-" */
-#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u || ENGI_CUT(e))
-#define NENG_RETIRED 9
+#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 10u || (e) == 13u || ENGI_CUT(e))
+#define NENG_RETIRED 8
 /* The engines cut in b22 (a bit per engine number: 2, 3, 5, 6): reserved numbers too, but their stored sounds are not silent, they are converted as they load to the nearest engine there
  * is (engconv.c, the one place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
 #ifndef ENGI_CUT_MASK
@@ -59,8 +60,8 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_BANK 128u             /* the bank of 128 (program change bank 0 / 1, the favorites' slot bits): #1..#124 and the USER slots U1..U4 (tide.h) */
-#define UP_SLOTS 184u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
-                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#180); each holds its saved record, else its factory sound */
+#define UP_SLOTS 192u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
+                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#188); each holds its saved record, else its factory sound */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
 /* The velocity ACCENT LIFT (release_drafts/VELOCITY_AFTERTOUCH_V1.md): above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
  * (cutoff += envq15 x ACCENT_MAX >> 7). A step lift made sounds QUIETER at a harder key (up to 5 dB), so it grows
