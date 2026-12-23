@@ -298,6 +298,21 @@ static inline int32_t f2_wp(const f2q_t *q, uint32_t i)
  * the output (SERIES, BLEND below 0), wpw filter 2's share (PARALLEL) */
 static inline int32_t f2_bq(const f2q_t *q, uint32_t i) { return q->b0 * 32 + (q->b1 - q->b0) * (int32_t)(i + 1u); }
 
+/* filter 2 has something to do for voice v this block (TYPE on, or a fade still running): when not, chain_f2_pre and chain_f2 would only make their plan and return. chain_stages asks once for the two
+ * calls. A voice new in the chain (VCH_NEW) starts from rest, as they do it: its row is stale */
+static inline uint32_t f2_runs(const track_t *t, const voice_t *v)
+{
+    f2s_t *s;
+    if (f2_ty(t))
+        return 1;
+    s = f2_st(t, v);
+    if (v->chn == VCH_NEW) {
+        s->ty = TT_OFF;
+        s->fade = 0;
+    }
+    return s->ty | s->fade;
+}
+
 /* before filter 1 (voice_chain.c chain_stages): dry gets the signal that filter 2 needs unfiltered, and in PARALLEL (or while the ROUTE slides to or from it) DRIVE acts on the signal that enters
  * filter 1: tmp. dry holds (s->dk): 1 the engine's signal as it came (SERIES with BLEND above 0; the ROUTE sliding), 2 the driven signal (PARALLEL: both filters get it), 0 nothing */
 __attribute__((noinline)) void chain_f2_pre(track_t *t, voice_t *v, int32_t *tmp, int32_t *dry, uint32_t n)
