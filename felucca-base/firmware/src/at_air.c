@@ -62,12 +62,20 @@ static __attribute__((noinline)) void at_rain(atmos_t *S, int32_t *b)
             a = d->a - ((d->a * R->dec[i]) >> 15);
         else
             continue;
-        d->k += (int16_t)(d->k >> 7);
+        if (d->k < 32000)                               /* (7 kHz: it rises no further, its step would turn over) */
+            d->k += (int16_t)(d->k >> 7);
         at_run(d, a > 40 ? a : 0, b);
     }
 }
 
 /* WIND: FORCE, GUSTS (steady .. it comes and goes), WHISTLE (it finds an edge and sings: two narrow bands on the note), LEAVES (a rustle in it, and leaves that crackle near) */
+static __attribute__((noinline)) int16_t at_edge(const atmos_t *S, int32_t over, int32_t up)      /* an edge's coefficient: `over` the note, KEY, then `up`; above 1.3 kHz it sings an octave lower */
+{
+    int32_t p = at_key(S, S->root + over) + up;
+    while (p > 1400)
+        p -= 192;
+    return (int16_t)clamp((int32_t)(at_inc(p) >> 16) * 6434 >> 10, 60, 12000);
+}
 static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
 {
     at_wind_t *W = &S->u.wind;
@@ -86,8 +94,8 @@ static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
     /* the body: noise through a two-pole band whose centre goes up with the strength, 200 .. 900 Hz; the edges: two sharp ones on the note, a fifth apart, each fading in and out on its own */
     f = 900 + (w >> 3) + (w >> 5);
     if (!(S->n & 7u)) {
-        W->fk[0] = (int16_t)clamp((int32_t)(at_inc(at_key(S, S->root + 96 + ((w * 5) >> 12)) + (w >> 10)) >> 16) * 6434 >> 10, 60, 12000);
-        W->fk[1] = (int16_t)clamp((int32_t)(at_inc(at_key(S, S->root + 208 + ((w * 3) >> 12)) + (w >> 11)) >> 16) * 6434 >> 10, 60, 12000);
+        W->fk[0] = at_edge(S, 96 + ((w * 5) >> 12), w >> 10);
+        W->fk[1] = at_edge(S, 208 + ((w * 3) >> 12), w >> 11);
     }
     g1 = mulq15(mulq15(S->k[2], w), 9000 + (S->f >> 1));
     g2 = mulq15(mulq15(S->k[2], w), 31000 - S->f + (gust >> 3));

@@ -85,7 +85,7 @@ static __attribute__((noinline)) void at_sea(atmos_t *S, int32_t *b)
         R->boom = (int32_t)(div_samples(2) >> 6);      /* (a 16th later the water it threw up falls into the hollow: the thump, beside a kick on the line and not under it) */
     }
     if (R->boom && !--R->boom)
-        R->z[1][2] += mulq15(S->k[1], w->h) << 2;
+        R->z[1][1] += mulq15(S->k[1], w->h) << 2;       /* (its place, not its speed: it swells in a few ms, no jump) */
     a = at_wave(S, &R->w[0], p, b);
     a = mulq15(a + at_wave(S, &R->w[1], p, b), S->k[1]);
     for (i = 0; i < (int32_t)CTL / 2; i++) {            /* (x is one further each time: x[i] is every second one of the noise) */

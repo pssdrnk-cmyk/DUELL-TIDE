@@ -23,7 +23,7 @@ AT_FN void at_whist(atmos_t *S, at_spv_t *w, int32_t *b)
         w->end = w->t.k << 15;
         d = at_step(1804 + ((d - 1590 + (S->rng >> 26)) >> 1)) >> 14;   /* (pitch_inc is 2^29 at 1804: 2^x) */
         w->d = d << 15;
-        w->v = ((32768 - d) << 15) / y + 1;
+        w->v = (32768 - d) * 32768 / y + 1;
     }
     d = w->d >> 15;
     y = -w->a >> 9;
@@ -47,18 +47,24 @@ AT_FN void at_line(atmos_t *S, at_spv_t *l, int32_t i, int32_t *b)
     l->n += ((int32_t)at_rnd(S, 65536) - 32768 + ((a * a) << 8) - l->n) >> 7;
     if (!((S->n + (uint32_t)i) & 3u)) {
         if (!(S->rng & 1023))
-            l->to = (S->rng << 16) >> 26;
-        a = (at_key(S, S->root + 100 * i + 2 * l->to) - S->root) << 8;
+            l->to = (int16_t)S->rng >> 10;
+        a = (at_key(S, S->root + 100 * i + 2 * l->to) - S->root) * 256;
         l->p += (a - l->p + 63) >> 6;
-        at_tune(&l->u, (uint32_t)at_step(S->root + (l->p >> 8)), !(l->u.a >> 1));   /* (its circle starts anew when it is silent: it keeps its size for hours) */
+        at_tune(&l->u, (uint32_t)at_step(S->root + (l->p >> 8)), (uint32_t)(l->u.a + 16) < 32u);      /* (its circle starts anew whenever it is next to silent, some times a second: every new note changes its size, a fast run up high would burst it) */
     }
     at_run(&l->u, mulq15(l->n, S->k[2] - ((S->k[2] * i) >> 3)), b);
+    if ((uint32_t)(l->u.c + 20000) > 40000u) {          /* (.. and it is brought back when it has grown: at 32767 it would crack) */
+        l->u.c -= l->u.c >> 6;
+        l->u.s -= l->u.s >> 6;
+    }
 }
 AT_FN void at_space(atmos_t *S, int32_t *b)
 {
     at_space_t *R = &S->u.space;
     at_spv_t *v = R->v, *idle = 0;
     int32_t i, x, y, g = at_wind(S, 9000), r = (int32_t)((uint32_t)S->rng >> 17);
+    while (S->root > 1456)                              /* (the highest tone and the last return are two octaves up: no pitch there is above 7 kHz) */
+        S->root -= 192;
     for (i = 0; i < 4; i++, v++) {
         if (!v->top || (S->hit && !v->a))               /* (a new note may take one that waits to return) */
             idle = v;
@@ -69,10 +75,12 @@ AT_FN void at_space(atmos_t *S, int32_t *b)
     x = R->e >> 2;
     if (r < 8 + (mulq15(S->k[0], g) >> 7))
         x = 9000 >> (S->rng & 7);
+    i = 32767 - S->k[0];
+    i = 900 + mulq15(i, i);
+    if (R->next > 2 * i + (127 << 6))                   /* (STORM was turned up: not the old, long wait) */
+        R->next = i;
     if (S->hit || (--R->next < 0 && (S->line || S->kick || R->next < -700))) {   /* one that is due waits half a second for a kick, and rests two bars after it */
         S->hit = 0;
-        i = 32767 - S->k[0];
-        i = 900 + mulq15(i, i);
         R->next = (i >> 1) + (int32_t)at_rnd(S, (uint32_t)i) + (S->kick << 6);
         x = 14000;
         if (idle) {

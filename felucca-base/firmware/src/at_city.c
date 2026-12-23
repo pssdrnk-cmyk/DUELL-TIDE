@@ -31,8 +31,8 @@ AT_FN int32_t at_meet(const atmos_t *S, int32_t t)
     int32_t m = S->togo;
     if (!S->per)
         return t;
-    while (m < t)
-        m += S->per;
+    if (m < t)                                          /* (in one go: slow and far on 1/16 lines it is 370 of them) */
+        m += (t - m + S->per - 1) / S->per * S->per;
     return m;
 }
 /* the Doppler fall as a phase step (half the rate): from d above pitch p (1/16 semitone) to p, there once it is gone */
@@ -100,6 +100,10 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
     int32_t t, u, s, hiss = 0, pan = 0, w = at_wind(S, 9000), v = at_way(S->k[2], S->k[1]);
     uint32_t r;
     t = (AT_END << 20) / v;
+    s = (32767 - S->k[0]) >> 8;
+    s *= s * 5;
+    if (C->next > t + S->per + 2100 + s)                /* (a knob was turned: not the old, long wait) */
+        C->next = t;
     if (S->hit || (--C->next <= t && c->t <= t >> 2)) {  /* the next car: it is heard long before it is here (a note calls one that is nearly here) */
         u = S->hit ? t >> 2 : t;
         if (S->hit || !(C->nc & 3))                      /* (they come in bunches: the first one on the BEAT line, three close behind it, then a gap) */
@@ -109,18 +113,19 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
         c->dir = S->rng >> 31 | 1;
         c->t = u + t;
         C->nc++;
-        s = (32767 - S->k[0]) >> 8;
-        C->next = u + 500 + (int32_t)at_rnd(S, C->nc & 3 ? 1600 : (uint32_t)(s * s) * 5);
+        C->next = u + 500 + (int32_t)at_rnd(S, C->nc & 3 ? 1600 : (uint32_t)s);
     }
     at_roar(S, mulq15(w, 8500 + (S->k[0] >> 1)), C->hi);
     at_motor(S, &C->hum, at_fall(S, at_mains(S), 0), (40000 - w) >> 5);
     for (c = C->car; c < C->car + AT_CARS; c++) {
         if (c->t)
             c->t--;
+        if (c->t > 2 * t + S->per)                      /* (the same for one that is still far out of earshot) */
+            c->t = C->next = 0;
         u = at_pass(S, (AT_END << 20) - c->t * v);
         c->e += (((u - 10362) * ((46000 - S->k[2]) >> 2) >> 12) - c->e) >> 5;
         pan += c->dir * ((AT_HALF.s * c->e) >> 14);
-        r = at_fall(S, at_land(S, c->p), ((mulq15(S->k[1], S->k[1]) * 7) >> 11) + (c->p & 15)) + (uint32_t)((S->f - 24000) << 4);
+        r = at_fall(S, at_land(S, c->p), ((mulq15(S->k[1], S->k[1]) * 7) >> 11) + (c->p & 15)) + (uint32_t)((S->f - 24000) * 16);
         c->ring -= c->ring >> 9;                        /* (the engine goes slower than the tyres: its fall has just arrived on the note when the car is past) */
         if (c->ring < c->e)
             c->ring = c->e;
@@ -129,6 +134,8 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
         hiss += (c->e * u) >> 8;
     }
     S->pan = pan;
+    if (hiss > 16000000)                                /* (two cars beside you at once: no wetter than that) */
+        hiss = 16000000;
     if (hiss > C->wet)
         C->wet = hiss;
     C->wet -= C->wet >> 10;
@@ -148,7 +155,7 @@ AT_FN void at_plane(atmos_t *S, int32_t *b)
     a = (AT_END << 20) - P->t * v;
     if (S->k[3] < 31000 || (uint32_t)a >> 19)            /* (HOLD all the way up: it stays where it is, just past overhead) */
         P->t--;
-    if (P->t < 0 || (S->hit && (uint32_t)(a + (3 << 19)) > 5u << 19)) {
+    if (P->t < 0 || P->t > 3 * lead + S->per || (S->hit && (uint32_t)(a + (3 << 19)) > 5u << 19)) {
         P->t = lead + at_meet(S, S->hit ? lead >> 1 : lead + (S->beat ? 0 : (int32_t)at_rnd(S, (uint32_t)lead)));
         P->dir = S->rng >> 31 | 1;
     }

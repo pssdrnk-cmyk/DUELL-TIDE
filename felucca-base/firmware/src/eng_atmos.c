@@ -18,6 +18,7 @@ static const char *const N_ATBEAT[8] = {"FREE", "1/16", "1/8", "1/4", "1/2", "1 
 static const uint8_t AT_LINE[8] = {0, 1, 2, 4, 8, 16, 32, 64};   /* .. in 16ths */
 static uint32_t div_samples(uint32_t div);              /* (fx.c) */
 static uint32_t clk_pos, clk_step;                      /* (seq.c: the transport's place in the 16th, the 16th of the bar) */
+static volatile uint32_t beat_n;                        /* (seq.c: the beat of the bar; tide.h's sqm_bar: the bars since PLAY) */
 static void lchaos_step(lchaos_t *c, int32_t dt);
 
 #define AT_BLK(ms) ((ms) * 1378 / 1000)                 /* milliseconds in blocks */
@@ -80,7 +81,7 @@ static __attribute__((noinline)) uint32_t at_rnd(atmos_t *S, uint32_t n) { retur
 /* one block of a tone added to b, its amplitude in a line to a1 (Q15) */
 static __attribute__((noinline)) void at_run(at_tone_t *v, int32_t a1, int32_t *b)
 {
-    int32_t s = v->s, c = v->c, k = v->k, a = v->a << 5, d = a1 - v->a;
+    int32_t s = v->s, c = v->c, k = v->k, a = v->a * 32, d = a1 - v->a;
     uint32_t i;
     for (i = 0; i < CTL; i++) {
         a += d;
@@ -120,7 +121,10 @@ static __attribute__((noinline)) int32_t at_step(int32_t p) { return (int32_t)pi
 /* does an event start in this block? A new note: yes. BEAT: on its lines. FREE: about every `mean` blocks, no two waits alike (half to one and a half) */
 static __attribute__((noinline)) int at_due(atmos_t *S, int32_t mean)
 {
-    int due = S->hit || S->line || (!S->beat && --S->next <= 0);
+    int due;
+    if (S->next > 2 * mean)                             /* (the knob was turned: not the old, long wait) */
+        S->next = mean;
+    due = S->hit || S->line || (!S->beat && --S->next <= 0);
     if (due) {
         S->hit = 0;
         S->next = (mean >> 1) + (int32_t)at_rnd(S, (uint32_t)clamp(mean, 1, 65535));
@@ -177,7 +181,7 @@ static __attribute__((noinline)) void atmos_clock(atmos_t *S, uint32_t line)    
 {
     uint32_t q = div_samples(2), on = song.playing && clk_pos != 0xFFFFFFFFu, was = S->st, left;
     if (on) {
-        S->st = (uint8_t)((S->st & 48u) + (clk_step < (S->st & 15u) ? 16u : 0u) + clk_step);
+        S->st = (uint8_t)(sqm_bar * 16u + clk_step + ((beat_n * 4u + 8u - clk_step) & ~15u));   /* (the song's own bars; the beat's count turns over a moment before or after the 16ths': the bar next to it) */
         S->fr = (int32_t)clk_pos;
     } else if ((S->fr += CTL) >= (int32_t)q) {
         S->fr = S->fr - (int32_t)q < (int32_t)q ? S->fr - (int32_t)q : 0;
@@ -185,7 +189,7 @@ static __attribute__((noinline)) void atmos_clock(atmos_t *S, uint32_t line)    
     }
     S->st &= 63u;
     left = line - (S->st & (line - 1u));
-    S->line = line && !(S->st & (line - 1u)) && (was != S->st || on != S->clk);
+    S->line = line && !(S->st & (line - 1u)) && (was != S->st || on > S->clk);   /* (PLAY is a line, STOP is none) */
     S->clk = (uint8_t)on;
     S->per = (int32_t)(line * q / CTL);
     S->togo = line ? ((int32_t)(left * q) - S->fr) >> 5 : 0;
@@ -207,8 +211,10 @@ static void atmos_block(track_t *t)                     /* once a block, before 
     if (p >= NLIVE)
         return;
     S = ENG_MEM(p);
-    if (!S->want)                                       /* (no voice played the last one: the place stands still) */
+    if (!S->want) {                                     /* (no voice played the last one: the place stands still, and does not hear) */
+        S->kin = 0;
         return;
+    }
     S->want = 0;
     if (!S->rng) {                                      /* a new part: each its own, so the same rain on both is two rains */
         S->rng = (int32_t)(0x5EED0A17u + p * 0x9E3779B9u);
