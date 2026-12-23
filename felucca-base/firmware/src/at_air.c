@@ -82,7 +82,7 @@ static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
     w = 32767 - S->k[1] + mulq15(gust, S->k[1]);
     W->w += (w - W->w) >> 6;
     w = mulq15(W->w, 6000 + ((S->k[0] * 26) >> 5));
-    lv = mulq15(w, 9000 + (w >> 1));
+    lv = mulq15(mulq15(w, 4000 + w - (w >> 3)), 32767 - (S->k[2] >> 1));
     /* the body: noise through a two-pole band whose centre goes up with the strength, 200 .. 900 Hz; the edges: two sharp ones on the note, a fifth apart, each fading in and out on its own */
     f = 900 + (w >> 3) + (w >> 5);
     if (!(S->n & 7u)) {
@@ -96,13 +96,13 @@ static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
         h = n - W->z[0] - (W->z[1] >> 1);
         W->z[1] += (f * h) >> 15;
         W->z[0] += (f * W->z[1]) >> 15;
-        x[i] = (W->z[1] * lv) >> 12;
+        x[i] = (W->z[1] * lv) >> 11;
         for (k = 0; k < 2; k++) {
             int32_t *z = &W->z[2 + 2 * k], q = W->fk[k];
             h = (n >> 2) - z[0] - (z[1] >> 6);
             z[1] += (q * h) >> 15;
             z[0] += (q * z[1]) >> 15;
-            x[i] += (z[1] * (k ? g2 : g1)) >> 14;
+            x[i] += (z[1] * (k ? g2 : g1)) >> 12;
         }
     }
     at_up(x, 1, &W->y, b);
@@ -176,13 +176,16 @@ static __attribute__((noinline)) void at_bugs(atmos_t *S, int32_t *b)
         if (--B->t[i] <= 0) {
             r = noise32(&S->rng);
             if (B->n[i] > 0) {
+                if (B->fresh >> i & 1u)                 /* (its first pulse: the tone is silent now) */
+                    at_tune(u, at_inc(AT_BUG[i].p16 + (int32_t)(r >> 29) + (i == 5 ? at_key(S, AT_BUG[5].p16) - AT_BUG[5].p16 : B->shift)), 1);
+                B->fresh &= (uint8_t)~(1u << i);
                 B->n[i]--;
                 B->t[i] = (int16_t)per;
             } else {                                    /* the chirp is over: a pause, no two alike, one time in sixteen a rest of 2 to 5 s */
                 x = AT_BUG[i].gap + ((int32_t)(r >> 3 & 255u) * AT_BUG[i].gap >> 9) + (r >> 11 & 15u || S->beat ? 0 : 2500 + (int32_t)(r >> 15 & 4095u));
                 B->n[i] = (int16_t)(AT_BUG[i].n + ((int32_t)(r & 7u) * AT_BUG[i].n >> 3));
                 B->t[i] = (int16_t)(S->beat ? 20000 : clamp((x << 6) / sp, 1, 20000));
-                at_tune(u, at_inc(AT_BUG[i].p16 + (int32_t)(r >> 29) + (i == 5 ? at_key(S, AT_BUG[5].p16) - AT_BUG[5].p16 : B->shift)), 1);
+                B->fresh |= (uint8_t)(1u << i);
             }
         }
         x = B->n[i] > 0 || B->t[i] <= per ? per - B->t[i] : 0;   /* the pulse: a hill `on` blocks long, flat on top */

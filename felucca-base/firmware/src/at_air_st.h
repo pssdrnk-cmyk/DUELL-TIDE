@@ -18,4 +18,5 @@ typedef struct {
     at_tone_t v[AT_BUGS];
     int16_t t[AT_BUGS], n[AT_BUGS], s[AT_BUGS];         /* the blocks to the next pulse, the pulses left in the chirp, the level as heard from afar */
     int32_t lp, hp, shift, hush, calm, since;           /* the air's band; KEY's move of the swarm; the silence after a kick left, how used to it they are, the time without one */
+    uint8_t fresh;                                      /* a bit an insect: its next pulse starts a chirp */
 } at_bugs_t;
