@@ -1555,11 +1555,20 @@ static int sl_load(uint32_t k)
     apply_preset(fk);
     return 1;
 }
-/* slot k's values as a part would load them (the editor's UP_GET): the record's, or the factory sound's on INIT: the engine's EDIT defaults,
- * the sound's pairs, its level and its arp / chord keys. 0 ok */
+/* factory sound (e, fk)'s values as a part would load them, on INIT: the engine's EDIT defaults, the sound's pairs, its level and its arp / chord keys. v holds EXT_P_LEN (a pair may name an
+ * extension slot, past P_COUNT) */
+static void ds_values(uint32_t e, uint32_t fk, int16_t *v)
+{
+    uint32_t i;
+    for (i = 0; i < P_COUNT; i++)
+        v[i] = (int16_t)(i < P_E0 ? TP[i].def : ENGINES[e]->edit[i - P_E0].def);
+    for (i = 0; i < 3u && ds_get(e, fk); i++)
+        ds_put(ds_get(e, fk), v, (int)i);
+}
+/* slot k's values as a part would load them (the editor's UP_GET): the record's, or its factory sound's; v holds EXT_P_LEN */
 static void sl_values(uint32_t k, int16_t *v)
 {
-    uint32_t e, fk, i;
+    uint32_t e, fk;
     if (up_used(k)) {
         up_values(up_rec(k), v);
         return;
@@ -1568,13 +1577,7 @@ static void sl_values(uint32_t k, int16_t *v)
         e = 0;
         fk = 0;
     }
-    for (i = 0; i < P_COUNT; i++)
-        v[i] = (int16_t)(i < P_E0 ? TP[i].def : ENGINES[e]->edit[i - P_E0].def);
-    if (ds_get(e, fk)) {
-        ds_put(ds_get(e, fk), v, 0);
-        ds_put(ds_get(e, fk), v, 1);
-        ds_put(ds_get(e, fk), v, 2);
-    }
+    ds_values(e, fk, v);
 }
 
 /* the parts that play slot k (t->user) load its factory sound again once the record is gone (the selected part's PATCHES, the editor's) */

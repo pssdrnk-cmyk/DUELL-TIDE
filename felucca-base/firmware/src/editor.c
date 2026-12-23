@@ -428,6 +428,7 @@ static int ed_flash_stop(void)
 #include "editor_map.c"                      /* DUELL: the MIDI MAP (cmds 85..88; INFO 4B 01 1) */
 #include "editor_bypass.c"                   /* BYPASS (cmd 89; INFO 5B 01 1) */
 #include "editor_erase.c"                    /* ERASE_ALL (cmd 80) */
+#include "editor_sounds.c"                   /* SOUNDS (cmd 92; INFO 44 01 bit 3): the numbers the unit shows */
 #if DUELL_MEASURE
 #include "editor_measure.c"                  /* MEASURE (cmd 91), measuring builds only (DUELL_MEASURE=1) */
 #endif
@@ -540,6 +541,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         return;
     }
     if (ed_erase_handle(cmd, a, na)) { ed_send(); return; }
+    if (ed_sounds_handle(cmd, a, na)) { ed_send(); return; }
 #if DUELL_MEASURE
     if (ed_measure_handle(cmd, a, na)) { ed_send(); return; }
 #endif
@@ -601,8 +603,9 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(0x4B); ed_b(1); ed_b(1);   /* DUELL: bit 0 = the MIDI MAP, MAP_GET .. MAP_RESET (cmds 85..88, editor_map.c) */
         ed_b(0x4F); ed_b(1); ed_b(1);   /* bit 0 = a part's values are read AS SHOWN at the MORPH fader (morph_view) and written as the knob writes (ed_put);
                                          * TRACK_DUMP's byte 1 and TRACK_PARAM's scope + 4 = the stored Original; WATCH bit 2 = TRACK_CHANGED for the other shown part */
-        ed_b(0x44); ed_b(1); ed_b(7);   /* DUELL with TIDE: bit 0 = this firmware is the TIDE fork (the version string stays "DUELL 1.1"; plain DUELL sends no 44 tag); bit 1 = the backup can GET object 41, FM6's voice bank (editor_backup.c);
-                                         * bit 2 = 192 patch slots, one per factory sound and USER slot: SLOT_HI (cmd 90) and the backup's id 47 (slots 129..192), LIST pages 5 and 6 */
+        ed_b(0x44); ed_b(1); ed_b(15);  /* DUELL with TIDE: bit 0 = this firmware is the TIDE fork (the version string stays "DUELL 1.1"; plain DUELL sends no 44 tag); bit 1 = the backup can GET object 41, FM6's voice bank (editor_backup.c);
+                                         * bit 2 = 192 patch slots, one per factory sound and USER slot: SLOT_HI (cmd 90) and the backup's id 47 (slots 129..192), LIST pages 5 and 6;
+                                         * bit 3 = a sound has a number of its own, #1.. and U1.., which is not its slot: SOUNDS (cmd 92, editor_sounds.c) */
         break;
     case ED_GET:
     case ED_SET:
@@ -775,7 +778,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
     case ED_UP_GET: {                                      /* slot -> slot, used, engine, name, P_COUNT x v14, 16 x (note,
                                                             * flags), (v5) kind [, 16 x hi], category, SAVED
                                                             * (upreset.c up_parse). A factory slot: its sound's values, no pattern */
-        int16_t v[P_COUNT];
+        int16_t v[EXT_P_LEN];                              /* (sl_values: a factory sound's pairs may name an extension slot, past P_COUNT) */
         char nm[13] = {0};
         const up_rec_t *r;
         uint32_t u;

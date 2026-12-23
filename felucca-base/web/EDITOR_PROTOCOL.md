@@ -310,6 +310,7 @@ at 1..3 and hides 6 5 8: what it sets still plays the right kit, and the device 
 | 87 MAP_ARM (DUELL, MIDI MAP) | code lo, code hi, part rule; or nothing (cancel) | rc (0 armed, 3 invalid) |
 | 88 MAP_RESET (DUELL, MIDI MAP) | — | rc 0, save |
 | 90 SLOT_HI (TIDE b12, INFO `44 01` bit 2) | 1 | **no reply**. The slot byte of the ONE next command counts from 128 ("b12: 175 slots") |
+| 92 SOUNDS (TIDE b24, INFO `44 01` bit 3) | op 0 FACTORY: 0, first v14; op 1 OWN: 1; op 2 PARTS: 2; op 3 VALUES: 3, sound v14 | the op, then what it asks for ("b24: the sound numbers") |
 
 A slot number above 2 (or a request too short) gets no reply. (Before DUELL 0.2.9, without flash `SMP_BEGIN`, `SMP_WRITE`, `SMP_END`
 and `SMP_ERASE` got no reply.)
@@ -1099,8 +1100,25 @@ TIDE b12 ("every factory sound editable") gives the factory sounds #125..#171 a 
 - **Archive version 7** (`duell-backup`): the patches of slots 129..175 are `{id: 47, slot: k − 128, size, crc, data}` objects after the id 40 ones. Reading rules: a version 5 or 6 file is read as before and **leaves the slots 129..175 as they are** (it has none: no removals there); a version 5 or 6 file with an id 47 object is damaged. A version 7 file makes the patches exactly the file's, the slots 129..175 included. **A version 7 file going to a unit WITHOUT the bit** restores everything else, skips the id 47 patches and says so in the plan: "N patches of slots 129..175 need TIDE b12 or newer; they are not restored".
 - **`slots175`** (top-level, b12; review PR 99): `true` when the backup was made of a unit with the 175 slots. Only such a file makes a unit's slots 129..175 the file's on restore (removes the saved ones it lacks); a file without it, of any version (a 128-slot unit's), leaves them as they are. `jam/jam_dev.py` writes and reads the same.
 - **SLOT_HI timing** (review PR 99): the command must follow SLOT_HI within 1 s. A later one is refused (rc 1, nothing done), never applied to slot − 128; send SLOT_HI and the command back to back.
-- **Favorites.** The slot favorite bits (`ED_FAV_GET` / `ED_FAV_SET` with engine = NENGINES) still cover the slots 0..127 only; the editor offers no star for 128..174.
-- **The editor** (`web/editor/`): `unit.js` (`slots175`, `nslots`, `label`, `sreq`), `librarian.js` (every PATCH_RAW message through `sreq`), `patches_ui.js` (the list and the wide view show 175 slots, 11 rows of 16), `duellbackup.js` (`VERSION 7`, `PATCH_ID2`, pages 5 and 6), `mockunit.js` (the default mock is the b12 unit; `new MockUnit({ slots175: false })` or `?mock=128` is the unit of before).
+- **Favorites.** The slot favorite bits (`ED_FAV_GET` / `ED_FAV_SET` with engine = NENGINES) still cover the slots 0..127 only; the editor offers no star for 128..174. (b24: the slots from 128 on have engine 13, "b24: the sound numbers".)
+- **The editor** (`web/editor/`): `unit.js` (`slots175`, `nslots`, `label`, `sreq`), `librarian.js` (every PATCH_RAW message through `sreq`), `patches_ui.js` (the list and the wide view show 175 slots, 11 rows of 16), `duellbackup.js` (`VERSION 7`, `PATCH_ID2`, pages 5 and 6), `mockunit.js` (the default mock is the b12 unit, `?mock=b12`; `new MockUnit({ slots175: false })` or `?mock=128` is the unit of before).
+
+## b24: the sound numbers (SOUNDS 92; INFO 44 01 bit 3)
+
+Until b23 the number of a sound was its place in the patch list, slot + 1, so a saved sound hid the factory sound of its slot. **TIDE b24 gives every sound a number of its own, which is not its slot.** The factory sounds are **#1..#188** in the order of `tools/sound_numbers.json` (`docs/PATCH_NUMBERS.md`); they are always in the list. The player's saved sounds are **U1, U2 ..**: every slot has a U number, and one is shown only while its slot holds a saved record. A unit announces it with **bit 3 (value 8) of INFO's `44 01 flags`** (flags 15 on a b24 unit). **On a unit without the bit nothing of this section applies: a sound's number is its slot, as before.**
+
+Nothing moved. Slots, records, the slot byte of every command, MIDI programs, backup objects, multis and projects are as they were; `UP_LIST`, `UP_GET` and `UP_LOAD` still answer for a slot, with its factory sound where nothing is saved. Command 92 is what an editor needs to show the numbers. An op byte first; a number is a v14 and counts from 0:
+
+- **0 FACTORY, first v14** -> `0, first v14, count, total v14`, then per sound `engine, index, slot v14, category, star, name string`. At most 16 sounds, 0 past the end. `engine, index` is what `PRESET` loads and `FAV_SET` stars; the slot is the one that shows this sound in `UP_LIST` while nothing is saved there.
+- **1 OWN** -> `1, first, save v14, low, high, n v14`, then `n` slots, each a v14: the slot of U1, U2 .. The first `save` (150) of them can all hold a record at once. A new sound goes to the first free one from index `first` (25: U26) up to `save`, then to those before it, and passes over a slot whose room is full: `low` (126) records in the slots below 128, `high` (24) in the others.
+- **2 PARTS** -> `2`, then per part `kind, number v14`: 1 a factory sound (`#` number + 1), 2 a saved one (`U` number + 1), 0 neither (the unit shows INIT). It is what the unit's own screens show. An engine change keeps it.
+- **3 VALUES, sound v14** -> `3, sound v14, P_COUNT x v14`: the values of a factory sound, as `UP_GET` gives them for a slot. (`UP_GET` cannot, where a saved sound has the slot.) Past the last sound: no values.
+
+Another op, or one without its number: the op alone. The command changes nothing on the unit.
+
+- **Stars.** `FAV_GET` / `FAV_SET` with engine = NENGINES (16) are the saved sounds of the slots 0..127, with **engine 13** those of the slots 128..191 (index = slot - 128). A factory sound's star is its engine and index. A star set on a slot that holds no saved record goes to its factory sound.
+- **Files.** `number` in a `duell-patches` file and `slot` in a `duell-backup` file stay the slot (+ 1 in the first), so a file of before goes back where it was.
+- **The editor**: `unit.js` (`numbered`, `rows`, `at`, `label`, `idOf`, `nextFree`, `isTarget`, `readPlayed`; an id from `FAC` = 256 on is a factory sound), `librarian.js` (only the player's own places are written), `patches_ui.js`, `mockunit.js` (`new MockUnit({ numbers: true })`, `?mock=1`; `?mock=b12` is the unit of before). `layout.json` has the same tables for the simulated unit: `SHOW`, `OWN`, `OWN_SAVE`, `OWN_FIRST`.
 
 ## PATCH_RAW (84; DUELL 0.2.19, INFO tag `5A 01 caps`, bit 0)
 
