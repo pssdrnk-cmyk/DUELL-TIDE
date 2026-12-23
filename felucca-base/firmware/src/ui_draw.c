@@ -3315,11 +3315,12 @@ static void tide_put(int32_t x, int32_t y, uint16_t c, uint32_t a16)   /* blend 
     if (q && a16)
         *q = swap16(a16 >= 16u ? c : ux_mix(swap16(*q), c, (int32_t)(a16 * 100u / 16u)));
 }
-/* the glow of a line whose middle is yc16 (1/16 px) at column x: r px each way, pct at the line, falling off with the square (b22, the front page's look) */
-static void spl_glow(int32_t x, int32_t yc16, int32_t r, uint16_t c, int32_t pct)
+/* the glow of a line whose middle is yc16 (1/16 px) at column x: r px each way, pct at the line, falling off with the square (b22, the front page's look); the rows from
+ * end on are left alone (a nearer swell's) */
+static void spl_glow(int32_t x, int32_t yc16, int32_t r, uint16_t c, int32_t pct, int32_t end)
 {
     int32_t y;
-    for (y = (yc16 >> 4) - r; y <= (yc16 >> 4) + r; y++) {
+    for (y = (yc16 >> 4) - r; y <= (yc16 >> 4) + r && y < end; y++) {
         const int32_t d = y * 16 + 8 - yc16, a = r * 16 - (d < 0 ? -d : d);
         uint16_t *q = tide_pp(x, y);
         if (q && a > 0)
@@ -3388,7 +3389,7 @@ static void splash_logo_draw(int32_t y0, int32_t h)
             *q = swap16(ux_mix(T_BG, d > 0 ? sea : T_TEXT, a));
         }
         if (!pl->hc)
-            spl_glow(x, wy16, 8, ln, (int32_t)(fade * 3u));
+            spl_glow(x, wy16, 11, ln, (int32_t)(fade * fade * 9u / 32u), 240);
         for (y = (wy16 >> 4) - 1; y <= (wy16 >> 4) + 1 && fade; y++) {   /* the water line, 1.25 px, anti-aliased */
             int32_t lo = wy16 - 10, hi = wy16 + 10, a0 = y * 16, a1 = a0 + 16, cov = (a1 < hi ? a1 : hi) - (a0 > lo ? a0 : lo);
             if (cov > 0)
@@ -3441,13 +3442,15 @@ static void spl_sea(uint32_t st, uint16_t c1, uint16_t c2)
             const int32_t yc = SPL_SEA[k].y16 + (sine_i((uint32_t)x * SPL_SEA[k].dx + SPL_SEA[k].ph - SPL_SEA[k].sp * t) * SPL_SEA[k].a16 >> 15);
             const int32_t lo = yc - SPL_SEA[k].w16 / 2, hi0 = lo + SPL_SEA[k].w16, hi = hi0 < cov ? hi0 : cov;
             int32_t y;
+            if (!hc)                                      /* every line glows, the nearer the wider */
+                spl_glow(x, yc, 4 + k * 7 / 12, col[k], (40 + k * 3) * f / 24 * f / 24, (cov + 15) >> 4);
             for (y = lo >> 4; lo < hi && y <= (hi - 1) >> 4; y++) {
                 const int32_t a0 = y * 16, a1 = a0 + 16, c = (a1 < hi ? a1 : hi) - (a0 > lo ? a0 : lo);
                 if (hc ? c >= 8 && f >= 12 : c > 0)
-                    tide_put(x, y, col[k], hc ? 16u : (uint32_t)(c * SPL_SEA[k].al * f) / 2400u);
+                    tide_put(x, y, col[k], hc ? 16u : (uint32_t)(c * (100 + SPL_SEA[k].al) * f) / 4800u);
             }
-            if (!hc && k > 8 && yc < cov)                 /* the four nearest glow */
-                spl_glow(x, yc, k - 6, col[k], (k - 5) * 7 * f / 24);
+            if (!hc && k > 6 && yc < cov)                 /* .. and the near ones are white-hot in the middle, as a neon tube */
+                tide_put(x, yc >> 4, T_TEXT, (uint32_t)((k - 6) * f) / 20u);
             cov = lo < cov ? lo : cov;
         }
     }

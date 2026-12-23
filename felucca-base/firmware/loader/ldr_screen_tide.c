@@ -4,24 +4,24 @@
  *     rows 40 .. 89    the splash's wordmark, where the splash has it (W1: the letters cut by the glowing water line, white above it, pink under it)
  *     row 116          WRITING                       face S, centred
  *     row 150          45 %                          the percent as a big value (face N) and its unit (face M) on one baseline, centred
- *     rows 152 .. 172  the progress, x 22 .. 217: part 1's pink wave and part 2's green one, glowing up to the percent, thin in the line colour ahead, soft ends
- *     rows 186 .. 204  DO NOT SWITCH OFF             in a filled pill in amber (warn: "careful"), the text in the ground colour
+ *     rows 151 .. 185  the progress, x 22 .. 217: part 1's pink wave and part 2's green one, neon tubes with a wide glow up to the percent, thin in the line colour ahead, soft ends
+ *     rows 194 .. 212  DO NOT SWITCH OFF             in a filled pill in amber (warn: "careful"), the text in the ground colour
  * Rows are the capitals' last rows. Only drawing lives here: buffers, colours, bitmaps, the band renderer. The data: ldr_screen_tide_data.h (tools/gen_loader_screen_tide.py). */
 #include "ldr_screen_tide_data.h"
 
-#define LS_BAND_H 44u                           /* the strip: 240 x 44 pixels, 21,120 B */
-#define LS_UP_Y 129u                            /* the band that changes with the percent: the percent and the waves (rows 129 .. 172) */
-#define LS_BAND_TAB 0, 44, 85, 129, 173, 212, 240   /* the whole screen in bands of LS_BAND_H rows at most, LS_UP_Y .. + LS_BAND_H one of them */
-#define LS_NB 6u
+#define LS_BAND_H 57u                           /* the strip: 240 x 57 pixels, 27,360 B */
+#define LS_UP_Y 129u                            /* the band that changes with the percent: the percent and the waves (rows 129 .. 185) */
+#define LS_BAND_TAB 0, 40, 92, 129, 186, 240   /* the whole screen in bands of LS_BAND_H rows at most, LS_UP_Y .. + LS_BAND_H one of them */
+#define LS_NB 5u
 #define LS_BUDGET_MS 400u                       /* a draw longer than this: the screen gives up */
 #define LS_WM_X 24                              /* the wordmark's top-left: the splash's place */
 #define LS_WM_Y 40
 #define LS_WRITING_ROW 116                      /* capitals' last rows */
 #define LS_PCT_ROW 150
-#define LS_PILL_Y 186                           /* the pill's top row; its text's capitals end on row LS_PILL_Y + 14 */
-#define LS_BAR_X0 22u                           /* the water line: x 22 .. 217 (both included), its middle on row LS_LINE_Y (1/16 px: + 8), a swing of 5 px, 4 px of glow */
+#define LS_PILL_Y 194                           /* the pill's top row; its text's capitals end on row LS_PILL_Y + 14 */
+#define LS_BAR_X0 22u                           /* the water line: x 22 .. 217 (both included), its middle on row LS_LINE_Y (1/16 px: + 8), a swing of 6 px, 10 px of glow */
 #define LS_BAR_X1 217u
-#define LS_LINE_Y 162u
+#define LS_LINE_Y 168u
 #define LS_SOFT 12u                             /* its soft ends, px */
 
 static uint16_t ls_buf[240u * LS_BAND_H];       /* byte-swapped RGB565, the order the panel takes */
@@ -111,16 +111,16 @@ static void ls_blend(int32_t x, int32_t y, uint32_t y0, uint16_t c, int32_t pct)
     }
 }
 
-/* one column of a glowing line: its middle m (1/16 px), half its thickness t (1/16 px), the glow g rows each way (0 none), f of LS_SOFT the soft end. The glow falls off with the
+/* one column of a glowing line: its middle m (1/16 px), half its thickness t (1/16 px), the glow g rows each way (0 none), f of LS_SOFT the soft end (gf the glow's). The glow falls off with the
  * square, as the front page's waves; a row the stroke covers whole has the plain colour */
-static void ls_stroke(uint32_t x, int32_t m, int32_t t, int32_t g, uint32_t f, uint16_t c, uint32_t y0)
+static void ls_stroke(uint32_t x, int32_t m, int32_t t, int32_t g, uint32_t f, uint32_t gf, uint16_t c, uint32_t y0)
 {
     const int32_t top = m - t, bot = m + t;
     int32_t row;
     for (row = (m >> 4) - g; g && row <= (m >> 4) + g; row++) {
         const int32_t d = row * 16 + 8 - m, a = g * 16 - (d < 0 ? -d : d);
         if (a > 0)
-            ls_blend((int32_t)x, row, y0, c, (int32_t)(55u * f / LS_SOFT) * a / (g * 16) * a / (g * 16));
+            ls_blend((int32_t)x, row, y0, c, (int32_t)(68u * gf * gf / (LS_SOFT * LS_SOFT)) * a / (g * 16) * a / (g * 16));
     }
     for (row = top >> 4; row <= (bot - 1) >> 4; row++) {
         const int32_t a = (row * 16 + 16 < bot ? row * 16 + 16 : bot) - (row * 16 > top ? row * 16 : top);
@@ -138,23 +138,25 @@ static uint32_t ls_soft(uint32_t x, uint32_t x0, uint32_t x1)   /* 1 .. LS_SOFT:
 static void ls_wordline(uint32_t y0)
 {
     uint32_t x;
-    if (y0 > LS_WM_Y + 41u || y0 + LS_BAND_H <= LS_WM_Y + 25u)
+    if (y0 > LS_WM_Y + 46u || y0 + LS_BAND_H <= LS_WM_Y + 20u)
         return;
     for (x = 8; x < 232u; x++)
-        ls_stroke(x, (LS_WM_Y + 33) * 16 + LS_WAVE[x * 8u / 15u % LS_WAVE_N] * 28 / 120, 12, 8, ls_soft(x, 8, 231), LS_C0, y0);
+        ls_stroke(x, (LS_WM_Y + 33) * 16 + LS_WAVE[x * 8u / 15u % LS_WAVE_N] * 28 / 120, 12, 11, ls_soft(x, 8, 231), ls_soft(x, 8, 231), LS_C0, y0);
 }
 
 /* the progress: part 1's wave and part 2's cross each other, thick and glowing up to the percent, thin in the line colour ahead; they travel with the percent */
 static void ls_water(uint32_t pct, uint32_t y0)
 {
     uint32_t x, k, xe = pct ? ls_bar_end(pct) : 0u;
-    if (y0 > LS_LINE_Y + 10u || y0 + LS_BAND_H <= LS_LINE_Y - 10u)
+    if (y0 > LS_LINE_Y + 18u || y0 + LS_BAND_H <= LS_LINE_Y - 18u)
         return;
     for (k = 0; k < 2u; k++)
         for (x = LS_BAR_X0; x <= LS_BAR_X1; x++) {
             const uint32_t on = pct && x <= xe, i = x + pct * 2u + k * 28u;
-            const int32_t m = (int32_t)LS_LINE_Y * 16 + 8 + LS_WAVE[i % LS_WAVE_N] * 80 / 120;
-            ls_stroke(x, m, on ? 18 : 8, on ? 4 : 0, ls_soft(x, LS_BAR_X0, LS_BAR_X1), on ? (k ? LS_C0 : LS_C2) : LS_LINE, y0);
+            const int32_t m = (int32_t)LS_LINE_Y * 16 + 8 + LS_WAVE[i % LS_WAVE_N] * 96 / 120;
+            ls_stroke(x, m, on ? 18 : 8, on ? 10 : 0, ls_soft(x, LS_BAR_X0, LS_BAR_X1), on ? ls_soft(x, LS_BAR_X0, xe) : 0u, on ? (k ? LS_C0 : LS_C2) : LS_LINE, y0);
+            if (on)                                       /* white-hot in the middle, as a neon tube */
+                ls_blend((int32_t)x, m >> 4, y0, LS_TEXT, (int32_t)(45u * ls_soft(x, LS_BAR_X0, LS_BAR_X1) / LS_SOFT));
         }
 }
 
