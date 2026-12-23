@@ -167,6 +167,23 @@ static int proj_pack(project_store_t *out, const project_t *q)
     return 1;
 }
 #ifndef PROJ_HOST
+/* ANALOG's E7 was its own filter's KEY TRK (0..127, 64 as it came) before filter 1 took that filter's place, and nothing read the byte until b22 made it INT2, OSC 2's interval (-24..24). A multi
+ * of that time still holds it, and the range's fit would make it +24 semitones: a value or a lock outside INT2's range is the old one, so none (0: the sound as it was) */
+static void ec_old_ktr(project_t *q, uint32_t t)
+{
+    const param_desc_t *r = &ENG_ANALOG.edit[7];
+    motion_store_t *m = &q->motion;
+    uint32_t i, n = 0;
+    if (q->t[t].p[P_E7] < r->min || q->t[t].p[P_E7] > r->max)
+        q->t[t].p[P_E7] = 0;
+    for (i = 0; i < m->count; i++) {
+        motion_event_t ev = m->event[i];
+        if (MOTION_TRK(&ev) != t || MOTION_TID(&ev) != P_E7 || (ev.value >= r->min && ev.value <= r->max))
+            m->event[n++] = ev;
+    }
+    memset(m->event + n, 0, (MOTION_MAX - n) * sizeof m->event[0]);
+    m->count = (uint8_t)n;
+}
 /* the parts of a project or a multi just unpacked that play an engine that was cut: converted (engconv.c), with their End B, their locks and the factory sound they came from */
 static void ec_project(project_t *q)
 {
@@ -174,6 +191,8 @@ static void ec_project(project_t *q)
     for (t = 0; t < NSHOWN; t++) {
         proj_trk_t *d = &q->t[t];
         e = d->engine;
+        if (ENGINES[e] == &ENG_ANALOG)
+            ec_old_ktr(q, t);
         if (!ENGI_CUT(e))
             continue;
         memset(ec_in, 0, sizeof ec_in);

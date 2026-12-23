@@ -1209,6 +1209,23 @@ int main(void)
         }
         project_erase(15);
         ck("  the STRESS TEST scene: the 24 dB filters and three sends on both parts, insert + SAT on part 1, EQ + ducker on part 2, RANDOM delay, SHIM (the record's PITCH BOTH loads as UP, 0.2.25), part 2's arp", ok);
+        {   /* b22: WIRED SNAIL's record (its first version) holds the 64 of ANALOG's old filter KEY TRK in the byte that is INT2 now, on both parts */
+            static project_t q;
+            uint32_t m6 = 0;
+            scene_load(15, "M04_WIRED_SNAIL");
+            ok = !trk[0].eng_req && !trk[1].eng_req && !trk[0].p[P_E7] && !trk[1].p[P_E7];
+            project_erase(15);
+            memset(&q, 0, sizeof q);
+            q.t[0].p[P_E7] = 64;
+            q.t[1].p[P_E7] = -24;
+            q.motion.event[m6].place = MOTION_PLACE(0, 0, P_E7); q.motion.event[m6].param = MOTION_PARAM(P_E7, MOTION_LOCK); q.motion.event[m6++].value = 64;
+            q.motion.event[m6].place = MOTION_PLACE(0, 1, P_E7); q.motion.event[m6].param = MOTION_PARAM(P_E7, MOTION_LOCK); q.motion.event[m6++].value = 7;
+            q.motion.event[m6].place = MOTION_PLACE(0, 2, P_E1); q.motion.event[m6].param = MOTION_PARAM(P_E1, MOTION_LOCK); q.motion.event[m6++].value = 64;
+            q.motion.count = (uint8_t)m6;
+            ec_project(&q);
+            ok &= !q.t[0].p[P_E7] && q.t[1].p[P_E7] == -24 && q.motion.count == 2u && q.motion.event[0].value == 7 && q.motion.event[1].value == 64 && !q.motion.event[2].param;
+        }
+        ck("  b22: ANALOG's old KEY TRK (64) in a multi of before is no OSC 2 interval, nor is its lock; an INT2 of -24 and a lock of 7 stay", ok);
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
         memcpy(before, nor, sizeof nor);
         ck("project_erase of an unchanged factory slot: ALREADY FACTORY, nothing written (1.1: no ERASE card)", project_erase(0) == 1 && msg_is("ALREADY FACTORY") &&
