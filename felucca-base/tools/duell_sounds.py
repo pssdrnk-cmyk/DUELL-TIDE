@@ -462,13 +462,14 @@ SOUNDS = [
             50, 59, 45, 59, 96, 74, 75, 4, 68, 75, 51, 48, 47, 93, 82, 78, 5, 87, 61, 34, 34, 44, 92, 83, 77, 5, 70, 50, 44, 53, 76, 91, 99, 88, 9,
             88, 69, 55, 51, 72, 90, 85, 88, 8, 87, 56, 45, 39, 50, 98, 93, 91, 0, 97, 80, 60, 99, 60, 46, 50, 50, 21, 37, 6, 5,
          ]),
-    # Two saws a few cents apart swell open slowly like a brass section and settle, the pitch glides from note to note,
+    # Two saws a few cents apart swell open slowly like brass and settle on a hump at 1.6 kHz, the pitch glides from note to note,
     # a slow vibrato comes in late, in a very large room. Mono.
     dict(engine='ANALOG', idx=55, place=(2, 'BRAZEN'), name='BLUE RAIN', cat='LEAD', bseed=4736, bamt=17,  # #32
          p={
-            'ATK': 62, 'DEC': 90, 'SUS': 112, 'REL': 94, 'KTRK': 34, 'CHOR': 34, 'DLY': 22, 'REV': 100, 'VOICE': 1, 'GLIDE': 70, 'GLMODE': 1, 'FREEA': 36, 'FREEB': 60,
-            'FREED': 2, 'E2ATK': 86, 'E2DEC': 104, 'E2SUS': 74, 'E2REL': 92, 'E2FLT': 24, 'L2RATE': 86, 'L2WAVE': 0, 'L2FADE': 100, 'EQLG': 0, 'EQLF': 18, 'TRIM': 94,
-            'E1': 'SAW', 'E2': 16, 'E3': 64, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1, 'L2TRIG': 0,
+            'EQMQ': 3, 'EQMF': 8, 'EQMG': 9, 'ATK': 62, 'DEC': 90, 'SUS': 112, 'REL': 94, 'KTRK': 34, 'CHOR': 34, 'DLY': 22, 'REV': 100, 'VOICE': 1, 'GLIDE': 70, 'GLMODE': 1,
+            'FREEA': 36, 'FREEB': 60, 'FREED': 2, 'E2ATK': 86, 'E2DEC': 104, 'E2SUS': 74, 'E2REL': 92, 'E2FLT': 24, 'L2RATE': 86, 'L2WAVE': 0, 'L2FADE': 100, 'EQLG': -3,
+            'EQLF': 18, 'TRIM': 91, 'E1': 'SAW', 'E2': 16, 'E3': 64, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1,
+            'L2TRIG': 0,
          },
          bend={
             'FREEA': 40, 'E2': 22, 'CHOR': 54, 'E2FLT': 25,
@@ -996,10 +997,10 @@ SOUNDS = [
     # the slow pitch wobble of the tape and its lost top.
     dict(engine='ANALOG', idx=42, place=(3, 'MARBLE RUN'), name='SUNBLEACHED', cat='LEAD', lcat='PLUCK', bseed=4872, bamt=17,  # #71 (listed at its place: no number moves)
          p={
-            'ATK': 40, 'DEC': 84, 'SUS': 92, 'REL': 74, 'KTRK': 40, 'CHOR': 20, 'DLY': 30, 'REV': 46, 'VOICE': 2, 'GLIDE': 46, 'GLMODE': 1, 'FREEA': 29, 'FREEB': 62,
-            'FREED': 2, 'E2ATK': 68, 'E2DEC': 80, 'E2SUS': 36, 'E2REL': 70, 'E2FLT': 21, 'L2RATE': 46, 'L2WAVE': 0, 'ITYPE': 'TAPE', 'IA': 50, 'IB': 74, 'IC': 80,
-            'IMIX': 127, 'TRIM': 96, 'E1': 'SUB', 'E2': 13, 'E3': 84, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('LFO2', 'PITCH', 1),
-            'LTRIG': 1, 'L2TRIG': 1,
+            'EQMQ': 3, 'EQMF': -5, 'EQMG': 7, 'ATK': 40, 'DEC': 84, 'SUS': 92, 'REL': 74, 'KTRK': 40, 'CHOR': 20, 'DLY': 30, 'REV': 46, 'VOICE': 2, 'GLIDE': 46, 'GLMODE': 1,
+            'FREEA': 30, 'FREEB': 62, 'FREED': 2, 'E2ATK': 68, 'E2DEC': 80, 'E2SUS': 36, 'E2REL': 70, 'E2FLT': 21, 'L2RATE': 46, 'L2WAVE': 0, 'ITYPE': 'TAPE', 'IA': 50,
+            'IB': 74, 'IC': 80, 'IMIX': 127, 'TRIM': 94, 'E1': 'SUB', 'E2': 13, 'E3': 84, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8),
+            'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'FREEA': 34, 'IA': 84, 'REV': 64,
