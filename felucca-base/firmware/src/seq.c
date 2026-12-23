@@ -1840,6 +1840,17 @@ static int midi_all_off(uint32_t pkt)                 /* CC 123 All Notes Off / 
     return ((pkt >> 8) & 0xF0u) == 0xB0u && (d1 == 123u || d1 == 120u);
 }
 static inline __attribute__((always_inline)) int midi_is_on(uint32_t pkt) { return ((pkt >> 8) & 0xF0u) == 0x90u && ((pkt >> 24) & 0x7Fu); }
+/* what MIDI_DRAIN_ON counts: a note-on that starts a voice. One on a channel no part hears does nothing, and a key the arp only collects costs little and must be there before the arp's step
+ * later in this block, or a chord's first step is a wrong note (b23 review) */
+static inline __attribute__((always_inline)) int midi_on_starts(uint32_t pkt)
+{
+    uint32_t ch = (pkt >> 8) & 0x0Fu;
+    const track_t *t;
+    if (!midi_is_on(pkt) || (song.g[G_ROUTE] != 1 && !midi_own(ch)))
+        return 0;
+    t = midi_track(ch);
+    return !arp_mode(t) || atgt_bits(t) || (duell_mode == DM_LAYER && (!arp_mode(&trk[1]) || atgt_bits(&trk[1])));
+}
 /* STOP ALL: a note-on still waiting in the ring was played before it, so it does not start after it */
 static __attribute__((noinline)) void midi_drop_on(void)
 {
@@ -2061,7 +2072,7 @@ static void events_block(uint32_t n)
         if ((int32_t)(all - end) > 0)
             end = all;
         while (mi_r != end) {
-            if ((int32_t)(mi_r - all) >= 0 && midi_is_on(midi_in_q[mi_r % MQ]) && ++on > MIDI_DRAIN_ON)
+            if ((int32_t)(mi_r - all) >= 0 && midi_on_starts(midi_in_q[mi_r % MQ]) && ++on > MIDI_DRAIN_ON)
                 break;
             midi_in_take(mi_r++ % MQ);
             EVL(3u, evz);

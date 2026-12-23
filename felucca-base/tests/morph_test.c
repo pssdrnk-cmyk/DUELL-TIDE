@@ -1633,22 +1633,22 @@ static void test_rules(void)
 
 
 /* ---------------------------------------------------- item 154: the owner's BREADBIN steps --- */
-/* "ROLL (AMOUNT 8), back to the LFO page: the same percentages; AMOUNT 50 / 60, roll again: still the same". The roll itself is tested on his case: #15 BREADBIN (a TRIO sound until b22, ANALOG 47 now), the LFO 1 DEST depths
+/* "ROLL (AMOUNT 8), back to the LFO page: the same percentages; AMOUNT 50 / 60, roll again: still the same". The roll itself is tested on his case: his was #15 BREADBIN; since b23 that sound is gone and #17 SYNC BASS, ANALOG 59, stands in for it, the LFO 1 DEST depths
  * at 17 / 11 (the owner's numbers), the TWIN depths and SUB / CYCLE slots the patch has. AMOUNT is the SIZE of the change (a uniform 1 .. AMOUNT % of the range, both signs): at 8 % almost every
  * non-zero value is different, as it is at 50 / 60 %, and the bigger AMOUNT moves it further, never a chance that "something" changes. */
 static void test_item154(void)
 {
     static const uint32_t AM[3] = {8, 50, 60};
     uint32_t te = eng_by_name("ANALOG"), a, s, i, ok_move = 1, ok_size = 1, ok_pit = 1, ok_xmove = 1, ok_xsize = 1, ok_a = 1, ok_b = 1, ok_view = 1;
-    static const uint32_t XI[] = {X_ENV2, X_LFO2, X_SUBLVL, X_CYRISE, X_CYFALL};   /* TWIN ENV 2 / LFO 2, SUB LEVEL, CYCLE RISE / FALL: non-zero in BREADBIN */
+    static const uint32_t XI[] = {X_ENV2, X_LFO2, X_SUBLVL, X_CYRISE, X_CYFALL};   /* TWIN ENV 2 / LFO 2, SUB LEVEL, CYCLE RISE / FALL: non-zero in SYNC BASS */
     static const uint32_t PI[] = {P_LD_FLT, P_LD_SHP, P_LD_AMP};
     double mean[3][3] = {{0}}, xmean[3][5] = {{0}};
     uint32_t moved[3][3] = {{0}}, xmoved[3][5] = {{0}}, n = 0;
     int8_t o[EXT_P_LEN], end[EXT_P_LEN];
     char b[240];
     fresh(te, 0);
-    host_ds_load(&trk[0], te, 47);
-    check("item 154: #15 BREADBIN is the factory sound loaded (ANALOG, TWIN on, CYCLE and SUB set)", str_eq(ds_name(te, 47), "BREADBIN") && trk[0].p[P_TWTYPE] && trk[0].p[XW_BASE + X_SUBLVL] && trk[0].p[XW_BASE + X_CYRISE]);
+    host_ds_load(&trk[0], te, 59);
+    check("item 154: #17 SYNC BASS is the factory sound loaded (ANALOG, TWIN on, CYCLE and SUB set)", str_eq(ds_name(te, 59), "SYNC BASS") && trk[0].p[P_TWTYPE] && trk[0].p[XW_BASE + X_SUBLVL] && trk[0].p[XW_BASE + X_CYRISE]);
     trk[0].p[P_LD_PIT] = 0;                             /* the owner's LFO 1 DEST page: PITCH 0, MULTI CUTOFF 17, SHAPE 11, AMP 11 */
     trk[0].p[P_LD_FLT] = 17;
     trk[0].p[P_LD_SHP] = 11;
@@ -1686,7 +1686,7 @@ static void test_item154(void)
         for (k = 0; k < 5u; k++)
             ok_xmove &= xmoved[a][k] >= 0.97 * n;
     }
-    snprintf(b, sizeof b, "item 154: BREADBIN, SMART, AMOUNT 8 / 50 / 60: the LFO 1 DEST depths 17 / 11 / 11 differ in End B in >= 95 %% of 400 rolls each (the rest: the band-pass window of the filter's no-dead-path rule has no room) (MULTI CUTOFF depth %.0f / %.0f / %.0f %%, SHAPE %.0f / %.0f / %.0f %%, AMP %.0f / %.0f / %.0f %%)",
+    snprintf(b, sizeof b, "item 154: SYNC BASS, SMART, AMOUNT 8 / 50 / 60: the LFO 1 DEST depths 17 / 11 / 11 differ in End B in >= 95 %% of 400 rolls each (the rest: the band-pass window of the filter's no-dead-path rule has no room) (MULTI CUTOFF depth %.0f / %.0f / %.0f %%, SHAPE %.0f / %.0f / %.0f %%, AMP %.0f / %.0f / %.0f %%)",
              100.0 * moved[0][0] / n, 100.0 * moved[1][0] / n, 100.0 * moved[2][0] / n, 100.0 * moved[0][1] / n, 100.0 * moved[1][1] / n, 100.0 * moved[2][1] / n,
              100.0 * moved[0][2] / n, 100.0 * moved[1][2] / n, 100.0 * moved[2][2] / n);
     check(b, ok_move);

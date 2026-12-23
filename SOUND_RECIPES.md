@@ -545,7 +545,7 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 ## 7.13 BASILDON (tribute: Essex synth-pop, LAYER, 117 BPM; M13 in 0.2.23 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M13_BASILDON.bin`)
 - A tribute (owner: at most 2 or 3 tribute multis): early synth-pop, a step-sequenced bass in 8ths under a metallic riff [S: [MusicRadar, Depeche Mode synths](https://www.musicradar.com/how-to/depeche-mode-synths) (16-step sequencing, the ARP 2600), [Syntorial, Everything Counts bass](https://www.syntorial.com/preset-recipe/depeche-mode-everything-counts-bass/)]; no melody copied.
 - **Part 1: #7 FM BASS 2** (FM6; 1.15): TRN -12, a SEQUENCER arp at 1/8, GATE 71: `0(acc) 0 0 0 0 0 0 +7` (SPEC 3.7 P06 8TH PULSE); LEVEL 109.
-- **Part 2: #86 TIN TOLL** (on TRIO until TIDE b22, ANALOG since; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
+- **Part 2: #86 PIPE STAB** (b23; until then TIN TOLL, TRIO and later ANALOG, which the record in tests/scenes/spare still holds; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
 - **Globals:** delay 1/8 dotted, PING-PONG, FDBK 31; PLATE SIZE 71 DAMP 57 (the 80s plate [G]). Loudness -18.4 dB.
 
 ## 7.14 SEVENOAKS (tribute: Kent's rave-era duo, LAYER, 127 BPM; M14 in 0.2.23; 0.2.24: spare, `tests/scenes/spare/M14_SEVENOAKS.bin`)

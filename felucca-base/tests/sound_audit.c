@@ -73,7 +73,10 @@
 #define AUDIT_HIT_TRIM (-4.5)
 #define AUDIT_REL_MARGIN 3.0           /* rule (6): a sustaining sound's MED at most this far under the median MED of the sustaining ones */
 static const char *const AUDIT_RISERS[] = {"WHITE OUT", "MOOR WIND", "LESLIE STORM", "RAIN CHIMES", "VOID SHIMMER"};   /* VOID SHIMMER: b9, its sub an octave under the key swells in over its 20 s cycle (T-3 5 s), a drone by design; RAIN CHIMES: its arp is one LFO phrase now (TRIG NOTE no longer restarts per step), so its 0.25 Hz LFO 2 filter sweep runs its 4 s cycle as the recipe says */
-static const char *const AUDIT_KEEP[] = {"RAIN CHIMES"};   /* keep-as-designed: exempt from quiet body, falls away, quiet vs others (BACKSPIN until
+static const char *const AUDIT_KEEP[] = {"RAIN CHIMES", "CHESS PLUCK", "NINTH CHORD", "SAMPLE CHORD", "FELT PIANO", "REVERSE KEYS"};
+                                               /* b23: CHESS PLUCK leaves a dark, quiet rest under its hit; NINTH CHORD's and SAMPLE CHORD's key plays a whole chord and is trimmed for it (the audit plays one of its notes); FELT PIANO is a
+                                                * struck string that dies away and still rings at 9 s; REVERSE KEYS swells for one bar and stops dead. Their levels were set in a phrase (soundlab, SL_PHRASE) */
+                                               /* keep-as-designed: exempt from quiet body, falls away, quiet vs others (BACKSPIN until
                                                 * 0.2.8: retired with SLICE). RAIN CHIMES: a few chimes in a reverb, its median sits on the -21 dBFS line (-20.9 before the reverb's
                                                 * pre-delay, audit E3, moved a little of its tail later: -21.1); the bank lane may lift it */
 
@@ -155,7 +158,7 @@ static int au_known(const ds_sound_t *s)
     return 0;
 }
 /* one aftertouch convention per category (audit T09, 2026-11-05): a sound of the 128 that routes AT routes it to SATURATION (BASS) or to a filter / the
- * engine's timbre (CUT, TWIN CUTOFF, SHAPE: LEAD PAD PLUCK KEYS), ACID to either (the 303 player's SAT or cutoff); FX and PERC are free. 1 = keeps it */
+ * engine's timbre (CUT, TWIN CUTOFF, SHAPE: LEAD PAD PLUCK KEYS), ACID to either (the 303 player's SAT or cutoff); a bass of GROUND to its TONE (SHP), as all of GROUND's sounds (b23, #12 DUB FLOOR); FX and PERC are free. 1 = keeps it */
 static int au_at_ok(const ds_sound_t *s, uint32_t n)
 {
     uint32_t i;
@@ -164,7 +167,7 @@ static int au_at_ok(const ds_sound_t *s, uint32_t n)
     for (i = 0; i < 8u; i++)
         if (ds_value(s, MSLOT_ID(i), 0) == MS_AT) {
             int32_t d = ds_value(s, MSLOT_ID(i) + 1u, 0);
-            return s->cat == CAT_BASS ? d == MD_DIST : s->cat == CAT_ACID ? d == MD_DIST || d == MD_CUT : d == MD_CUT || d == MD_CUT2 || d == MD_SHP;
+            return s->cat == CAT_BASS ? d == MD_DIST || (s->eng == ENGI_GROUND && d == MD_SHP) : s->cat == CAT_ACID ? d == MD_DIST || d == MD_CUT : d == MD_CUT || d == MD_CUT2 || d == MD_SHP;
         }
     return 1;
 }
@@ -329,7 +332,8 @@ int main(void)
         char cpk[16];
         if (only && !str_eq(s->name, only))
             continue;
-        if (ds_value(s, P_LTRIG, 0) != 1 || ds_value(s, P_L2TRIG, 0) != (str_eq(s->name, "HISS CHORD") ? 0 : 1))   /* (def 0: a sound that leaves it out fails. HISS CHORD, b22: its LFO 2 is a
+        if (ds_value(s, P_LTRIG, 0) != (str_eq(s->name, "DUB SIREN") ? 0 : 1) ||   /* (b23: a press of the siren starts its sweep at the same place, LPHASE) */
+             ds_value(s, P_L2TRIG, 0) != (str_eq(s->name, "HISS CHORD") ? 0 : 1))   /* (def 0: a sound that leaves it out fails. HISS CHORD, b22: its LFO 2 is a
                                                                                                                      * swell between the kicks; FREE it would sit where the sound was loaded, NOTE puts it on the beat the note comes on) */
             why = "FAIL (LFO TRIG not FREE)";   /* DUELL 0.2.2: every factory sound sets both LFOs FREE itself */
         else if (!au_at_ok(s, n))
@@ -356,7 +360,7 @@ int main(void)
             why = "FAIL (falls away)";
         else if (!hit && sound9 && !au_riser(s) && !au_keep(s) && A->med16 < med_all - AUDIT_REL_MARGIN)
             why = "FAIL (quiet vs others)";
-        else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s))
+        else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s) && !str_eq(s->name, "REVERSE KEYS"))   /* (b23: it swells for one bar of the tempo, a tap ends before it is there) */
             why = "FAIL (quiet tap)";
         else if (!bok)   /* (DUELL 1.1: an End B the owner made as values (sounds.c ds_endb, PT_VER 4) is his, not a seed's roll: not judged by the seed windows.
                                                          * With TIDE a factory sound's End B is always its seed's MUSICAL roll (morph.c, tide.h TIDE_FACTORY_CFG: the block is not read), so it is judged) */

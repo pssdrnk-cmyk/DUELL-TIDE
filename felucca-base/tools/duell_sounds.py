@@ -162,11 +162,11 @@ SOUNDS = [
          ]),
     # The four-operator bass of the Detroit records: patch ROUND BASS with its ratios moved up (MRAT 1), so the body is hollow (odd harmonics), a knock in front (CYCLE once on CUT) and a level
     # that falls a little (ENV2 on AMP: the patch's own envelope holds). Velocity opens the modulators. End B: the filter a little more open.
-    dict(engine='FM6', idx=18, place=(2, 'ELASTIC BASS'), name='SOLID BASS', cat='BASS', bseed=4431, bamt=20,  # #10
+    dict(engine='FM6', idx=18, place=(2, 'ELASTIC BASS'), name='SOLID BASS', cat='BASS', bseed=63980, bamt=20,  # #10
          p={
-            'TRANS': -12, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'REL': 50, 'KTRK': 10, 'E8': 2, 'E2': 2, 'E4': 1,
-            'FREEA': 33, 'FREEB': 14, 'E2ATK': 0, 'E2DEC': 88, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 10, 'TRIM': 115, 'E3': 14, 'E5': 2,
-            'MOD2': ('VEL', 'E3', 10), 'E1': 0, 'MOD3': ('CYCLE', 'CUT', 34), 'MOD4': ('ENV2', 'AMP', 24), 'CYCLE MODE': 1, 'CYCLE RISE': 0,
+            'TRANS': -12, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'KTRK': 10, 'E8': 2, 'E2': 2, 'E4': 1,
+            'FREEA': 33, 'FREEB': 14, 'E2ATK': 0, 'E2DEC': 88, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 10, 'TRIM': 110, 'E3': 14, 'E5': 2,
+            'MOD2': ('VEL', 'E3', 10), 'E1': 0, 'MOD3': ('CYCLE', 'CUT', 34), 'MOD4': ('ENV2', 'AMP', 12), 'CYCLE MODE': 1, 'CYCLE RISE': 0,
             'CYCLE FALL': 54,
          },
          bend={'FREEA': 43, 'E2FLT': 18, 'E3': 18}),
@@ -175,35 +175,35 @@ SOUNDS = [
     dict(engine='ANALOG', idx=46, place=(2, 'FUZZ BASS'), name='SUB 303', cat='ACID', lcat='BASS', bseed=4431, bamt=20,  # #11
          p={
             'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0,
-            'DLY': 20, 'GLIDE': 61, 'GLMODE': 1, 'FREEA': 35, 'FREEB': 108, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 102, 'E2SUS': 0, 'E2REL': 102,
-            'E2FLT': 34, 'E1': 7, 'E2': 0, 'E3': 0, 'TRIM': 102, 'SUB LEVEL': 104, 'SUB OCTAVE': 1, 'SUB WAVE': 0,
+            'DLY': 20, 'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 108, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 102, 'E2SUS': 0, 'E2REL': 102,
+            'E2FLT': 30, 'E1': 7, 'E2': 0, 'E3': 0, 'TRIM': 101, 'SUB LEVEL': 127,
          },
          bend={'FREEA': 43, 'FREEB': 114, 'E2FLT': 40, 'E2DEC': 110}),
     # Dub techno's soft floor: clean (DIRT 0), dark, a round push after every kick that is gone before the next, a second small one behind it (RUN 38); the band makes it breathe (ALIVE).
     # End B: the push hangs on longer (TAIL up).
     dict(engine='GROUND', idx=4, place=(3, 'ARP BASS'), name='DUB FLOOR', cat='BASS', bseed=42012, bamt=20,  # #12
          p={
-            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 120, 'E1': 38, 'E2': 20, 'E3': 0, 'E4': 80, 'E5': 32,
+            'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 40, 'KTRK': 0, 'TRIM': 119, 'E1': 38, 'E2': 20, 'E3': 0, 'E4': 80, 'E5': 32,
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E1': 20, 'E2': 24, 'E5': 58}),
     # Minimal acid without the drive: a square 303 an octave up whose cutoff wanders by itself (LFO 1 CHAOS), through a slow deep phaser and an echo. Hold one note and it keeps moving.
     # End B: more open, moves further.
-    dict(engine='ANALOG', idx=39, place=(3, 'CARTRIDGE'), name='LIQUID 303', cat='ACID', lcat='BASS', bseed=58970, bamt=20,  # #13
+    dict(engine='ANALOG', idx=39, place=(3, 'CARTRIDGE'), name='LIQUID 303', cat='ACID', lcat='BASS', bseed=15773, bamt=20,  # #13
          p={
             'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 40, 'KTRK': 0,
-            'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 112, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'E2FLT': 18, 'E1': 8,
-            'E2': 0, 'E3': 0, 'LWAVE': 5, 'LRATE': 34, 'LD_FLT': 14, 'ITYPE': 6, 'IA': 26, 'IB': 70, 'IC': 60, 'IMIX': 90, 'DLY': 50, 'REV': 16,
-            'TRIM': 104,
+            'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 104, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'E2FLT': 18, 'E1': 8,
+            'E2': 0, 'E3': 0, 'LWAVE': 5, 'LRATE': 34, 'LD_FLT': 11, 'ITYPE': 6, 'IA': 26, 'IB': 70, 'IC': 60, 'IMIX': 90, 'DLY': 50, 'REV': 16,
+            'TRIM': 100,
          },
          bend={'FREEA': 54, 'FREEB': 102, 'E2FLT': 20, 'LD_FLT': 17}),
     # Early deep house: one square almost closed (24 dB), a short soft opening at the front, a sine an octave under it, a breath of chorus. Round and quiet about it.
     # End B: the filter opens, a room, a wider chorus.
-    dict(engine='ANALOG', idx=60, place=(5, 'WOW BASS'), name='SOFT SQUARE', cat='BASS', bseed=20784, bamt=20,  # #14
+    dict(engine='ANALOG', idx=60, place=(5, 'WOW BASS'), name='SOFT SQUARE', cat='BASS', bseed=926, bamt=20,  # #14
          p={
             'TRANS': -12, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 6, 'DEC': 84, 'SUS': 70, 'REL': 48, 'KTRK': 12,
             'E1': 1, 'E2': 0, 'E3': 0, 'FREEA': 34, 'FREEB': 14, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 72, 'E2SUS': 20, 'E2REL': 50, 'E2FLT': 9,
-            'CHOR': 14, 'TRIM': 99, 'SUB LEVEL': 50, 'SUB OCTAVE': 1, 'SUB WAVE': 0,
+            'CHOR': 14, 'TRIM': 99, 'SUB LEVEL': 50,
          },
          bend={'FREEA': 46, 'E2FLT': 14, 'CHOR': 26, 'REV': 22}),
     # A reed blown by mouth: a narrow pulse through a dark 24 dB filter with a nasal bump at 1 kHz, a breath of noise at
@@ -211,9 +211,9 @@ SOUNDS = [
     dict(engine='ANALOG', idx=47, place=(6, 'BREADBIN'), name='MELODICA', cat='LEAD', lcat='BASS', bseed=4617, bamt=17,  # #15 (listed at its place: no number moves)
          p={
             'MOD6': ('KEY', 'AMP', -16), 'ATK': 56, 'DEC': 80, 'SUS': 108, 'REL': 54, 'KTRK': 30, 'DLY': 62, 'REV': 44, 'VOICE': 2, 'FREEA': 46, 'FREEB': 48, 'FREED': 2,
-            'E2ATK': 0, 'E2DEC': 72, 'E2SUS': 0, 'E2REL': 50, 'L2RATE': 86, 'L2WAVE': 0, 'L2FADE': 86, 'EQMG': 8, 'EQMF': 0, 'EQMQ': 3, 'EQLG': -9, 'EQLF': 20, 'TRIM': 102,
+            'E2ATK': 0, 'E2DEC': 72, 'E2SUS': 0, 'E2REL': 50, 'L2RATE': 86, 'L2WAVE': 0, 'L2FADE': 86, 'EQMG': 8, 'EQMF': 0, 'EQMQ': 3, 'EQLG': -9, 'EQLF': 20, 'TRIM': 99,
             'E1': 'PWM', 'E2': 5, 'E3': 40, 'E4': 7, 'E5': 94, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 9), 'MOD3': ('ENV2', 'PITCH', -9),
-            'MOD4': ('LFO2', 'AMP', 14), 'MOD5': ('ENV2', 'E4', 12), 'LTRIG': 1, 'L2TRIG': 0,
+            'MOD4': ('LFO2', 'AMP', 14), 'MOD5': ('ENV2', 'E4', 12), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'FREEA': 52, 'REV': 60, 'DLY': 76, 'E4': 11,
@@ -225,7 +225,7 @@ SOUNDS = [
             'TRANS': -12, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 34, 'DEC': 112, 'SUS': 56, 'REL': 72, 'KTRK': 20,
             'GLIDE': 45, 'GLMODE': 1, 'E1': 1, 'E2': 16, 'E3': 50, 'E4': 3, 'FREEA': 36, 'FREEB': 40, 'FREED': 2, 'E2ATK': 40, 'E2DEC': 108,
             'E2SUS': 0, 'E2REL': 80, 'E2FLT': 18, 'ITYPE': 9, 'IA': 104, 'IB': 50, 'IC': 72, 'IMIX': 127, 'LRATE': 54, 'LWAVE': 0, 'LD_FLT': 0,
-            'REV': 14, 'TRIM': 100, 'SUB LEVEL': 70, 'SUB OCTAVE': 1, 'SUB WAVE': 2, 'E5': 14, 'LD_SHP': 0, 'LD_PIT': 1,
+            'REV': 14, 'TRIM': 100, 'SUB LEVEL': 70, 'SUB WAVE': 2, 'E5': 14, 'LD_SHP': 0, 'LD_PIT': 0,
          },
          bend={'FREEA': 42, 'E2FLT': 24, 'E2': 22, 'REV': 30}),
     dict(engine='ANALOG', idx=59, was=(6, 12), name='SYNC BASS', cat='BASS', bseed=60951,  # #17
@@ -447,8 +447,8 @@ SOUNDS = [
          p={
             'EQMQ': 3, 'EQMF': 8, 'EQMG': 9, 'ATK': 62, 'DEC': 90, 'SUS': 112, 'REL': 94, 'KTRK': 34, 'CHOR': 34, 'DLY': 22, 'REV': 100, 'VOICE': 1, 'GLIDE': 70, 'GLMODE': 1,
             'FREEA': 36, 'FREEB': 60, 'FREED': 2, 'E2ATK': 86, 'E2DEC': 104, 'E2SUS': 74, 'E2REL': 92, 'E2FLT': 24, 'L2RATE': 86, 'L2WAVE': 0, 'L2FADE': 100, 'EQLG': -3,
-            'EQLF': 18, 'TRIM': 91, 'E1': 'SAW', 'E2': 16, 'E3': 64, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1,
-            'L2TRIG': 0,
+            'EQLF': 18, 'TRIM': 86, 'E1': 'SAW', 'E2': 16, 'E3': 64, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1,
+            'L2TRIG': 1,
          },
          bend={
             'FREEA': 40, 'E2': 22, 'CHOR': 54, 'E2FLT': 25,
@@ -457,9 +457,9 @@ SOUNDS = [
     # ENV 2 bends the wave and opens the filter at the front only; velocity bends it further. `bend`: longer, wider, brighter.
     dict(engine='WAVE', idx=36, place=(3, 'PIXEL HERO'), name='SAMPLE CHORD', cat='KEYS', lcat='LEAD', bseed=8114, bamt=20,  # #33
          p={
-            'CHRD': 4, 'VOIC': 0, 'ATK': 8, 'DEC': 76, 'SUS': 30, 'REL': 54, 'DIST': 44, 'KTRK': 24, 'CHOR': 44, 'DLY': 30, 'REV': 34, 'SPRD': 40,
-            'FREEA': 57, 'FREEB': 10, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 66, 'E2SUS': 0, 'E2REL': 56, 'E2FLT': 34, 'ITYPE': 5, 'IA': 84, 'IB': 108,
-            'IC': 102, 'IMIX': 127, 'TRIM': 127, 'E1': 0, 'E2': 30, 'E3': 8, 'E5': 2, 'E6': 42, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'E3', 24),
+            'CHRD': 4, 'VOIC': 0, 'ATK': 8, 'DEC': 76, 'SUS': 30, 'REL': 54, 'DIST': 44, 'KTRK': 24, 'CHOR': 44, 'DLY': 16, 'REV': 34, 'SPRD': 40,
+            'FREEA': 62, 'FREEB': 10, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 66, 'E2SUS': 0, 'E2REL': 56, 'E2FLT': 34, 'ITYPE': 5, 'IA': 84, 'IB': 108,
+            'IC': 102, 'IMIX': 127, 'TRIM': 123, 'E1': 0, 'E2': 30, 'E3': 8, 'E5': 2, 'E6': 42, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'E3', 24),
             'MOD3': ('ENV2', 'E3', 63), 'LTRIG': 1, 'L2TRIG': 1, 'EQLG': -3, 'EQLF': 8,
          },
          bend={
@@ -467,10 +467,10 @@ SOUNDS = [
          }),
     # The high string of an old electronic organ: a pulse and its octave through a band-pass that follows the key, a slow
     # drift in the pulse width and pitch, a wide chorus. Polyphonic.
-    dict(engine='ANALOG', idx=48, place=(6, 'BANSHEE'), name='VOX HUMANA', cat='LEAD', bseed=6804, bamt=17,  # #34
+    dict(engine='ANALOG', idx=48, place=(6, 'BANSHEE'), name='VOX HUMANA', cat='LEAD', bseed=35897, bamt=17,  # #34
          p={
             'EQLF': 18, 'EQLG': -4, 'ATK': 68, 'DEC': 90, 'SUS': 127, 'REL': 90, 'KTRK': 63, 'CHOR': 84, 'REV': 62, 'FREEA': 50, 'FREEB': 16, 'FREEC': 56, 'FREED': 1,
-            'LRATE': 84, 'LWAVE': 1, 'LD_PIT': 1, 'EQHG': -6, 'EQHF': -12, 'L2RATE': 50, 'L2WAVE': 1, 'TRIM': 107, 'E1': 'PWM', 'E2': 7, 'E3': 70, 'E5': 60, 'E8': 12,
+            'LRATE': 84, 'LWAVE': 1, 'LD_PIT': 1, 'EQHG': -6, 'EQHF': -12, 'L2RATE': 50, 'L2WAVE': 1, 'TRIM': 110, 'E1': 'PWM', 'E2': 7, 'E3': 70, 'E5': 60, 'E8': 12,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 7), 'MOD3': ('LFO2', 'SHP', 20), 'LTRIG': 1, 'L2TRIG': 1, 'SPRD': 50,
          },
          bend={
@@ -481,9 +481,9 @@ SOUNDS = [
     dict(engine='WAVE', idx=39, place=(6, 'OBOE-ISH'), name='LONG GUITAR', cat='LEAD', bseed=7363, bamt=17,  # #35
          p={
             'ATK': 80, 'DEC': 90, 'SUS': 127, 'REL': 88, 'KTRK': 40, 'DLY': 58, 'REV': 84, 'VOICE': 2, 'GLIDE': 58, 'GLMODE': 1, 'FREEA': 44, 'FREEB': 20, 'FREED': 1,
-            'E2ATK': 112, 'E2DEC': 110, 'E2SUS': 127, 'E2REL': 86, 'L2RATE': 84, 'L2WAVE': 0, 'L2FADE': 104, 'ITYPE': 'FUZZ', 'IA': 90, 'IB': 76, 'IC': 90, 'IMIX': 127,
-            'TRIM': 114, 'E1': 'RESO', 'E2': 0, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 6), 'MOD3': ('LFO2', 'PITCH', 1), 'MOD4': ('ENV2', 'SHP', 14), 'LTRIG': 1,
-            'L2TRIG': 0,
+            'E2ATK': 104, 'E2DEC': 110, 'E2SUS': 127, 'E2REL': 86, 'L2RATE': 84, 'L2WAVE': 0, 'L2FADE': 104, 'ITYPE': 'FUZZ', 'IA': 90, 'IB': 76, 'IC': 90, 'IMIX': 127,
+            'TRIM': 117, 'E1': 'RESO', 'E2': 0, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 6), 'MOD3': ('LFO2', 'PITCH', 1), 'MOD4': ('ENV2', 'SHP', 14), 'LTRIG': 1,
+            'L2TRIG': 1,
          },
          bend={
             'FREEA': 50, 'E2': 12, 'REV': 104,
@@ -687,11 +687,11 @@ SOUNDS = [
          }),
     # One long key is the pulse (dub techno, after Vainqueur): a minor eleventh in fourths on two saws under a 24 dB filter that LFO 1 closes and opens in eighths (a saw, restarted by the key),
     # while LFO 2 lifts it over four bars. Filter only: no arp, no gate. `bend`: deeper pulses, a longer echo, a bigger room.
-    dict(engine='ANALOG', idx=40, place=(5, 'PLATE CHOIR'), name='PULSE CHORD', cat='KEYS', lcat='PAD', bseed=3874, bamt=20,  # #50
+    dict(engine='ANALOG', idx=40, place=(5, 'PLATE CHOIR'), name='PULSE CHORD', cat='KEYS', lcat='PAD', bseed=28023, bamt=20,  # #50
          p={
-            'CHRD': 14, 'VOIC': 0, 'ATK': 20, 'DEC': 92, 'SUS': 112, 'REL': 86, 'LWAVE': 2, 'LSYNC': 6, 'LTRIG': 0, 'LD_FLT': -24, 'KTRK': 12,
+            'CHRD': 14, 'VOIC': 0, 'ATK': 20, 'DEC': 92, 'SUS': 112, 'REL': 86, 'LWAVE': 2, 'LSYNC': 6, 'LTRIG': 1, 'LD_FLT': -32, 'KTRK': 12,
             'CHOR': 60, 'DLY': 44, 'REV': 70, 'SPRD': 40, 'FREEA': 34, 'FREEB': 40, 'FREED': 2, 'L2SYNC': 1, 'L2FLT': 8, 'L2WAVE': 0, 'L2TRIG': 1,
-            'TRIM': 91, 'E1': 0, 'E2': 18, 'E7': 14, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8),
+            'TRIM': 90, 'E1': 0, 'E2': 18, 'E7': 14, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8),
          },
          bend={
             'FREEA': 40, 'FREEB': 50, 'LD_FLT': -30, 'CHOR': 90, 'DLY': 74, 'REV': 96, 'TRIM': 89,
@@ -711,8 +711,8 @@ SOUNDS = [
     # A harder key gives more glass. End B: a little brighter and wider, a longer tail.
     dict(engine='FM6', idx=20, place=(5, 'WHISPER PAD'), name='FIRST LIGHT', cat='PAD', bseed=18433, bamt=25,  # #52
          p={
-            'LRATE': 17, 'LWAVE': 1, 'LD_FLT': 8, 'KTRK': 16, 'CHOR': 66, 'DLY': 18, 'REV': 78, 'SPRD': 40, 'FREEA': 50, 'FREEB': 0, 'E2ATK': 0, 'E2DEC': 92, 'E2SUS': 0, 'E2REL': 90, 'E2FLT': 26, 'TRIM': 111, 'E7': 24, 'E8': 47,
-            'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
+            'LRATE': 17, 'LWAVE': 1, 'LD_FLT': 8, 'KTRK': 16, 'CHOR': 66, 'DLY': 18, 'REV': 78, 'SPRD': 40, 'FREEA': 50, 'FREEB': 0, 'E2ATK': 0, 'E2DEC': 92, 'E2SUS': 0, 'E2REL': 90, 'E2FLT': 26, 'TRIM': 110, 'E7': 24, 'E8': 47,
+            'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1, 'LSYNC': 1,
          }),
     # Rain on a big city at night (ATMOS, the scene RAIN): a wash, far drops as puffs of dark noise and near ones whose bubble rings, half pulled onto the note; it comes in gusts. Nothing under 300 Hz.
     # One voice (LEG): a held note is the place, a new one goes on without a gap. `bend`: a downpour, close by.
@@ -729,7 +729,7 @@ SOUNDS = [
     dict(engine='ANALOG', idx=56, place=(6, 'STRING MACH'), name='SLOW PHASER', cat='PAD', bseed=926, bamt=25,  # #54
          p={
             'ATK': 86, 'DEC': 100, 'SUS': 122, 'REL': 99, 'KTRK': 10, 'CHOR': 80, 'DLY': 22, 'REV': 62, 'SPRD': 40, 'FREEA': 57, 'FREEB': 4, 'ITYPE': 6, 'IA': 22, 'IB': 112, 'IC': 88, 'IMIX': 127, 'EQLG': -5, 'EQMG': 3,
-            'TRIM': 96, 'E1': 0, 'E2': 7, 'E3': 96, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('CYCLE', 'CUT', 5), 'CYCLE RISE': 108, 'CYCLE FALL': 108, 'LTRIG': 1, 'L2TRIG': 1,
+            'TRIM': 96, 'E1': 0, 'E2': 7, 'E3': 96, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('CYCLE', 'CUT', 5), 'CYCLE RISE': 108, 'CYCLE FALL': 108, 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE SYNC': 1,
          }),
     dict(engine='WHEEL', idx=2, name='CHOIR LOFT', cat='PAD', bseed=63541,  # #55
          p={
@@ -943,7 +943,7 @@ SOUNDS = [
     # PHYS plays three notes at most with these few extras: KTRK stays 0 and no insert, or it is two. `bend`: the hand lets go, the strings ring on.
     dict(engine='PHYS', idx=12, place=(2, 'WIRE HARP'), name='GUITAR CHOP', cat='KEYS', lcat='PLUCK', bseed=42660, bamt=20,  # #70
          p={
-            'CHRD': 4, 'VOIC': 3, 'ATK': 0, 'DEC': 90, 'SUS': 0, 'REL': 44, 'KTRK': 0, 'DIST': 64, 'DLY': 64, 'REV': 30, 'FREEA': 64, 'TRIM': 126,
+            'CHRD': 4, 'VOIC': 3, 'ATK': 0, 'DEC': 90, 'SUS': 0, 'REL': 44, 'KTRK': 0, 'DIST': 64, 'DLY': 64, 'REV': 30, 'FREEA': 56, 'TRIM': 124,
             'E1': 1, 'E2': 32, 'E3': 45, 'E4': 92, 'E5': 70, 'E6': 120, 'E7': 0, 'E8': 16, 'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
             'SPRD': 30,
          },
@@ -956,7 +956,7 @@ SOUNDS = [
          p={
             'EQMQ': 3, 'EQMF': -5, 'EQMG': 7, 'ATK': 40, 'DEC': 84, 'SUS': 92, 'REL': 74, 'KTRK': 40, 'CHOR': 20, 'DLY': 30, 'REV': 46, 'VOICE': 2, 'GLIDE': 46, 'GLMODE': 1,
             'FREEA': 30, 'FREEB': 62, 'FREED': 2, 'E2ATK': 68, 'E2DEC': 80, 'E2SUS': 36, 'E2REL': 70, 'E2FLT': 21, 'L2RATE': 46, 'L2WAVE': 0, 'ITYPE': 'TAPE', 'IA': 50,
-            'IB': 74, 'IC': 80, 'IMIX': 127, 'TRIM': 94, 'E1': 'SUB', 'E2': 13, 'E3': 84, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8),
+            'IB': 74, 'IC': 80, 'IMIX': 127, 'TRIM': 94, 'E1': 'SUB', 'E2': 8, 'E3': 84, 'E8': 12, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8),
             'MOD3': ('LFO2', 'PITCH', 1), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
@@ -964,12 +964,12 @@ SOUNDS = [
          }),
     # A trumpet with a harmon mute, close to the microphone: thin fundamental, a formant at 1 to 2 kHz, breath in the tone,
     # a soft attack and a slight vibrato, far back in a big room. Mono, legato.
-    dict(engine='ANALOG', idx=62, place=(5, 'DOO WOP'), name='MUTED HORN', cat='LEAD', lcat='PLUCK', bseed=5290, bamt=17,  # #72 (listed at its place: no number moves)
+    dict(engine='ANALOG', idx=62, place=(5, 'DOO WOP'), name='MUTED HORN', cat='LEAD', lcat='PLUCK', bseed=8728, bamt=17,  # #72 (listed at its place: no number moves)
          p={
-            'MOD4': ('KEY', 'AMP', -16), 'ATK': 58, 'DEC': 86, 'SUS': 104, 'REL': 66, 'KTRK': 14, 'REV': 96, 'DLY': 24, 'VOICE': 2, 'GLIDE': 40, 'GLMODE': 1, 'FREEA': 42,
+            'MOD4': ('KEY', 'AMP', -16), 'ATK': 58, 'DEC': 86, 'SUS': 104, 'REL': 66, 'KTRK': 14, 'REV': 96, 'DLY': 24, 'VOICE': 2, 'GLIDE': 40, 'GLMODE': 1, 'FREEA': 37,
             'FREEB': 46, 'FREEC': 64, 'FREED': 1, 'E2ATK': 62, 'E2DEC': 80, 'E2SUS': 76, 'E2REL': 60, 'E2FLT': 9, 'L2RATE': 87, 'L2WAVE': 0, 'L2FADE': 100, 'EQHG': -8,
-            'EQHF': -14, 'TRIM': 115, 'E1': 'PWM', 'E2': 0, 'E3': 0, 'E4': 13, 'E5': 104, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('LFO2', 'PITCH', 1),
-            'LTRIG': 1, 'L2TRIG': 0,
+            'EQHF': -14, 'TRIM': 111, 'E1': 'PWM', 'E2': 0, 'E3': 0, 'E4': 13, 'E5': 104, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('LFO2', 'PITCH', 1),
+            'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'FREEA': 46, 'REV': 104,
@@ -1156,7 +1156,7 @@ SOUNDS = [
     # End B: brighter and wider, a shorter ring.
     dict(engine='FM6', idx=21, place=(2, 'CLAVICLE'), name='FELT PIANO', cat='KEYS', bseed=2836, bamt=20,  # #85
          p={
-            'KTRK': 20, 'CHOR': 14, 'DLY': 10, 'REV': 58, 'SPRD': 30, 'FREEA': 58, 'FREEB': 0, 'TRIM': 120, 'E7': 4, 'E8': 48,
+            'KTRK': 20, 'CHOR': 14, 'DLY': 10, 'REV': 58, 'SPRD': 30, 'FREEA': 58, 'FREEB': 0, 'TRIM': 112, 'E7': 4, 'E8': 48,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # A hollow tube struck once and drowned in the hall (after Plastikman's "Consumed"): a burst of noise and square rings in the TWIN comb tuned to the note, its feedback negative (odd partials: a pipe closed at one end).
@@ -1164,7 +1164,7 @@ SOUNDS = [
     dict(engine='ANALOG', idx=50, place=(6, 'TIN TOLL'), name='PIPE STAB', cat='KEYS', bseed=38194, bamt=20,  # #86
          p={
             'CHRD': 9, 'VOIC': 0, 'ATK': 10, 'DEC': 86, 'SUS': 0, 'REL': 62, 'KTRK': 10, 'CHOR': 20, 'DLY': 30, 'REV': 96, 'SPRD': 40, 'TWTYPE': 6,
-            'CUT2': 12, 'RES2': -54, 'FREEA': 12, 'FREEB': 6, 'E2ATK': 0, 'E2DEC': 40, 'E2SUS': 0, 'E2REL': 40, 'E2FLT': 52, 'TRIM': 119, 'E1': 1,
+            'CUT2': 12, 'RES2': -54, 'FREEA': 12, 'FREEB': 6, 'E2ATK': 0, 'E2DEC': 40, 'E2SUS': 0, 'E2REL': 40, 'E2FLT': 52, 'TRIM': 108, 'E1': 1,
             'E2': 6, 'E3': 0, 'E4': 60, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
@@ -1398,8 +1398,7 @@ SOUNDS = [
     dict(engine='WAVE', idx=28, place=(3, 'CHIP LEAD'), name='GREY LINE', cat='LEAD', lcat='FX', bseed=5665, bamt=17,  # #106 (listed at its place: no number moves)
          p={
             'ATK': 4, 'DEC': 78, 'SUS': 52, 'REL': 52, 'KTRK': 30, 'REV': 14, 'VOICE': 1, 'FREEA': 42, 'FREEB': 34, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 68, 'E2SUS': 0,
-            'E2REL': 50, 'E2FLT': 20, 'TRIM': 125, 'E1': 'PWM', 'E2': 85, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'LTRIG': 1, 'L2TRIG': 1, 'SUB LEVEL': 34,
-            'SUB OCTAVE': 1, 'SUB WAVE': 0,
+            'E2REL': 50, 'E2FLT': 20, 'TRIM': 123, 'E1': 'PWM', 'E2': 85, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 10), 'LTRIG': 1, 'L2TRIG': 1, 'SUB LEVEL': 34,
          },
          bend={
             'FREEA': 48, 'REV': 36,
@@ -1419,7 +1418,7 @@ SOUNDS = [
     # End B: brighter, rings longer.
     dict(engine='ANALOG', idx=61, place=(5, 'YO YA'), name='CHESS PLUCK', cat='PLUCK', lcat='FX', bseed=4591, bamt=20,  # #108
          p={
-            'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'ATK': 20, 'DEC': 96, 'SUS': 20, 'REL': 78, 'KTRK': 30, 'E1': 4, 'E2': 14, 'E3': 64,
+            'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'ATK': 20, 'DEC': 96, 'SUS': 16, 'REL': 78, 'KTRK': 30, 'E1': 4, 'E2': 14, 'E3': 64,
             'FREEA': 40, 'FREEB': 24, 'FREED': 1, 'E2ATK': 8, 'E2DEC': 84, 'E2SUS': 0, 'E2REL': 80, 'E2FLT': 20, 'MOD2': ('VEL', 'CUT', 8),
             'CHOR': 44, 'DLY': 16, 'REV': 30, 'TRIM': 108, 'E5': 30,
          },
@@ -1429,7 +1428,7 @@ SOUNDS = [
     dict(engine='ANALOG', idx=52, place=(6, 'BELL RING'), name='DUB CLAV', cat='KEYS', lcat='FX', bseed=24466, bamt=20,  # #109
          p={
             'ATK': 0, 'DEC': 85, 'SUS': 0, 'REL': 38, 'KTRK': 30, 'DIST': 30, 'CHOR': 10, 'DLY': 56, 'REV': 30, 'SPRD': 30, 'FREEA': 44, 'FREEB': 30, 'FREEC': 24, 'E2ATK': 0, 'E2DEC': 70, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 30,
-            'TRIM': 124, 'E1': 4, 'E2': 0, 'E3': 0, 'E4': 0, 'E5': 104, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
+            'TRIM': 118, 'E1': 4, 'E2': 0, 'E3': 0, 'E4': 0, 'E5': 104, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     dict(engine='WHEEL', idx=5, name='LESLIE STORM', cat='FX', bseed=30012,  # #110
          p={
@@ -1583,10 +1582,10 @@ SOUNDS = [
     # End B: the gurgle sits higher, a little more room.
     dict(engine='ANALOG', idx=43, place=(3, 'CHIP PULSE'), name='SPIN CYCLE', cat='LEAD', lcat='OTHER', bseed=926, bamt=20,  # #120
          p={
-            'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'ATK': 0, 'DEC': 92, 'SUS': 40, 'REL': 48, 'KTRK': 24, 'VOICE': 2, 'GLIDE': 40,
+            'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'ATK': 0, 'DEC': 92, 'SUS': 52, 'REL': 48, 'KTRK': 24, 'VOICE': 2, 'GLIDE': 40,
             'GLMODE': 1, 'E1': 1, 'E2': 0, 'E3': 0, 'FREEA': 28, 'FREEB': 112, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 92, 'E2SUS': 0, 'E2REL': 70,
-            'E2FLT': 10, 'MOD2': ('CYCLE', 'CUT', 24), 'MOD3': ('VEL', 'CUT', 8), 'DLY': 24, 'REV': 12, 'TRIM': 99, 'CYCLE RISE': 62,
-            'CYCLE FALL': 46, 'CYCLE CURVE': 20, 'E7': 0, 'SUB LEVEL': 40, 'SUB OCTAVE': 1, 'SUB WAVE': 0,
+            'E2FLT': 10, 'MOD2': ('CYCLE', 'CUT', 24), 'MOD3': ('VEL', 'CUT', 8), 'DLY': 24, 'REV': 12, 'TRIM': 98, 'CYCLE RISE': 30,
+            'CYCLE FALL': 30, 'CYCLE CURVE': 20, 'E7': 0, 'SUB LEVEL': 40, 'CYCLE SYNC': 1,
          },
          bend={'FREEA': 42, 'FREEB': 102, 'E2FLT': 14}),
     dict(engine='ANALOG', idx=45, was=(3, 7), name='DUSTY DRONE', cat='PAD', lcat='OTHER', bseed=40486,  # #121
@@ -1610,7 +1609,7 @@ SOUNDS = [
          p={
             'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'ATK': 0, 'DEC': 88, 'SUS': 0, 'REL': 58, 'KTRK': 24, 'VOICE': 1, 'E1': 0, 'E2': 9,
             'E3': 56, 'E7': 20, 'FREEA': 35, 'FREEB': 44, 'TWTYPE': 0, 'CUT2': 40, 'RES2': 52, 'DRV2': 60, 'E2ATK': 0, 'E2DEC': 78, 'E2SUS': 0,
-            'E2REL': 60, 'MOD2': ('VEL', 'CUT2', 10), 'L2WAVE': 5, 'L2RATE': 24, 'DLY': 36, 'REV': 18, 'TRIM': 109, 'TWIN LINK': 0, 'TWIN ENV2': 24,
+            'E2REL': 60, 'MOD2': ('VEL', 'CUT2', 10), 'L2WAVE': 5, 'L2RATE': 24, 'DLY': 36, 'REV': 18, 'TRIM': 107, 'TWIN LINK': 0, 'TWIN ENV2': 24,
             'FREED': 2, 'E2FLT': 22, 'E8': -12, 'MOD3': ('LFO2', 'E2', 14),
          },
          bend={'FREEA': 45, 'CUT2': 46, 'REV': 27}),
@@ -1618,7 +1617,7 @@ SOUNDS = [
     # the level the cube of the ramp, as a struck chord dies turned round. End B: wider, a touch brighter.
     dict(engine='WAVE', idx=34, place=(5, 'AAH CHOIR'), name='REVERSE KEYS', cat='FX', lcat='OTHER', bseed=27695, bamt=20,  # #123
          p={
-            'ESYNC': 1, 'ATK': 105, 'DEC': 6, 'SUS': 0, 'REL': 6, 'E2ATK': 105, 'E2DEC': 6, 'E2SUS': 0, 'E2REL': 6, 'CHRD': 7, 'VOIC': 1, 'KTRK': 16, 'CHOR': 50, 'REV': 14, 'SPRD': 60, 'FREEA': 50, 'FREEB': 6, 'TRIM': 103,
+            'ESYNC': 1, 'ATK': 105, 'DEC': 6, 'SUS': 0, 'REL': 6, 'E2ATK': 105, 'E2DEC': 6, 'E2SUS': 0, 'E2REL': 6, 'CHRD': 7, 'VOIC': 1, 'KTRK': 16, 'CHOR': 50, 'REV': 14, 'SPRD': 60, 'FREEA': 50, 'FREEB': 6, 'TRIM': 110,
             'E1': 30, 'E2': 0, 'E3': 8, 'E5': 2, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('AENV', 'AMP', 63), 'MOD3': ('ENV2', 'AMP', 63), 'MOD4': ('AENV', 'E3', 40), 'MOD5': ('ENV2', 'CUT', 20), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was DIAL TONE. Felucca's own factory preset TRIO ARP LEAD
@@ -1627,8 +1626,8 @@ SOUNDS = [
     # filter that closes after the hit. Polyphonic; the drive adds a tone an octave under the root.
     dict(engine='ANALOG', idx=57, place=(6, 'ARP LEAD'), name='FIFTH LEAD', cat='LEAD', lcat='OTHER', bseed=5243, bamt=17,  # #124 (listed at its place: no number moves)
          p={
-            'ATK': 6, 'DEC': 82, 'SUS': 36, 'REL': 58, 'KTRK': 30, 'DLY': 24, 'REV': 20, 'CHOR': 16, 'FREEA': 42, 'FREEB': 60, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 86,
-            'E2SUS': 0, 'E2REL': 58, 'E2FLT': 27, 'TRIM': 105, 'E1': 'SUB', 'E2': 8, 'E3': 64, 'E7': 104, 'E8': 19, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12),
+            'ATK': 6, 'DEC': 82, 'SUS': 40, 'REL': 58, 'KTRK': 30, 'DLY': 24, 'REV': 20, 'CHOR': 16, 'FREEA': 42, 'FREEB': 60, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 86,
+            'E2SUS': 0, 'E2REL': 58, 'E2FLT': 27, 'TRIM': 99, 'E1': 'SUB', 'E2': 8, 'E3': 64, 'E7': 104, 'E8': 19, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12),
             'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
@@ -1929,7 +1928,7 @@ SOUNDS = [
     # End B: brighter and wider, dies sooner, the tremolo slow.
     dict(engine='FM6', idx=22, place=(2, 'MELLOW EP'), name='REED PIANO', cat='KEYS', bseed=3874, bamt=20,  # #155
          p={
-            'LRATE': 90, 'LD_AMP': 44, 'KTRK': 24, 'DIST': 16, 'CHOR': 14, 'DLY': 16, 'REV': 30, 'SPRD': 24, 'EQLG': -3, 'EQMG': 5, 'FREEA': 66, 'FREEB': 0, 'TRIM': 122, 'E7': 6, 'E8': 49,
+            'LRATE': 90, 'LD_AMP': 44, 'KTRK': 24, 'DIST': 16, 'CHOR': 14, 'DLY': 16, 'REV': 30, 'SPRD': 24, 'EQLG': -3, 'EQMG': 5, 'FREEA': 66, 'FREEB': 0, 'TRIM': 116, 'E7': 6, 'E8': 49,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'SAT', 10), 'LTRIG': 1, 'L2TRIG': 1,
          }),
     # a plucked comb wavetable: the position falls with the envelope, a plucked string without a body.

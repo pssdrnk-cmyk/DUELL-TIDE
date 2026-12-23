@@ -133,7 +133,7 @@ with tempfile.TemporaryDirectory() as tmp:
           by["FLASH-WRITE"]["verdict"] == "FAIL" and "CRASH" in by["FLASH-WRITE"]["why"] and by["MATRIX-SH"]["verdict"] == "PASS" and by["SOAK-SHORT"]["verdict"] == "PASS" and r.returncode == 1)
     # --only, --list, --dry-run need no unit
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench_run.py"), "--dry-run", "--only", "DUEL*,SOAK-M07"], capture_output=True, text=True)
-    check("--dry-run --only prints the console words of the tests picked, no unit", "bench load patch 1 15" in r.stdout and "bench load patch 2 28" in r.stdout and "bench mode DUEL" in r.stdout and "2 tests" in r.stdout)
+    check("--dry-run --only prints the console words of the tests picked, no unit", "bench load patch 1 17" in r.stdout and "bench load patch 2 28" in r.stdout and "bench mode DUEL" in r.stdout and "2 tests" in r.stdout)
     # ---- core 1 (the two-core build's columns): the twin plays scenarios (BENCH_SIM_TC), the runner's rules for them (BENCH_TWOCORE1.md)
     def tc_run(scn, *extra):
         o = os.path.join(tmp, "tc_" + scn + "_" + str(len(extra)))

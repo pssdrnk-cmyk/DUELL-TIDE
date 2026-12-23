@@ -624,6 +624,15 @@ static int drain_test(void)
     midi_enqueue(0x0Bu | 0xB0u << 8 | 123u << 16, 1);
     events_block(CTL);
     bad += check("b23 drain: an All Notes Off behind ten note-ons is reached in the same block and leaves nothing on", mi_r == mi_w && !any_gate() && !midi_owners[0]);
+    midi_test_reset();                               /* what starts no voice is not counted (b23 review) */
+    for (i = 0; i < 5u; i++) midi_enqueue(0x09u | 0x99u << 8 | (36u + i) << 16 | 100u << 24, 1);
+    for (i = 0; i < 6u; i++) midi_enqueue(0x09u | 0x90u << 8 | (40u + 2u * i) << 16 | 100u << 24, 1);
+    events_block(CTL);
+    bad += check("b23 drain: five note-ons on a channel no part hears do not hold back the six that play", mi_r == mi_w && MIDI_NOTE_AT(0, 40) && MIDI_NOTE_AT(0, 50));
+    midi_test_reset(); trk[0].p[P_AMODE] = 1; trk[0].p[P_ARATE] = 2; events_block(CTL);
+    for (i = 0; i < 8u; i++) midi_enqueue(0x09u | 0x90u << 8 | (74u - 2u * i) << 16 | 100u << 24, 1);
+    events_block(CTL);
+    bad += check("b23 drain: eight keys for the arp are all there before its first step: UP starts on the lowest, the last of them", mi_r == mi_w && trk[0].nheld == 8u && trk[0].arp_note == 60u);
     return bad;
 }
 /* MENU > MIDI > MIDI IN (ROUT; up to 1.1.5 GLO > SYSTEM, #68): CH1-4 listens to channels 1..4 only, channels 5..16 are free for other instruments
@@ -659,6 +668,15 @@ static int route_test(void)
     queued(0xB1, 123, 0, 1); queued(0x83, 40, 0, 2);
     bad += check("CH1-4: panic on channel 2 still works", !gate_note(&trk[1], 62) && !midi_owners[1]);
 
+    {                                                /* b23 review: LAYER, SEL to OWN CH with a note held on part 2's channel */
+        uint32_t was = duell_mode, sel = song.sel, both = song.both;
+        midi_test_reset(); song.both = 1; duell_mode_req = DM_LAYER;   /* (one part selected: LAYER plays as STEREO) */ song.g[G_ROUTE] = 1; events_block(CTL);
+        queued(0x91, 60, 100, 1);
+        bad += check("LAYER, SEL: a note on channel 2 plays", duell_mode == DM_LAYER && any_gate());
+        song.g[G_ROUTE] = 0; events_block(CTL); queued(0x81, 60, 0, 1);
+        bad += check(".. MIDI IN to OWN CH while it is held: it ends (channel 2 is not heard in LAYER, its note-off would not come)", !any_gate() && !midi_owners[0] && !midi_owners[1]);
+        duell_mode_req = (uint8_t)was; song.sel = (uint8_t)sel; song.both = (uint8_t)both; events_block(CTL);
+    }
     midi_test_reset(); song.sel = 1; song.g[G_ROUTE] = 1; trk[1].p[P_VOICE] = V_POLY; trk[1].p[P_SUS] = 127; events_block(CTL);
     queued(0x90, 60, 100, 1); queued(0x94, 62, 100, 2); queued(0x99, 64, 100, 1); queued(0x9F, 65, 100, 2);
     bad += check("SEL: channels 1, 5, 10, 16 all play the selected track", gate_note(&trk[1], 60) && gate_note(&trk[1], 62) && gate_note(&trk[1], 64) && gate_note(&trk[1], 65) && !gate_note(&trk[0], 60) && midi_owners[1] == 4u);

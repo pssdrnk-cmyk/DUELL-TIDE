@@ -45,6 +45,8 @@ static uint64_t xv_roll_hash(void)
                     lo = hi = 0;                               /* (ANALOG's E6 and E8 as they were then, unused slots: the 303's ACCENT and OSC 2's INTERVAL since b22, never rolled) */
                 if (en == &ENG_WAVE && id == P_E0)
                     hi = 28;                                   /* (b21: WAVE's TABLE as it was when the hash was made, 0..28; FORMT BASIC STACK (29..31) are not in an Original here; TABLE is never rolled) */
+                if (en == &ENG_FM6 && id == P_E7)
+                    hi = 46;                                   /* (FM6's SLOT as it was when the hash was made, 0..46: F15..F17 (b23) are not in an Original here, and a roll draws 0..46, morph.c MORPH_FS_OLD) */
                 if (en == &ENG_ANALOG && id == P_E0)
                     hi = 6;                                    /* (ANALOG's WAVE as it was when the hash was made, 0..6: ACID / ACSQ (7, 8, b8) are not in an Original here, and a roll draws 0..6, morph.c MORPH_AW_OLD) */
                 if (id == P_LWAVE || id == P_L2WAVE)

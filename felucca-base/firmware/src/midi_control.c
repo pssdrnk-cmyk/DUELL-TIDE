@@ -669,6 +669,11 @@ static void __attribute__((noinline)) midi_pc(uint32_t ch, uint32_t prog)
     pcq_w = (uint8_t)(w + 1u);
 }
 
+static inline __attribute__((always_inline)) int midi_own(uint32_t ch)   /* a part's channel that is heard (not with SEL): in LAYER part 1's plays both, part 2's is not heard */
+{
+    return midi_in_block(ch) && (duell_mode != DM_LAYER || ch == midi_pch[0]);
+}
+
 /* ROUT CH1-4 listens to channels 1..4 only (1.2: CH5-8, CH9-12, CH13-16 to their four). A switch to a block from
  * SEL or another block (events_block, before the queue) lets go of what the other channels hold: their notes
  * released (also pedal-held ones), their pedal, bend, wheel and RPN selection reset, so no note can hang on a
@@ -678,7 +683,7 @@ static void __attribute__((noinline)) midi_route_block(void)
     uint32_t ch, note;
     for (ch = 0; ch < 16u; ch++) {
         midi_channel_t *c = midi_channel(ch);
-        if (midi_in_block(ch)) {
+        if (midi_own(ch)) {                       /* (b23: in LAYER a note held on part 2's channel under SEL hung after the switch, its note-off was dropped) */
             midi_expression(midi_track(ch), c);
             continue;
         }
@@ -705,9 +710,7 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
     if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
         duck_note(ch, d1, st == 0x90u && d2, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
         return;
-    if (song.g[G_ROUTE] != 1 && !midi_in_block(ch))
-        return;
-    if (duell_mode == DM_LAYER && song.g[G_ROUTE] != 1 && ch != midi_pch[0])
+    if (song.g[G_ROUTE] != 1 && !midi_own(ch))
         return;                                    /* (LAYER: part 2's channel is not heard; part 1's plays both) */
     if (st == 0x90u || st == 0x80u) {
         gr_midi = 1;                               /* (GROUND has heard it) */
