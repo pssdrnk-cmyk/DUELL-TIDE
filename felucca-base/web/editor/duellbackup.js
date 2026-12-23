@@ -171,8 +171,12 @@ export function multiVersions(b) {
 }
 export const MULTI_VERSION = MUL_VER;
 // a short name of what object id holds, for the messages ("multis M01 and M02"); bytes (a patch record) adds the patch's name
+// b24 (INFO 44 01 bit 3): a unit with sound numbers shows a saved patch as U1, U2 ..: own = the slots in that order (the unit's own answer, SOUNDS op 1; proto.js parseOwn), and the messages say it that
+// way; null: a unit of before, by the place in its list
+let OWN = null;
+export function labelOwn(own) { OWN = own; }
 export function objectLabel(id, bytes = null) {
-  if (isPatchKey(id)) return `patch ${patchSlot(id) < 124 ? "#" + String(patchSlot(id) + 1).padStart(2, "0") : slotLabel(patchSlot(id))}${bytes && bytes.length >= REC_FIX && bytes[7] ? " " + text(bytes, 7, 12) : ""}`;
+  if (isPatchKey(id)) return `patch ${OWN ? "U" + (OWN.indexOf(patchSlot(id)) + 1) : patchSlot(id) < 124 ? "#" + String(patchSlot(id) + 1).padStart(2, "0") : slotLabel(patchSlot(id))}${bytes && bytes.length >= REC_FIX && bytes[7] ? " " + text(bytes, 7, 12) : ""}`;
   if (id === 0) return "the current music";
   if (id === 1) return "the settings";
   if (id >= 13 && id <= 20) { const a = 2 * (id - 13) + 1; return `multis M${String(a).padStart(2, "0")} and M${String(a + 1).padStart(2, "0")}`; }
@@ -226,16 +230,16 @@ export function parseInfo(a) {
     engines.push(String.fromCharCode(...a.slice(pos, end))); pos = end + 1;
   }
   pos += 2;                                            // NTRK, song rows
-  let caps = null, patchCap = null, tide = false, tideAnswer, fvBank = false, slots175 = false;
+  let caps = null, patchCap = null, tide = false, tideAnswer, fvBank = false, slots175 = false, numbers = false;
   while (pos < a.length && TAG_LEN[a[pos]]) {
     if (a[pos] === 0x42 && a[pos + 1] === 1) caps = a[pos + 2];
-    if (a[pos] === 0x44 && a[pos + 1] === 1) { tide = (a[pos + 2] & 1) !== 0; tideAnswer = tide; fvBank = (a[pos + 2] & CAPS_FVBANK) !== 0; slots175 = (a[pos + 2] & CAPS_SLOTS175) !== 0; }   // TIDE; bit 1: GET 41, the FM6 voice bank
+    if (a[pos] === 0x44 && a[pos + 1] === 1) { tide = (a[pos + 2] & 1) !== 0; tideAnswer = tide; fvBank = (a[pos + 2] & CAPS_FVBANK) !== 0; slots175 = (a[pos + 2] & CAPS_SLOTS175) !== 0; numbers = (a[pos + 2] & 8) !== 0; }   // TIDE; bit 1: GET 41, the FM6 voice bank
     if (a[pos] === 0x58 && a[pos + 1] === 1) patchCap = a[pos + 2] | a[pos + 3] << 7;   // the patch capacity (DUELL 0.2.15)
     pos += TAG_LEN[a[pos]];
   }
   // tide: for the display (no tag = false). tideAnswer: what the unit SAID: true / false = tag 44 01 present with bit 0 set / clear; undefined = no tag 44 (plain DUELL 1.1 and the TIDE builds before the tag, stable-2026-11-03 and
   // beta-2026-11-04, look the same: the restore planner must not take it for plain DUELL)
-  return { version, engines, caps, patchCap, tide, tideAnswer, fvBank, slots175 };
+  return { version, engines, caps, patchCap, tide, tideAnswer, fvBank, slots175, numbers };
 }
 
 // ---- the file

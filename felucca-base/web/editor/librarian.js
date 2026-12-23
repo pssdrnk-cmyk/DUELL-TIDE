@@ -3,18 +3,20 @@
 // selection or the whole bank to items (patchfile.js), plan an import (targets, what each write replaces), run it with a safety copy, progress and a verify.
 // A unit without PATCH_RAW (INFO tag 5A 01) can still export what UP_GET shows and import it as approximate copies (UP_PUT); the page says so.
 // The unit's rules: every write stops the sequencer first (rc 3 if it would not stop), the flash write is power-cut safe (the old record or the new, whole).
+// b24 (a unit with sound numbers, u.numbered): an id from FAC on is a factory sound, which is only read (its values: SOUNDS op 3); the other ids are slots, of which only the player's own places, U1.., are
+// written. An item's `number` stays the slot + 1 (the place in memory, a factory sound's too), so a file means the same on every unit.
 // No DOM. test_librarian.mjs runs it against the simulated unit.
 import { CMD, parseUpGet, upPutArgs } from "./proto.js";
 import { L, ID, isCut } from "./layout.js";
 import { bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "../fm1backup.js";
 import { itemFromRecord, itemApprox, buildFile, stringifyFile } from "./patchfile.js";
-import { UnitError } from "./unit.js";
+import { UnitError, FAC } from "./unit.js";
 import { CATEGORIES, parseRecord } from "./patchrecord.js";
 
 export const PIECE = 112;                                        // data bytes of a PATCH_RAW piece (16 pack7 groups)
 const RC = { 1: "The unit refused the request (a bad slot, or a record it cannot read).", 2: "The unit found the record incomplete or damaged (checksum).",
   3: "The unit is playing and could not stop. Stop playback on the unit and try again.", 4: "The unit could not write its flash memory. The slot is as it was.",
-  5: "The transfer on the unit expired. Try again.", 6: "STORE FULL: the unit's patch store holds all the patches it can (150 with TIDE b12, 126 before). Restore a saved patch on the unit to free a place, then write again." };
+  5: "The transfer on the unit expired. Try again.", 6: "STORE FULL: the unit's patch store holds all the patches it can (150 with TIDE b12, 126 before). Take a saved patch off the unit (Restore; Delete with TIDE b24) to free a place, then write again." };
 const rcError = (rc, what = "") => new UnitError(`${what}${RC[rc] || `The unit answered error ${rc}.`}`, rc);
 
 export const hasRaw = (u) => !!u.info?.patchRaw;
@@ -54,6 +56,7 @@ export async function rawWrite(u, slot, bytes, onProgress = () => {}) {   // beg
 // ---- reading slots into items. A saved slot is its record (lossless); a slot that holds its factory sound is an approximate copy of its values (UP_GET)
 export async function upGet(u, slot) { return parseUpGet(await u.sreq(CMD.UP_GET, [slot], 3000), L.P_COUNT, slot); }
 export async function readItem(u, slot, listed) {
+  if (slot >= FAC) { const f = u.at(slot); return itemApprox({ number: f.place + 1, name: f.name, engine: f.eng, cat: f.cat, values: await u.factoryValues(slot) }); }
   const li = listed ?? u.slots?.[slot];
   const number = slot + 1;
   if (hasRaw(u)) {
@@ -72,7 +75,7 @@ export async function readItems(u, slots, onProgress = () => {}) {
   for (const [i, s] of slots.entries()) { out.push(await readItem(u, s)); onProgress(i + 1, slots.length); }
   return out;
 }
-export const savedSlots = (u) => (u.slots || []).filter((s) => s.saved).map((s) => s.slot);
+export const savedSlots = (u) => u.rows().filter((s) => s.saved).map((s) => s.slot);
 export function fileText(u, items, source) { return stringifyFile(buildFile(items, { firmware: u.info?.version ?? "", source })); }
 
 // ---- writing an item into a slot
@@ -97,14 +100,23 @@ export async function verifyItem(u, slot, item) {
 
 // ---- plans. A write is { slot, item }; `replaces` is what the slot holds now.
 export function describeSlot(u, slot) {
-  const s = u.slots?.[slot];
-  return { slot, label: u.label(slot), name: s?.name ?? "", saved: !!s?.saved, engine: s ? L.ENG[s.eng]?.name : "", category: CATEGORIES[s?.cat] || "" };
+  const s = u.at(slot);
+  return { slot, label: u.label(slot), name: s?.name ?? "", saved: !!s?.saved, engine: s ? L.ENG[s.eng]?.name : "", category: CATEGORIES[s?.cat] || "", ...(u.numbered ? { empty: !!s?.empty, fac: slot >= FAC } : {}) };
 }
-// targets for a list of items: { mode: "same" (the item's own number), "from" (consecutive from `start`, 0-based), "pick" (explicit array) }
+// targets for a list of items: { mode: "same" (the item's own number), "from" (consecutive from `start`, 0-based), "pick" (explicit array), "free" (b24: the next free U numbers) }.
+// b24: "same" is the same place in memory; "from" counts U numbers from `start` (the slot of the first)
 export function chooseTargets(u, items, { mode = "from", start = 0, skipSaved = false, picks = [] } = {}) {
   const t = [];
   if (mode === "same") for (const it of items) t.push(it.number != null ? it.number - 1 : null);
   else if (mode === "pick") for (let i = 0; i < items.length; i++) t.push(picks[i] ?? null);
+  else if (mode === "free") for (let i = 0; i < items.length; i++) t.push(u.nextFree([...picks, ...t].filter((k) => k != null)));
+  else if (u.numbered) {
+    const o = u.own.slots; let s = o.indexOf(start);
+    for (let i = 0; i < items.length; i++) {
+      while (s < o.length && (!u.isTarget(o[s]) || (skipSaved && u.slots?.[o[s]]?.saved))) s++;
+      t.push(o[s] ?? null); s++;
+    }
+  }
   else {
     let s = start;
     for (let i = 0; i < items.length; i++) {
@@ -119,7 +131,8 @@ export function makePlan(u, items, targets) {
   const writes = [], problems = [], seen = new Map();
   items.forEach((item, i) => {
     const slot = targets[i];
-    if (slot == null) { problems.push(`${item.name}: no slot`); return; }
+    if (slot == null) { problems.push(u.numbered ? `${item.name}: no free place for it` : `${item.name}: no slot`); return; }
+    if (u.numbered && !u.isTarget(slot)) { problems.push(slot >= FAC ? `${item.name}: ${u.label(slot)} is a factory sound; a sound is saved in a place of your own (U1 to U${u.own.save})` : `${item.name}: a new sound goes in U1 to U${u.own.save}, not ${u.label(slot)}`); return; }
     if (slot < 0 || slot >= u.nslots) { problems.push(`${item.name}: slot ${slot + 1} does not exist`); return; }
     if (seen.has(slot)) { problems.push(`${item.name} and ${seen.get(slot)} both go to ${u.label(slot)}`); return; }
     seen.set(slot, item.name);
@@ -129,8 +142,8 @@ export function makePlan(u, items, targets) {
   return { writes, problems, savedLost: writes.filter((w) => w.replaces.saved).length };
 }
 export const confirmLines = (plan, max = 12) => {
-  const lines = plan.writes.slice(0, max).map((w) => `${w.replaces.label} ${w.replaces.saved ? `"${w.replaces.name}" (saved)` : `"${w.replaces.name}" (factory sound)`} becomes "${w.item.name}"`);
-  if (plan.writes.length > max) lines.push(`... and ${plan.writes.length - max} more slots.`);
+  const lines = plan.writes.slice(0, max).map((w) => (w.replaces.empty ? `"${w.item.name}" becomes ${w.replaces.label} (free now)` : `${w.replaces.label} ${w.replaces.saved ? `"${w.replaces.name}" (saved)` : `"${w.replaces.name}" (factory sound)`} becomes "${w.item.name}"`));
+  if (plan.writes.length > max) lines.push(`... and ${plan.writes.length - max} more ${plan.writes[0].replaces.empty == null ? "slots" : "sounds"}.`);
   return lines;
 };
 
@@ -166,7 +179,7 @@ export async function setCategory(u, slot, cat) {
   if (!hasRaw(u)) throw new UnitError("Changing a category needs firmware 0.2.19 or newer.");
   if (!(cat >= 1 && cat < CATEGORIES.length)) throw new UnitError("Pick a category.");
   const rec = await rawRead(u, slot);
-  if (!rec) throw new UnitError("This slot holds a factory sound: its category is fixed. Store a sound in it first.");
+  if (!rec) throw new UnitError(u.numbered ? "A factory sound's category is fixed." : "This slot holds a factory sound: its category is fixed. Store a sound in it first.");
   if (rec[6] === cat) return;
   const b = rec.slice(); b[6] = cat;
   await rawWrite(u, slot, b);
@@ -199,6 +212,7 @@ export async function planCopy(u, a, b) { const it = await readItem(u, a); retur
 export async function swapSlots(u, a, b) {
   u.guard();
   if (!u.slots) await u.listSlots();
+  if (u.numbered && !(u.isTarget(a) && u.isTarget(b))) throw new UnitError("Only your own sounds change places.");
   const sa = u.slots[a].saved, sb = u.slots[b].saved;
   if (!sa && !sb) return { moved: false };
   const ia = sa ? await readItem(u, a) : null, ib = sb ? await readItem(u, b) : null;
@@ -214,7 +228,8 @@ export async function swapSlots(u, a, b) {
 export async function moveSlot(u, a, b) {
   u.guard();
   const it = await readItem(u, a);
-  if (!u.slots[a].saved) throw new UnitError(`${u.label(a)} holds a factory sound; there is nothing to move.`);
+  if (!u.at(a)?.saved) throw new UnitError(u.numbered ? `${u.label(a)} is not a sound of your own; there is nothing to move.` : `${u.label(a)} holds a factory sound; there is nothing to move.`);
+  if (!u.isTarget(b)) throw new UnitError(`A sound cannot move to ${u.label(b)}.`);
   await writeItem(u, b, it);
   if (!(await verifyItem(u, b, it))) throw new UnitError(`The patch in ${u.label(b)} did not read back the same; ${u.label(a)} was left as it is.`);
   await restoreQuiet(u, a);
@@ -228,6 +243,7 @@ export function swapLines(u, a, b) {
   const x = describeSlot(u, a), y = describeSlot(u, b);
   if (x.saved && y.saved) return [`${x.label} "${x.name}" and ${y.label} "${y.name}" change places.`];
   const [from, to] = x.saved ? [x, y] : [y, x];
+  if (to.empty) return [`${from.label} "${from.name}" moves to ${to.label} (free now).`];
   return [`${from.label} "${from.name}" moves to ${to.label}, replacing "${to.name}" (a factory sound).`, `${from.label} shows its own factory sound again ("${from.name}" is no longer there). Restore brings back a factory sound.`];
 }
 

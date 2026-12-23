@@ -4,7 +4,8 @@
 import { BackupConnection } from "../fm1backup.js";
 import { detectUnit } from "../installer_state.js";
 import { sysexGranted, watchUnit, HINT } from "./autoconnect.js";
-import { GROUPS, CAPS_MULTI_PATTERN, CAPS_PATCH_RECORDS, isPatchKey, objectLabel, parseInfo, readArchive, captureBackup, listUnit, planRestore, strippedNote, runRestore, verifyRestore, describe, fileName, rawLines } from "./duellbackup.js";
+import { GROUPS, CAPS_MULTI_PATTERN, CAPS_PATCH_RECORDS, isPatchKey, labelOwn, objectLabel, parseInfo, readArchive, captureBackup, listUnit, planRestore, strippedNote, runRestore, verifyRestore, describe, fileName, rawLines } from "./duellbackup.js";
+import { CMD, SND, parseOwn } from "./proto.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -49,7 +50,7 @@ async function connect() {
   try {
     if (MOCK) {
       const { MockUnit } = await import("./mockunit.js");
-      const unit = new MockUnit({ caps: MOCK === "old" ? 3 : MOCK === "nopatch" ? 31 : 63, playing: MOCK === "playing", version: MOCK === "old" ? "FELUCCA DUELL 0.2.13 bet" : undefined });
+      const unit = new MockUnit({ numbers: true, caps: MOCK === "old" ? 3 : MOCK === "nopatch" ? 31 : 63, playing: MOCK === "playing", version: MOCK === "old" ? "FELUCCA DUELL 0.2.13 bet" : undefined });
       request = (r, o) => unit.request(r, o);
     } else {
       try { midi = await navigator.requestMIDIAccess({ sysex: true }); } catch { say("unit", "MIDI access with SysEx was refused. Allow it and press Connect again.", "warn"); return; }
@@ -67,6 +68,7 @@ async function connect() {
     }
     info = parseInfo(await request([1, []], { timeout: 2000 }));
     if (!isDuell()) { const v = info.version; info = null; link?.close?.(); link = null; request = null; say("unit", `This unit does not run TIDE or DUELL (it reports "${v}"). Nothing was changed.`, "warn"); return; }
+    labelOwn(info.numbers ? parseOwn(await request([CMD.SOUNDS, [SND.OWN]], { timeout: 2000 })).slots : null);   // (b24: the messages name a saved patch U1, U2 .. as the unit does)
     link = link || {};    // (mock: a placeholder so the buttons know a unit is there)
     say("unit", `Connected: ${unitName()}`, "good");
     say("unitnote", hasCaps() && hasPatchRecords()

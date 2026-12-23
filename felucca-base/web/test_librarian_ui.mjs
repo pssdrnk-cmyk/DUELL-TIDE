@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The library UI in a real browser: headless Chrome drives editor/?mock=128 (the simulated unit of before; ?mock=1 is the b12 one, last block) through the Chrome DevTools protocol. Files and slots are dropped with
+// The library UI in a real browser: headless Chrome drives editor/?mock=128 (the simulated unit of before; ?mock=b12 and ?mock=1, the one with the sound numbers of b24, in the last blocks) through the Chrome DevTools protocol. Files and slots are dropped with
 // synthetic DragEvents that carry a DataTransfer (files and the slot type), the dialogs are answered as a user would, and the unit's state is read back from the mock.
 // Screenshots for a look go to SHOTS (default: the temp directory). Not part of host_tests.sh (needs Chrome): node web/test_librarian_ui.mjs
 //   node web/test_librarian_ui.mjs [CHROME_PATH]      (use the emsdk node: the Homebrew one is broken here)
@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".wav": "audio/wav" };
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
-  let f = join(WEB, path); if (path.endsWith("/")) f = join(f, "index.html");
+  let f = join(WEB, path); if (/[/\\]$/.test(path)) f = join(f, "index.html");   // (normalize gives backslashes on Windows)
   if (!f.startsWith(WEB) || !existsSync(f)) { res.writeHead(404); res.end("no"); return; }
   res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); res.end(readFileSync(f));
 });
@@ -32,7 +32,7 @@ const PORT = server.address().port;
 
 // ---- Chrome and a tiny DevTools client
 const profile = mkdtempSync(join(tmpdir(), "duell-chrome-"));
-const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--window-size=1700,1100", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--window-size=1700,1100", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((resolve, reject) => {
   let buf = ""; const t = setTimeout(() => reject(new Error("Chrome did not start")), 20000);
   chrome.stderr.on("data", (d) => { buf += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf); if (m) { clearTimeout(t); resolve(m[1]); } });
@@ -63,7 +63,7 @@ async function waitFor(expr, what, ms = 8000) {
   throw new Error(`timed out waiting for: ${what}`);
 }
 async function shot(name) { const r = await cdp("Page.captureScreenshot", { format: "png" }); writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64")); }
-async function open(query = "?mock=128") {   // (the mock of the unit of before: 128 slots; ?mock=1 is the b12 unit with 175)
+async function open(query = "?mock=128") {   // (the mock of the unit of before: 128 slots; ?mock=b12 the one with 192 slots whose numbers are its slots; ?mock=1 the b24 one)
   await cdp("Page.navigate", { url: `http://127.0.0.1:${PORT}/editor/${query}` });
   await waitFor(`document.getElementById("unit")?.textContent.startsWith("Connected")`, "the page connects to the mock unit");
   await ev(HELPERS);
@@ -354,11 +354,11 @@ try {
   // ============================================================================ a unit that is playing, and a unit with older firmware
   await open("?mock=playing");
   await ev(`document.querySelector('.col.glob [data-key="patches"]').click()`);
-  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 175`, "rows (playing unit)");
+  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 192`, "rows (playing unit)");
   ok(await ev(`true`), "playing unit: the list loads (reading never touches the flash)");
   await ev(`__t.dropFiles(".patches", [["mybank.duell-patches.json", null, ${JSON.stringify(fileText)}]])`);
   await waitFor(`!!document.querySelector("dialog.imp[open]")`, "import dialog (playing unit)");
-  await ev(`__t.click("Replace 4 and import 4")`);
+  await ev(`__t.click("Import 4")`);                            // (b24: to free numbers of your own, nothing is replaced)
   await waitFor(`/playing|Stopped/.test(document.querySelector("dialog.imp")?.textContent || "")`, "the refusal");
   ok(await ev(`/0 of 4 patches were written/.test(document.querySelector("dialog.imp").textContent) && !window.__app.mock.log.some((x) => /raw write/.test(x))`), "playing unit: the import is refused by the unit with its reason, nothing is written");
   await clickBtn("Close");
@@ -378,17 +378,102 @@ try {
   await shot("09-small-window-wide");
   ok(await ev(`(() => { const o = document.querySelector(".pwide"), g = document.querySelector(".pgrid"); return getComputedStyle(g).gridTemplateColumns.split(" ").length === 8 && g.scrollWidth <= g.clientWidth + 1 && o.getBoundingClientRect().right <= innerWidth; })()`), "1280 x 720: the wide view is 8 slots to a row and fits (it scrolls up and down, not sideways)");
   await ev(`document.querySelector(".pwide").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); 1`);
-  // ============================================================================ b12: the b12 mock (?mock=1) has 175 slots: the list, the labels, the wide view (11 rows of 16)
+  // ============================================================================ b12: the b12 mock (?mock=b12) has 192 slots: the list, the labels, the wide view (12 rows of 16)
   await cdp("Emulation.clearDeviceMetricsOverride");
-  await open("?mock=1");
+  await open("?mock=b12");
   await ev(`document.querySelector('.col.glob [data-key="patches"]').click()`);
-  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 175`, "175 rows (b12)");
-  ok(await ev(`(() => { const k = (s) => document.querySelector('.plist li[data-slot="' + s + '"] .k')?.textContent; return k(0) === "#1" && k(123) === "#124" && k(124) === "U1" && k(127) === "U4" && k(128) === "#125" && k(174) === "#171"; })()`), "b12: the list shows #1..#124, U1..U4, #125..#171");
+  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 192`, "192 rows (b12)");
+  ok(await ev(`(() => { const k = (s) => document.querySelector('.plist li[data-slot="' + s + '"] .k')?.textContent; return k(0) === "#1" && k(123) === "#124" && k(124) === "U1" && k(127) === "U4" && k(128) === "#125" && k(191) === "#188"; })()`), "b12: the list shows #1..#124, U1..U4, #125..#188");
   await ev(`__t.click("Wide view", ".patches")`);
-  await waitFor(`document.querySelectorAll(".pwide .tile").length === 175`, "wide view (175 tiles)");
-  ok(await ev(`(() => { const g = document.querySelector(".pgrid"), n = getComputedStyle(g).gridTemplateColumns.split(" ").length; return n === 16 && Math.ceil(175 / n) === 11 && g.children[174].querySelector(".k").textContent === "#171"; })()`), "b12: the wide view holds 175 tiles, 16 to a row (11 rows)");
+  await waitFor(`document.querySelectorAll(".pwide .tile").length === 192`, "wide view (192 tiles)");
+  ok(await ev(`(() => { const g = document.querySelector(".pgrid"), n = getComputedStyle(g).gridTemplateColumns.split(" ").length; return n === 16 && Math.ceil(192 / n) === 12 && g.children[191].querySelector(".k").textContent === "#188"; })()`), "b12: the wide view holds 192 tiles, 16 to a row (12 rows)");
   await ev(`document.querySelector(".pwide").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); 1`);
   ok(await ev(`(async () => { const u = window.__app.unit; await u.saveSlot(0, 150, "UI HIGH"); return u.slots[150].saved && window.__app.mock.patches.has(150); })()`) && await ev(`document.querySelector('.plist li[data-slot="150"]')?.textContent.includes("UI HIGH")`), "b12: a save into slot 150 shows in the list");
+  // ============================================================================ b24: a unit with sound numbers (?mock=1): the factory sounds #1..#188 stay, your own are U1..
+  await open("?mock=1");
+  await ev(`document.querySelector('.col.glob [data-key="patches"]').click()`);
+  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 192`, "192 rows (b24: 188 factory sounds and 4 of your own)");
+  const K = `[...document.querySelectorAll(".plist li[data-slot] .k")].map((x) => x.textContent)`, one24 = `(t) => [...document.querySelectorAll(".plist li[data-slot]")].find((l) => l.querySelector(".k").textContent === t)`;
+  const pick24 = (t, init = "") => ev(`(${one24})(${JSON.stringify(t)}).dispatchEvent(new MouseEvent("click", { bubbles: true ${init} })); 1`);
+  const stored = () => ev(`[...window.__app.mock.patches].map(([s, p]) => s + ":" + p.name).sort().join()`);
+  ok(await ev(`(() => { const k = ${K}, L = window.__app.unit; return k.slice(0, 188).every((x, i) => x === "#" + (i + 1)) && k.slice(188).every((x) => /^U[0-9]+$/.test(x)); })()`), "b24: the list shows #1 to #188, then your own sounds with their U numbers");
+  ok(await ev(`window.__app.unit.facts.every((f, i) => document.querySelectorAll(".plist li[data-slot] .n")[i].textContent === f.name)`), "b24: every factory sound is in the list, also those whose slot holds a saved sound");
+  await shot("10-b24-list");
+  await waitFor(`/^#[0-9]+$/.test(document.querySelector(".pnum")?.textContent)`, "the part's number");
+  ok(await ev(`[0, 1].every((p) => { const u = window.__app.unit, q = u.parts[p], c = document.querySelectorAll(".pnum")[p]; return c.textContent === u.label(q.slot) && u.at(q.slot).name === q.name; })`), "b24: the patch box shows the number and the name the unit gives for each part, from the start");
+  await pick24("#7");
+  ok(await ev(`!__t.btn("Restore", ".pdetail") && !__t.btn("Delete", ".pdetail") && !__t.btn("Rename", ".pdetail") && !__t.btn("Move", ".pdetail") && !document.querySelector('.pdetail select[aria-label="Category of this patch"]') && !!__t.btn("Copy to...", ".pdetail") && !!__t.btn("Download file", ".pdetail")`), "b24: a factory sound has no Delete, Rename, Move or category control");
+  ok(await ev(`(() => { const s = document.querySelector('.pdetail select[aria-label="Number to save it as"]'); return s.options[0].textContent === "U26 (new)" && s.options.length === 5 && [...s.options].every((o) => /^U/.test(o.textContent)) && !!__t.btn("Save as U26", ".pdetail"); })()`), "b24: SAVE AS offers the next free number of your own, then your own sounds; no factory sound");
+  await shot("11-b24-factory-detail");
+  await ev(`(() => { const i = document.querySelector('.pdetail input[aria-label="Patch name"]'); i.value = "TESTTONE"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  const before24 = await stored(), fac7 = await ev(`window.__app.unit.facts[6].name`);
+  await ev(`__t.click("Save as U26", ".pdetail")`);
+  await waitFor(`/Saved "TESTTONE" as U26/.test(document.getElementById("msg").textContent)`, "the save as U26");
+  ok((await stored()) !== before24 && await ev(`(() => { const u = window.__app.unit, l = (${one24})("U26"); return l.querySelector(".n").textContent === "TESTTONE" && l.classList.contains("sel") && u.facts[6].name === ${JSON.stringify(fac7)} && (${one24})("#7").querySelector(".n").textContent === ${JSON.stringify(fac7)}; })()`), "b24: saved as U26, which is in the list and picked; the factory sound is still #7");
+  ok(await ev(`(() => { const l = document.querySelector(".plist").getBoundingClientRect(), r = (${one24})("U26").getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; })()`), "b24: the list has moved to it");
+  ok(await ev(`!!__t.btn("Delete...", ".pdetail") && !!__t.btn("Rename...", ".pdetail") && !!__t.btn("Move to...", ".pdetail") && !!document.querySelector('.pdetail select[aria-label="Category of this patch"]')`), "b24: your own sound can be renamed, moved, deleted and given a category");
+  await shot("12-b24-own-detail");
+  await ev(`__t.click("Rename...", ".pdetail")`);
+  await waitFor(`!!document.querySelector("dialog[open]")`, "the rename dialog");
+  await ev(`document.querySelector("dialog[open] input").value = "TESTTWO"; 1`); await clickBtn("Rename");
+  await waitFor(`(${one24})("U26")?.querySelector(".n").textContent === "TESTTWO"`, "the new name");
+  ok(await ev(`!window.__app.mock.log.slice(-60).some((x) => /^store/.test(x))`), "b24: a rename writes the sound's record; no part is loaded or stored");
+  await ev(`__t.click("Move to...", ".pdetail")`);
+  await waitFor(`!!document.querySelector("dialog[open]")`, "the move dialog");
+  ok(await ev(`document.querySelector("dialog[open] input").value === "U27" && /U27 is free/.test(document.querySelector("dialog[open]").textContent)`), "b24: Move to... offers the next free number and says that it is free");
+  await ev(`(() => { const i = document.querySelector("dialog[open] input"); i.value = "U151"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  ok(await ev(`__t.btn("Move").disabled && /U1 to U150/.test(document.querySelector("dialog[open]").textContent)`), "b24: a number past U150 is refused");
+  await ev(`(() => { const i = document.querySelector("dialog[open] input"); i.value = "u30"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await clickBtn("Move");
+  await waitFor(`/Moved to U30/.test(document.getElementById("msg").textContent) && !!(${one24})("U30") && !(${one24})("U26")`, "the move");
+  ok(await ev(`(${one24})("U30").querySelector(".n").textContent === "TESTTWO"`), "b24: moved to U30; U26 is no longer in the list");
+  await ev(`__t.click("\u2606 Star", ".pdetail")`);
+  await waitFor(`/\u2605/.test((${one24})("U30").textContent)`, "the star");
+  await ev(`(() => { const s = document.querySelector('.patches select[aria-label="Category"]'); s.value = "star"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  ok(await ev(`(${K}).join() === "U30" && window.__app.mock.stars.size === 1`), "b24: the star goes to the unit, and Starred lists it");
+  await ev(`(() => { const s = document.querySelector('.patches select[aria-label="Category"]'); s.value = "own"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  ok(await ev(`(${K}).length === 5 && (${K}).every((x) => /^U/.test(x))`), "b24: My sounds lists your own only");
+  await ev(`(() => { const s = document.querySelector('.patches select[aria-label="Category"]'); s.value = "all"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  // drag: a copy goes onto one of your own; a factory sound takes nothing
+  await ev(`(() => { const a = (${one24})("U30"), b = (${one24})("#12"), dt = new DataTransfer(); __t.fire(a, "dragstart", dt); __t.fire(b, "dragover", dt); __t.fire(b, "drop", dt); })()`);
+  await waitFor(`/#12 .* is a factory sound and stays/.test(document.getElementById("msg").textContent)`, "the refusal"); ok(!(await ev(`!!document.querySelector("dialog[open]")`)), "b24: a drop on a factory sound is refused with a reason, nothing is asked or written");
+  // the number box: a factory sound, one of your own, an empty number
+  const typed = async (p, t) => { await ev(`document.querySelectorAll(".pnum")[${p}].click()`); await ev(`(() => { const i = document.querySelectorAll(".pnum")[${p}].querySelector("input"); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); })()`); };
+  await typed(0, "63"); await waitFor(`document.querySelectorAll(".pnum")[0].textContent === "#63"`, "#63");
+  ok(await ev(`(() => { const u = window.__app.unit, m = window.__app.mock, f = u.facts[62]; return u.parts[0].name === f.name && m.parts[0].eng === f.eng && m.parts[0].preset === f.idx; })()`), "b24: 63 typed in the patch box loads factory sound #63");
+  await typed(0, "U30"); await waitFor(`document.querySelectorAll(".pnum")[0].textContent === "U30"`, "U30"); await waitFor(`/U30 into PART 1: done/.test(document.getElementById("msg").textContent)`, "U30 loaded"); ok(await ev(`window.__app.unit.parts[0].name === "TESTTWO"`), "b24: U30 loads your own U30");
+  await typed(0, "U120"); await waitFor(`/no sound in U120/.test(document.getElementById("msg").textContent)`, "the empty number"); await waitFor(`document.querySelectorAll(".pnum")[0].textContent === "U30"`, "U30 still"); ok(await ev(`window.__app.unit.parts[0].name === "TESTTWO"`), "b24: a number without a sound changes nothing and says so");
+  await ev(`document.querySelectorAll(".step.next")[0].click()`); await waitFor(`/^[#U]/.test(document.querySelectorAll(".pnum")[0].textContent) && document.querySelectorAll(".pnum")[0].textContent !== "U30"`, "the step");
+  ok(await ev(`(() => { const u = window.__app.unit, ids = u.rows().map((r) => r.slot), i = ids.findIndex((x) => u.label(x) === "U30"); return u.parts[0].slot === ids[(i + 1) % ids.length]; })()`), "b24: the arrows step the list as it is shown");
+  // several copied: the import's list, each to a free number
+  await pick24("#1"); await pick24("#3", ", shiftKey: true");
+  ok(await ev(`document.querySelector(".pdetail h3").textContent === "3 sounds selected"`), "b24: shift-click picks the range as the list shows it");
+  await ev(`__t.click("Copy to...", ".pdetail")`);
+  await waitFor(`document.querySelectorAll("dialog.imp .improw:not(.off)").length === 3`, "the copy list");
+  ok(await ev(`[...document.querySelectorAll("dialog.imp .improw input.unum")].map((x) => x.value).join() === "U26,U27,U28" && [...document.querySelectorAll("dialog.imp .rep")].every((x) => x.textContent === "free")`), "b24: three sounds copied go to the next free numbers");
+  await shot("13-b24-copy-several");
+  await ev(`__t.click("Copy 3")`); await waitFor(`/written and read back/.test(document.querySelector("dialog.imp")?.textContent || "")`, "the copies"); await clickBtn("Close");
+  await waitFor(`!!(${one24})("U28")`, "the copies in the list");
+  // a file with everything in it: your own are ticked, the factory copies are not
+  await ev(`__t.click("Download all...", ".patches")`); await ev(`document.querySelector("dialog[open] input[type=checkbox]").click()`); const nd = await ev(`window.__app.downloads?.length ?? 0`); await clickBtn("Download");
+  await waitFor(`(window.__app.downloads?.length ?? 0) === ${nd + 1}`, "the download with the factory sounds", 60000);
+  const all24 = await ev(`window.__app.downloads.at(-1).text`), j24 = JSON.parse(all24);
+  ok(j24.patches.length === 196 && j24.patches.filter((x) => x.saved).length === 8, "b24: Download all with the factory sounds: 188 copies of values and your own 8 whole");
+  await ev(`__t.dropFiles(".patches", [["all.duell-patches.json", null, ${JSON.stringify(all24)}]])`);
+  await waitFor(`document.querySelectorAll("dialog.imp .improw").length === 196`, "the import of it");
+  ok(await ev(`document.querySelectorAll("dialog.imp .improw:not(.off)").length === 8 && document.querySelector("dialog.imp select").value === "free" && !/will be replaced/.test(document.querySelector("dialog.imp .sum").textContent)`), "b24: imported, your own 8 are ticked and go to free numbers; the factory copies are left out");
+  await clickBtn("Cancel");
+  // delete
+  await pick24("U28"); await ev(`__t.click("Delete...", ".pdetail")`); await waitFor(`/Delete U28/.test(document.querySelector("dialog[open]")?.textContent ?? "")`, "the delete question"); await clickBtn("Delete");
+  await waitFor(`/^Deleted /.test(document.getElementById("msg").textContent)`, "the delete"); ok(await ev(`document.querySelectorAll(".plist li[data-slot]").length === 195 && document.querySelector(".pdetail").textContent === ""`), "b24: deleted: out of the list, the factory sounds stay");
+  await ev(`__t.click("Wide view", ".patches")`); await waitFor(`document.querySelectorAll(".pwide .tile").length === 195`, "the wide view (195 tiles)"); await shot("14-b24-wide");
+  await ev(`(() => { const t = [...document.querySelectorAll(".pwide .tile")], f = (k) => t.find((x) => x.querySelector(".k").textContent === k), dt = new DataTransfer(); __t.fire(f("U26"), "dragstart", dt); __t.fire(f("U27"), "dragover", dt); __t.fire(f("U27"), "drop", dt); })()`);
+  await waitFor(`/change places/.test(document.querySelector("dialog[open]")?.textContent ?? "")`, "the swap question"); const n26 = await ev(`window.__app.unit.at(window.__app.unit.idOf("U26")).name`); await clickBtn("Swap");
+  await waitFor(`window.__app.unit.at(window.__app.unit.idOf("U27")).name === ${JSON.stringify(n26)}`, "the swap"); ok(true, "b24: two of your own change places in the wide view");
+  await ev(`document.querySelector(".pwide").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); 1`);
+  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 195`, "the list after the swap");
+  await ev(`__t.click("Delete all mine...", ".patches")`); await waitFor(`/All 7 sounds/.test(document.querySelector("dialog[open]")?.textContent ?? "")`, "the question"); await clickBtn("Delete all");
+  await waitFor(`document.querySelectorAll(".plist li[data-slot]").length === 188`, "188 rows"); ok(await ev(`window.__app.mock.patches.size === 0 && document.getElementById("restoreall").disabled`), "b24: Delete all mine: the 188 factory sounds are left");
   ok(consoleMsgs.length === 0, `no script error in the page${consoleMsgs.length ? ": " + consoleMsgs.slice(0, 3).join(" | ") : ""}`);
 } catch (e) {
   console.log("TEST ERROR:", e.message); fails++;

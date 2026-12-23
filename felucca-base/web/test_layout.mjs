@@ -77,6 +77,10 @@ if (!ONLY || ONLY === "linked") await linked();
   const B = L.BROWSE, u = B.slice(124, 128), n = L.ENG.reduce((k, e) => k + e.sounds.length, 0);
   ok(L.SLOTS === 192 && L.SLOTS === B.length && u.length === 4 && u.every((x) => x === null) && B.filter((x) => x === null).length === 4 && B.length > 128 + 4 && B[128] && B[123] && B[128] !== B[124], "layout: BROWSE has the USER slots U1-U4 at 124..127 and the displaced and extra factory sounds after them (b12: every place a slot; 178 since b18)");
   ok(new Set(B.filter(Boolean).map(([e, i]) => e + "/" + i)).size === B.length - 4 && B.length - 4 <= n, "layout: BROWSE lists every factory sound once (the four USER places aside)");
+  // b24: the numbers the unit shows are the table's (tools/sound_numbers.json): SHOW is #1.., OWN the slots of U1..
+  const T = JSON.parse(readFileSync(new URL("../tools/sound_numbers.json", import.meta.url), "utf8")), nm = ([e, i]) => L.ENG[e].sounds[i][0];
+  ok(L.SHOW.length === n && L.SHOW.every((s, i) => nm(s) === T.factory[i][0]) && new Set(L.SHOW.map(([e, i]) => e + "/" + i)).size === n, "layout: SHOW has every factory sound once, in the order of the number table");
+  ok(L.OWN.length === L.SLOTS && new Set(L.OWN).size === L.SLOTS && L.OWN_SAVE === T.own_save && L.OWN_FIRST === T.own_first && L.OWN.slice(0, L.OWN_SAVE).filter((s) => s >= 128).length === 24, "layout: OWN has every slot once; the first OWN_SAVE of them are 126 of the first room and 24 of the second");
 }
 console.log(fails ? `\nLAYOUT TESTS FAILED (${fails})` : "\nlayout tests passed");
 process.exit(fails ? 1 : 0);

@@ -50,6 +50,7 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_NOUNIT = 0, 1, 2, 3
 # ------------------------------------------------------------------------------------------------------------------ protocol constants
 HDR = bytes([0xF0, 0x7D, 0x46, 0x4C])
 CMD_INFO, CMD_PING, CMD_LIST, CMD_GET, CMD_PUT = 1, 25, 65, 66, 67
+CMD_SOUNDS = 92                                                  # b24 (INFO tag 44 01 bit 3): the sound numbers; op 1: the slots of U1, U2 ..
 T_INFO, T_LIST, T_GET, T_PUT = 2.0, 4.0, 1.5, 6.0         # seconds, as the web Backup page waits
 CHUNK = 256
 MAX_OBJ = 3840
@@ -356,6 +357,11 @@ class Info:
         return bool(self.tags.get(0x44, [0])[0] & CAPS_SLOTS175)
 
     @property
+    def numbers(self) -> bool:
+        """The unit shows a saved patch as U1, U2 .., which is not its slot (INFO tag 44 01, bit 3: b24)."""
+        return bool(self.tags.get(0x44, [0])[0] & 8)
+
+    @property
     def duell(self) -> Optional[str]:
         """The DUELL version number, or None when the unit runs something else (installer_state.js detectUnit)."""
         m = DUELL_RE.match(self.version.strip())
@@ -393,7 +399,12 @@ def parse_info(a: Sequence[int]) -> Info:
 
 
 def read_info(t: Transport) -> Info:
-    return parse_info(t.request(CMD_INFO, [], T_INFO))
+    info = parse_info(t.request(CMD_INFO, [], T_INFO))
+    OWN_ORDER[:] = []
+    if info.numbers:                                       # b24: the slots of U1, U2 .. (SOUNDS op 1, n at 6, then n x v14), for the names in the messages (object_label)
+        a = t.request(CMD_SOUNDS, [1], T_INFO)
+        OWN_ORDER[:] = [(a[8 + 2 * i] | a[9 + 2 * i] << 7) - 8192 for i in range((a[6] | a[7] << 7) - 8192)]
+    return info
 
 
 def caps_text(caps: Optional[int]) -> str:
@@ -803,11 +814,15 @@ def check_object(key: int, b: bytes) -> Optional[str]:
     return "not an object of a TIDE backup"
 
 
+OWN_ORDER: list[int] = []   # the slots of U1, U2 .. of the unit last asked (read_info); empty: a unit of before b24, or none
+
+
 def object_label(key: int, b: Optional[bytes] = None) -> str:
     """The short name the web page uses in its messages ("patch #06 BELL", "multis M03 and M04")."""
     if is_patch_key(key):
         nm = "" if not b or len(b) < REC_FIX or not b[7] else " " + b[7:19].split(b"\0")[0].decode("latin-1")
-        return f"patch #{key - PATCH_KEY0 + 1:02d}{nm}"
+        slot = key - PATCH_KEY0
+        return f"patch U{OWN_ORDER.index(slot) + 1}{nm}" if slot in OWN_ORDER else f"patch #{slot + 1:02d}{nm}"
     if key == 0:
         return "the current music"
     if key == 1:

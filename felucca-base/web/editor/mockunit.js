@@ -136,7 +136,9 @@ export function buildBankObject(name, voices) {
 }
 const twRound = (x) => (x < 0 ? -Math.floor(-x + 0.5) : Math.floor(x + 0.5));   // C's (x * m + 2048) / 4096 for the sign-symmetric rounding
 export class MockUnit {
-  constructor({ plainTag = false, caps = 63, playing = false, version = "FELUCCA DUELL 0.2.25 bet", seed = true, savedFlags = true, patchRaw = true, scope2 = true, pat32 = false, bypassCap = true, locksCap = true, morphView = false, storeMax = null, tide = false, fvBank = false, slots175 = true } = {}) {
+  constructor({ plainTag = false, caps = 63, playing = false, version = "FELUCCA DUELL 0.2.25 bet", seed = true, savedFlags = true, patchRaw = true, scope2 = true, pat32 = false, bypassCap = true, locksCap = true, morphView = false, storeMax = null, tide = false, fvBank = false, slots175 = true, numbers = false } = {}) {
+    this.numbers = numbers && slots175;            // b24 (INFO 44 01 bit 3): the sound numbers #1.. and U1.. (SOUNDS, cmd 92; layout.json SHOW, OWN) and the stars (FAV_GET / FAV_SET); false: the unit of before, a sound's number is its slot
+    this.stars = new Set(); this.played = [null, null];   // `row:index`; what a part plays when its engine and preset do not say it: { slot } the slot it was loaded from, { keep } its number of before an engine change
     this.plainTag = plainTag;                      // INFO 44 01 with bit 0 clear: the unit says it is plain DUELL (no firmware sends it yet)
     this.slots175 = slots175;                      // b12 (INFO 44 01 bit 2): 192 slots, SLOT_HI (cmd 90), the patch store takes 150, backup id 47 and LIST pages 5 / 6; false: the unit of before, 128 slots, a store of 128 (the default mock is the b12 unit)
     this.fvBank = fvBank; this.bank = null; this.bankTx = null;   // INFO 44 01 bit 1: GET 41 and FM6B_BEGIN / WRITE / END (the FM6 voice bank, this.bank: the object as the unit stores it, or null)
@@ -209,7 +211,7 @@ export class MockUnit {
   info() {
     const s = (t) => [...t].map((c) => c.charCodeAt(0)).concat(0);
     return [...s(this.version), MOCK_ENGINES.length, L.P_COUNT, L.G_COUNT, L.NSTEP, L.P_E0, ...MOCK_ENGINES.flatMap(s), 4, 0, 0x55, 1, 9, 0x4d, 1, 64, 1, 0x42, 1, this.caps,
-      0x46, 1, 8, 0, 0x53, 1, 3, 0x50, 1, 3, 0x4e, 1, this.menu.length, 0x43, 1, 16, ...(this.caps & 16 ? [0x58, 1, this.capacity & 127, this.capacity >> 7] : []), ...(this.patchRaw ? [0x5a, 1, 1] : []), ...(this.scope2 ? [0x59, 1, NX] : []), ...(this.locksCap ? [0x4c, 1, 3, 0x41, 1, 0, 1] : []), ...(this.bypassCap ? [0x5b, 1, 1] : []), ...(this.morphView ? [0x4f, 1, 1] : []), ...(this.tide ? [0x44, 1, 1 | (this.fvBank ? 2 : 0) | (this.slots175 ? 4 : 0)] : this.plainTag ? [0x44, 1, 0] : [])];
+      0x46, 1, 8, 0, 0x53, 1, 3, 0x50, 1, 3, 0x4e, 1, this.menu.length, 0x43, 1, 16, ...(this.caps & 16 ? [0x58, 1, this.capacity & 127, this.capacity >> 7] : []), ...(this.patchRaw ? [0x5a, 1, 1] : []), ...(this.scope2 ? [0x59, 1, NX] : []), ...(this.locksCap ? [0x4c, 1, 3, 0x41, 1, 0, 1] : []), ...(this.bypassCap ? [0x5b, 1, 1] : []), ...(this.morphView ? [0x4f, 1, 1] : []), ...(this.tide ? [0x44, 1, 1 | (this.fvBank ? 2 : 0) | (this.slots175 ? 4 : 0) | (this.numbers ? 8 : 0)] : this.plainTag ? [0x44, 1, 0] : [])];
   }
   shown(t, id) { return this.parts[t].p[id] + (this.morphView ? this.shift[t].get(id) ?? 0 : 0); }   // part t's value as its card shows it (item 159)
   // the unit's MORPH fader moved (item 159): part t's shown values are its stored ones + offs ({id: offset}); pushed as the unit does (CHANGED for the selected part, TRACK_CHANGED with WATCH bit 2 for the other)
@@ -268,6 +270,7 @@ export class MockUnit {
     this.log.push(`cmd ${cmd}`);
     if (cmd >= WT.CMD.LIST && cmd <= WT.CMD.PUT && (this.caps & 8)) return this.wavetable(cmd, a);
     if (this.fvBank && cmd >= FM6B_CMD.BEGIN && cmd <= FM6B_CMD.END) return this.bankCmd(cmd, a);
+    if (this.numbers && (cmd === CMD.SOUNDS || cmd === CMD.FAV_GET || cmd === CMD.FAV_SET)) return this.soundsCmd(cmd, a);
     if (cmd <= 100 && cmd !== 65 && cmd !== 66 && cmd !== 67) { const r = this.edit(cmd, a); if (r !== undefined) return r; }
     if (cmd === 1) return this.info();
     if (cmd === BACKUP_CMD.LIST && a.length === 1) {   // a page of the saved patches (caps bit 5); the plain LIST before, else rc 5
@@ -338,6 +341,31 @@ export class MockUnit {
     if (i < 0) this.motion.push(rec); else this.motion[i] = rec;
     return reply(0, false);
   }
+  // ---- b24: the sound numbers (firmware/src/editor_sounds.c) and the stars (editor_preferences.c)
+  playedOf(t) {                                          // [kind, number]: 1 "#", 2 "U", 0 none
+    const q = this.parts[t], s = this.played[t], num = (e, k) => L.SHOW.findIndex(([x, y]) => x === e && y === k);
+    if (s?.part === q && s.keep) return s.keep;
+    if (s?.part === q && s.slot != null && this.patches.has(s.slot)) return [2, L.OWN.indexOf(s.slot)];
+    const f = s?.part === q && s.slot != null ? (BROWSE[s.slot].user ? null : [BROWSE[s.slot].eng, BROWSE[s.slot].idx]) : [q.eng, q.preset], n = f ? num(...f) : -1;
+    return n < 0 ? [0, 0] : [1, n];
+  }
+  soundsCmd(cmd, a) {
+    if (cmd !== CMD.SOUNDS) {
+      const row = a[0], k = rv14(a, 1), max = row === L.NENGINES ? 128 : row === 13 ? this.nslots - 128 : L.ENG[row]?.sounds.length ?? 0;
+      if (a.length !== 4 || k < 0) return [1];
+      if (cmd === CMD.FAV_SET) { if (k >= max || a[3] > 1) return [1]; if (a[3]) this.stars.add(`${row}:${k}`); else this.stars.delete(`${row}:${k}`); this.log.push(`star ${row}:${k} ${a[3]}`); return [3, row, ...v14(k), a[3]]; }
+      if (!a[3] || a[3] > 32 || k + a[3] > max) return [1];
+      return [0, row, ...v14(k), a[3], ...Array.from({ length: a[3] }, (_, i) => (this.stars.has(`${row}:${k + i}`) ? 1 : 0))];
+    }
+    const op = a[0], n = a.length === 3 ? rv14(a, 1) : 0, at = (e, k) => BROWSE.findIndex((b) => !b.user && b.eng === e && b.idx === k);
+    if (op === 1) return [1, L.OWN_FIRST, ...v14(L.OWN_SAVE), 126, 24, ...v14(L.OWN.length), ...L.OWN.flatMap((s) => v14(s))];
+    if (op === 2) return [2, ...[0, 1].flatMap((t) => { const [k, v] = this.playedOf(t); return [k, ...v14(v)]; })];
+    if (a.length !== 3 || (op !== 0 && op !== 3)) return [op ?? 127];
+    if (op === 3) { const s = L.SHOW[n]; return [3, ...v14(n), ...(s ? this.facPart(...s).p.flatMap((v) => v14(v)) : [])]; }
+    const list = L.SHOW.slice(n, n + 16);
+    return [0, ...v14(n), list.length, ...v14(L.SHOW.length), ...list.flatMap(([e, k]) => [e, k, ...v14(at(e, k)), L.ENG[e].sounds[k][1], this.stars.has(`${e}:${k}`) ? 1 : 0, ...cstr(L.ENG[e].sounds[k][0])])];
+  }
+  facPart(e, k) { return Object.assign(defaultPart(e), { preset: k }); }   // (a factory sound here is its engine's defaults, as UP_GET of a slot gives it)
   // ---- the editor commands (undefined: not one of them)
   edit(cmd, a) {
     const P = L.P_COUNT, G = L.G_COUNT, part = () => this.parts[this.selected];
@@ -393,7 +421,7 @@ export class MockUnit {
         const q = { ...defaultPart(v.eng, cur), p: v.p.map((x, i) => (kept(i) ? cur.p[i] : x)), x: fullX(v.x) };
         q.eng = v.eng; preselectMatrix(q.p);            // (a stored record: its empty slots are filled as it loads; a used slot never)
         if (v.eng === FM6_E) q.fm6 = v.fm6 ? Uint8Array.from(v.fm6) : INIT128.slice();
-        this.demoTwinOn(q); this.parts[this.selected] = q; return [a[0], 0];
+        this.demoTwinOn(q); this.parts[this.selected] = q; this.played[this.selected] = { part: q, slot: a[0] }; return [a[0], 0];
       }
       case CMD.UP_STORE: {                             // over a slot: it holds the part's sound now (no 'full': every slot can be written)
         if (this.playing || a[0] >= this.nslots) return [a[0], 2];
@@ -401,6 +429,7 @@ export class MockUnit {
         if (nm.length > 12) return [a[0], 1];
         if (this.full(a[0])) return [a[0], 6];
         this.patches.set(a[0], { name: nm || `${L.ENG[q.eng].name} ${String(a[0] + 1).padStart(2, "0")}`, eng: q.eng, cat: 8, eng2: q.eng, p: q.p.map((v, i) => (i === ID.P_LEVEL ? L.TP[i].def : v)), x: q.x.slice(), preset: q.preset, fm6: q.eng === FM6_E ? (q.fm6 ? Uint8Array.from(q.fm6) : INIT128.slice()) : null, rev: (this.patches.get(a[0])?.rev ?? -1) + 1 & 255 });
+        this.played[this.selected] = { part: q, slot: a[0] };
         this.log.push(`store ${a[0]}`); this.rebuild(); return [a[0], 0];
       }
       case CMD.UP_ERASE:                               // RESTORE: the saved record is removed, the factory sound is back (rc 0 and no write when it was never saved)
@@ -553,7 +582,8 @@ export class MockUnit {
             if (j >= 0) val = clampTo(d, was[j]);
             q.p.push(val);
           }
-          this.parts[this.selected] = q;
+          const keep = this.numbers ? this.playedOf(this.selected) : null;   // (the sound keeps its number under another engine)
+          this.parts[this.selected] = q; if (keep) this.played[this.selected] = { part: q, keep };
         }
         this.g[id] = this.parts[this.selected].eng; return [1, id, ...v14(this.parts[this.selected].eng)];
       }

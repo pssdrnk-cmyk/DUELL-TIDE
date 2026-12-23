@@ -638,8 +638,8 @@ function buildColumn(p) {
   const sel = h("span", { class: "seldot", title: "This is the part the unit has selected (ALGORITHM)" });
   const snd = h("span", { class: "pname" }), cat = h("span", { class: "pcat" });
   // the CURRENT patch in a box of its own (DUELL 1.1, owner item 11): arrows step the slots, the NUMBER can be typed (click, write 5, Enter), the NAME next to it
-  const num = h("button", { type: "button", class: "pnum", title: "Patch number: click, type its place in the list (1 to 128, or 1 to 192 with TIDE b12), press Enter", onclick: () => typePatch(p) });
-  const stepB = (d) => h("button", { type: "button", class: "step " + (d < 0 ? "prev" : "next"), "aria-label": d < 0 ? "Previous patch" : "Next patch", title: d < 0 ? "Previous patch (the slot before)" : "Next patch (the slot after)", onclick: () => stepPatch(p, d) });
+  const num = h("button", { type: "button", class: "pnum", title: u.numbered ? "The sound's number, as the unit shows it: click, type 5 for #5 or U3 for your own U3, press Enter" : "Patch number: click, type its place in the list (1 to 128, or 1 to 192 with TIDE b12), press Enter", onclick: () => typePatch(p) });
+  const stepB = (d) => h("button", { type: "button", class: "step " + (d < 0 ? "prev" : "next"), "aria-label": d < 0 ? "Previous patch" : "Next patch", title: u.numbered ? (d < 0 ? "Previous sound of the list" : "Next sound of the list") : d < 0 ? "Previous patch (the slot before)" : "Next patch (the slot after)", onclick: () => stepPatch(p, d) });
   const curPatch = h("div", { class: "curpatch", "aria-label": `PART ${p + 1} current patch` }, stepB(-1), num, snd, stepB(1));
   const undoBtn = h("button", { class: "ghost small", text: "Undo", title: `Undo the last edit of PART ${p + 1} (Ctrl+Z or Cmd+Z: the last edit of any part)`, onclick: () => doUndo(p) });
   const prev = building; building = "head";
@@ -648,7 +648,7 @@ function buildColumn(p) {
   const patch = h("section", { class: "block patchblock", "aria-label": `Part ${p + 1} patch` }, h("h3", {}, h("span", { class: "ttl", text: "PATCH" }), h("span", { class: "grow" }), cat),
     h("div", { class: "hgrid pgrid2" }, curPatch,
       btnCell(
-        h("button", { class: "ghost small", text: "Browse...", title: "Browse the unit's patch slots (128; 192 with TIDE b12) and recall one into this part (the PATCHES tab of the GLOBAL column)", onclick: () => { app.target = p; setGlobalTab("patches", true); } }),
+        h("button", { class: "ghost small", text: "Browse...", title: u.numbered ? "Browse the unit's sounds and recall one into this part (the PATCHES tab of the GLOBAL column)" : "Browse the unit's patch slots (128; 192 with TIDE b12) and recall one into this part (the PATCHES tab of the GLOBAL column)", onclick: () => { app.target = p; setGlobalTab("patches", true); } }),
         h("button", { class: "ghost small", text: "Init...", title: "Init patch: the engine's basic sound, every common setting at its default (on the unit: SAVE > TOOLS > INIT SOUND)", onclick: () => initPatch(p) })),
       partCell(p, ID.P_TRIM).el));
   building = prev;
@@ -663,7 +663,7 @@ function buildColumn(p) {
   dropZone(col, { accept: (e) => hasFiles(e) || hasSlot(e), onDrop: async (e) => {
     if (hasFiles(e)) { for (const f of filesOf(e)) await handleFile(app, f, { part: p }); return; }
     const slot = slotOf(e); if (slot == null) return;
-    try { app.say(`Loading slot ${u.label(slot)} into PART ${p + 1} ...`); await u.loadSlot(p, slot); u.parts[p].name = u.slots?.[slot]?.name ?? null; app.refresh(); app.say(`${u.label(slot)} ${u.slots?.[slot]?.name ?? ""} is loaded in PART ${p + 1} (not saved).`, "good"); } catch (err) { app.fail(err); }
+    try { app.say(`Loading ${u.numbered ? "" : "slot "}${u.label(slot)} into PART ${p + 1} ...`); await u.loadSlot(p, slot); u.parts[p].name = u.at(slot)?.name ?? null; app.refresh(); app.say(`${u.label(slot)} ${u.at(slot)?.name ?? ""} is loaded in PART ${p + 1} (not saved).`, "good"); } catch (err) { app.fail(err); }
   } });
   return col;
 }
@@ -692,28 +692,44 @@ async function loadPatchSlot(p, slot) {
   const u = app.unit; if (!u) return;
   await app.run(`Loading ${u.label(slot)} into PART ${p + 1}`, async () => {
     if (!u.slots) await u.listSlots();
-    await u.loadSlot(p, slot); u.parts[p].name = u.slots?.[slot]?.name ?? null;
+    await u.loadSlot(p, slot); u.parts[p].name = u.at(slot)?.name ?? null;
   });
   app.refresh();
 }
-function stepPatch(p, d) {
+async function stepPatch(p, d) {
   const u = app.unit; if (!u) return;
+  if (u.numbered) {                                              // (b24: the list as the unit's PRESETS knob steps it: the factory sounds, then your own)
+    try { if (!u.slots) await u.listSlots(); } catch (e) { app.fail(e); return; }
+    const ids = u.rows().map((r) => r.slot), i = ids.indexOf(u.parts[p].slot);
+    return ids.length ? loadPatchSlot(p, ids.at(i < 0 ? (d > 0 ? 0 : -1) : (i + d) % ids.length)) : undefined;
+  }
   const n = u.slots?.length ?? u.nslots, k = u.parts[p].slot;
   return loadPatchSlot(p, ((k == null ? (d > 0 ? 0 : n - 1) : k + d) % n + n) % n);
 }
 function typePatch(p) {
   const c = app.cols[p], u = app.unit; if (!c || !u || c.numEditing) return;
-  const inp = h("input", { type: "text", class: "valin pnin", inputmode: "numeric", "aria-label": `Patch number 1 to ${u.nslots}`, value: String((u.parts[p].slot ?? 0) + 1) });
+  const cur = u.parts[p].slot;
+  const inp = u.numbered ? h("input", { type: "text", class: "valin pnin", "aria-label": "Sound number: 5 for #5, U3 for your own third", value: cur == null ? "" : u.label(cur).replace("#", "") })
+    : h("input", { type: "text", class: "valin pnin", inputmode: "numeric", "aria-label": `Patch number 1 to ${u.nslots}`, value: String((cur ?? 0) + 1) });
   c.numEditing = true; c.num.replaceChildren(inp); inp.focus(); inp.select();
   let done = false;
   const end = (commit) => {
     if (done) return; done = true; c.numEditing = false;
-    const n = parseInt(inp.value, 10), max = u.slots?.length ?? u.nslots;
+    const n = parseInt(inp.value, 10), max = u.slots?.length ?? u.nslots, text = inp.value.trim();
     inp.remove(); app.refresh();
+    if (u.numbered) { if (commit && text) loadNumber(p, text); return; }
     if (commit && n >= 1 && n <= max && n - 1 !== u.parts[p].slot) loadPatchSlot(p, n - 1);
   };
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); end(true); } else if (e.key === "Escape") { e.preventDefault(); end(false); } e.stopPropagation(); });
   inp.addEventListener("blur", () => end(true));
+}
+// b24: a number as the unit shows it: "5" or "#5" a factory sound, "U3" one of your own
+async function loadNumber(p, text) {
+  const u = app.unit;
+  try { if (!u.slots) await u.listSlots(); } catch (e) { app.fail(e); return; }
+  const id = u.idOf(text), s = id != null ? u.at(id) : null;
+  if (!s || s.empty) { app.say(s ? `There is no sound in ${u.label(id)}.` : `There is no sound with the number ${text}. Type 1 to ${u.facts.length} for a factory sound, U1, U2 and so on for your own.`, "warn"); return; }
+  if (id !== u.parts[p].slot) await loadPatchSlot(p, id);
 }
 // "#12 FOLD BASS": the slot's number when the editor knows it, then the name; a sound recalled on the unit (the protocol does not report the slot): "#--  ON THE UNIT"
 function patchLabel(p) {
@@ -838,9 +854,9 @@ function refreshAll() {
     { const k = u.parts[p].slot; if (!c.numEditing) c.num.textContent = k != null ? u.label(k) : "#--"; c.snd.textContent = soundName(p); c.num.classList.toggle("none", k == null); }
     c.snd.title = u.parts[p].fromUnit && u.parts[p].slot == null ? "Recalled on the unit: the unit does not tell the editor which slot it plays." : "";
     {   // CATEGORY: the slot's, when the editor knows the slot (it loaded or stored it); the protocol does not say which slot a recall on the unit played
-      const k = u.parts[p].slot, s = k != null ? u.slots?.[k] : null;
+      const k = u.parts[p].slot, s = k != null ? u.at(k) : null;
       c.cat.textContent = s && s.cat != null ? `CATEGORY ${CATEGORY_NAMES[s.cat] ?? "-"}` : "";
-      c.cat.title = s ? `The category of slot ${u.label(k)} (set when saving, on the PATCHES tab).` : "";
+      c.cat.title = !s ? "" : u.numbered ? `The category of ${u.label(k)} ${s.name}${s.saved ? " (you can change it on the PATCHES tab)" : ""}.` : `The category of slot ${u.label(k)} (set when saving, on the PATCHES tab).`;
     }
     const rt = c.strip.querySelector('[data-key="roll"]'); if (rt) rt.title = rollTabTip(p);
   }
@@ -970,7 +986,7 @@ function wire(u) {
   u.isBusy = () => pointerHeld;                         // (0.2.25: the poll leaves the settings alone while a control is being dragged)
   u.on("menu", (items) => { const c = items?.find((m) => m.id === 0); if (c) setPalette(c.value); app.refresh(); })
     .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => app.refresh())
-    .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
+    .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("played", () => app.refresh()).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
   u.on("reload", (d) => { for (const st of app.stores) if (st && (d.part < 0 || d.part === st.part)) st.invalidate(); });
 }
 
@@ -985,7 +1001,7 @@ async function connect() {
     let link;
     if (MOCK) {
       const { MockUnit, MockLink } = await import("./mockunit.js");
-      app.mock = new MockUnit({ slots175: MOCK !== "128" && MOCK !== "old", pat32: MOCK === "pat32", caps: MOCK === "old" ? 3 : MOCK === "u4" || DEMO ? 127 : 31, playing: MOCK === "playing", patchRaw: MOCK !== "old", version: MOCK === "old" ? "FELUCCA DUELL 0.2.13 bet" : undefined });
+      app.mock = new MockUnit({ numbers: MOCK !== "b12", slots175: MOCK !== "128" && MOCK !== "old", pat32: MOCK === "pat32", caps: MOCK === "old" ? 3 : MOCK === "u4" || DEMO ? 127 : 31, playing: MOCK === "playing", patchRaw: MOCK !== "old", version: MOCK === "old" ? "FELUCCA DUELL 0.2.13 bet" : undefined });
       link = new MockLink(app.mock, 2);
       if (DEMO) seedDemo(app.mock);
     } else {
@@ -1004,9 +1020,9 @@ async function connect() {
     }
     const u = new Unit(link); wire(u);
     await u.connect();
-    if (DEMO) {   // the demo's two sounds: a patch in each part (slot numbers as in the approved pictures: #5, #63), the 1.1 values on the new knobs, PART 1 selected
+    if (DEMO) {   // the demo's two sounds: a patch in each part (the sounds of the approved pictures: slots 5 and 63, which b24 shows under numbers of their own), the 1.1 values on the new knobs, PART 1 selected
       await u.listSlots();
-      for (const [p, slot] of [[0, 4], [1, 62]]) { await u.loadSlot(p, slot); u.parts[p].name = u.slots?.[slot]?.name ?? null; }
+      for (const [p, place] of [[0, 4], [1, 62]]) { const id = u.numbered ? u.facts.find((f) => f.place === place).slot : place; await u.loadSlot(p, id); u.parts[p].name = u.at(id)?.name ?? null; }
       seedDemo(app.mock); app.mock.selected = 0;
       await u.readPart(0); await u.readPart(1); await u.select(0);
       app.octave = 0; app.active = 0;
@@ -1016,6 +1032,7 @@ async function connect() {
     $("connect").hidden = true; $("disconnect").hidden = DEMO;
     startTheme(u);
     renderMain();
+    if (u.numbered && !u.slots) u.listSlots().catch(() => {});   // (b24: the numbers and the category of what plays; the PATCHES tab reads it again)
     if (u.info.menuCount != null && !u.menu) u.readMenu().then(() => app.refresh()).catch(() => {});
     if (u.compat) say(u.compat, "warn");
     else say("");
