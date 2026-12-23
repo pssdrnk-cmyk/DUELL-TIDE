@@ -22,6 +22,7 @@
  *   MOD  no value: where a matrix route to `from` goes and how far (for a knob whose values take several rows); from P_LD_SHP: where the routes to TIMBRE go
  * A route of the rows' own goes to slot 8 (PUT its SRC, DST and AMOUNT, if its SRC is 0): slot 8 is free when its AMOUNT is 0 (mod.c mod_preselect fills every slot with a pair), and ec_sound
  * moves the new route up to the first empty slot, where the load would pack it
+ * Filter 2's COMB does not go through the table: where the new engine has none, ec_comb
  * The old engine's ranges are its ENGINES[] entry's (engines.c): the bits of a stored record rest on them, so that entry stays when the engine goes. */
 enum { EC_OLD, EC_ENG, EC_IF, EC_FI, EC_AT, EC_SET, EC_IN, EC_LOW, EC_ADD, EC_MOD };
 typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
@@ -85,8 +86,13 @@ static const ec_row_t EC[] = {
     IF(K(1), 4, 4), PUT(P_ATK, 0), PUT(P_SUS, 127),                          /* STEP: CRSH is the envelope: held, one fall (62 ms .. 1 s), or falls one after the other (held) */
         IF(K(4), 4, 67), PUT(P_SUS, 0), SET(P_DEC, K(4), 4, 67, 82, 112), FI, IN(P_SUS, K(4), 68, 127, 83),
         IF(K(2), 0, 0), IN(K(5), K(3), 64, 95, 0), IN(K(5), K(3), 96, 127, 79), FI, FI,   /* (and PLS is 12.5 25 50 75 %) */
-    IF(K(5), 8, 127), ADD(P_TRANS, -12), PUT(P_ED_PIT, 63), PUT(P_SUS, 0), SET(P_DEC, K(5), 8, 127, 96, 82), FI,
-    /* (SWP: the note falls away and dies. An octave down, the AMP ENV lifts it to the note and lets go) */
+    /* SWP: the pitch runs away downwards, five octaves in 0.7 s at the slowest, and leaves a rumble too low to hear. Here the CYCLE envelope, if it is free, pulls the note down an octave as fast and the AMP ENV
+     * lets it die. A slow attack has hardly begun by then: a short, quiet note (TRIM: measured, by the attack and the wave; over 238 sounds within 8 dB of the old level, 170 within 3) */
+    IF(K(5), 8, 127), IF(K(1), 0, 3), PUT(P_SUS, 0), LOW(P_ATK, K(5), 8, 127, 60, 40), SET(P_DEC, K(5), 8, 127, 96, 88), ADDS(P_TRIM, P_ATK, 60, 95, 0, -6),
+            IF(K(2), 1, 1), ADDS(P_TRIM, P_ATK, 40, 95, -4, -14), FI, IF(K(2), 4, 4), ADDS(P_TRIM, P_ATK, 40, 95, -4, -14), FI, IF(K(2), 10, 13), ADD(P_TRIM, 8), FI, FI,
+        IF(K(1), 4, 4), ADD(P_TRIM, -13), FI,
+        IF(X(X_CYPIT), 0, 0), IF(X(X_CYCUT2), 0, 0), IF(X(X_CYPAN), 0, 0), PUT(X(X_CYPIT), -64), PUT(X(X_CYMODE), 1), PUT(X(X_CYSYNC), 0), PUT(X(X_CYCURVE), 0), PUT(X(X_CYFALL), 127),
+            SET(X(X_CYRISE), K(5), 8, 40, 68, 48), ADDS(X(X_CYRISE), K(5), 40, 127, 0, -18), FI, FI, FI, FI,
     IF(K(6), 64, 127), IF(P_LD_PIT, 0, 0), IF(P_LD_FLT, 0, 0), IF(P_LD_SHP, 0, 0), IF(P_LD_AMP, 0, 0),
         PUT(P_LD_PIT, 1), PUT(P_LRATE, 89), PUT(P_LWAVE, 0), FI, FI, FI, FI, FI,     /* VIB from a quarter tone up and down: LFO 1, if it is free */
     /* TRIO. K1 WAVE, a set of three oscillators (0 3xSAW, 3xPULSE, 2xPULSE+TRI, 2xSAW+TRI, 3xTRI, 5 SAW&TRI, PULSE&SAW, PULSE&NOISE, NOISE, SAW SYNC, 10 PULSE SYNC, SAW+TRI SYNC, TRI RING,
@@ -204,15 +210,20 @@ static int ec_value(uint32_t e, uint32_t from, int32_t x, uint32_t *to, int32_t 
     }
     return got;
 }
+/* 1: the old sound s plays filter 2's COMB and engine ne has none (it would run as a low-pass that reads TUNE as its cutoff: silence, with LINK off) */
+static int ec_comb(const int8_t *s, uint32_t ne) { return s[P_TWTYPE] == TT_COMB && ENGI_NO_COMB(ne); }
 /* the matrix's routes to one of the old engine's own values: to where that value went, as far as it went; none: the slot is free */
 static void ec_routes(uint32_t e, uint32_t ne, int16_t *p)
 {
+    const int comb = ec_comb(ec_a, ne);
     uint32_t k, i, d, to;
     const ec_row_t *r;
     for (k = 0; k < NMSLOT; k++) {
         int16_t *s = &p[MSLOT_ID(k)];
         int32_t n = 0, w = 1;
         const uint32_t from = MD_ENGINE(s[1]) ? P_E0 + (uint32_t)s[1] - MD_E1 : s[1] == MD_SHP ? P_LD_SHP : 0u;
+        if (comb && (s[1] == MD_CUT2 || s[1] == MD_RES2))    /* (TUNE, FEEDBACK) */
+            s[0] = s[1] = s[2] = 0;
         if (!from)
             continue;
         for (i = ec_start(e), to = 0; (r = ec_next(&i)) != 0;) {
@@ -251,6 +262,15 @@ static uint32_t ec_run(uint32_t e, const int8_t *s, int16_t *o)
             o[r->to] = (int16_t)(o[r->to] + v);
         else if (r->op != EC_MOD && (r->op != EC_IN || (x >= r->a && x <= r->b)) && (r->op != EC_LOW || v < o[r->to]))
             o[r->to] = (int16_t)v;
+    }
+    if (ec_comb(s, ne)) {                                /* no COMB there: a low-pass wide open that nothing moves, so DRIVE, ROUTE and BLEND act as they did; a negative FEEDBACK made it quieter (measured) */
+        o[P_TWTYPE] = TT_LP;
+        o[P_CUT2] = UF_STEPS;
+        o[P_RES2] = 0;
+        for (i = X_LINK; i <= X_LFO2; i++)               /* LINK, KEY TRK 2, ENV 2, LFO 1, LFO 2 */
+            o[XW_BASE + i] = 0;
+        o[XW_BASE + X_CYCUT2] = o[XW_BASE + X_L2RES2] = 0;
+        o[P_TRIM] = (int16_t)(o[P_TRIM] + (s[P_RES2] < 0 ? s[P_RES2] / 6 : 0));
     }
     ec_routes(e, ne, o);
     for (i = 0; i < EXT_P_LEN; i++)
@@ -317,14 +337,17 @@ static uint32_t ec_sound(uint32_t e, int16_t *v, uint8_t *bv, uint32_t *bvn)
     }
     return ne;
 }
-/* the locks and the automation of part k (its sound just went through ec_sound, from engine e): the ones on the old engine's own values */
-static void ec_motion(motion_store_t *m, uint32_t k, uint32_t e)
+/* the locks and the automation of part k (its sound just went through ec_sound, from engine e to ne): the ones on the old engine's own values, and on a COMB's that is gone */
+static void ec_motion(motion_store_t *m, uint32_t k, uint32_t e, uint32_t ne)
 {
+    const int comb = ec_comb(ec_a, ne);
     uint32_t i, n = 0, to;
     int32_t v;
     for (i = 0; i < m->count; i++) {
         motion_event_t ev = m->event[i];
         uint32_t id = MOTION_TID(&ev);
+        if (comb && MOTION_TRK(&ev) == k && (id == P_CUT2 || id == P_RES2))
+            continue;
         if (MOTION_TRK(&ev) == k && id >= P_E0 && id <= P_E7) {
             if (!ec_value(e, id, ev.value, &to, &v))
                 continue;

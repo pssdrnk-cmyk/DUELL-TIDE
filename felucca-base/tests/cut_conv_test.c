@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* b22: the sounds of an engine that was cut (core.h ENGI_CUT_MASK) are converted as they load (firmware/src/engconv.c). The records are the ones the firmware that still had the engine
  * stored (tests/cut_conv_fixture.h, made by tests/cut_conv_gen.c), each with the loudness that firmware gave it. For each cut engine:
- *   patches   the part plays a kept engine, it sounds, within 3 LU of the original and without a click at the start; the lists, the editor's values and the load agree on
+ *   patches   the part plays a kept engine, it sounds, within 3 LU of the original (5 where the sound itself cannot follow: filter 2's COMB on WAVE, LOFI's SWEEP) and without a click at the start; the lists, the editor's values and the load agree on
  *             the engine; End B is there and sounds; the stored bytes are the same after it all, and after a rename only the name differs
  *   multi     the converted part 1 with its locks (each on a value of the new engine, the common ones as they were), part 2 untouched, the stored bytes untouched
  *   project   the same part out of a stored project
@@ -64,7 +64,7 @@ static void patches(void)
         const cc_case_t *c = &CC_CASES[i];
         char fn[300];
         cc_t r;
-        double was = c->lufs / 10.0;
+        double was = c->lufs / 10.0, far = !strncmp(c->tag, "COMB", 4) || !strncmp(c->tag, "SWP", 3) ? 5.0 : 3.0;
         uint32_t e;
         if (!ENGI_CUT(c->eng))
             continue;
@@ -97,7 +97,7 @@ static void patches(void)
             printf("  TRIM %d | LUFS %.1f was %.1f d %+.1f | start %.1f was %.1f\n", trk[0].p[P_TRIM], r.lufs, was, r.lufs - was, r.start - r.peak, (c->start - c->peak) / 10.0);
         }
         CK(r.lufs > -50.0, "%s: silent (%.1f LUFS)", c->tag, r.lufs);
-        CK(fabs(r.lufs - was) <= 3.0, "%s: %.1f LUFS, it was %.1f", c->tag, r.lufs, was);
+        CK(fabs(r.lufs - was) <= far, "%s: %.1f LUFS, it was %.1f", c->tag, r.lufs, was);
         /* (a click: the first 6 ms stand out of the note more than they did, and are louder than they were: ICE STAB's lower peak alone is none) */
         CK(r.start - r.peak <= (c->start - c->peak) / 10.0 + 3.0 || r.start <= r.peak - 2.0 || r.start <= c->start / 10.0 + 2.0, "%s: a click: the first 6 ms at %.1f dB, the note's peak %.1f (it was %.1f and %.1f)", c->tag, r.start, r.peak,
            c->start / 10.0, c->peak / 10.0);
@@ -247,6 +247,24 @@ static void lofi(void)
     CK(e[P_E0] == 4 && e[P_E4] == 119 && e[P_REL] == a[P_REL] + 9, "LOFI: End B: WAVE %d, PWM %d, RELEASE %d", e[P_E0], e[P_E4], e[P_REL]);
     CK((bv[at + P_E4 / 8u] >> (P_E4 % 8u) & 1u) && (bv[at + P_REL / 8u] >> (P_REL % 8u) & 1u) && !(bv[at + P_E2 / 8u] >> (P_E2 % 8u) & 1u) && !(bv[at + P_E5 / 8u] >> (P_E5 % 8u) & 1u),
        "LOFI: End B's marks did not move with their values");
+}
+/* LOFI's SWEEP: the note starts where it is played (from the unit's keys and by MIDI alike: no TRANSPOSE) and CYCLE pulls it down; a CYCLE with other work stays as it is */
+static void sweep(void)
+{
+    static int16_t a[EXT_P_LEN];
+    uint32_t i, k;
+    if (!ENGI_CUT(3u))
+        return;
+    for (k = 0; k < 2u; k++) {
+        for (i = 0; i < EXT_P_LEN; i++)
+            a[i] = (int16_t)(i < P_COUNT ? up_def(3u, i) : i >= XW_BASE ? (int32_t)xb_def(i - XW_BASE) - 64 : 0);
+        a[P_E1] = 2, a[P_E4] = 40, a[P_TRANS] = 5, a[P_ATK] = 90;
+        a[XW_BASE + X_CYPAN] = k ? 20 : 0, a[XW_BASE + X_CYRISE] = 99;
+        (void)ec_sound(3u, a, 0, 0);
+        CK(a[P_TRANS] == 5 && !a[P_ED_PIT] && !a[P_SUS] && a[P_DEC] == 94 && a[P_ATK] == 55, "LOFI SWEEP: TRANSPOSE %d, AMP ENV to PITCH %d, SUSTAIN %d, DECAY %d, ATTACK %d", a[P_TRANS], a[P_ED_PIT], a[P_SUS], a[P_DEC], a[P_ATK]);
+        CK(a[XW_BASE + X_CYPIT] == (k ? 0 : -64) && a[XW_BASE + X_CYRISE] == (k ? 99 : 48) && a[XW_BASE + X_CYMODE] == !k, "LOFI SWEEP: CYCLE to PITCH %d, RISE %d, MODE %d (%s)", a[XW_BASE + X_CYPIT], a[XW_BASE + X_CYRISE],
+           a[XW_BASE + X_CYMODE], k ? "in use" : "free");
+    }
 }
 static void trio_def(int16_t *a, int32_t wave)
 {
@@ -412,6 +430,62 @@ static void voice(void)
     ne = ec_sound(5u, a, 0, 0);
     CK(ne == ENGI_WAVE && a[P_E0] == 5 && a[P_E1] == 64 && !a[P_E2SHP], "VOICE I: engine %u, TABLE %d, POSITION %d", ne, a[P_E0], a[P_E1]);
 }
+/* filter 2 on COMB. WAVE has none: a low-pass wide open that nothing moves, and the rest of filter 2 as it was, on both ends; what was TUNE's and FEEDBACK's own (routes, locks) goes. ANALOG has one: it stays */
+static void comb(void)
+{
+    static int16_t a[EXT_P_LEN], b[EXT_P_LEN];
+    static uint8_t bv[MBV_MAX];
+    static int8_t e[EXT_P_LEN];
+    static motion_store_t m;
+    static const uint8_t ENG[2] = {2u, 6u}, LK[4][2] = {{0, P_CUT2}, {0, P_RES2}, {0, P_DRV2}, {1, P_CUT2}};
+    uint32_t i, k, n, ne;
+    int32_t trim;
+    for (k = 0; k < 2u; k++) {
+        if (!ENGI_CUT(ENG[k]))
+            continue;
+        if (k)
+            trio_def(a, 0);
+        else
+            phase_def(a, 0, 0, 60, 0);
+        ne = ec_sound(ENG[k], a, 0, 0);
+        trim = a[P_TRIM];                                /* (what the engine's own rows make of it) */
+        if (k)
+            trio_def(a, 0);
+        else
+            phase_def(a, 0, 0, 60, 0);
+        a[P_TWTYPE] = TT_COMB, a[P_CUT2] = 12, a[P_RES2] = -30, a[P_DRV2] = 50, a[P_BLEND] = 9;
+        a[XW_BASE + X_ROUTE] = 1, a[XW_BASE + X_LINK] = 1, a[XW_BASE + X_KTRK2] = 20, a[XW_BASE + X_LFO2] = 15, a[XW_BASE + X_CYCUT2] = 11, a[XW_BASE + X_L2RES2] = 12, a[XW_BASE + X_L2BLD] = 13;
+        a[MSLOT_ID(0)] = MS_VEL, a[MSLOT_ID(0) + 1u] = MD_CUT2, a[MSLOT_ID(0) + 2u] = 40;
+        a[MSLOT_ID(1)] = MS_VEL, a[MSLOT_ID(1) + 1u] = MD_RES2, a[MSLOT_ID(1) + 2u] = 41;
+        a[MSLOT_ID(2)] = MS_VEL, a[MSLOT_ID(2) + 1u] = MD_DRIVE, a[MSLOT_ID(2) + 2u] = 42;
+        memcpy(b, a, sizeof b);
+        b[P_CUT2] = -5, b[P_DRV2] = 60;
+        memset(bv, 0, sizeof bv);
+        bv[0] = MBV_W4;
+        n = morph_bv_put(ENG[k], b, a, bv) / 8u;
+        i = ec_sound(ENG[k], a, bv, &n);
+        CK(i == ne && a[P_DRV2] == 50 && a[P_BLEND] == 9 && a[XW_BASE + X_ROUTE] == 1 && a[XW_BASE + X_L2BLD] == 13 && a[MSLOT_ID(2) + 1u] == MD_DRIVE && a[MSLOT_ID(2) + 2u] == 42,
+           "COMB of engine %u: DRIVE %d, BLEND %d, ROUTE %d and what moves them (%d %d)", ENG[k], a[P_DRV2], a[P_BLEND], a[XW_BASE + X_ROUTE], a[XW_BASE + X_L2BLD], a[MSLOT_ID(2) + 2u]);
+        for (i = 0; i < EXT_P_LEN; i++)
+            e[i] = (int8_t)a[i];
+        morph_bv_get(ne, bv, e);
+        if (k) {
+            CK(a[P_TWTYPE] == TT_COMB && a[P_CUT2] == 12 && a[P_RES2] == -30 && a[XW_BASE + X_KTRK2] == 20 && a[XW_BASE + X_LFO2] == 15 && a[XW_BASE + X_CYCUT2] == 11 && a[MSLOT_ID(0) + 2u] == 40 && a[MSLOT_ID(1) + 2u] == 41
+               && a[P_TRIM] == trim && e[P_TWTYPE] == TT_COMB && e[P_CUT2] == -5, "COMB on ANALOG: TYPE %d, TUNE %d, FEEDBACK %d; End B %d %d", a[P_TWTYPE], a[P_CUT2], a[P_RES2], e[P_TWTYPE], e[P_CUT2]);
+        } else {
+            CK(a[P_TWTYPE] == TT_LP && a[P_CUT2] == UF_STEPS && !a[P_RES2] && a[P_TRIM] == trim - 5, "COMB on WAVE: TYPE %d, CUTOFF %d, RES %d, TRIM %d (%d)", a[P_TWTYPE], a[P_CUT2], a[P_RES2], a[P_TRIM], trim);
+            CK(!a[XW_BASE + X_LINK] && !a[XW_BASE + X_KTRK2] && !a[XW_BASE + X_LFO2] && !a[XW_BASE + X_CYCUT2] && !a[XW_BASE + X_L2RES2] && !a[MSLOT_ID(0)] && !a[MSLOT_ID(0) + 2u] && !a[MSLOT_ID(1)] && !a[MSLOT_ID(1) + 2u],
+               "COMB on WAVE: something still moves the low-pass");
+            CK(e[P_TWTYPE] == TT_LP && e[P_CUT2] == UF_STEPS && !e[XW_BASE + X_LINK] && e[P_DRV2] == 60, "COMB on WAVE: End B: TYPE %d, CUTOFF %d, DRIVE %d", e[P_TWTYPE], e[P_CUT2], e[P_DRV2]);
+        }
+        memset(&m, 0, sizeof m);
+        for (i = 0; i < 4u; i++)
+            m.event[i] = (motion_event_t){MOTION_PLACE(LK[i][0], 3u, LK[i][1]), MOTION_PARAM(LK[i][1], MOTION_LOCK), 12};
+        m.count = 4;
+        ec_motion(&m, 0, ENG[k], ne);
+        CK(m.count == (k ? 4u : 2u) && (k || (MOTION_TID(&m.event[0]) == P_DRV2 && MOTION_TRK(&m.event[1]) == 1u)), "COMB of engine %u: %u of its four locks are left", ENG[k], m.count);
+    }
+}
 static void table(void)                                  /* the table itself: a cut engine has rows, and none leads to an engine that is gone */
 {
     uint32_t e, i, depth = 0;
@@ -456,8 +530,10 @@ int main(void)
     table();
     phase();
     lofi();
+    sweep();
     trio();
     voice();
+    comb();
     stars();
     patches();
     multis();

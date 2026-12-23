@@ -208,7 +208,7 @@ static void ec_project(project_t *q)
         for (i = 0; i < NX; i++)
             d->x[i] = ec_in[XW_BASE + i];
         d->preset = (uint8_t)ds_moved(e, d->preset, d->engine);
-        ec_motion(&q->motion, t, e);
+        ec_motion(&q->motion, t, e, d->engine);
     }
 }
 #endif

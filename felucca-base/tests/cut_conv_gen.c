@@ -2,7 +2,8 @@
 /* b22: writes tests/cut_conv_fixture.h: patches and multis of the engines PHASE (2), LOFI (3), VOICE (5) and TRIO (6) as the firmware that still had them stores them (1.4.0-b8's format),
  * each patch with the loudness of its own render. Not part of any test run: the engines are gone, or going. It was built against commit 74081489 (all four still there):
  *   cc -O1 -DFELUCCA_VERSION='"x"' -Itests -Ifirmware/src -Ibuild/gen -o gen tests/cut_conv_gen.c -lm && ./gen > tests/cut_conv_fixture.h
- * Per engine: its factory sounds with their End B; an INIT sound with every value of each of its list knobs, and each number knob at a third and at its top; one multi (part 1 a factory
+ * Per engine: its factory sounds with their End B; an INIT sound with every value of each of its list knobs, and each number knob at a third and at its top; two factory sounds with filter 2 on
+ * COMB, LINK off (tag COMB, the FEEDBACK); LOFI: five factory sounds with SWEEP on (tag SWP, its value); one multi (part 1 a factory
  * sound with parameter locks on the engine's own knobs and a common one, part 2 ANALOG). */
 #define PATCH_TEST_MAIN patch_main_unused
 #include "patch_test.c"
@@ -89,6 +90,28 @@ int main(void)
                 trk[0].p[P_E0 + k] = (int16_t)v;
                 snprintf(tag, sizeof tag, "E%u %d", k + 1u, (int)v);
                 add(e, tag, 0);
+            }
+        }
+        for (i = 0; i < 2u; i++) {                       /* filter 2 on COMB: TUNE 0 with FEEDBACK 40, -12 with -30 */
+            power_cycle();
+            set_engine_of(&trk[0], e);
+            apply_preset_to(&trk[0], e == 3u ? 4u + 5u * i : 1u + 2u * i);    /* (LOFI: the two of its sounds that play a stored wave) */
+            twin_type_set(&trk[0], TT_COMB);
+            XV(&trk[0], X_LINK) = 0;
+            trk[0].p[P_CUT2] = i ? -12 : 0;
+            trk[0].p[P_RES2] = i ? -30 : 40;
+            snprintf(tag, sizeof tag, "COMB %d", trk[0].p[P_RES2]);
+            add(e, tag, 1);
+        }
+        if (e == 3u) {                                   /* LOFI: SWEEP on a slow sine, a triangle, a slow saw, a pulse and an AH */
+            static const uint8_t sw[5][2] = {{2, 40}, {3, 24}, {7, 16}, {5, 64}, {4, 100}};
+            for (i = 0; i < 5; i++) {
+                power_cycle();
+                set_engine_of(&trk[0], e);
+                apply_preset_to(&trk[0], sw[i][0]);
+                trk[0].p[P_E4] = sw[i][1];
+                snprintf(tag, sizeof tag, "SWP %d", sw[i][1]);
+                add(e, tag, 1);
             }
         }
         if (e == 3u) {                                   /* LOFI: BITS STEP's envelope (CRSH 4..67 a decay, 68.. a loop), each wave at 1 bit is a square */
