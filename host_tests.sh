@@ -839,8 +839,8 @@ static __attribute__((noinline)) void mod_voice(track_t *t, voice_t *v, vmod_t *
              $OUT/eb_mut_t > $OUT/last.log 2>&1
              if grep -q ' FAIL$' $OUT/last.log; then echo "   PASS (detected: $(grep -c ' FAIL$' $OUT/last.log) checks failed)"; else echo "   FAIL (the mutation was NOT detected)"; eb=1; fi
            }
-           eb_mut "edits at 126 go to B (morph.c morph_b_mode: the B end starts at 126)" morph_ui_test.c firmware/src/morph.c 'mp->fader != 127u || (!mp->nid' 'mp->fader < 126u || (!mp->nid'
-           eb_mut "edits at 126 go to B (the same, caught by the engine test)" morph_test.c firmware/src/morph.c 'mp->fader != 127u || (!mp->nid' 'mp->fader < 126u || (!mp->nid'
+           eb_mut "edits at 126 go to B (morph.c morph_b_mode: the B end starts at 126)" morph_ui_test.c firmware/src/morph.c 'mph[pi].fader == 127u ? morph_b_kind' 'mph[pi].fader >= 126u ? morph_b_kind'
+           eb_mut "edits at 126 go to B (the same, caught by the engine test)" morph_test.c firmware/src/morph.c 'mph[pi].fader == 127u ? morph_b_kind' 'mph[pi].fader >= 126u ? morph_b_kind'
            eb_mut "a CC writes B (midi_control.c midi_cc_set goes through morph_b_set at the B end)" midi_control_test.c \
               firmware/src/midi_control.c 'static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
 {' 'static uint32_t morph_b_mode(uint32_t, uint32_t);
