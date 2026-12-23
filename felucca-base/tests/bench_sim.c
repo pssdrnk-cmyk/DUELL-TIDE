@@ -207,7 +207,7 @@ static void sim_tc_half(void)
         sim_tm_job(1);
 }
 
-#define BENCH_NA 86u
+#define BENCH_NA 84u
 static uint8_t host_erase_row_of(void) { return bench.on ? (uint8_t)(bench.row + 1u) : 0u; }   /* (1-based; 0: not running) */                                   /* (BENCH_NA: the automatic rows; the STRESS row after them) */
 
 
@@ -821,7 +821,7 @@ static int stage1_checks(void)
         bad += check("8 the reset list: every factory patch repeats (a chord, aftertouch, release; played forward, then backward)", d_patch == 0);
         d_multi = repeat_sweep(MU_SHOWN > 16u ? "the factory multis (M17, M18 the drones; b10: M19-M24 ROM)" : "the 16 factory multis", MU_SHOWN, scn_multi, 2300u, 0);
         bad += check("8 the reset list: every factory multi repeats", d_multi == 0);
-        d_row = repeat_sweep("the bench rows (86)", BENCH_NAUTO, scn_row, 2300u, 0);
+        d_row = repeat_sweep("the bench rows (84)", BENCH_NAUTO, scn_row, 2300u, 0);
         bad += check("8 the reset list: every row of the bench list repeats", d_row == 0);
         {
             int d_arp = repeat_sweep("the arpeggiator modes (15)", 15u, scn_arp, 2300u, 0);
@@ -1103,7 +1103,7 @@ int main(int argc, char **argv)
     if (!update) {
         uint32_t off = 0;
         if (!bench.model_ok)
-            printf("bench_sim: the list: %u rows, signature %08X; bench_model.h: %u rows, %08X\n", (unsigned)BENCH_NSCN, bench_sig_n(BENCH_NSCN), (unsigned)BENCH_MODEL_N, BENCH_MODEL_SIG);
+            printf("bench_sim: the list: %u rows, signature %08X (the first %u: %08X); bench_model.h: %u rows, %08X\n", (unsigned)BENCH_NSCN, bench_sig_n(BENCH_NSCN), (unsigned)BENCH_NA, bench_sig_n(BENCH_NA), (unsigned)BENCH_MODEL_N, BENCH_MODEL_SIG);
         bad += check("the model header is current (rows, names)", bench.model_ok);
         if (bench.model_ok && have_counter)
             for (i = 0; i < BENCH_NAUTO; i++) {

@@ -1426,7 +1426,7 @@ static void sweep_quick(void)
     expect("QUICK LFO: OCT+ is the octave (no put back)", ui.layer == LAYER_LFO && song.octave != 0);
     btn_up(B_LFO); frames(64);
     song.octave = 0;
-    /* 0.2.14 (owner): QUICK FILTER is the MULTIMODE filter's CUT RES MODE and REL on every engine that can be picked (ANALOG TRIO NOISE
+    /* 0.2.14 (owner): QUICK FILTER is the MULTIMODE filter's CUT RES MODE and REL on every engine that can be picked (ANALOG NOISE
      * too: their own filters stay on their EDIT pages); a synced LFO's SYNC card */
     ui_power_on();
     TSEL->p[P_TWTYPE] = 0;                               /* (0.2.31: see above) */
@@ -1817,19 +1817,18 @@ static void test_mod_hide(void)
         ok &= !seen[d] || mod_dst_offered(TSEL, (int32_t)d);
     expect("mod hide: ANALOG SAW: the DEST knob stops on offered destinations only", ok);
     expect("  .. not the EQ gains, not ANALOG WAVE (E1), not SHAPE nor ENV 2 -> SHAPE (SAW)", !seen[MD_EQLO] && !seen[MD_EQMID] && !seen[MD_EQHI] && !seen[MD_E1] && !seen[MD_SHP] && !seen[MD_E2SHP]);
-    expect("  .. the new FILTER MODE, CUT, PAN, PATCH LEVEL and ANALOG's slots (DTN, MIX, NOIS, DRV and, b22, INT2, as TRIO's; not PW, not ACC: another WAVE's) are offered", seen[MD_FMODE] && seen[MD_CUT] && seen[MD_PAN] && seen[MD_LEVEL] &&
+    expect("  .. the new FILTER MODE, CUT, PAN, PATCH LEVEL and ANALOG's slots (DTN, MIX, NOIS, DRV and, b22, INT2; not PW, not ACC: another WAVE's) are offered", seen[MD_FMODE] && seen[MD_CUT] && seen[MD_PAN] && seen[MD_LEVEL] &&
            seen[MD_E1 + 1] && seen[MD_E1 + 2] && seen[MD_E1 + 3] && seen[MD_E1 + 6] && !seen[MD_E1 + 4] && !seen[MD_E1 + 5] && seen[MD_E1 + 7] && seen[0]);
     TSEL->p[P_E0] = 4;                                   /* PWM */
     dst_walk(seen);
     expect("mod hide: ANALOG PWM: SHAPE is offered, ENV 2 -> SHAPE is not (DUELL 1.1: FILTER ENV TIMBRE no longer acts, mod.c mod_dst_removed)", seen[MD_SHP] && !seen[MD_E2SHP] && !seen[MD_E1]);
-    init_engine_of(TSEL, scn_eng_s("TRIO"));
-    TSEL->p[P_E0] = 8;                                   /* NOIS: one noise oscillator */
+    init_engine_of(TSEL, scn_eng_s("NOISE"));
     go_title("MATRIX 1-4"); frames(48);
     TSEL->p[P_M1SRC] = MS_LFO;
     TSEL->p[P_M1AMT] = 30;
     dst_walk(seen);
-    expect("mod hide: TRIO NOIS: INT2 INT3 DTN PW and SHAPE not offered (no oscillator takes them); MODE CUT RES are unused slots (cloud job J: not offered either); WAVE removed",
-           !seen[MD_E1 + 1] && !seen[MD_E1 + 2] && !seen[MD_E1 + 3] && !seen[MD_E1 + 7] && !seen[MD_SHP] && !seen[MD_E1 + 5] && !seen[MD_E1 + 6] && !seen[MD_E1] && !seen[MD_E1 + 4]);
+    expect("mod hide: NOISE: MODE removed, the three unused slots (its own filter, cloud job J) not offered; COLR and SHAPE offered",
+           !seen[MD_E1] && !seen[MD_E1 + 2] && !seen[MD_E1 + 3] && !seen[MD_E1 + 4] && seen[MD_E1 + 1] && seen[MD_SHP]);
     TSEL->p[P_M1DST] = MD_EQHI;                          /* a stored route to a removed destination (an older sound) */
     frames(8);
     expect("mod hide: a stored route to EQ HIGH stays (the value is kept, the route plays)", TSEL->p[P_M1DST] == MD_EQHI);

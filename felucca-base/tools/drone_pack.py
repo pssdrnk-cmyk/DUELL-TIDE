@@ -108,12 +108,12 @@ MORE = [
          # GENRES.md 16: "A driving 16th saw bass on F1-C2 with beat-one notes removed, syncopated against the kick" + "long legato strings on C5 / F4" [W24]; NI "unhurried" 100 [W24];
          # Nightcall bass "two saws an octave apart" [W23]; core pair "the sequenced saw bass" + "a chorused arp or string pad" (derived); strings widened [W22 W23]
          g=dict(G_BPM=100, G_DTIME="8D", G_DFDBK=44, G_DMIX=60, G_DMODE="PING", G_DCOLOR=36, G_RTYPE="HALL", G_RSIZE=100, G_RDAMP=60),
-         parts=[dict(sound="FAT MONO", set={"P_AMODE": "OFF", "P_SGATE": 80, "P_TRANS": 0, "P_GLIDE": 0, "P_DKDEP": 0, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 10, "P_REV": 6, "P_TRIM": 112, "P_LEVEL": 120},
+         parts=[dict(sound="FAT MONO", set={"P_AMODE": "OFF", "P_SGATE": 80, "P_TRANS": 0, "P_GLIDE": 0, "P_DKDEP": 0, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 10, "P_REV": 6, "P_TRIM": 108, "P_LEVEL": 120},
                      steps=". n33v100 n33v84 n33v92 . n33v100 n33v84 n45v96 . n33v100 n33v84 n33v92 . n33v100 n45v88 n33v92 "
                            ". n29v100 n29v84 n29v92 . n29v100 n29v84 n41v96 . n29v100 n29v84 n29v92 . n29v100 n41v88 n29v92 "
                            ". n36v100 n36v84 n36v92 . n36v100 n36v84 n48v96 . n36v100 n36v84 n36v92 . n36v100 n48v88 n36v92 "
                            ". n31v100 n31v84 n31v92 . n31v100 n31v84 n43v96 . n31v100 n31v84 n31v92 . n31v100 n43v88 n31v92", len=64, bseed=8464, amt=30, b={"P_FREEA": 52}),
-                dict(sound="PWM STRINGS", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 127, "P_TRANS": 0, "P_CHOR": 90, "P_SPRD": 64, "P_DLY": 26, "P_REV": 64, "P_TRIM": 90, "P_LEVEL": 90},
+                dict(sound="PWM STRINGS", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 127, "P_TRANS": 0, "P_CHOR": 90, "P_SPRD": 64, "P_DLY": 26, "P_REV": 64, "P_TRIM": 97, "P_LEVEL": 90},
                      steps="n64+69+72v96 - - - - - - - - - - - - - - - "
                            "n65+69+72v92 - - - - - - - - - - - - - - - "
                            "n64+67+72v96 - - - - - - - - - - - - - - - "

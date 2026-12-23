@@ -26,9 +26,9 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(uncoveredPages().length === 0, `layout: every page of PAGES[] is on a tab, a duplicate or in the not-editable list (${uncoveredPages().join(",") || "none missing"})`);
   const titles = new Set(L.PAGES.map((p) => p.title));
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
-  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 10, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 10 pickable");
+  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 9, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 9 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
-  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 10 && pageByTitle("MULTI FILTER 2/2").engines.length === 10 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all ten engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
+  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 9 && pageByTitle("MULTI FILTER 2/2").engines.length === 9 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all nine engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
 }
 // ---- descriptors that follow the sound
@@ -45,7 +45,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   p.p[ID.P_ITYPE] = 7; ok(descOf(p, ID.P_IA).label === "RATE" && descOf(p, ID.P_IA + 1).label === "DEPTH", "descriptors: a swept INSERT type: RATE DEPTH FDBK");
   p.p[ID.P_ESYNC] = 1; ok(valueText(descOf(p, ID.P_ATK), 127).val === "4BAR" && valueText(descOf(p, ID.P_E2REL), 0).val === "0", "descriptors: ENV SYNC shows ATK DEC REL (and ENV 2's) as note values");
   p.p[ID.P_ESYNC] = 0; ok(valueText(descOf(p, ID.P_ATK), 10).unit === "ms", "descriptors: ENV SYNC off: times in ms");
-  ok(descOf(defaultPart(E("TRIO")), ID.P_ATGT).names.includes("OSC1") && descOf(defaultPart(E("FM6")), ID.P_ATGT).names.includes("OP1") && descOf(defaultPart(E("ANALOG")), ID.P_ATGT).names.join() === "ALL,A,B", "descriptors: ARP TARGET names follow the engine (OSC / OP / A B)");
+  ok(descOf(defaultPart(E("FM6")), ID.P_ATGT).names.includes("OP1") && descOf(defaultPart(E("ANALOG")), ID.P_ATGT).names.join() === "ALL,A,B", "descriptors: ARP TARGET names follow the engine (OP / A B)");
   const lv = valueText(L.TP[0], L.TP[0].def); ok(lv.val === "0.0" && lv.unit === "dB", `value text: the MIXER LEVEL default (unity) as the unit shows it (${lv.val} ${lv.unit})`);
   const tr = valueText(L.TP[ID.P_TRIM], L.TP[ID.P_TRIM].def); ok(tr.val === "-4.0" && tr.unit === "dB" && L.TP[ID.P_TRIM].label === "TRIM" && L.TP[0].label === "LVL" && L.TP[0].def === 112 && L.TP[ID.P_TRIM].def === 104, `value text: the PATCH TRIM default as the unit shows it (${tr.val} ${tr.unit})`);
   ok(valueText(L.TP[ID.P_FREEA], 82).unit.toLowerCase().includes("khz") && valueText(L.TP[ID.P_FREEA], 0).val.startsWith("30"), "value text: the multimode CUT shows its cutoff, 30 Hz .. kHz, as the firmware formats it");
@@ -270,15 +270,15 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   q.p[ID.P_M1SRC] = 1; q.p[ID.P_M1SRC + 1] = 5; q.p[ID.P_M1SRC + 2] = 20;
   const custom = q.p.slice(0, P_E0);
   await u.readPart(0);
-  const phase = L.ENG.findIndex((e) => e.name === "PHASE"), trio = L.ENG.findIndex((e) => e.name === "TRIO");
+  const phase = L.ENG.findIndex((e) => e.name === "PHASE"), wave = L.ENG.findIndex((e) => e.name === "WAVE");
   await u.setEngine(0, phase);
   ok(m.parts[0].eng === phase && u.parts[0].eng === phase && m.parts[0].p.slice(0, P_E0).join() === custom.join() && u.parts[0].p.slice(0, P_E0).join() === custom.join(),
      "engine change (mock, as the unit since 0.2.24): ANALOG -> PHASE keeps every common value (envelopes, filter, LFOs, matrix, FX, arp, mixer); the editor reads the same");
   ok(m.parts[0].p.slice(P_E0).every((v, k) => v >= L.ENG[phase].edit[k].min && v <= L.ENG[phase].edit[k].max) && m.parts[0].p[P_E0 + 4] === before[P_E0 + 1],
      "  .. the engine's own eight: PHASE's defaults, DTN carried over from ANALOG (the same control)");
-  await u.setEngine(0, 0); m.parts[0].p[P_E0 + 1] = 33; await u.readPart(0);   // ANALOG's DTN is slot 1 (its own filter is gone, cloud job J); TRIO's DTN is slot 3
-  await u.setEngine(0, trio);
-  ok(m.parts[0].p[P_E0 + 3] === 33 && m.parts[0].p.slice(0, P_E0).join() === custom.join(), "  .. ANALOG -> TRIO: DTN carries over, the common values still as set");
+  await u.setEngine(0, 0); m.parts[0].p[P_E0 + 1] = 33; await u.readPart(0);   // ANALOG's DTN is slot 1 (its own filter is gone, cloud job J); WAVE's DTN is slot 5
+  await u.setEngine(0, wave);
+  ok(m.parts[0].p[P_E0 + 5] === 33 && m.parts[0].p.slice(0, P_E0).join() === custom.join(), "  .. ANALOG -> WAVE: DTN carries over, the common values still as set");
   ok(ID.P_EQON === undefined && L.TP[ID.P_CUT2].label === "CUTOFF" && L.TP[ID.P_CUT2].max === 82 && inertReason({ eng: 0, p: Object.assign([], custom, { [ID.P_CUT2]: 1 }) }, ID.P_EQLG) === null,
      "EQ (0.2.25 layout round): no ON / OFF switch (its id 106 is free again); a band card is never hidden for it");
   ok(pageByTitle("EQ 1/2").ids.join() === [ID.P_EQLF, ID.P_EQLG, ID.P_EQMF, ID.P_EQMG].join() && pageByTitle("EQ 2/2").ids.join() === [ID.P_EQMQ, ID.P_EQHF, ID.P_EQHG, -1].join() && pageByTitle("EQ 1/2").graph === "EQ",

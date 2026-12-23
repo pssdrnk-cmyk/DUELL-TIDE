@@ -50,7 +50,7 @@ export const PART = {
   40: ["MUTE", "Silences the part (the MIXER block). Not part of the patch."],
   41: ["GLIDE TYPE", "RATE: the same speed for every interval (wide jumps take longer). TIME: the same time for every interval."],
   42: ["PRIORITY", "Which held key sounds when one note plays at a time: the LAST pressed, the LOWEST or the HIGHEST."],
-  43: ["TYPE", "TWIN FILTER's type: OFF leaves the sound as MULTI FILTER makes it; LOW-PASS, BAND-PASS, HIGH-PASS and NOTCH are TRIO's filter, LADDER a 24 dB low-pass, COMB a row of peaks tuned to the note (not on WAVE and PHYS)."],
+  43: ["TYPE", "TWIN FILTER's type: OFF leaves the sound as MULTI FILTER makes it; LOW-PASS, BAND-PASS, HIGH-PASS and NOTCH are soft 12 dB filters, LADDER a 24 dB low-pass, COMB a row of peaks tuned to the note (not on WAVE and PHYS)."],
   44: ["UNISON DETUNE", "How far the unison voices are detuned against each other."],
   45: ["CUTOFF", "Cutoff of the multimode filter (16 kHz with LOW-PASS is fully open: the filter is bypassed)."],
   46: ["RESONANCE", "Emphasis at the cutoff."],
@@ -193,7 +193,7 @@ const ENGINE_COMMON = {
   WAVE: "WAVEFORM", WAVE2: "WAVEFORM 2", DTN: "DETUNE", MIX: "MIX", NOIS: "NOISE", CUT: "CUTOFF", RES: "RESONANCE", DRV: "DRIVE", KTR: "KEY TRACK",
   SYNC: "SYNC", SUB: "SUB", STEPS: "STEPS", DCW: "WAVE SHAPING", ENV: "SHAPING ENV", LINE: "LINE MODE", BITS: "MODEL", "PULSE WIDTH": "PULSE WIDTH",
   CRSH: "CRUSH", SWP: "SWEEP", VIB: "VIBRATO", ARP: "ARPEGGIO", TONE: "TONE", DCY: "DECAY", VOWL: "VOWEL", VOWL2: "VOWEL 2", "VOWL 1": "VOWEL 1", "VOWL 2": "VOWEL 2",
-  TALK: "TALK TIME", SHIFT: "FORMANT SHIFT", BUZZ: "BUZZ", BRTH: "BREATH", Q: "RESONANCE", RAND: "RANDOM", INT2: "OSC 2 INTERVAL", INT3: "OSC 3 INTERVAL", MODE: "MODE",
+  TALK: "TALK TIME", SHIFT: "FORMANT SHIFT", BUZZ: "BUZZ", BRTH: "BREATH", Q: "RESONANCE", RAND: "RANDOM", INT2: "OSC 2 INTERVAL", MODE: "MODE",
   PW: "PULSE WIDTH", REG: "BARS", BODY: "BODY", TOP: "TOP", PERC: "PERCUSSION", CLICK: "KEY CLICK", ROTR: "ROTARY SPEAKER", MODEL: "MODEL", STRC: "TEXTURE",
   BRIT: "BRIGHT", DAMP: "DAMPING", POS: "POSITION", ACC: "ACCENT", BOW: "BOW", EXC: "EXCITER MIX", HARM: "HARMONICS", BEND: "BEND", CHRD: "CHORD", SYMP: "STRINGS",
   COLR: "COLOR", FREQ: "FREQUENCY", TRK: "KEY TRACK", DENS: "DENSITY", DRFT: "DRIFT", LEN: "LENGTH", CLK: "CLOCK", ALG: "ALGORITHM", FB: "FEEDBACK",
@@ -205,7 +205,6 @@ const ENGINE_BY = {
   PHYSICAL: { BEND: "PITCH DROP" },                    // (the engine's shown name: layout.js engineLabel)
   VOICE: { RAND: "RANDOM VOWEL" },
   PHASE: { WAVE: "WAVE 1", WAVE2: "WAVE 2", "WAVE 1": "WAVE 1", "WAVE 2": "WAVE 2" },   // (owner, 0.2.25 evening: WAVE 1 and WAVE 2, as the unit)
-  TRIO: { MODE: "FILTER MODE" },                       // (T0229: the one engine card holds the oscillators and the filter: MODE alone would not say whose)
   FM6: { SLOT: "SOURCE" },
   GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
 };
@@ -277,7 +276,7 @@ export const SCALE_SHOWN = { CHR: "CHROMATIC", MAJ: "MAJOR", MIN: "MINOR", DOR: 
 // note values (DIV, arp RATE, PUMP RATE, the LFOs' TEMPO SYNC, the delay TIME)
 const NOTES = { "8T": "1/8 TRIPLET", "16T": "1/16 TRIPLET", "4T": "1/4 TRIPLET", "2T": "1/2 TRIPLET", "32T": "1/32 TRIPLET", "2D": "1/2 DOTTED", "4D": "1/4 DOTTED", "8D": "1/8 DOTTED", "16D": "1/16 DOTTED", "2BAR": "2 BARS", "4BAR": "4 BARS", "1/1": "1 BAR" };
 for (const k of [18, 30, 112, 83, 91, "g4"]) VALUE_NAMES[k] = { ...(VALUE_NAMES[k] || {}), ...NOTES };
-VALUE_NAMES[86] = { OP1: "OPERATOR 1", OP2: "OPERATOR 2", OP3: "OPERATOR 3", OP4: "OPERATOR 4", OP5: "OPERATOR 5", OP6: "OPERATOR 6", OSC1: "OSC 1", OSC2: "OSC 2", OSC3: "OSC 3", A: "OSC A", B: "OSC B" };
+VALUE_NAMES[86] = { OP1: "OPERATOR 1", OP2: "OPERATOR 2", OP3: "OPERATOR 3", OP4: "OPERATOR 4", OP5: "OPERATOR 5", OP6: "OPERATOR 6", A: "OSC A", B: "OSC B" };
 // engine value names (the engines' own lists): only plain abbreviations, the sound names stay as the unit has them. The WAVE lists are the unit's words (item 165: unit and editor spell them the same; ANALOG's SAW SQUARE TRIANGLE SINE: params.c val_shown)
 export const ENGINE_VALUES = { SIN: "SINE", TRI: "TRIANGLE", SQR: "SQUARE", PLS: "PULSE", NOIS: "NOISE", ANLG: "ANALOG", MEMB: "DRUM", SYMP: "SITAR", "DOUBLE\nSINE": "DOUBLE SINE", "SAW\nSYNC": "SAW SYNC", "PULSE\nSYNC": "PULSE SYNC", "SAW+TRI\nSYNC": "SAW+TRI SYNC", "TRI\nRING": "TRI RING", "TRI+SAW\nRING SYNC": "TRI+SAW RING SYNC", "TRI+PULSE\nRING SYNC": "TRI+PULSE RING SYNC", "2ND": "SECOND", "3RD": "THIRD", "2SOFT": "SECOND SOFT", "3SOFT": "THIRD SOFT", "2SLOW": "SECOND SLOW", "3SLOW": "THIRD SLOW",
   CLARI: "CLARINET", CHAPL: "CHAPEL", BRITE: "BRIGHT", MODAL: "BELL" };   // (owner 2026-10-25: WHEEL's BARS and PERCUSSION lists, PHYSICAL's MODEL; the unit says the same: params.c VAL_SHOWN)
@@ -350,7 +349,7 @@ export const whyText = (code) => (!code || code === "UNUSED" ? "" : WHY[code] ??
 export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", MOTN: "MOTION", VOWL: "VOWEL", TONE: "TONE", BARS: "DRAWBARS",
   BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL" };
 // T0227 (owner): ONE card for all of an engine's own controls (E1..E8), named after what the engine is; the unit splits them over its ENGINE / EDIT pages, the editor does not
-export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", VOICE: "SPEECH", TRIO: "OSC AND FILTER", WHEEL: "DRAWBARS AND TONE",
+export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", VOICE: "SPEECH", WHEEL: "DRAWBARS AND TONE",
   PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL" };
 export const TAB = { engine: "ENGINE", filter: "FILTER", envelope: "ENV", lfo: "LFO", matrix: "MATRIX", fx: "FX", arpseq: "ARP", roll: "SEQ", global: "GLOBAL",
   midimap: "MIDI MAP", patches: "PATCHES", multis: "MULTIS", patterns: "PATTERNS", midi: "MIDI", tables: "WAVETABLES", settings: "SETTINGS" };

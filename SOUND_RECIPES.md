@@ -88,11 +88,11 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 1.10 Chip pulse bass (SID BASS, 0.2.17)
 - **Character:** three pulse waves, the third an octave down, a few cents apart, the pulse width moved slowly (PWM): the bass of the SID chip's players. [S: [c64-wiki, Rob Hubbard](https://www.c64-wiki.com/wiki/Rob_Hubbard): PWM, ring modulation and LFO were his tools.] No source gives register values; every number below is [G].
-- **DUELL's SID BASS (TRIO):** PLS3, INT3 -12, DTN 7, low-pass CUT 72, RES 24, PW 40; LFO 2 (triangle, 1.1 Hz) on the pulse width, FILTER ENV on the cutoff (40 %, 220 ms); AMP A 2, D 240, S 85 %, R 50; mono, glide 35 ms; the HF shelf down, no ducker (a hard bass), dry. [G]
+- **DUELL's SID BASS (on TRIO until TIDE b22, ANALOG since):** PLS3, INT3 -12, DTN 7, low-pass CUT 72, RES 24, PW 40; LFO 2 (triangle, 1.1 Hz) on the pulse width, FILTER ENV on the cutoff (40 %, 220 ms); AMP A 2, D 240, S 85 %, R 50; mono, glide 35 ms; the HF shelf down, no ducker (a hard bass), dry. [G]
 
 ## 1.11 Hard-sync bass (SYNC BASS, 0.2.17)
 - The hard-sync of 2.2 in the low octave: oscillator 2 synced to oscillator 1 a fifth up, FILTER ENV sweeping the sync interval down on every note (the "eow" of sync). [S for the principle: 2.2; the setting is G]
-- **DUELL's SYNC BASS (TRIO):** WAVE SYNC, INT2 +7, CUT 62, RES 30; FILTER ENV to INT2 (+26 %) and to the cutoff (35 %, 190 ms); AMP A 2, D 300, S 80 %, R 45; mono, glide 30 ms; HF shelf, no ducker, dry. TRIO has no DC blocker of its own (the master's removes it).
+- **DUELL's SYNC BASS (on TRIO until TIDE b22, ANALOG since):** WAVE SYNC, INT2 +7, CUT 62, RES 30; FILTER ENV to INT2 (+26 %) and to the cutoff (35 %, 190 ms); AMP A 2, D 300, S 80 %, R 45; mono, glide 30 ms; HF shelf, no ducker, dry.
 
 ## 1.12 Wavefolder bass (FOLD BASS, 0.2.17)
 - Fold after a filter, an envelope on the fold amount; keep the weight in the sub first. [S: [Noise Engineering, getting started with wavefolders](https://noiseengineering.us/blogs/loquelic-literitas-the-blog/getting-started-wavefolders); [AE Modular bass tutorial on MatrixSynth](https://www.matrixsynth.com/2019/12/ae-modular-synth-bass-sound-tutorial.html).] Values [G].
@@ -135,7 +135,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **FX:** drive, delay, phaser. [G]
 - Disagreement/uncertainty: no source gave numeric sweep ranges.
 - **b13: RAZORWIRE's slot (#27) is SCREAM 303 now** (1.2 above); the notes below are its history.
-- **0.2.20, RAZORWIRE and BANSHEE told apart** (audit 3.63): RAZORWIRE keeps the Ultravox hard-sync cry but sweeps faster and wider (FILTER ENV on the sync interval 100 %, D 260 ms), more drive (36), velocity also opens the sweep (a harder key = a wider cry), delay 14 %. BANSHEE (TRIO) becomes the slow wail: the slave a full octave up (INT2 +12), the sweep rises over 220 ms before it falls, the note swells in over 320 ms, a lower cutoff (CUT 66), and a slow FLANG insert (0.3 Hz, 45 %) in place of the delay. [G, on the source's 'sweep the slave'; S: SOS brass notes for the delayed onset]
+- **0.2.20, RAZORWIRE and BANSHEE told apart** (audit 3.63): RAZORWIRE keeps the Ultravox hard-sync cry but sweeps faster and wider (FILTER ENV on the sync interval 100 %, D 260 ms), more drive (36), velocity also opens the sweep (a harder key = a wider cry), delay 14 %. BANSHEE (on TRIO until TIDE b22, ANALOG since) becomes the slow wail: the slave a full octave up (INT2 +12), the sweep rises over 220 ms before it falls, the note swells in over 320 ms, a lower cutoff (CUT 66), and a slow FLANG insert (0.3 Hz, 45 %) in place of the delay. [G, on the source's 'sweep the slave'; S: SOS brass notes for the delayed onset]
 
 ## 2.3 Brassy polysynth lead (Prophet / Oberheim style)
 - **Oscillators:** sawtooth on both oscillators, one slightly detuned (about 5-12 ct) for thickness; Prophet-5 is two oscillators per voice (A saw/pulse, B saw/tri/pulse) with a 4-pole resonant low-pass; keyboard tracking off/half/full. [S for the architecture: [Sequential Prophet-5 descriptions via search](https://reverb.com/item/65259562-sequential-prophet-5-polyphonic-analog-desktop-module)]
@@ -185,7 +185,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 2.11 Oboe (OBOE-ISH, batch R)
 - **Waveform:** narrowing a pulse toward 10 % moves the tone from hollow to nasal; the oboe and the clavinet are the "pinched", nasal tones. [S: [Yamaha, MX study: more synth basics](https://yamahasynth.com/learn/synth-programming/more-synth-basics-mx-study/)]
-- **DUELL's OBOE-ISH (TRIO):** three pulses on one pitch (DTN 3 ct), PW 17 (about 13 %), a low-pass at 3.5 kHz with RES 27, a little FILTER ENV on it; A 47 ms, R 120 ms, a short glide, mono; a delayed 5.1 Hz vibrato (the smallest step, faded in over 470 ms) that pressure deepens, as the other leads. [S for the pulse; the rest G]
+- **DUELL's OBOE-ISH (on TRIO until TIDE b22, ANALOG since):** three pulses on one pitch (DTN 3 ct), PW 17 (about 13 %), a low-pass at 3.5 kHz with RES 27, a little FILTER ENV on it; A 47 ms, R 120 ms, a short glide, mono; a delayed 5.1 Hz vibrato (the smallest step, faded in over 470 ms) that pressure deepens, as the other leads. [S for the pulse; the rest G]
 
 ---
 
@@ -260,7 +260,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 3.10 String machine (STRING MACH, batch R)
 - **Source:** string machines (Solina, ARP String Ensemble) used divide-down oscillators with a sawtooth-like wave that sounds thin raw; the ensemble effect (three modulated delay lines) makes the sound. [S: [SOS, Synthesizing Strings: String Machines](https://soundonsound.com/techniques/synthesizing-strings-string-machines); [Wikipedia, ARP String Ensemble](https://en.wikipedia.org/wiki/ARP_String_Ensemble)] A recreation: a pulse of 5-20 % width and a second oscillator 12 semitones up ("cellos" and "violins"), into a chorus (a second chorus after it for the vintage sound). [S: [MusicRadar, How to recreate the sound of the Solina String Ensemble](https://www.musicradar.com/how-to/synth-string-synth-choir)]
-- **DUELL's STRING MACH (TRIO):** PLS3, PW 17, osc 2 +12, osc 3 on the root, DTN 7, a low-pass at 5 kHz; A 270 ms, R 1.1 s (the machines' slow controls), the chorus send at 71 %, a hall; a slow free LFO 2 nudges the cutoff (the house subtle motion). [S / G as marked]
+- **DUELL's STRING MACH (on TRIO until TIDE b22, ANALOG since):** PLS3, PW 17, osc 2 +12, osc 3 on the root, DTN 7, a low-pass at 5 kHz; A 270 ms, R 1.1 s (the machines' slow controls), the chorus send at 71 %, a hall; a slow free LFO 2 nudges the cutoff (the house subtle motion). [S / G as marked]
 
 ## 3.11 Whisper pad (WHISPER PAD, batch R)
 - Felucca's own WHISPER preset on the formant engine: "ah" gliding toward "oh" (VOWL 0, VOWL2 95, TALK 88), the formants a little up (SHIFT 3), BUZZ 50, breath at the top (BRTH 120: the voicing fades to a whisper), Q 50. [S: `eng_formant.c` FORMANT_PRESETS, WHISPER] Pad envelope and effects as 3.5. [S/G 3.5]
@@ -398,7 +398,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 5.11 Telephone dial tone (DIAL TONE, batch R)
 - North America's precise tone plan: the dial tone is 350 Hz and 440 Hz together, continuous (ringback 440 + 480 Hz, busy 480 + 620 Hz). [S: [Wikipedia, Precise tone plan](https://en.wikipedia.org/wiki/Precise_tone_plan)]
-- **DUELL's DIAL TONE (TRIO):** two triangles four semitones apart (1.260; 440 / 350 = 1.257) low-passed toward sines (CUT at 900 Hz); F4 plays 349 + 440 Hz. [S / G as marked]
+- **DUELL's DIAL TONE (TRIO, which TIDE b22 cut; replaced by ARP LEAD):** two triangles four semitones apart (1.260; 440 / 350 = 1.257) low-passed toward sines (CUT at 900 Hz); F4 plays 349 + 440 Hz. [S / G as marked]
 
 ---
 
@@ -418,7 +418,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 6.3 Cowbell (FIELD CLANK)
 - **TR-808 / CR-8000:** two of the pulse oscillators, about 587 Hz and 845 Hz (1 : 1.44), through a band-pass that removes the upper and lower partials, under one contour of two stages: a short, high-amplitude impact, then a longer tail. A recreation used a 2.64 kHz band-pass, 12 dB/oct, a little resonance. [S: [SOS, Synthesizing Cowbells & Claves](https://www.soundonsound.com/techniques/synthesizing-cowbells-claves)] The CB808 module: "two square wave oscillators ... band pass filtering". [S: [Tiptop Audio CB808](https://www.ctrl-mod.com/products/tiptop-audio-cb808)]
-- **DUELL's FIELD CLANK (TRIO):** PLS3 (squares), osc 2 six semitones up (1.414), osc 3 on osc 1, BP at 2.64 kHz with RES 27; the amp envelope's tail (D 300 ms) under FILTER ENV's 30 ms opening of the band (the impact) [times G]; it follows the key: around C5 it sits at the 808's pitch. [S / G as marked]
+- **DUELL's FIELD CLANK (TRIO, which TIDE b22 cut; replaced by FAT MONO):** PLS3 (squares), osc 2 six semitones up (1.414), osc 3 on osc 1, BP at 2.64 kHz with RES 27; the amp envelope's tail (D 300 ms) under FILTER ENV's 30 ms opening of the band (the impact) [times G]; it follows the key: around C5 it sits at the 808's pitch. [S / G as marked]
 
 ## 6.4 Hardstyle kick (HARD KICK, 0.2.17)
 - As 1.13 for the drop and the clipping. [S: EDMProd, ADSR Sounds; numbers G.] The sine is DEEP KICK's (6.1).
@@ -532,13 +532,13 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 
 ## 7.12 MONO DUEL (two mono voices for outboard effects, DUEL, 117 BPM; M09 in 0.2.23, M08 in 0.2.24 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M08_MONO_DUEL.bin`: the owner's HAZY TENSOR has M08; it was the only factory multi in DUEL)
 - DUEL puts part 1 hard left and part 2 hard right, nothing of one on the other's side (SPEC 5b.1): two dry mono synths for two pedal chains [G].
-- **Part 1: #15 BREADBIN** (TRIO; 1.1, the Minimoog-style bass): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #27 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
+- **Part 1: #15 BREADBIN** (on TRIO until TIDE b22, ANALOG since; 1.1, the Minimoog-style bass): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #27 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
 - The keys play the selected part (ALGORITHM picks it), MIDI channel 2 plays part 2. Loudness (part 1) -20.4 dB.
 
 ## 7.13 BASILDON (tribute: Essex synth-pop, LAYER, 117 BPM; M13 in 0.2.23 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M13_BASILDON.bin`)
 - A tribute (owner: at most 2 or 3 tribute multis): early synth-pop, a step-sequenced bass in 8ths under a metallic riff [S: [MusicRadar, Depeche Mode synths](https://www.musicradar.com/how-to/depeche-mode-synths) (16-step sequencing, the ARP 2600), [Syntorial, Everything Counts bass](https://www.syntorial.com/preset-recipe/depeche-mode-everything-counts-bass/)]; no melody copied.
 - **Part 1: #7 FM BASS 2** (FM6; 1.15): TRN -12, a SEQUENCER arp at 1/8, GATE 71: `0(acc) 0 0 0 0 0 0 +7` (SPEC 3.7 P06 8TH PULSE); LEVEL 109.
-- **Part 2: #86 TIN TOLL** (TRIO; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
+- **Part 2: #86 TIN TOLL** (on TRIO until TIDE b22, ANALOG since; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
 - **Globals:** delay 1/8 dotted, PING-PONG, FDBK 31; PLATE SIZE 71 DAMP 57 (the 80s plate [G]). Loudness -18.4 dB.
 
 ## 7.14 SEVENOAKS (tribute: Kent's rave-era duo, LAYER, 127 BPM; M14 in 0.2.23; 0.2.24: spare, `tests/scenes/spare/M14_SEVENOAKS.bin`)
@@ -577,12 +577,6 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - Maps to: cutoff = CUT (FLT input adds), resonance = RES, osc mix = MIX, drive = DRV.
 - **SHP:** pulse width on PWM (and the pulse waves), sync detune on SYNC (3/16 semitone a step), so FILTER ENV SHP/LFO 2 SHP gives PWM and the sync sweep.
 - Suits: Moog bass, 303 acid (WAVE ACID / ACSQ, CUT low, RES 90-110, DRV, FILTER ENV FLT + short decay), sub bass (SUB or SIN), Reese (SAW, DTN 20-60 ct, MIX 64), pluck bass, Moog mono lead, sync lead (SYNC + FILTER ENV SHP), brassy lead and brass stab, PWM string pad and Juno-style pad (PWM + LFO 2 SHP), dark drone, noise sweep/wind (NOIS up, WAVE low, CUT sweep). Only two oscillators: a true seven-voice supersaw is approximate (use DTN + chorus). Factory presets of the engine include SAW LEAD, SOFT PAD, SQR BASS, PWM STR, ACID, SUB BASS, PLUCK, BRASS, WIND, STRINGS.
-
-## TRIO  [OSC: WAVE INT2 INT3 DTN | TONE: MODE CUT RES PW]
-- WAVE: 16 sets (SAW3 PLS3 PPT SST TRI3 S&T P&S P+N NOIS SYNC SYNCP SYNC3 RING RING3 R+S R+SP), i.e. three oscillators with ring mod and hard sync. INT2/INT3 = interval of osc 2/3 in semitones. DTN = osc 2 up / osc 3 down in cents (0-50). MODE: LP BP HP NOT, 12 dB/oct. Cutoff drifts slowly at random.
-- Maps to: cutoff = CUT, resonance = RES (stops short of self-oscillation), osc interval = INT2/INT3, pulse width = PW.
-- **SHP:** PW (duty).
-- Suits: 8-bit/computer-chip leads and basses, sync lead, ring-mod bells and metallic arps (RING, R+S), fat bass (FAT BASS preset), chip choir. Preset names: FAT BASS, ARP LEAD, SYNC LEAD, RING BELL, CHIP CHOIR.
 
 ## PHASE  [PHS: WAVE WAVE2 DCW ENV | LINE: DTN LINE SUB (-)]
 - Phase-distortion (Casio CZ-style). WAVE/WAVE2 (alternate every other cycle), DCW = amount of phase bend (the "brightness/cutoff" analogue; no filter, no resonance control), ENV = amount of envelope into DCW (the code adds `envq15 x ENV` to DCW; which of ENV 1/FILTER ENV feeds `envq15` I did not confirm), DTN = second line detune (ct), LINE = MIX or RING for that second line, SUB = sine an octave down. Waves SAW SQR PLS DSIN SPLS RSAW RTRI RTRP (R-waves are the CZ "resonant" waves; this reading is from the CZ convention, not stated in the file).
@@ -664,12 +658,12 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - Factory sounds: WAREHOUSE (End B: a little roll in the room), HYPNO TUNNEL (End B: tighter, brighter), PSY RUNNER (End B: looser, darker), BEDROCK.
 
 ## Engines by recipe category (summary)
-- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck), TRIO (fat chip bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).
-- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx), TRIO (sync, chip, oboe), PHASE (brass), FM6 (FM lead), VOICE (formant lead), WAVE (hard sync, hoover, flute, clarinet).
-- **PAD:** ANALOG (Juno, PWM, Prophet-like, drone), PHASE (string), VOICE (choir, whisper), FM6 (glass), NOISE (texture pad), TRIO (string machine), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
+- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck; fat chip bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).
+- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx, chip, oboe), PHASE (brass), FM6 (FM lead), VOICE (formant lead), WAVE (hard sync, hoover, flute, clarinet).
+- **PAD:** ANALOG (Juno, PWM, Prophet-like, string machine, drone), PHASE (string), VOICE (choir, whisper), FM6 (glass), NOISE (texture pad), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
 - **PLUCK/KEYS:** FM6 (EP, bell, marimba, steel drum), PHYS (marimba, kalimba, vibes, harp, pluck, harpsichord, toy piano), WHEEL (organ), ANALOG (clav-like, pluck, brass stab), PHASE (bell/brass, koto), WAVE (drawbars, chimes, DX pluck, brass, plate bell). (SAMPLE / SLICE's piano: retired in 0.2.9.)
-- **FX/OTHER:** NOISE (riser, wind, rain, metal, reverse cymbal), TRIO (ring/metallic arp, dial tone), PHASE (sonar ping), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
-- **PERC (0.2.9):** PHASE (analogue kick), PHYS (tom: MEMB), TRIO (cowbell), NOISE (hats, snare).
+- **FX/OTHER:** NOISE (riser, wind, rain, metal, reverse cymbal), PHASE (sonar ping), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
+- **PERC (0.2.9):** PHASE (analogue kick), PHYS (tom: MEMB), NOISE (hats, snare).
 
 ## Where the sources and the code disagree or are unsure
 - FM6: contradictory header statements about ENV/LFO routing (above).

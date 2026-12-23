@@ -1123,6 +1123,8 @@ int main(int argc, char **argv)
         }
         fprintf(f, "# FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
                    "# Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.\n"
+                   "# b22, the TRIO engine cut, on purpose: its 5 presets and 15 sounds are gone; the fifteen sounds play on ANALOG under their numbers: sound/ANALOG/47 .. 61. Every other\n"
+                   "# render is unchanged.\n"
                    "# b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):\n"
                    "# sound/ANALOG/39 .. 46, sound/WAVE/28 29. Every other render is unchanged.\n"
                    "# ARP timing (audit S01 / S02 / S11), on purpose, 14 of the 242: the internal-clock arp keeps the overshoot of each step instead of rounding it up to a block,\n"

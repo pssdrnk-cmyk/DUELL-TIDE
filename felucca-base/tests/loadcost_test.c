@@ -450,7 +450,7 @@ static void op_mods(uint32_t a) { mods_put(a & 0xFFu, (a >> 8) & 1u); }
 static void pre_mods(uint32_t a) { mods_put(a, 1u); }
 
 /* ------------------------------------------------------------------ the table --- */
-static const char *const ENGN[11] = {"ANALOG", "FM6", "PHASE", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "NOISE", "SLICE"};
+static const char *const ENGN[10] = {"ANALOG", "FM6", "PHASE", "SAMPLE", "VOICE", "WHEEL", "GRAIN", "PHYS", "NOISE", "SLICE"};
 static const char *const RN[6] = {"ROOM", "SPRING", "HALL", "SHIM", "RESO", "PLATE"};
 static const char *const IN[9] = {"OFF", "SOFT CLIP", "HARD CLIP", "FOLD", "FUZZ", "BIT CRUSHER", "PHASER", "FLANGER", "CHORUS"};
 static char cname[112];

@@ -34,9 +34,6 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
         else if (p[P_E0] == AW_SYNC)
             rate = pitch_inc((uint32_t)clamp(p2 + p[P_E1] * 3, 0, 2047));
         v->ph[1] += uni_phase(r, base, rate);
-    } else if (e == &ENG_TRIO) {
-        v->ph[1] += uni_phase(r, base, cents_inc(v->pitch16 + p[P_E1] * 16, p[P_E3], 0));
-        v->ph[2] += uni_phase(r, base, cents_inc(v->pitch16 + p[P_E2] * 16, -p[P_E3], 0));
     } else if (e == &ENG_PHASE) {
         v->ph[1] += uni_phase(r, base, pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E4] * 16 / 100, 0, 2047)));
         v->ph[2] += r >> 1;

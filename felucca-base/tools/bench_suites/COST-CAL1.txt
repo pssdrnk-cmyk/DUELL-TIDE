@@ -303,66 +303,6 @@ settle 1.2
 expect report
 repeat 2
 
-test CAL.B.TRIO.1C.BASE.K1  TRIO baseline, one core, 1 keys
-mode LAYER
-sound 1 TRIO DEAR
-sound 2 TRIO DEAR
-mods ALL ON
-mods SENDS OFF
-master COMP 0
-master WIDTH 100
-master BM 0
-keysense OFF
-budget OPEN
-tune core1 off
-at 0.0  chord C3 vel 100 ch 1
-at 2.4  release
-measure 0.9 2.4
-tail 0.3
-settle 1.2
-expect report
-repeat 2
-
-test CAL.B.TRIO.1C.BASE.K4  TRIO baseline, one core, 4 keys
-mode LAYER
-sound 1 TRIO DEAR
-sound 2 TRIO DEAR
-mods ALL ON
-mods SENDS OFF
-master COMP 0
-master WIDTH 100
-master BM 0
-keysense OFF
-budget OPEN
-tune core1 off
-at 0.0  chord C3 E3 G3 B3 vel 100 ch 1
-at 2.4  release
-measure 0.9 2.4
-tail 0.3
-settle 1.2
-expect report
-repeat 2
-
-test CAL.B.TRIO.1C.BASE.K8  TRIO baseline, one core, 8 keys
-mode LAYER
-sound 1 TRIO DEAR
-sound 2 TRIO DEAR
-mods ALL ON
-mods SENDS OFF
-master COMP 0
-master WIDTH 100
-master BM 0
-keysense OFF
-budget OPEN
-tune core1 off
-at 0.0  chord C3 E3 G3 B3 D4 F4 A4 C5 vel 100 ch 1
-at 2.4  release
-measure 0.9 2.4
-tail 0.3
-settle 1.2
-expect report
-repeat 2
-
 test CAL.B.NOISE.1C.BASE.K1  NOISE baseline, one core, 1 keys
 mode LAYER
 sound 1 NOISE DEAR

@@ -200,7 +200,7 @@ for (const [W, H] of [[1920, 1080], [1280, 720]]) {
   // T0229 (the list 2.3-6, option A): the ARP tab has no STEPS card any more (the SEQ tab is the step editor); its PATTERN card holds QUANTIZE
   await E("window.__app.setPartTab(0, 'arpseq'); true"); await c.sleep(400);
   ok((await E("!document.querySelector('.col.part .steps') && [...document.querySelectorAll('.col.part')[0].querySelectorAll('.colbody .ttl')].map((x) => x.textContent).join()")) === "ARPEGGIATOR,CHORD,PATTERN", "ARP tab: ARPEGGIATOR, CHORD, PATTERN; no STEPS card");
-  // T0229 (owner): the filter section (cloud job I: on the FILTER tab, after ENGINE): MULTI CUTOFF MOD (FILTER ENV, KEY TRACK, LFO 1, LFO 2), VOICE, MULTI FILTER (CUTOFF RESONANCE MODE SLOPE); on ANALOG, TRIO, NOISE the cutoff depths move the
+  // T0229 (owner): the filter section (cloud job I: on the FILTER tab, after ENGINE): MULTI CUTOFF MOD (FILTER ENV, KEY TRACK, LFO 1, LFO 2), VOICE, MULTI FILTER (CUTOFF RESONANCE MODE SLOPE); on ANALOG, NOISE the cutoff depths move the
   // engine's own filter: MULTI CUTOFF MOD follows the engine's card (FILTER ENV, LFO 1, LFO 2), MULTI FILTER keeps KEY TRACK. The MOD tab has no FILTER DEPTH any more (one place for each value)
   for (const p of [0, 1]) {
     const tabs = async (tab) => JSON.parse(await E(`(async () => { window.__app.setPartTab(${p}, '${tab}'); await new Promise((r) => setTimeout(r, 250)); const col = document.querySelectorAll('.col.part')[${p}];

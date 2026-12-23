@@ -5,13 +5,13 @@
  * engine's signal at full level, before the amp), m the voice's modulation, uc filter 1's effective cutoff (Q8 dial steps). The stage keeps its state per voice (start from rest when v->chn ==
  * VCH_NEW, or when TYPE comes on while the voice is in the chain).
  *
- * TYPES (P_TWTYPE; TT_* in params.c). LP, BP, HP, NOTCH are TRIO's filter as eng_trio.c trio_render has it: the Simper SVF of dsp.c with an input that saturates above half scale (16000 of TRIO's
- * own scale), a band-pass state squeezed above +-49152, the damping 2.0 .. 0.25 over RES 0..127 (12 dB, never sings), and TRIO's slow random cutoff drift, from a generator of its own per voice
- * (TRIO's sequence came from the pitched-noise oscillator's: gone by design). The chain's scratch holds the engine at the voice's level (VOICE_FS 24000 for a full oscillator), TRIO's filter works
- * on 0.683 of it (a full TRIO voice peaks at 48000 here, 33000 there): in and out of the filter the signal is scaled by that, so the knees sit where TRIO's sit. LADDER: 24 dB, four trapezoidal
+ * TYPES (P_TWTYPE; TT_* in params.c). LP, BP, HP, NOTCH are the filter an older engine (TRIO, cut in b22) had: the Simper SVF of dsp.c with an input that saturates above half scale (16000 of its
+ * own scale), a band-pass state squeezed above +-49152, the damping 2.0 .. 0.25 over RES 0..127 (12 dB, never sings), and a slow random cutoff drift, from a generator of its own per voice.
+ * The chain's scratch holds the engine at the voice's level (VOICE_FS 24000 for a full oscillator), this filter works
+ * on 0.683 of it (a full voice peaks at 48000 here, 33000 there): in and out of the filter the signal is scaled by that, so the knees sit where that engine had them. LADDER: 24 dB, four trapezoidal
  * one-poles with the feedback and the input saturated by one tanh (bounded at any RES; the passband falls as 1 / (1 + k): the bass thins; it sings from RES ~120). COMB: tuned to the note (a
  * feedback delay of one period, damped by a one-pole in the loop, FEEDBACK -64..+63 = -0.95 .. +0.94, so the loop gain stays under 1), its lines in the part's engine memory (below)
- * Every type ends in a soft knee (TRIO's 16000, 48000 for LADDER and COMB as filter 1's UF_KNEE) so the output is bounded whatever the input and the settings */
+ * Every type ends in a soft knee (16000, 48000 for LADDER and COMB as filter 1's UF_KNEE) so the output is bounded whatever the input and the settings */
 #define F2_DSLEW 32                                     /* DRIVE moves at most this much a block (127 in 4 blocks, 3 ms) */
 #define F2_BSLEW 16                                     /* BLEND moves at most this much a block (-64 to +63 in 8 blocks) */
 #define F2_FADE 8u                                      /* blocks a TYPE / ROUTE / LINK switch takes (6 ms) */
@@ -19,7 +19,7 @@
 typedef struct { int32_t s[5]; } f2k_t;                 /* a type's state: SVF ic1, ic2; LADDER s1..s4 and the last output; COMB the loop's low-pass, the write index, the samples since the start, the high-pass */
 typedef struct {                                        /* one voice's filter 2 (the arrays below: v->chn VCH_NEW starts it) */
     f2k_t k, o;                                         /* the running type's state; the outgoing type's while it fades */
-    int32_t drift, nst;                                 /* TRIO's cutoff drift (table steps Q8) and its generator */
+    int32_t drift, nst;                                 /* the cutoff drift (table steps Q8) and its generator */
     int32_t cl, cf, dly;                                /* the cutoff of the last block (Q8 dial steps), where a LINK switch's glide starts, the comb's delay of the last block (Q8 samples) */
     uint8_t ty, oty, fade, par, dv, lk, lg, dk;         /* TYPE run last block, the outgoing; fade blocks left; ROUTE weight 0..8; DRIVE; LINK; its glide's blocks left; what dry holds */
     int8_t bv;                                          /* BLEND of the last block */
@@ -52,11 +52,13 @@ __attribute__((noinline)) int chain_f2_on(track_t *t, voice_t *v)
 }
 
 /* ----------------------------------------------------------------------------------------- the types --- */
-/* LP BP HP NOTCH (mode 0..3 = TRIO's MODE): idx the cutoff as the SVF table index (Q8, drift in), k the damping (Q12) */
+/* the weights of (input, band-pass, low-pass) in the output, Q10, per mode: LP, BP, HP, NOTCH (HP / NOTCH: the band's weight is the damping, f2_svf) */
+static const int16_t F2_MIX[4][3] = {{0, 0, 1024}, {0, 1400, 0}, {1024, 0, -1024}, {1024, 0, 0}};
+/* LP BP HP NOTCH (mode 0..3): idx the cutoff as the SVF table index (Q8, drift in), k the damping (Q12) */
 static __attribute__((noinline)) void f2_svf(f2k_t *s, const int32_t *in, int32_t *out, uint32_t n, int32_t idx, int32_t k, uint32_t mode)
 {
     tsvf_t f;
-    int32_t rn, ic1 = s->s[0], ic2 = s->s[1], ma = TRIO_MIX[mode][0], mb = TRIO_MIX[mode][1], mc = TRIO_MIX[mode][2], mba, dmb;
+    int32_t rn, ic1 = s->s[0], ic2 = s->s[1], ma = F2_MIX[mode][0], mb = F2_MIX[mode][1], mc = F2_MIX[mode][2], mba, dmb;
     uint32_t i;
     if (mode >= 2u)
         mb = -(k >> 2);                                 /* HP / notch: in - k bp (- lp) */
@@ -73,7 +75,7 @@ static __attribute__((noinline)) void f2_svf(f2k_t *s, const int32_t *in, int32_
         ic1 = a + ((ic1 - a) >> 2);
         mba += dmb;
         y = soft_knee((x * ma + v1 * (mba >> 5) + v2 * mc) >> 10, 16000);
-        out[i] = (y * 3000) >> 10;                      /* back to the chain's scale (2.93: trio_render's voice_amp(y << 1) << 1 at unity) */
+        out[i] = (y * 3000) >> 10;                      /* back to the chain's scale (2.93) */
     }
     s->s[0] = ic1;
     s->s[1] = ic2;
@@ -194,7 +196,7 @@ static void f2_start(const track_t *t, const voice_t *v, f2s_t *s, f2k_t *k, uin
         k->s[i] = 0;
     if (ty >= TT_LP && ty <= TT_NOTCH) {
         k->s[1] = soft_knee(mulq15(x, 22369), 16000) >> 1;
-        k->s[2] = ty >= TT_HP ? -((8192 - clamp(res, 0, 127) * 7168 / 127) >> 2) : TRIO_MIX[ty - TT_LP][1];   /* (k * bp's weight in the output, where it starts) */
+        k->s[2] = ty >= TT_HP ? -((8192 - clamp(res, 0, 127) * 7168 / 127) >> 2) : F2_MIX[ty - TT_LP][1];   /* (k * bp's weight in the output, where it starts) */
         s->drift = 0;
         if (!s->nst)
             s->nst = 0x2468ACE + (int32_t)v->age;
@@ -338,7 +340,7 @@ __attribute__((noinline)) void chain_f2_pre(track_t *t, voice_t *v, int32_t *tmp
 
 /* ------------------------------------------------------------------------------------------ the cutoff --- */
 /* filter 2's cutoff for voice v, per note and block (TWIN_FILTER_DESIGN_2 3.1), in Q8 dial steps like filter 1's (voice.c uf_run, one step 0.11 octave), clamped to the dial:
- *   LINK on   uc (filter 1's effective cutoff: its knob, its four depths, KEY TRK, the matrix's CUT; the accent's lift where filter 1 does not take it: every engine but ANALOG, TRIO and NOISE) + OFFSET (whole semitones, TW_OFF_Q8)
+ *   LINK on   uc (filter 1's effective cutoff: its knob, its four depths, KEY TRK, the matrix's CUT; the accent's lift where filter 1 does not take it: every engine but ANALOG and NOISE) + OFFSET (whole semitones, TW_OFF_Q8)
  *   LINK off  CUTOFF 2 as a dial
  *   + KEY TRK 2 (voice.c's UF_KT) + ENV 2, LFO 1, LFO 2 (the same forms as track_render's FLT depths) + the matrix's CUTOFF 2 (mod.c mod_f2_voice)
  * A LINK switch (the stored CUTOFF 2 changes its meaning with it) glides the cutoff from the last block's over F2_LGLIDE blocks. q->tune: COMB's TUNE in 1/16 semitone (CUTOFF 2 is semitones around the
@@ -361,7 +363,7 @@ static __attribute__((noinline)) void f2_cut(track_t *t, voice_t *v, const vmod_
         ms += mod_f2_voice(t, v);
     q->tune = clamp((clamp(p[P_CUT2], -24, 24) * 16) + ((ms * 2711) >> 15), -768, 768);
     ac = accent_dir(accent_lift(ACCENT_VEL(v), m->envq15), accent_dir_type(q->ty));   /* the accent's lift, the way filter 2's TYPE opens (LP up, HP down, BP / NOTCH / COMB none); uc is filter 1's cutoff WITHOUT its own lift (voice_chain.c passes m->ucn) */
-    c = link ? uc + TW_OFF_Q8(clamp(p[P_CUT2], -TW_OFF_MAX, TW_OFF_MAX)) + ac : clamp(p[P_CUT2], 0, UF_STEPS) * 256 + (ACCENT_BOTH(ENGINES[t->engine]) ? ac : 0);   /* LINK off: the lift only on ANALOG, TRIO, NOISE */
+    c = link ? uc + TW_OFF_Q8(clamp(p[P_CUT2], -TW_OFF_MAX, TW_OFF_MAX)) + ac : clamp(p[P_CUT2], 0, UF_STEPS) * 256 + (ACCENT_BOTH(ENGINES[t->engine]) ? ac : 0);   /* LINK off: the lift only on ANALOG, NOISE */
     if (XV(t, X_KTRK2))
         c += UF_KT(XV(t, X_KTRK2), v->pitch_cur);
     c = clamp(c + ms, 0, UF_TOP);
@@ -396,7 +398,7 @@ static void f2_go(const track_t *t, const voice_t *v, const vmod_t *m, f2s_t *s,
         int32_t g = f2_g(40 + ((q->cab * 99) >> 6));
         f2_lad(k, in, out, n, (g << 16) / (4096 + g), clamp(q->res, 0, 127) * 142);
     } else if (ty) {
-        s->drift += (((int32_t)(noise32(&s->nst) >> 22) - 512) - s->drift) >> 3;   /* the cutoff wanders a little, once per block (trio_render) */
+        s->drift += (((int32_t)(noise32(&s->nst) >> 22) - 512) - s->drift) >> 3;   /* the cutoff wanders a little, once per block */
         f2_svf(k, in, out, n, clamp(40 + ((q->cab * 99) >> 6) + s->drift, 0, 127 << 8), 8192 - clamp(q->res, 0, 127) * 7168 / 127, ty - TT_LP);
     } else if (in != out) {
         uint32_t i;

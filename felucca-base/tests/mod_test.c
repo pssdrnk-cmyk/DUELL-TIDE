@@ -12,7 +12,7 @@
  *    channel the selected track).
  * 4. cost: instructions per sample (kernel-counted) of the heaviest PHYS preset and of a 4-part mix with every
  *    slot of every part active, against the same with the matrix off; fails above MOD_COST_MAX.
- * 5. demos: LFO -> CUT, VEL -> AMP, MODW -> VIB, LFO -> TRIO PW, AT -> WHEEL DRV as WAVs in DEMO_DIR. */
+ * 5. demos: LFO -> CUT, VEL -> AMP, MODW -> VIB, LFO -> ANALOG PW, AT -> WHEEL DRV as WAVs in DEMO_DIR. */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -180,7 +180,7 @@ static void test_math(void)
     int32_t lfo;
     vmod_t m;
     voice_t *v;
-    uint32_t e_trio, k_pw;
+    uint32_t e_an, k_pw;
 
     /* per-track sources on per-voice destinations */
     fresh(0, 0);
@@ -334,27 +334,27 @@ static void test_math(void)
     check("every per-block value restored", t->p[P_DIST] == 64 && t->p[P_CHOR] == 64 && t->p[P_LRATE] == 100 && t->p[P_LD_PIT] == 0);
 
     /* an engine parameter: its descriptor's range */
-    e_trio = eng_by_name("TRIO");
-    k_pw = edit_by_label(e_trio, "PW", 7);
-    fresh(e_trio, 0);
+    e_an = eng_by_name("ANALOG");
+    k_pw = edit_by_label(e_an, "PW", 4);
+    fresh(e_an, 0);
     lfo_at(t, 32767);
     t->p[P_E0 + k_pw] = 100;
     slot(t, 0, MS_LFO, MD_E1 + (int32_t)k_pw, 40);
     unslew();                                      /* (0.2.25: a mapping probe: the value at once, not the source slew) */
     mod_begin(t);
-    check("LFO -> TRIO PW: clamped to its range (0..127)", t->p[P_E0 + k_pw] == 127);
+    check("LFO -> ANALOG PW: clamped to its range (0..127)", t->p[P_E0 + k_pw] == 127);
     mod_end(t);
-    t->p[P_E0 + 1] = 0;                            /* INT2: -24..24 */
-    slot(t, 0, MS_MODW, MD_E1 + 1, -32);
+    t->p[P_E7] = 0;                                /* OSC 2 INTERVAL: -24..24 */
+    slot(t, 0, MS_MODW, MD_E1 + 7, -32);
     t->mw = 127;
     unslew();                                      /* (0.2.25: a mapping probe: the value at once, not the source slew) */
     mod_begin(t);
-    check("MODW -> E2 -32: half its range down (TRIO INT2 -24..24: -24)",
-          t->p[P_E0 + 1] == (((((127 * 258) * -32) >> 6) * (ENGINES[e_trio]->edit[1].max - ENGINES[e_trio]->edit[1].min)) >> 15) &&
-          t->p[P_E0 + 1] < -10);
+    check("MODW -> E8 -32: half its range down (ANALOG's OSC 2 INTERVAL -24..24: -24)",
+          t->p[P_E7] == (((((127 * 258) * -32) >> 6) * (ENGINES[e_an]->edit[7].max - ENGINES[e_an]->edit[7].min)) >> 15) &&
+          t->p[P_E7] < -10);
     mod_end(t);
-    check("the engine parameters restored", t->p[P_E0 + k_pw] == 100 && t->p[P_E0 + 1] == 0);
-    check("DST names: E1..E8 by the engine's labels", str_eq(mod_dst_name(t, MD_E1 + (int32_t)k_pw), "PULSE WIDTH") &&
+    check("the engine parameters restored", t->p[P_E0 + k_pw] == 100 && t->p[P_E7] == 0);
+    check("DST names: E1..E8 by the engine's labels", str_eq(mod_dst_name(t, MD_E1 + (int32_t)k_pw), "PWM") &&
                                                           str_eq(mod_dst_name(t, MD_CUT), "MULTI\nCUTOFF"));
 
     /* per-voice sources on a per-block destination: the latest note-on */
@@ -526,7 +526,7 @@ static void test_cost(void)
     printf("mod: cost: PHYS %s (plays 4 voices): %.0f -> %.0f instructions / sample with 4 slots (+%.0f, +%.1f %% of "
            "the part over the idle mix %.0f)\n", ENGINES[e_phys]->presets[pp].name, c0, c1, c1 - c0,
            (c1 - c0) * 100 / (c0 - c_idle), c_idle);
-    printf("mod: cost: 4 parts (DIGITAL / its FM6 conversion 8 + PHASE 8 + PHYS 4 + TRIO 4 asked, the budget plays 8), every slot of "
+    printf("mod: cost: 4 parts (DIGITAL / its FM6 conversion 8 + PHASE 8 + PHYS 4 + ANALOG 4 asked, the budget plays 8), every slot of "
            "every part active: %.0f -> %.0f (+%.1f %%)\n", m0, m1, (m1 - m0) * 100 / m0);
     check("cost: 4 active slots add at most a few percent (PHYS part, the 4-part mix)",
           (c1 - c0) * 100 / (c0 - c_idle) <= MOD_COST_MAX && (m1 - m0) * 100 / m0 <= MOD_COST_MAX);
@@ -607,15 +607,15 @@ static int demos(const char *dir)
         fclose(f);
         n++;
     }
-    /* LFO -> TRIO PW: TRIO ARP LEAD's pulse width swept by a triangle LFO */
-    e = eng_by_name("TRIO");
-    fresh(e, preset_by_name(e, "ARP LEAD"));
+    /* LFO -> ANALOG PW: ANALOG PWM STR's pulse width swept by a triangle LFO */
+    e = eng_by_name("ANALOG");
+    fresh(e, preset_by_name(e, "PWM STR"));
     t->p[P_LRATE] = 45;
     t->p[P_LWAVE] = 1;
     t->p[P_AMODE] = 0;
     t->p[P_VOICE] = V_POLY;
-    slot(t, 0, MS_LFO, MD_E1 + (int32_t)edit_by_label(e, "PW", 7), 40);
-    if ((f = demo_open(dir, "lfo_trio_pw", 5u * FS / CTL * CTL))) {
+    slot(t, 0, MS_LFO, MD_E1 + (int32_t)edit_by_label(e, "PW", 4), 40);
+    if ((f = demo_open(dir, "lfo_analog_pw", 5u * FS / CTL * CTL))) {
         trk_note_on(t, 57, 100);
         demo_blocks(f, 4u * FS / CTL);
         trk_note_off(t, 57);
@@ -645,7 +645,7 @@ static int demos(const char *dir)
         fclose(f);
         n++;
     }
-    printf("mod: %u demos in %s (lfo_cut, vel_amp, modw_vib, lfo_trio_pw, at_wheel_drv)\n", n, dir);
+    printf("mod: %u demos in %s (lfo_cut, vel_amp, modw_vib, lfo_analog_pw, at_wheel_drv)\n", n, dir);
     return n == 5u;
 }
 

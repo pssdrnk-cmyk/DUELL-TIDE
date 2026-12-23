@@ -3270,8 +3270,8 @@ static int test_retired_engines(void)
     int bad = 0, ok;
     uint32_t g, i, k, n, tot, slot;
     char w[96];
-    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3 are in no list (NENG_SHOWN 10), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 10u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3, TRIO 6 are in no list (NENG_SHOWN 9), named \"-\", silent placeholders, no factory sound",
+                 NENG_SHOWN == 9u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[8] && ENGINES[8] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(8) && !ds_count(10) && !ds_count(13) &&
                  eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_vis(NENG_SHOWN - 1u) == ENGI_GROUND);
@@ -4429,7 +4429,7 @@ static int test_wave_favorites(void)
 static int test_engines_shown(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI) */
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI TRIO) */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4438,8 +4438,8 @@ static int test_engines_shown(void)
     for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
-    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI",
-                 seen == all && NENG_SHOWN == NENGINES - 6u);
+    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI, TRIO",
+                 seen == all && NENG_SHOWN == NENGINES - 7u);
     for (i = 0, seen = 0, e = 0; i < NENG_SHOWN; i++) {   /* (DUELL: PATCHES' KNOB 2 is TYPE; the engine step is the table's) */
         e = eng_step(e, 1);
         seen |= 1u << e;
@@ -4448,7 +4448,7 @@ static int test_engines_shown(void)
                  seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
                  eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == eng_vis(NENG_SHOWN - 1u));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         uint32_t r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4460,7 +4460,7 @@ static int test_engines_shown(void)
                 n++;
             }
         }
-        bad += check("engines shown ANALOG FM6 PHASE VOICE TRIO WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
+        bad += check("engines shown ANALOG FM6 PHASE VOICE WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
                      ok && r == all && n == NENG_SHOWN);
     }
     /* a user preset stored with a retired engine (DIGITAL, 1): kept as it is (no conversion since 0.2.14), it loads onto the silent placeholder */
@@ -8410,7 +8410,7 @@ static int test_item156_cells(void)
         {"DUCK 2/2", -1, -1, 0, -1, -1, 0, 3},          /* (item 158: DUCK 2/2 with SOURCE OFF has no card: it is out of the page order, test_item158_pages) */
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
-        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 6, -1, -1, -1, -1, 0, 2},
+        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4},
         {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2},
         {"EDIT 2", 5, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
@@ -8953,7 +8953,7 @@ static int c164_find(const char *str, const void **f)    /* a value text in the 
 }
 static int test_item164(void)
 {
-    static const char *const WANT[] = {"TRIANGLE", "3 BARS", "MELLOW", "STRING", "SQUARE", "3xSAW"};   /* (item 165: NOISE's ANALOG is in a cell now, Bold 23 fits them (test_item165 F); ANALOG's TRIANGLE is new) */
+    static const char *const WANT[] = {"TRIANGLE", "3 BARS", "MELLOW", "STRING", "SQUARE"};   /* (item 165: NOISE's ANALOG is in a cell now, Bold 23 fits them (test_item165 F); ANALOG's TRIANGLE is new) */
     uint32_t e, k, i, n_m = 0, n_t = 0, n_l = 0, n_wide = 0, seen[sizeof WANT / sizeof WANT[0]] = {0};
     int bad = 0, ok_wheel = 1, ok_all = 1;
     char first_bad[48] = "", first_wide[48] = "";
@@ -9018,7 +9018,7 @@ static int test_item164(void)
     {
         int all = 1;
         for (i = 0; i < sizeof WANT / sizeof WANT[0]; i++) all &= seen[i] != 0u;
-        bad += check("item 164:   .. and the named values (TRIANGLE, 3 BARS, MELLOW, STRING, SQUARE, 3xSAW) (item 165: NOISE's are cells now) are seen in Bold (b11: 23 tightened)", all);
+        bad += check("item 164:   .. and the named values (TRIANGLE, 3 BARS, MELLOW, STRING, SQUARE) (item 165: NOISE's are cells now) are seen in Bold (b11: 23 tightened)", all);
     }
     {   /* two pages that show only in a state (ui_render's scenes 'chord' and 'lfo2'): the same rule */
         const void *f1 = 0, *f2 = 0;
@@ -9428,7 +9428,7 @@ static int test_item158_edges(void)
                         if (txt_log[k].rx0 >= 1 && txt_log[k].rx1 <= txt_log[k].cw - 1)
                             continue;
                         {   /* KNOWN OPEN (coordinator): labels that need more than 1 px a letter of tightening are drawn as before item 158 (cut); the owner decides how to fit them */
-                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "OSC 3 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE", "TALK TIME"};
+                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE", "TALK TIME"};
                             uint32_t o, isopen = 0;
                             for (o = 0; o < sizeof OPEN / sizeof OPEN[0]; o++)
                                 isopen |= !strcmp(txt_log[k].s, OPEN[o]) && txt_log[k].f == (const void *)&AF_S;
@@ -9679,7 +9679,7 @@ static int test_load_undo(void)
 static int test_item165(void)
 {
     int bad = 0;
-    uint32_t eA = c165_eng(&ENG_ANALOG), eT = c165_eng(&ENG_TRIO), eV = c165_eng(&ENG_FORMANT), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
+    uint32_t eA = c165_eng(&ENG_ANALOG), eV = c165_eng(&ENG_FORMANT), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
     /* ---- A. ANALOG */
     {
         double worst, duty[2] = {0, 0}, sync[2] = {0, 0};
@@ -9736,34 +9736,6 @@ static int test_item165(void)
             }
         }
         bad += check("item 165 A:   .. the ENGINE page draws that curve (PWM, SYNC, SUB: the line at the computed row in 95 % of the columns)", ok);
-    }
-    /* ---- B. TRIO: the intervals as the ratio of the engine's own increments (trio_render's osc 2 / osc 1 phase steps over one block), not rounded to whole cycles */
-    {
-        int ok = 1;
-        double worst = 0;
-        printf("    item 165 B (info): TRIO interval -> drawn ratio (engine's):");
-        for (k = 0; k <= 48u; k++) {
-            int32_t semi = (int32_t)k - 24;
-            voice_t v;
-            int32_t buf[CTL];
-            uint32_t a0, a1;
-            double rp = (double)pic_trio_dph(semi) / pic_trio_dph(0), re, ex = pow(2.0, semi / 12.0);
-            ui_power_on();
-            memset(&MXF(TSEL), 0, sizeof MXF(TSEL));
-            TSEL->p[P_E0] = 0; TSEL->p[P_E1] = (int16_t)semi; TSEL->p[P_E2] = 0; TSEL->p[P_E3] = 0; TSEL->p[P_E7] = 64;
-            memset(&v, 0, sizeof v);
-            ENG_TRIO.note_on(TSEL, &v);
-            a0 = v.ph[0];
-            a1 = v.ph[1];
-            c165_render(&ENG_TRIO, &v, buf, CTL);
-            re = (double)(uint32_t)(v.ph[1] - a1) / (double)(uint32_t)(v.ph[0] - a0);
-            if (fabs(rp - re) > worst) worst = fabs(rp - re);
-            ok &= fabs(rp - re) < 1e-4 && fabs(rp - ex) < 5e-4;
-            if (semi == 4 || semi == 5 || semi == 7 || semi == 19 || semi == -12 || semi == 12 || semi == -24 || semi == 24)
-                printf(" %+d st %.4f (%.4f)", semi, rp, re);
-        }
-        printf("; 3 cycles at the note: %.4f; largest difference %.6f\n", (double)pic_trio_dph(0) * 220.0 / 4294967296.0, worst);
-        bad += check("item 165 B: TRIO's lanes draw the real intervals (every -24 .. +24 st: the engine's increment ratio within 1e-4, 2^(st/12) within 5e-4: +7 st 1.4983, -12 st 0.5000)", ok);
     }
     /* ---- C. VOICE */
     {
@@ -10073,7 +10045,6 @@ static int test_item165(void)
         bad += check("item 165 F: ANALOG's SAW SQUARE TRIANGLE SINE PWM SYNC SUB in full words; the LFO's in full words too (SINE TRIANGLE SAW SQUARE S&H, b4); SUB OSC's TRI not touched", ok);
         bad += check("item 165 F:   .. on the pages: ANALOG's SQUARE in Bold 23 tightened (b11 text sizes) and TRIANGLE in Bold 15", ok_face);
     }
-    (void)eT; (void)eV;
     ui_power_on();
     return bad;
 }
@@ -10124,7 +10095,7 @@ int main(void)
     bad += test_item158_modlist();                  /* (item 158: the old matrix list's amounts as the fader sounds them) */
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
-    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, TRIO, VOICE, PHASE), NOISE cells, full wave names) */
+    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, VOICE, PHASE), NOISE cells, full wave names) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 #ifdef UI_TEST_STALE
     /* Felucca-era groups whose expectations no longer match DUELL's UI (DRUM lanes, FX map, 4 tracks, old pages, PROJECT, song...):

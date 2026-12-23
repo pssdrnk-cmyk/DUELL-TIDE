@@ -23,6 +23,7 @@
 enum { EC_OLD, EC_ENG, EC_IF, EC_FI, EC_AT, EC_SET, EC_IN, EC_LOW, EC_ADD, EC_MOD };
 typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
 #define K(n) (P_E0 + (n) - 1u)
+#define X(n) (XW_BASE + (n))
 #define OLD(e) {EC_OLD, e, 0, 0, 0, 0, 0}
 #define ENG(e) {EC_ENG, e, 0, 0, 0, 0, 0}
 #define IF(from, a, b) {EC_IF, 0, from, a, b, 0, 0}
@@ -33,6 +34,7 @@ typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
 #define IN(to, from, a, b, v) {EC_IN, to, from, a, b, v, v}
 #define LOW(to, from, a, b, lo, hi) {EC_LOW, to, from, a, b, lo, hi}
 #define ADD(to, v) {EC_ADD, to, 127, 0, 0, v, v}
+#define ADDS(to, from, a, b, lo, hi) {EC_ADD, to, from, a, b, lo, hi}
 #define MOD(to, from, lo, hi) {EC_MOD, to, from, 0, 127, lo, hi}
 static const ec_row_t EC[] = {
     /* LOFI. K1 BITS (4BIT 4B/2 8BIT 1BIT STEP), K2 WAVE (0 PLS TRI SAW NOISE SIN, 5 SAW 2, BASS 1, BASS 2, ORGAN, HOLLOW, 10 AH OH EE BUZZ STAIR), K3 PULSE WIDTH, K4 CRSH (STEP: the
@@ -68,6 +70,32 @@ static const ec_row_t EC[] = {
     /* (SWP: the note falls away and dies. An octave down, the AMP ENV lifts it to the note and lets go) */
     IF(K(6), 64, 127), IF(P_LD_PIT, 0, 0), IF(P_LD_FLT, 0, 0), IF(P_LD_SHP, 0, 0), IF(P_LD_AMP, 0, 0),
         PUT(P_LD_PIT, 1), PUT(P_LRATE, 89), PUT(P_LWAVE, 0), FI, FI, FI, FI, FI,     /* VIB from a quarter tone up and down: LFO 1, if it is free */
+    /* TRIO. K1 WAVE, a set of three oscillators (0 3xSAW, 3xPULSE, 2xPULSE+TRI, 2xSAW+TRI, 3xTRI, 5 SAW&TRI, PULSE&SAW, PULSE&NOISE, NOISE, SAW SYNC, 10 PULSE SYNC, SAW+TRI SYNC, TRI RING,
+     * RING+2xTRI, TRI+SAW RING SYNC, 15 TRI+PULSE RING SYNC), K2 INT2, K3 INT3, K4 DTN (cents, 2 up, 3 down), K8 PULSE WIDTH (64 = 50 %). Two oscillators of ANALOG and the SUB LAYER:
+     * INT2 is oscillator 2's interval, or INT3 where INT2 is 0; INT3 at -12, its default, is the SUB, an octave down. (No TRANSPOSE here: only the unit's own keys follow it, not MIDI) */
+    OLD(6u), ENG(0u),
+    IF(K(1), 0, 8), SET(K(2), K(4), 0, 50, 0, 50), FI, IF(K(1), 12, 13), SET(K(2), K(4), 0, 50, 0, 50), FI,   /* (a SYNC set has no detune: DETUNE is the sync interval there) */
+    IF(K(1), 14, 15), IF(K(2), 0, 0), SET(K(2), K(4), 0, 50, 0, 50), FI, FI,
+    IF(K(1), 0, 6), SET(K(8), K(2), -24, 24, -24, 24), FI, IF(K(1), 9, 11), SET(K(8), K(2), -24, 24, -24, 24), FI,   /* (the other sets have no oscillator 2) */
+    AT(P_ATGT, 3, P_ATGT, 2), AT(P_ATGT, 5, P_ATGT, 2), AT(P_ATGT, 6, P_ATGT, 1),   /* (the arp on 3 or 2+3: B; on 1+3: A) */
+    IF(K(1), 0, 6), IF(K(2), 0, 0), SET(K(8), K(3), -24, 24, -24, 24), IF(K(3), -12, -12), PUT(K(8), 0), FI, FI,
+        IF(K(3), -12, -12), IF(X(X_SUBLVL), 0, 60), PUT(X(X_SUBLVL), 60), PUT(X(X_SUBWAVE), 2), IF(K(1), 2, 6), PUT(X(X_SUBLVL), 95), PUT(X(X_SUBWAVE), 1), FI, FI, FI, FI,
+    IF(K(1), 1, 7), PUT(K(1), 4), ADD(P_TRIM, 7),                            /* the sets with a pulse: PWM, a width below 50 % as its mirror; ANALOG's width moves a quarter as far for the same TIMBRE */
+        IF(K(8), 64, 127), SET(K(5), K(8), 64, 115, 0, 127), SET(P_LD_SHP, P_LD_SHP, -16, 16, -63, 63), SET(P_L2SHP, P_L2SHP, -16, 16, -63, 63),
+            SET(P_ED_SHP, P_ED_SHP, -16, 16, -63, 63), SET(P_E2SHP, P_E2SHP, -16, 16, -63, 63), FI,
+        IF(K(8), 0, 63), SET(K(5), K(8), 13, 64, 127, 0), SET(P_LD_SHP, P_LD_SHP, -16, 16, 63, -63), SET(P_L2SHP, P_L2SHP, -16, 16, 63, -63),
+            SET(P_ED_SHP, P_ED_SHP, -16, 16, 63, -63), SET(P_E2SHP, P_E2SHP, -16, 16, 63, -63), FI, FI,
+    IF(K(1), 0, 0), ADD(P_TRIM, -4), FI,
+    IF(K(1), 3, 5), PUT(K(1), 0), AT(K(1), 4, K(1), 2), ADD(P_TRIM, -11), FI,
+    IF(K(1), 7, 7), PUT(K(3), 0), PUT(K(4), 60), ADD(P_TRIM, -7), FI,
+    IF(K(1), 8, 8), ENG(11u), PUT(K(1), 2), PUT(K(2), 0), PUT(K(6), 52), PUT(K(8), 48), ADD(P_TRIM, 4), FI,   /* NOISE: engine NOISE, DIGITAL, white, 15 BIT, 16 values a cycle */
+    IF(K(1), 9, 11), PUT(K(1), 5), PUT(K(2), 0), PUT(K(3), 85), IF(K(1), 10, 10), ADD(P_TRIM, 8), FI, FI,
+    IF(K(1), 11, 11), ADD(P_TRIM, -4), IF(K(3), -12, -12), PUT(X(X_SUBLVL), 70), PUT(X(X_SUBWAVE), 1), FI, FI,
+    IF(K(1), 12, 15), PUT(K(1), 1), AT(K(1), 14, K(1), 0), SET(K(8), K(3), -24, 12, 2, 19), IF(K(3), 13, 24), SET(K(8), K(3), 13, 24, 3, 19), FI,
+        AT(K(1), 12, K(3), 110), IF(K(1), 13, 13), PUT(K(3), 100), SET(K(8), K(3), -24, 24, -24, 24), FI,
+        IF(K(3), -12, -12), PUT(K(8), 7), PUT(X(X_SUBLVL), 90), PUT(X(X_SUBWAVE), 2), IF(K(1), 12, 13), PUT(K(3), 127), ADD(P_TRIM, -6), FI, AT(K(1), 13, K(1), 2), IF(K(1), 13, 13), ADD(P_TRIM, -4), FI, FI,
+        IF(K(1), 12, 12), IF(K(3), 12, 12), PUT(K(3), 75), ADD(P_TRIM, 3), FI, FI,
+        IF(K(1), 14, 15), IF(K(2), -24, -1), PUT(K(1), 5), PUT(K(2), 0), SET(K(8), K(2), -24, 24, -24, 24), FI, IF(K(2), 1, 24), PUT(K(1), 5), PUT(K(2), 0), SET(K(8), K(2), -24, 24, -24, 24), FI, FI, FI,
 };
 #undef OLD
 #undef ENG
@@ -79,6 +107,8 @@ static const ec_row_t EC[] = {
 #undef IN
 #undef LOW
 #undef ADD
+#undef ADDS
+#undef X
 #undef MOD
 #undef K
 static int16_t ec_in[EXT_P_LEN] SCRATCH_BSS;             /* a stored sound by wide id, for ec_sound (main loop only, as all of this) */

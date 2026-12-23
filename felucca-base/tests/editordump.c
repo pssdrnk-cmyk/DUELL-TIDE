@@ -122,8 +122,6 @@ static void js_vis(const page_t *pg)
             ok = en == &ENG_ANALOG;
         else if ((pg->id[0] == P_FREEA && pg->id[3] == P_FREED) || (pg->scope == SC_TRACK && pg->id[0] == P_KTRK))
             ok = en->ufilt != 0;
-        else if (pg->scope == SC_TRACK && pg->id[0] == P_E4)
-            ok = en == &ENG_TRIO;
         else if (pg->scope == SC_TRACK && pg->id[0] == P_E2)
             ok = en == &ENG_NOISE;
         else if (pg->graph >= GR_FMOP && pg->graph <= GR_FMENV)
@@ -380,7 +378,7 @@ int main(void)
         printf("],\"eng\":[");
         for (e = 0; e < NENGINES; e++) {
             const engine_t *en = ENGINES[e];
-            int32_t key = en == &ENG_ANALOG || en == &ENG_TRIO ? 0 : -1;
+            int32_t key = en == &ENG_ANALOG ? 0 : -1;
             printf("%s[%u,[", e ? "," : "", (unsigned)e);
             for (k = 0, first = 1; k < 8u; k++)
                 if (mod_dst_removed(e, MD_E1 + (int32_t)k))

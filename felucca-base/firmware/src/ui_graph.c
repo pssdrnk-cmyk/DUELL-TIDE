@@ -663,7 +663,7 @@ static void one_line(char *d, uint32_t n, const char *s)
     d[i] = 0;
 }
 
-#define PIC_NOTE16 (60 * 16)                           /* the pictures' note, middle C (pitch16, 1/16 semitone): ANALOG's SYNC / SUB, TRIO's intervals, VOICE's formants */
+#define PIC_NOTE16 (60 * 16)                           /* the pictures' note, middle C (pitch16, 1/16 semitone): ANALOG's SYNC / SUB, VOICE's formants */
 /* Engine pictures (ENGINE_PICTURES_V1.png): ANALOG draws two cycles of the chosen wave (PWM / SYNC / SUB: pic_analog_at below) */
 static int32_t pic_wave(uint32_t kind, uint32_t ph, uint32_t pw)       /* -1000 .. 1000 */
 {
@@ -927,55 +927,6 @@ static void pic_phys(const track_t *t, uint16_t c)
         int32_t k;
         for (k = 0; k < 3; k++)
             cv_rect(PANEL_X0 + CH[k] * (PANEL_W - 14) / (1500 + strc * 4), cy + 2, 2, 22, T_MID);
-    }
-}
-static int32_t pic_trio_osc(uint32_t shape, uint32_t ph, int32_t pw)       /* -1000 .. 1000: 0 SAW 1 PULSE 2 TRI 3 NOISE */
-{
-    int32_t v = (int32_t)(ph >> 22);
-    switch (shape) {
-    case 1: return v < pw ? 1000 : -1000;
-    case 2: return v < 512 ? -1000 + v * 4000 / 1023 : 3000 - v * 4000 / 1023;
-    case 3: return (int32_t)((ph >> 24) * 2654435761u >> 22 & 1023u) * 2000 / 1023 - 1000;
-    default: return -1000 + v * 2000 / 1023;
-    }
-}
-/* osc k's phase step a pixel: OSC 1 makes PIC_TRIO_CYC cycles over the width, OSC 2 / 3 their real interval above or below it, the ratio of the engine's own increments
- * (eng_trio.c trio_inc = cents_inc of the pitch + INT x 16, DETUNE not drawn) at the picture's note, middle C: +7 st 1.4983, -12 st 0.5000, not rounded to whole cycles */
-#define PIC_TRIO_CYC 3u
-static uint32_t pic_trio_dph(int32_t semi)
-{
-    uint64_t i1 = pitch_inc(PIC_NOTE16), ik = cents_inc(PIC_NOTE16 + semi * 16, 0, 0);
-    return (uint32_t)((((uint64_t)PIC_TRIO_CYC << 32) / PANEL_W) * ik / i1);
-}
-static void pic_trio(const track_t *t, uint16_t c)
-{   /* three lanes, one a oscillator, the same stretch of time: INT2 and INT3 make the intervals visible as the real ratio of the cycles */
-    uint32_t wv = (uint32_t)clamp(t->p[P_E0], 0, 15), sh[3] = {0, 0, 0}, k;
-    const char *nm = N_TRIO_WAVE[wv];
-    int32_t semi[3] = {0, clamp(t->p[P_E1], -24, 24), clamp(t->p[P_E2], -24, 24)}, pw = 128 + clamp(t->p[P_E7], 0, 127) * 3, lane = graph_ht / 3;
-    {   /* the shapes from the set's name: its words in order, an XxWORD set takes the word for all three */
-        uint32_t found = 0, i;
-        uint32_t seq[3] = {0, 0, 0};
-        for (i = 0; nm[i] && found < 3u; i++) {
-            if (!memcmp(nm + i, "SAW", 3)) { seq[found++] = 0; i += 2; }
-            else if (!memcmp(nm + i, "PULSE", 5)) { seq[found++] = 1; i += 4; }
-            else if (!memcmp(nm + i, "TRI", 3)) { seq[found++] = 2; i += 2; }
-            else if (!memcmp(nm + i, "NOISE", 5)) { seq[found++] = 3; i += 4; }
-        }
-        for (k = 0; k < 3u; k++)
-            sh[k] = found ? seq[nm[0] == '3' || found == 1u ? 0 : k < found ? k : found - 1u] : 0u;
-        if (nm[0] == '2' && found >= 2u)
-            sh[2] = seq[1];
-    }
-    for (k = 0; k < 3u; k++) {
-        int32_t x, py = 0, cy = (int32_t)k * lane + lane / 2;
-        uint32_t dph = pic_trio_dph(semi[k]);                                  /* (the real ratio, 3 cycles at the note) */
-        for (x = 0; x < PANEL_W; x++) {
-            uint32_t ph = (uint32_t)x * dph;
-            int32_t y = cy - pic_trio_osc(sh[k], ph, pw) * (lane * 4 / 10) / 1000;
-            if (x)
-                cv_line_t(PANEL_X0 + x - 1, py, PANEL_X0 + x, y, c, 1);
-            py = y;
-        }
     }
 }
 /* MATRIX (PAGES_V1_matrix.png): a legend of the four knobs, then four rows of 37 px: the slot's number, the source and the destination's group in small capitals, the destination's name large, the amount at the right;
@@ -2949,9 +2900,7 @@ static void draw_graph(void)
                 else if (en == &ENG_FORMANT)
                     pic_voice(t, c);
                 else if (en == &ENG_PHYS)
-                    pic_phys(t, c);
-                else if (en == &ENG_TRIO)
-                    pic_trio(t, c);                      /* (a retired engine, a stored DIGITAL, SAMPLE .. sound: no picture) */
+                    pic_phys(t, c);                      /* (a retired engine, a stored DIGITAL, SAMPLE .. sound: no picture) */
             }
             break;
         case GR_MORPH:

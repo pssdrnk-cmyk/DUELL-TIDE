@@ -37,8 +37,8 @@
  *   MK_HARD  a choice that cannot be faded: never rolled (rule 2)
  *   MK_EX    never rolled at all (rule 3): engine, level, tuning, voice mode, arp, LFO polarity, insert type, ...
  * Mode-dependent tags (B.4) are read with the original's mode (morph_tag); a roll never changes a mode.
- * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_open): no dead filter path (ANALOG,
- * TRIO: low-pass never below ~130 Hz; a band-pass / high-pass end keeps its band at ~200 Hz..3 kHz / below ~1.3 kHz over the
+ * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_open): no dead filter path (
+ * ANALOG: low-pass never below ~130 Hz; a band-pass / high-pass end keeps its band at ~200 Hz..3 kHz / below ~1.3 kHz over the
  * ENV -> FLT sweep and half the LFO -> FLT one, lower for ANALOG SIN / TRI; when only a move beyond AMOUNT would do that,
  * the end keeps the original's TYPE; NOISE's tone floors), resonance against drive (ANALOG: a
  * roll that lifts RES above 100 does not lift DRV), ATK never above max(original, ~1 s) (never silent), source levels and
@@ -51,7 +51,7 @@
  *
  * The fader (morph_apply): continuous values blend linearly (Q8, rounded: fader 0 is End A and 127 End B exactly); a choice
  * that differs fades through mxf (the other end's value and its weight: LFO WAVE 1/2 cross-fade both shapes, ANALOG WAVE 0..4
- * and filter TYPE, PHASE WAVE / WAVE2, TRIO MODE, WHEEL REG); a matrix slot whose route is the same
+ * and filter TYPE, PHASE WAVE / WAVE2, WHEEL REG); a matrix slot whose route is the same
  * at both ends only moves its amount, a slot whose route differs fades the A route out over the first half of the fader and
  * the B route in over the second (the switch happens at amount 0: no jump; nothing needs a ninth slot).
  *
@@ -223,7 +223,6 @@ static const metag_t MET[] = {
     {&ENG_ANALOG, {T_FN(5), T_CF(MF_CAP, 10), T_C, T_CF(MF_RISE, 48), T_EX, T_EX, T_C, T_EX}},   /* PW, ACC, INT2 (E5 E6 E8) never roll: filter 1 rolls as on every engine */
     {&ENG_PHASE, {T_F, T_F, T_C, T_C, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX}},   /* E7 (its own SUB) is an unused slot */
     {&ENG_FORMANT, {T_C, T_C, T_CL, T_CF(MF_CAP, 3), T_C, T_CF(MF_CEIL, 100), T_C, T_C}},
-    {&ENG_TRIO, {T_EX, T_PIT, T_PIT, T_CF(MF_CAP, 10), T_EX, T_EX, T_EX, T_C}},   /* MODE CUT RES (E5 E6 E7) are unused slots: filter 2's TYPE CUTOFF 2 RES 2 roll on the TWIN stream */
     {&ENG_WHEEL, {T_F, T_EX, T_C, T_C, T_HARD, T_C, T_C, T_HARD}},                               /* E2 (its own SUB) is an unused slot */
     {&ENG_PHYS, {T_HARD, T_C, T_C, T_CF(MF_CEIL, 110), T_C, T_C, T_CF(MF_CEIL, 100), T_C}},
     {&ENG_NOISE, {T_HARD, T_C, T_EX, T_EX, T_EX, T_C, T_C, T_C}},   /* FREQ RES TRK (E3 E4 E5) are unused slots: filter 1 */
@@ -578,7 +577,7 @@ static int morph_resp(const engine_t *e, const int8_t *end, uint32_t d)
         return 1;                                           /* (the multimode filter is on every engine, bypassed or not: a route to CUT may be added) */
     if (d == MD_SHP)
         return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_FORMANT || e == &ENG_NOISE ||
-               e == &ENG_PHASE || e == &ENG_TRIO || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
+               e == &ENG_PHASE || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
     return 1;
 }
 static int morph_route_e_ok(const engine_t *e, const int8_t *o, uint32_t k, uint32_t stereo)
@@ -974,7 +973,7 @@ static void morph_uf_safe(const int8_t *o, const int8_t *org, int8_t *end, uint3
     if (end[P_FREEB] > (rq > MORPH_UF_RES ? rq : MORPH_UF_RES))
         end[P_FREEB] = (int8_t)(rq > MORPH_UF_RES ? rq : MORPH_UF_RES);
 }
-/* filter 1 on ANALOG and TRIO (the "no dead path" rule of morph_open does not apply): a band-pass or high-pass share keeps its band where the notes
+/* filter 1 on ANALOG (the "no dead path" rule of morph_open does not apply): a band-pass or high-pass share keeps its band where the notes
  * are over the sweeps of ENV 1 / ENV 2 / LFO -> FLT (dial steps: a depth of 58 moves the cutoff 58 steps, 7 octaves: the band left the sound). The depths go back toward the original's, then CUT
  * (inside morph_uf_safe's window again). A sine or triangle source has no harmonics above the note: its window is the lower one */
 static void morph_uf_open(const int8_t *o, int8_t *end, const engine_t *e)
@@ -1030,7 +1029,7 @@ static void morph_rules(const engine_t *e, const int8_t *o, const int8_t *st, in
 {
     int32_t win = (int32_t)amount * 127 / 100;
     morph_env_level(end, o, st, amount);
-    if (e == &ENG_ANALOG || e == &ENG_TRIO) {           /* their cutoff steering (morph_cut_steer, with ENV 1 / ENV 2 / matrix routes to CUT): filter 1 closed by a rolled ENV -> FLT depth and a lower CUT would
+    if (e == &ENG_ANALOG) {                             /* its cutoff steering (morph_cut_steer, with ENV 1 / ENV 2 / matrix routes to CUT): filter 1 closed by a rolled ENV -> FLT depth and a lower CUT would
                                                          * silence the sound. Steered on filter 1's CUT with filter 1's MODE as the type (morph_uf_safe then keeps its windows) */
         int32_t m = end[P_FREEC], bw = m <= 64 ? m : (127 - m) * 64 / 63, lw = m < 64 ? 64 - m : 0, hw = m > 64 ? (m - 64) * 64 / 63 : 0;
         morph_cut_steer(end, o, st, P_FREEA, win, bw >= lw && bw >= hw && bw >= 16 ? 1 : hw > lw ? 2 : 0);
@@ -1206,7 +1205,7 @@ static void morph_roll_step(const int8_t *org, const int8_t *st, int8_t *end, co
         morph_rules(e, org, st, end, amount);                 /* (WILD: no dead-filter, resonance, tone or loudness rule) */
     if (e->ufilt)
         morph_uf_safe(st, org, end, amount);                 /* (the multimode filter, SMART and WILD: never a silent or dead combination) */
-    if ((e == &ENG_ANALOG || e == &ENG_TRIO) && !(mrc & MC_WILD))
+    if (e == &ENG_ANALOG && !(mrc & MC_WILD))
         morph_uf_open(st, end, e);
     morph_twin_roll(o, st, org, end, e, amount, seed, part);     /* the TWIN FILTER's, the sub's and CYCLE's values: their own stream, after everything else */
     if (!(mrc & MC_WILD))

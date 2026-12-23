@@ -192,7 +192,7 @@ export const matrixSecondShown = (part) => (part.p[ID.P_M4SRC] | 0) !== 0;
 export const isBipolar = (d) => !d.names && d.min < 0 && d.max > 0;
 export const bipolarZero = (d) => 0;
 // 0.2.25 (owner: the hide rule for modulation; the unit's mod.c mod_shp_inert / mod_e_inert, exported by the firmware as layout.json MXH): the destinations the current wave of
-// the part's engine leaves without effect (ANALOG's SHAPE outside PWM / SYNC, TRIO's PW / INT2 / INT3 / DTN where no oscillator takes them)
+// the part's engine leaves without effect (ANALOG's SHAPE outside PWM / SYNC, its PULSE WIDTH on any wave but PWM)
 const mxhOf = (eng) => L.MXH?.eng?.find((x) => x[0] === eng);
 export function dstWaveInert(part, dst) {
   const x = mxhOf(part.eng);

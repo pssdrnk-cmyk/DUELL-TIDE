@@ -49,11 +49,11 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
  * kept, so a save writes it back unchanged) and plays SILENT on the placeholder; the UI says NO ENGINE once (ui_input.c gone_notice)
  * and its engine shows "-" */
 #define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u || ENGI_CUT(e))
-#define NENG_RETIRED 6
-/* The engines cut in b22 (a bit per engine number: 3): reserved numbers too, but their stored sounds are not silent, they are converted as they load to the nearest engine there
+#define NENG_RETIRED 7
+/* The engines cut in b22 (a bit per engine number: 3, 6): reserved numbers too, but their stored sounds are not silent, they are converted as they load to the nearest engine there
  * is (engconv.c, the one place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
 #ifndef ENGI_CUT_MASK
-#define ENGI_CUT_MASK 0x0008u
+#define ENGI_CUT_MASK 0x0048u
 #endif
 #define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
@@ -394,7 +394,7 @@ typedef struct {                 /* an LFO's state (voice.c lfo_tick): track_t's
 /* DUELL MORPH (morph.c, SPEC 3.3): the cross-fade of a choice that differs between the morph's two ends. While a part's block
  * renders (fx.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
  * weight w (Q15, 1..32767; 0 = no fade, the code path unchanged). Readers: the LFO waves (voice.c lfo_tick), ANALOG's
- * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m), PHASE's WAVE / WAVE2 (eng_phase.c), TRIO's MODE (eng_trio.c),
+ * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m), PHASE's WAVE / WAVE2 (eng_phase.c),
  * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it */
 enum { MX_LWAVE, MX_L2WAVE, MX_FTYPE, MX_SLOPE, MX_E0, MX_N = MX_E0 + 8 };   /* MX_E0 + k: P_E0 + k of the part's engine; MX_SLOPE: the multimode filter's SLOPE */
 typedef struct {
@@ -414,7 +414,7 @@ typedef struct {                 /* per-voice control-rate modulation, computed 
                                   * engine's order), 0 = none (every unit on pitch16 / inc, as always: the rest unset) */
     int32_t adelta;              /* .. their pitch: pitch16 + adelta (1/16 semitone), with the same fine */
     int32_t again;               /* .. their level, Q15 (voice.c atg_voice) */
-    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, TRIO, NOISE), inside cutoff and ucut; 0 when it took none */
+    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff and ucut; 0 when it took none */
     int32_t ucn;                 /* filter 1's effective cutoff without the accent (filter 2 LINK and NOISE's make-up follow this) */
     int32_t ucut;                /* filter 1's effective cutoff for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): NOISE's loudness make-up reads it */
 } vmod_t;
@@ -506,10 +506,10 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
     uint8_t atgt;                /* ARP TARGET's units (SPEC 2.3, params.c atgt_bits): ATG_*, 0 = none (ALL only) */
     uint8_t ufilt;               /* 1 = the engine has no filter of its own: the cutoff routes (ENV / LFO FLT, the matrix's CUT) and the FILTER page's
                                   * CUT RES MODE SLOPE (P_FREEA..D) drive the per-voice multimode filter (voice.c uf_run), not the engine's tone control.
-                                  * Every engine has it (ANALOG, TRIO and NOISE have the TWIN FILTER instead of their own: TWIN_FILTER_DESIGN_2); 0 only for an
+                                  * Every engine has it (ANALOG and NOISE have the TWIN FILTER instead of their own: TWIN_FILTER_DESIGN_2); 0 only for an
                                   * engine slot that is not one (engines.c). The multimode filter is bypassed by default (MODE LP, CUT open: bit for bit as without it) */
 } engine_t;
-enum { ATG_NONE, ATG_ANALOG, ATG_TRIO, ATG_FM6, ATG_KINDS };
+enum { ATG_NONE, ATG_ANALOG, ATG_FM6, ATG_KINDS };
 
 /* ------------------------------------------------- tracks, the song --- */
 enum { ST_NOTE, ST_TIE, ST_REST };

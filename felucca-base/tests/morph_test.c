@@ -115,11 +115,11 @@ static void busy(track_t *t)
     t->p[P_PAN] = 10;
     t->p[P_SPRD] = 30;
 }
-static uint32_t engines_used(uint32_t *list)            /* DUELL's engines (not DIGITAL 1, not DRUM 10; the retired SAMPLE GRAIN SLICE stay in; not LOFI 3, cut in b22) */
+static uint32_t engines_used(uint32_t *list)            /* DUELL's engines (not DIGITAL 1, not DRUM 10; the retired SAMPLE GRAIN SLICE stay in; not LOFI 3 and TRIO 6, cut in b22) */
 {
     uint32_t e, n = 0;
     for (e = 0; e < NENGINES; e++)
-        if (e != 1u && e != 10u && e != 3u)
+        if (e != 1u && e != 10u && !ENGI_CUT(e))
             list[n++] = e;
     return n;
 }
@@ -372,13 +372,8 @@ static void test_bounds(void)
                             bad_choice += end[id] < 0 || end[id] >= n;
                             continue;
                         }
-                        if (e == &ENG_TRIO && id == P_E0 + 4u) {
-                            topp++;                     /* a filter TYPE: the dead-path rule keeps some (morph_open) */
-                            tchg += d != 0;
-                        } else {
-                            opp++;
-                            chg += d != 0;
-                        }
+                        opp++;
+                        chg += d != 0;
                         bad_choice += end[id] < 0 || end[id] >= n;
                     } else if (g.kind == MK_SLOT) {
                         continue;
@@ -678,7 +673,7 @@ static void test_sweeps(void)
         {"ANALOG", "SOFT PAD", {P_E0}, {3}, {2}, 1, 40, "ANALOG WAVE SIN->TRI (the filter TYPE fade is retired)"},
         {"ANALOG", "SOFT PAD", {P_E0}, {2}, {4}, 1, 0, "ANALOG WAVE TRI->PWM (AMOUNT 0 otherwise)"},
         {"PHASE", "STRING", {P_E0, P_E1}, {3, 0}, {6, 4}, 2, 40, "PHASE WAVE DOUBLE SINE->RESONANT TRIANGLE, WAVE2 OFF -> DOUBLE SINE"},
-        {"TRIO", "CHIP CHOIR", {P_FREEC}, {0}, {127}, 1, 40, "TRIO filter 1 MODE LP->HP (its own MODE went in cloud job J)"},
+        {"ANALOG", "STRINGS", {P_FREEC}, {0}, {127}, 1, 40, "ANALOG filter 1 MODE LP->HP"},
         {"WHEEL", "SOFT FLUTE", {P_E0}, {1}, {15}, 1, 40, "WHEEL BARS MELLOW->FULL"},
         {"ANALOG", "SINE KEY", {P_LWAVE}, {0}, {3}, 1, 0, "LFO WAVE"},
         {"ANALOG", "SINE KEY", {P_LD_FLT}, {40}, {40}, 0, 0, "matrix route"},
@@ -950,7 +945,7 @@ static lvl_t note_level(uint32_t e, uint32_t pi, uint32_t seed)
 }
 static void test_safety(void)
 {
-    static const char *const EP[][2] = {{"ANALOG", "SOFT PAD"}, {"PHASE", "BRASS"}, {"TRIO", "ARP LEAD"},
+    static const char *const EP[][2] = {{"ANALOG", "SOFT PAD"}, {"PHASE", "BRASS"}, {"WAVE", "SYNC LEAD"},
                                         {"WHEEL", "FULL ORGAN"}, {"FM6", "PAD"}, {"VOICE", "CHOIR AAH"}};
     uint32_t k, s, silent = 0, clip = 0;
     for (k = 0; k < NELEM(EP); k++) {
@@ -1391,7 +1386,7 @@ static void test_v2(void)
             int8_t o[P_COUNT], end[P_COUNT];
             track_t *t = &trk[0];
             uint32_t k;
-            const struct { const engine_t *e; uint8_t k; } pslot[] = {{&ENG_TRIO, 1}, {&ENG_TRIO, 2}, {&ENG_FM6, 3}, {&ENG_NOISE, 7}};
+            const struct { const engine_t *e; uint8_t k; } pslot[] = {{&ENG_ANALOG, 7}, {&ENG_FM6, 3}, {&ENG_NOISE, 7}};
             if (e == &ENG_RETIRED)
                 continue;
             fresh(en, 0);
@@ -1412,7 +1407,7 @@ static void test_v2(void)
                     else zero_s += end[P_GLIDE] != o[P_GLIDE];
                     if (w) ar_w += end[P_ARATE] != o[P_ARATE];
                     else ar_s += end[P_ARATE] != o[P_ARATE];
-                    if (!w)                              /* an engine's pitch slots: the whole-number ones (TRIO E1 E2, FM6 E3, NOISE CLK); the detunes roll since 2026-10-28 */
+                    if (!w)                              /* an engine's pitch slots: the whole-number ones (ANALOG E7, FM6 E3, NOISE CLK); the detunes roll since 2026-10-28 */
                         for (k = 0; k < NELEM(pslot); k++)
                             if (pslot[k].e == e)
                                 nz_s += end[P_E0 + pslot[k].k] != o[P_E0 + pslot[k].k];
@@ -1639,13 +1634,13 @@ static void test_rules(void)
 
 
 /* ---------------------------------------------------- item 154: the owner's BREADBIN steps --- */
-/* "ROLL (AMOUNT 8), back to the LFO page: the same percentages; AMOUNT 50 / 60, roll again: still the same". The roll itself is tested on his case: #15 BREADBIN (TRIO), the LFO 1 DEST depths
+/* "ROLL (AMOUNT 8), back to the LFO page: the same percentages; AMOUNT 50 / 60, roll again: still the same". The roll itself is tested on his case: #15 BREADBIN (a TRIO sound until b22, ANALOG 47 now), the LFO 1 DEST depths
  * at 17 / 11 (the owner's numbers), the TWIN depths and SUB / CYCLE slots the patch has. AMOUNT is the SIZE of the change (a uniform 1 .. AMOUNT % of the range, both signs): at 8 % almost every
  * non-zero value is different, as it is at 50 / 60 %, and the bigger AMOUNT moves it further, never a chance that "something" changes. */
 static void test_item154(void)
 {
     static const uint32_t AM[3] = {8, 50, 60};
-    uint32_t te = eng_by_name("TRIO"), a, s, i, ok_move = 1, ok_size = 1, ok_pit = 1, ok_xmove = 1, ok_xsize = 1, ok_a = 1, ok_b = 1, ok_view = 1;
+    uint32_t te = eng_by_name("ANALOG"), a, s, i, ok_move = 1, ok_size = 1, ok_pit = 1, ok_xmove = 1, ok_xsize = 1, ok_a = 1, ok_b = 1, ok_view = 1;
     static const uint32_t XI[] = {X_ENV2, X_LFO2, X_SUBLVL, X_CYRISE, X_CYFALL};   /* TWIN ENV 2 / LFO 2, SUB LEVEL, CYCLE RISE / FALL: non-zero in BREADBIN */
     static const uint32_t PI[] = {P_LD_FLT, P_LD_SHP, P_LD_AMP};
     double mean[3][3] = {{0}}, xmean[3][5] = {{0}};
@@ -1653,8 +1648,8 @@ static void test_item154(void)
     int8_t o[EXT_P_LEN], end[EXT_P_LEN];
     char b[240];
     fresh(te, 0);
-    host_ds_load(&trk[0], te, 0);
-    check("item 154: #15 BREADBIN is the factory sound loaded (TRIO, TWIN on, CYCLE and SUB set)", str_eq(ds_name(te, 0), "BREADBIN") && trk[0].p[P_TWTYPE] && trk[0].p[XW_BASE + X_SUBLVL] && trk[0].p[XW_BASE + X_CYRISE]);
+    host_ds_load(&trk[0], te, 47);
+    check("item 154: #15 BREADBIN is the factory sound loaded (ANALOG, TWIN on, CYCLE and SUB set)", str_eq(ds_name(te, 47), "BREADBIN") && trk[0].p[P_TWTYPE] && trk[0].p[XW_BASE + X_SUBLVL] && trk[0].p[XW_BASE + X_CYRISE]);
     trk[0].p[P_LD_PIT] = 0;                             /* the owner's LFO 1 DEST page: PITCH 0, MULTI CUTOFF 17, SHAPE 11, AMP 11 */
     trk[0].p[P_LD_FLT] = 17;
     trk[0].p[P_LD_SHP] = 11;
@@ -1792,7 +1787,7 @@ static void test_editb(void)
     uint32_t ids[EXT_P_LEN], nid, i, ok, n0, s1, s2, follow = 0;
     xb_edit_t ed[XB_MAX + 1];
     check("the rolled End B of stored seeds is what the merged line rolls (hash of 12 engines x 3 presets x 6 seeds x 3 AMOUNTs x 4 settings; re-based 2026-10-21 on purpose and again for 1.0 (OFFSET is whole semitones, -36..+36: a rolled CUTOFF 2 clamps there; was 0xee93227e) and again for 1.1 (LOFI's WAVE is one list of 15, 0..14, and its PULSE WIDTH K4: the LOFI rolls change; was 0x9713594e); was 0x6cbffe82 (cloud/base3-wave3, then wave 6 = same) until ANALOG and TRIO got filter 1's cutoff steering back in morph.c; TIDE T0: 1.1's own 974d875 gives 0x2f8cb758 on Windows / llvm-mingw, the same as jam11: two hosts, one source)",
-          (s1 = seeds_hash()) == 0x92fb3e8eu);   /* (b22, re-based for the LOFI cut: with the LOFI engine left out the code before the cut gives this number too; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
+          (s1 = seeds_hash()) == 0xea28c37bu);   /* (b22, re-based for the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
     printf("morph: seeds hash 0x%08xu\n", (unsigned)s1);
     fresh(0, 1);
     busy(t);

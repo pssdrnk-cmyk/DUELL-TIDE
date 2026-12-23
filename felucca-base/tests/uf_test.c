@@ -3,7 +3,7 @@
  * engine_t.ufilt; 0.2.2's universal filter): P_FREEA CUT (0..82 dial steps, 30 Hz .. 16 kHz, 82 open), P_FREEB RES, P_FREEC MODE (0 LP ..
  * 64 BP .. 127 HP), P_FREED SLOPE (1 12 dB, 2 24 dB), on the firmware's sources (hostsim DSP, ui_test.c's UI).
  *   build/host/uf_test      (DUELL/host_tests.sh "uf"; UF_TABLE=1 prints the whole response table)
- *   WHO       ufilt 1 on PHASE VOICE WHEEL PHYS FM6 WAVE (GRAIN, SLICE until 0.2.8); ufilt 2 on ANALOG TRIO NOISE: their own filters unchanged,
+ *   WHO       ufilt 1 on PHASE VOICE WHEEL PHYS FM6 WAVE (GRAIN, SLICE until 0.2.8); ufilt 2 on ANALOG NOISE: their own filters unchanged,
  *             the multimode filter IN SERIES after them (page FILTER), bypassed by default: every sound of before bit for bit
  *   PARAMS    ids, ranges, defaults (the bypass), the cards' texts (Hz / kHz; LP LP>BP BP BP>HP HP; 12dB 24dB); automation; CC74 / CC71
  *   PAGE      the FILTER page K1 CUT K2 RES K3 MODE K4 SLOPE on the ufilt 1 engines, FILTER on the ufilt 2 ones; SLOPE never 0; no card faded
@@ -16,7 +16,7 @@
  *   MIGRATE   patch records, projects, multis of before 0.2.9 (SLOPE 0 / absent): 0.2.2's CUT -> CUT + MODE (LP exact, HP, OFF the bypass), their
  *             CUT automation with them; a record of today is kept; a store of Felucca's layout reads the bypass
  *   ROLL      SMART: a bypassed filter stays bypassed (CUT, RES, FLT depths, no CUT route); a set CUT rolls inside 0..82 and keeps out of the
- *             kill zones; MODE and SLOPE never roll (SMART, WILD); ANALOG TRIO NOISE: CUT and RES roll the same way
+ *             kill zones; MODE and SLOPE never roll (SMART, WILD); ANALOG NOISE: CUT and RES roll the same way
  *   COST      host instructions per sample, PHASE / WHEEL / FM6 at 8 voices: bypass / 12 dB / 24 dB */
 #define UI_TEST_NO_MAIN 1
 #define DUELL_CHAIN_FORCE 1                              /* (cloud job E: the TWIN cost rows measure the chain with filter 2 off: chain_force; 0 all along elsewhere) */
@@ -233,7 +233,7 @@ static double uf_hz(int32_t step) { return 30.0 * pow(16000.0 / 30.0, (40 + 396.
 
 /* ------------------------------------------------------------------ 1 WHO, PARAMS --- */
 static const char *const UF_ENGS[] = {"PHASE", "VOICE", "WHEEL", "PHYS", "FM6", "WAVE", "GROUND"};   /* (DUELL 0.2.9: GRAIN, SLICE retired) */
-static const char *const SER_ENGS[] = {"ANALOG", "TRIO", "NOISE"};   /* ufilt 2: their own filter, then the multimode one in series */
+static const char *const SER_ENGS[] = {"ANALOG", "NOISE"};   /* ufilt 2: their own filter, then the multimode one in series */
 static int fmt_is(uint32_t id, int32_t v, const char *val, const char *unit)
 {
     char b[12];
@@ -255,8 +255,8 @@ static void t_who_params(void)
         ok &= ENGINES[e]->ufilt == want;
         n += ENGINES[e]->ufilt != 0;
     }
-    expect("engine_t.ufilt: 1 on PHASE VOICE WHEEL PHYS FM6 WAVE GROUND (7) and on ANALOG TRIO NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
-           ok && n == 10u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
+    expect("engine_t.ufilt: 1 on PHASE VOICE WHEEL PHYS FM6 WAVE GROUND (7) and on ANALOG NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
+           ok && n == 9u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
     expect("ids 45 CUT (F_FILT 0..82, default 82: open), 46 RES (0..127, 0), 47 MODE (F_FMODE 0..127, 0: LP), 48 SLOPE (enum 1..2, 1: 12 dB)",
            P_FREEA == 45u && TP[P_FREEA].fmt == F_FILT && TP[P_FREEA].min == 0 && TP[P_FREEA].max == UF_STEPS && TP[P_FREEA].def == UF_STEPS &&
            str_eq(TP[P_FREEA].label, "CUT") && P_FREEB == 46u && TP[P_FREEB].min == 0 && TP[P_FREEB].max == 127 && !TP[P_FREEB].def &&
@@ -275,7 +275,7 @@ static void t_who_params(void)
     ok = 1;
     for (i = 0; i < NELEM(MIDI_CC_ENG); i++)
         ok &= ENGINES[i]->ufilt == 1u ? MIDI_CC_ENG[i] == MCC_UF : ENGINES[i]->ufilt == 2u ? MIDI_CC_ENG[i] && MIDI_CC_ENG[i] != MCC_UF : 1;
-    expect("CC74 / CC71 on every ufilt 1 engine: the multimode filter's CUT / RES; on ufilt 2 (ANALOG TRIO NOISE) still the engine's own (midi_control.c MIDI_CC_ENG)", ok);
+    expect("CC74 / CC71 on every ufilt 1 engine: the multimode filter's CUT / RES; on ufilt 2 (ANALOG NOISE) still the engine's own (midi_control.c MIDI_CC_ENG)", ok);
     {   /* the matrix names the filter's destinations honestly: CUT, FRES (RES) */
         expect("the matrix destinations CUT and FRES are the filter's cutoff and resonance (mod.c: FRES -> id 46)",
                str_eq(N_MDST[MD_CUT], "CUT") && str_eq(N_MDST[MD_RES], "FRES") && mod_param(MD_RES) == P_FREEB);
@@ -362,7 +362,7 @@ static void t_page(void)
     ok &= TSEL->p[P_FREEA] == UF_STEPS;
     expect("FILTER page: KNOB 1 CUT (82 the open end), KNOB 2 RES, KNOB 3 MODE (64 BP), KNOB 4 SLOPE 12 <-> 24 dB (never below 12)", ok);
     ui_power_on();
-    init_engine_of(TSEL, eng_named("TRIO")); plain_filter(TSEL);
+    init_engine_of(TSEL, eng_named("NOISE")); plain_filter(TSEL);
     go_title("EDIT 1"); frame();
     ui.page = (uint8_t)k;
     page_entered();
@@ -378,7 +378,7 @@ static void t_page(void)
     turn(EN_K4, 1);
     ok &= TSEL->p[P_FREED] == 2;
     ok &= !memcmp(TSEL->p + P_E0, e0, sizeof e0);
-    expect("FILTER on TRIO: KNOB 1 CUT, 2 RES, 3 MODE, 4 SLOPE set ids 45..48 (TRIO's own MODE selector on EDIT stays)", ok);
+    expect("FILTER on NOISE: KNOB 1 CUT, 2 RES, 3 MODE, 4 SLOPE set ids 45..48 (NOISE's own MODE selector on ENGINE stays)", ok);
 }
 
 /* ------------------------------------------------------------------ 3 BYPASS --- */
@@ -456,7 +456,7 @@ static void t_bypass(void)
 }
 
 static void routes_on_res(track_t *t) { routes_on(t); res_hi(t); }
-/* ufilt 2 (ANALOG, TRIO, NOISE): the multimode filter in series after the engine's own; the defaults are the bypass, bit for bit what the engine
+/* ufilt 2 (ANALOG, NOISE): the multimode filter in series after the engine's own; the defaults are the bypass, bit for bit what the engine
  * rendered before (the goldens: regress); the engine's routes drive its own filter and never this one */
 static void t_bypass_series(void)
 {
@@ -486,7 +486,7 @@ static void t_bypass_series(void)
         sf(58, 0, 0, 2);
         render(e, set_f, 100);
         hi24 = hi_db();
-        ok_slope &= hi24 <= hi12 + 0.5 && (hi0 < 90.0 || hi24 < hi12 - 3.0);   /* (TRIO's highs are at the measuring floor (62 dB) already) */
+        ok_slope &= hi24 <= hi12 + 0.5 && (hi0 < 90.0 || hi24 < hi12 - 3.0);   /* (a sound whose highs are at the measuring floor (62 dB) already is let off) */
         sf(60, 0, UF_HP, 1);                               /* HP at 3.4 kHz */
         render(e, set_f, 100);
         lo_hp = lo_db();
@@ -498,7 +498,7 @@ static void t_bypass_series(void)
                SER_ENGS[i], hi0, hi12, hi24, lo0, lo_hp);
     }
     sf(UF_STEPS, 0, 0, 1);
-    expect("ANALOG TRIO NOISE, the defaults (MODE LP, CUT 82): RES 127 and SLOPE 24 dB change nothing, bit for bit (the multimode filter does not run)", ok_res);
+    expect("ANALOG NOISE, the defaults (MODE LP, CUT 82): RES 127 and SLOPE 24 dB change nothing, bit for bit (the multimode filter does not run)", ok_res);
     expect("  .. the engine's routes (ENV 1 / ENV 2 / LFO 1 / LFO 2 FLT) move filter 1 (the render differs) and RES 127 / 24 dB then change it (cloud job J: the engines' own filters are gone)", ok_own && ok_routes);
     expect("  .. CUT 81 (one step in) runs it; a low-pass at CUT 58 takes the highs down 6 dB or more, 24 dB 3 dB more than 12 dB; a high-pass at CUT 60 the lows 10 dB",
            ok_near && ok_lp && ok_slope && ok_hp);
@@ -1102,7 +1102,7 @@ static void t_routes(void)
         expect("ANALOG: FILTER (BP, 24 dB) changes the render; defaults again: as at first (cloud job J: ANALOG's own CUT is gone, ENV 2 FLT drives filter 1)",
                h1 != h0 && h3 == h0 && (h2 | h4 | 1u));
     }
-    {   /* the matrix: FRES is FILTER's RES on ANALOG TRIO NOISE (live now, not faded); CUT stays the engine's own filter's */
+    {   /* the matrix: FRES is FILTER's RES on ANALOG NOISE (live now, not faded); CUT stays the engine's own filter's */
         double a, b;
         uint32_t k, ok3 = 1;
         sf(54, 40, 0, 1);
@@ -1119,7 +1119,7 @@ static void t_routes(void)
             ok3 &= !mod_dst_why(&trk[0], MD_RES);
         }
         trk[0].eng_req = 10;                                 /* (a retired engine: set_engine_of would give ANALOG) */
-        expect("the FILTER RES card is live on ANALOG TRIO NOISE (it was faded ENGINE), T0229: shown normally (FILTER / RES) also with CUT open, never dimmed or hidden; faded on an engine with no multimode filter (a retired one)",
+        expect("the FILTER RES card is live on ANALOG NOISE (it was faded ENGINE), T0229: shown normally (FILTER / RES) also with CUT open, never dimmed or hidden; faded on an engine with no multimode filter (a retired one)",
                ok3 && mod_dst_why(&trk[0], MD_RES));
         init_engine_of(&trk[0], eng_named("ANALOG"));
         trk[0].p[P_FREEA] = UF_STEPS - 1;                    /* (the filter in: no reason line) */
@@ -1242,7 +1242,7 @@ static void t_migrate(void)
     up_set_value(&r, P_FREEA, 0); up_set_value(&r, P_FREEC, 0); up_set_value(&r, P_FREED, 1);
     up_values(&r, v);
     expect("  .. CUT 0 (the closed end, the pair left out as the store's default) with SLOPE 12 dB stored: CUT 0", ufv(v, 0, 0, 1));
-    {   /* ANALOG TRIO NOISE (ufilt 2): a record of today keeps its CUT, RES, MODE, SLOPE */
+    {   /* ANALOG NOISE (ufilt 2): a record of today keeps its CUT, RES, MODE, SLOPE */
         uint32_t k, ok3 = 1;
         for (k = 0; k < NELEM(SER_ENGS); k++) {
             uint32_t se = eng_named(SER_ENGS[k]);
@@ -1251,7 +1251,7 @@ static void t_migrate(void)
             up_values(&r, v);
             ok3 &= ufv(v, 30, 90, 2) && v[P_FREEB] == 7;
         }
-        expect("ANALOG TRIO NOISE: a record of today (SLOPE stored) keeps its CUT, RES, MODE, SLOPE on these engines", ok3);
+        expect("ANALOG NOISE: a record of today (SLOPE stored) keeps its CUT, RES, MODE, SLOPE on these engines", ok3);
     }
     {   /* the record as the store writes it: SLOPE always there (and CUT unless 0); read back the same */
         ui_power_on();
@@ -1321,7 +1321,7 @@ static void t_roll(void)
     static int8_t o[P_COUNT], end[P_COUNT];
     uint32_t seed, i, k, m, on = 0, cut_moved = 0, mode_moved = 0, slope_moved = 0, audible = 1, other_same = 1, ana_on = 0, hp = 0, lp = 0;
     uint8_t sv = mrc;
-    static const char *const ALL[] = {"PHASE", "ANALOG", "TRIO", "NOISE", "WAVE"};
+    static const char *const ALL[] = {"PHASE", "ANALOG", "NOISE", "WAVE"};
     for (m = 0; m < 2u; m++) {                           /* SMART, WILD */
         mrc = m ? MC_WILD : 0;
         for (k = 0; k < NELEM(ALL); k++) {
@@ -1362,7 +1362,7 @@ static void t_roll(void)
                 other_same &= (i == P_ED_FLT || i == P_LD_FLT || i == P_E2FLT || i == P_L2FLT) ? 1 : e1[i] == end[i];
     }
     mrc = sv;
-    expect("ROLL SMART and WILD: a bypassed filter (MODE LP, CUT 82) is switched on by a roll in most rolls, on PHASE and on ANALOG TRIO NOISE too", on > 700u && ana_on > 200u);
+    expect("ROLL SMART and WILD: a bypassed filter (MODE LP, CUT 82) is switched on by a roll in most rolls, on PHASE and on ANALOG NOISE too", on > 700u && ana_on > 200u);
     expect("  .. CUT, RES and MODE move (LP through BP to HP, both sides rolled) and SLOPE flips: MODE moved, HP and LP ends both seen, SLOPE flipped",
            cut_moved > 3000u && mode_moved > 1000u && hp > 300u && lp > 300u && slope_moved > 100u);
     expect("  .. every result audible (25000 rolls from 5 origins, 5 engines): a share of a quarter or more: band-pass CUT 36..50 + 12 dB + RES <= 40, low-pass CUT >= 45, with a high-pass share too CUT 24..30, high-pass alone CUT <= 25, RES <= 60", audible);
@@ -1503,7 +1503,7 @@ static void t_ktrk(void)
         uint64_t ha, hb;
         k_rms(60, UF_STEPS, 0, eng_named("ANALOG"), &ha);
         k_rms(60, UF_STEPS, 63, eng_named("ANALOG"), &hb);
-        expect("ANALOG TRIO NOISE (in series): KEY TRK moves the multimode cut too (note 48 louder at 0 than at +100 %? no: quieter at 0 means a lower cut, +100 % lowers it more) and 0 at CUT open is the bypass",
+        expect("ANALOG NOISE (in series): KEY TRK moves the multimode cut too (note 48 louder at 0 than at +100 %? no: quieter at 0 means a lower cut, +100 % lowers it more) and 0 at CUT open is the bypass",
                ha == hb && a0 != a1);
     }
 }

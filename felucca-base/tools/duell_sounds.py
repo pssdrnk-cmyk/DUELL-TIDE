@@ -220,52 +220,52 @@ SOUNDS = [
          p={
             'ATK': 0, 'DEC': 70, 'SUS': 70, 'REL': 30, 'KTRK': 0, 'DIST': 10, 'CHOR': 0, 'DLY': 10, 'REV': 10, 'VOICE': 2, 'E1': 95, 'E2': 0, 'E3': 68, 'E4': 0, 'E5': 100, 'E6': 0, 'E7': 80, 'E8': 0, 'TRIM': 96, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14),
          }),
-    dict(engine='TRIO', idx=0, name='BREADBIN', cat='BASS', bseed=30953,  # #15
+    dict(engine='ANALOG', idx=47, was=(6, 0), name='BREADBIN', cat='BASS', bseed=30953,  # #15
          p={
             'DEC': 74, 'SUS': 58, 'REL': 55, 'RES2': 41, 'KTRK': 0, 'TRANS': -12, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1, 'TWTYPE': 1, 'FREEA': 47,
             'FREEB': 4, 'E2ATK': 19, 'E2DEC': 75, 'E2SUS': 28, 'E2REL': 56, 'L2RATE': 27, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8, 'CUT2': 37,
-            'DKDEP': 15, 'TRIM': 112, 'DKSRC': 0, 'E4': 11, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7),
-            'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 19, 'TWIN LFO2': 4, 'SUB LEVEL': 31, 'CYCLE RISE': 100, 'CYCLE FALL': 100,
-           
+            'DKDEP': 15, 'TRIM': 108, 'DKSRC': 0, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7), 'LTRIG': 1,
+            'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 19, 'TWIN LFO2': 4, 'SUB LEVEL': 60, 'CYCLE RISE': 100, 'CYCLE FALL': 100, 'E2': 11,
+            'SUB WAVE': 2,
          },
          bend={
             'ATK': 3, 'DEC': 80, 'SUS': 66, 'REL': 51, 'ED_SHP': 3, 'LRATE': 63, 'LPHASE': 6, 'LFADE': 5, 'LD_FLT': -7, 'LD_SHP': 5, 'LD_AMP': 8,
-            'RES2': 38, 'DRV2': 3, 'KTRK': 8, 'DIST': 3, 'CHOR': 7, 'DLY': 3, 'REV': 2, 'DETUNE': 37, 'FREEA': 46, 'FREEB': 4, 'FREEC': 4,
-            'M2AMT': 8, 'M3AMT': 0, 'E2ATK': 24, 'E2DEC': 82, 'E2SUS': 30, 'E2REL': 48, 'L2RATE': 33, 'L2PHASE': 8, 'L2FADE': 6, 'BLEND': -8,
-            'DKDEP': 19, 'E2FLT': 6, 'E4': 13, 'E8': 72, 'TWIN KTRK2': 2, 'TWIN ENV2': 23, 'TWIN LFO1': -6, 'TWIN LFO2': -4, 'SUB LEVEL': 26,
-            'CYCLE RISE': 103, 'CYCLE FALL': 104, 'CYCLE CURVE': -6, 'AMPENV SATN': -1, 'FILTERENV FBLND': -2, 'FILTERENV FDRV': -1,
-            'FILTERENV MRES': -2, 'CYCLE TCUT': 2, 'CYCLE PAN': -3, 'LFO2 TRES': -7, 'LFO2 MMODE': 3, 'LFO2 FBLND': 8,
+            'RES2': 38, 'DRV2': 3, 'KTRK': 8, 'DIST': 3, 'CHOR': 7, 'DLY': 3, 'REV': 2, 'DETUNE': 37, 'FREEA': 46, 'FREEC': 4, 'M2AMT': 8, 'M3AMT': 0,
+            'E2ATK': 24, 'E2DEC': 82, 'E2SUS': 30, 'E2REL': 48, 'L2RATE': 33, 'L2PHASE': 8, 'L2FADE': 6, 'BLEND': -8, 'DKDEP': 19, 'E2FLT': 6,
+            'E2': 13, 'TWIN KTRK2': 2, 'TWIN ENV2': 23, 'TWIN LFO1': -6, 'TWIN LFO2': -4, 'CYCLE RISE': 103, 'CYCLE FALL': 104, 'CYCLE CURVE': -6,
+            'AMPENV SATN': -1, 'FILTERENV FBLND': -2, 'FILTERENV FDRV': -1, 'FILTERENV MRES': -2, 'CYCLE TCUT': 2, 'CYCLE PAN': -3, 'LFO2 TRES': -7,
+            'LFO2 MMODE': 3, 'LFO2 FBLND': 8,
          }),
-    dict(engine='TRIO', idx=11, name='SID BASS', cat='BASS', bseed=47873,  # #16
+    dict(engine='ANALOG', idx=58, was=(6, 11), name='SID BASS', cat='BASS', bseed=47873,  # #16
          p={
             'DEC': 76, 'SUS': 108, 'REL': 54, 'RES2': 31, 'KTRK': 0, 'TRANS': -12, 'VOICE': 2, 'GLIDE': 51, 'GLMODE': 1, 'TWTYPE': 1, 'FREEA': 52,
-            'FREEB': 4, 'E2ATK': 0, 'E2DEC': 74, 'E2SUS': 32, 'E2REL': 56, 'L2RATE': 59, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8, 'CUT2': 46, 'TRIM': 93,
-            'L2SHP': 18, 'E1': 1, 'E4': 7, 'E8': 40, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7), 'LTRIG': 1,
-            'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 17, 'SUB LEVEL': 31, 'SUB WAVE': 2, 'CYCLE RISE': 100, 'CYCLE FALL': 100,
+            'FREEB': 4, 'E2ATK': 0, 'E2DEC': 74, 'E2SUS': 32, 'E2REL': 56, 'L2RATE': 59, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8, 'CUT2': 46, 'TRIM': 100,
+            'L2SHP': -63, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7), 'LTRIG': 1, 'L2TRIG': 1,
+            'TWIN LINK': 0, 'TWIN ENV2': 17, 'SUB LEVEL': 60, 'SUB WAVE': 2, 'CYCLE RISE': 100, 'CYCLE FALL': 100, 'E1': 4, 'E2': 7, 'E5': 60,
          },
          bend={
-            'ATK': 9, 'DEC': 84, 'SUS': 107, 'REL': 59, 'ED_SHP': 8, 'LRATE': 63, 'LPHASE': 4, 'LFADE': 5, 'LD_FLT': 2, 'LD_SHP': -7, 'LD_AMP': 1,
-            'RES2': 42, 'DRV2': 3, 'KTRK': 4, 'DIST': 7, 'CHOR': 5, 'DLY': 2, 'REV': 5, 'DETUNE': 38, 'FREEA': 57, 'FREEB': 4, 'FREEC': 2, 'M2AMT': -1,
+            'ATK': 9, 'DEC': 84, 'SUS': 107, 'REL': 59, 'ED_SHP': -32, 'LRATE': 63, 'LPHASE': 4, 'LFADE': 5, 'LD_FLT': 2, 'LD_SHP': 28, 'LD_AMP': 1,
+            'RES2': 42, 'DRV2': 3, 'KTRK': 4, 'DIST': 7, 'CHOR': 5, 'DLY': 2, 'REV': 5, 'DETUNE': 38, 'FREEA': 57, 'FREEC': 2, 'M2AMT': -1,
             'M3AMT': 3, 'M4AMT': 11, 'E2ATK': 5, 'E2DEC': 82, 'E2SUS': 36, 'E2REL': 63, 'L2RATE': 58, 'L2PHASE': 4, 'L2FADE': 1, 'BLEND': 8,
-            'CUT2': 49, 'E2FLT': 3, 'E4': 9, 'E8': 41, 'TWIN KTRK2': 1, 'TWIN ENV2': 24, 'TWIN LFO1': -5, 'TWIN LFO2': -7, 'SUB LEVEL': 32,
-            'CYCLE RISE': 107, 'CYCLE FALL': 94, 'CYCLE CURVE': -6, 'AMPENV SATN': -5, 'FILTERENV FBLND': -3, 'FILTERENV FDRV': -3,
-            'FILTERENV MRES': -2, 'CYCLE TCUT': 3, 'CYCLE PAN': -7, 'LFO2 TRES': -5, 'LFO2 MMODE': 2, 'LFO2 FBLND': -2,
+            'CUT2': 49, 'E2FLT': 3, 'E2': 9, 'E5': 57, 'TWIN KTRK2': 1, 'TWIN ENV2': 24, 'TWIN LFO1': -5, 'TWIN LFO2': -7, 'CYCLE RISE': 107,
+            'CYCLE FALL': 94, 'CYCLE CURVE': -6, 'AMPENV SATN': -5, 'FILTERENV FBLND': -3, 'FILTERENV FDRV': -3, 'FILTERENV MRES': -2,
+            'CYCLE TCUT': 3, 'CYCLE PAN': -7, 'LFO2 TRES': -5, 'LFO2 MMODE': 2, 'LFO2 FBLND': -2,
          }),
-    dict(engine='TRIO', idx=12, name='SYNC BASS', cat='BASS', bseed=60951,  # #17
+    dict(engine='ANALOG', idx=59, was=(6, 12), name='SYNC BASS', cat='BASS', bseed=60951,  # #17
          p={
             'DEC': 79, 'SUS': 102, 'REL': 44, 'RES2': 87, 'DRV2': 21, 'KTRK': 0, 'TRANS': -12, 'DIST': 31, 'VOICE': 2, 'GLIDE': 51, 'GLMODE': 1,
-            'TWTYPE': 5, 'FREEA': 22, 'FREEB': 40, 'E2ATK': 0, 'E2SUS': 0, 'E2REL': 54, 'L2RATE': 30, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8,
-            'CUT2': 40, 'TRIM': 115, 'E2FLT': 31, 'E1': 9, 'E2': 7, 'E3': 0, 'E4': 0, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6),
-            'MOD3': ('ENV2', 'E2', 17), 'MOD4': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 31, 'TWIN LFO2': 5,
-            'SUB LEVEL': 41, 'SUB WAVE': 2, 'CYCLE RISE': 41, 'CYCLE FALL': 41, 'CYCLE SYNC': 1,
+            'TWTYPE': 5, 'FREEA': 22, 'FREEB': 40, 'E2ATK': 0, 'E2SUS': 0, 'E2REL': 54, 'L2RATE': 30, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8, 'CUT2': 40,
+            'TRIM': 115, 'E2FLT': 31, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('ENV2', 'E8', 17), 'MOD4': ('CYCLE', 'CUT', 7),
+            'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 31, 'TWIN LFO2': 5, 'SUB LEVEL': 41, 'SUB WAVE': 2, 'CYCLE RISE': 41,
+            'CYCLE FALL': 41, 'CYCLE SYNC': 1, 'E1': 5, 'E2': 0, 'E3': 85, 'E8': 7,
          },
          bend={
             'ATK': 4, 'DEC': 81, 'SUS': 107, 'REL': 51, 'ED_SHP': 6, 'LRATE': 56, 'LPHASE': 4, 'LFADE': 5, 'LD_FLT': 1, 'LD_SHP': 7, 'LD_AMP': 8,
             'RES2': 81, 'DRV2': 19, 'KTRK': -4, 'DIST': 36, 'CHOR': 2, 'DLY': 1, 'REV': 3, 'DETUNE': 41, 'FREEA': 23, 'FREEC': 3, 'M2AMT': 13,
             'M3AMT': 12, 'M4AMT': 14, 'E2ATK': 2, 'E2DEC': 74, 'E2SUS': 6, 'E2REL': 62, 'L2RATE': 25, 'L2PHASE': 6, 'L2FADE': 1, 'BLEND': -4,
-            'CUT2': 45, 'E2FLT': 29, 'E4': 2, 'E8': 60, 'TWIN KTRK2': 8, 'TWIN ENV2': 35, 'TWIN LFO1': -8, 'TWIN LFO2': 6, 'SUB LEVEL': 35,
-            'CYCLE RISE': 37, 'CYCLE FALL': 43, 'CYCLE CURVE': 5, 'AMPENV SATN': -3, 'FILTERENV FBLND': -6, 'FILTERENV FDRV': 6,
-            'FILTERENV MRES': -1, 'CYCLE TCUT': -2, 'CYCLE PAN': 2, 'LFO2 TRES': -3, 'LFO2 MMODE': -2, 'LFO2 FBLND': -8,
+            'CUT2': 45, 'E2FLT': 29, 'TWIN KTRK2': 8, 'TWIN ENV2': 35, 'TWIN LFO1': -8, 'TWIN LFO2': 6, 'SUB LEVEL': 35, 'CYCLE RISE': 37,
+            'CYCLE FALL': 43, 'CYCLE CURVE': 5, 'AMPENV SATN': -3, 'FILTERENV FBLND': -6, 'FILTERENV FDRV': 6, 'FILTERENV MRES': -1, 'CYCLE TCUT': -2,
+            'CYCLE PAN': 2, 'LFO2 TRES': -3, 'LFO2 MMODE': -2, 'LFO2 FBLND': -8,
          }),
     dict(engine='WHEEL', idx=0, name='PEDAL BASS', cat='BASS', bseed=14321,  # #18
          p={
@@ -494,36 +494,36 @@ SOUNDS = [
             'CYCLE CURVE': -4, 'AMPENV SATN': 7, 'FILTERENV FBLND': 23, 'FILTERENV FDRV': -21, 'FILTERENV MRES': 9, 'CYCLE TCUT': -10,
             'CYCLE PAN': 10, 'LFO2 TRES': -17, 'LFO2 MMODE': 20, 'LFO2 FBLND': -3,
          }),
-    dict(engine='TRIO', idx=1, name='BANSHEE', cat='LEAD', bseed=16225,  # #34
+    dict(engine='ANALOG', idx=48, was=(6, 1), name='BANSHEE', cat='LEAD', bseed=16225,  # #34
          p={
             'ATK': 21, 'SUS': 57, 'REL': 68, 'LRATE': 40, 'LWAVE': 1, 'LD_FLT': 7, 'DRV2': 67, 'KTRK': 31, 'DLY': 13, 'REV': 28, 'VOICE': 2,
             'GLIDE': 61, 'GLMODE': 1, 'TWTYPE': 1, 'FREEA': 47, 'FREEB': 29, 'E2ATK': 74, 'E2DEC': 90, 'E2SUS': 38, 'E2REL': 69, 'L2RATE': 88,
             'L2WAVE': 1, 'L2FADE': 81, 'ITYPE': 7, 'IA': 34, 'IB': 60, 'IC': 40, 'IMIX': 57, 'CUT2': 67, 'TRIM': 111, 'E2FLT': 17, 'L2PIT': 1,
-            'E1': 9, 'E2': 12, 'E3': 0, 'E4': 0, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('ENV2', 'E2', 17), 'LTRIG': 1,
-            'L2TRIG': 1, 'TWIN LINK': 0, 'CYCLE RISE': 97, 'CYCLE FALL': 97, 'ED_FLT': 42,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('ENV2', 'E8', 17), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
+            'CYCLE RISE': 97, 'CYCLE FALL': 97, 'ED_FLT': 42, 'E1': 5, 'E2': 0, 'E3': 85, 'E8': 12,
          },
          bend={
             'ATK': 27, 'DEC': 90, 'SUS': 56, 'REL': 88, 'ED_SHP': 21, 'LRATE': 30, 'LPHASE': 2, 'LFADE': 6, 'LD_FLT': 21, 'LD_SHP': -5, 'LD_AMP': 3,
             'RES2': 20, 'DRV2': 84, 'KTRK': 17, 'DIST': 21, 'CHOR': 14, 'DLY': 28, 'REV': 8, 'DETUNE': 38, 'FREEA': 55, 'FREEC': 4, 'M2AMT': 20,
-            'M3AMT': 20, 'E2ATK': 92, 'E2DEC': 108, 'E2SUS': 36, 'E2REL': 87, 'L2RATE': 85, 'L2PHASE': 11, 'L2FADE': 99, 'IA': 33, 'IB': 72,
-            'IC': 46, 'IMIX': 50, 'BLEND': 13, 'CUT2': 61, 'E2FLT': 15, 'E4': 5, 'E8': 60, 'TWIN KTRK2': -20, 'TWIN ENV2': -8, 'TWIN LFO1': 12,
-            'TWIN LFO2': 10, 'SUB LEVEL': 20, 'CYCLE RISE': 104, 'CYCLE FALL': 83, 'CYCLE CURVE': -4, 'AMPENV SATN': -5, 'FILTERENV FBLND': -17,
-            'FILTERENV FDRV': 19, 'FILTERENV MRES': -9, 'CYCLE TCUT': 13, 'CYCLE PAN': 15, 'LFO2 TRES': 5, 'LFO2 MMODE': 13, 'LFO2 FBLND': -5,
+            'M3AMT': 20, 'E2ATK': 92, 'E2DEC': 108, 'E2SUS': 36, 'E2REL': 87, 'L2RATE': 85, 'L2PHASE': 11, 'L2FADE': 99, 'IA': 33, 'IB': 72, 'IC': 46,
+            'IMIX': 50, 'BLEND': 13, 'CUT2': 61, 'E2FLT': 15, 'TWIN KTRK2': -20, 'TWIN ENV2': -8, 'TWIN LFO1': 12, 'TWIN LFO2': 10, 'SUB LEVEL': 20,
+            'CYCLE RISE': 104, 'CYCLE FALL': 83, 'CYCLE CURVE': -4, 'AMPENV SATN': -5, 'FILTERENV FBLND': -17, 'FILTERENV FDRV': 19,
+            'FILTERENV MRES': -9, 'CYCLE TCUT': 13, 'CYCLE PAN': 15, 'LFO2 TRES': 5, 'LFO2 MMODE': 13, 'LFO2 FBLND': -5,
          }),
-    dict(engine='TRIO', idx=8, name='OBOE-ISH', cat='LEAD', bseed=1212,  # #35
+    dict(engine='ANALOG', idx=55, was=(6, 8), name='OBOE-ISH', cat='LEAD', bseed=1212,  # #35
          p={
             'ATK': 53, 'SUS': 127, 'REL': 66, 'LRATE': 21, 'LWAVE': 1, 'KTRK': 31, 'DLY': 22, 'REV': 34, 'VOICE': 2, 'GLIDE': 51, 'GLMODE': 1,
             'TWTYPE': 4, 'FREEA': 57, 'FREEB': 11, 'E2ATK': 47, 'E2DEC': 79, 'E2SUS': 89, 'E2REL': 64, 'L2RATE': 87, 'L2WAVE': 1, 'L2FADE': 85,
-            'CUT2': 51, 'TRIM': 95, 'E2FLT': 11, 'L2PIT': 1, 'E1': 1, 'E3': 0, 'E4': 3, 'E8': 17, 'MOD1': ('AT', 'CUT', 12),
-            'MOD2': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN LFO1': 11, 'CYCLE RISE': 91, 'CYCLE FALL': 91,
+            'CUT2': 51, 'TRIM': 102, 'E2FLT': 11, 'L2PIT': 1, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1,
+            'TWIN LINK': 0, 'TWIN LFO1': 11, 'CYCLE RISE': 91, 'CYCLE FALL': 91, 'E1': 4, 'E2': 3, 'E5': 117,
          },
          bend={
-            'ATK': 40, 'DEC': 76, 'SUS': 115, 'REL': 50, 'ED_SHP': 6, 'LRATE': 16, 'LPHASE': 19, 'LFADE': 8, 'LD_FLT': -1, 'LD_SHP': 1, 'LD_AMP': 4,
-            'DRV2': 14, 'KTRK': 39, 'DIST': 20, 'CHOR': 7, 'DLY': 36, 'REV': 41, 'DETUNE': 53, 'FREEA': 70, 'FREEB': 19, 'FREEC': 5, 'M2AMT': 1,
-            'E2ATK': 36, 'E2DEC': 87, 'E2SUS': 93, 'E2REL': 45, 'L2RATE': 88, 'L2PHASE': 5, 'L2FADE': 106, 'BLEND': -9, 'CUT2': 62, 'E2FLT': 10,
-            'E4': 1, 'E8': 10, 'TWIN KTRK2': -15, 'TWIN ENV2': 11, 'TWIN LFO1': 4, 'TWIN LFO2': -20, 'SUB LEVEL': 17, 'CYCLE RISE': 108,
-            'CYCLE FALL': 72, 'CYCLE CURVE': 5, 'AMPENV SATN': -4, 'FILTERENV FBLND': 14, 'FILTERENV FDRV': -3, 'FILTERENV MRES': 11, 'CYCLE TCUT': 13,
-            'CYCLE PAN': -9, 'LFO2 TRES': -21, 'LFO2 MMODE': 21, 'LFO2 FBLND': 5,
+            'ATK': 40, 'DEC': 76, 'SUS': 115, 'REL': 50, 'ED_SHP': -24, 'LRATE': 16, 'LPHASE': 19, 'LFADE': 8, 'LD_FLT': -1, 'LD_SHP': -4,
+            'LD_AMP': 4, 'DRV2': 14, 'KTRK': 39, 'DIST': 20, 'CHOR': 7, 'DLY': 36, 'REV': 41, 'DETUNE': 53, 'FREEA': 70, 'FREEB': 19, 'FREEC': 5,
+            'M2AMT': 1, 'E2ATK': 36, 'E2DEC': 87, 'E2SUS': 93, 'E2REL': 45, 'L2RATE': 88, 'L2PHASE': 5, 'L2FADE': 106, 'BLEND': -9, 'CUT2': 62,
+            'E2FLT': 10, 'E2': 1, 'E5': 127, 'TWIN KTRK2': -15, 'TWIN ENV2': 11, 'TWIN LFO1': 4, 'TWIN LFO2': -20, 'SUB LEVEL': 17, 'CYCLE RISE': 108,
+            'CYCLE FALL': 72, 'CYCLE CURVE': 5, 'AMPENV SATN': -4, 'FILTERENV FBLND': 14, 'FILTERENV FDRV': -3, 'FILTERENV MRES': 11,
+            'CYCLE TCUT': 13, 'CYCLE PAN': -9, 'LFO2 TRES': -21, 'LFO2 MMODE': 21, 'LFO2 FBLND': 5,
          }),
     dict(engine='WHEEL', idx=1, name='SMOKE RING', cat='LEAD', bseed=53342, bamt=11,  # #36
          p={
@@ -766,34 +766,34 @@ SOUNDS = [
             'E2': 106, 'E3': 82, 'E4': 2, 'E5': 80, 'E6': 105, 'E7': 59, 'E8': 19, 'SUB LEVEL': 15, 'CYCLE CURVE': 7, 'AMPENV SATN': -9,
             'FILTERENV MRES': -5, 'CYCLE PAN': -23, 'LFO2 MMODE': 3,
          }),
-    dict(engine='TRIO', idx=2, name='CHIP CHAPEL', cat='PAD', bseed=3614,  # #53
+    dict(engine='ANALOG', idx=49, was=(6, 2), name='CHIP CHAPEL', cat='PAD', bseed=3614,  # #53
          p={
             'ATK': 94, 'DEC': 101, 'SUS': 117, 'REL': 101, 'LRATE': 35, 'LWAVE': 1, 'LD_FLT': 4, 'RES2': 85, 'KTRK': 0, 'CHOR': 57, 'REV': 70,
-            'TWTYPE': 2, 'FREEA': 57, 'FREEB': 4, 'E2ATK': 98, 'E2DEC': 105, 'E2SUS': 76, 'E2REL': 98, 'L2RATE': 50, 'L2WAVE': 1, 'CHRD': 1, 'VOIC': 1,
-            'SPRD': 44, 'CUT2': 43, 'TRIM': 96, 'E2FLT': 11, 'L2SHP': 29, 'E1': 1, 'E3': 12, 'E4': 7, 'E8': 40, 'MOD1': ('AT', 'CUT', 12),
-            'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO1', 'CUT2', 2), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 8, 'CYCLE RISE': 103,
-            'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 2, 'L2SYNC': 3,
+            'TWTYPE': 2, 'FREEA': 57, 'FREEB': 4, 'E2ATK': 98, 'E2DEC': 105, 'E2SUS': 76, 'E2REL': 98, 'L2RATE': 50, 'L2WAVE': 1, 'CHRD': 1,
+            'VOIC': 1, 'SPRD': 44, 'CUT2': 43, 'TRIM': 103, 'E2FLT': 11, 'L2SHP': -63, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7),
+            'MOD3': ('LFO1', 'CUT2', 2), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 8, 'CYCLE RISE': 103, 'CYCLE FALL': 103,
+            'CYCLE SYNC': 1, 'LSYNC': 2, 'L2SYNC': 3, 'E1': 4, 'E2': 7, 'E5': 60, 'E8': 12,
          },
          bend={
-            'ATK': 88, 'DEC': 123, 'SUS': 101, 'REL': 122, 'ED_SHP': -8, 'LRATE': 44, 'LPHASE': 16, 'LFADE': 19, 'LD_FLT': 0, 'LD_SHP': -9,
+            'ATK': 88, 'DEC': 123, 'SUS': 101, 'REL': 122, 'ED_SHP': 31, 'LRATE': 44, 'LPHASE': 16, 'LFADE': 19, 'LD_FLT': 0, 'LD_SHP': 35,
             'LD_AMP': 6, 'RES2': 55, 'DRV2': 8, 'KTRK': -26, 'DIST': 28, 'CHOR': 56, 'DLY': 15, 'REV': 42, 'DETUNE': 26, 'FREEA': 50, 'FREEB': 17,
             'FREEC': 19, 'M2AMT': -19, 'M3AMT': 19, 'M4AMT': 60, 'E2ATK': 120, 'E2DEC': 81, 'E2SUS': 104, 'E2REL': 101, 'L2RATE': 51, 'L2PHASE': 32,
-            'L2FADE': 3, 'BLEND': 18, 'CUT2': 50, 'E2FLT': -14, 'E4': 2, 'E8': 43, 'TWIN KTRK2': -2, 'TWIN ENV2': 18, 'TWIN LFO1': 6, 'TWIN LFO2': 26,
+            'L2FADE': 3, 'BLEND': 18, 'CUT2': 50, 'E2FLT': -14, 'E2': 2, 'E5': 52, 'TWIN KTRK2': -2, 'TWIN ENV2': 18, 'TWIN LFO1': 6, 'TWIN LFO2': 26,
             'SUB LEVEL': 21, 'CYCLE CURVE': 26, 'AMPENV SATN': -3, 'FILTERENV FBLND': 28, 'FILTERENV FDRV': 32, 'FILTERENV MRES': -4,
             'CYCLE TCUT': -18, 'CYCLE PAN': 9, 'LFO2 TRES': 27, 'LFO2 MMODE': -24, 'LFO2 FBLND': 15,
          }),
-    dict(engine='TRIO', idx=9, name='STRING MACH', cat='PAD', bseed=29971,  # #54
+    dict(engine='ANALOG', idx=56, was=(6, 9), name='STRING MACH', cat='PAD', bseed=29971,  # #54
          p={
-            'ATK': 77, 'DEC': 101, 'SUS': 127, 'REL': 97, 'LRATE': 40, 'LWAVE': 1, 'LD_SHP': 12, 'KTRK': 0, 'CHOR': 90, 'REV': 52, 'TWTYPE': 3,
-            'FREEA': 61, 'FREEB': 3, 'E2ATK': 85, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 23, 'SPRD': 34, 'CUT2': 11, 'TRIM': 90, 'E2FLT': 7,
-            'E1': 1, 'E2': 12, 'E3': 0, 'E4': 7, 'E8': 17, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO2', 'CUT2', 2),
-            'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 3, 'L2SYNC': 1,
+            'ATK': 77, 'DEC': 101, 'SUS': 127, 'REL': 97, 'LRATE': 40, 'LWAVE': 1, 'LD_SHP': -47, 'KTRK': 0, 'CHOR': 90, 'REV': 52, 'TWTYPE': 3,
+            'FREEA': 61, 'FREEB': 3, 'E2ATK': 85, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 23, 'SPRD': 34, 'CUT2': 11, 'TRIM': 97,
+            'E2FLT': 7, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO2', 'CUT2', 2), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
+            'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 3, 'L2SYNC': 1, 'E1': 4, 'E2': 7, 'E5': 117, 'E8': 12,
          },
          bend={
-            'ATK': 78, 'DEC': 85, 'SUS': 125, 'REL': 113, 'ED_SHP': 14, 'LRATE': 16, 'LPHASE': 23, 'LFADE': 16, 'LD_FLT': -9, 'LD_SHP': 43,
+            'ATK': 78, 'DEC': 85, 'SUS': 125, 'REL': 113, 'ED_SHP': -55, 'LRATE': 16, 'LPHASE': 23, 'LFADE': 16, 'LD_FLT': -9, 'LD_SHP': -63,
             'LD_AMP': 4, 'RES2': 30, 'DRV2': 4, 'KTRK': -27, 'DIST': 14, 'CHOR': 92, 'DLY': 6, 'REV': 66, 'DETUNE': 13, 'FREEA': 50, 'FREEB': 1,
             'FREEC': 21, 'M2AMT': -11, 'M3AMT': -3, 'E2ATK': 91, 'E2DEC': 85, 'E2SUS': 98, 'E2REL': 121, 'L2RATE': 1, 'L2PHASE': 30, 'L2FADE': 32,
-            'BLEND': -15, 'CUT2': 0, 'E2FLT': -10, 'E4': 11, 'E8': 46, 'TWIN KTRK2': 11, 'TWIN ENV2': -29, 'TWIN LFO1': -6, 'TWIN LFO2': -25,
+            'BLEND': -15, 'CUT2': 0, 'E2FLT': -10, 'E2': 11, 'E5': 45, 'TWIN KTRK2': 11, 'TWIN ENV2': -29, 'TWIN LFO1': -6, 'TWIN LFO2': -25,
             'SUB LEVEL': 32, 'CYCLE CURVE': 4, 'AMPENV SATN': 25, 'FILTERENV FBLND': -10, 'FILTERENV FDRV': -9, 'FILTERENV MRES': -1,
             'CYCLE TCUT': -11, 'CYCLE PAN': -10, 'LFO2 TRES': -30, 'LFO2 MMODE': -2, 'LFO2 FBLND': 27,
          }),
@@ -1044,19 +1044,18 @@ SOUNDS = [
             'E3': 89, 'E4': 2, 'E5': 82, 'E6': 16, 'E7': 102, 'E8': 8, 'SUB LEVEL': 13, 'CYCLE RISE': 10, 'CYCLE FALL': 74, 'CYCLE CURVE': 2,
             'AMPENV SATN': 13, 'FILTERENV MRES': -1, 'CYCLE PAN': 13, 'LFO2 MMODE': -8,
          }),
-    dict(engine='TRIO', idx=4, name='PEBBLE POP', cat='PLUCK', bseed=3247,  # #73
+    dict(engine='ANALOG', idx=51, was=(6, 4), name='PEBBLE POP', cat='PLUCK', bseed=61884,  # #73 (b22: a new End B seed, on ANALOG the old one rolled 1.8 dB louder)
          p={
-            'ATK': 0, 'DEC': 71, 'SUS': 0, 'REL': 59, 'LRATE': 21, 'LWAVE': 1, 'LD_FLT': 5, 'AMODE': 1, 'AOCT': 2, 'AGATE': 70, 'RES2': 31, 'KTRK': 17,
-            'DLY': 38, 'REV': 25, 'TWTYPE': 1, 'FREEA': 66, 'FREEB': 6, 'E2ATK': 0, 'E2SUS': 0, 'L2RATE': 40, 'L2WAVE': 1, 'CUT2': 47, 'TRIM': 102,
-            'E2FLT': 11, 'E2SHP': 19, 'L2SHP': 11, 'E1': 2, 'E2': 12, 'E3': 0, 'E4': 7, 'E8': 22, 'MOD1': ('AT', 'CUT', 12),
-            'MOD2': ('VEL', 'CUT2', 10), 'MOD3': ('CYCLE', 'CUT', 7), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 27, 'CYCLE RISE': 103,
-            'CYCLE FALL': 103,
+            'ATK': 0, 'DEC': 71, 'SUS': 0, 'REL': 59, 'LRATE': 21, 'LWAVE': 1, 'LD_FLT': 5, 'AMODE': 1, 'AOCT': 2, 'AGATE': 70, 'RES2': 31,
+            'KTRK': 17, 'DLY': 38, 'REV': 25, 'TWTYPE': 1, 'FREEA': 66, 'FREEB': 6, 'E2ATK': 0, 'E2SUS': 0, 'L2RATE': 40, 'L2WAVE': 1, 'CUT2': 47,
+            'TRIM': 109, 'E2FLT': 11, 'E2SHP': -63, 'L2SHP': -43, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT2', 10), 'MOD3': ('CYCLE', 'CUT', 7),
+            'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 27, 'CYCLE RISE': 103, 'CYCLE FALL': 103, 'E1': 4, 'E2': 7, 'E5': 105, 'E8': 12,
          },
          bend={
-            'ATK': 13, 'DEC': 74, 'SUS': 2, 'REL': 64, 'ED_SHP': 10, 'LRATE': 20, 'LPHASE': 11, 'LFADE': 9, 'LD_FLT': -3, 'LD_SHP': 13, 'LD_AMP': 6,
+            'ATK': 13, 'DEC': 74, 'SUS': 2, 'REL': 64, 'ED_SHP': -39, 'LRATE': 20, 'LPHASE': 11, 'LFADE': 9, 'LD_FLT': -3, 'LD_SHP': -51, 'LD_AMP': 6,
             'RES2': 28, 'DRV2': 12, 'KTRK': 27, 'DIST': 12, 'CHOR': 12, 'DLY': 37, 'REV': 20, 'DETUNE': 33, 'FREEA': 58, 'FREEB': 4, 'FREEC': 13,
             'M2AMT': 21, 'M3AMT': 17, 'M4AMT': 22, 'M5AMT': 19, 'E2ATK': 10, 'E2DEC': 78, 'E2SUS': 12, 'E2REL': 57, 'L2RATE': 49, 'L2PHASE': 9,
-            'L2FADE': 7, 'BLEND': 5, 'CUT2': 45, 'E2FLT': 17, 'E4': 3, 'E8': 32, 'TWIN KTRK2': -8, 'TWIN ENV2': 29, 'TWIN LFO1': -8, 'TWIN LFO2': -1,
+            'L2FADE': 7, 'BLEND': 5, 'CUT2': 45, 'E2FLT': 17, 'E2': 3, 'E5': 80, 'TWIN KTRK2': -8, 'TWIN ENV2': 29, 'TWIN LFO1': -8, 'TWIN LFO2': -1,
             'SUB LEVEL': 8, 'CYCLE RISE': 95, 'CYCLE FALL': 116, 'CYCLE CURVE': -13, 'AMPENV SATN': -3, 'FILTERENV FBLND': 2, 'FILTERENV FDRV': -10,
             'FILTERENV MRES': 4, 'CYCLE TCUT': -5, 'CYCLE PAN': 12, 'LFO2 TRES': 2, 'LFO2 MMODE': 4, 'LFO2 FBLND': -10,
          }),
@@ -1240,18 +1239,19 @@ SOUNDS = [
             'SUB LEVEL': 11, 'CYCLE RISE': 1, 'CYCLE FALL': 66, 'CYCLE CURVE': -7, 'AMPENV SATN': 5, 'FILTERENV MRES': 5, 'CYCLE PAN': -9,
             'LFO2 MMODE': 1,
          }),
-    dict(engine='TRIO', idx=3, name='TIN TOLL', cat='KEYS', bseed=30605,  # #86
+    dict(engine='ANALOG', idx=50, was=(6, 3), name='TIN TOLL', cat='KEYS', bseed=30605,  # #86
          p={
             'ATK': 0, 'DEC': 99, 'SUS': 0, 'REL': 92, 'EQLG': -5, 'RES2': 22, 'KTRK': 0, 'CHOR': 13, 'REV': 64, 'TWTYPE': 1, 'FREEA': 56, 'FREEB': 6,
-            'E2ATK': 0, 'E2DEC': 86, 'E2SUS': 0, 'E2REL': 79, 'L2RATE': 32, 'CUT2': 67, 'TRIM': 102, 'E2FLT': 17, 'L2FLT': 4, 'E1': 13, 'E3': 17,
-            'E4': 7, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT2', 10), 'MOD3': ('CYCLE', 'CUT2', 11), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
-            'TWIN ENV2': 10, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 95, 'CYCLE CURVE': -21, 'L2SYNC': 2,
+            'E2ATK': 0, 'E2DEC': 86, 'E2SUS': 0, 'E2REL': 79, 'L2RATE': 32, 'CUT2': 67, 'TRIM': 102, 'E2FLT': 17, 'L2FLT': 4,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT2', 10), 'MOD3': ('CYCLE', 'CUT2', 11), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
+            'TWIN ENV2': 10, 'CYCLE MODE': 1, 'CYCLE RISE': 0, 'CYCLE FALL': 95, 'CYCLE CURVE': -21, 'L2SYNC': 2, 'E1': 1, 'E2': 7, 'E3': 100,
+            'E8': 17,
          },
          bend={
             'ATK': 7, 'DEC': 102, 'SUS': 2, 'REL': 93, 'ED_SHP': 10, 'LRATE': 59, 'LPHASE': 10, 'LFADE': 6, 'LD_FLT': -12, 'LD_SHP': 5, 'LD_AMP': 3,
             'RES2': 43, 'DRV2': 11, 'KTRK': -5, 'DIST': 10, 'CHOR': 5, 'DLY': 10, 'REV': 66, 'DETUNE': 46, 'FREEA': 54, 'FREEB': 4, 'FREEC': 10,
             'M2AMT': 1, 'M3AMT': 13, 'M4AMT': -8, 'E2ATK': 12, 'E2DEC': 97, 'E2SUS': 7, 'E2REL': 83, 'L2RATE': 24, 'L2PHASE': 10, 'L2FADE': 3,
-            'BLEND': 8, 'CUT2': 80, 'E2FLT': 26, 'E4': 6, 'E8': 51, 'TWIN KTRK2': -2, 'TWIN ENV2': 1, 'TWIN LFO1': -8, 'TWIN LFO2': 9, 'SUB LEVEL': 3,
+            'BLEND': 8, 'CUT2': 80, 'E2FLT': 26, 'E2': 6, 'TWIN KTRK2': -2, 'TWIN ENV2': 1, 'TWIN LFO1': -8, 'TWIN LFO2': 9, 'SUB LEVEL': 3,
             'CYCLE RISE': 8, 'CYCLE FALL': 92, 'CYCLE CURVE': -16, 'AMPENV SATN': -4, 'FILTERENV FBLND': 12, 'FILTERENV FDRV': -7,
             'FILTERENV MRES': -2, 'CYCLE TCUT': 11, 'CYCLE PAN': 4, 'LFO2 TRES': -8, 'LFO2 MMODE': -3, 'LFO2 FBLND': 10,
          }),
@@ -1385,13 +1385,13 @@ SOUNDS = [
     # b13 (2026-11-14, owner: the factory drums removed): Clipper's MOOG BASS (GPL-3.0, hybrid_patches.h) on TRIO: three saws, two of them an octave under, into the low-pass with a snappy filter
     # envelope and drive, mono with glide: the classic mono bass (synthwave 16ths, Detroit, house).
     # From BREADBIN's values; End B from the seed.
-    dict(engine='TRIO', idx=7, name='FAT MONO', cat='BASS', lcat='PERC', bseed=8464,  # #97 (b13: was FIELD CLANK, a drum; listed at its place: no number moves)
+    dict(engine='ANALOG', idx=54, was=(6, 7), name='FAT MONO', cat='BASS', lcat='PERC', bseed=8464,  # #97 (b13: was FIELD CLANK, a drum; listed at its place: no number moves)
          p={
             'DEC': 74, 'SUS': 58, 'REL': 55, 'RES2': 41, 'KTRK': 0, 'TRANS': -12, 'VOICE': 2, 'GLIDE': 40, 'GLMODE': 1, 'TWTYPE': 1, 'FREEA': 40,
             'FREEB': 20, 'E2ATK': 19, 'E2DEC': 75, 'E2SUS': 28, 'E2REL': 56, 'L2RATE': 27, 'L2WAVE': 1, 'EQHG': -4, 'EQHF': -8, 'CUT2': 37,
-            'DKDEP': 15, 'TRIM': 112, 'DKSRC': 0, 'E4': 4, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7),
-            'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 19, 'TWIN LFO2': 4, 'SUB LEVEL': 31, 'CYCLE RISE': 100, 'CYCLE FALL': 100, 'E1': 0,
-            'E2': -12, 'E3': -12, 'DIST': 20,
+            'DKDEP': 15, 'TRIM': 108, 'DKSRC': 0, 'MOD1': ('AT', 'SAT', 14), 'MOD2': ('VEL', 'CUT2', 6), 'MOD3': ('CYCLE', 'CUT2', 7), 'LTRIG': 1,
+            'L2TRIG': 1, 'TWIN LINK': 0, 'TWIN ENV2': 19, 'TWIN LFO2': 4, 'SUB LEVEL': 60, 'CYCLE RISE': 100, 'CYCLE FALL': 100, 'DIST': 20, 'E2': 4,
+            'E8': -12, 'SUB WAVE': 2,
          }),
     # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset PHYS KALIMBA (eng_*.c PRESETS, Leo Kuroshita /
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
@@ -1506,9 +1506,10 @@ SOUNDS = [
          }),
     # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was CIRCUIT BEND. Felucca's own factory preset TRIO RING BELL
     # (eng_trio.c PRESETS, Leo Kuroshita / Hugelton Instruments, GPL-3.0) as the engine loads it; added only TRIM, AT, LFO triggers. End B from the seed.
-    dict(engine='TRIO', idx=5, name='BELL RING', cat='KEYS', lcat='FX', bseed=37408,  # #109 (listed at its place: no number moves)
+    dict(engine='ANALOG', idx=52, was=(6, 5), name='BELL RING', cat='KEYS', lcat='FX', bseed=37408,  # #109 (listed at its place: no number moves)
          p={
-            'ATK': 0, 'DEC': 92, 'SUS': 0, 'REL': 80, 'KTRK': 0, 'DIST': 0, 'CHOR': 20, 'DLY': 35, 'REV': 55, 'E1': 13, 'E2': 0, 'E3': 18, 'E4': 6, 'E5': 0, 'E6': 0, 'E7': 0, 'E8': 64, 'TRIM': 104, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12),
+            'ATK': 0, 'DEC': 92, 'SUS': 0, 'REL': 80, 'KTRK': 0, 'DIST': 0, 'CHOR': 20, 'DLY': 35, 'REV': 55, 'TRIM': 104, 'LTRIG': 1, 'L2TRIG': 1,
+            'MOD1': ('AT', 'CUT', 12), 'E1': 1, 'E2': 6, 'E3': 100, 'E8': 18,
          }),
     dict(engine='WHEEL', idx=5, name='LESLIE STORM', cat='FX', bseed=30012,  # #110
          p={
@@ -1694,20 +1695,20 @@ SOUNDS = [
          }),
     # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was DIAL TONE. Felucca's own factory preset TRIO ARP LEAD
     # (eng_trio.c PRESETS, Leo Kuroshita / Hugelton Instruments, GPL-3.0) as the engine loads it; added only TRIM, AT, LFO triggers. End B from the seed.
-    dict(engine='TRIO', idx=10, name='ARP LEAD', cat='LEAD', lcat='OTHER', bseed=61579,  # #124 (listed at its place: no number moves)
+    dict(engine='ANALOG', idx=57, was=(6, 10), name='ARP LEAD', cat='LEAD', lcat='OTHER', bseed=61579,  # #124 (listed at its place: no number moves)
          p={
-            'ATK': 0, 'DEC': 60, 'SUS': 90, 'REL': 30, 'KTRK': 0, 'DIST': 0, 'CHOR': 0, 'DLY': 35, 'REV': 20, 'ED_FLT': 8, 'E1': 2, 'E2': 12, 'E3': 0, 'E4': 4, 'E5': 0, 'E6': 0, 'E7': 0, 'E8': 32, 'TRIM': 96, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12),
+            'ATK': 0, 'DEC': 60, 'SUS': 90, 'REL': 30, 'KTRK': 0, 'DIST': 0, 'CHOR': 0, 'DLY': 35, 'REV': 20, 'ED_FLT': 8, 'TRIM': 103, 'LTRIG': 1,
+            'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'E1': 4, 'E2': 4, 'E5': 80, 'E8': 12,
          }),
     # b13 (2026-11-14, owner: the factory drums removed): Clipper's STRINGS (GPL-3.0, hybrid_patches.h) on TRIO: pulses an octave apart, 8 cents of detune, the width moved by a slow LFO, a slow attack
     # and a wide chorus: the string machine of synthwave and Detroit.
     # From STRING MACH's values; End B from the seed.
-    dict(engine='TRIO', idx=6, name='PWM STRINGS', cat='PAD', lcat='OTHER', bseed=7996,  # #125 (b13: was GRAVEL SNARE, a drum; listed at its place: no number moves)
+    dict(engine='ANALOG', idx=53, was=(6, 6), name='PWM STRINGS', cat='PAD', lcat='OTHER', bseed=7996,  # #125 (b13: was GRAVEL SNARE, a drum; listed at its place: no number moves)
          p={
-            'ATK': 77, 'DEC': 101, 'SUS': 127, 'REL': 97, 'LRATE': 40, 'LWAVE': 1, 'LD_SHP': 12, 'KTRK': 0, 'CHOR': 60, 'REV': 52, 'TWTYPE': 3,
-            'FREEA': 61, 'FREEB': 3, 'E2ATK': 85, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 23, 'SPRD': 34, 'CUT2': 11, 'TRIM': 90,
-            'E2FLT': 7, 'E1': 1, 'E2': 12, 'E3': 0, 'E4': 8, 'E8': 50, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7),
-            'MOD3': ('LFO2', 'E8', 10), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0, 'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 3,
-            'L2SYNC': 1,
+            'ATK': 77, 'DEC': 101, 'SUS': 127, 'REL': 97, 'LRATE': 40, 'LWAVE': 1, 'LD_SHP': -47, 'KTRK': 0, 'CHOR': 60, 'REV': 52, 'TWTYPE': 3,
+            'FREEA': 61, 'FREEB': 3, 'E2ATK': 85, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 23, 'SPRD': 34, 'CUT2': 11, 'TRIM': 97,
+            'E2FLT': 7, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO2', 'E5', -25), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
+            'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 3, 'L2SYNC': 1, 'E1': 4, 'E2': 8, 'E5': 35, 'E8': 12,
          }),
     # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset PHYS MARIMBA (eng_*.c PRESETS, Leo Kuroshita /
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
@@ -2172,15 +2173,15 @@ SOUNDS = [
     # NEON CITY 2: the string machine in the rain. Three saws in one voice (TRIO), the third an octave down for the body, 9 cents apart; a 24 dB low-pass
     # at ~640 Hz swelling on a 9 s cycle and a 14 s LFO, a very wide chorus (the ensemble), a late echo, the deepest room. Warm and lush, nothing above 3 kHz.
     # End B: the filter opens, the detune doubles, the swell deeper, the chorus and the room fill the space.
-    dict(engine='TRIO', idx=13, name='RAIN STRINGS', cat='PAD', bseed=17523, bamt=27,  # #167
+    dict(engine='ANALOG', idx=60, was=(6, 13), name='RAIN STRINGS', cat='PAD', bseed=17523, bamt=27,  # #167
          p={
             'ATK': 92, 'DEC': 100, 'SUS': 127, 'REL': 110, 'L2RATE': 6, 'L2WAVE': 1, 'KTRK': 24, 'CHOR': 110, 'DLY': 36, 'REV': 108, 'SPRD': 70,
-            'EQHG': -2, 'FREEA': 42, 'FREEB': 16, 'FREED': 2, 'E2ATK': 100, 'E2DEC': 100, 'E2SUS': 90, 'E2REL': 100, 'E2FLT': 12,
-            'TRIM': 93, 'E1': 0, 'E2': 0, 'E3': 0, 'E4': 11, 'MOD1': ('CYCLE', 'CUT', 10), 'MOD2': ('LFO2', 'CUT', 6), 'MOD3': ('AT', 'CUT', 12),
-            'CYCLE RISE': 116, 'CYCLE FALL': 116, 'LTRIG': 1, 'L2TRIG': 1,
+            'EQHG': -2, 'FREEA': 42, 'FREEB': 16, 'FREED': 2, 'E2ATK': 100, 'E2DEC': 100, 'E2SUS': 90, 'E2REL': 100, 'E2FLT': 12, 'TRIM': 89,
+            'MOD1': ('CYCLE', 'CUT', 10), 'MOD2': ('LFO2', 'CUT', 6), 'MOD3': ('AT', 'CUT', 12), 'CYCLE RISE': 116, 'CYCLE FALL': 116, 'LTRIG': 1,
+            'L2TRIG': 1, 'E2': 11,
          },
          bend={
-            'FREEA': 50, 'E4': 16, 'CHOR': 124, 'REV': 120, 'M1AMT': 18,
+            'CHOR': 124, 'REV': 120, 'FREEA': 50, 'M1AMT': 18, 'E2': 16,
          }),
     # SPACE 1: shimmer in the void. The GLASS table (FM 1:7: a near sine that grows sparse high partials as the position rises), scanned by a 20 s cycle, a second
     # read 2 cents off (a beat every 7 s or so, its rate wandering on a 20 s LFO), a 12 dB low-pass with a soft resonant peak near 1 kHz breathing on a 17 s LFO;
@@ -2227,15 +2228,15 @@ SOUNDS = [
     # over a second triangle an octave down (the body), 14 cents apart; a BIT CRUSHER insert for the digital grit, saturation, a resonant 24 dB low-pass whose
     # cutoff steps to a random place every 5 s (the glitch) and opens slowly with the filter envelope; a long echo, a mid room. Metallic, hard, held. A texture (alone on TRIO).
     # End B: the aggressive filter: the cutoff up and the resonance high, the steps faster and wider, more saturation and crush, the echo as long as it goes.
-    dict(engine='TRIO', idx=14, name='IRON WORKS', cat='FX', text=True, bseed=37388, bamt=25,  # #171
+    dict(engine='ANALOG', idx=61, was=(6, 14), name='IRON WORKS', cat='FX', text=True, bseed=37388, bamt=25,  # #171
          p={
-            'ATK': 84, 'DEC': 100, 'SUS': 127, 'REL': 100, 'LRATE': 26, 'LWAVE': 4, 'KTRK': 10, 'DIST': 36, 'CHOR': 30, 'DLY': 60, 'REV': 80, 'SPRD': 50,
-            'FREEA': 50, 'FREEB': 30, 'FREED': 2, 'E2ATK': 104, 'E2DEC': 100, 'E2SUS': 90, 'E2REL': 100, 'E2FLT': 16, 'ITYPE': 5, 'IA': 30, 'IB': 70, 'IC': 110,
-            'IMIX': 60, 'TRIM': 90, 'E1': 15, 'E2': 0, 'E3': 18, 'E4': 14, 'MOD1': ('LFO1', 'CUT', 12), 'MOD2': ('CYCLE', 'E4', 20), 'MOD3': ('AT', 'CUT', 12),
-            'CYCLE RISE': 122, 'CYCLE FALL': 122, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 84, 'DEC': 100, 'SUS': 127, 'REL': 100, 'LRATE': 26, 'LWAVE': 4, 'KTRK': 10, 'DIST': 36, 'CHOR': 30, 'DLY': 60, 'REV': 80,
+            'SPRD': 50, 'FREEA': 50, 'FREEB': 30, 'FREED': 2, 'E2ATK': 104, 'E2DEC': 100, 'E2SUS': 90, 'E2REL': 100, 'E2FLT': 16, 'ITYPE': 5,
+            'IA': 30, 'IB': 70, 'IC': 110, 'IMIX': 60, 'TRIM': 90, 'MOD1': ('LFO1', 'CUT', 12), 'MOD2': ('CYCLE', 'E2', 8), 'MOD3': ('AT', 'CUT', 12),
+            'CYCLE RISE': 122, 'CYCLE FALL': 122, 'LTRIG': 1, 'L2TRIG': 1, 'E1': 1, 'E2': 14, 'E8': 10,
          },
          bend={
-            'FREEA': 58, 'FREEB': 72, 'FREEC': 44, 'LRATE': 44, 'M1AMT': 24, 'E3': 19, 'IA': 50, 'DLY': 90,
+            'LRATE': 44, 'DLY': 90, 'FREEA': 58, 'FREEB': 72, 'FREEC': 44, 'M1AMT': 24, 'IA': 50, 'E8': 12,
          }),
     # ACID library (b18): three more 303s beside SAW 303, SQUARE 303 and SCREAM 303 (work/research/acid-2026-11-27/RESEARCH_303.md: the 303 gives the squelch,
     # an overdrive after it the loudness and grit, the player's slow ride of cutoff, env mod and decay the arc). All WAVE ACID / ACSQ: the diode ladder, the accent

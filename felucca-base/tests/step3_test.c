@@ -308,7 +308,7 @@ static void t_slots(void)
     track_t *t = &trk[0];
     static snap_t a, b;
     uint32_t s, d, k, n = 0, diff = 0, kinds = 0;
-    fresh(eng_by_name("TRIO"), 0);
+    fresh(eng_by_name("ANALOG"), 0);
     t->p[P_VOICE] = V_POLY;
     trk_note_on(t, 64, 90);
     mixb(4);

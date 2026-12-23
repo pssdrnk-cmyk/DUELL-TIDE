@@ -1,5 +1,7 @@
 # FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.
 # Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.
+# b22, the TRIO engine cut, on purpose: its 5 presets and 15 sounds are gone; the fifteen sounds play on ANALOG under their numbers: sound/ANALOG/47 .. 61. Every other
+# render is unchanged.
 # b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):
 # sound/ANALOG/39 .. 46, sound/WAVE/28 29. Every other render is unchanged.
 # ARP timing (audit S01 / S02 / S11), on purpose, 14 of the 242: the internal-clock arp keeps the overshoot of each step instead of rounding it up to a block,
@@ -57,11 +59,6 @@ preset/VOICE/00_CHOIR_AAH c98ae61ae2b5e968
 preset/VOICE/01_VOX_LEAD 3986262407e98545
 preset/VOICE/02_WOW_BASS b34588e95eedabf4
 preset/VOICE/03_WHISPER 3a3c4ff40ffe103f
-preset/TRIO/00_FAT_BASS ca795fd379944389
-preset/TRIO/01_ARP_LEAD ee11bb23975ebf0c
-preset/TRIO/02_SYNC_LEAD 799b8492ed35580d
-preset/TRIO/03_RING_BELL fbaaaf178b9a2c33
-preset/TRIO/04_CHIP_CHOIR 374ae5d4d281b2f1
 preset/WHEEL/00_FULL_ORGAN 6998e0dd6e26ac85
 preset/WHEEL/01_JAZZ_PERC aeb13f3f84cdfe6c
 preset/WHEEL/02_GOSPEL 4125a6d2fe95a4ff
@@ -146,6 +143,21 @@ sound/ANALOG/43_CHIP_PULSE 982fc92c9e0a7efc
 sound/ANALOG/44_PIXEL_ARP 91ad7aa97240b11c
 sound/ANALOG/45_DUSTY_DRONE 942b6bc2f3376d5d
 sound/ANALOG/46_ARP_BASS 63f5eea1e06b35e4
+sound/ANALOG/47_BREADBIN b020f265048e3b5c
+sound/ANALOG/48_BANSHEE f9502f227c3e32f2
+sound/ANALOG/49_CHIP_CHAPEL 3fdffa505b0ceb85
+sound/ANALOG/50_TIN_TOLL 387ca2c6ac3e496c
+sound/ANALOG/51_PEBBLE_POP d7a1095783d432ad
+sound/ANALOG/52_BELL_RING ffd8395d6e52dc95
+sound/ANALOG/53_PWM_STRINGS c99748e01f761e16
+sound/ANALOG/54_FAT_MONO 8ca209703fcd5e64
+sound/ANALOG/55_OBOE-ISH ae48a04413040531
+sound/ANALOG/56_STRING_MACH bed2f2b5d445de69
+sound/ANALOG/57_ARP_LEAD e6873e2a4383ae79
+sound/ANALOG/58_SID_BASS ccf22fa76626e838
+sound/ANALOG/59_SYNC_BASS f019b87d5fdaf798
+sound/ANALOG/60_RAIN_STRINGS 902399d1b371b7aa
+sound/ANALOG/61_IRON_WORKS 38d944c823737cfe
 sound/PHASE/00_ELASTIC_BASS dd2d990bf5112578
 sound/PHASE/01_BRAZEN 5d4c0d19f5d61dfa
 sound/PHASE/02_LAMPLIGHT 6ccaeb00ce2ca83c
@@ -172,21 +184,6 @@ sound/VOICE/04_AAH_CHOIR 64b6af86f67ef208
 sound/VOICE/05_WHISPER_PAD 7ca0d88e6c9e6604
 sound/VOICE/06_PLATE_CHOIR a6db7ac02d47ba84
 sound/VOICE/07_YO_YA dca8baa3b186c739
-sound/TRIO/00_BREADBIN f8391cd102847b64
-sound/TRIO/01_BANSHEE 454dffd580cce75c
-sound/TRIO/02_CHIP_CHAPEL a7bf875fd28e8155
-sound/TRIO/03_TIN_TOLL 53a899fd18a6df3f
-sound/TRIO/04_PEBBLE_POP 807a6f34517d4525
-sound/TRIO/05_BELL_RING fbaaaf178b9a2c33
-sound/TRIO/06_PWM_STRINGS 7bc8044c10f16f36
-sound/TRIO/07_FAT_MONO caee02bc8dfcd21c
-sound/TRIO/08_OBOE-ISH d9bb01e90ab44fd5
-sound/TRIO/09_STRING_MACH 29416f3adb2dbf0f
-sound/TRIO/10_ARP_LEAD d68c9189ba535843
-sound/TRIO/11_SID_BASS 83d01fe0299efbfc
-sound/TRIO/12_SYNC_BASS 6ce7027bef793e28
-sound/TRIO/13_RAIN_STRINGS ddb7ba83bab21d1f
-sound/TRIO/14_IRON_WORKS f3821c56d789e2ed
 sound/WHEEL/00_PEDAL_BASS 4f1b803bc05884b4
 sound/WHEEL/01_SMOKE_RING 3bcf0cb58e3417d3
 sound/WHEEL/02_CHOIR_LOFT 4da871689d11fe09

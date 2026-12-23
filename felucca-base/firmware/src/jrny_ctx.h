@@ -52,6 +52,21 @@ static const uint8_t JRNY_CTX[178] = {
     148,   /* 0 44 PIXEL ARP: -18.7 dB, 1030 Hz */
     203,   /* 0 45 DUSTY DRONE: -11.9 dB, 414 Hz */
     122,   /* 0 46 ARP BASS: -22.3 dB, 197 Hz */
+    130,   /* 0 47 BREADBIN: -21.4 dB, 193 Hz */
+    155,   /* 0 48 BANSHEE: -18.2 dB, 438 Hz */
+    212,   /* 0 49 CHIP CHAPEL: -11.0 dB, 1105 Hz */
+    220,   /* 0 50 TIN TOLL: -10.4 dB, 803 Hz */
+    116,   /* 0 51 PEBBLE POP: -23.4 dB, 840 Hz */
+    212,   /* 0 52 BELL RING: -11.1 dB, 1390 Hz */
+    220,   /* 0 53 PWM STRINGS: -10.2 dB, 847 Hz */
+    113,   /* 0 54 FAT MONO: -23.2 dB, 175 Hz */
+     76,   /* 0 55 OBOE-ISH: -27.9 dB, 765 Hz */
+    204,   /* 0 56 STRING MACH: -11.5 dB, 1151 Hz */
+    164,   /* 0 57 ARP LEAD: -17.2 dB, 1255 Hz */
+    114,   /* 0 58 SID BASS: -23.4 dB, 203 Hz */
+    166,   /* 0 59 SYNC BASS: -17.3 dB, 3253 Hz */
+    219,   /* 0 60 RAIN STRINGS: -9.6 dB, 650 Hz */
+    187,   /* 0 61 IRON WORKS: -14.5 dB, 481 Hz */
     122,   /* 2 0 ELASTIC BASS: -21.7 dB, 293 Hz */
     146,   /* 2 1 BRAZEN: -19.4 dB, 205 Hz */
     179,   /* 2 2 LAMPLIGHT: -15.2 dB, 438 Hz */
@@ -78,21 +93,6 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 5 5 WHISPER PAD: -11.5 dB, 749 Hz */
     202,   /* 5 6 PLATE CHOIR: -11.9 dB, 319 Hz */
     148,   /* 5 7 YO YA: -19.2 dB, 817 Hz */
-    129,   /* 6 0 BREADBIN: -21.0 dB, 156 Hz */
-    147,   /* 6 1 BANSHEE: -18.5 dB, 430 Hz */
-    212,   /* 6 2 CHIP CHAPEL: -11.1 dB, 1137 Hz */
-    211,   /* 6 3 TIN TOLL: -11.4 dB, 724 Hz */
-    115,   /* 6 4 PEBBLE POP: -22.7 dB, 615 Hz */
-    204,   /* 6 5 BELL RING: -12.0 dB, 1170 Hz */
-    220,   /* 6 6 PWM STRINGS: -10.3 dB, 823 Hz */
-    106,   /* 6 7 FAT MONO: -24.4 dB, 182 Hz */
-     99,   /* 6 8 OBOE-ISH: -25.3 dB, 497 Hz */
-    212,   /* 6 9 STRING MACH: -11.2 dB, 1088 Hz */
-    164,   /* 6 10 ARP LEAD: -16.7 dB, 1004 Hz */
-    129,   /* 6 11 SID BASS: -21.3 dB, 150 Hz */
-    166,   /* 6 12 SYNC BASS: -17.4 dB, 3397 Hz */
-    227,   /* 6 13 RAIN STRINGS: -9.3 dB, 656 Hz */
-    195,   /* 6 14 IRON WORKS: -12.6 dB, 565 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -187,5 +187,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 47, 47, 65, 65, 65, 73, 88, 101, 101, 113, 113, 126, 144, 144, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 62, 62, 80, 80, 80, 88, 88, 101, 101, 113, 113, 126, 144, 144, 174, 178};
 #endif

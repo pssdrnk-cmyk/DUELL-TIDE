@@ -191,7 +191,7 @@ static void t_stereo(void)
 }
 
 /* ---------------------------------------------------------- ISOLATION --- */
-static const char *const ENGS[] = {"ANALOG", "PHASE", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "NOISE",
+static const char *const ENGS[] = {"ANALOG", "PHASE", "SAMPLE", "VOICE", "WHEEL", "GRAIN", "PHYS", "NOISE",
                                    "FM6", "SLICE"};
 #define NENGS (sizeof ENGS / sizeof ENGS[0])
 static int32_t iso_other[MAXB * CTL];
@@ -349,7 +349,7 @@ static void t_switch_iso(void)
 }
 
 /* both parts at once = each alone, per channel, sample for sample. Two things are global by design and are not sound: the
- * voice clock (voice.c vage: ANALOG's and TRIO's noise seed from a voice's age) and the note RAND (mod.c mod_seed). So that
+ * voice clock (voice.c vage: ANALOG's noise seed from a voice's age) and the note RAND (mod.c mod_seed). So that
  * a part alone gets the same seeds as with the other playing, the other part plays its notes too, at LEVEL 0 (rendered, its
  * output exactly 0) in the same order. which: bit 0 part 1 plays, bit 1 part 2 */
 static void two_part(uint32_t e1, uint32_t e2, uint32_t rt, uint32_t which, int32_t *l, int32_t *r)
@@ -832,7 +832,7 @@ static void t_hanging(void)
         memset(on, 0, sizeof on);
         dsp_clean(DM_SPLIT);
         host_preset(&trk[0], eng_of("ANALOG"), 2);
-        host_preset(&trk[1], eng_of("TRIO"), 1);
+        host_preset(&trk[1], eng_of("PHASE"), 1);
         trk[0].p[P_REL] = trk[1].p[P_REL] = 40;
         song.g[G_ROUTE] = 0;
         for (ev = 0; ev < 6000u; ev++) {

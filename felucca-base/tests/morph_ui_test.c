@@ -1047,8 +1047,8 @@ static void t_item154(void)
         if (slot_of(&trk[0]) == 14u)
             break;
     }
-    ok_load = n < tot && trk[0].eng_req == 6u && trk[0].p[P_TWTYPE] != 0;
-    expect("item 154: #15 BREADBIN (TRIO, TWIN on) is on part 1", ok_load);
+    ok_load = n < tot && !trk[0].eng_req && trk[0].p[P_TWTYPE] != 0;
+    expect("item 154: #15 BREADBIN (ANALOG, TWIN on) is on part 1", ok_load);
     go_title("LFO 1 DEST");
     frames(64);
     turn(EN_K2, 17); frames(64); turn(EN_K3, 11); frames(64); turn(EN_K4, 11); frames(64);       /* the owner's page: MULTI CUTOFF 17 %, AMP 11 % */

@@ -174,7 +174,7 @@ static volatile uint8_t bd_one_now;                     /* 1 = the audio plays b
 _Static_assert(NPART > 2 || NPART * NVOICE <= VPOOL, "voice.c: with two parts a part that has a voice to start must find the pool not full (the steal code is built only for NPART > 2)");
 #if DUELL_VCAP
 static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cpu_scenarios_test.c CPU_SCEN=P: the heaviest sound, its voices) */
-    {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_FORMANT, 60}, {&ENG_TRIO, 44}, {&ENG_WHEEL, 59},
+    {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_FORMANT, 60}, {&ENG_WHEEL, 59},
     {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 52},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
 };
 #endif
@@ -541,7 +541,6 @@ static void glide_set(track_t *t, voice_t *v, int glide)
  *   ANALOG 0   the oscillators' start phase and the saw's edge are the model
  *   PHASE 2    phase distortion's cosine starts at its peak by design (the CZ's), the strike is the sound
  *   VOICE 5    formant buzz: starts at the pulse
- *   TRIO 6     the three oscillators start at phase 0, the model
  *   WHEEL 7    tonewheel / bar starts at its excitation
  *   PHYS 9     a struck string / membrane starts with its excitation: the hit is the sound
  *   NOISE 11   noise has no start phase
@@ -1107,7 +1106,7 @@ static __attribute__((noinline)) void atg_voice(const track_t *t, voice_t *v, vm
 }
 
 /* MULTIMODE FILTER (SPEC 2.5): a per-voice state-variable filter on the engines with no filter of
- * their own (engine_t.ufilt 1: all of them; ANALOG's VCF and NOISE's filter ARE this filter, TRIO's lives on as filter 2). FILTER page: K1 CUT (P_FREEA, 0..UF_STEPS: 30 Hz .. 16 kHz, core.h),
+ * their own (engine_t.ufilt 1: all of them; ANALOG's VCF and NOISE's filter ARE this filter). FILTER page: K1 CUT (P_FREEA, 0..UF_STEPS: 30 Hz .. 16 kHz, core.h),
  * K2 RES (P_FREEB: the damping from 2.0, Q 0.5, to 0.145, Q 6.9, exponential in RES: about equal dB of peak a step; the 24 dB second stage's the same way), K3 MODE (P_FREEC: 0 LP, 64 BP, 127 HP and every blend between:
  * the SVF's low-pass, band-pass and high-pass outputs summed with weights), K4 SLOPE (P_FREED: 12 dB, or 24 dB: a second stage of
  * the same MODE, the two dampings a 4th-order Butterworth's, 1.848 and 0.765, RES narrowing the second down to 0.10).
@@ -1121,7 +1120,7 @@ static __attribute__((noinline)) void atg_voice(const track_t *t, voice_t *v, vm
  * KILL ZONES: within the last 4 dial steps at an end the output's share that the end closes fades to 0 (the low-pass and band-pass
  * shares to 30 Hz, the high-pass and band-pass ones to 16 kHz), so a filter fully closed is silent. The weights are worked out per
  * block (Q10) and ramp over it from the last block's (a MODE turn, a route through a kill zone: no click).
- * The filter is the trapezoidal SVF of dsp.c (ANALOG's, TRIO's: unconditionally stable at any cutoff and resonance; the integrators
+ * The filter is the trapezoidal SVF of dsp.c (unconditionally stable at any cutoff and resonance; the integrators
  * clamp at +-150000, the second stage's input at +-65536, the output goes through a soft knee at the voice's full level, 48000), run on
  * the voice AFTER its amplitude, in a scratch block (the engine renders into a cleared buffer, the filtered block is added to the
  * part's). It starts from rest (the integrators charged with the block's first sample: no step) when a voice starts or after a
@@ -1136,9 +1135,9 @@ static __attribute__((noinline)) int32_t cut_slew(uint32_t ti, int32_t u)
     return ucut_sm[ti] = a > 2048 ? u : ucut_sm[ti] + (d < 0 ? -((a + 3) >> 2) : (a + 3) >> 2);
 }
 #define UF_TOP (UF_STEPS << 8)                          /* the open end, Q8 dial steps */
-/* the three engines that lost their own filter (cloud job J, TWIN_FILTER_DESIGN_2 1.2): the accent (velocity over 110 opens the filter with the envelope) lifts BOTH filters on them, filter 1
+/* the two engines that lost their own filter (cloud job J, TWIN_FILTER_DESIGN_2 1.2): the accent (velocity over 110 opens the filter with the envelope) lifts BOTH filters on them, filter 1
  * (in its effective cutoff) and filter 2 even with LINK off (chain_f2.c f2_cut); on the other engines the lift stays the engine's own tone control and filter 2's linked cutoff */
-#define ACCENT_BOTH(e) ((e) == &ENG_ANALOG || (e) == &ENG_TRIO || (e) == &ENG_NOISE)
+#define ACCENT_BOTH(e) ((e) == &ENG_ANALOG || (e) == &ENG_NOISE)
 #define UF_KZ (4 << 8)                                  /* the kill zones: 4 dial steps (= 1.0 in Q10, the weights' unit) */
 static uint32_t exp2_neg(uint32_t x);                 /* (fx.c: 2^-x, x Q16, Q15) */
 /* RES: the damping falls exponentially, 2^-(RES x 3.79 / 127), so every step narrows it by the same ratio (about equal dB of peak a step;

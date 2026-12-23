@@ -21,7 +21,6 @@ A stored route to an inert destination stays and still plays (it just does nothi
 | ANALOG | pulse width (PWM), sync sweep (SYNC) | WAVE SAW, SQR, TRI, SIN, SUB, ACID, ACSQ | PW with any WAVE but PWM | WAVE |
 | PHASE | DCW (the distortion depth), every wave | never | slot 8 (unused, as before) | WAVE 1, WAVE 2, LINE |
 | VOICE | BUZZ | never | none | none |
-| TRIO | PW of the pulse oscillators | WAVE SAW3, SST, TRI3, S&T, NOIS, SYNC, SYNC3, RING, RING3, R+S (no pulse) | PW with no pulse (as SHAPE); INT2 with no oscillator 2 (P+N, NOIS, RING, RING3); INT3 with no oscillator 3 that sounds or rings (NOIS, SYNC, SYNCP); DTN with neither (NOIS) | WAVE, MODE |
 | WHEEL | brightness tilt | never | none | none (REG and ROTR stay: the engine ramps them) |
 | PHYS | STRC (MODAL, STRING, MEMB), BUZZ (SYMP) | never | none | MODEL |
 | NOISE | COLR, every mode | never | none | MODE |
@@ -37,7 +36,7 @@ b9: for the same reason AMP DEST's PITCH, TIMBRE (SHP) and SATURATION cards, whi
 ## PITCH and CUTOFF depths
 
 - **CUTOFF** (the FLT depths and the matrix's CUT) always does something.
-  - On ANALOG, TRIO and NOISE it moves the engine's own filter. Their multimode filter after it takes only its CUT knob and KEY TRK. On these three engines, MULTI FILTER 2/2 shows KEY TRK alone (since 0.2.21).
+  - On ANALOG and NOISE it moves the engine's own filter. Their multimode filter after it takes only its CUT knob and KEY TRK. On these two engines, MULTI FILTER 2/2 shows KEY TRK alone (since 0.2.21).
   - On the other engines it moves the multimode filter.
   - On PHASE it also moves DCW.
   - Nothing to hide.
@@ -45,7 +44,7 @@ b9: for the same reason AMP DEST's PITCH, TIMBRE (SHP) and SATURATION cards, whi
 
 ## Shown dim, not hidden (the reason is a value)
 
-- **FILTER RES (was FRES) on ANALOG, TRIO and NOISE** (OSCILL/R's rule): shown normally, never dimmed or hidden, also while CUT is open (the cutoff must not hide or fade the resonance). The unit shows it as FILTER / RES on two lines, the DEST line says FILTER RESONANCE.
+- **FILTER RES (was FRES) on ANALOG and NOISE** (OSCILL/R's rule): shown normally, never dimmed or hidden, also while CUT is open (the cutoff must not hide or fade the resonance). The unit shows it as FILTER / RES on two lines, the DEST line says FILTER RESONANCE.
 - **VOICE VOWL 2** does nothing while TALK is 0.
 - **PHASE LINE** does nothing while DTN is 0 and LINE is MIX.
 

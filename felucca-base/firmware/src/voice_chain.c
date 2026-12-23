@@ -125,7 +125,7 @@ static int32_t chain_uc(const engine_t *e, track_t *t, voice_t *v, vmod_t *m, in
 }
 
 /* CHAIN_ALL: 1 = every note whose filter 1 runs goes through the chain (engine at unity, SUB, filter 1, DRIVE, filter 2, then the amp) on every engine (TWIN_FILTER_DESIGN_2
- * question 3). 0 = only where TWIN / SUB is on (chain_on) or the engine has no filter of its own (ACCENT_BOTH: ANALOG, TRIO, NOISE), so the helper can back out
+ * question 3). 0 = only where TWIN / SUB is on (chain_on) or the engine has no filter of its own (ACCENT_BOTH: ANALOG, NOISE), so the helper can back out
  * in this one line if the renders show an audible change on the seven others */
 #ifndef CHAIN_ALL                               /* (a test or the helper may build with -DCHAIN_ALL=0) */
 #define CHAIN_ALL 1

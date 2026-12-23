@@ -293,7 +293,7 @@ function eqCard(p, seen) {
   if (!c) return null;
   return c;
 }
-const OWN_FILTERS = [];   // cloud job J: ANALOG, TRIO and NOISE have no filter of their own any more (no VCF / TRIO FILTER / NOISE FILT page)
+const OWN_FILTERS = [];   // cloud job J: no engine has a filter of its own any more (no VCF / NOISE FILT page)
 // CYCLE ENV (cloud job F, B4 of SUB_AND_CYCLE_DESIGN: "in the envelopes group"): since the MOD tab was split (owner, 2026-10-21) the card sits on the ENVELOPE tab, after FILTER ENVELOPE.
 // CYCLE_TAB names the tab that holds it (test_editor_0225.mjs and test_layout.mjs follow it).
 export const CYCLE_TAB = "envelope";
@@ -362,7 +362,7 @@ function multiFilterCard(p) {
 function buildPartTab(p, tab) {
   const u = app.unit, part = u.parts[p], e = L.ENG[part.eng], out = h("div", { class: "tabbody" + (tab === "matrix" ? " matrix" : "") });
   const add = (el) => el && out.append(el), seen = new Set();
-  const own2 = e?.ufilt === 2;                            // ANALOG, TRIO, NOISE: the depths move the engine's own filter; the multimode filter follows it
+  const own2 = e?.ufilt === 2;                            // ANALOG, NOISE (until cloud job J): the depths move the engine's own filter; the multimode filter follows it
   if (tab === "engine") {
     out.append(app.cols[p].engLine);                      // (the ENGINE selector: first, above the engine's own card)
     if (e && e.name !== "-") {   // T0227 (owner): all eight of the engine's own controls in ONE card, in the unit's order (FM6: SLOT first; the ids are the stored E slots)

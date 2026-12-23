@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Cloud job E (the TWIN FILTER's filter 2 and DRIVE: firmware/src/chain_f2.c, twin_graph.c; TWIN_FILTER_DESIGN.md 2, TWIN_FILTER_DESIGN_2.md 2 and 3). What uf_test.c, mx_step_test.c, xvalues_test.c and
  * partindep / twocore cannot show; built with -DDUELL_TWIN_COUNT (chain_f2.c counts the runs of DRIVE).
- *   TYPES     every type measured through chain_f2 on sines: the response against twin_graph_db (the closed form the pages draw), TRIO's filter never whistles (Q <= 4, an impulse dies), LADDER
+ *   TYPES     every type measured through chain_f2 on sines: the response against twin_graph_db (the closed form the pages draw), the 12 dB types never whistle (Q <= 4, an impulse dies), LADDER
  *             sings and is bounded, its bass thins with RES, COMB rings with + and is hollow with - and is capped below 100 %
  *   TUNING    COMB tuned to the note across the range (the period of its echoes against the note's, in cents), an octave up for a note under 55 Hz, TUNE moves it, the lines cleared at a note's
  *             start and after an engine change, COMB on WAVE / PHYS reads LP
@@ -200,8 +200,8 @@ static void t_types(void)
         printf("twin:   %-6s resonant (RES %d): the largest difference %.2f dB\n", NM[j], TY[j] == TT_LADDER ? 60 : 100, worst);
         ok_all &= ok;
     }
-    ck("  .. with resonance (RES 100, LADDER 60): within 3 dB (the drift moves TRIO's cutoff a few hundredths of an octave)", ok_all);
-    /* TRIO's filter never whistles: the peak of RES 127 stays under Q 4 (+12 dB, a few dB more for the drift), and an impulse dies */
+    ck("  .. with resonance (RES 100, LADDER 60): within 3 dB (the drift moves the cutoff a few hundredths of an octave)", ok_all);
+    /* the 12 dB types never whistle: the peak of RES 127 stays under Q 4 (+12 dB, a few dB more for the drift), and an impulse dies */
     {
         double pk = -99, tail;
         int32_t *tl;
@@ -220,7 +220,7 @@ static void t_types(void)
         twin_set(TT_LP, 127, 0, 1);
         st_impulse(20000, 700);
         tl = bout + 600u * CTL;
-        {   /* (the AC part: the integer filter keeps a dead band of a few tens of units of DC, TRIO's own) */
+        {   /* (the AC part: the integer filter keeps a dead band of a few tens of units of DC) */
             double dc = 0;
             for (i = 0; i < 100u * CTL; i++)
                 dc += tl[i];
@@ -1425,7 +1425,7 @@ static void modes_c(int32_t *out)
     uint64_t h = 0xCBF29CE484222325ull;
     fw_clean();
     host_preset(&trk[0], scn_eng(md_eng0 ? "FM6" : "ANALOG"), 1);
-    host_preset(&trk[1], scn_eng(md_eng1 ? "TRIO" : "PHASE"), 1);
+    host_preset(&trk[1], scn_eng(md_eng1 ? "NOISE" : "PHASE"), 1);
     if (md_mode == 1) {
         duell_mode_force(DM_SPLIT);
     } else if (md_mode == 2) {
@@ -1498,7 +1498,7 @@ static void t_modes(void)
             uint64_t a = modes_hash((int)m, 0, (int)e, (int)e, &u), b = modes_hash((int)m, 1, (int)e, (int)e, 0);
             ok &= a == b && !u;
         }
-    ck("TYPE OFF with every other TWIN value off its default (RES 2, DRIVE, BLEND, CUTOFF 2, ROUTE, LINK, KEY TRK 2, ENV 2, LFO 1, LFO 2): STEREO, DUEL and LAYER, ANALOG / FM6 and PHASE / TRIO are bit for bit the defaults' render, and filter 2's state is never touched", ok);
+    ck("TYPE OFF with every other TWIN value off its default (RES 2, DRIVE, BLEND, CUTOFF 2, ROUTE, LINK, KEY TRK 2, ENV 2, LFO 1, LFO 2): STEREO, DUEL and LAYER, ANALOG / FM6 and PHASE / NOISE are bit for bit the defaults' render, and filter 2's state is never touched", ok);
     for (m = 0; m < 3u; m++) {
         uint32_t chn;
         uint64_t a = modes_hash((int)m, 0, 0, 0, &u);

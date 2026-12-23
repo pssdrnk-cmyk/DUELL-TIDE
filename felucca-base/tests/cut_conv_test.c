@@ -138,6 +138,8 @@ static const struct { uint8_t eng, step, id; int16_t v; } LOCKS[] = {
     {3, 2, P_E4, 79}, {3, 2, P_E2, -1},                  /* LOFI, a PLS sound: PULSE WIDTH 63 is ANALOG's PWM width .. */
     {3, 4, P_E4, -1}, {3, 5, P_E5, -1}, {3, 6, P_E6, -1},    /* .. SWP, VIB and ARP have no knob there */
     {3, 7, P_FREEA, 66},                                 /* .. TONE 63 is a cutoff of 69, but this sound has 66: the lower one */
+    {6, 0, P_E0, -1}, {6, 1, P_E7, 0}, {6, 2, P_E7, -1},     /* TRIO, a SAW SYNC sound: INT2 is OSC 2's INTERVAL; the set, INT3 .. */
+    {6, 3, P_E1, -1}, {6, 7, P_E4, -1},                      /* .. DTN (DETUNE is the sync interval there) and PW do nothing in it */
 };
 static void multis(void)
 {
@@ -238,6 +240,55 @@ static void lofi(void)
     CK((bv[at + P_E4 / 8u] >> (P_E4 % 8u) & 1u) && (bv[at + P_REL / 8u] >> (P_REL % 8u) & 1u) && !(bv[at + P_E2 / 8u] >> (P_E2 % 8u) & 1u) && !(bv[at + P_E5 / 8u] >> (P_E5 % 8u) & 1u),
        "LOFI: End B's marks did not move with their values");
 }
+static void trio_def(int16_t *a, int32_t wave)
+{
+    uint32_t i;
+    for (i = 0; i < EXT_P_LEN; i++)
+        a[i] = (int16_t)(i < P_COUNT ? up_def(6u, i) : i >= XW_BASE ? (int32_t)xb_def(i - XW_BASE) - 64 : 0);
+    a[P_E0] = (int16_t)wave;
+}
+static void trio(void)
+{
+    static int16_t a[EXT_P_LEN], b[EXT_P_LEN];
+    static uint8_t bv[MBV_MAX];
+    static int8_t e[EXT_P_LEN];
+    uint32_t i, n, ne;
+    int32_t trim;
+    if (!ENGI_CUT(6u))
+        return;
+    trio_def(a, 1);                                      /* 3xPULSE, a fifth up and an octave down, 10 ct, a width over 50 % */
+    a[P_E1] = 7, a[P_E3] = 10, a[P_E7] = 90, a[P_LD_SHP] = 10, a[P_ATGT] = 5;
+    a[MSLOT_ID(0)] = MS_ENV2, a[MSLOT_ID(0) + 1u] = MD_E1 + 7, a[MSLOT_ID(0) + 2u] = 20;
+    a[MSLOT_ID(1)] = MS_ENV2, a[MSLOT_ID(1) + 1u] = MD_E1 + 1, a[MSLOT_ID(1) + 2u] = 30;
+    a[MSLOT_ID(2)] = MS_ENV2, a[MSLOT_ID(2) + 1u] = MD_E1 + 2, a[MSLOT_ID(2) + 2u] = 30;
+    trim = a[P_TRIM];
+    memcpy(b, a, sizeof b);
+    b[P_E7] = 30, b[P_E1] = 12;
+    memset(bv, 0, sizeof bv);
+    bv[0] = MBV_W4;
+    n = morph_bv_put(6u, b, a, bv) / 8u;
+    ne = ec_sound(6u, a, bv, &n);
+    CK(ne == 0u && a[P_E0] == 4 && a[P_E1] == 10 && a[P_E7] == 7 && a[P_E4] >= 63 && a[P_E4] <= 66 && a[P_LD_SHP] >= 38 && a[P_LD_SHP] <= 40 && a[P_ATGT] == 2 && a[P_TRIM] == trim + 7,
+       "TRIO 3xPULSE: engine %u, WAVE %d, DETUNE %d, INTERVAL %d, PWM %d, TIMBRE %d, TARGET %d, TRIM %d", ne, a[P_E0], a[P_E1], a[P_E7], a[P_E4], a[P_LD_SHP], a[P_ATGT], a[P_TRIM]);
+    CK(a[XW_BASE + X_SUBLVL] == 60 && a[XW_BASE + X_SUBWAVE] == 2, "TRIO 3xPULSE: SUB %d %d", a[XW_BASE + X_SUBLVL], a[XW_BASE + X_SUBWAVE]);
+    CK(a[MSLOT_ID(0) + 1u] == MD_E1 + 4 && a[MSLOT_ID(0) + 2u] > 40 && a[MSLOT_ID(1) + 1u] == MD_E1 + 7 && a[MSLOT_ID(1) + 2u] == 30 && !a[MSLOT_ID(2)] && !a[MSLOT_ID(2) + 1u],
+       "TRIO 3xPULSE: the routes: %d %d, %d %d, %d %d", a[MSLOT_ID(0) + 1u], a[MSLOT_ID(0) + 2u], a[MSLOT_ID(1) + 1u], a[MSLOT_ID(1) + 2u], a[MSLOT_ID(2) + 1u], a[MSLOT_ID(2) + 2u]);
+    for (i = 0; i < EXT_P_LEN; i++)
+        e[i] = (int8_t)a[i];
+    morph_bv_get(ne, bv, e);
+    CK(morph_bv_size(bv, n, ne) == n && e[P_E0] == 4 && e[P_E4] == 0 && e[P_E7] == 12, "TRIO 3xPULSE: End B: WAVE %d, PWM %d, INTERVAL %d", e[P_E0], e[P_E4], e[P_E7]);
+    trio_def(a, 0);                                      /* 3xSAW: INT2 at 0, so OSC 2 takes INT3 */
+    a[P_E2] = 19;
+    ne = ec_sound(6u, a, 0, 0);
+    CK(ne == 0u && !a[P_E0] && a[P_E7] == 19 && !a[XW_BASE + X_SUBLVL], "TRIO 3xSAW with INT3 19: engine %u, WAVE %d, INTERVAL %d, SUB %d", ne, a[P_E0], a[P_E7], a[XW_BASE + X_SUBLVL]);
+    trio_def(a, 8);                                      /* NOISE: the engine NOISE */
+    ne = ec_sound(6u, a, 0, 0);
+    CK(ne == 11u && a[P_E0] == 2, "TRIO NOISE: engine %u, MODE %d", ne, a[P_E0]);
+    trio_def(a, 9);                                      /* SAW SYNC: the sync interval is INT2 */
+    a[P_E1] = 12, a[P_E3] = 30;
+    ne = ec_sound(6u, a, 0, 0);
+    CK(ne == 0u && a[P_E0] == 5 && a[P_E7] == 12 && !a[P_E1], "TRIO SAW SYNC: engine %u, WAVE %d, INTERVAL %d, DETUNE %d", ne, a[P_E0], a[P_E7], a[P_E1]);
+}
 static void table(void)                                  /* the table itself: a cut engine has rows, and none leads to an engine that is gone */
 {
     uint32_t e, i, depth = 0;
@@ -281,6 +332,7 @@ int main(void)
     song.playing = 0;
     table();
     lofi();
+    trio();
     stars();
     patches();
     multis();

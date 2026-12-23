@@ -7,7 +7,7 @@
  * Scan: every non-retired engine, its first 8 presets (host_preset) and first 8 factory sounds (host_ds_load), one note (C3, 48),
  * velocity 1..127, sends off, STEREO, the RMS of the part's mix 0.5 s after a 4-block skip. Per sound the running maximum of the level over the lower velocities is
  * kept; the sound FAILS if at some velocity its level is more than its allowance below that maximum (levels under FLOOR_DB are not compared).
- * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG PHASE WAVE WHEEL VOICE TRIO NOISE PHYS are exactly monotone (0.00 dB), so their
+ * ALLOWANCE (measured with the lift OFF, -DACCENT_MAX=0, 127 sounds): ANALOG PHASE WAVE WHEEL VOICE NOISE PHYS are exactly monotone (0.00 dB), so their
  * allowance is NOISE_DB 0.02 dB (rounding). KNOWN exceptions, each printed (KNOWN), and what is left of them:
  *  - FM6, 1.5 dB (largest 1.49, sound 7 near velocity 124): FM6 is an exact DX7 copy; its velocity table raises the modulation index with velocity and the Bessel ripple of FM
  *    moves the level by itself. Not a bug, not changed.

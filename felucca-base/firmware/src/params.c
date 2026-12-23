@@ -110,7 +110,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
 static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "PHASE", "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "VOICE",
-                                             "TRIO", "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
+                                             "-" /* 6: unused id */, "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
                                              "GROUND", /* 15 (TIDE) */
@@ -119,7 +119,6 @@ static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, 
 /* ARP TARGET's names (atgt_bits below) */
 static const char *const N_ATG_NONE[] = {"ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL"};
 static const char *const N_ATG_ANALOG[] = {"ALL", "A", "B", "ALL", "ALL", "ALL", "ALL", "ALL", "ALL"};
-static const char *const N_ATG_TRIO[] = {"ALL", "OSC1", "OSC2", "OSC3", "1+2", "2+3", "1+3", "ALL", "ALL"};
 static const char *const N_ATG_FM6[] = {"ALL", "OP1", "OP2", "OP3", "OP4", "OP5", "OP6", "ODD", "EVEN"};
 
 #define PD(l, f, mn, mx, df) {l, f, 0, mn, mx, df, 0}
@@ -152,7 +151,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_APROB] = PD("PROB", F_PCT, 0, 127, 127),
     [P_AHOLD] = PE("HOLD", N_HOLD, 0),
     [P_AORDER] = PE("ORD", N_ORDER, 0),
-    [P_RES2] = PD("RES", F_PCT, -64, 127, 0),       /* TWIN FILTER RES 2 (id 25): 0..127 (TRIO's damping law) for LP BP HP NOTCH LADDER, FEEDBACK -64..+63 on COMB (tw_desc): the stored range is both. Default 0 (stored: nothing; a chosen type starts from RES 0) */
+    [P_RES2] = PD("RES", F_PCT, -64, 127, 0),       /* TWIN FILTER RES 2 (id 25): 0..127 (chain_f2.c's damping law) for LP BP HP NOTCH LADDER, FEEDBACK -64..+63 on COMB (tw_desc): the stored range is both. Default 0 (stored: nothing; a chosen type starts from RES 0) */
     [P_DRV2] = PD("DRIVE", F_PCT, 0, 127, 0),       /* TWIN FILTER DRIVE (id 26): 0 = not run */
     [P_KTRK] = PD("KTRK", F_KTRK, -63, 63, 32),    /* the multimode filter's KEY TRK (core.h UF_KT), -100..+100 %; the default is 32 (shown +51 %; 50 % is between 31 and 32): a new / INIT sound and the factory sounds track the keys, except the BASS, PERC and KICK ones, which set 0 (tools/gen_duell_sounds.py), and the STORED default stays 0 (upreset.c up_def) */
     [P_TRANS] = PD("TRN", F_SEMI, -24, 24, 0),
@@ -442,19 +441,17 @@ static uint32_t dly_mode_changed(int32_t was)
 
 /* ARP TARGET (SPEC 2.3, P_ATGT): the arp's units of a part's engine (engine_t.atgt), as combinations a value each: 0 ALL is
  * the classic arp (a note per step); any other value keeps one voice per held key on the root and moves the units in its
- * bits (the engine's order: ANALOG bit 0 OSC A, 1 OSC B; TRIO bit k OSC k+1; FM6 bit k the patch's operator k, OP6 = 0,
+ * bits (the engine's order: ANALOG bit 0 OSC A, 1 OSC B; FM6 bit k the patch's operator k, OP6 = 0,
  * OP1 = 5) to the arp's note (seq.c atg_fire, voice.c atg_voice). Every list is 9 long ("ALL" past the engine's own),
  * so any stored value (0..8) shows; a value past the engine's own plays as ALL (atgt_bits) */
 static const uint8_t ATG_BITS[ATG_KINDS][9] = {
     {0},
     {0, 1, 2},
-    {0, 1, 2, 4, 3, 6, 5},
     {0, 1u << 5, 1u << 4, 1u << 3, 1u << 2, 1u << 1, 1u, (1u << 5) | (1u << 3) | (1u << 1), (1u << 4) | (1u << 2) | 1u},
 };
 static const param_desc_t ATG_DESC[ATG_KINDS] = {
     {"TRGT", F_ENUM, 0, 0, 0, 0, N_ATG_NONE},
     {"TRGT", F_ENUM, 0, 0, 2, 0, N_ATG_ANALOG},
-    {"TRGT", F_ENUM, 0, 0, 6, 0, N_ATG_TRIO},
     {"TRGT", F_ENUM, 0, 0, 8, 0, N_ATG_FM6},
 };
 /* the units of t's engine that follow the arp, 0 = ALL (the classic arp; also with the arp off) */
@@ -982,8 +979,7 @@ static const page_t PAGES[] = {
     {"ENGINE", FAM_EDIT, SC_ENGINE, GR_ENGINE, {0xFF, P_E0, P_E1, P_E2}},
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E3, P_E4, P_E5, P_E6}},
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E7, 0xFF, 0xFF, 0xFF}, VIS_E7},
-    /* the filters in signal order: the SUB OSC, then the MULTIMODE filter (voice.c uf_run), on every engine (engine_t.ufilt); ANALOG's VCF and NOISE's filter are the MULTI FILTER, TRIO's is the
-     * TWIN FILTER's LP BP HP NOTCH */
+    /* the filters in signal order: the SUB OSC, then the MULTIMODE filter (voice.c uf_run), on every engine (engine_t.ufilt); ANALOG's VCF and NOISE's filter are the MULTI FILTER */
     {"SUB OSC", FAM_EDIT, SC_TRACK, GR_SUB, {XW_BASE + X_SUBWAVE, XW_BASE + X_SUBOCT, XW_BASE + X_SUBLVL, 0xFF}},   /* SUB HARMONICS is disabled: no HARM card, the page is WAVE, OCTAVE, LEVEL (X_SUBHARM stays reserved, its stored value is never played); the SUB LAYER, after the engine's own pages and before filter 1 (the voice chain's order: engine, SUB, filter 1, filter 2):
                                                                              * K1 WAVE (the type first), K2 OCTAVE, K3 HARM, K4 LEVEL (the mix last). Values in the extension slots (ext.h XV): no MIDI LEARN or parameter lock on these cards (their wide ids are not 7-bit) */
     {"MULTI FILTER 1/2", FAM_EDIT, SC_TRACK, GR_FILT, {P_FREEA, P_FREEB, P_FREEC, P_FREED}, VIS_UFILT},   /* the MULTIMODE filter: K1 CUT K2 RES K3 MODE K4 SLOPE;
@@ -1232,7 +1228,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"DCW", "WAVE\nSHAPING"}, {"ENV", "SHAPING\nENV"},                  /* PHASE */
     {"CRSH", "CRUSH"}, {"VIB", "VIBRATO"},
     {"VOWL 1", "VOWEL 1"}, {"VOWL 2", "VOWEL 2"}, {"BRTH", "BREATH"}, {"RAND", "RANDOM\nVOWEL"},
-    {"ROTR", "ROTARY\nSPEAKER"}, {"INT2", "OSC 2\nINTERVAL"}, {"INT3", "OSC 3\nINTERVAL"}, {"REG", "BARS"},   /* (WHEEL's registration list is BARS) */
+    {"ROTR", "ROTARY\nSPEAKER"}, {"INT2", "OSC 2\nINTERVAL"}, {"REG", "BARS"},   /* (WHEEL's registration list is BARS) */
     {"STRC", "TEXTURE"}, {"BRIT", "BRIGHT"}, {"ACC", "ACCENT"}, {"EXC", "EXCITER\nMIX"}, {"CHRD", "CHORD"},
     {"DENS", "DENSITY"}, {"DRFT", "DRIFT"},
     {"ALG", "ALGO"}, {"FB", "FEEDBACK"}, {"MLVL", "MOD LEVEL"}, {"MRAT", "MOD RATIO"}, {"MEG", "MOD ENV"}, {"VMOD", "VELOCITY MOD"},
@@ -1252,7 +1248,6 @@ static const char *const VAL_SHOWN[][3] = {
     {"MODE", "DN", "DOWN"}, {"MODE", "UPDN", "UP AND DOWN"}, {"MODE", "RND", "RANDOM"}, {"MODE", "DNUP", "DOWN AND UP"}, {"MODE", "CONV", "CONVERGE"},
     {"MODE", "DIVG", "DIVERGE"}, {"MODE", "SEQ", "SEQUENCE"},                                  /* ARP MODE */
     {"MODE", "DIGI", "DIGITAL"}, {"MODE", "PING", "PING-PONG"}, {"MODE", "RAND", "RANDOM"}, {"MODE", "OCT+", "OCTAVE UP"},   /* DELAY MODE */
-    {"MODE", "NOT", "NOTCH"},                                                                   /* TRIO TYPE */
     {"ROUTE", "PARAL", "PARALLEL"},                                                             /* TWIN CHAIN ROUTE */
     {"CURVE", "LIN", "LINEAR"}, {"CURVE", "EXP", "EXPONENTIAL"},
     {"CLK", "INT", "INTERNAL"}, {"ROUT", "OWN CH", "PART CHANNEL"}, {"ROUT", "SELECTED", "ANY CHANNEL"},
@@ -1263,7 +1258,6 @@ static const char *const VAL_SHOWN[][3] = {
     {"REG", "CLARI", "CLARINET"}, {"REG", "CHAPL", "CHAPEL"}, {"REG", "BRITE", "BRIGHT"},        /* WHEEL's BARS list */
     {"PERC", "2ND", "SECOND"}, {"PERC", "3RD", "THIRD"}, {"PERC", "2SOFT", "SECOND\nSOFT"}, {"PERC", "3SOFT", "THIRD\nSOFT"},
     {"PERC", "2SLOW", "SECOND\nSLOW"}, {"PERC", "3SLOW", "THIRD\nSLOW"},                        /* WHEEL's PERCUSSION (the real organ's tabs) */
-    {"WAVE", "2xPULSE+TRI", "2xPULSE+\nTRI"}, {"WAVE", "2xSAW+TRI", "2xSAW+\nTRI"}, {"WAVE", "PULSE&SAW", "PULSE&\nSAW"}, {"WAVE", "PULSE&NOISE", "PULSE&\nNOISE"},   /* TRIO's WAVE: too wide for its card in one line */
     {"TABLE", "SAWSQ", "SQUARE\nSAW"}, {"TABLE", "HARM", "HARMONICS"}, {"TABLE", "ODD", "SQR\nSWEEP"}, {"TABLE", "RESO", "FILTER\nSWEEP"}, {"TABLE", "DIGI", "FM"},
     {"TABLE", "HOOVR", "HOOVER"}, {"TABLE", "WOBBL", "WOBBLE"}, {"TABLE", "USR1", "USER 1"}, {"TABLE", "USR2", "USER 2"}, {"TABLE", "USR3", "USER 3"},   /* WAVE (the stored names stay the keys) */
     {"TABLE", "FORMT", "FORMANT"}, {"TABLE", "BASIC", "BASIC\nSHAPES"}, {"TABLE", "STACK", "CHORD\nSTACK"},   /* (b21) */
@@ -1331,7 +1325,7 @@ static const char *desc_shown(const param_desc_t *d)
         return "PITCH\nDROP";
     if (d == &ENG_WAVE.edit[2])                       /* WAVE's WARP (the stored BEND) is WARP MODE's amount (b21) */
         return "WARP\nAMOUNT";
-    if (d == &ENG_ANALOG.edit[4])                     /* ANALOG's PW (PWM's width, audit P09): PULSE WIDTH is too wide for the AUTOMATION list and MIDI LEARN's line; TRIO's keeps it */
+    if (d == &ENG_ANALOG.edit[4])                     /* ANALOG's PW (PWM's width, audit P09): PULSE WIDTH is too wide for the AUTOMATION list and MIDI LEARN's line */
         return "PWM";
     if (d == &ENG_WAVE.edit[3])                       /* WAVE's SYNC is a hard sync of the table's phase */
         return "HARD\nSYNC";
@@ -1347,8 +1341,6 @@ static const char *desc_shown(const param_desc_t *d)
         return "LFO 2\nDEPTH";
     if (d->names == N_FM6_PATCH)                      /* FM6's SLOT: where the voice comes from (the MULTIS page's SLOT stays) */
         return "SOURCE";
-    if (d->names == N_TRIO_MODE)                      /* TRIO's filter MODE is its TYPE */
-        return "TYPE";
     return label_shown(d->label);
 }
 /* the same in one line (b holds n): the header, PARAMETER LOCKS, MIDI LEARN */

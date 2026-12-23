@@ -1855,7 +1855,7 @@ static int card_hidden_vp(const int16_t *vp)
         return 1;
     /* (FM6's AMP ENV knobs show; they carry the carrier operators' envelopes, eng_fm6.c fm6_env_derive) */
     if ((vp == &t->p[P_ED_SHP] || vp == &t->p[P_LD_SHP] || vp == &t->p[P_E2SHP] || vp == &t->p[P_L2SHP]) && mod_shp_inert(t))   /* the SHAPE depths
-                                                         * of AMP DEST, LFO 1 DEST, ENV 2 DEST, LFO 2 DEST with a wave that has no shape input (mod.c mod_shp_inert: ANALOG not PWM / SYNC, TRIO with no pulse) */
+                                                         * of AMP DEST, LFO 1 DEST, ENV 2 DEST, LFO 2 DEST with a wave that has no shape input (mod.c mod_shp_inert: ANALOG not PWM / SYNC) */
         return 1;
     if (ENGINES[t->eng_req % NENGINES]->ownenv && (vp == &t->p[P_ED_PIT] || vp == &t->p[P_ED_SHP] || vp == &XV(t, X_ESAT)))   /* AMP DEST's PITCH, TIMBRE and SATURATION take ENV 1, which an engine with its own operator envelopes (FM6) does not run (core.h ownenv; docs/MOD_INERT_TABLE.md OWN ENV) */
         return 1;

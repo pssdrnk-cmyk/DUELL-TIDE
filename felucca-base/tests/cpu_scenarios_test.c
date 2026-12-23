@@ -176,7 +176,7 @@ static double run(const scn_t *s)
     return sum / 160.0 * 100.0 / HB;
 }
 static scn_t base(void) { scn_t s = {-1, 0, 8, -1, 0, 0, DM_LAYER, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1}; return s; }
-static const char *EN[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
+static const char *EN[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
 static const char *RN[5] = {"ROOM", "SPRING", "HALL", "SHIM", "RESO"};
 static void pr(const char *what, const scn_t *s) { double a = run(s); printf("%-78s avg %6.1f %%  peak half %6.1f %%\n", what, a, last_peak); fflush(stdout); }
 
@@ -313,7 +313,7 @@ static void cap_tests(void)
         {"#47 GLASS HALL (FM6) + #60 DIGITAL PAD (WAVE), 24 dB LP both", "FM6", "GLASS HALL", "WAVE", "DIGITAL PAD", 3, DM_SPLIT},
         {"#47 GLASS HALL (FM6) + #60 DIGITAL PAD (WAVE) as stored", "FM6", "GLASS HALL", "WAVE", "DIGITAL PAD", 0, DM_SPLIT},
         {"#109 LESLIE STORM (WHEEL) 24 dB HP + #37 PAN WHISTLE (PHYS)", "WHEEL", "LESLIE STORM", "PHYS", "PAN WHISTLE", 1, DM_SPLIT},
-        {"#117 GLASS SHARDS (ANALOG) 24 dB HP + #53 CHIP CHAPEL (TRIO)", "ANALOG", "GLASS SHARDS", "TRIO", "CHIP CHAPEL", 1, DM_SPLIT},
+        {"#117 GLASS SHARDS (ANALOG) 24 dB HP + #53 CHIP CHAPEL (ANALOG)", "ANALOG", "GLASS SHARDS", "ANALOG", "CHIP CHAPEL", 1, DM_SPLIT},
         {"#13 CARTRIDGE (ANALOG) 24 dB HP + #70 WIRE HARP (PHASE)", "ANALOG", "CARTRIDGE", "PHASE", "WIRE HARP", 1, DM_SPLIT},
     };
     uint32_t i, c[2], k[2], e[2], cap[2], ok = 1;
@@ -607,8 +607,8 @@ int main(void)
     }
 
     if (strchr(sec, 'P')) {                       /* the voice cap's table (voice.c VCOST): a voice of each engine's heaviest sound (2a) */
-        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
-        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "GHOST VOICES", "CHIP CHAPEL", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
+        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "VOICE", "WHEEL", "PHYS", "NOISE", "WAVE"};
+        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "GHOST VOICES", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
         double idle, v[4];
         uint32_t q, m, nv;
         s = base(); s.n1 = 0; s.e1 = (int)eng_named("ANALOG"); idle = run(&s);
@@ -664,7 +664,7 @@ int main(void)
         s.perf = 1; s.space = 100; pr("W .. + PERFORM R16+FLG+PHS+DRV+PUMP, SPACE +100", &s);
     }
     if (strchr(sec, 'E')) {                       /* morph, realistic */
-        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "TRIO"}, {"PHYS", "NOISE"}};
+        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "GROUND"}, {"PHYS", "NOISE"}};
         static const int FD[3] = {0, 64, 127};
         uint32_t q, f;
         for (q = 0; q < 4; q++) {
@@ -684,7 +684,7 @@ int main(void)
         }
     }
     if (strchr(sec, 'M')) {                       /* which values a factory End B moves (fader 127), and the cost of each alone */
-        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "TRIO"}, {"PHYS", "NOISE"}};
+        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "GROUND"}, {"PHYS", "NOISE"}};
         uint32_t q, pi, id;
         for (q = 0; q < 4; q++) {
             s = base(); s.e1 = (int)eng_named(PA[q][0]); s.k1 = 0; s.n1 = 4; s.e2 = (int)eng_named(PA[q][1]); s.k2 = 0; s.n2 = 4; s.morph = 3; g_fader = 127;
@@ -699,7 +699,7 @@ int main(void)
         g_fader = 64;
     }
     if (strchr(sec, 'X')) {                       /* the stages a small move wakes */
-        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "TRIO"}};
+        static const char *PA[][2] = {{"ANALOG", "PHASE"}, {"FM6", "WAVE"}, {"WHEEL", "GROUND"}};
         static const int XS[] = {0, 1, 2, 4, 8, 16, 31};
         static const char *XN[] = {"Original", "CUT 82>78 (filter wakes)", "DIST send 0>7", "CHO/DLY/REV sends 0>small", "SPREAD 0>6", "LFO AMP/SHP depth 0>small", "all of these"};
         uint32_t q, x;
@@ -771,7 +771,7 @@ int main(void)
         }
     }
     if (strchr(sec, 'F')) {                       /* bursts */
-        static const char *EN2[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE", "TRIO"};
+        static const char *EN2[] = {"ANALOG", "FM6", "PHASE", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         double st, pk;
         for (i = 0; i < 8; i++) {
             ei = eng_named(EN2[i]);

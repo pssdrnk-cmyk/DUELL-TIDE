@@ -1878,10 +1878,10 @@ int PATCH_TEST_MAIN(void)
         for (i = 0; i < NMSLOT; i++)
             ok &= t->p[MSLOT_ID(i)] == MS_LFO && t->p[MSLOT_ID(i) + 2u] == 10;
         ck("  a full matrix: the turn takes no slot, changes none and says MATRIX FULL", ok);
-        set_engine_of(t, 6u);                           /* (TRIO: engines.c ENGINES[6]) */
+        set_engine_of(t, 11u);                          /* (NOISE: engines.c ENGINES[11]) */
         ui.page = (uint8_t)e2;
         page_entered();
-        ck("  another engine (TRIO): EDIT 2 has its eighth card alone", pg_id(&PAGES[e2], 1) == 0xFFu && pg_id(&PAGES[e2], 2) == 0xFFu && !wv_e2_card(&PAGES[e2], 1));
+        ck("  another engine (NOISE): EDIT 2 has its eighth card alone", pg_id(&PAGES[e2], 1) == 0xFFu && pg_id(&PAGES[e2], 2) == 0xFFu && !wv_e2_card(&PAGES[e2], 1));
         set_engine_of(t, ENGI_WAVE);
     }
 
