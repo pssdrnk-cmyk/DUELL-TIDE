@@ -661,6 +661,39 @@ static void drones(void)
     (void)amt; (void)set;
 }
 
+/* b22: every value that can be locked, on both parts, through SAVE, a power cycle and LOAD. (A lock on a target from 128 up, PITCH, TIMBRE, LEVEL, SUB LEVEL, the buses, SPACE, saved and then read DAMAGED:
+ * its flag, the place byte's bit 7, was taken for a part number) */
+static void locks_all(void)
+{
+    static motion_store_t was;
+    uint32_t id, pi, i, n = 0, far = 0;
+    char msg[48];
+    power_cycle();
+    song.playing = 0;
+    project_load(4u);
+    motion.count = 0;
+    for (id = 0; id < 256u; id++)
+        for (pi = 0; pi < NSHOWN && motion_param(id); pi++) {
+            const param_desc_t *d = lock_desc_of(eng_idx(trk[pi].eng_req), id);
+            n++;
+            far += id >= 128u && motion_put(&trk[pi], 3u + pi, id, (int16_t)(d->min + (d->max - d->min) / 3), MOTION_LOCK) == 0;
+            if (id < 128u)
+                (void)motion_put(&trk[pi], 3u + pi, id, (int16_t)(d->min + (d->max - d->min) / 3), MOTION_LOCK);
+        }
+    was = motion;
+    ck("b22: a lock on every value that can have one, on both parts (at least 12 targets from 128 up), is taken", was.count == n && n <= MOTION_MAX && far >= 24u);
+    ck("  the multi with them saves", project_save_as(4u, "ALL LOCKS") == 0u);
+    power_cycle();
+    ck("  after a power cycle its slot is not DAMAGED", project_used(4u) && !multi_bad(4u) && !project_factory(4u));
+    project_load(4u);
+    str_cpy(msg, ui.msg, sizeof msg);
+    for (i = 0; i < was.count && i < motion.count; i++)
+        if (memcmp(&was.event[i], &motion.event[i], sizeof was.event[0]))
+            break;
+    printf("multi: %u locks saved, %u loaded (%s)\n", was.count, motion.count, msg);
+    ck("  it loads with every lock as it was, on its part, step and target", motion.count == was.count && i == was.count);
+    project_erase(4u);
+}
 int main(void)
 {
     static track_t ref[NSHOWN];
@@ -1788,6 +1821,7 @@ int main(void)
            MU_G_AT + 2u * MU_NG + NSHOWN * (MU_PART_FIX + MBV_MAX + NSTEP * MU_STEP + UPF_PK) + 1u + 2u <= MU_REC_MAX);
     }
     drones();                                        /* TIDE b6: M17 AMB DUNEHORN, M18 AMB GROWL, ROM only */
+    locks_all();
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
     editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed: last) */
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);
