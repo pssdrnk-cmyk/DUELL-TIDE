@@ -155,8 +155,8 @@ static void scenes(void)
 {
     static int32_t o[2 * CTL], b[CTL];
     uint32_t sc, k, i, j, quiet = 0;
-    double worst = 0;
-    int32_t peak = 0, pdc = 0, psc = 0, top[AS_N] = {0}, step[AS_N] = {0}, last = 0, jump = 0, jsc = 0, big = 0;
+    double worst = 0, dcs[AS_N] = {0};
+    int32_t peak = 0, psc = 0, top[AS_N] = {0}, step[AS_N] = {0}, last = 0, jump = 0, jsc = 0, big = 0;
     char what[200], names[120] = "";
     for (sc = 0; sc < AS_N; sc++)
         for (k = 0; k < 16u; k++) {
@@ -177,14 +177,18 @@ static void scenes(void)
                 }
             }
             dc = fabs(dc) / (3.0 * FS) / 32768;
-            if (dc > worst) worst = dc, pdc = (int32_t)sc;
+            if (dc > dcs[sc]) dcs[sc] = dc;
+            if (dc > worst) worst = dc;
         }
     for (sc = 0; sc < AS_N; sc++)
         if (top[sc] < 300)
             quiet++, snprintf(names + strlen(names), sizeof names - strlen(names), " %s", N_ATMOS[sc]);
     snprintf(what, sizeof what, "every scene sounds%s%s", quiet ? ", but not:" : "", names);
     check(what, !quiet);
-    snprintf(what, sizeof what, "no DC at the corners of the knobs: at most %.2f %% of full scale (%s)", worst * 100, N_ATMOS[pdc]);
+    snprintf(what, sizeof what, "no DC at the corners of the knobs: at most %.2f %% of full scale", worst * 100);
+    for (sc = 0; sc < AS_N; sc++)                       /* (each one over 1 %, not the worst alone: it hid four others) */
+        if (dcs[sc] >= .01)
+            snprintf(what + strlen(what), sizeof what - strlen(what), ", %s %.2f", N_ATMOS[sc], dcs[sc] * 100);
     check(what, worst < .01);
     snprintf(what, sizeof what, "no sample at full scale at the corners: the loudest %.1f dB (%s)", 20 * log10((peak + 1) / 32768.0), N_ATMOS[psc]);
     check(what, peak < 32767);

@@ -1392,7 +1392,7 @@ SOUNDS = [
     # The number is Felucca's factory preset NOISE WIND's of before (b13: was OPEN SIZZLE, a drum). `bend`: a storm.
     dict(engine='ATMOS', idx=3, place=(11, 'NIGHT WIND'), name='NIGHT WIND', cat='FX', lcat='PERC', text=True, bseed=28032, bamt=25,  # #99 (listed at its place: no number moves)
          p={
-            'ATK': 90, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'VOICE': 'LEG', 'TWTYPE': 3, 'CUT2': 28, 'TRIM': 115, 'E1': 1, 'E2': 108, 'E3': 92, 'E4': 60, 'E5': 12,
+            'ATK': 90, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'VOICE': 'LEG', 'TWTYPE': 3, 'CUT2': 28, 'TRIM': 105, 'E1': 1, 'E2': 108, 'E3': 92, 'E4': 60, 'E5': 12,
             'E6': 110, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
          },
          bend={
@@ -2310,7 +2310,7 @@ SOUNDS = [
     # One voice (LEG). `bend`: a storm in the crown.
     dict(engine='ATMOS', idx=2, name='LEAVES', cat='FX', text=True, bseed=57027, bamt=25,  # #180
          p={
-            'ATK': 98, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 24, 'REV': 30, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 74, 'CUT2': 41, 'TRIM': 121, 'E1': 1, 'E2': 118, 'E3': 90, 'E4': 0, 'E5': 127,
+            'ATK': 98, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 24, 'REV': 30, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 74, 'CUT2': 41, 'TRIM': 113, 'E1': 1, 'E2': 118, 'E3': 90, 'E4': 0, 'E5': 127,
             'E6': 100, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
          },
          bend={
@@ -2335,7 +2335,7 @@ SOUNDS = [
     # The sea in the dark: waves, each another, and the suck back over the stones (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=6, name='BLACK TIDE', cat='FX', text=True, bseed=1685, bamt=20,  # #183
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 30, 'VOICE': 'LEG', 'TRIM': 108, 'E1': 5, 'E2': 80, 'E3': 86, 'E4': 72, 'E5': 25, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 30, 'VOICE': 'LEG', 'TRIM': 102, 'E1': 5, 'E2': 80, 'E3': 86, 'E4': 72, 'E5': 25, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'E3': 50, 'E5': 104, 'REV': 72,
@@ -2343,7 +2343,7 @@ SOUNDS = [
     # Whales far down: calls that glide and land on the root, the fifth, the octave, with long rests (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=7, name='WHALE CALL', cat='FX', text=True, bseed=1722, bamt=20,  # #184
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 58, 'VOICE': 'LEG', 'TRIM': 112, 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 44, 'E5': 75, 'E6': 110, 'E7': 0, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 58, 'VOICE': 'LEG', 'TRIM': 104, 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 44, 'E5': 75, 'E6': 110, 'E7': 0, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
             'E2': 104, 'E3': 96, 'E5': 112,

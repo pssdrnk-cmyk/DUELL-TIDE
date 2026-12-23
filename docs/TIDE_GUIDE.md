@@ -60,7 +60,28 @@ The other engines bring their own control:
 - **WHEEL** has BARS on knob 2, the drawbars.
 - **NOISE** has COLOUR.
 - **GROUND** has RUN, TONE, ALIVE and TAIL.
-- **ATMOS** has the four knobs of its scene, for the rain AMOUNT, CLOSE, SIZE and WIND. SCENE is on the ENGINE page, KEY (how far the place is in tune with your note) and BEAT (on which line of the beat things happen) on EDIT.
+- **ATMOS** has the four knobs of its scene, for the rain AMOUNT, CLOSE, SIZE and WIND. See below.
+
+**ATMOS, places you play.** Hold one long note, low in the mix, and pick a SCENE on the ENGINE page. The part is one place, however many keys you hold.
+
+| SCENE | What it is | Its four knobs |
+|---|---|---|
+| RAIN | a far wash, near drops | AMOUNT, CLOSE (far or beside you), SIZE (small high drops or big low ones), WIND (gusts) |
+| WIND | gusts that whistle | FORCE, GUSTS, WHISTLE (it sings on your note), LEAVES |
+| INSECTS | a warm night | SWARM (up to seven), SPEED, FAR, AIR (the night behind them) |
+| CITY | cars going past | TRAFFIC, SPEED (faster falls further), FAR (the kerb or behind the houses), WET |
+| PLANE | right over the house | JET (propellers or a jet), HEIGHT, SPEED, WHINE (the turbine) |
+| SEA | waves on stones | SWELL (small and quick or big and slow), BREAK (heaves or crashes), PEBBLES, FAR |
+| WHALE | calls that get answers | CALLS (a moan or a whole song), BEND (how far they glide), ROUGH, DEPTH (how far away) |
+| SONAR | inside a submarine | PING (soft and rare or loud and often), ECHO (its returns: how loud, how far apart), HULL (hum and creaks), DEPTH |
+| SPACE | falling radio whistlers | STORM (lightning), FALL (how long they fall), TONES (the chord under them), HISS |
+| UNCANNY | a voice, not human | VOWEL, SIZE (a giant's head or a doll's), AIR (sung or whispered), WRONG |
+| ENDLESS | climbs, never arrives | CLIMB (down, still, up), ANCHOR (the pitch climbs, or only the light on it), BODY, SPLIT (middle: one climb; left: a second one a step ahead; right: a second one the other way) |
+
+- **KEY** (EDIT page): how much of the place is in tune with your note. 0 is as in nature. Turned up, more and more of what happens (a drop, a call, a ping) lands exactly on the note's root, fifth or octave, and what sounds on (a whistle, an engine) bends there. From 100 up everything is on the note.
+- **BEAT** (EDIT page): FREE lets things happen by themselves. From 1/16 to 4 BAR they fall on that line of the clock: the car is beside you, the wave breaks, the call lands. A new note sets something off soon, in the new key; the insects only take its pitch.
+- **TIMBRE** of an LFO or an envelope moves the scene's first knob: a slow LFO 1 TIMBRE makes the rain come and go. The matrix reaches all four knobs, not SCENE, KEY and BEAT.
+- **The kick:** one the insects do not expect silences them, a steady one they get used to. In SPACE it can be the lightning that starts a whistler.
 
 **Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, ECHO and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 

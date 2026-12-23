@@ -946,7 +946,7 @@ static __attribute__((noinline)) const char *mod_dst_why(const track_t *t, int32
              : mod_e_inert(t, (uint32_t)(v - MD_E1)) ? "WAVE" : 0;   /* (a slot the current wave does not use) */
     }
     if ((v == MD_SHP || v == MD_E2SHP) && mod_shp_inert(t))   /* the shape input, unused with this wave */
-        return t->eng_req == ENGI_ATMOS ? "UNUSED" : "WAVE";
+        return "WAVE";
     if (v == MD_PAN && duell_mode_req == DM_SPLIT)
         return "DUEL";
     if (v == MD_BUS + 4 && dly_mode_why(G_DMRATE))      /* DELAY MODE: the delay modulation's RATE does nothing in RANDOM / OCT UP (the mode's name) */

@@ -28,7 +28,7 @@
  *       (owner, 2026-10-12: a sound 5..8 dB under the rest was heard "very low" while still above rule 1)  (quiet vs others)
  * Keep-as-designed (exempt from (1), (4) and (6), because the owner loves them as they are): none since 0.2.9 (BACKSPIN, a reversed
  * half-beat that fell away to a quiet body by design, went with the SLICE engine).
- * A PLACE (ATMOS) comes and goes by itself: judged by its loudest 1.5 s alone (gust level).
+ * A PLACE (ATMOS) comes and goes by itself: judged by its loudest 1.5 s (gust level) and by something being heard at 1 s (slow start).
  * A HIT (PERC, and an OTHER that is not sounding at 9 s: a one-shot) is judged by its PEAK alone: between -6 and -3 dBFS
  * (hit level), no weighted-loudness rule. Risers allowed to take longer than 2 s to reach the plateau: WHITE OUT, MOOR WIND,
  * LESLIE STORM (a swell is their sound); nothing else.
@@ -78,7 +78,10 @@ static const char *const AUDIT_KEEP[] = {"RAIN CHIMES"};   /* keep-as-designed: 
                                                 * pre-delay, audit E3, moved a little of its tail later: -21.1); the bank lane may lift it */
 
 /* a place (ATMOS, b22) comes and goes by itself under one long note: gusts, chirps, cars, calls with rests between them, so the median, a short tap and the time to the plateau say nothing about how
- * loud it is, and the insects' 4 to 5.4 kHz read some 3 dB low in the 6 kHz low-pass. Exempt from (1), (2), (4), (5), (6); instead its loudest 1.5 s is at AUDIT_GUST_LO .. HI */
+ * loud it is, and the insects' 4 to 5.4 kHz read some 3 dB low in the 6 kHz low-pass. Exempt from (1), (2), (4), (5), (6); instead its loudest 1.5 s is at AUDIT_GUST_LO .. HI.
+ * (3) as it stands says a place is there within a second; a car that drives up for 3 s, a plane that is overhead on the 4 bar line and a cricket between two chirps are not (b22: the scenes came in after
+ * the rule). What it guards is kept: at 1 s the place around them (the city's hum, the night's air) is heard, AUDIT_PLACE_L1 */
+#define AUDIT_PLACE_L1 (-40.0)
 #define AUDIT_GUST_LO (-23.5)
 #define AUDIT_GUST_HI (-17.0)
 
@@ -347,7 +350,7 @@ int main(void)
             why = "FAIL (quiet body)";
         else if (!hit && A->t3 > 2.0 && !au_riser(s))
             why = "FAIL (slow rise)";
-        else if (!hit && sound9 && A->l1 < A->w15 - 12.0)
+        else if (!hit && (au_gusts(s) ? A->l1 < AUDIT_PLACE_L1 : sound9 && A->l1 < A->w15 - 12.0))
             why = "FAIL (slow start)";
         else if (!hit && s->cat != CAT_PLUCK && s->cat != CAT_KEYS && s->cat != CAT_PERC && A->med16 < A->w15 - 10.0 && !au_keep(s))
             why = "FAIL (falls away)";

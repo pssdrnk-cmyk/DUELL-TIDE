@@ -655,13 +655,41 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 
 ## ATMOS  [SCENE: SCENE and the scene's four | PLACE: KEY BEAT (-)]  (TIDE b22, `eng_atmos.c` the frame, `at_*.c` the scenes)
 - Places, not notes: one voice, one place for the part, whatever keys are held. Every scene is made as it sounds; the note says where its pitched parts go. Hold one long root, play it in LEG with a slow attack (60 to 100) and a release of about 98.
-- **KEY:** 0 as in nature, 127 everything with a pitch on the note's root, fifth and octaves. 60 to 100 is where a place still sounds real and does not fight the chords.
-- **BEAT:** FREE, or a line from 1/16 to 4 BAR: the car is beside you, the wave breaks, the ping sounds on that line. It follows the transport, and counts at the tempo without it. A new note makes something happen at once.
-- **The knobs by scene:** RAIN AMOUNT CLOSE SIZE WIND; WIND FORCE GUSTS WHISTLE LEAVES; INSECTS SWARM SPEED FAR AIR; CITY TRAFFIC SPEED FAR WET; PLANE JET HEIGHT SPEED WHINE; SEA SWELL BREAK PEBBLES FAR; WHALE CALLS BEND ROUGH DEPTH; SONAR PING ECHO HULL DEPTH; SPACE STORM FALL TONES HISS; UNCANNY VOWEL SIZE AIR WRONG; ENDLESS CLIMB ANCHOR BODY SPLIT.
-- The insects hear the kick (the part's SIDECHAIN note): one they do not expect silences them, a steady one they get used to.
+- **KEY:** 0 as in nature. What happens (a drop, a car, a call, a ping, where a glide ends) is never half in tune: KEY is how many of them land exactly on the note's root, fifth or octave, the others stay wild. What sounds on (a whistle, a hum, propellers, an insect) bends there as far as KEY says. From 100 up everything is on the note, so 100 to 127 is one place; 50 to 80 still sounds real.
+- **BEAT:** FREE, or a line from 1/16 to 4 BAR: the car is beside you, the wave breaks, the whale's call and the whistler LAND on it (they start before it), the ping sounds, the mouth sets off for its next vowel, the climb arrives at the next root or fifth. It follows the transport, and counts at the tempo without it. A new note sets something off soon, in the new key (the insects only take its pitch). Slow things need long lines: 2 or 4 BAR for the sea, the plane, whales and whistlers.
+- **The knobs by scene, left .. right:**
+  - RAIN: AMOUNT drizzle .. downpour, CLOSE far wash .. near drops, SIZE small high .. big low drops, WIND even .. gusts.
+  - WIND: FORCE, GUSTS steady .. gusts and lulls, WHISTLE two bands on the note and its fifth, LEAVES.
+  - INSECTS: SWARM one after the other, up to seven, SPEED cold .. hot night, FAR near .. a carpet far off, AIR.
+  - CITY: TRAFFIC a car now and then .. a stream, SPEED and with it the fall of the pitch (hardly .. seven semitones), FAR kerb .. behind the houses, WET dry .. spray that hangs in the air.
+  - PLANE: JET propellers .. jet, HEIGHT over the roof .. high up, SPEED (and whether the propellers fall from the fifth or the octave), WHINE the turbine, heard while it comes.
+  - SEA: SWELL small and quick (2.5 s) .. big and slow (14 s; on a BEAT line only the size), BREAK heaves .. booms on the note and crashes, PEBBLES sand .. shingle, FAR at your feet .. behind the dunes. The biggest wave is every eighth.
+  - WHALE: CALLS deep moans .. a song of cries and whistles, BEND, ROUGH pure .. growling, DEPTH beside you .. only its echo.
+  - SONAR: PING soft and rare .. loud, often and sweeping, ECHO how loud and how far apart the three returns are (half, normal, double), HULL hum and creaks, DEPTH dry .. a long dark tail.
+  - SPACE: STORM a rare tick .. a crackle with whistlers over each other, FALL half a beat .. about five, TONES the chord made of noise, HISS.
+  - UNCANNY: VOWEL a hum .. oh to ah .. ah to ee, SIZE giant .. doll, AIR sung .. whispered, WRONG tired .. it stops breathing (about 43) .. its head changes size (55 on) .. its pitch stands still (70) .. two vowels at once (86 on).
+  - ENDLESS: CLIMB falls .. nearly still at 64 .. rises (an octave in 8 s at the ends), ANCHOR the pitch climbs .. only the light on a note that stays, BODY dark .. vocal, SPLIT 64 one climb, left a second one a step ahead, right a second one the other way.
+- **SHP (TIMBRE):** the scene's first knob. A slow LFO there is the weather: more and less rain, traffic, lightning.
+- The insects hear the kick (the part's SIDECHAIN note): one they do not expect silences them, a steady one they get used to. In SPACE a strike that is due waits up to half a second for a kick and then rests for about two bars.
 - Maps to: cutoff = the multimode filter after it (free for the player), the sends. Filter 2's COMB is not to be had: its memory is the engine's. A high-pass on filter 2 keeps a place out of the bass's way.
 - The matrix moves the scene's four knobs, not SCENE, KEY and BEAT.
-- Factory sounds: CITY RAIN, NIGHT WIND, INSECT NIGHT, LEAVES, NIGHT STREET, FLYOVER, BLACK TIDE, WHALE CALL, SONAR ROOM, WHISTLERS, NOBODY, ENDLESS.
+- Factory sounds (`tools/duell_sounds.py`; all LEG, attack 80 to 100, release 98, KTRK 0; the last column is what End B turns; the four air sounds have a high-pass on filter 2):
+
+  | Sound | SCENE | Its four knobs | KEY | BEAT | Sends | End B |
+  |---|---|---|---|---|---|---|
+  | #53 CITY RAIN | RAIN | AMOUNT 76, CLOSE 72, SIZE 58, WIND 60 | 64 | FREE | chorus 30, reverb 55 | AMOUNT 112, CLOSE 104, reverb 75 |
+  | #99 NIGHT WIND | WIND | FORCE 108, GUSTS 92, WHISTLE 60, LEAVES 12 | 110 | FREE | chorus 30, delay 20, reverb 80 | FORCE 104, WHISTLE 84, LEAVES 30 |
+  | #179 INSECT NIGHT | INSECTS | SWARM 104, SPEED 60, FAR 36, AIR 44 | 90 | FREE | chorus 20, reverb 40 | SWARM 50, FAR 76, AIR 84, reverb 60 |
+  | #180 LEAVES | WIND | FORCE 118, GUSTS 90, WHISTLE 0, LEAVES 127 | 100 | FREE | chorus 24, reverb 30 | FORCE 110, LEAVES 127, reverb 50 |
+  | #181 NIGHT STREET | CITY | TRAFFIC 58, SPEED 52, FAR 46, WET 70 | 110 | 2 BAR | reverb 34 | TRAFFIC 112, WET 116, reverb 56 |
+  | #182 FLYOVER | PLANE | JET 85, HEIGHT 60, SPEED 60, WHINE 44 | 110 | 4 BAR | reverb 34 | JET 20, HEIGHT 90, reverb 70 |
+  | #183 BLACK TIDE | SEA | SWELL 80, BREAK 86, PEBBLES 72, FAR 25 | 110 | 4 BAR | reverb 30 | BREAK 50, FAR 104, reverb 72 |
+  | #184 WHALE CALL | WHALE | CALLS 64, BEND 64, ROUGH 44, DEPTH 75 | 110 | FREE | reverb 58 | CALLS 104, BEND 96, DEPTH 112 |
+  | #185 SONAR ROOM | SONAR | PING 48, ECHO 80, HULL 60, DEPTH 65 | 110 | 2 BAR | reverb 40 | ECHO 112, HULL 110, DEPTH 108 |
+  | #186 WHISTLERS | SPACE | STORM 48, FALL 85, TONES 72, HISS 70 | 110 | 2 BAR | reverb 48 | STORM 112, TONES 110, reverb 70 |
+  | #187 NOBODY | UNCANNY | VOWEL 70, SIZE 50, AIR 46, WRONG 60 | 70 | 2 BAR | chorus 16, reverb 54 | AIR 92, WRONG 124 |
+  | #188 ENDLESS | ENDLESS | CLIMB 100, ANCHOR 80, BODY 72, SPLIT 64 | 110 | 2 BAR | chorus 30, reverb 50 | ANCHOR 12, BODY 108, reverb 70 |
+
 - Roles: the upper half of an **Atmosphere** part, over GROUND or a pad, low in the mix.
 
 ## Engines by recipe category (summary)
@@ -669,7 +697,7 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx, chip, oboe), FM6 (FM lead), WAVE (hard sync, hoover, flute, clarinet).
 - **PAD:** ANALOG (Juno, PWM, Prophet-like, string machine, drone), FM6 (glass), NOISE (texture pad), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
 - **PLUCK/KEYS:** FM6 (EP, bell, marimba, steel drum), PHYS (marimba, kalimba, vibes, harp, pluck, harpsichord, toy piano), WHEEL (organ), ANALOG (clav-like, pluck, brass stab), WAVE (koto, drawbars, chimes, DX pluck, brass, plate bell). (SAMPLE / SLICE's piano: retired in 0.2.9.)
-- **FX/OTHER:** ATMOS (rain, wind, insects, city, sea, space), NOISE (riser, wind, metal, reverse cymbal), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
+- **FX/OTHER:** ATMOS (rain, wind, insects, city, plane, sea, whales, sonar, space, a voice that is not one, an endless climb), NOISE (riser, wind, metal, reverse cymbal), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
 - **PERC (0.2.9):** ANALOG and WAVE (kick: a sine with a pitch drop), PHYS (tom: MEMB), NOISE (hats, snare).
 
 ## Where the sources and the code disagree or are unsure

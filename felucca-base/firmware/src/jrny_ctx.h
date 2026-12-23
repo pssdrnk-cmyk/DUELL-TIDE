@@ -78,18 +78,18 @@ static const uint8_t JRNY_CTX[188] = {
     155,   /* 7 10 HOUSE ORGAN: -17.7 dB, 472 Hz */
     211,   /* 7 11 ORGAN WASH: -10.7 dB, 626 Hz */
     218,   /* 7 12 ROTOR HAZE: -9.7 dB, 322 Hz */
-    150,   /* 8 0 CITY RAIN: -19.3 dB, 2934 Hz */
-    150,   /* 8 1 INSECT NIGHT: -18.8 dB, 4420 Hz */
-    174,   /* 8 2 LEAVES: -15.6 dB, 3556 Hz */
-    165,   /* 8 3 NIGHT WIND: -16.5 dB, 1567 Hz */
-      0,   /* 8 4 NIGHT STREET: -300.7 dB, 0 Hz */
-      0,   /* 8 5 FLYOVER: -300.7 dB, 0 Hz */
-      0,   /* 8 6 BLACK TIDE: -300.7 dB, 0 Hz */
-      0,   /* 8 7 WHALE CALL: -300.7 dB, 0 Hz */
-      0,   /* 8 8 SONAR ROOM: -300.7 dB, 0 Hz */
-      0,   /* 8 9 WHISTLERS: -300.7 dB, 0 Hz */
-      0,   /* 8 10 NOBODY: -300.7 dB, 0 Hz */
-      0,   /* 8 11 ENDLESS: -300.7 dB, 0 Hz */
+    150,   /* 8 0 CITY RAIN: -19.3 dB, 2929 Hz */
+    142,   /* 8 1 INSECT NIGHT: -19.8 dB, 4546 Hz */
+    173,   /* 8 2 LEAVES: -15.8 dB, 2420 Hz */
+    165,   /* 8 3 NIGHT WIND: -16.7 dB, 1469 Hz */
+    221,   /* 8 4 NIGHT STREET: -10.3 dB, 2392 Hz */
+     93,   /* 8 5 FLYOVER: -25.6 dB, 1694 Hz */
+    190,   /* 8 6 BLACK TIDE: -14.2 dB, 3818 Hz */
+     50,   /* 8 7 WHALE CALL: -30.6 dB, 344 Hz */
+    139,   /* 8 8 SONAR ROOM: -19.9 dB, 475 Hz */
+    124,   /* 8 9 WHISTLERS: -22.3 dB, 1072 Hz */
+    140,   /* 8 10 NOBODY: -19.8 dB, 800 Hz */
+     99,   /* 8 11 ENDLESS: -24.9 dB, 505 Hz */
      60,   /* 9 0 PAN WHISTLE: -29.7 dB, 991 Hz */
     253,   /* 9 1 SINGING BOWL: -5.5 dB, 2020 Hz */
     210,   /* 9 2 GHOST HARP: -10.8 dB, 352 Hz */

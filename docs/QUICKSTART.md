@@ -73,7 +73,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 1. Turn **PRESETS** to hear sounds. Turn **ALGORITHM** to select part 2 and load another.
 2. Go to the MODE page (with TIDE: TIDE SETTINGS, the PLAY MODE row) and try DUEL, STEREO, LAYER.
 3. Press **HOME** for the first page: the sound you hear, by name, with its waves.
-   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB.
+   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB, an ATMOS sound the four of its place (rain has AMOUNT, CLOSE, SIZE and WIND).
    - Hold **OCT-** and turn a knob: that value goes back to how the sound was loaded.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
    - **MORPH is on the next page, AUTO TIDE:** knob 1 moves the sound from A to B by hand (two steps a click).

@@ -42,7 +42,7 @@ static void boot(void)
     song.rec = 0;
     setup(0); setup(1);
 }
-static void at_step(track_t *t, uint32_t idx) { uint32_t n = 0; while (t->seq_idx != idx && n++ < 1000u) run(16); }
+static void st_step_at(track_t *t, uint32_t idx) { uint32_t n = 0; while (t->seq_idx != idx && n++ < 1000u) run(16); }
 static int said(const char *w) { return ui.msg_t && !strncmp(ui.msg, w, str_len(w)); }
 static int said_steps(const char *tool, uint32_t n)      /* ("RIPPLE  3 STEPS", "SWELL  1 STEP") */
 {
@@ -93,7 +93,7 @@ static void sw_case(uint32_t rec, uint32_t play, uint32_t p, uint32_t ripple)
     state(rec, play);
     snprintf(sc + str_len(sc), sizeof sc - str_len(sc), ", %s on part %u", TOOL[ripple], (unsigned)p + 1u);
     if (play)
-        at_step(&trk[p], 4);
+        st_step_at(&trk[p], 4);
     memcpy(pre, trk[p].step, sizeof pre);
     memcpy(other, trk[o].step, sizeof other);
     w0 = osig(pre);
