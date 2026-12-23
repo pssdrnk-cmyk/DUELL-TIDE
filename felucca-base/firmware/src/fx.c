@@ -3038,7 +3038,7 @@ static __attribute__((noinline)) void part_fx(mixpart_t *m)
     uint32_t n = m->n, pp = m->pp, fxm;
     int32_t pan_mv, pq;
     pan_mv = pan_follow(pp, m->pan_st, 0, m->spread);
-    pq = pan_x[pp] + ((t->p[P_PAN] - m->pan_st) * 256);  /* the pan this block mixes at, Q8: the smoothed stored pan plus the matrix's offset */
+    pq = pan_x[pp] + ((t->p[P_PAN] - m->pan_st) * 256) + atmos_pan(t);  /* the pan this block mixes at, Q8: the smoothed stored pan plus the matrix's offset */
     {
         int32_t dw0 = dist_x[pp], dlv = dist_live[pp];  /* (the followed SAT before and after this block's step, for the blend ramp) */
         t->p[P_DIST] = (int16_t)dist_follow(pp, t->p[P_DIST], 0);   /* the SAT this block runs at (put back below; mod_end puts the stored back too) */

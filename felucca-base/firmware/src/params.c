@@ -110,7 +110,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
 static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "-" /* 2: unused id */, "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "-" /* 5: unused id */,
-                                             "-" /* 6: unused id */, "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
+                                             "-" /* 6: unused id */, "WHEEL", "ATMOS" /* 8 (TIDE) */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
                                              "GROUND", /* 15 (TIDE) */

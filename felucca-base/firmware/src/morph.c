@@ -233,6 +233,7 @@ static const metag_t MET[] = {
      * as ANALOG's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
      * b21's WARP MODE (E5) and POSITION SPREAD (E8) are never rolled, WILD too (they draw as the unused slots did: a stored seed rolls the End B it did; BEND's amount is WARP's); what a roll or an edit made of it blends in the morph_build: between two counts continuously (rounded), OFF against a count it flips at the middle */
     {&ENG_WAVE, {T_NEV, T_C, T_CF(MF_CAP, 32), T_CF(MF_CAP, 32), T_EX, T_CF(MF_CAP, 10), T_EX, T_EX}},
+    {&ENG_ATMOS, {T_NEV, T_C, T_C, T_C, T_C, T_NEV, T_NEV, T_EX}},   /* SCENE, KEY, BEAT are the player's; the scene's four knobs roll */
     {&ENG_GROUND, {T_C, T_C, T_C, T_C, T_C, T_EX, T_EX, T_EX}},   /* RUN TONE DIRT ALIVE TAIL: every one continuous without a jump */
 };
 
@@ -1053,7 +1054,7 @@ static void morph_twin_roll(const int8_t *o, const int8_t *st, const int8_t *org
             end[id] = (int8_t)morph_cont(&rsx, g, pd, st[id], org[id], amount);
         } else if (g.kind == MK_STEP) {
             if (mr_below(&rsx, 100u) < amount)
-                end[id] = (int8_t)(id == P_TWTYPE ? morph_other(&rsx, TT_LP, (e == &ENG_WAVE || e == &ENG_PHYS || e == &ENG_GROUND ? TT_LADDER : TT_COMB) + 1, st[id])
+                end[id] = (int8_t)(id == P_TWTYPE ? morph_other(&rsx, TT_LP, (e == &ENG_WAVE || e == &ENG_PHYS || e == &ENG_GROUND || e == &ENG_ATMOS ? TT_LADDER : TT_COMB) + 1, st[id])
                                                   : morph_other(&rsx, pd->min, pd->max + 1, st[id]));
         } else if (g.kind == MK_EX && (g.flags & MF_DRAW)) {
             (void)xs32(&rsx);

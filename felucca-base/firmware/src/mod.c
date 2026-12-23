@@ -174,6 +174,8 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
         return "LOADS";
     if (e == ENGI_NOISE && (k == 2u || k == 3u))         /* (b22: DROPS and INSECTS stand where NOISE's own filter had its CUT and RES: a sound of before with a route there must not start to rain) */
         return "NO MOD";
+    if (e == ENGI_ATMOS && (!k || k > 4u))              /* (SCENE, KEY and BEAT are choices) */
+        return "NO MOD";
     return 0;
 }
 
@@ -216,6 +218,7 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
         return 0;
     m = e == &ENG_ANALOG ? 0x01u
       : e == &ENG_NOISE ? 0x0Du                                           /* (with DROPS and INSECTS, which a route does not move: mod_e_why) */
+      : e == &ENG_ATMOS ? 0xE1u                                           /* (SCENE, KEY, BEAT) */
       : e == &ENG_PHYS || e == &ENG_FM6 ? 0x01u : 0u;
     return (int)((m >> k) & 1u);
 }
@@ -706,7 +709,7 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
         {                                               /* per block: AMT 64 = the whole range */
             uint32_t id = mod_param(d);
             const param_desc_t *pd;
-            if (t->engine == ENGI_WAVE ? id == P_E0 : t->engine == ENGI_NOISE && (id == P_E2 || id == P_E3))
+            if (t->engine == ENGI_WAVE ? id == P_E0 : t->engine == ENGI_NOISE ? id == P_E2 || id == P_E3 : t->engine == ENGI_ATMOS && (id == P_E0 || id == P_E5 || id == P_E6))
                 continue;                               /* (WAVE's TABLE: a change would build a new table; NOISE's DROPS and INSECTS: mod_e_why. The other slots it
                                                          * fades, unused, FM6's SLOT, read at a note-on, have no reader in the block) */
             pd = mod_pd(t, id);

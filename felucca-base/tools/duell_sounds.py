@@ -2312,4 +2312,44 @@ SOUNDS = [
          bend={
             'E3': -64, 'FREEA': 76, 'REV': 50,
          }),
+    dict(engine='ATMOS', idx=0, name='SCN RAIN', cat='FX', text=True, bseed=1500, bamt=20,  # #181
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 0, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=1, name='SCN WIND', cat='FX', text=True, bseed=1537, bamt=20,  # #182
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 1, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=2, name='SCN INSECTS', cat='FX', text=True, bseed=1574, bamt=20,  # #183
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 2, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=3, name='SCN CITY', cat='FX', text=True, bseed=1611, bamt=20,  # #184
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 3, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=4, name='SCN PLANE', cat='FX', text=True, bseed=1648, bamt=20,  # #185
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 4, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=5, name='SCN SEA', cat='FX', text=True, bseed=1685, bamt=20,  # #186
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 5, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=6, name='SCN WHALE', cat='FX', text=True, bseed=1722, bamt=20,  # #187
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=7, name='SCN SONAR', cat='FX', text=True, bseed=1759, bamt=20,  # #188
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 7, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=8, name='SCN SPACE', cat='FX', text=True, bseed=1796, bamt=20,  # #189
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 8, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
+    dict(engine='ATMOS', idx=9, name='SCN UNCANNY', cat='FX', text=True, bseed=1833, bamt=20,  # #190
+         p={
+            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 9, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+         }),
 ]

@@ -206,7 +206,7 @@ static void f2_start(const track_t *t, const voice_t *v, f2s_t *s, f2k_t *k, uin
     } else if (ty == TT_COMB) {
         uint32_t pi = PART_OF(t), len;
         int16_t *line;
-        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u || eng_mem_owner[pi] == ENGI_GROUND + 1u ||
+        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u || eng_mem_owner[pi] == ENGI_GROUND + 1u || eng_mem_owner[pi] == ENGI_ATMOS + 1u ||
             (eng_mem_owner[pi] == ENGI_NOISE + 1u && t->engine != ENGI_NOISE)) {   /* (NOISE's air: another engine's eighth line runs over it, so NOISE must find the region zeroed when it comes back) */
             memset(eng_mem[pi].b, 0, ENG_MEM_PART);
             eng_mem_owner[pi] = 0;
