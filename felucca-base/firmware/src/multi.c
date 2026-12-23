@@ -309,6 +309,7 @@ static int mu_unpack(project_t *q, uint8_t amt[NSHOWN], uint8_t set[6], const ui
             return 0;
         d->engine = (uint8_t)e;
         d->preset = b[pos + 1];
+        d->own = 0;                                     /* (the multi's sound, not the saved one the part played, which project_capture noted) */
         amt[t] = b[pos + 2];
         fl = b[pos + 3];
         nb = b[pos + 4];
