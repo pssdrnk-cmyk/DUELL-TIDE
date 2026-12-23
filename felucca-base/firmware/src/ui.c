@@ -2080,6 +2080,8 @@ static void preset_go(uint32_t n)                    /* load place n of the list
  * A sound for part pi: program n = patch slot n (#n + 1), bank 0 and bank 1 alike;
  * bank 2: program n = the place #129 + n (the factory sounds past the 128; none past the last); programs 124..127 = #125..#128, the places the
  * USER slots displaced (their bank 0 numbers); each loads its slot: the saved version, else the factory sound;
+ * banks 3 and 4: the FACTORY sound whatever is saved on its place (a sequencer that must hear the same sound tomorrow): bank 3 program n = #n + 1
+ * (all 128: 124..127 are #125..#128 here, never a USER slot), bank 4 program n = #129 + n (nothing past the last);
  * whatever TYPE the PATCHES page shows (a program number must not move with a browsing filter); loaded as the PRESETS knob loads it
  * (load_begin / load_end: the part's notes off, an engine change fades, the MORPH at A from the new sound), the part's other settings kept,
  * the selection too (the load's functions work on the selected part: it is pointed at pi for the load only).
@@ -2091,7 +2093,8 @@ static void sound_label(const track_t *t, char *b);  /* (ui_draw.c: "#12 FOLD BA
 static int glide_box(uint32_t pi, uint32_t k);       /* (morph_glide.c) */
 static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
 {
-    uint32_t was = song.sel, glide = bank >> 15;
+    uint32_t was = song.sel, glide = bank >> 15, fac, e, fk;
+    char b[24];
     bank &= 0x7FFFu;
     if (pi == PCQ_MULTI) {
         if (prog < MU_SHOWN && project_used(prog)) {
@@ -2103,17 +2106,17 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
     }
     if (bank == 2u)                                  /* bank 2, program n = the place past the 128 (#129 + n; sl_load: 0 for none); 124..127 = #125..#128 */
         prog = prog >= UP_USER0 && prog < UP_BANK ? prog + UP_NUSER : prog + UP_BANK + UP_NUSER;
-    if (pi >= NSHOWN || bank > 2u || prog >= (bank == 2u ? UP_VSLOTS : UP_BANK))
+    else if (bank > 2u)
+        prog += bank > 3u ? UP_BANK + UP_NUSER : prog >= UP_USER0 ? UP_NUSER : 0u;
+    if (pi >= NSHOWN || bank > 4u || prog >= (bank >= 2u ? UP_VSLOTS : UP_BANK))
         return;
-    {                                                /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part
-                                                      * plays glides in (morph_glide.c glide_box); anything else loads as ever */
-        uint32_t e, fk;
-        char b[24];
-        if (glide && !up_used(prog) && sl_fac(prog, &e, &fk) && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
-            up_slot_label(b, prog);
-            b[str_len(b) + 1u] = 0;
-            b[str_len(b)] = ' ';
-            sl_name(prog, b + str_len(b));
+    fac = (bank > 2u || !up_used(prog)) && sl_fac(prog, &e, &fk);   /* (0: a saved sound, or an empty USER slot) */
+    if (fac) {                                       /* ("#12 FOLD BASS"; banks 3 and 4 say it too where a saved sound has the place) */
+        up_slot_label(b, prog);
+        str_cpy(b + str_len(b), " ", 2);
+        str_cpy(b + str_len(b), ds_name(e, fk), 13);
+        /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part plays glides in (morph_glide.c glide_box); anything else loads as ever */
+        if (glide && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
             ui_say(pi ? MSG_PC2 : MSG_PC1, b);
             return;
         }
@@ -2122,19 +2125,26 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
     {                                                /* a PC of a factory sound keeps the part's ducker, over the one a few of them have (owner 2026-12-07, the box: "pump should
                                                       * be applied considerably"), and its DISTANCE (b22, pc_far: as the armed glide does); a saved sound loads its own */
         int16_t dk[P_COUNT];
-        uint32_t i, fac = !up_used(prog);
+        uint32_t i, ok = 1;
         for (i = 0; i < P_COUNT; i++)
             dk[i] = trk[pi].p[i];
         pc_far = (uint8_t)fac;
-        if (sl_load(prog)) {
+        if (fac) {                                   /* (as sl_load loads one) */
+            if (e != TSEL->eng_req)
+                select_engine(e);
+            apply_preset(fk);
+        } else {
+            ok = (uint32_t)sl_load(prog);            /* (a saved one) */
+        }
+        if (ok) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
                 if (duck_param(i))
                     trk[pi].p[i] = dk[i];
             fm1_irq_on();
-        char b[24];
-        sound_label(TSEL, b);
-        ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+            if (!fac)
+                sound_label(TSEL, b);
+            ui_say(pi ? MSG_PC2 : MSG_PC1, b);
         }
         pc_far = 0;
     }

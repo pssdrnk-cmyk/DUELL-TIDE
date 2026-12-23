@@ -132,6 +132,158 @@ static uint32_t trig_stored(const uint8_t *raw, uint32_t pr)
 #ifndef PATCH_TEST_MAIN
 #define PATCH_TEST_MAIN main                        /* (tests/store_xver_test.c includes this file for its flash simulation and renames it) */
 #endif
+/* ui.c pc_recall as it was before banks 3 and 4 (e5443c79), word for word: banks 0..2 are compared against it */
+static void pc_recall_before(uint32_t pi, uint32_t prog, uint32_t bank)
+{
+    uint32_t was = song.sel, glide = bank >> 15;
+    bank &= 0x7FFFu;
+    if (pi == PCQ_MULTI) {
+        if (prog < MU_SHOWN && project_used(prog)) {
+            pc_multi = 1;
+            project_load(prog);
+            pc_multi = 0;
+        }
+        return;
+    }
+    if (bank == 2u)                                  /* bank 2, program n = the place past the 128 (#129 + n; sl_load: 0 for none); 124..127 = #125..#128 */
+        prog = prog >= UP_USER0 && prog < UP_BANK ? prog + UP_NUSER : prog + UP_BANK + UP_NUSER;
+    if (pi >= NSHOWN || bank > 2u || prog >= (bank == 2u ? UP_VSLOTS : UP_BANK))
+        return;
+    {                                                /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part
+                                                      * plays glides in (morph_glide.c glide_box); anything else loads as ever */
+        uint32_t e, fk;
+        char b[24];
+        if (glide && !up_used(prog) && sl_fac(prog, &e, &fk) && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
+            up_slot_label(b, prog);
+            b[str_len(b) + 1u] = 0;
+            b[str_len(b)] = ' ';
+            sl_name(prog, b + str_len(b));
+            ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+            return;
+        }
+    }
+    song.sel = (uint8_t)pi;
+    {                                                /* a PC of a factory sound (none has a ducker) keeps the part's ducker (owner 2026-12-07, the box: "pump should
+                                                      * be applied considerably"); a saved sound loads its own */
+        int16_t dk[P_COUNT];
+        uint32_t i, fac = !up_used(prog);
+        for (i = 0; i < P_COUNT; i++)
+            dk[i] = trk[pi].p[i];
+        if (sl_load(prog)) {
+            fm1_irq_off();                           /* (the ducker back in one piece) */
+            for (i = 0; fac && i < P_COUNT; i++)
+                if (duck_param(i))
+                    trk[pi].p[i] = dk[i];
+            fm1_irq_on();
+        char b[24];
+        sound_label(TSEL, b);
+        ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+        }
+    }
+    song.sel = (uint8_t)was;
+    sync_reload = 1;
+    ui_refresh();
+}
+/* banks 3 and 4: the factory sound whatever is saved on its place; banks 0..2 exactly as before them */
+/* every program change of banks 0..2 (each part, armed to glide or not) by fn, from the same start; h: a hash of what each leaves (the parts, their MORPH, the glide, the header's message) */
+static void pc_pass(void (*fn)(uint32_t, uint32_t, uint32_t), uint64_t *h, uint32_t *glides)
+{
+    static track_t t0[NTRK];
+    static __typeof__(mph) m0;
+    __typeof__(song) s0 = song;
+    __typeof__(gl) g0 = gl;
+    __typeof__(morph) r0 = morph;
+    uint32_t i, k, n0[NELEM(mm_loads)];
+    memcpy(t0, trk, sizeof trk), memcpy(m0, mph, sizeof mph), memcpy(n0, mm_loads, sizeof mm_loads);
+    for (*glides = i = 0; i < 3u * 128u * 4u; i++) {
+        uint32_t q[2] = {song.sel, 0};
+        const void *const P[7] = {trk, mph, &song, &gl, ui.msg, q, &sync_reload};
+        const size_t N[7] = {sizeof trk, sizeof mph, sizeof song, sizeof gl, 0, sizeof q, 1};
+        gl.on = 0, ui.msg_t = 0, ui.msg[0] = 0;
+        fn(i / 384u % 2u, i % 128u, i / 128u % 3u | i / 768u << 15);
+        *glides += gl.on != 0;
+        q[1] = (uint32_t)panic_req | (uint32_t)panic_keep << 8 | (uint32_t)gl_box << 16 | (uint32_t)ui.msg_t << 24;
+        h[i] = 14695981039346656037ull;
+        for (k = 0; k < 7u; k++)
+            for (size_t b = 0, e = k == 4u ? strlen(ui.msg) : N[k]; b < e; b++)
+                h[i] = (h[i] ^ ((const uint8_t *)P[k])[b]) * 1099511628211ull;
+    }
+    memcpy(trk, t0, sizeof trk), memcpy(mph, m0, sizeof mph), memcpy(mm_loads, n0, sizeof mm_loads);
+    song = s0, gl = g0, morph = r0;
+}
+static void pc_check(void)
+{
+    static const uint32_t SAVED[5] = {20u, UP_USER0 + 1u, UP_BANK + 2u, 200u, 60u};   /* #21, U2, #127, #175 (below: UP_NXTRA is no constant here), #61 */
+    uint32_t i, k, p, same = 0, all = 0, n3 = 0, n4 = 0, i4 = 0, glides = 0, extra = UP_VSLOTS - UP_BANK - UP_NUSER, sv[5];
+    int ok;
+    memcpy(sv, SAVED, sizeof sv);
+    sv[3] = UP_BANK + UP_NUSER + 46u;
+    song.sel = 0;
+    for (i = 0; i < 5u; i++) {
+        sl_load(5u + i);
+        trk[0].p[P_REL] = (int16_t)(40 + i);
+        up_patch_save_part(0, sv[i]);
+    }
+    sl_load(0u);
+    frame();
+    {
+        static uint64_t h[3][3 * 128 * 4];
+        uint32_t ctl = 0;
+        pc_pass(pc_recall_before, h[0], &glides);       /* (once before it counts: what lies outside the hash is then as a pass leaves it) */
+        pc_pass(pc_recall_before, h[0], &glides);
+        pc_pass(pc_recall_before, h[1], &glides);
+        pc_pass(pc_recall, h[2], &glides);
+        for (i = 0; i < NELEM(h[0]); i++, all++)
+            ctl += h[0][i] == h[1][i], same += h[1][i] == h[2][i];
+        printf("patch: banks 0 .. 2: %u of %u program changes leave what the code before banks 3 and 4 leaves (%u of them glide; that code against itself: %u)\n", same, all, glides, ctl);
+        ck("banks 0 .. 2, all 384 program changes, on each part, armed to glide or not: the same as before banks 3 and 4", same == all && ctl == all && glides > 20u);
+    }
+    for (p = 0; p < 128u; p++) {                        /* bank 3: #1 .. #128 */
+        uint32_t e, fk = 0;
+        char want[24];
+        e = ds_list_at(p, &fk);
+        snprintf(want, sizeof want, "#%u %s", p + 1u, ds_name(e, fk));
+        ui.msg_t = 0;
+        pc_recall(p & 1u, p, 3u);
+        n3 += trk[p & 1u].eng_req == eng_safe(e) && trk[p & 1u].preset == fk && !trk[p & 1u].user && !strcmp(ui.msg + 1, want) && song.sel == 0;
+    }
+    ck("bank 3, program n = the factory sound #n + 1, all 128 (124 .. 127 are #125 .. #128, no USER slot), also where a sound is saved; the header says its number and name", n3 == 128u);
+    for (p = 0; p < 128u; p++) {                        /* bank 4: #129 .. the last, nothing past it */
+        uint32_t e, fk = 0;
+        trk[0].preset = 0xEE;
+        e = p < extra ? ds_list_at(UP_BANK + p, &fk) : 0u;
+        pc_recall(0u, p, 4u);
+        n4 += p < extra && trk[0].eng_req == eng_safe(e) && trk[0].preset == fk && !trk[0].user;
+        i4 += p >= extra && trk[0].preset == 0xEE;
+    }
+    printf("patch: bank 4: %u of %u places past #128, %u programs past the last ignored\n", n4, extra, i4);
+    ck("bank 4, program n = the factory sound #129 + n, to the last; the programs past it are ignored", n4 == extra && i4 == 128u - extra);
+    ok = 1;
+    for (i = 0; i < 5u; i++) {                          /* the saved sound by its old number, the factory one by the new, value for value as the PATCHES page would load it */
+        uint32_t s = sv[i], e, fk, prog = s < UP_BANK ? s : s < UP_BANK + UP_NUSER ? s - UP_NUSER : s - UP_BANK - UP_NUSER;
+        int16_t v[P_COUNT];
+        if (sl_user(s))
+            continue;
+        pc_recall(0u, prog, s < UP_BANK ? 0u : 2u);
+        ok &= trk[0].user == s + 1u && trk[0].p[P_REL] == (int16_t)(40 + i);
+        pc_recall(0u, prog, s < UP_BANK + UP_NUSER ? 3u : 4u);
+        memcpy(v, trk[0].p, sizeof v);
+        ok &= !trk[0].user && up_used(s) && sl_fac(s, &e, &fk) && trk[0].preset == fk && trk[0].eng_req == eng_safe(e);
+        sl_restore(s);                                  /* (its place holds the factory sound again) */
+        sl_load(0u);
+        sl_load(s);
+        for (k = 0; k < P_COUNT; k++)
+            ok &= v[k] == trk[0].p[k] || duck_param(k); /* (the part keeps its ducker, as with any factory sound by program change) */
+    }
+    ck("  a place with a saved sound: banks 0 and 2 load the saved one, banks 3 and 4 the factory one, value for value; the record stays", ok);
+    sl_restore(sv[1]);
+    song.sel = 0;                                       /* (as the test had it) */
+    sl_load(20u);
+    trk[0].p[P_REL] = 33;
+    up_patch_save_part(0, 20u);
+    sl_load(20u);
+}
+
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -1195,10 +1347,11 @@ int PATCH_TEST_MAIN(void)
         pc_recall(0u, 20u, 0u);
         ck("  a saved slot loads its record by program change too", trk[0].user == 21u && trk[0].p[P_REL] == 33);
         pc_recall(0u, 128u, 0u);
-        pc_recall(0u, 5u, 3u);
+        pc_recall(0u, 5u, 5u);
         pc_recall(0u, UP_NXTRA, 2u);
         pc_recall(0u, UP_USER0 - 1u, 2u);
-        ck("  a program past the slots, past the last extra place (bank 2: 43 .. 123), or another bank (3): ignored", trk[0].user == 21u);
+        ck("  a program past the slots, past the last extra place (bank 2: 43 .. 123), or another bank (5): ignored", trk[0].user == 21u);
+        pc_check();
         {   /* b12: bank 2, programs 124..127 = the places the USER slots displaced, #125..#128 (their bank 0 numbers) */
             uint32_t fe3, fk3;
             pc_recall(0u, UP_USER0 + 1u, 2u);

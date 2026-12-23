@@ -828,10 +828,11 @@ static void test_journey_away_from_a(void)
 /* owner 2026-12-07, the Blipbrain box: CC119 then a PROGRAM CHANGE on a part's channel (DUEL, the part's own channel). A factory sound of the
  * engine the part plays goes on the other MORPH end and one AUTO TIDE trip (TIME, from the next downbeat) glides there, notes kept, MODE and
  * untouched; the next armed one glides back. Unarmed, another engine, CC119 0, or AUTO TIDE's own trip running: the PC loads as ever */
+static uint32_t box_bank = 1;
 static void box_pc(uint32_t ch, uint32_t arm, uint32_t slot)
 {
     midi_control(ch, 0, 0);
-    midi_control(ch, 32, 1);
+    midi_control(ch, 32, box_bank);
     if (arm)
         midi_control(ch, 119, 4);
     midi_pc(ch, slot);
@@ -896,6 +897,36 @@ static void test_box_glide(void)
     run(64);
     CHECK("box glide: AUTO TIDE's own trip running: the armed PC loads, the trip is not the box's", !gl_box && trk[0].preset == f2);
     glide_stop();
+    run(64);
+    transport_req = 2u; run(48);                         /* (a sound is saved while PLAY is stopped) */
+    trk[0].p[P_REL] = 55;                                /* banks 3 and 4: the factory sound whatever is saved on its place (here on s1), to glide into as well */
+    CHECK("box glide: (a saved sound on the first one's place)", !up_patch_save_part(0, s1 - 1u) && up_used(s1 - 1u));
+    transport_req = 1u; run(500);
+    box_pc(ch, 0, s2 - 1u);
+    run(64);
+    box_bank = 3u;
+    box_pc(ch, 1, s1 - 1u);
+    CHECK("box glide: bank 3, armed, a saved sound on the place: the factory sound glides in, nothing is loaded", gl.on && gl_box && gl.to == 1u && morph_to_of(0, 1u) == (int32_t)f1 && trk[0].preset == f2);
+    glide_stop();
+    box_bank = 1u;
+    box_pc(ch, 1, s1 - 1u);
+    run(64);
+    CHECK("box glide:   bank 1, armed: the saved one is loaded, as ever", !gl.on && trk[0].user == s1 && trk[0].p[P_REL] == 55);
+    box_bank = 3u;
+    box_pc(ch, 0, s1 - 1u);
+    run(64);
+    CHECK("box glide:   bank 3, not armed: the factory sound is loaded", !gl.on && !trk[0].user && trk[0].preset == f1 && trk[0].eng_req == e0 && up_used(s1 - 1u));
+    box_bank = 4u;
+    box_pc(ch, 0, 46u);
+    run(64);
+    CHECK("box glide:   bank 4, program 46: #175, GROUND", !gl.on && !trk[0].user && trk[0].eng_req == ENGI_GROUND && !trk[0].preset);
+    box_bank = 5u;
+    box_pc(ch, 0, s1 - 1u);
+    run(64);
+    CHECK("box glide:   bank 5: ignored", trk[0].eng_req == ENGI_GROUND);
+    box_bank = 1u;
+    transport_req = 2u; run(48);
+    sl_restore(s1 - 1u);
     transport_req = 2u; run(48);
     ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
     run(48);
