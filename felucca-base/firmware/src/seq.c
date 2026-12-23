@@ -1829,11 +1829,24 @@ static __attribute__((noinline)) void stop_all(void)
 #ifndef MIDI_DRAIN
 #define MIDI_DRAIN 16u                                 /* (a test may set another) */
 #endif
+#ifndef MIDI_DRAIN_ON
+#define MIDI_DRAIN_ON 6u                               /* .. of them at most this many note-ons (b23): each took the unit 35 .. 45 us, ten at once up to 830 us
+                                                        * of a block's 725. The seventh starts 0.7 ms later. Not when an All Notes Off waits behind them */
+#endif
 #define MIDI_TAKEN 0u                                  /* a real-time byte taken ahead of its turn (no USB-MIDI packet is 0) */
 static int midi_all_off(uint32_t pkt)                 /* CC 123 All Notes Off / CC 120 All Sound Off */
 {
     uint32_t d1 = (pkt >> 16) & 0x7Fu;
     return ((pkt >> 8) & 0xF0u) == 0xB0u && (d1 == 123u || d1 == 120u);
+}
+static inline __attribute__((always_inline)) int midi_is_on(uint32_t pkt) { return ((pkt >> 8) & 0xF0u) == 0x90u && ((pkt >> 24) & 0x7Fu); }
+/* STOP ALL: a note-on still waiting in the ring was played before it, so it does not start after it */
+static __attribute__((noinline)) void midi_drop_on(void)
+{
+    uint32_t j;
+    for (j = mi_r; j != mi_w; j++)
+        if (midi_is_on(midi_in_q[j % MQ]))
+            midi_in_q[j % MQ] = MIDI_TAKEN;
 }
 static void midi_in_take(uint32_t at)                 /* one event of the ring (at: its slot) */
 {
@@ -1860,7 +1873,7 @@ static void midi_in_take(uint32_t at)                 /* one event of the ring (
  * The arp switched on meanwhile: the rest go to it as held notes, as a key's would. Not inlined: out of the audio ISR's loops */
 static __attribute__((noinline)) void strum_block(void)
 {
-    uint32_t k, f;
+    uint32_t k, f, hi = 0;
     for (k = 0; k < 27u; k++) {
         if (kb_sw[k] && !--kb_sw[k]) {
             track_t *t = &trk[kb_trk[k] % NTRK];
@@ -1884,8 +1897,10 @@ static __attribute__((noinline)) void strum_block(void)
             in_key = 0;
         }
     }
-    for (f = 0; f < MCHORD_N; f++) {
+    for (f = 0; f < mchord_hi; f++) {
         mchord_t *m = &mchord[f];
+        if (m->id)
+            hi = f + 1u;
         if (m->id && m->wait && !--m->wait) {
             do {
                 mchord_tone(m, m->n);
@@ -1893,6 +1908,7 @@ static __attribute__((noinline)) void strum_block(void)
             } while (!m->wait && m->n < m->tot);
         }
     }
+    mchord_hi = hi;
 }
 
 /* everything that happens between two rendered blocks */
@@ -1935,6 +1951,7 @@ static void events_block(uint32_t n)
     } else if (transport_req == 4u) {                 /* PLAY STOP twice or held: STOP ALL */
         midi_bar &= 0x7Fu;
         stop_all();
+        midi_drop_on();
         transport_req = 0;
     } else if (transport_req == 3u) {                 /* GLO + PLAY: from the top without stopping (INT clock) */
         if (!clock_mode) {
@@ -2037,11 +2054,15 @@ static void events_block(uint32_t n)
     keyboard_block();
     EVL(2u, evz);
     {                                                 /* USB-MIDI (and TRS) in: at most MIDI_DRAIN events a block, */
-        uint32_t w = mi_w, end = w - mi_r > MIDI_DRAIN ? mi_r + MIDI_DRAIN : w, j;   /* the rest the next block, in order */
-        for (j = end; j != w; j++)                    /* an All Notes Off / All Sound Off further on: everything up to it now (never late, never */
+        uint32_t w = mi_w, end = w - mi_r > MIDI_DRAIN ? mi_r + MIDI_DRAIN : w, j, on = 0, all = mi_r;   /* the rest the next block, in order */
+        for (j = mi_r; j != w; j++)                   /* an All Notes Off / All Sound Off further on: everything up to it now (never late, never */
             if (midi_all_off(midi_in_q[j % MQ]))      /* ahead of the notes before it) */
-                end = j + 1u;
+                all = j + 1u;
+        if ((int32_t)(all - end) > 0)
+            end = all;
         while (mi_r != end) {
+            if ((int32_t)(mi_r - all) >= 0 && midi_is_on(midi_in_q[mi_r % MQ]) && ++on > MIDI_DRAIN_ON)
+                break;
             midi_in_take(mi_r++ % MQ);
             EVL(3u, evz);
         }

@@ -133,6 +133,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
     if (n > 1u || nn[0] != note)
         for (f = 0; f < MCHORD_N && mchord[f].id; f++)
             ;
+    mchord_hi = MCHORD_N;                       /* (b23: chord.c's searches stop at this mark; the reference keeps its own loop) */
     if (f == MCHORD_N) {                          /* no room to keep a chord: the note alone */
         n = 1;
         nn[0] = (uint8_t)note;
@@ -164,6 +165,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
         if (n > 1u || nn[0] != note)
             for (f = 0; f < MCHORD_N && mchord[f].id; f++)
                 ;
+        mchord_hi = MCHORD_N;
         if (f == MCHORD_N) {
             n = 1;
             nn[0] = (uint8_t)note;

@@ -33,14 +33,17 @@ static const int8_t CHORD_SHAPE[CH_MIN11 - CH_MAJ + 1][CHORD_MAX] = {
     {0, 3, 10, 14}, {0, 4, 11, 14}, {0, 2, 7, -1}, {0, 4, 7, 14}, {0, 5, 10, 15},   /* the house / dub shapes (audit, lane S extend): MIN9 MAJ9 SUS2 ADD9 and the quartal MIN11 (no fifth) */
 };
 
-static uint8_t kb_chord[27][CHORD_MAX], kb_chn[27];   /* the notes key k started (kb_chn 0: none) */
-static uint8_t kb_chord2[27][CHORD_MAX], kb_chn2[27];  /* LAYER: the same key's notes on part 2 (its own chord) */
+#define KB_CHN 28u                       /* 27 keys; a whole number of words, so kb_none reads them as such */
+static uint8_t kb_chord[27][CHORD_MAX], kb_chn[KB_CHN] __attribute__((aligned(4)));   /* the notes key k started (kb_chn 0: none) */
+static uint8_t kb_chord2[27][CHORD_MAX], kb_chn2[KB_CHN] __attribute__((aligned(4)));  /* LAYER: the same key's notes on part 2 (its own chord) */
 /* STRUM (item 144): key k's chord has kb_ctot[k] tones, kb_chn[k] of them started; kb_sw[k] blocks until the next one (0: none waits); kb_svel[k]
  * the velocity they play. kb_ctot2 / kb_sw2: LAYER part 2's copy */
 static uint8_t kb_ctot[27], kb_sw[27], kb_ctot2[27], kb_sw2[27], kb_svel[27];
 typedef struct { uint8_t id, ch, src, n, note[CHORD_MAX], tot, wait, vel; } mchord_t;   /* id: track + 1, 0 = free; n the tones started, tot the chord's (STRUM: the rest wait,
                                                                                 * wait blocks to the next one; vel the note's) */
 static mchord_t mchord[MCHORD_N];
+static uint32_t mchord_hi;                      /* no chord is kept at or above this slot (mchord_free raises it, strum_block lowers it once a block): the searches below stop there. They run for
+                                                 * every tone of every note message, 24 slots each time before (b23) */
 /* the last chord played per track (the CHORD page shows it): its root, notes, and the shape's tones above the
  * root (bit i = i semitones, 0..11) */
 static struct { uint8_t root, n, note[CHORD_MAX]; uint16_t mask; uint8_t gen; } chord_last[NTRK];
@@ -220,17 +223,37 @@ static void chord_name(char *b, uint32_t root, uint32_t mask)
 static mchord_t *mchord_of(uint32_t ch, uint32_t src, uint32_t id)
 {
     uint32_t i;
-    for (i = 0; i < MCHORD_N; i++)
+    for (i = 0; i < mchord_hi; i++)
         if (mchord[i].id == id && mchord[i].ch == ch && mchord[i].src == src)
             return &mchord[i];
     return 0;
 }
 
+/* a free slot for a chord (MCHORD_N: none) */
+static inline __attribute__((always_inline)) uint32_t mchord_free(void)
+{
+    uint32_t f;
+    for (f = 0; f < MCHORD_N && mchord[f].id; f++)
+        ;
+    if (f < MCHORD_N && f >= mchord_hi)
+        mchord_hi = f + 1u;
+    return f;
+}
+
+/* no key holds a note (kb_chn or kb_chn2 all 0). Asked for every tone of every note message, where the search through 27 keys cost the unit 4 us a tone (b23) */
+static inline __attribute__((always_inline)) int kb_none(const uint8_t *c)
+{
+    typedef uint32_t __attribute__((may_alias)) w_t;
+    const w_t *w = (const w_t *)(const void *)c;
+    return !(w[0] | w[1] | w[2] | w[3] | w[4] | w[5] | w[6]);
+}
+_Static_assert(KB_CHN == 7u * 4u, "chord.c kb_none: seven words");
+
 /* a MIDI-held chord of track id - 1 sounds note */
 static int mchord_held(uint32_t id, uint32_t note)
 {
     uint32_t i, j;
-    for (i = 0; i < MCHORD_N; i++)
+    for (i = 0; i < mchord_hi; i++)
         if (mchord[i].id == id)
             for (j = 0; j < mchord[i].n; j++)
                 if (mchord[i].note[j] == note)

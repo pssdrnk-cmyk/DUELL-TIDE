@@ -575,6 +575,7 @@ static int usb_burst_test(void)
 }
 /* DUELL 0.2.11 (SPEC 6.3): the MIDI-in drain takes at most MIDI_DRAIN (16) events a block, the rest the next block in order; real-time
  * bytes are taken at once (in their order, once), an All Notes Off pulls the drain up to it (in order) */
+static int any_gate(void);
 static int drain_test(void)
 {
     int bad = 0; uint32_t i; int16_t ref[P_COUNT], got[P_COUNT];
@@ -609,6 +610,20 @@ static int drain_test(void)
                  !gate_note(&trk[0], 60) && !gate_note(&trk[0], 62) && mi_w - mi_r == 1u);
     events_block(CTL);
     bad += check("0.2.11 drain: .. and plays the next block", gate_note(&trk[0], 62) && mi_r == mi_w);
+    midi_test_reset();                               /* b23: note-ons, MIDI_DRAIN_ON a block */
+    for (i = 0; i < 10u; i++) midi_enqueue(0x09u | 0x90u << 8 | (40u + 2u * i) << 16 | 100u << 24, 1);
+    midi_enqueue(0x08u | 0x80u << 8 | 40u << 16, 1);
+    midi_enqueue(0xFu | 0xFAu << 8, 1);
+    events_block(CTL);
+    bad += check("b23 drain: ten note-ons at once: six in the first block, in order, the other four and the note-off behind them wait",
+                 mi_w - mi_r == 6u && MIDI_NOTE_AT(0, 40) && MIDI_NOTE_AT(0, 50) && !MIDI_NOTE_AT(0, 52));
+    events_block(CTL);
+    bad += check("b23 drain: .. the rest in the next block, the first note's note-off too", mi_r == mi_w && !MIDI_NOTE_AT(0, 40) && MIDI_NOTE_AT(0, 52) && MIDI_NOTE_AT(0, 58));
+    midi_test_reset();
+    for (i = 0; i < 10u; i++) midi_enqueue(0x09u | 0x90u << 8 | (40u + 2u * i) << 16 | 100u << 24, 1);
+    midi_enqueue(0x0Bu | 0xB0u << 8 | 123u << 16, 1);
+    events_block(CTL);
+    bad += check("b23 drain: an All Notes Off behind ten note-ons is reached in the same block and leaves nothing on", mi_r == mi_w && !any_gate() && !midi_owners[0]);
     return bad;
 }
 /* MENU > MIDI > MIDI IN (ROUT; up to 1.1.5 GLO > SYSTEM, #68): CH1-4 listens to channels 1..4 only, channels 5..16 are free for other instruments

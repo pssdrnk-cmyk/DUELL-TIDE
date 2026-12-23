@@ -84,7 +84,11 @@ static void midi_sel_change(void)
 static int midi_note_held(const track_t *t, uint32_t note)
 {
     uint32_t ch, id = trk_index(t) + 1u, own = duell_mode == DM_LAYER && id == 2u ? 1u : id;   /* (LAYER: part 2's copy of part 1's) */
-    for (ch = 0; ch < 16u; ch++) {
+    const uint8_t *k = &midi_sel_on[0][note >> 1];
+    uint32_t any = 0;
+    for (ch = 0; ch < 16u; ch++, k += 64)              /* no channel holds it (nearly every note of a chord): one pass, no owner to look up (b23: 4 us a tone on the unit before) */
+        any |= *k;
+    for (ch = any >> ((note & 1u) << 2) & 15u ? 0u : 16u; ch < 16u; ch++) {
         uint32_t o = MIDI_OWNER(midi_note_get(ch, note));
         if ((o == own || o == id) && !mchord_of(ch, note, id))   /* (LAYER, a note part 2 plays alone is part 2's own: midi_note_event) */
             return 1;
@@ -95,9 +99,11 @@ static int midi_note_held(const track_t *t, uint32_t note)
 /* a key held on track t sounds note (the key's own note, or a tone of its chord) */
 static int midi_local_held(const track_t *t, uint32_t note)
 {
-    uint32_t k, i;
+    uint32_t k, i, id = trk_index(t);
+    if (kb_none(kb_chn) && kb_none(kb_chn2))
+        return 0;
     for (k = 0; k < 27u; k++) {
-        if (kb_chn[k] && kb_trk[k] == trk_index(t))
+        if (kb_chn[k] && kb_trk[k] == id)
             for (i = 0; i < kb_chn[k]; i++)
                 if (kb_chord[k][i] == note)
                     return 1;
@@ -175,8 +181,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
     uint8_t nn[CHORD_MAX];
     uint32_t n = chord_build(t, note, nn), i, f = 0, lay, rt, sb;
     if (n > 1u || nn[0] != note)
-        for (f = 0; f < MCHORD_N && mchord[f].id; f++)
-            ;
+        f = mchord_free();
     if (f == MCHORD_N) {                          /* no room to keep a chord: the note alone */
         n = 1;
         nn[0] = (uint8_t)note;
@@ -223,8 +228,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
         n = chord_build(t2, note, nn);
         f = 0;
         if (n > 1u || nn[0] != note)
-            for (f = 0; f < MCHORD_N && mchord[f].id; f++)
-                ;
+            f = mchord_free();
         if (f == MCHORD_N) {
             n = 1;
             nn[0] = (uint8_t)note;
