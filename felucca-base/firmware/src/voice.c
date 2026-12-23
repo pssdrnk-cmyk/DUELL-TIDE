@@ -1183,7 +1183,7 @@ static __attribute__((noinline)) void uf_coef(tsvf_t *f, int32_t idx, int32_t k)
  *   x -> a 44.5 Hz high-pass -> minus k times the output fed back through a 150 Hz high-pass (the 303's coupling in the loop: low notes keep their weight at
  *   high RES and the resonance is weaker at low cutoffs) -> a guard clip far above a note's level -> four coupled one-pole stages
  *   (each stage's current depends on its neighbours, unlike a Moog ladder: the resonance builds steeply and its peak sits below the stages' cutoff) -> times g2
- *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 7 kHz (v->ufw[2] is the limit: g2 / 8 is 31321 of 32767 there at RES 127, over it at 8 kHz; tools/gen_tables.py ACID_B0 / ACID_K); at that top it still runs (b22: never
+ *   (the level make-up that grows with RES) -> a 24 Hz high-pass (Open303's after the VCA). The cutoff tops out at 7 kHz (v->ufw[2] is the limit: g2 / 8 is 31321 there at RES 127 and 46248 with the accent's level, of 65535; tools/gen_tables.py ACID_B0 / ACID_K); at that top it still runs (b22: never
  *   bypassed by the cutoff, the resonance is what an open 303 sounds like; only the BYPASS switch takes it out); RES is skewed as the
  *   303's pot, 1 - e^(-3 r); ax (v->acx, core.h ACID_XRES): the upper half of ACCENT raises RES and the level. The coefficients are worked out once a block and ramped over it. State: v->uf[0..3] the stages, v->s[4..7] the two
  *   high-passes and v->s[0..1] the output's (Q8 of the signal), v->ufw[0..2] the last block's b0 (Q16), k (Q9) and g2 (Q9) */
@@ -1447,7 +1447,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     /* DUELL (SPEC 2.4, the classic arrangement): ENV 2 DEST / LFO 2 DEST, their own depths: either set, that one runs
      * (as when the matrix reads it); all 0, neither costs anything (every sound of before) */
     uint32_t acid = acid_on(t);                         /* ACID */
-    int32_t acg = acid ? 64 + p[P_E5] : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0): the push and the level burst x acg / 64 (the burst's full at 64); above it v->acx too */
+    int32_t acg = acid ? 64 + (t->xf_on ? t->pe_old[5] : p[P_E5]) : 0;              /* .. its ACCENT knob, 0..127, 64 the middle (stored 0; an engine switch's fade: the old sound's): the push and the level burst x acg / 64 (the burst's full at 64); above it v->acx too */
     uint32_t e2on = acid || (mod->on && mod->e2) || p[P_E2FLT] || (p[P_TWTYPE] && XV(t, X_ENV2));   /* (TWIN FILTER: filter 2's ENV 2 amount; ACID: its ENV 2 is the accent's sweep) */
     uint32_t l2on = (mod->on && mod->l2) || (p[P_TWTYPE] && XV(t, X_LFO2));   /* (LFO 2 DEST's PITCH / MULTI CUTOFF / TIMBRE cards do not act: they reach the engine through the matrix) */   /* (.. and its LFO 2 amount) */
     int32_t tune, tune_fine;                           /* MASTER TUNE (tune_get above): whole 1/16 semitones in the pitch, the rest as a fine factor (no dead zone) */

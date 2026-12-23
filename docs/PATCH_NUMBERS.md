@@ -2,9 +2,9 @@
 
 The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL): by category (BASS, LEAD, PAD, PLUCK, KEYS, PERC, FX, OTHER; ACID since b18, whose sounds keep their numbers), then engine, then name. **A number up to 128 is a patch slot**: slot #NN holds the factory sound of this list at position NN until you save a sound there (RESTORE brings it back); MIDI program change n loads slot n, #n + 1. Generated from `felucca-base/tools/duell_sounds.py` with the sort in `felucca-base/tools/gen_duell_sounds.py` (`gen_duell_sounds.py --check` prints the same list).
 
-**1.0: the factory bank is OSCILL/R's bank** (`felucca-base/tools/factory_bank.duell-patches.json`, imported by `tools/import_bank.py`; each patch exactly as exported, only its TRIM balanced). YO YA is new and CARNIVAL is not in the bank, so #108 to #125 moved by one against 0.2.31.
+**1.0: the factory bank is OSCILL/R's bank** (`felucca-base/tools/factory_bank.duell-patches.json`, imported by `tools/import_bank.py`; each patch exactly as exported, only its TRIM balanced). YO YA was new then and CARNIVAL is not in the bank, so #108 to #125 moved by one against 0.2.31.
 
-**Past the 128 (1.1 with TIDE):** #129 to #163 are 35 more factory sounds (the 8 of the dub pack, 24 for TIDE's JRNY: pads, chords, stabs, plucks, textures, and 3 FM6 dub voices: FM STRINGS, DUB DRAWBAR, BELL STAB), listed after the 128 so no number of the 128 moves. They are read-only places in PATCHES, not slots: a number past #128 holds no saved sound and SAVE offers USER 1 for it. They can be marked FAV (the star belongs to the sound, not to a slot) and MIDI program change reaches them in bank 2 (bank select CC0 = 0, CC32 = 2): program 0 is #129, program 34 is #163. Banks 3 and 4 (b22) always give the factory sound of a number, also where you saved another: bank 3, program n, is #n + 1; bank 4, program n, is #129 + n. The same holds for the displaced #125 to #128 for FAV; program change cannot call those four. Their order is the same one: category, engine, name. (With the USER slots, U1 to U4 stand at the places of #125 to #128, which stay listed after the slots.) From #164 on (1.0.0-b2: the eight drones, #164 to #171, MIDI bank 2 programs 35 to 42) a sound is added at the end, in the order it was added, so no number up to #163 moves either. #172 to #174 (b18) are three more 303s for the ACID library: DIRTY 303, TALK 303 and DEEP 303; TYPE ACID lists them with #5 SAW 303, #6 SQUARE 303 and #27 SCREAM 303. #175 to #178 (b22) are the four sounds of the engine GROUND: WAREHOUSE, HYPNO TUNNEL, PSY RUNNER (BASS) and BEDROCK (FX). #179 INSECT NIGHT, #180 LEAVES and #181 to #188 (b22) are sounds of the engine ATMOS: NIGHT STREET, FLYOVER, BLACK TIDE, WHALE CALL, SONAR ROOM, WHISTLERS, NOBODY and ENDLESS (all FX). #99 NIGHT WIND plays on it too. Three air sounds took the numbers of older pads: #49 VENT SHAFT (was WOW FLUTTER) and #51 HISS CHORD (was VESPERS), both NOISE, and #53 CITY RAIN (was CHIP CHAPEL), ATMOS.
+**Past the 128 (1.1 with TIDE):** #129 to #163 are 35 more factory sounds (the 8 of the dub pack, 24 for TIDE's JRNY: pads, chords, stabs, plucks, textures, and 3 FM6 dub voices: FM STRINGS, DUB DRAWBAR, BELL STAB), listed after the 128 so no number of the 128 moves. They are read-only places in PATCHES, not slots: a number past #128 holds no saved sound and SAVE offers USER 1 for it. They can be marked FAV (the star belongs to the sound, not to a slot) and MIDI program change reaches them in bank 2 (bank select CC0 = 0, CC32 = 2): program 0 is #129, program 34 is #163. Banks 3 and 4 (b22) always give the factory sound of a number, also where you saved another: bank 3, program n, is #n + 1; bank 4, program n, is #129 + n. The same holds for the displaced #125 to #128 for FAV; program change cannot call those four. Their order is the same one: category, engine, name. (With the USER slots, U1 to U4 stand at the places of #125 to #128, which stay listed after the slots.) From #164 on (1.0.0-b2: the eight drones, #164 to #171, MIDI bank 2 programs 35 to 42) a sound is added at the end, in the order it was added, so no number up to #163 moves either. #172 to #174 (b18) are three more 303s for the ACID library: DIRTY 303, TALK 303 and DEEP 303; TYPE ACID lists them with #5 SAW 303, #6 SQUARE 303 and #27 SCREAM 303. #175 to #178 (b22) are the four sounds of the engine GROUND: WAREHOUSE, HYPNO TUNNEL, PSY RUNNER (BASS) and BEDROCK (FX). #179 INSECT NIGHT, #180 LEAVES and #181 to #188 (b22) are sounds of the engine ATMOS: NIGHT STREET, FLYOVER, BLACK TIDE, WHALE CALL, SONAR ROOM, WHISTLERS, NOBODY and ENDLESS (all FX). #99 NIGHT WIND plays on it too. Three air sounds took the numbers of older pads: #49 VENT SHAFT (was WOW FLUTTER) and #51 HISS CHORD (was VESPERS), both NOISE, and #53 CITY RAIN (was CHIP CHAPEL), ATMOS. In b23 new sounds took 31 more numbers (CHANGELOG-TIDE.md lists them): the number stays, the sound is another.
 
 | PATCHES # | Name |
 |---|---|
@@ -17,13 +17,13 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 7 | FM BASS 2 |
 | 8 | FRETLESS |
 | 9 | SLAP DOCTOR |
-| 10 | ELASTIC BASS |
-| 11 | FUZZ BASS |
-| 12 | ARP BASS |
-| 13 | CARTRIDGE |
-| 14 | WOW BASS |
-| 15 | BREADBIN |
-| 16 | SID BASS |
+| 10 | SOLID BASS |
+| 11 | SUB 303 |
+| 12 | DUB FLOOR |
+| 13 | LIQUID 303 |
+| 14 | SOFT SQUARE |
+| 15 | MELODICA |
+| 16 | FADED BASS |
 | 17 | SYNC BASS |
 | 18 | PEDAL BASS |
 | 19 | PLUCK BASS |
@@ -39,10 +39,10 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 29 | TORCH SONG |
 | 30 | WALL OF SAW |
 | 31 | HAN SOLO |
-| 32 | BRAZEN |
-| 33 | PIXEL HERO |
-| 34 | BANSHEE |
-| 35 | OBOE-ISH |
+| 32 | BLUE RAIN |
+| 33 | SAMPLE CHORD |
+| 34 | VOX HUMANA |
+| 35 | LONG GUITAR |
 | 36 | SMOKE RING |
 | 37 | PAN WHISTLE |
 | 38 | HORNET |
@@ -57,11 +57,11 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 47 | GLASS HALL |
 | 48 | LAMPLIGHT |
 | 49 | VENT SHAFT |
-| 50 | PLATE CHOIR |
+| 50 | PULSE CHORD |
 | 51 | HISS CHORD |
-| 52 | WHISPER PAD |
+| 52 | FIRST LIGHT |
 | 53 | CITY RAIN |
-| 54 | STRING MACH |
+| 54 | SLOW PHASER |
 | 55 | CHOIR LOFT |
 | 56 | SINGING BOWL |
 | 57 | SEA ORGAN |
@@ -77,10 +77,10 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 67 | BRASS STAB |
 | 68 | MALLET WOOD |
 | 69 | FAKE KOTO |
-| 70 | WIRE HARP |
-| 71 | MARBLE RUN |
-| 72 | DOO WOP |
-| 73 | PEBBLE POP |
+| 70 | GUITAR CHOP |
+| 71 | SUNBLEACHED |
+| 72 | MUTED HORN |
+| 73 | NINTH CHORD |
 | 74 | NIGHT BOX |
 | 75 | GHOST HARP |
 | 76 | NURSERY KEYS |
@@ -92,8 +92,8 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 82 | SALOON KEYS |
 | 83 | TINE ROOM |
 | 84 | TUBE BELLS |
-| 85 | CLAVICLE |
-| 86 | TIN TOLL |
+| 85 | FELT PIANO |
+| 86 | PIPE STAB |
 | 87 | JAZZ CLUB |
 | 88 | FAUX HARPSI |
 | 89 | MOTOR VIBES |
@@ -111,12 +111,12 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 101 | STEEL NOISE |
 | 102 | STORM FRONT |
 | 103 | ALIEN CHIMES |
-| 104 | PHASE BRASS |
+| 104 | STRING STAB |
 | 105 | PHASE STRING |
-| 106 | CHIP LEAD |
-| 107 | GHOST VOICES |
-| 108 | YO YA |
-| 109 | BELL RING |
+| 106 | GREY LINE |
+| 107 | DUB SIREN |
+| 108 | CHESS PLUCK |
+| 109 | DUB CLAV |
 | 110 | LESLIE STORM |
 | 111 | TAPE DRONE |
 | 112 | RAIN CHIMES |
@@ -127,11 +127,11 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 117 | RESO SWEEP |
 | 118 | GLASS SHARDS |
 | 119 | HOUSE PIANO |
-| 120 | CHIP PULSE |
+| 120 | SPIN CYCLE |
 | 121 | DUSTY DRONE |
-| 122 | PIXEL ARP |
-| 123 | AAH CHOIR |
-| 124 | ARP LEAD |
+| 122 | MODULAR SEQ |
+| 123 | REVERSE KEYS |
+| 124 | FIFTH LEAD |
 | 125 | PWM STRINGS |
 | 126 | MARIMBA |
 | 127 | GEIGER |
@@ -161,8 +161,8 @@ The 188 factory sounds in the order the device lists them in PATCHES (TYPE ALL):
 | 151 | SUNDAY KEYS |
 | 152 | BELL STAB |
 | 153 | DUB DRAWBAR |
-| 154 | ICE STAB |
-| 155 | MELLOW EP |
+| 154 | WIDE STAB |
+| 155 | REED PIANO |
 | 156 | SOFT EP |
 | 157 | DEEP ORGAN |
 | 158 | HOUSE ORGAN |

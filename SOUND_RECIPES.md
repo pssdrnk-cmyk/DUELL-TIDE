@@ -539,7 +539,7 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 
 ## 7.12 MONO DUEL (two mono voices for outboard effects, DUEL, 117 BPM; M09 in 0.2.23, M08 in 0.2.24 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M08_MONO_DUEL.bin`: the owner's HAZY TENSOR has M08; it was the only factory multi in DUEL)
 - DUEL puts part 1 hard left and part 2 hard right, nothing of one on the other's side (SPEC 5b.1): two dry mono synths for two pedal chains [G].
-- **Part 1: #15 BREADBIN** (on TRIO until TIDE b22, ANALOG since; 1.1, the Minimoog-style bass): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #27 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
+- **Part 1: #3 LADDER BASS** (ANALOG; b23, until then #15 BREADBIN, the record in tests/scenes/spare still holds that one): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #27 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
 - The keys play the selected part (ALGORITHM picks it), MIDI channel 2 plays part 2. Loudness (part 1) -20.4 dB.
 
 ## 7.13 BASILDON (tribute: Essex synth-pop, LAYER, 117 BPM; M13 in 0.2.23 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M13_BASILDON.bin`)

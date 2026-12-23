@@ -165,8 +165,8 @@ SOUNDS = [
     dict(engine='FM6', idx=18, place=(2, 'ELASTIC BASS'), name='SOLID BASS', cat='BASS', bseed=4431, bamt=20,  # #10
          p={
             'TRANS': -12, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'REL': 50, 'KTRK': 10, 'E8': 2, 'E2': 2, 'E4': 1,
-            'FREEA': 33, 'FREEB': 14, 'E2ATK': 0, 'E2DEC': 88, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 10, 'TRIM': 114, 'E3': 14, 'E5': 2,
-            'MOD2': ('VEL', 'E3', 10), 'E1': 0, 'MOD3': ('CYCLE', 'CUT', 34), 'MOD4': ('ENV2', 'AMP', 36), 'CYCLE MODE': 1, 'CYCLE RISE': 0,
+            'FREEA': 33, 'FREEB': 14, 'E2ATK': 0, 'E2DEC': 88, 'E2SUS': 0, 'E2REL': 50, 'E2FLT': 10, 'TRIM': 115, 'E3': 14, 'E5': 2,
+            'MOD2': ('VEL', 'E3', 10), 'E1': 0, 'MOD3': ('CYCLE', 'CUT', 34), 'MOD4': ('ENV2', 'AMP', 24), 'CYCLE MODE': 1, 'CYCLE RISE': 0,
             'CYCLE FALL': 54,
          },
          bend={'FREEA': 43, 'E2FLT': 18, 'E3': 18}),
