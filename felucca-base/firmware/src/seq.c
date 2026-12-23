@@ -1900,6 +1900,7 @@ static void events_block(uint32_t n)
 {
     uint32_t i, pr, pk, seq_n = n, arp_n = n, arp_gate = n;   /* arp_n: the samples the ARP's steps advance by, arp_gate: its gates */
     uint32_t clock_mode;
+    EVL_T0(evz);
     if (midi_clock.mode != (uint32_t)song.g[G_CLOCK])
         clock_choice((uint32_t)song.g[G_CLOCK]);     /* (the CLK choice changed: midi_clock.c, a stop only if the active source changes) */
     clock_mode = clock_src();                        /* the ACTIVE source: 0 INT (CLK INT, or AUTO with no clock), 1 USB, 2 TRS */
@@ -2030,16 +2031,20 @@ static void events_block(uint32_t n)
         t->armp = (int16_t)am;
         t->aholdp = (int16_t)ah;
     }
+    EVL(1u, evz);
     vs_block();                                       /* (the voices the start limit held back last block start first: voice.c) */
     strum_block();                                    /* (.. then the STRUM tones due now: chord.c) */
     keyboard_block();
+    EVL(2u, evz);
     {                                                 /* USB-MIDI (and TRS) in: at most MIDI_DRAIN events a block, */
         uint32_t w = mi_w, end = w - mi_r > MIDI_DRAIN ? mi_r + MIDI_DRAIN : w, j;   /* the rest the next block, in order */
         for (j = end; j != w; j++)                    /* an All Notes Off / All Sound Off further on: everything up to it now (never late, never */
             if (midi_all_off(midi_in_q[j % MQ]))      /* ahead of the notes before it) */
                 end = j + 1u;
-        while (mi_r != end)
+        while (mi_r != end) {
             midi_in_take(mi_r++ % MQ);
+            EVL(3u, evz);
+        }
         for (j = mi_r; j != w; j++)                   /* what waits: its real-time bytes (clock, start, stop) now, in their order; */
             if (((midi_in_q[j % MQ] >> 8) & 0xFFu) >= 0xF8u) {   /* marked done, the next block skips them */
                 midi_in_take(j % MQ);
@@ -2097,4 +2102,5 @@ static void events_block(uint32_t n)
     }
     if (song.playing)
         song.tick++;
+    EVL(4u, evz);
 }

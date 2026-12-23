@@ -247,6 +247,28 @@ static void fl_plain_window_init(void)
 static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); return 0; }
 static inline void irq_restore(uint32_t f) { (void)f; __asm__ volatile("csync\n\tsti" ::: "memory"); }
 
+#if DUELL_MEASURE
+/* measuring builds only (editor_measure.c 6): what a line of the flash costs. w[0..2]: ticks (24 MHz) for 64 lines of 32 B read cold in a row, the same warm, and 64 cold with a line left out between; w[3..8]: the SFC's first
+ * six registers; w[9], w[10]: SPI0's CON and the word after it; w[11]: the cache's CON */
+static void fl_probe(uint32_t *w)
+{
+    volatile uint32_t *f = (volatile uint32_t *)FL_XIP(0x60000u);
+    uint32_t i, k, t0, ps = irq_save();
+    for (k = 0; k < 3u; k++) {
+        if (k != 1u)
+            fl_inval(0x60000u, 4096u);
+        t0 = T4_CNT;
+        for (i = 0; i < 64u; i++)
+            (void)f[(k == 2u ? 16u : 8u) * i];
+        w[k] = T4_CNT - t0;
+    }
+    irq_restore(ps);
+    for (k = 0; k < 6u; k++)
+        w[3u + k] = REG32(0x40200u + 4u * k);
+    w[9] = SPI0_CON, w[10] = REG32(0x11C04u), w[11] = CACHE_CON;
+}
+#endif
+
 static int fl_erase4k(uint32_t off, uint32_t *took_us)
 {
     uint32_t f = irq_save();

@@ -8,6 +8,8 @@
  *              1, time, mode[, seed]  GLIDE (the seed, 0..127, default 0, restarts the draw stream): AUTO TIDE's MODE (GM_*: 4 TRAVEL, 3 EVOLVE) and TIME (an index of GLIDE_BARS), then K1 turned right (glide_launch: PLAY starts with it); replies 1, glide running
  *              2               STOP the glide (K1's two detents): replies 2
  *              3, N            N notes a part whatever the NOTES budget says, under the engine's own cap (0: the budget again): replies 3, N
+ *              4               the block trace armed: it stops 42 blocks after the next note start (fx.c trb); replies 4
+ *              5, K            rows K x 6 .. K x 6 + 5 of the trace, oldest first: replies 5, still running, then 8 values a row, 14 bit each, low 7 first
  *              anything else   no reply */
 enum { ED_MEASURE = 91 };
 static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
@@ -71,6 +73,46 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         ed_b(nc_force);
         return 1;
     }
+#if DUELL_PROBE_STAGES
+    if (n == 2u && a[0] == 7u && a[1] < 6u) {           /* 7, K: 16 entries of the event log: tag, block, ticks (14 bit, in 2 ticks) */
+        ed_b(7);
+        ed_b(evl_n);
+        for (p = 16u * a[1]; p < 16u * a[1] + 16u; p++) {
+            ed_b(evl[p].tag);
+            ed_b(evl[p].blk & 127u);
+            ed_b(evl[p].tk >> 1 & 127u);
+            ed_b(evl[p].tk >> 8 & 127u);
+        }
+        return 1;
+    }
+#endif
+    if (n == 1u && a[0] == 6u) {                        /* 6: the flash as the CPU sees it: ticks (24 MHz) for 64 lines of 32 B read cold (every line), warm, and 64 lines cold with a gap line between; then the SFC's and the clock's registers */
+        uint32_t pw[12], i;
+        fl_probe(pw);
+        ed_b(6);
+        for (i = 0; i < 60u; i++)
+            ed_b(pw[i / 5u] >> (7u * (i % 5u)) & 127u);
+        return 1;
+    }
+#if DUELL_PROBE_STAGES && DUELL_TWOCORE
+    if (n == 1u && a[0] == 4u) {
+        trb_left = 0;
+        trb_arm = 1;
+        evl_n = 0;
+        ed_b(4);
+        return 1;
+    }
+    if (n == 2u && a[0] == 5u && a[1] < TRB_N / 6u) {
+        ed_b(5);
+        ed_b(trb_arm || trb_left);
+        for (p = 0; p < 48u; p++) {
+            uint32_t v = trb[(trb_i + 6u * a[1] + p / 8u) % TRB_N][p % 8u];
+            ed_b(v & 127u);
+            ed_b(v >> 7);
+        }
+        return 1;
+    }
+#endif
     if (n == 1u && a[0] == 2u) {
         glide_stop();
         ed_b(2);

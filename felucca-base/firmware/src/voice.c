@@ -701,6 +701,16 @@ static void mono_remove(track_t *t, uint32_t note)
     t->nmono = (uint8_t)k;
 }
 
+/* (measuring builds) a log of what the head of a block spent its time on, the pieces over 6 us: a tag and the ticks (editor_measure.c 7 reads it, 4 clears it) */
+#if DUELL_PROBE_STAGES && DUELL_MEASURE
+static struct { uint8_t tag, blk; uint16_t tk; } evl[96];
+static volatile uint32_t evl_n, evl_b;
+#define EVL_T0(z) uint32_t z = fm1_ticks()
+#define EVL(tg, z) do { uint32_t d_ = fm1_ticks() - (z); if (d_ > 144u && evl_n < 96u) evl[evl_n].tag = (tg), evl[evl_n].blk = (uint8_t)evl_b, evl[evl_n].tk = (uint16_t)(d_ > 65535u ? 65535u : d_), evl_n++; (z) = fm1_ticks(); } while (0)
+#else
+#define EVL_T0(z)
+#define EVL(tg, z)
+#endif
 static void trk_note_on_x(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t any = 0, i, mode = t->engine == ENGI_GROUND ? V_POLY : trk_vmode(t);   /* (GROUND: one voice whatever VOICE says, ground_run.c) */
@@ -755,8 +765,11 @@ static void trk_note_on_x(track_t *t, uint32_t note, uint32_t vel)
  * values) with the MORPH fader's values (morph.c), as its block will have them */
 static void trk_note_on_now(track_t *t, uint32_t note, uint32_t vel)
 {
+    EVL_T0(z);
     int mo = morph_begin(t, 0);
+    EVL(8u, z);
     trk_note_on_x(t, note, vel);
+    EVL(7u, z);
     if (mo)
         morph_end(t);
 }
