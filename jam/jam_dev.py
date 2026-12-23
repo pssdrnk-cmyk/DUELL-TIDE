@@ -68,7 +68,7 @@ def patch_wire(slot: int) -> tuple[int, int]:
 def slot_bytes(slot: int) -> list[int]:
     """A slot in a GET / PUT begin: one 7-bit byte (slot - 128 on id 47)."""
     return [slot & 127]
-REC_FIX, REC_WORST = 20, 580   # (PT_VER 4: the unit's PT_WORST 577 + TIDE's 3)
+REC_FIX, REC_WORST = 20, 582   # (PT_VER 4: the unit's PT_WORST 579 + TIDE's 3; 580 before b22's DISTANCE)
 CAPS_MULTI_PATTERN, CAPS_WAVETABLES, CAPS_PATCH16, CAPS_PATCH_RECORDS, CAPS_MULTI_MORE = 4, 8, 16, 32, 64
 FORMAT, VERSION = "duell-backup", 7   # (7: the patches of slots 129..178, id 47, b12; 6: the multis M17..M26, ids 42..46, caps bit 6; duellbackup.js)
 MULTI2_IDS = [42, 43, 44, 45, 46]
@@ -456,7 +456,7 @@ def _layout_json() -> dict:
     return _LAYOUT
 
 
-REC_VB, REC_NX, XW_BASE, P_E0 = 20, 28, 128, 119   # P_E0: the first engine edit id (core.h)
+REC_VB, REC_NX, XW_BASE, P_E0 = 20, 29, 128, 119   # REC_NX: ext.h NX (29 since b22: X28 DISTANCE); P_E0: the first engine edit id (core.h)
 PTF_ALL = 239   # upreset.c PTF_ALL: PAT TR FM6 MB AK CB W4
 MBV_W4 = 8   # morph.c MBV_W4: the End B block's own width flag
 MBV_HDR, MBV_FMN, PIN_BYTES, NFM = 22, 57, 20, 65
