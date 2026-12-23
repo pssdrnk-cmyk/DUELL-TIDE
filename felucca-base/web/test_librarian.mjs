@@ -168,6 +168,14 @@ function storeDefault0() { const d = storeDefaults(0); return d[45] === 0 && d[4
   ok(r2.ok && r2.items.length === 3 && /checksum/.test(r2.problems[0]), "file: a record that fails its CRC-32 is left out with the reason");
   const t3 = JSON.parse(text); t3.patches[1].engine = "WAVE";
   ok(/engine/.test(parseFile(JSON.stringify(t3)).problems[0]), "file: a record whose engine is not the one named is left out");
+  {   // b22: a file of an older TIDE names an engine that was cut (layout.json CUT): its record is read, goes into a slot as it is (the unit converts it when it loads) and is not copied into a part value by value
+    const t4 = JSON.parse(text), rec = items[0].record.slice(); rec[5] = L.CUT[0];
+    t4.patches = [{ ...t4.patches[0], engine: "OLD NAME", record: btoa(String.fromCharCode(...rec)), crc32: undefined }];
+    const r4 = parseFile(JSON.stringify(t4));
+    let why = ""; try { await LIB.loadItemIntoPart(u, 0, r4.items[0]); } catch (e) { why = e.message; }
+    ok(L.CUT.length > 0 && L.CUT.every((e) => L.ENG[e].name === "-" && !L.ORDER.includes(e)) && r4.items.length === 1 && !r4.problems.length && same(r4.items[0].record, rec) && /Import it into a slot/.test(why),
+      "file: a record of an engine that was cut is read under any engine name, for a slot; loading it into a part says so");
+  }
   ok(!parseFile("{").ok && !parseFile('{"format":"x"}').ok && /wavetable/.test(parseFile('{"format":"duell-wavetable"}').error) && /version 9/.test(parseFile('{"format":"duell-patches","version":9,"patches":[]}').error), "file: not JSON, another format, a wavetable file, a newer version: refused with a reason");
   ok(sniff(new TextEncoder().encode(text)) === "patches" && sniff(Uint8Array.from([0xf0, 0x43, 0, 9, 0x20, 0, 1])) === "dx7" && sniff(new TextEncoder().encode('{"format":"duell-wavetable"}')) === "wavetable" && sniff(Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0])) === "wav", "file: a dropped file is told by its bytes (patches, DX7 sysex, wavetable, WAV)");
   ok(same(fromBase64(toBase64(Uint8Array.from([0, 255, 128, 7]))), [0, 255, 128, 7]), "file: base64 round trip");

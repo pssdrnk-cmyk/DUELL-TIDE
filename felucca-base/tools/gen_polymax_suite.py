@@ -24,7 +24,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENGINES = ["ANALOG", "PHASE", "WAVE", "WHEEL", "VOICE", "FM6", "PHYS", "TRIO", "NOISE", "LOFI"]
+ENGINES = ["ANALOG", "PHASE", "WAVE", "WHEEL", "VOICE", "FM6", "PHYS", "TRIO", "NOISE"]
 # parameter ids (core.h; the bench's `set PART ID VALUE` takes the id): P_FREEA 45 (MULTI CUT, 82 = open), P_FREEC 47 (MODE, 0 = LP), P_FREED 48 (SLOPE), P_KTRK 27,
 # P_TWTYPE 43 (0 OFF, 1 LP), P_CUT2 106, P_VOICE 37 (POLY = 0), P_AMODE 17 (arp off), the cutoff depths P_LD_FLT 14, P_ED_FLT 5, P_E2FLT 114, P_L2FLT 117,
 # P_CHRD 81 (chord keys, 0 = OFF: factory patches such as ANALOG #01 BEHIVE carry a chord, which would play 3 notes per key)

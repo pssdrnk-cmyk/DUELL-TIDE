@@ -5,7 +5,7 @@
 // The unit's rules: every write stops the sequencer first (rc 3 if it would not stop), the flash write is power-cut safe (the old record or the new, whole).
 // No DOM. test_librarian.mjs runs it against the simulated unit.
 import { CMD, parseUpGet, upPutArgs } from "./proto.js";
-import { L, ID } from "./layout.js";
+import { L, ID, isCut } from "./layout.js";
 import { bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "../fm1backup.js";
 import { itemFromRecord, itemApprox, buildFile, stringifyFile } from "./patchfile.js";
 import { UnitError } from "./unit.js";
@@ -244,6 +244,7 @@ export async function loadItemIntoPart(u, part, item) {
     values = r.values; eng = r.engine; patch128 = r.fm6; ak = r.ak;
     if (r.mb) notes.push("its End B"); if (r.pat || ak?.steps) notes.push("its pattern");
   } else { values = item.values; eng = item.engine; }
+  if (isCut(eng)) throw new UnitError("The engine of this sound is no longer in the unit. Import it into a slot and load it there: the unit then plays it on another engine.");
   await u.select(part); await u.idle();
   if (u.parts[part].eng !== eng) await u.setEngine(part, eng); else await u.readPart(part);
   if (patch128) {

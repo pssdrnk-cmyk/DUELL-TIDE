@@ -58,6 +58,7 @@
 # Made in WSL, where the runs of the commit before each had the old values. S07 f63 and f127 differ in WSL from this file since before b22: theirs come from the Linux CI.
 # b22, on purpose, 12 renders, WSL = the Linux CI. The 303's envelope and filter (b20, PR 198, not re-pinned then): S01 f63 f127, S08 S09. S07 f63 f127: PHYS (the engine audit; the two that differed on WSL agree now).
 # The nearly shut filter's click fix (voice.c uf_run): M14 f63, S15 f0 (at most 57 of 32768, the level the same).
+# b22: the LOFI engine is cut: S16_TEST_4_MIX, the one scene with a LOFI part, plays that part converted (firmware/src/engconv.c): its three renders re-made once. With LOFI in the build (28c97b5f) all 108 are the old ones.
 M01 f0 65396cca464d6267
 M01 f63 8bb6ff32c3cd6af3
 M01 f127 d45e30bc9770fa8d
@@ -145,9 +146,9 @@ S14_TEST_2_PHASE f127 fde0d38ab8d3d62e
 S15_TEST_3_HEAVY f0 6eebf4eb34de4e9b
 S15_TEST_3_HEAVY f63 00c6666718f2cd6c
 S15_TEST_3_HEAVY f127 25192905d31ebb28
-S16_TEST_4_MIX f0 6b439afc98f9613b
-S16_TEST_4_MIX f63 836e9f6a015fb50a
-S16_TEST_4_MIX f127 0b9522aaa9353863
+S16_TEST_4_MIX f0 12bccdb2e362b5de
+S16_TEST_4_MIX f63 f7526b74d0191f9f
+S16_TEST_4_MIX f127 954b80b2b1405009
 X06_TINE_STRINGS f0 8d3eac7e82a61b7c
 X06_TINE_STRINGS f63 17db4c27b4f77f20
 X06_TINE_STRINGS f127 be269b0cd30405f7

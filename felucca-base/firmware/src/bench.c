@@ -73,7 +73,6 @@ typedef struct {
 
 #define E_ANALOG 1u
 #define E_PHASE 3u
-#define E_LOFI 4u
 #define E_VOICE 6u
 #define E_TRIO 7u
 #define E_WHEEL 8u
@@ -100,7 +99,6 @@ static const bench_scn_t BENCH_SCN[] BENCH_RO = {
     VX("ANALOG 1", E_ANALOG, 1, "voice/ANALOG"), VX("ANALOG 4", E_ANALOG, 4, 0),
     VX("FM6 1", E_FM6, 1, "voice/FM6"), VX("FM6 4", E_FM6, 4, 0),
     VX("PHASE 1", E_PHASE, 1, "voice/PHASE"), VX("PHASE 4", E_PHASE, 4, 0),
-    VX("LOFI 1", E_LOFI, 1, "voice/LOFI"), VX("LOFI 4", E_LOFI, 4, 0),
     VX("VOICE 1", E_VOICE, 1, "voice/VOICE"), VX("VOICE 4", E_VOICE, 4, 0),
     VX("TRIO 1", E_TRIO, 1, "voice/TRIO"), VX("TRIO 4", E_TRIO, 4, 0),
     VX("WHEEL 1", E_WHEEL, 1, "voice/WHEEL"), VX("WHEEL 4", E_WHEEL, 4, 0),

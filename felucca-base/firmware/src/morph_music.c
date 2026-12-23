@@ -48,19 +48,18 @@ static const int8_t MM_BAND[MMR_N][MB_N][2] = {
 };
 
 /* the engines' own values a SOURCE move may take, with their bands (the factory sounds' 10 .. 90 %); eng: the engine's index (engines.c ENGINES[]) */
-typedef struct { uint8_t eng, e; int8_t lo, hi, bright, pit; } mm_src_t;   /* bright: up brightens (or turns metallic); pit: a pitch value */
-static const mm_src_t MM_ENG[] = {                     /* 0 ANALOG, 2 PHASE, 3 LOFI, 5 VOICE, 6 TRIO, 7 WHEEL, 9 PHYS, 11 NOISE, 12 FM6, 14 WAVE, 15 GROUND */
-    {0, 1, 0, 37, 0, 1}, {0, 2, 0, 102, 0, 0},
-    {2, 2, 0, 50, 1, 0}, {2, 3, 14, 71, 1, 0}, {2, 4, 0, 13, 0, 1},
-    {3, 2, 40, 92, 0, 0}, {3, 7, 52, 110, 1, 0},
-    {5, 0, 0, 95, 0, 0}, {5, 1, 0, 127, 0, 0}, {5, 2, 20, 100, 0, 0}, {5, 4, 30, 96, 1, 0}, {5, 6, 50, 110, 1, 0},
-    {6, 3, 0, 9, 0, 1}, {6, 7, 17, 64, 0, 0},
-    {7, 2, -4, 0, 0, 0}, {7, 3, -8, 2, 1, 0}, {7, 5, 0, 50, 1, 0},
-    {9, 1, 8, 116, 1, 0}, {9, 2, 47, 100, 1, 0}, {9, 3, 56, 120, 0, 0}, {9, 4, 10, 44, 0, 0},
-    {11, 1, 0, 64, 1, 0}, {11, 6, 0, 47, 0, 0},
-    {12, 2, -8, 14, 1, 0}, {12, 4, 0, 25, 1, 0}, {12, 6, 0, 70, 1, 1},
-    {14, 1, 10, 50, 0, 0}, {14, 5, 0, 10, 0, 1},
-    {15, 4, 10, 127, 0, 0}, {15, 0, 0, 127, 0, 0}, {15, 1, 20, 104, 0, 0},   /* GROUND: TAIL first, so it goes against RUN and TONE: more roll, brighter, shorter (DIRT is drive, ALIVE the player's) */
+typedef struct { uint8_t eng, e; int8_t lo, hi, bright, pit; uint8_t turn; } mm_src_t;   /* bright: up brightens (or turns metallic); pit: a pitch value; turn: which way CHAR moves it (the row's number of b8, by three: a stored sound's End B is rolled again from its seed, so a row keeps its own when an engine goes; a new row takes any) */
+static const mm_src_t MM_ENG[] = {                     /* 0 ANALOG, 2 PHASE, 5 VOICE, 6 TRIO, 7 WHEEL, 9 PHYS, 11 NOISE, 12 FM6, 14 WAVE, 15 GROUND */
+    {0, 1, 0, 37, 0, 1, 0}, {0, 2, 0, 102, 0, 0, 1},
+    {2, 2, 0, 50, 1, 0, 2}, {2, 3, 14, 71, 1, 0, 0}, {2, 4, 0, 13, 0, 1, 1},
+    {5, 0, 0, 95, 0, 0, 1}, {5, 1, 0, 127, 0, 0, 2}, {5, 2, 20, 100, 0, 0, 0}, {5, 4, 30, 96, 1, 0, 1}, {5, 6, 50, 110, 1, 0, 2},
+    {6, 3, 0, 9, 0, 1, 0}, {6, 7, 17, 64, 0, 0, 1},
+    {7, 2, -4, 0, 0, 0, 2}, {7, 3, -8, 2, 1, 0, 0}, {7, 5, 0, 50, 1, 0, 1},
+    {9, 1, 8, 116, 1, 0, 2}, {9, 2, 47, 100, 1, 0, 0}, {9, 3, 56, 120, 0, 0, 1}, {9, 4, 10, 44, 0, 0, 2},
+    {11, 1, 0, 64, 1, 0, 0}, {11, 6, 0, 47, 0, 0, 1},
+    {12, 2, -8, 14, 1, 0, 2}, {12, 4, 0, 25, 1, 0, 0}, {12, 6, 0, 70, 1, 1, 1},
+    {14, 1, 10, 50, 0, 0, 2}, {14, 5, 0, 10, 0, 1, 0},
+    {15, 4, 10, 127, 0, 0, 1}, {15, 0, 0, 127, 0, 0, 2}, {15, 1, 20, 104, 0, 0, 0},   /* GROUND: TAIL first, so it goes against RUN and TONE: more roll, brighter, shorter (DIRT is drive, ALIVE the player's) */
 };
 
 static int mm_role(const int8_t *o)
@@ -152,7 +151,7 @@ static void mm_apply(const int8_t *o, int8_t *end, const engine_t *e, const int3
             int32_t h = o[id] + w / 3 + 1;
             mm_dial(end, e, o, id, d[MDL_BRIGHT], e->ufilt ? 3 : 6, lo, h < hi ? h : hi, 4);
         } else {
-            mm_dial(end, e, o, id, (i * 7u + part) % 3u == 1u ? -d[MDL_CHAR] : d[MDL_CHAR], 6, lo, hi, 6);
+            mm_dial(end, e, o, id, (q->turn + part) % 3u == 1u ? -d[MDL_CHAR] : d[MDL_CHAR], 6, lo, hi, 6);
         }
     }
 }

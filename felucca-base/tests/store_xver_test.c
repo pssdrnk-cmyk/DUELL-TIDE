@@ -52,7 +52,10 @@ static uint32_t old_bad(uint32_t skip, uint32_t *bytes_bad)
         if (c->slot == skip)
             continue;
         snap(c->slot, v);
-        if (memcmp(v, c->val, sizeof v)) {
+        if (ENGI_CUT(c->engine)) {                       /* (an engine that was cut: the sound is converted at load, engconv.c, and tests/cut_conv_test.c checks how; here: it plays an engine there is) */
+            if (!eng_ok(trk[0].eng_req) && n++ < 5u)
+                printf("store_xver:   slot %u (engine %u) plays engine %u\n", c->slot, c->engine, trk[0].eng_req);
+        } else if (memcmp(v, c->val, sizeof v)) {
             if (n++ < 5u)
                 printf("store_xver:   slot %u (engine %u) loads to other values\n", c->slot, c->engine);
             for (j = 0; j < XV_NVAL; j++)

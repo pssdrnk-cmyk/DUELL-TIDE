@@ -109,7 +109,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
                                      "CUT2", "FRES2", "FDRV", "FBLND", "SUBLV", "SPACE"};   /* (SPACE: mod.c MD_SPACE) */   /* cloud job B (mod.c MD_CUT2 ..; FILTER_PAGES_PROPOSAL 5.1's factory-sound names): filter 2's cutoff, RES, DRIVE, BLEND, the SUB LAYER's LEVEL */   /* T0229: the AMP ENV's times (mod.c MD_AATK ..; shown AMP / ATTACK ..) */          /* the multimode filter's MODE (mod.c MD_FMODE; shown in full "MULTI FILTER MODE", the editor's "FILTER MODE") */
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
-static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "PHASE", "LOFI", "-" /* SAMPLE: unused id */, "VOICE",
+static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "PHASE", "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "VOICE",
                                              "TRIO", "WHEEL", "-" /* GRAIN: unused id */, "PHYS", "-" /* DRUM: unused id */, "NOISE", "FM6",
                                              "-",      /* 13 (SLICE: unused id) */
                                              "WAVE",   /* 14 (DUELL) */
@@ -1230,7 +1230,7 @@ static const char *const LBL_SHOWN[][2] = {
     /* the engines (EDIT 1 / EDIT 2 and their mode-dependent cards) */
     {"NOIS", "NOISE"}, {"DRV", "DRIVE"}, {"LINE", "MODE"},
     {"DCW", "WAVE\nSHAPING"}, {"ENV", "SHAPING\nENV"},                  /* PHASE */
-    {"CRSH", "CRUSH"}, {"SWP", "SWEEP"}, {"VIB", "VIBRATO"}, {"DCY", "DECAY"},
+    {"CRSH", "CRUSH"}, {"VIB", "VIBRATO"},
     {"VOWL 1", "VOWEL 1"}, {"VOWL 2", "VOWEL 2"}, {"BRTH", "BREATH"}, {"RAND", "RANDOM\nVOWEL"},
     {"ROTR", "ROTARY\nSPEAKER"}, {"INT2", "OSC 2\nINTERVAL"}, {"INT3", "OSC 3\nINTERVAL"}, {"REG", "BARS"},   /* (WHEEL's registration list is BARS) */
     {"STRC", "TEXTURE"}, {"BRIT", "BRIGHT"}, {"ACC", "ACCENT"}, {"EXC", "EXCITER\nMIX"}, {"CHRD", "CHORD"},
@@ -1258,7 +1258,6 @@ static const char *const VAL_SHOWN[][3] = {
     {"CLK", "INT", "INTERNAL"}, {"ROUT", "OWN CH", "PART CHANNEL"}, {"ROUT", "SELECTED", "ANY CHANNEL"},
     {"TYPE", "SHIM", "SHIMMER"}, {"TYPE", "RESO", "RESONATOR"},                                  /* REVERB TYPE */
     {"VOIC", "INV1", "1ST INV"}, {"VOIC", "INV2", "2ND INV"},   /* ("INVERSION 1" does not fit the narrow cards the CHORD page has beside STRUM: INV 1 or 2 could not be told apart) */
-    {"ARP", "MAJ", "MAJOR"}, {"ARP", "MIN", "MINOR"},                                           /* LOFI ARP */
     {"ENG", "PHYS", "PHYSICAL"},                                                                 /* the engine list value (G_ENGSEL): the stored name PHYS stays the key */
     {"MODEL", "MODAL", "BELL"}, {"MODEL", "MEMB", "DRUM"}, {"MODEL", "SYMP", "SITAR"},          /* PHYS (the stored names MODAL MEMB SYMP stay the keys) */
     {"REG", "CLARI", "CLARINET"}, {"REG", "CHAPL", "CHAPEL"}, {"REG", "BRITE", "BRIGHT"},        /* WHEEL's BARS list */
@@ -1277,8 +1276,7 @@ static const char *const VAL_SHOWN[][3] = {
     {"CHRD", "DIA3", "DIATONIC\n3"}, {"CHRD", "DIA7", "DIATONIC\n7TH"}, {"CHRD", "MAJ", "MAJOR"}, {"CHRD", "MIN", "MINOR"}, {"CHRD", "DOM7", "DOMINANT\n7TH"},
     {"CHRD", "MAJ7", "MAJOR\n7TH"}, {"CHRD", "MIN7", "MINOR\n7TH"}, {"CHRD", "SUS4", "SUSPENDED\n4TH"}, {"CHRD", "POW", "POWER\nCHORD"},
     {"CHRD", "MIN9", "MINOR\n9TH"}, {"CHRD", "MAJ9", "MAJOR\n9TH"}, {"CHRD", "SUS2", "SUSPENDED\n2ND"}, {"CHRD", "ADD9", "ADD\n9TH"}, {"CHRD", "MIN11", "MINOR\n11TH"}, {"CHRD", "DIA9", "DIATONIC\n9TH"}, {"VOIC", "+OCT", "BASS\nNOTE"},
-    /* LOFI's BITS list and the other lists */
-    {"BITS", "4BIT", "4 BIT"}, {"BITS", "4B/2", "4 BIT\nHALF RATE"}, {"BITS", "8BIT", "8 BIT"}, {"BITS", "1BIT", "1 BIT"}, {"BITS", "STEP", "CHIP"},
+    /* the other lists */
     {"MODE", "UP+8", "UP AND\nOCTAVE"}, {"MODE", "ORD", "AS\nPLAYED"}, {"HOLD", "ARP", "ARP\nONLY"}, {"CLK", "TRS", "TRS MIDI"},
     {"SRC", "PUMP", "TEMPO\nPUMP"}, {"SRC", "PART", "OTHER\nPART"}, {"SRC", "MIDI", "MIDI\nNOTE"},
     {"TRIG", "FREE", "FREE\nRUNNING"}, {"TRIG2", "FREE", "FREE\nRUNNING"},
@@ -1297,8 +1295,8 @@ static const char *val_shown(const param_desc_t *d, const char *n)
                 return PC[i][1];
         return n;
     }
-    if (d->names == N_RWAVE || d->names == N_ANALOG_WAVE || d->names == N_LWAVE) {   /* LOFI's, ANALOG's and the LFOs' WAVE lists in full words, as SUB OSC's SINE (S&H stays) */
-        static const char *const WV[][2] = {{"PLS", "PULSE"}, {"TRI", "TRIANGLE"}, {"SIN", "SINE"}, {"SQR", "SQUARE"}, {"CSTEP", "CHAOS STEP"}};
+    if (d->names == N_ANALOG_WAVE || d->names == N_LWAVE) {   /* ANALOG's and the LFOs' WAVE lists in full words, as SUB OSC's SINE (S&H stays) */
+        static const char *const WV[][2] = {{"TRI", "TRIANGLE"}, {"SIN", "SINE"}, {"SQR", "SQUARE"}, {"CSTEP", "CHAOS STEP"}};
         for (i = 0; i < NELEM(WV); i++)
             if (str_eq(n, WV[i][0]))
                 return WV[i][1];
@@ -1333,7 +1331,7 @@ static const char *desc_shown(const param_desc_t *d)
         return "PITCH\nDROP";
     if (d == &ENG_WAVE.edit[2])                       /* WAVE's WARP (the stored BEND) is WARP MODE's amount (b21) */
         return "WARP\nAMOUNT";
-    if (d == &ENG_ANALOG.edit[4])                     /* ANALOG's PW (PWM's width, audit P09): PULSE WIDTH is too wide for the AUTOMATION list and MIDI LEARN's line; LOFI's and TRIO's keep it */
+    if (d == &ENG_ANALOG.edit[4])                     /* ANALOG's PW (PWM's width, audit P09): PULSE WIDTH is too wide for the AUTOMATION list and MIDI LEARN's line; TRIO's keeps it */
         return "PWM";
     if (d == &ENG_WAVE.edit[3])                       /* WAVE's SYNC is a hard sync of the table's phase */
         return "HARD\nSYNC";

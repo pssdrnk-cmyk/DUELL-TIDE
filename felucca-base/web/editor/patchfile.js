@@ -9,7 +9,7 @@
 //   values     (approximate patches only) the P_COUNT parameter values, a numbers array
 //   params     the readable dump: what differs from the engine's defaults, named as the editor's pages name it. For reading and diffing; never read back
 // The record is authoritative. An item (below) is what the page holds for a patch from a unit, a file or a DX7 sysex file.
-import { L } from "./layout.js";
+import { L, isCut } from "./layout.js";
 import { bkCrc } from "../fm1backup.js";
 import { parseRecord, describeRecord, CATEGORIES, engineIndex } from "./patchrecord.js";
 
@@ -75,7 +75,7 @@ export function parseFile(text) {
       if (p.crc32 != null && hex8(bkCrc(bytes)) !== String(p.crc32).toLowerCase().padStart(8, "0")) return bad("the record fails its checksum, so it was damaged or edited.");
       const it = itemFromRecord(bytes, { number, source: "file" });
       if (it.error) return bad(it.error);
-      if (typeof p.engine === "string" && p.engine !== it.engineName) return bad(`the file says engine ${p.engine} but the record is ${it.engineName}.`);
+      if (typeof p.engine === "string" && p.engine !== it.engineName && !isCut(it.engine)) return bad(`the file says engine ${p.engine} but the record is ${it.engineName}.`);
       items.push(it);
     } else if (p.approximate && Array.isArray(p.values)) {
       const eng = L.ENG.findIndex((e) => e.name === p.engine);

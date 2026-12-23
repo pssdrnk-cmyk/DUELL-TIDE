@@ -24,15 +24,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- 0.2.25 matrix round: the DEST list the unit offers (layout.json MXH from mod.c), FILTER MODE, the SHAPE depth cards
 {
   const M = L.MD, mk = (name, wave, key = 0) => { const p = new Array(L.P_COUNT).fill(0); p[P_E0 + key] = wave; p[ID.P_FREEA] = L.TP[ID.P_FREEA].max; return { eng: E(name), p }; };
-  const saw = mk("ANALOG", 0), pwm = mk("ANALOG", 4), nois = mk("TRIO", 8), lofiTri = mk("LOFI", 1, 1), wheel = mk("WHEEL", 0);
+  const saw = mk("ANALOG", 0), pwm = mk("ANALOG", 4), nois = mk("TRIO", 8), wheel = mk("WHEEL", 0);
   ok(M.FMODE === 46 && L.TP[ID.P_M1SRC + 1].names[M.FMODE] === "FMODE" && VALUE_NAMES.dst.FMODE === "MULTI MODE", "matrix: MULTI MODE is destination 46 (appended), shown MULTI MODE");
   ok(![28, 29, 30].some((d) => dstOffered(saw, d)) && !dstOffered(saw, M.E1) && dstOffered(saw, M.E1 + 1) && dstOffered(saw, M.FMODE) && dstOffered(saw, M.CUT ?? 2),
      "matrix: the EQ gains and ANALOG WAVE are not offered; ANALOG DTN, FILTER MODE and CUT are");
   ok(!dstOffered(saw, M.SHP) && !dstOffered(saw, M.E2SHP) && dstOffered(pwm, M.SHP) && dstWhy(saw, M.SHP) === "WAVE", "matrix: SHAPE is offered with ANALOG PWM, not with SAW (WAVE)");
   ok(!dstOffered(nois, M.E1 + 1) && !dstOffered(nois, M.E1 + 2) && !dstOffered(nois, M.E1 + 3) && !dstOffered(nois, M.E1 + 7) && !dstOffered(nois, M.E1 + 5) && !dstOffered(nois, M.E1 + 4),
      "matrix: TRIO NOIS: INT2 INT3 DTN PW not offered (no oscillator takes them), nor the unused CUT slot (its own filter is gone, cloud job J); MODE removed");
-  ok(!dstOffered(lofiTri, M.E1 + 2) && !dstOffered(lofiTri, M.E1) && !dstOffered(lofiTri, M.E1 + 1) && !dstOffered(lofiTri, M.E1 + 6) && dstOffered(lofiTri, M.E1 + 3),
-     "matrix: LOFI TRI: DUTY not offered; BITS WAVE ARP removed; CRSH offered");
   ok(dstOffered(wheel, M.E1) && dstOffered(wheel, M.E1 + 7), "matrix: WHEEL's REG and ROTR stay offered");
   ok(dstWhy(saw, M.RES) === null && dstOffered(saw, M.RES), "matrix (T0229, owner): FILTER RES on ANALOG with the multimode filter open: shown normally, never dimmed or hidden by the cutoff");
   { const fm6 = defaultPart(L.ENG.findIndex((e) => e.name === "FM6")); ok(M.AATK === 47 && dstOffered(saw, M.AATK) && dstOffered(saw, M.AATK + 3) && !dstOffered(fm6, M.AATK) && dstWhy(fm6, M.AATK + 2) === "OWN ENV" && !dstOffered(saw, M.BUS + 5),

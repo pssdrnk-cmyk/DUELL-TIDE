@@ -5,6 +5,7 @@
  *             the engine; End B is there and sounds; the stored bytes are the same after it all, and after a rename only the name differs
  *   multi     the converted part 1 with its locks (each on a value of the new engine, the common ones as they were), part 2 untouched, the stored bytes untouched
  *   project   the same part out of a stored project
+ *   stars     a starred factory sound of the engine is starred where it is now
  * Env: CUT_LIST=1 a line a sound; CUT_WAV=dir each render as raw int16 stereo. */
 #define PATCH_TEST_MAIN patch_main_unused
 #include "patch_test.c"
@@ -254,6 +255,25 @@ static void table(void)                                  /* the table itself: a 
     }
     CK(!depth, "an IF is open at the end");
 }
+/* a starred factory sound of the engine keeps its star where the sound went */
+static void stars(void)
+{
+    static persist_t p;
+    uint32_t i;
+    for (i = 0; i < DS_NMOVED; i++) {
+        const uint8_t *m = DS_MOVED[i];
+        CK(ENGI_CUT(m[0]) && kept(m[2]) && ds_get(m[2], m[3]), "factory sound %u of engine %u went to %u %u", m[1], m[0], m[2], m[3]);
+        CK(ds_moved(m[0], m[1], m[2]) == m[3] && ds_moved(m[0], m[1], (m[2] + 1u) % NENGINES) == DS_NONE, "factory sound %u of engine %u is not found again", m[1], m[0]);
+        memset(&favorites, 0, sizeof favorites);
+        settings_export(&p);
+        p.favorites.factory[m[0]][m[1] / 8u] |= (uint8_t)(1u << (m[1] % 8u));
+        settings_import(&p, sizeof p);
+        CK(favorite_has(m[2], m[3]) && !favorite_has(m[0], m[1]), "%s: the star is lost", ds_name(m[2], m[3]));
+    }
+    for (i = 0; i < NENGINES; i++)
+        CK(!ENGI_CUT(i) || !ds_count(i), "engine %u is cut and has factory sounds", i);
+    memset(&favorites, 0, sizeof favorites);
+}
 int main(void)
 {
     memset(nor, 0xFF, sizeof nor);
@@ -261,6 +281,7 @@ int main(void)
     song.playing = 0;
     table();
     lofi();
+    stars();
     patches();
     multis();
     CK(cc_endbs >= 6u, "only %u sounds had an End B", cc_endbs);

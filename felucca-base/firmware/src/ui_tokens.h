@@ -345,7 +345,7 @@
 #define UT_T8_VAL2_BASE2 UT_T2_VAL2_BASE2
 #define UT_T8_UNIT_GAP UT_T2_UNIT_GAP
 #define UT_T8_BAR_Y UT_T2_BAR_Y
-/* the ENGINE page of LOFI and NOISE has no picture (grid_on 15): the K1 row as on every ENGINE page (template 2, rows 27 .. 50), the cards that show as template 8's cells
+/* the ENGINE page of NOISE and GROUND has no picture (grid_on 15): the K1 row as on every ENGINE page (template 2, rows 27 .. 50), the cards that show as template 8's cells
  * (the same x, widths, rows inside a cell, faces and segment bars) in rows 54 .. 215: two rows of 79, 4 rows apart (54 .. 132, 137 .. 215). By the cards that show: 3 = one wide on top and two
  * under it, 2 = two wide rows, 1 = one wide on top. While K1 turns, the engine list (template 2's rows) takes the top cell's place */
 #define UT_T8E_Y0 UT_T2_GR_Y

@@ -111,8 +111,8 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **Made ours by the sound (all [G]):** a gentle multimode low-pass (12 dB, CUT 64 about 3.7 kHz, RES 10 %), a SOFT insert at 70 % mix for a little warmth, the HF shelf down and the subtle PUMP ducker, REV 5 %. Mono.
 
 ## 1.16 Chip octave bass (ARP BASS, 0.2.17)
-- A rolling octave bass of the chip tunes: the LOFI engine's built-in octave arp on a pulse (the arp runs at the chip's own rate, not the tempo). [G; 2.5]
-- **DUELL's ARP BASS (LOFI):** 8BIT PLS, DUTY 40, ARP OCT, TONE 84; AMP A 0, D 150, S 70 %, R 30; mono; HF shelf and the subtle PUMP ducker (a rolling bass keeps it), dry.
+- A rolling octave bass of the chip tunes: an octave arp on a pulse, built into the chip's players (the arp runs at the chip's own rate, not the tempo). [G; 2.5]
+- **DUELL's ARP BASS (on LOFI until TIDE b22; ANALOG PWM with INTERVAL +12 since):** 8BIT PLS, DUTY 40, ARP OCT, TONE 84; AMP A 0, D 150, S 70 %, R 30; mono; HF shelf and the subtle PUMP ducker (a rolling bass keeps it), dry.
 
 ---
 
@@ -393,7 +393,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 
 ## 5.10 Lofi drone (DUSTY DRONE, batch R; SAMPLE's DECK WARP role)
 - A crushed, dark, slowly moving drone (5.5 and 5.6): reduced bit depth, a low-pass, a very slow modulation of the tone, slow in, long out. [G 5.5 / 5.6] No pitch wobble (the house rule: no vibrato on a sound that is not a lead).
-- **DUELL's DUSTY DRONE (LOFI):** 8BIT SAW, CRSH 47, TONE 57, LFO 2 at 0.27 Hz on TONE, A 400 ms, R 1.7 s, delay, reverb. [G]
+- **DUELL's DUSTY DRONE (on LOFI until TIDE b22, ANALOG SAW since):** 8BIT SAW, CRSH 47, TONE 57, LFO 2 at 0.27 Hz on TONE, A 400 ms, R 1.7 s, delay, reverb. [G]
 - **0.2.20, DUSTY DRONE (LOFI):** a VINYL insert (DUST 40 clicks, NOISE 36, WARP 18): 'dusty' is now literal; A 1 s (was 400 ms: a drone that fades in, apart from STRING MACH, which the VINYL band-narrowing had moved it toward) [G]; parted from WOW FLUTTER (audit 5.81).
 
 ## 5.11 Telephone dial tone (DIAL TONE, batch R)
@@ -549,7 +549,7 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 
 ## 7.15 M15 WOOD & SKIN (drum-less percussion, LAYER, 107 BPM; 0.2.23)
 - Two pitched percussion parts that interlock, no drum sounds: a mallet arpeggio and a hand drum line [G].
-- **Part 1: #71 MARBLE RUN** (LOFI; 4.4, an 8-bit marimba with its own arp UP 1/8 over 2 octaves): DLY 27, REV 27; LEVEL 104.
+- **Part 1: #71 MARBLE RUN** (on LOFI until TIDE b22, ANALOG since; 4.4, an 8-bit marimba with its own arp UP 1/8 over 2 octaves): DLY 27, REV 27; LEVEL 104.
 - **Part 2: #126 TABLA TALK** (PHYS; hand drum): a SEQUENCER arp at 1/16, GATE 64: `0(acc) . 0 +7 . 0 . +5(acc) 0 . +7 . 0(acc) . +12 .`; REV 21; LEVEL 112.
 - **Globals:** delay 1/8 dotted FDBK 27 MIX 71; ROOM SIZE 61. Loudness -17.6 dB.
 
@@ -589,12 +589,6 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - Maps to: cutoff ~ DCW; "resonance" ~ choose RSAW/RTRI/RTRP waves; osc mix = SUB, LINE.
 - **SHP:** distortion depth (added to DCW, so SHP and FLT both move DCW here).
 - Suits: brass (preset BRASS), organ, strings (STRING), resonant bass or lead (RESO), FM-ish bells (BELL), sync-like WIRE sounds. 
-
-## LOFI  [LOFI: BITS WAVE DUTY CRSH | MOTN: SWP VIB ARP TONE]
-- BITS: 4BIT 4B/2 8BIT 1BIT STEP. WAVE: PLS TRI SAW NOIS WRAM (16 wave-RAM tables, DUTY selects table). DUTY = pulse width. CRSH = bit crush (shown DCY, the stepped envelope, when BITS is STEP). SWP = pitch sweep down after note-on. VIB = vibrato. ARP: OFF OCT MAJ MIN (built-in fast arp). TONE = low-pass (FLT input adds to it).
-- Maps to: cutoff = TONE, resonance = none, osc mix = none (single voice).
-- **SHP:** pulse width around DUTY (PLS and STEP's pulse, smooth, +-12.5%; not the WRAM table).
-- Suits: chip/8-bit lead (PULSE LD, WAVE LEAD, STEP LEAD), wave bass (WAVE BASS), 8-bit and bitcrushed lofi arp (ARP, CRSH), glitch.
 
 ## WHEEL  [BARS: REG SUB BODY TOP | TONE: PERC CLICK DRV ROTR]
 - Tonewheel organ with nine sine partials. REG = 16 drawbar registrations (FLUTE, MELLO, HOLLW, SMOOT, 3BAR, BLUES, GOSPL, ROCK, TOPS, CLARI, REED, STRNG, CHAPL, BRITE, BASS, FULL), SUB/BODY/TOP = -8..+8 offsets for the 16'+5 1/3' bars, 8'+4', and 2 2/3'..1' bars. PERC = OFF/2ND/3RD/2SOFT/3SOFT/2SLOW/3SLOW (single trigger, mutes 1' bar). CLICK = key-click noise. DRV = tanh drive. ROTR = OFF/SLOW/FAST rotary.
@@ -670,11 +664,11 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 - Factory sounds: WAREHOUSE (End B: a little roll in the room), HYPNO TUNNEL (End B: tighter, brighter), PSY RUNNER (End B: looser, darker), BEDROCK.
 
 ## Engines by recipe category (summary)
-- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck), TRIO (fat chip bass), LOFI (wave bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).
-- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx), TRIO (sync, chip, oboe), LOFI (chip), PHASE (brass), FM6 (FM lead), VOICE (formant lead), WAVE (hard sync, hoover, flute, clarinet).
+- **BASS:** ANALOG (Moog, 303, sub, Reese, pluck), TRIO (fat chip bass), FM6 (FM bass, fretless), PHASE (resonant bass), VOICE (wow bass), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, Reese).
+- **LEAD:** ANALOG (Moog mono, sync, brass, supersaw approx), TRIO (sync, chip, oboe), PHASE (brass), FM6 (FM lead), VOICE (formant lead), WAVE (hard sync, hoover, flute, clarinet).
 - **PAD:** ANALOG (Juno, PWM, Prophet-like, drone), PHASE (string), VOICE (choir, whisper), FM6 (glass), NOISE (texture pad), TRIO (string machine), WAVE (PWM, vowel, glass, evolving, wavetable sweep, breath, brass). (GRAIN and SAMPLE: retired in 0.2.9.)
 - **PLUCK/KEYS:** FM6 (EP, bell, marimba, steel drum), PHYS (marimba, kalimba, vibes, harp, pluck, harpsichord, toy piano), WHEEL (organ), ANALOG (clav-like, pluck, brass stab), PHASE (bell/brass, koto), WAVE (drawbars, chimes, DX pluck, brass, plate bell). (SAMPLE / SLICE's piano: retired in 0.2.9.)
-- **FX/OTHER:** NOISE (riser, wind, rain, metal, reverse cymbal), TRIO (ring/metallic arp, dial tone), LOFI (bitcrushed arp, drone), PHASE (sonar ping), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
+- **FX/OTHER:** NOISE (riser, wind, rain, metal, reverse cymbal), TRIO (ring/metallic arp, dial tone), PHASE (sonar ping), ANALOG (drone/wind), WAVE (resonant sweep, frozen texture). (GRAIN, SLICE, SAMPLE: retired in 0.2.9.)
 - **PERC (0.2.9):** PHASE (analogue kick), PHYS (tom: MEMB), TRIO (cowbell), NOISE (hats, snare).
 
 ## Where the sources and the code disagree or are unsure

@@ -47,7 +47,7 @@
  * its layout of ids 8, 61..80 and 83..90), the drum-grid versions and the mapping of a record by parameter count are not read, and there are no
  * conversions of PHYS MODEL 2 (DUST) or of the filter's CUT from older records. A record of PHYS MODEL 4 or SAMPLE SET 4, or of the
  * retired engines (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE: 1, 4, 8, 10, 13), stays as stored and loads onto the silent placeholder
- * (engines.c ENG_RETIRED).
+ * (engines.c ENG_RETIRED); one of an engine cut in b22 (3) stays as stored too and loads as a sound of the nearest engine (engconv.c).
  * A note pattern keeps each step's RATCH in its flags (core.h SF_RATCH, 8 | 16; 0 = x1). A pattern keeps no step's NUDGE (core.h
  * SF_NUDGE: its bit 4 would read as the tie here): the step on its start.
  *

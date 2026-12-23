@@ -3270,8 +3270,8 @@ static int test_retired_engines(void)
     int bad = 0, ok;
     uint32_t g, i, k, n, tot, slot;
     char w[96];
-    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 are in no list (NENG_SHOWN 11), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 11u && !eng_ok(1) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 and the cut LOFI 3 are in no list (NENG_SHOWN 10), named \"-\", silent placeholders, no factory sound",
+                 NENG_SHOWN == 10u && !eng_ok(1) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[8] && ENGINES[8] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(8) && !ds_count(10) && !ds_count(13) &&
                  eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_vis(NENG_SHOWN - 1u) == ENGI_GROUND);
@@ -4429,7 +4429,7 @@ static int test_wave_favorites(void)
 static int test_engines_shown(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 4) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE) */
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 3) | (1u << 4) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: LOFI) */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4438,8 +4438,8 @@ static int test_engines_shown(void)
     for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
-    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE",
-                 seen == all && NENG_SHOWN == NENGINES - 5u);
+    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut LOFI",
+                 seen == all && NENG_SHOWN == NENGINES - 6u);
     for (i = 0, seen = 0, e = 0; i < NENG_SHOWN; i++) {   /* (DUELL: PATCHES' KNOB 2 is TYPE; the engine step is the table's) */
         e = eng_step(e, 1);
         seen |= 1u << e;
@@ -4448,7 +4448,7 @@ static int test_engines_shown(void)
                  seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
                  eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == eng_vis(NENG_SHOWN - 1u));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         uint32_t r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4460,7 +4460,7 @@ static int test_engines_shown(void)
                 n++;
             }
         }
-        bad += check("engines shown ANALOG FM6 PHASE LOFI VOICE TRIO WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
+        bad += check("engines shown ANALOG FM6 PHASE VOICE TRIO WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
                      ok && r == all && n == NENG_SHOWN);
     }
     /* a user preset stored with a retired engine (DIGITAL, 1): kept as it is (no conversion since 0.2.14), it loads onto the silent placeholder */
@@ -8410,9 +8410,9 @@ static int test_item156_cells(void)
         {"DUCK 2/2", -1, -1, 0, -1, -1, 0, 3},          /* (item 158: DUCK 2/2 with SOURCE OFF has no card: it is out of the page order, test_item158_pages) */
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
-        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 3, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 6, -1, -1, -1, -1, 0, 2},
+        {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 6, -1, -1, -1, -1, 0, 2},
         {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2},
-        {"EDIT 2", 3, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 5, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
+        {"EDIT 2", 5, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
     static const struct { const char *title; int8_t eng; uint8_t grid; } KEEP[] = {   /* pages with a real picture: as they were */
         {"EDIT 1", 7, 1}, {"EDIT 1", 12, 1}, {"EDIT 2", 12, 1}, {"ENGINE", 0, 5}, {"SUB OSC", -1, 1}, {"AMP ENV", -1, 1}, {"LFO 1", -1, 1}, {"ARP 1/3", -1, 16}, {"ARP 3/3", 0, 14}, {"ARP 3/3", 12, 14}, {"STEREO MASTER", -1, 1},
@@ -8953,7 +8953,7 @@ static int c164_find(const char *str, const void **f)    /* a value text in the 
 }
 static int test_item164(void)
 {
-    static const char *const WANT[] = {"TRIANGLE", "3 BARS", "MELLOW", "STRING", "SQUARE", "3xSAW"};   /* (item 165: LOFI's BASS 1 / BASS 2 / HOLLOW and NOISE's ANALOG are in cells now, Bold 23 fits them (test_item165 F); ANALOG's TRIANGLE is new) */
+    static const char *const WANT[] = {"TRIANGLE", "3 BARS", "MELLOW", "STRING", "SQUARE", "3xSAW"};   /* (item 165: NOISE's ANALOG is in a cell now, Bold 23 fits them (test_item165 F); ANALOG's TRIANGLE is new) */
     uint32_t e, k, i, n_m = 0, n_t = 0, n_l = 0, n_wide = 0, seen[sizeof WANT / sizeof WANT[0]] = {0};
     int bad = 0, ok_wheel = 1, ok_all = 1;
     char first_bad[48] = "", first_wide[48] = "";
@@ -9018,7 +9018,7 @@ static int test_item164(void)
     {
         int all = 1;
         for (i = 0; i < sizeof WANT / sizeof WANT[0]; i++) all &= seen[i] != 0u;
-        bad += check("item 164:   .. and the named values (TRIANGLE, 3 BARS, MELLOW, STRING, SQUARE, 3xSAW) (item 165: LOFI's and NOISE's are cells now) are seen in Bold (b11: 23 tightened)", all);
+        bad += check("item 164:   .. and the named values (TRIANGLE, 3 BARS, MELLOW, STRING, SQUARE, 3xSAW) (item 165: NOISE's are cells now) are seen in Bold (b11: 23 tightened)", all);
     }
     {   /* two pages that show only in a state (ui_render's scenes 'chord' and 'lfo2'): the same rule */
         const void *f1 = 0, *f2 = 0;
@@ -9428,7 +9428,7 @@ static int test_item158_edges(void)
                         if (txt_log[k].rx0 >= 1 && txt_log[k].rx1 <= txt_log[k].cw - 1)
                             continue;
                         {   /* KNOWN OPEN (coordinator): labels that need more than 1 px a letter of tightening are drawn as before item 158 (cut); the owner decides how to fit them */
-                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "OSC 3 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE", "TALK TIME"};   /* (item 165: LOFI's PULSE WIDTH is in a cell now and fits: no longer open) */
+                            static const char *const OPEN[] = {"WAVE SHAPING", "OSC 2 INTERVAL", "OSC 3 INTERVAL", "BRIGHTNESS", "STRUCTURE", "FILTER ENV DEPTH", "INITIALIZE", "TALK TIME"};
                             uint32_t o, isopen = 0;
                             for (o = 0; o < sizeof OPEN / sizeof OPEN[0]; o++)
                                 isopen |= !strcmp(txt_log[k].s, OPEN[o]) && txt_log[k].f == (const void *)&AF_S;
@@ -9466,7 +9466,7 @@ static int test_item158_edges(void)
     return bad158 + check("item 158:   .. no label is left over the cap: the eight of item 158 fit as two-line labels (DUELL 1.1; FILTER ENV DEPTH since t0-ui2: a template 1 card breaks a too wide label into two lines)", open_seen == 0u);
 }
 
-/* ---------------------------------------------------------------- item 165 (owner decisions A .. F on ENGINE_PAGES_REVIEW.md: the ENGINE pictures true, LOFI / NOISE cells, full wave names) --- */
+/* ---------------------------------------------------------------- item 165 (owner decisions A .. F on ENGINE_PAGES_REVIEW.md: the ENGINE pictures true, NOISE cells, full wave names) --- */
 #include <math.h>
 static uint32_t c165_eng(const engine_t *e)              /* an engine's index */
 {
@@ -9679,7 +9679,7 @@ static int test_load_undo(void)
 static int test_item165(void)
 {
     int bad = 0;
-    uint32_t eA = c165_eng(&ENG_ANALOG), eT = c165_eng(&ENG_TRIO), eV = c165_eng(&ENG_FORMANT), eL = c165_eng(&ENG_LOFI), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
+    uint32_t eA = c165_eng(&ENG_ANALOG), eT = c165_eng(&ENG_TRIO), eV = c165_eng(&ENG_FORMANT), eN = c165_eng(&ENG_NOISE), eP = c165_eng(&ENG_PHASE), k, i;
     /* ---- A. ANALOG */
     {
         double worst, duty[2] = {0, 0}, sync[2] = {0, 0};
@@ -9901,9 +9901,9 @@ static int test_item165(void)
         settings.palette = 0; palette_set(0);
         bad += check("item 165 D: PHASE's second cycle is drawn in the lighter tint of the part colour (not the old grey-white T_MID), the first in the part colour, on every palette, at least 3:1 on the background", ok);
     }
-    /* ---- E. LOFI and NOISE: no picture; the K1 row as on every ENGINE page, the cards that show as cells in rows 54 .. 215 */
+    /* ---- E. NOISE: no picture; the K1 row as on every ENGINE page, the cards that show as cells in rows 54 .. 215 */
     {
-        static const struct { int8_t lofi, wave, mode; uint8_t n; } CS[] = {{1, 0, -1, 3}, {1, 1, -1, 2}, {1, 2, -1, 2}, {1, 4, -1, 2}, {1, 6, -1, 2}, {1, 14, -1, 2}, {0, -1, 0, 3}, {0, -1, 1, 3}, {0, -1, 2, 3}, {0, -1, 3, 3}};
+        static const struct { int8_t mode; uint8_t n; } CS[] = {{0, 3}, {1, 3}, {2, 3}, {3, 3}};
         int ok_n = 1, ok_geo = 1, ok_txt = 1, ok_px = 1, ok_row = 1, ok_seg = 1, ok_list = 1, ok_sw = 1, ok_keep = 1;
         int32_t rx = -1, ry = -1, ax = -1, ay = -1;
         c156_case_t an = {"ENGINE", (int8_t)eA, -1, -1, -1, -1, 0, 0};
@@ -9914,15 +9914,15 @@ static int test_item165(void)
         for (i = 0; i < 24u * 27u; i++)
             row1[i] = host_screen[(27 + i / 27u) * 240 + i % 27u];
         for (k = 0; k < sizeof CS / sizeof CS[0]; k++) {
-            c156_case_t st = {"ENGINE", (int8_t)(CS[k].lofi ? eL : eN), -1, -1, -1, -1, 0, 0};
+            c156_case_t st = {"ENGINE", (int8_t)eN, -1, -1, -1, -1, 0, 0};
             int32_t rr[4][4], y, x, nsh = 0, c;
             char nm[40];
             uint16_t bg;
             c156_state(&st);
-            if (CS[k].lofi) TSEL->p[P_E1] = CS[k].wave; else TSEL->p[P_E0] = CS[k].mode;
+            TSEL->p[P_E0] = CS[k].mode;
             frames(64);
             screen_read();
-            snprintf(nm, sizeof nm, "%s %s %d", CS[k].lofi ? "LOFI" : "NOISE", CS[k].lofi ? "WAVE" : "MODE", CS[k].lofi ? CS[k].wave : CS[k].mode);
+            snprintf(nm, sizeof nm, "NOISE MODE %d", CS[k].mode);
             if (grid_on != 15u || cell_n != CS[k].n) {
                 printf("    item 165 E %s: grid %u, %u cells (expected 15, %u)\n", nm, grid_on, cell_n, CS[k].n);
                 ok_n = 0;
@@ -9951,8 +9951,8 @@ static int test_item165(void)
             }
             {   /* the K1 row: the dot and the engine's name where ANALOG's page has them (the same row, template 2) */
                 int found = 0;
-                for (i = 0; i < txt_n; i++)                 /* (the box is the ink's: L starts a pixel right of A) */
-                    if (!strcmp(txt_log[i].s, CS[k].lofi ? "LOFI" : "NOISE") && abs(txt_log[i].x0 - ax) <= 2 && txt_log[i].y1 == ay && txt_log[i].f == (const void *)&AF_M) found = 1;
+                for (i = 0; i < txt_n; i++)                 /* (the box is the ink's) */
+                    if (!strcmp(txt_log[i].s, "NOISE") && abs(txt_log[i].x0 - ax) <= 2 && txt_log[i].y1 == ay && txt_log[i].f == (const void *)&AF_M) found = 1;
                 for (y = 27; y <= 50 && found; y++)        /* the dot 1 and everything left of the name: ANALOG's pixels */
                     for (x = 0; x < 27; x++)
                         if (host_screen[y * 240 + x] != row1[(y - 27) * 27 + x]) { found = 0; break; }
@@ -9981,23 +9981,15 @@ static int test_item165(void)
                         break;
                     }
                 }
-            if (CS[k].lofi && CS[k].wave == 0) {         /* the CHOICE segments: BITS (5) in the wide cell, WAVE (15) in the narrow one; NOISE's MODE (4) */
-                uint32_t q;
-                for (q = 0; q < 5u; q++) { TSEL->p[P_E0] = (int16_t)q; screen_read(); ok_seg &= c165_seg(1, enum_rank(track_desc(TSEL, P_E0), (int16_t)q), 5, "LOFI BITS"); }
-                TSEL->p[P_E0] = 0;
-                screen_read();
-                ok_seg &= c165_seg(2, 0, 15, "LOFI WAVE PULSE");
-            }
-            if (!CS[k].lofi)
-                ok_seg &= c165_seg(1, (uint32_t)CS[k].mode, 4, "NOISE MODE");
+            ok_seg &= c165_seg(1, (uint32_t)CS[k].mode, 4, "NOISE MODE");   /* the CHOICE segments */
         }
-        bad += check("item 165 E: the ENGINE page of LOFI and NOISE: no picture, grid 15, as many cells as cards show (LOFI: 3 with WAVE PULSE, 2 with any other; NOISE: 3 in every MODE)", ok_n);
+        bad += check("item 165 E: the ENGINE page of NOISE: no picture, grid 15, as many cells as cards show (3 in every MODE)", ok_n);
         bad += check("item 165 E:   .. each cell where the layout puts it (3: one wide on top and two under; 2: two wide rows; x as template 8, rows 54 .. 132 and 137 .. 215), label and value on their rows", ok_geo && ok_txt);
         bad += check("item 165 E:   .. the K1 row as on the other ENGINE pages (the engine's name in M at ANALOG's place), nothing drawn outside the cells (no picture)", ok_row && ok_px);
-        bad += check("item 165 E:   .. the CHOICE segment bars (LOFI BITS 5, WAVE 15, NOISE MODE 4) as item 156's cells", ok_seg);
+        bad += check("item 165 E:   .. the CHOICE segment bars (NOISE MODE 4) as item 156's cells", ok_seg);
         {   /* K1's list (the template 2 path: drawn while K1 is "hot"; NOTE: no knob path sets K1 hot on the ENGINE page today, so the flag is set here): the engine list in the top cell's place
              * (template 2's rows, as on ANALOG's page), the cells under it kept; when it ends, the screen equals a hard redraw */
-            c156_case_t st = {"ENGINE", (int8_t)eL, -1, -1, -1, -1, 0, 0};
+            c156_case_t st = {"ENGINE", (int8_t)eN, -1, -1, -1, -1, 0, 0};
             int32_t ly[2] = {-1, -1};
             uint32_t n, fl = 0;
             c156_state(&an);
@@ -10016,8 +10008,8 @@ static int test_item165(void)
             }
             ok_list &= grid_on == 15u && ly[0] >= 0 && ly[0] == ly[1] && n >= 2u;
             if (!ok_list) printf("    item 165 E: list row at %d (ANALOG's %d), %u texts in the lower cells, grid %u\n", ly[1], ly[0], n, grid_on);
-            ok_list &= forced_equals_now("LOFI after the K1 list");   /* (the list ended: the top cell drawn again, nothing of the list left) */
-            {   /* the top cell's card changes while the list shows (BITS, by a CC or the editor): the list stays over it (the cell is not drawn under the list) */
+            ok_list &= forced_equals_now("NOISE after the K1 list");   /* (the list ended: the top cell drawn again, nothing of the list left) */
+            {   /* the top cell's card changes while the list shows (MODE, by a CC or the editor): the list stays over it (the cell is not drawn under the list) */
                 uint32_t h0, h1;
                 ui.hot_col = 0; ui.hot_t = 40;
                 frame();
@@ -10026,7 +10018,7 @@ static int test_item165(void)
                 frame();
                 h1 = screen_hash(54, 133, 0, 240);
                 if (h0 != h1) { printf("    item 165 E: a K2 change while the list shows painted over the list\n"); ok_list = 0; }
-                ok_list &= forced_equals_now("LOFI after the K1 list and a K2 change");
+                ok_list &= forced_equals_now("NOISE after the K1 list and a K2 change");
             }
             /* K1 through every engine and back (grid 5 <-> 15 on the way): no blank frame (no pixel flashes), and the screen equals a hard redraw */
             c156_state(&an);
@@ -10045,7 +10037,7 @@ static int test_item165(void)
         {   /* the other ENGINE pages keep template 2 */
             for (k = 0; k < (uint32_t)NENGINES; k++) {
                 c156_case_t st = {"ENGINE", (int8_t)k, -1, -1, -1, -1, 0, 0};
-                if (k == eL || k == eN || k == ENGI_GROUND || !ENGINES[k]->name || ENGINES[k]->name[0] == '-')
+                if (k == eN || k == ENGI_GROUND || !ENGINES[k]->name || ENGINES[k]->name[0] == '-')
                     continue;
                 c156_state(&st);
                 if (str_eq(cur_page()->title, "ENGINE") && grid_on != 5u) { printf("    item 165 E: ENGINE page of %s: grid %u (expected 5)\n", ENGINES[k]->name, grid_on); ok_keep = 0; }
@@ -10058,20 +10050,18 @@ static int test_item165(void)
             bad += check("item 165 E:   .. GROUND's ENGINE page: grid 15, three cells", str_eq(cur_page()->title, "ENGINE") && grid_on == 15u && cell_n == 3u);
         }
     }
-    /* ---- F. names: LOFI's and ANALOG's WAVE lists in full words (PULSE, TRIANGLE, SINE, SQUARE); the LFO's in full words too (b4); SUB OSC's list not touched; too wide for Bold 23: Bold 15 */
+    /* ---- F. names: ANALOG's WAVE list in full words (TRIANGLE, SINE, SQUARE); the LFO's in full words too (b4); SUB OSC's list not touched; too wide for Bold 23: Bold 15 */
     {
         static const char *const AN[7] = {"SAW", "SQUARE", "TRIANGLE", "SINE", "PWM", "SYNC", "SUB"};
-        static const char *const LO[15] = {"PULSE", "TRIANGLE", "SAW", "NOISE", "SINE", "SAW 2", "BASS 1", "BASS 2", "ORGAN", "HOLLOW", "AH", "OH", "EE", "BUZZ", "STAIR"};
         static const char *const LF[7] = {"SINE", "TRIANGLE", "SAW", "SQUARE", "S&H", "CHAOS", "CHAOS STEP"};   /* (b4, UI audit 7: the LFO in full words too) */
         int ok = 1, ok_face = 1;
         char vb[PV_LEN];
         const char *u;
         for (k = 0; k < 7u; k++) { param_format(&ENG_ANALOG.edit[0], (int16_t)k, vb, &u); ok &= !strcmp(vb, AN[k]); }
-        for (k = 0; k < 15u; k++) { param_format(&ENG_LOFI.edit[1], (int16_t)k, vb, &u); ok &= !strcmp(vb, LO[k]); }
         for (k = 0; k < 7u; k++) { param_format(&TP[P_LWAVE], (int16_t)k, vb, &u); ok &= !strcmp(vb, LF[k]); }
         param_format(&XTP[X_SUBWAVE], 1, vb, &u);
         ok &= !strcmp(vb, "TRI");
-        {   /* on the pages: ANALOG's WAVE card (76 px) SQUARE in Bold 23 with its letters tightened (b11 text sizes; Bold 15 before), TRIANGLE in Bold 15 (too wide even 2 px a letter tighter), LOFI's WAVE cell TRIANGLE / BASS 1 in Bold 23 */
+        {   /* on the pages: ANALOG's WAVE card (76 px) SQUARE in Bold 23 with its letters tightened (b11 text sizes; Bold 15 before), TRIANGLE in Bold 15 (too wide even 2 px a letter tighter) */
             c156_case_t st = {"ENGINE", (int8_t)eA, -1, -1, -1, -1, 0, 0};
             const void *f;
             c156_state(&st);
@@ -10079,14 +10069,9 @@ static int test_item165(void)
             printf("    item 165 F (info): ANALOG SQUARE in %s", f == (const void *)&AF_L ? "L" : f == (const void *)&AF_T ? "T" : "other");
             TSEL->p[P_E0] = 2; screen_read(); ok_face &= c164_find("TRIANGLE", &f) && f == (const void *)&AF_T;   /* (over 2 px a letter tighter: Bold 15) */
             printf(", TRIANGLE in %s\n", f ==(const void *)&AF_L ? "L" : f == (const void *)&AF_T ? "T" : "other");
-            st.eng = (int8_t)eL;
-            c156_state(&st);
-            TSEL->p[P_E1] = 1; screen_read(); ok_face &= c164_find("TRIANGLE", &f) && f == (const void *)&AF_L;
-            TSEL->p[P_E1] = 6; screen_read(); ok_face &= c164_find("BASS 1", &f) && f == (const void *)&AF_L;
-            TSEL->p[P_E1] = 0; screen_read(); ok_face &= c164_find("PULSE", &f) && f == (const void *)&AF_L;
         }
-        bad += check("item 165 F: LOFI's WAVE list PULSE TRIANGLE .. SINE and ANALOG's SAW SQUARE TRIANGLE SINE PWM SYNC SUB in full words; the LFO's in full words too (SINE TRIANGLE SAW SQUARE S&H, b4); SUB OSC's TRI not touched", ok);
-        bad += check("item 165 F:   .. on the pages: ANALOG's SQUARE in Bold 23 tightened (b11 text sizes) and TRIANGLE in Bold 15, LOFI's cells TRIANGLE, BASS 1, PULSE in Bold 23", ok_face);
+        bad += check("item 165 F: ANALOG's SAW SQUARE TRIANGLE SINE PWM SYNC SUB in full words; the LFO's in full words too (SINE TRIANGLE SAW SQUARE S&H, b4); SUB OSC's TRI not touched", ok);
+        bad += check("item 165 F:   .. on the pages: ANALOG's SQUARE in Bold 23 tightened (b11 text sizes) and TRIANGLE in Bold 15", ok_face);
     }
     (void)eT; (void)eV;
     ui_power_on();
@@ -10139,7 +10124,7 @@ int main(void)
     bad += test_item158_modlist();                  /* (item 158: the old matrix list's amounts as the fader sounds them) */
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
-    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, TRIO, VOICE, PHASE), LOFI / NOISE cells, full wave names) */
+    bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG, TRIO, VOICE, PHASE), NOISE cells, full wave names) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 #ifdef UI_TEST_STALE
     /* Felucca-era groups whose expectations no longer match DUELL's UI (DRUM lanes, FX map, 4 tracks, old pages, PROJECT, song...):

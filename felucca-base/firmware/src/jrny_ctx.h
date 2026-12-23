@@ -6,12 +6,12 @@
 #define JRNY_CTX_H
 static const uint8_t JRNY_CTX[178] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
-    155,   /* 0 1 SQUARE 303: -18.2 dB, 527 Hz */
+    155,   /* 0 1 SQUARE 303: -18.2 dB, 526 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
     154,   /* 0 3 RUBBER BAND: -18.2 dB, 197 Hz */
     140,   /* 0 4 SAW 303: -20.3 dB, 1002 Hz */
     178,   /* 0 5 TORCH SONG: -14.9 dB, 187 Hz */
-    117,   /* 0 6 SCREAM 303: -22.7 dB, 1614 Hz */
+    117,   /* 0 6 SCREAM 303: -22.7 dB, 1608 Hz */
     211,   /* 0 7 FUNFARE: -11.4 dB, 657 Hz */
     147,   /* 0 8 WALL OF SAW: -19.0 dB, 619 Hz */
     203,   /* 0 9 SILK CHORUS: -11.7 dB, 485 Hz */
@@ -41,9 +41,17 @@ static const uint8_t JRNY_CTX[178] = {
     202,   /* 0 33 NIGHT DRONE: -12.4 dB, 338 Hz */
     227,   /* 0 34 NEON BRASS: -9.0 dB, 443 Hz */
     251,   /* 0 35 SOLAR WIND: -6.0 dB, 368 Hz */
-    148,   /* 0 36 DIRTY 303: -18.9 dB, 1166 Hz */
+    148,   /* 0 36 DIRTY 303: -18.9 dB, 1165 Hz */
     116,   /* 0 37 TALK 303: -22.8 dB, 1035 Hz */
     130,   /* 0 38 DEEP 303: -21.4 dB, 303 Hz */
+    128,   /* 0 39 CARTRIDGE: -20.8 dB, 68 Hz */
+     99,   /* 0 40 PIXEL HERO: -24.6 dB, 500 Hz */
+    194,   /* 0 41 WOW FLUTTER: -13.2 dB, 185 Hz */
+    129,   /* 0 42 MARBLE RUN: -20.8 dB, 156 Hz */
+    132,   /* 0 43 CHIP PULSE: -21.4 dB, 1107 Hz */
+    148,   /* 0 44 PIXEL ARP: -18.7 dB, 1030 Hz */
+    203,   /* 0 45 DUSTY DRONE: -11.9 dB, 414 Hz */
+    122,   /* 0 46 ARP BASS: -22.3 dB, 197 Hz */
     122,   /* 2 0 ELASTIC BASS: -21.7 dB, 293 Hz */
     146,   /* 2 1 BRAZEN: -19.4 dB, 205 Hz */
     179,   /* 2 2 LAMPLIGHT: -15.2 dB, 438 Hz */
@@ -62,16 +70,6 @@ static const uint8_t JRNY_CTX[178] = {
     218,   /* 2 15 TAPE CLOUD: -9.9 dB, 219 Hz */
     196,   /* 2 16 ICE STAB: -13.2 dB, 1063 Hz */
     178,   /* 2 17 SOFT EP: -14.8 dB, 345 Hz */
-    128,   /* 3 0 CARTRIDGE: -20.7 dB, 89 Hz */
-    115,   /* 3 1 PIXEL HERO: -22.9 dB, 513 Hz */
-    209,   /* 3 2 WOW FLUTTER: -11.4 dB, 178 Hz */
-    130,   /* 3 3 MARBLE RUN: -20.7 dB, 338 Hz */
-    125,   /* 3 4 CHIP LEAD: -22.2 dB, 1860 Hz */
-    132,   /* 3 5 CHIP PULSE: -21.3 dB, 1440 Hz */
-    156,   /* 3 6 PIXEL ARP: -18.3 dB, 1232 Hz */
-    203,   /* 3 7 DUSTY DRONE: -11.6 dB, 409 Hz */
-    114,   /* 3 8 ARP BASS: -23.3 dB, 186 Hz */
-    210,   /* 3 9 GRID HUM: -11.0 dB, 324 Hz */
      99,   /* 5 0 WOW BASS: -25.0 dB, 528 Hz */
     187,   /* 5 1 VESPERS: -13.9 dB, 430 Hz */
      83,   /* 5 2 DOO WOP: -27.4 dB, 457 Hz */
@@ -122,9 +120,9 @@ static const uint8_t JRNY_CTX[178] = {
     154,   /* 9 11 PLUCK BASS: -17.5 dB, 234 Hz */
     140,   /* 11 0 GEARBOX: -20.0 dB, 726 Hz */
     109,   /* 11 1 HORNET: -23.6 dB, 2846 Hz */
-    213,   /* 11 2 SEA ORGAN: -11.0 dB, 1618 Hz */
+    213,   /* 11 2 SEA ORGAN: -11.0 dB, 1616 Hz */
     130,   /* 11 3 WHITE OUT: -21.3 dB, 182 Hz */
-    212,   /* 11 4 MOOR WIND: -11.0 dB, 1213 Hz */
+    212,   /* 11 4 MOOR WIND: -11.0 dB, 1204 Hz */
     223,   /* 11 5 STEEL NOISE: -10.3 dB, 6109 Hz */
     222,   /* 11 6 NIGHT WIND: -9.7 dB, 3982 Hz */
     255,   /* 11 7 RETRO ZAP: -5.7 dB, 6795 Hz */
@@ -179,6 +177,8 @@ static const uint8_t JRNY_CTX[178] = {
     212,   /* 14 25 BOTTLE TAP: -11.4 dB, 1346 Hz */
     212,   /* 14 26 SAND THROAT: -10.5 dB, 988 Hz */
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
+    116,   /* 14 28 CHIP LEAD: -22.6 dB, 975 Hz */
+    218,   /* 14 29 GRID HUM: -9.5 dB, 315 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -187,5 +187,5 @@ static const uint8_t JRNY_CTX[178] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 39, 39, 57, 67, 67, 75, 90, 103, 103, 115, 115, 128, 146, 146, 174, 178};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 47, 47, 65, 65, 65, 73, 88, 101, 101, 113, 113, 126, 144, 144, 174, 178};
 #endif

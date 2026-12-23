@@ -26,9 +26,9 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(uncoveredPages().length === 0, `layout: every page of PAGES[] is on a tab, a duplicate or in the not-editable list (${uncoveredPages().join(",") || "none missing"})`);
   const titles = new Set(L.PAGES.map((p) => p.title));
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
-  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 11, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 11 pickable");
+  ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 10, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 10 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
-  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 11 && pageByTitle("MULTI FILTER 2/2").engines.length === 11 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all eleven engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
+  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 10 && pageByTitle("MULTI FILTER 2/2").engines.length === 10 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all ten engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
 }
 // ---- descriptors that follow the sound
@@ -402,11 +402,11 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     ok(bip.every(isBipolar) && plain.every((d) => !isBipolar(d)), "controls: the truly bipolar ones (OFFSET TUNE FEEDBACK KEY TRACK FILTER ENV LFO 1 LFO 2 CURVE BLEND) are marked at the centre, the one-way ones are not");
     const st = longDesc(L.ENG[E("WAVE")].edit[6], "e:WAVE");
     ok(!isEnum(st) && st.max === 18 && valueText(st, 0).val === "OFF" && valueText(st, 1).val === "2" && valueText(st, 18).val === "19" && L.ENG[E("WAVE")].edit[6].names.length === 19, "WAVE STEPS: a slider of 19 places (OFF, 2 to 19) with its words from the firmware's list");
-    {   // item 165 (owner): LOFI's and ANALOG's WAVE lists in full words, exactly as the unit shows them (params.c val_shown); the vowel and other sound names stay
-      const lo = longDesc(L.ENG[E("LOFI")].edit[1], "e:LOFI").names.join(), an = longDesc(L.ENG[E("ANALOG")].edit[0], "e:ANALOG").names.join();
-      ok(lo === "PULSE,TRIANGLE,SAW,NOISE,SINE,SAW 2,BASS 1,BASS 2,ORGAN,HOLLOW,AH,OH,EE,BUZZ,STAIR" && an === "SAW,SQUARE,TRIANGLE,SINE,PWM,SYNC,SUB,ACID,ACSQ" &&
-         L.ENG[E("LOFI")].edit[1].names[0] === "PLS" && L.ENG[E("ANALOG")].edit[0].names[2] === "TRI",
-         `names (item 165): LOFI WAVE ${lo}; ANALOG WAVE ${an} (the stored names PLS / TRI / SIN / SQR stay the keys)`);
+    {   // item 165 (owner): ANALOG's WAVE list in full words, exactly as the unit shows them (params.c val_shown); the vowel and other sound names stay
+      const an = longDesc(L.ENG[E("ANALOG")].edit[0], "e:ANALOG").names.join();
+      ok(an === "SAW,SQUARE,TRIANGLE,SINE,PWM,SYNC,SUB,ACID,ACSQ" &&
+         L.ENG[E("ANALOG")].edit[0].names[2] === "TRI",
+         `names (item 165): ANALOG WAVE ${an} (the stored names TRI / SIN / SQR stay the keys)`);
     }
   }
   {   // the matrix: the new destinations and the source CYCLE by the firmware's name tables

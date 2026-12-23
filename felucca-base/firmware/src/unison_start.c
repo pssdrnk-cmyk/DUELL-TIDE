@@ -44,8 +44,8 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
         v->ph[1] += r;
         v->s[4] = (int32_t)v->ph[0];
         v->s[5] = (int32_t)v->ph[1];
-    } else if (e == &ENG_NOISE || e == &ENG_LOFI) {
-        v->s[2] = (int32_t)(((uint32_t)v->s[2] ^ r) & (e == &ENG_LOFI ? 0x7FFFu : 0xFFFFFFFFu));
+    } else if (e == &ENG_NOISE) {
+        v->s[2] = (int32_t)((uint32_t)v->s[2] ^ r);
         if (!v->s[2]) v->s[2] = 1;
     }
 }

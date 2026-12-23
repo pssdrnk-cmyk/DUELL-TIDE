@@ -48,12 +48,12 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
  * (eng_ok) and are in no list. A stored sound / part / patch / multi / project that names one loads as it was stored (every value
  * kept, so a save writes it back unchanged) and plays SILENT on the placeholder; the UI says NO ENGINE once (ui_input.c gone_notice)
  * and its engine shows "-" */
-#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u)
-#define NENG_RETIRED 5
-/* The engines cut in b22 (a bit per engine number): their stored sounds are not silent, they are converted as they load to the nearest engine there is (engconv.c, the one
- * place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
+#define ENGI_RETIRED(e) ((e) == 1u || (e) == 4u || (e) == 8u || (e) == 10u || (e) == 13u || ENGI_CUT(e))
+#define NENG_RETIRED 6
+/* The engines cut in b22 (a bit per engine number: 3): reserved numbers too, but their stored sounds are not silent, they are converted as they load to the nearest engine there
+ * is (engconv.c, the one place). A bit is set from the commit on that takes the engine out; a host test can set one before (-DENGI_CUT_MASK) */
 #ifndef ENGI_CUT_MASK
-#define ENGI_CUT_MASK 0x0000u
+#define ENGI_CUT_MASK 0x0008u
 #endif
 #define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
@@ -395,7 +395,7 @@ typedef struct {                 /* an LFO's state (voice.c lfo_tick): track_t's
  * renders (fx.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
  * weight w (Q15, 1..32767; 0 = no fade, the code path unchanged). Readers: the LFO waves (voice.c lfo_tick), ANALOG's
  * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m), PHASE's WAVE / WAVE2 (eng_phase.c), TRIO's MODE (eng_trio.c),
- * WHEEL's REG (eng_wheel.c), LOFI's WAVE PLS / TRI / SAW (eng_lofi.c). mxf.on = 0: every reader skips it */
+ * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it */
 enum { MX_LWAVE, MX_L2WAVE, MX_FTYPE, MX_SLOPE, MX_E0, MX_N = MX_E0 + 8 };   /* MX_E0 + k: P_E0 + k of the part's engine; MX_SLOPE: the multimode filter's SLOPE */
 typedef struct {
     uint8_t on;                  /* some w below is not 0 */

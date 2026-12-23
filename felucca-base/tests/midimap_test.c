@@ -536,16 +536,17 @@ static int targets_and_values(void)
     t = &trk[0];
     map_target_info(P_ATK, t, &r);
     ok = r.kind == MAP_K_CONTINUOUS && r.saved == MAP_S_PATCH && r.automation == 1u && r.inert == 0u;
-    {   /* DUELL 1.1: a control the setup hides is inert as an unused one (midi_learn.c asks ui_draw.c card_hidden_vp): LOFI's PULSE WIDTH (K4) with WAVE = PLS is a target, with WAVE = SAW it is inert; UNISON DETUNE in POLY is inert */
+    {   /* DUELL 1.1: a control the setup hides is inert as an unused one (midi_learn.c asks ui_draw.c card_hidden_vp): ANALOG's PW with WAVE = PWM is a target, with WAVE = SAW it is inert; UNISON DETUNE in POLY is inert */
         uint32_t e, oe = t->eng_req;
-        for (e = 0; e < NENGINES && ENGINES[e] != &ENG_LOFI; e++)
+        int16_t w0 = t->p[P_E0];
+        for (e = 0; e < NENGINES && ENGINES[e] != &ENG_ANALOG; e++)
             ;
         t->eng_req = (uint8_t)e;
-        t->p[P_E1] = RW_PLS;
-        map_target_info(P_E2, t, &r);
+        t->p[P_E0] = 4;                                  /* PWM */
+        map_target_info(P_E4, t, &r);
         ok &= r.inert == 0u;
-        t->p[P_E1] = RW_SAW;
-        map_target_info(P_E2, t, &r);
+        t->p[P_E0] = 0;                                  /* SAW */
+        map_target_info(P_E4, t, &r);
         ok &= r.inert == 1u;
         t->p[P_VOICE] = V_POLY;
         map_target_info(P_DETUNE, t, &r);
@@ -554,7 +555,7 @@ static int targets_and_values(void)
         map_target_info(P_DETUNE, t, &r);
         ok &= r.inert == 0u;
         t->p[P_VOICE] = V_POLY;
-        t->p[P_E1] = RW_PLS;
+        t->p[P_E0] = w0;
         t->eng_req = (__typeof__(t->eng_req))oe;
     }
     map_target_info(P_LEVEL, t, &r);

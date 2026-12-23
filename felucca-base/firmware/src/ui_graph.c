@@ -2092,7 +2092,7 @@ static uint32_t graph_signature(void)
     return h;
 }
 /* TEMPLATE 3's list row (FINAL_V1_03_patches; template 3 itself, grid_on 8, does not exist: the list pages are area pages): the ENGINE page's list while K1 turns (grid_on 5;
- * also over LOFI's / NOISE's cells, 15). The row 19 px high over the card's width, the selected one in the part colour with white text, the number and the name
+ * also over NOISE's / GROUND's cells, 15). The row 19 px high over the card's width, the selected one in the part colour with white text, the number and the name
  * on ONE baseline; free text from x UT_T3_NAME_X to x1 */
 #define LIST_Y(k) (UT_T2_LIST_Y + UT_T3_ROW_PITCH * (int32_t)(k))
 static void list_row(int32_t y, int sel, const char *tag, uint16_t tc, const char *name, uint16_t nc, int32_t x1)
@@ -2839,7 +2839,7 @@ static void draw_graph(void)
         return;
     if (grid_on == 14)                               /* TEMPLATE 8: the CELL pages have no picture (no calm curve), their cells fill the body */
         return;
-    if (grid_on == 15) {                             /* the ENGINE page of LOFI / NOISE has no picture; while K1 turns, the engine list in the top cell's place (ui_draw.c leaves that cell undrawn) */
+    if (grid_on == 15) {                             /* the ENGINE page of NOISE / GROUND has no picture; while K1 turns, the engine list in the top cell's place (ui_draw.c leaves that cell undrawn) */
         if (ui.hot_t && ui.hot_col == 0u) {
             CV_BANDS(H_GRAPH) {
                 cv_begin(240, H_GRAPH, T_BG);
@@ -2938,7 +2938,7 @@ static void draw_graph(void)
                 graph_eng_list(t);
                 break;
             }
-            {                                            /* option B (grid_on 5: LOFI and NOISE have no picture, grid_on 15, cells): the picture of the engine */
+            {                                            /* option B (grid_on 5: NOISE and GROUND have no picture, grid_on 15, cells): the picture of the engine */
                 const engine_t *en = ENGINES[t->eng_req % NENGINES];
                 if (en == &ENG_ANALOG)
                     graph_pic_analog(t, c);

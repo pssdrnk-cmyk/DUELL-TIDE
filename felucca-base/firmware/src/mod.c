@@ -178,7 +178,7 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
 /* (the hide rule applies to modulation, its depths and its destinations; docs/MOD_INERT_TABLE.md): what the current WAVE of t's engine
  * leaves without any effect (the engine's own render code reads it, or not, for that wave; a value is never a reason).
  *   SHAPE, the shape input (m->shape: the SHP depth cards of AMP DEST, ENV 2 DEST, LFO 1 DEST, LFO 2 DEST, the matrix's SHP and E2SHP): ANALOG reads it only
- *     with WAVE PWM (the pulse width) and SYNC (the sync sweep), LOFI only with WAVE PLS (the width around DUTY), TRIO only with a set that has a pulse
+ *     with WAVE PWM (the pulse width) and SYNC (the sync sweep), TRIO only with a set that has a pulse
  *     (PLS3 PPT P&S P+N SYNCP R+SP: the PW); PHASE (DCW), VOICE (BUZZ), WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
  *     WAVE (POS) always do. 1 = no effect */
 static int trio_has(const int16_t *p, uint32_t w)        /* TRIO's set p[P_E0] has an oscillator of wave w */
@@ -192,14 +192,12 @@ static __attribute__((noinline)) int mod_shp_inert(const track_t *t)
     const int16_t *p = t->p;
     if (e == &ENG_ANALOG)
         return p[P_E0] != 4 && p[P_E0] != AW_SYNC;      /* (4: PWM) */
-    if (e == &ENG_LOFI)
-        return p[P_E1] != RW_PLS;
     if (e == &ENG_TRIO)
         return !trio_has(p, TW_PLS) && !trio_has(p, TW_PS);
     return 0;
 }
 /* engine slot k (P_E0 + k) with no effect for the current wave: TRIO's INT2 with no oscillator 2 (P+N NOIS RING RING3), INT3 with no oscillator 3 that
- * sounds or rings (NOIS SYNC SYNCP), DTN with neither (NOIS), PW with no pulse; LOFI's PULSE WIDTH with any WAVE but PLS; ANALOG's PW with any WAVE but PWM */
+ * sounds or rings (NOIS SYNC SYNCP), DTN with neither (NOIS), PW with no pulse; ANALOG's PW with any WAVE but PWM */
 static __attribute__((noinline)) int mod_e_inert(const track_t *t, uint32_t k)
 {
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
@@ -209,14 +207,12 @@ static __attribute__((noinline)) int mod_e_inert(const track_t *t, uint32_t k)
         int o2 = s->w[1] != TW_OFF, o3 = s->w[2] != TW_OFF || (s->flags & TRIO_RING);
         return k == 1u ? !o2 : k == 2u ? !o3 : k == 3u ? !o2 && !o3 : k == 7u ? mod_shp_inert(t) : 0;
     }
-    if (e == &ENG_LOFI)
-        return k == 2u && p[P_E1] != RW_PLS;
     if (e == &ENG_ANALOG)
         return k == 4u && p[P_E0] != 4;                 /* PW (E4) sets PWM's width only */
     return 0;
 }
 /* REMOVED from the destination list: the EQ's three gains (EQ HIGH clicks badly) and
- * the engine slots that are a list of choices, every change a hard switch: ANALOG WAVE, PHASE WAVE 1 / WAVE 2 / LINE, LOFI BITS / WAVE / ARP, TRIO WAVE /
+ * the engine slots that are a list of choices, every change a hard switch: ANALOG WAVE, PHASE WAVE 1 / WAVE 2 / LINE, TRIO WAVE /
  * MODE, PHYS MODEL, NOISE MODE, FM6 ALG (WHEEL's REG and ROTR stay: the engine ramps them). The ids stay (append-only) and a stored route to one plays as
  * stored: the unit and the editor do not offer it (mod_dst_offered).
  * The LFO master depths DEPTH (DEP1) and DEPTH2 (DEP2) are offered as LFO 1 LEVEL and LFO 2 LEVEL, the names of the LFO pages' LEVEL knobs */
@@ -230,7 +226,7 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
         return 1;
     if (!MD_ENGINE(d))
         return 0;
-    m = e == &ENG_ANALOG ? 0x01u : e == &ENG_PHASE ? 0x23u : e == &ENG_LOFI ? 0x43u : e == &ENG_TRIO ? 0x11u
+    m = e == &ENG_ANALOG ? 0x01u : e == &ENG_PHASE ? 0x23u : e == &ENG_TRIO ? 0x11u
       : e == &ENG_PHYS || e == &ENG_NOISE || e == &ENG_FM6 ? 0x01u : 0u;
     return (int)((m >> k) & 1u);
 }

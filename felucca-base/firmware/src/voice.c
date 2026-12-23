@@ -174,7 +174,7 @@ static volatile uint8_t bd_one_now;                     /* 1 = the audio plays b
 _Static_assert(NPART > 2 || NPART * NVOICE <= VPOOL, "voice.c: with two parts a part that has a voice to start must find the pool not full (the steal code is built only for NPART > 2)");
 #if DUELL_VCAP
 static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cpu_scenarios_test.c CPU_SCEN=P: the heaviest sound, its voices) */
-    {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_LOFI, 24}, {&ENG_FORMANT, 60}, {&ENG_TRIO, 44}, {&ENG_WHEEL, 59},
+    {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_FORMANT, 60}, {&ENG_TRIO, 44}, {&ENG_WHEEL, 59},
     {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 52},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
 };
 #endif
@@ -540,7 +540,6 @@ static void glide_set(track_t *t, voice_t *v, int glide)
  * All 0 by decision, engine by engine:
  *   ANALOG 0   the oscillators' start phase and the saw's edge are the model
  *   PHASE 2    phase distortion's cosine starts at its peak by design (the CZ's), the strike is the sound
- *   LOFI 3     the chip waves start at their edge, as the chips did
  *   VOICE 5    formant buzz: starts at the pulse
  *   TRIO 6     the three oscillators start at phase 0, the model
  *   WHEEL 7    tonewheel / bar starts at its excitation

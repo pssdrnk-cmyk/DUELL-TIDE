@@ -216,7 +216,7 @@ static void job_sends(const job_t *j)           /* arg: 0 dry, 1 chorus, 2 delay
 }
 
 /* the 4-track mix: T1 ANALOG ACID, T2 the power-on pad (TRK_DEF: FM6 PAD since DIGITAL was retired; DIGITAL PAD
- * before) (tied chords), T3 LOFI lead (12 steps against 16),
+ * before) (tied chords), T3 a lead (12 steps against 16; parts 3 and 4 play in no render: only the rig has them),
  * T4 PHYS HAND DRUM drums (DRUM until 0.2.13); 120 BPM, 4 bars (the hostsim TRACKS demo without the recording), stop, the tail */
 static void job_song(const job_t *j)
 {
@@ -231,7 +231,7 @@ static void job_song(const job_t *j)
     song.g[G_BPM] = 120;
     host_preset(t1, 0, 4);
     host_preset(t2, TRK_DEF[1][0], TRK_DEF[1][1]);
-    host_preset(t3, 3, 0);
+    host_preset(t3, 0, 0);
     host_drums(td);
     for (i = 0; i < 16u; i++) {
         uint8_t n = ACID[i];
@@ -1123,6 +1123,8 @@ int main(int argc, char **argv)
         }
         fprintf(f, "# FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
                    "# Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.\n"
+                   "# b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):\n"
+                   "# sound/ANALOG/39 .. 46, sound/WAVE/28 29. Every other render is unchanged.\n"
                    "# ARP timing (audit S01 / S02 / S11), on purpose, 14 of the 242: the internal-clock arp keeps the overshoot of each step instead of rounding it up to a block,\n"
                    "# so its notes start on the exact grid:\n"
                    "# ANALOG/15_GLASS_SHARDS, ANALOG/18_ARP_PLUCK, PHASE/03_WIRE_HARP, PHASE/05_CRYSTAL_CAVE, LOFI/03_MARBLE_RUN, LOFI/05_DEAD_BATTERY, VOICE/02_DOO_WOP,\n"

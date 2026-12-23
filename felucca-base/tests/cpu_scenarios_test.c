@@ -176,7 +176,7 @@ static double run(const scn_t *s)
     return sum / 160.0 * 100.0 / HB;
 }
 static scn_t base(void) { scn_t s = {-1, 0, 8, -1, 0, 0, DM_LAYER, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1}; return s; }
-static const char *EN[] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
+static const char *EN[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "DRUM"};
 static const char *RN[5] = {"ROOM", "SPRING", "HALL", "SHIM", "RESO"};
 static void pr(const char *what, const scn_t *s) { double a = run(s); printf("%-78s avg %6.1f %%  peak half %6.1f %%\n", what, a, last_peak); fflush(stdout); }
 
@@ -314,7 +314,7 @@ static void cap_tests(void)
         {"#47 GLASS HALL (FM6) + #60 DIGITAL PAD (WAVE) as stored", "FM6", "GLASS HALL", "WAVE", "DIGITAL PAD", 0, DM_SPLIT},
         {"#109 LESLIE STORM (WHEEL) 24 dB HP + #37 PAN WHISTLE (PHYS)", "WHEEL", "LESLIE STORM", "PHYS", "PAN WHISTLE", 1, DM_SPLIT},
         {"#117 GLASS SHARDS (ANALOG) 24 dB HP + #53 CHIP CHAPEL (TRIO)", "ANALOG", "GLASS SHARDS", "TRIO", "CHIP CHAPEL", 1, DM_SPLIT},
-        {"#13 CARTRIDGE (LOFI) 24 dB HP + #70 WIRE HARP (PHASE)", "LOFI", "CARTRIDGE", "PHASE", "WIRE HARP", 1, DM_SPLIT},
+        {"#13 CARTRIDGE (ANALOG) 24 dB HP + #70 WIRE HARP (PHASE)", "ANALOG", "CARTRIDGE", "PHASE", "WIRE HARP", 1, DM_SPLIT},
     };
     uint32_t i, c[2], k[2], e[2], cap[2], ok = 1;
     double pred, a, a0, p0;
@@ -607,8 +607,8 @@ int main(void)
     }
 
     if (strchr(sec, 'P')) {                       /* the voice cap's table (voice.c VCOST): a voice of each engine's heaviest sound (2a) */
-        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
-        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "CARTRIDGE", "GHOST VOICES", "CHIP CHAPEL", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
+        static const char *const PE[] = {"ANALOG", "FM6", "PHASE", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
+        static const char *const PS[] = {"GLASS SHARDS", "GLASS HALL", "WIRE HARP", "GHOST VOICES", "CHIP CHAPEL", "LESLIE STORM", "PAN WHISTLE", "MOOR WIND", "DIGITAL PAD"};
         double idle, v[4];
         uint32_t q, m, nv;
         s = base(); s.n1 = 0; s.e1 = (int)eng_named("ANALOG"); idle = run(&s);

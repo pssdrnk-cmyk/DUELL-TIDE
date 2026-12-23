@@ -117,7 +117,6 @@ export function inertReason(part, id) {
   const e = L.ENG[part.eng], p = part.p;
   if (!e) return "NO ENGINE";
   if (id === ID.P_CUT2 || id === ID.P_RES2 || id === ID.P_DRV2 || id === ID.P_BLEND) return twinWhy(part, id);   // (cloud job I: filter 2's values; the TYPE itself is never hidden)
-  if (e.name === "LOFI" && id === P_E0 + 2 && p[P_E0 + 1] !== 0) return "WAVE NOT PULSE";   // 1.1: LOFI PULSE WIDTH (K4) shows with WAVE PLS only (the unit: ui_draw.c card_hidden_vp)
   if (id >= P_E0) return unusedLabel(descOf(part, id)) ? "UNUSED" : null;
   if (id >= ID.P_IA && id <= ID.P_IMIX && id !== ID.P_ITYPE && !p[ID.P_ITYPE]) return "INSERT OFF";
   if (e.ownenv && (id === ID.P_ED_PIT || id === ID.P_ED_SHP)) return "OWN ENV";   // b9: AMP DEST's PITCH and TIMBRE take ENV 1, which FM6 (its operators have their own envelopes) does not run (the unit: ui_draw.c card_hidden_vp)
@@ -193,7 +192,7 @@ export const matrixSecondShown = (part) => (part.p[ID.P_M4SRC] | 0) !== 0;
 export const isBipolar = (d) => !d.names && d.min < 0 && d.max > 0;
 export const bipolarZero = (d) => 0;
 // 0.2.25 (owner: the hide rule for modulation; the unit's mod.c mod_shp_inert / mod_e_inert, exported by the firmware as layout.json MXH): the destinations the current wave of
-// the part's engine leaves without effect (ANALOG's SHAPE outside PWM / SYNC, LOFI's outside PLS and PULSE WIDTH on any wave but PLS, TRIO's PW / INT2 / INT3 / DTN where no oscillator takes them)
+// the part's engine leaves without effect (ANALOG's SHAPE outside PWM / SYNC, TRIO's PW / INT2 / INT3 / DTN where no oscillator takes them)
 const mxhOf = (eng) => L.MXH?.eng?.find((x) => x[0] === eng);
 export function dstWaveInert(part, dst) {
   const x = mxhOf(part.eng);
@@ -328,5 +327,7 @@ export function matrixSlots(pg) { const base = pg.ids[1]; return [0, 1, 2, 3].ma
 
 export const engineLabel = (e) => engineShown(L.ENG[e]?.name ?? "?");   // (owner 2026-10-25: PHYS is shown PHYSICAL, labels.js ENGINE_SHOWN; the stored name stays the key in L.ENG)
 // the engines one can pick, in the unit's order; a part that already plays another (DRUM, a retired one) lists it too
+// b22: an engine that was cut (layout.json CUT): the unit converts a stored sound of it when it loads the slot; its stored bytes stay
+export const isCut = (e) => L.CUT.includes(e);
 export const pickable = (cur) => (L.ORDER.includes(cur) ? L.ORDER : [...L.ORDER, cur]);
 export const CATEGORIES = ["-", "BASS", "LEAD", "PAD", "PLUCK", "KEYS", "DRUM", "FX", "OTHER", "ACID"];

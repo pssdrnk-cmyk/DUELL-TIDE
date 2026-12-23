@@ -271,7 +271,6 @@ export const VALUE_NAMES = {
   g15: { DIGI: "DIGITAL", PING: "PING-PONG", RAND: "RANDOM", "OCT+": "OCTAVE UP", "OCT UP": "OCTAVE UP" },
   g24: { SHIM: "SHIMMER", RESO: "RESONATOR" },
   wave: { USR1: "USER 1", USR2: "USER 2", USR3: "USER 3", SAWSQ: "SQUARE SAW", HARM: "HARMONICS", ODD: "SQR SWEEP", RESO: "FILTER SWEEP", DIGI: "FM", HOOVR: "HOOVER", WOBBL: "WOBBLE", FORMT: "FORMANT", BASIC: "BASIC SHAPES", STACK: "CHORD STACK" },   // (owner 2026-10-25: the WAVE table names; the stored names stay the keys)
-  lofi: { "4BIT": "4 BIT", "4B/2": "4 BIT HALF RATE", "8BIT": "8 BIT", "1BIT": "1 BIT", STEP: "CHIP", MAJ: "MAJOR", MIN: "MINOR", PLS: "PULSE", TRI: "TRIANGLE", SIN: "SINE" },   // (owner 2026-10-25: LOFI's BITS list and ARP list, as the unit; item 165 (owner): its WAVE list's PULSE, TRIANGLE, SINE in full, as the unit)
 };
 // the scales as the unit shows them (owner 2026-10-25; params.c VAL_SHOWN SCALE; the stored names stay the keys of roll.js SCALES)
 export const SCALE_SHOWN = { CHR: "CHROMATIC", MAJ: "MAJOR", MIN: "MINOR", DOR: "DORIAN", MIX: "MIXOLYDIAN", PEN: "MAJOR PENTATONIC", MPEN: "MINOR PENTATONIC", HARM: "HARMONIC MINOR", PHRY: "PHRYGIAN", LYD: "LYDIAN", LOC: "LOCRIAN", MEL: "MELODIC MINOR", BLUES: "BLUES", WHOLE: "WHOLE TONE", DIMHW: "DIMINISHED HALF-WHOLE", DIMWH: "DIMINISHED WHOLE-HALF" };
@@ -279,7 +278,7 @@ export const SCALE_SHOWN = { CHR: "CHROMATIC", MAJ: "MAJOR", MIN: "MINOR", DOR: 
 const NOTES = { "8T": "1/8 TRIPLET", "16T": "1/16 TRIPLET", "4T": "1/4 TRIPLET", "2T": "1/2 TRIPLET", "32T": "1/32 TRIPLET", "2D": "1/2 DOTTED", "4D": "1/4 DOTTED", "8D": "1/8 DOTTED", "16D": "1/16 DOTTED", "2BAR": "2 BARS", "4BAR": "4 BARS", "1/1": "1 BAR" };
 for (const k of [18, 30, 112, 83, 91, "g4"]) VALUE_NAMES[k] = { ...(VALUE_NAMES[k] || {}), ...NOTES };
 VALUE_NAMES[86] = { OP1: "OPERATOR 1", OP2: "OPERATOR 2", OP3: "OPERATOR 3", OP4: "OPERATOR 4", OP5: "OPERATOR 5", OP6: "OPERATOR 6", OSC1: "OSC 1", OSC2: "OSC 2", OSC3: "OSC 3", A: "OSC A", B: "OSC B" };
-// engine value names (the engines' own lists): only plain abbreviations, the sound names stay as the unit has them. LOFI's lists are the unit's words (item 165: PULSE TRIANGLE SAW NOISE SINE SAW 2 BASS 1 ...: unit and editor spell the WAVE list the same; ANALOG's SAW SQUARE TRIANGLE SINE: params.c val_shown)
+// engine value names (the engines' own lists): only plain abbreviations, the sound names stay as the unit has them. The WAVE lists are the unit's words (item 165: unit and editor spell them the same; ANALOG's SAW SQUARE TRIANGLE SINE: params.c val_shown)
 export const ENGINE_VALUES = { SIN: "SINE", TRI: "TRIANGLE", SQR: "SQUARE", PLS: "PULSE", NOIS: "NOISE", ANLG: "ANALOG", MEMB: "DRUM", SYMP: "SITAR", "DOUBLE\nSINE": "DOUBLE SINE", "SAW\nSYNC": "SAW SYNC", "PULSE\nSYNC": "PULSE SYNC", "SAW+TRI\nSYNC": "SAW+TRI SYNC", "TRI\nRING": "TRI RING", "TRI+SAW\nRING SYNC": "TRI+SAW RING SYNC", "TRI+PULSE\nRING SYNC": "TRI+PULSE RING SYNC", "2ND": "SECOND", "3RD": "THIRD", "2SOFT": "SECOND SOFT", "3SOFT": "THIRD SOFT", "2SLOW": "SECOND SLOW", "3SLOW": "THIRD SLOW",
   CLARI: "CLARINET", CHAPL: "CHAPEL", BRITE: "BRIGHT", MODAL: "BELL" };   // (owner 2026-10-25: WHEEL's BARS and PERCUSSION lists, PHYSICAL's MODEL; the unit says the same: params.c VAL_SHOWN)
 // the unit's MENU names (SETTINGS tab), where the unit abbreviates
@@ -306,7 +305,7 @@ export function longDesc(d, key, label) {
     if (typeof key === "string" && key.startsWith("e:")) long = label ?? engineLong(key.slice(2), d.label);
     if (typeof key === "string" && /^x\d+$/.test(key)) long = label ?? XPART[+key.slice(1)]?.[0] ?? d.label;
     if ((key === 25 || key === 106) && TWIN_LONG[d.label]) long = label ?? TWIN_LONG[d.label];
-    const vm = typeof key === "string" && key.startsWith("e:") ? (key === "e:WAVE" ? { ...ENGINE_VALUES, ...VALUE_NAMES.wave } : key === "e:LOFI" ? VALUE_NAMES.lofi : ENGINE_VALUES) : typeof key === "string" && /^x\d+$/.test(key) ? XVALUE[+key.slice(1)] : valueMapOf(key);
+    const vm = typeof key === "string" && key.startsWith("e:") ? (key === "e:WAVE" ? { ...ENGINE_VALUES, ...VALUE_NAMES.wave } : ENGINE_VALUES) : typeof key === "string" && /^x\d+$/.test(key) ? XVALUE[+key.slice(1)] : valueMapOf(key);
     const names = d.names && vm ? d.names.map((n) => vm[n] ?? n) : d.names;
     r = { ...d, label: long, short: d.label, names };
     if (key === 101) r.blend = true;                                      // id 101 is the TWIN BLEND (P_BLEND): MULTI / BOTH / TWIN, not -100 / +98 %
@@ -348,10 +347,10 @@ const REVERB_TYPES = ["ROOM", "SPRING", "HALL", "SHIM", "RESO", "PLATE"];
 export const whyText = (code) => (!code || code === "UNUSED" ? "" : WHY[code] ?? (REVERB_TYPES.includes(code) ? `only with REVERB TYPE SHIMMER (it is ${longValue("g24", code)})` : code));
 
 // ---- titles
-export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", LOFI: "LOFI", MOTN: "MOTION", VOWL: "VOWEL", TONE: "TONE", BARS: "DRAWBARS",
+export const ENGINE_TITLES = { OSC: "OSC", FLT: "FILTER", PHS: "PHASE", LINE: "LINE", MOTN: "MOTION", VOWL: "VOWEL", TONE: "TONE", BARS: "DRAWBARS",
   BODY: "BODY", EXCT: "EXCITER", SRC: "SOURCE", MOVE: "MOVEMENT", PATCH: "VOICE MACROS", MACRO: "MORE MACROS", TABLE: "WAVETABLE", DEEP: "DEEP", TAIL: "TAIL" };
 // T0227 (owner): ONE card for all of an engine's own controls (E1..E8), named after what the engine is; the unit splits them over its ENGINE / EDIT pages, the editor does not
-export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", LOFI: "LOFI", VOICE: "SPEECH", TRIO: "OSC AND FILTER", WHEEL: "DRAWBARS AND TONE",
+export const ENGINE_CARD = { ANALOG: "OSC AND FILTER", PHASE: "PHASE DISTORTION", VOICE: "SPEECH", TRIO: "OSC AND FILTER", WHEEL: "DRAWBARS AND TONE",
   PHYS: "BODY AND EXCITER", PHYSICAL: "BODY AND EXCITER", NOISE: "NOISE SOURCE", FM6: "MACROS", WAVE: "WAVETABLE", GROUND: "RUMBLE AND ROLL" };
 export const TAB = { engine: "ENGINE", filter: "FILTER", envelope: "ENV", lfo: "LFO", matrix: "MATRIX", fx: "FX", arpseq: "ARP", roll: "SEQ", global: "GLOBAL",
   midimap: "MIDI MAP", patches: "PATCHES", multis: "MULTIS", patterns: "PATTERNS", midi: "MIDI", tables: "WAVETABLES", settings: "SETTINGS" };

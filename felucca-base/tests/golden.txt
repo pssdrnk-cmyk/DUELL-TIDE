@@ -1,5 +1,7 @@
 # FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.
 # Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.
+# b22, the LOFI engine cut, on purpose: its 5 presets and 10 sounds are gone; the ten sounds play on another engine under their numbers (tools/duell_sounds.py `was`):
+# sound/ANALOG/39 .. 46, sound/WAVE/28 29. Every other render is unchanged.
 # ARP timing (audit S01 / S02 / S11), on purpose, 14 of the 242: the internal-clock arp keeps the overshoot of each step instead of rounding it up to a block,
 # so its notes start on the exact grid:
 # ANALOG/15_GLASS_SHARDS, ANALOG/18_ARP_PLUCK, PHASE/03_WIRE_HARP, PHASE/05_CRYSTAL_CAVE, LOFI/03_MARBLE_RUN, LOFI/05_DEAD_BATTERY, VOICE/02_DOO_WOP,
@@ -51,11 +53,6 @@ preset/PHASE/02_STRING 8b7a7999b8a53f9f
 preset/PHASE/03_RESO 0b7e4d004d91ec16
 preset/PHASE/04_BELL f085375419c1be9f
 preset/PHASE/05_WIRE fc481e1a4b437448
-preset/LOFI/00_PULSE_LD ff7108fe24fd8930
-preset/LOFI/01_WAVE_BASS 062253da007137c8
-preset/LOFI/02_ARP_8BIT 0282372711bc24ad
-preset/LOFI/03_WAVE_LEAD 973b8717005f32c6
-preset/LOFI/04_STEP_LEAD 76f4ae37ccfc1065
 preset/VOICE/00_CHOIR_AAH c98ae61ae2b5e968
 preset/VOICE/01_VOX_LEAD 3986262407e98545
 preset/VOICE/02_WOW_BASS b34588e95eedabf4
@@ -141,6 +138,14 @@ sound/ANALOG/35_SOLAR_WIND 693f67aea3635ecf
 sound/ANALOG/36_DIRTY_303 28cad56a7833eaa0
 sound/ANALOG/37_TALK_303 41b04d1e9512a7a4
 sound/ANALOG/38_DEEP_303 da99b3e40309043c
+sound/ANALOG/39_CARTRIDGE 07e8aeed752ca9e0
+sound/ANALOG/40_PIXEL_HERO 68be4308de49daef
+sound/ANALOG/41_WOW_FLUTTER dec7d53d6ac15a80
+sound/ANALOG/42_MARBLE_RUN 7722e477a01a8d42
+sound/ANALOG/43_CHIP_PULSE 982fc92c9e0a7efc
+sound/ANALOG/44_PIXEL_ARP 91ad7aa97240b11c
+sound/ANALOG/45_DUSTY_DRONE 942b6bc2f3376d5d
+sound/ANALOG/46_ARP_BASS 63f5eea1e06b35e4
 sound/PHASE/00_ELASTIC_BASS dd2d990bf5112578
 sound/PHASE/01_BRAZEN 5d4c0d19f5d61dfa
 sound/PHASE/02_LAMPLIGHT 6ccaeb00ce2ca83c
@@ -159,16 +164,6 @@ sound/PHASE/14_DEEP_BLUE 192904a824277587
 sound/PHASE/15_TAPE_CLOUD 28d6253b065c2de5
 sound/PHASE/16_ICE_STAB 90fa8d175c24c518
 sound/PHASE/17_SOFT_EP 6e74de73ce8b7036
-sound/LOFI/00_CARTRIDGE 01580d133d4a50fc
-sound/LOFI/01_PIXEL_HERO 05566be95b58f544
-sound/LOFI/02_WOW_FLUTTER 8102976d6f8e953a
-sound/LOFI/03_MARBLE_RUN e1911244b615d762
-sound/LOFI/04_CHIP_LEAD b47abd82c4dc77be
-sound/LOFI/05_CHIP_PULSE 78c36fc648f07d64
-sound/LOFI/06_PIXEL_ARP 17c6b87a41e18615
-sound/LOFI/07_DUSTY_DRONE fd51ed879e3a885d
-sound/LOFI/08_ARP_BASS d37d1026a7b44d74
-sound/LOFI/09_GRID_HUM ed6980ec17a13bfa
 sound/VOICE/00_WOW_BASS e146a5221411d523
 sound/VOICE/01_VESPERS 92acdbbed42d3f0c
 sound/VOICE/02_DOO_WOP 0552adbfb4ba1630
@@ -276,6 +271,8 @@ sound/WAVE/24_AIR_POP d9726a354c423061
 sound/WAVE/25_BOTTLE_TAP 2075105c476ad759
 sound/WAVE/26_SAND_THROAT 2da0296051c37228
 sound/WAVE/27_VOID_SHIMMER 16bf0d3471b08bcb
+sound/WAVE/28_CHIP_LEAD 1f54a5be31efa521
+sound/WAVE/29_GRID_HUM 5dd7f9aeb73d9f18
 sound/GROUND/00_WAREHOUSE 03d070fcf4fffd9c
 sound/GROUND/01_HYPNO_TUNNEL b5cebba807238e64
 sound/GROUND/02_PSY_RUNNER 5aa16390d3cb1c7c
