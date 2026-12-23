@@ -892,9 +892,6 @@ static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (
 #define RAIL_LG 5                                       /* a letter -> the track */
 #define RAIL_MAX 56                                     /* (fixed, so B never moves with the text's bar count) */
 #define RAIL_MIN 40
-#if TIDE_HOME == 1
-static uint8_t k1_rail_w;                               /* the track's length on HOME (ui_home.c: its column is one of four), letters 3 px from it; 0: RAIL_MAX as above */
-#endif
 static uint32_t k1_rail_key(void)
 {
     return k1_rail ? k1_rail * 7u + k1_rail_to * 131u + song.sel * 65537u + morph_fader_of(0) * 257u + morph_fader_of(1) * 33023u + 0x5A11u : 0u;
@@ -919,13 +916,6 @@ static int32_t k1_rail_draw(int32_t x, int32_t base, int32_t right)
     x0 = cv_text_on(x, ty, &AF_S, "A", rail_letter(0), T_BG) + RAIL_LG;
     w = right - RAIL_LG - wb - x0;
     w = w >= RAIL_MAX || w < RAIL_MIN ? RAIL_MAX : w;   /* (a text that does not fit even then is not drawn: the rail keeps its length) */
-#if TIDE_HOME == 1
-    if (k1_rail_w) {
-        x0 -= RAIL_LG - 3;
-        w = k1_rail_w;
-        (void)cv_text_on(x0 + w + 3, ty, &AF_S, "B", rail_letter(127), T_BG);
-    }
-#endif
     y = mid - (n * RAIL_T + (n - 1) * RAIL_GAP) / 2;
     for (k = 0; k < 2u; k++) {
         int32_t f;
@@ -937,10 +927,6 @@ static int32_t k1_rail_draw(int32_t x, int32_t base, int32_t right)
             cv_rrect(x0, y + i * (RAIL_T + RAIL_GAP), f < RAIL_T ? RAIL_T : f, RAIL_T, RAIL_T / 2, part_col(k), track);
         i++;
     }
-#if TIDE_HOME == 1
-    if (k1_rail_w)
-        return x0 + w + 3 + wb;
-#endif
     return cv_text_on(x0 + w + RAIL_LG, ty, &AF_S, "B", rail_letter(127), T_BG);
 }
 /* the big area of an area page now (screen rows): the picture code of the page draws into rows *y .. *y + *h - 1 (x 0 .. 239). A page with a two-line card label leaves its last UT_A_LBL2_PITCH rows to the cards */
@@ -2589,7 +2575,7 @@ static uint32_t midi_cards(uint8_t vis[4])
     return 3;
 }
 /* (the name a card shows: params.c desc_shown) */
-/* HOME's MORPH page is the hands-on page: knob 2, 3 and 4 on the one row under the picture, rows MROW_Y .. + MROW_H - 1, in three fixed
+/* The page before HOME as the sound (TIDE_HOME 0), HOME's MORPH page: knob 2, 3 and 4 on the one row under the picture, rows MROW_Y .. + MROW_H - 1, in three fixed
  * columns left to right as the knobs (knob_sets.h KN_X, a set's own): "FLT 2.4k", "RSN 40%", "ECH 30%", the name at the column's left and the value beside it, so the
  * names never move. No knob dots: with them the three do not fit the width. The selected part's values as
  * its cards show them (the morph's blend: card_vv); the knob just turned's name in the accent; ECHO dim while the delay does nothing (h1_echo_why: knob 1's line
@@ -2634,7 +2620,7 @@ static int32_t h1_wrp_x(uint32_t set, const track_t *t)
 }
 #if TIDE_HOME
 #include "ui_home.c"            /* HOME as the sound (b22) */
-#endif
+#else
 static void morph_row(void)
 {
     static char last[24];
@@ -2684,6 +2670,7 @@ static void morph_row(void)
         }
     cv_blit(0, MROW_Y);
 }
+#endif
 /* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE */
 static void cols_events(char *val)
 {
@@ -2796,7 +2783,6 @@ static void cols_perf(void)
 /* MORPH (fader, ROLL, -, AMOUNT), MORPH SET (SMART ARP PITCH; TARGET is ALGORITHM's BOTH) */
 static void cols_morph(char *val)
 {
-    uint32_t pi = song.sel, f = morph_fader_of(pi);
     if (cur_page()->graph == GR_MORPHSET) {
         draw_column(0, "SMART", morph.cfg & MC_WILD ? "WILD" : "ON", "", VAL(0u), -1, ICON_NONE);
         draw_column(1, "ARP", morph.cfg & MC_ARP ? "ON" : "OFF", "", VAL(1u), -1, ICON_NONE);
@@ -2806,9 +2792,10 @@ static void cols_morph(char *val)
     }
 #if TIDE_HOME
     home_names();                                  /* (HOME as the sound: its name and its four knobs, no line and no row of the MORPH page) */
+    (void)val;
     home_knobs();
-    return;
-#endif
+#else
+    uint32_t pi = song.sel, f = morph_fader_of(pi);
     if (f == 0u || f == 127u)                      /* the fader: its ends by their letters, between them 1..126 */
         str_cpy(val, f ? "B" : "A", PV_LEN);
     else
@@ -2840,6 +2827,7 @@ static void cols_morph(char *val)
     k1_after_next = 0;
     k1_rail = 0;
     morph_row();                                   /* (FILTER, RESONANCE, ECHO on one compact row, the waves take the rest) */
+#endif
 }
 #if DUELL_TEST_MODE
 /* MENU > SYSTEM > TEST: MORPH and ROLL as the MORPH page's, LOAD MULTI, RESET */

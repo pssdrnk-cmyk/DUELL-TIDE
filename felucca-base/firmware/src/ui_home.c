@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* HOME as the sound (b22, TIDE_HOME 1 and 2; tide.h): the chosen part's sound by its name in large capitals (face Y) with its type beside it, both parts' moving waves
+/* HOME as the sound (b22, TIDE_HOME 2, the default; tide.h): the chosen part's sound by its name in large capitals (face Y) with its type beside it, both parts' moving waves
  * (ui_scope.c), and four knobs that belong to that sound, named in whole words. Included by ui_draw.c.
  * All of it in the colour of the wave it belongs to: the name and the knobs' values in the part's colour itself (T_PTHEME, which follows its MORPH fader from End A's to End B's), the knobs'
  * names, the engine, the type and the number in quieter tints of it (part_tint, ui_graph.c). What belongs to no part (the tempo, the page's number, the battery; both chosen: the knobs' names and
@@ -14,8 +14,8 @@
  * are (HM_BOTH: they act on every engine), each with both parts' values under it; the header says how the two play (LAYER, STEREO, DUEL). The number PRESETS changes (the part chosen alone last)
  * is in the part's full colour, the other one quiet.
  * Everything but the waves is a strip of its own, drawn again only when what it says changes: the page costs what the MORPH page cost.
- * TIDE_HOME 1 (A): knob 1 stays MORPH (the A-B rail in its column), knobs 2 .. 4 three of the sound's four (hm_set's last byte: the one left out).
- * TIDE_HOME 2 (B): all four are the sound's; MORPH is knob 1 of AUTO TIDE, and OCT+ held + that knob starts the glide (tide_ui.c) */
+ * All four knobs are the sound's; MORPH is knob 1 of AUTO TIDE, and OCT+ held + that knob starts the glide (tide_ui.c). OCT- held + one of the four: what the part plays goes back to what it was as the
+ * sound was loaded, at the place its MORPH is at (home_back) */
 #define HM_X0 5                                          /* the left edge of the name, the knobs and the footer (UT_FOOT_X) */
 #define HM_X1 236                                        /* the right edge: the battery's and the capsule's */
 #define HM_NAME_Y 25
@@ -28,18 +28,15 @@
 #define HM_PITCH 59                                      /* the four columns' places (5, 64, 123, 182), the same for every sound and with both parts chosen: a knob's name never moves */
 #define HM_COLW 51                                       /* the widest name or value that leaves 8 px to the next column; a wider name (ENV MOD, RELEASE, POSITION): half a pixel closer letter by letter */
 #define HM_TAG_X 227                                     /* MONO: the part's number at the end of its row of values */
-#define HM_RAILW 49                                      /* MORPH's: A, the track, B */
 
 /* a knob: its name, the parameter it turns and shows, and one that goes along with it (0: none) */
 typedef struct {
     const char *name;
     uint8_t id, id2;
 } hm_ctl_t;
-enum { HC_MORPH, HC_CUT, HC_RES, HC_EMOD, HC_DEC3, HC_DEC, HC_DECF, HC_ATK, HC_REL, HC_ECHO, HC_REV, HC_DRV, HC_DRFT, HC_POS, HC_BRT, HC_BRTP, HC_DAMP, HC_BARS, HC_COL, HC_RUN,
+enum { HC_CUT, HC_RES, HC_EMOD, HC_DEC3, HC_DEC, HC_DECF, HC_ATK, HC_REL, HC_ECHO, HC_REV, HC_DRV, HC_DRFT, HC_POS, HC_BRT, HC_BRTP, HC_DAMP, HC_BARS, HC_COL, HC_RUN,
        HC_TONE, HC_ALIVE, HC_TAIL, HC_N };
-_Static_assert(HC_N == HM_NCTL, "morph.c hm_orig: a byte a control");
 static const hm_ctl_t HM_CTL[HC_N] = {
-    [HC_MORPH] = {"MORPH", 0, 0},
     [HC_CUT] = {"CUTOFF", P_FREEA, 0},
     [HC_RES] = {"RESO", P_FREEB, 0},                      /* (RESONANCE is 73 px: it pushed the other three knobs out of their places) */
     [HC_EMOD] = {"ENV MOD", P_E2FLT, 0},                  /* a 303's: ENV 2 on the cutoff */
@@ -63,23 +60,23 @@ static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_ALIVE] = {"ALIVE", P_E3, 0},
     [HC_TAIL] = {"TAIL", P_E4, 0}};
 /* the four knobs by engine and kind of sound, always in one order so the hand learns it: 1 how open, 2 its character, 3 its time, 4 its space (a 303 and GROUND have an order of
- * their own); the fifth number: which of the four TIDE_HOME 1 leaves out (0 .. 3) */
+ * their own) */
 enum { HK_BASS, HK_LEAD, HK_PAD, HK_KEYS, HK_FX, HK_N };
 static const uint8_t HM_KIND[CAT_N] = {[CAT_NONE] = HK_FX, [CAT_BASS] = HK_BASS, [CAT_LEAD] = HK_LEAD, [CAT_PAD] = HK_PAD, [CAT_PLUCK] = HK_KEYS, [CAT_KEYS] = HK_KEYS,
                                        [CAT_PERC] = HK_KEYS, [CAT_FX] = HK_FX, [CAT_OTHER] = HK_FX, [CAT_ACID] = HK_BASS};
 /* .. a lead that plays through a filter as good as open, where RESO is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
-static const uint8_t HM_OPEN[5] = {HC_CUT, HC_DRV, HC_DEC, HC_ECHO, 2};
-static const uint8_t HM_ACID[5] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3, 2}, HM_GROUND[5] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL, 3};
-static const uint8_t HM_SET[][HK_N][5] = {
+static const uint8_t HM_OPEN[4] = {HC_CUT, HC_DRV, HC_DEC, HC_ECHO};
+static const uint8_t HM_ACID[4] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3}, HM_GROUND[4] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL};
+static const uint8_t HM_SET[][HK_N][4] = {
     /*  BASS                                 LEAD                                   PAD                                   PLUCK KEYS PERC                       FX OTHER */
-    {{HC_CUT, HC_RES, HC_DEC, HC_DRV, 3},  {HC_CUT, HC_RES, HC_DRV, HC_ECHO, 2},  {HC_CUT, HC_DRFT, HC_ATK, HC_REV, 1}, {HC_CUT, HC_RES, HC_DEC, HC_ECHO, 1},  {HC_CUT, HC_RES, HC_REL, HC_ECHO, 2}},   /* ANALOG (and any engine without a row) */
-    {{HC_CUT, HC_POS, HC_DEC, HC_DRV, 3},  {HC_CUT, HC_POS, HC_DRV, HC_ECHO, 2},  {HC_CUT, HC_POS, HC_ATK, HC_REV, 1},  {HC_CUT, HC_POS, HC_DEC, HC_ECHO, 1},  {HC_CUT, HC_POS, HC_REL, HC_REV, 2}},    /* WAVE */
-    {{HC_CUT, HC_BRT, HC_DECF, HC_DRV, 3}, {HC_CUT, HC_BRT, HC_DRV, HC_ECHO, 2},  {HC_CUT, HC_BRT, HC_ATK, HC_REV, 1},  {HC_CUT, HC_BRT, HC_DECF, HC_ECHO, 1}, {HC_CUT, HC_BRT, HC_REL, HC_REV, 2}},    /* FM6 */
-    {{HC_CUT, HC_BRTP, HC_DAMP, HC_DRV, 3}, {HC_CUT, HC_BRTP, HC_DAMP, HC_ECHO, 1}, {HC_CUT, HC_BRTP, HC_DAMP, HC_REV, 1}, {HC_CUT, HC_BRTP, HC_DAMP, HC_ECHO, 1}, {HC_CUT, HC_BRTP, HC_DAMP, HC_REV, 1}}, /* PHYS */
-    {{HC_CUT, HC_BARS, HC_DRV, HC_ECHO, 3}, {HC_CUT, HC_BARS, HC_DRV, HC_ECHO, 2}, {HC_CUT, HC_BARS, HC_ATK, HC_REV, 1}, {HC_CUT, HC_BARS, HC_DRV, HC_ECHO, 2}, {HC_CUT, HC_BARS, HC_DRV, HC_REV, 2}},   /* WHEEL */
-    {{HC_CUT, HC_RES, HC_COL, HC_DRV, 3},  {HC_CUT, HC_RES, HC_COL, HC_ECHO, 2},  {HC_CUT, HC_COL, HC_ATK, HC_REV, 1},  {HC_CUT, HC_COL, HC_DEC, HC_ECHO, 1},  {HC_CUT, HC_COL, HC_ATK, HC_REV, 1}}};   /* NOISE */
+    {{HC_CUT, HC_RES, HC_DEC, HC_DRV},  {HC_CUT, HC_RES, HC_DRV, HC_ECHO},  {HC_CUT, HC_DRFT, HC_ATK, HC_REV}, {HC_CUT, HC_RES, HC_DEC, HC_ECHO},  {HC_CUT, HC_RES, HC_REL, HC_ECHO}},   /* ANALOG (and any engine without a row) */
+    {{HC_CUT, HC_POS, HC_DEC, HC_DRV},  {HC_CUT, HC_POS, HC_DRV, HC_ECHO},  {HC_CUT, HC_POS, HC_ATK, HC_REV},  {HC_CUT, HC_POS, HC_DEC, HC_ECHO},  {HC_CUT, HC_POS, HC_REL, HC_REV}},    /* WAVE */
+    {{HC_CUT, HC_BRT, HC_DECF, HC_DRV}, {HC_CUT, HC_BRT, HC_DRV, HC_ECHO},  {HC_CUT, HC_BRT, HC_ATK, HC_REV},  {HC_CUT, HC_BRT, HC_DECF, HC_ECHO}, {HC_CUT, HC_BRT, HC_REL, HC_REV}},    /* FM6 */
+    {{HC_CUT, HC_BRTP, HC_DAMP, HC_DRV}, {HC_CUT, HC_BRTP, HC_DAMP, HC_ECHO}, {HC_CUT, HC_BRTP, HC_DAMP, HC_REV}, {HC_CUT, HC_BRTP, HC_DAMP, HC_ECHO}, {HC_CUT, HC_BRTP, HC_DAMP, HC_REV}}, /* PHYS */
+    {{HC_CUT, HC_BARS, HC_DRV, HC_ECHO}, {HC_CUT, HC_BARS, HC_DRV, HC_ECHO}, {HC_CUT, HC_BARS, HC_ATK, HC_REV}, {HC_CUT, HC_BARS, HC_DRV, HC_ECHO}, {HC_CUT, HC_BARS, HC_DRV, HC_REV}},   /* WHEEL */
+    {{HC_CUT, HC_RES, HC_COL, HC_DRV},  {HC_CUT, HC_RES, HC_COL, HC_ECHO},  {HC_CUT, HC_COL, HC_ATK, HC_REV},  {HC_CUT, HC_COL, HC_DEC, HC_ECHO},  {HC_CUT, HC_COL, HC_ATK, HC_REV}}};   /* NOISE */
 /* BOTH parts chosen: four knobs every sound has, always the same four in the same places; a turn moves both parts, each from its own value */
-static const uint8_t HM_BOTH[5] = {HC_CUT, HC_DRV, HC_ECHO, HC_REV, 1};
+static const uint8_t HM_BOTH[4] = {HC_CUT, HC_DRV, HC_ECHO, HC_REV};
 static int32_t tide_heard_to(uint32_t pi);              /* (tide_ui.c) */
 /* the sound part pi plays now: its name (nm holds 14), its number (no holds 6: "#131", "U1", empty in no slot) -> its category (CAT_*). The heard one, as the other pages' footers name it
  * (tide_ui.c tide_part_name) */
@@ -115,36 +112,9 @@ static const uint8_t *home_set(uint32_t pi)
            : e == ENGI_FM6 && fm6_carriers(a - 1u < 32u ? a - 1u : fm6_patch[pi % NSHOWN][FP_ALG]) == 63u ? HM_BOTH
            : HM_SET[e == ENGI_WAVE ? 1 : e == ENGI_FM6 ? 2 : e == ENGI_PHYS ? 3 : e == 7u ? 4 : e == 11u ? 5 : 0][HM_KIND[cat % CAT_N]];
 }
-static uint32_t home_pick(const uint8_t *s, uint32_t k)
+static uint32_t home_ctl(uint32_t pi, uint32_t k)        /* the control knob k of part pi turns now */
 {
-#if TIDE_HOME == 1
-    if (!k)
-        return HC_MORPH;
-    k--;
-    k += k >= s[4];
-#endif
-    return s[k & 3u];
-}
-static uint32_t home_ctl1(uint32_t pi, uint32_t k)       /* the control knob k of part pi turns while the part is chosen alone */
-{
-    return home_pick(home_set(pi), k);
-}
-static uint32_t home_ctl(uint32_t pi, uint32_t k)        /* .. and now */
-{
-    return song.both ? home_pick(HM_BOTH, k) : home_ctl1(pi, k);
-}
-static void home_take(uint32_t pi)                       /* a sound was loaded into part pi (morph.c h1_take) */
-{
-    uint32_t c;
-    for (c = 1; c < HC_N; c++)
-        hm_orig[pi][c] = (int8_t)trk[pi].p[HM_CTL[c].id];   /* (every one of them lies in -64 .. 127) */
-}
-static int32_t home_orig(uint32_t pi, uint32_t id)       /* .. the value parameter id had then (every id and id2 of HM_CTL is some control's id) */
-{
-    uint32_t c;
-    for (c = 1; c < HC_N - 1u && HM_CTL[c].id != id; c++)
-        ;
-    return hm_orig[pi % NSHOWN][c];
+    return (song.both ? HM_BOTH : home_set(pi))[k & 3u];
 }
 static int home_on(void)
 {
@@ -285,29 +255,19 @@ static void home_knobs(void)
     uint32_t i, k, idle = 0, key = pi * 77u + song.both * 3u + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + 1u, c[4];
     char v[2][4][PV_LEN + 4];
     for (i = 0; i < 4u; i++)
-        c[i] = home_pick(set, i);
+        c[i] = set[i];
     for (k = k0; k <= k1; k++) {
         int16_t p[EXT_P_LEN];
         morph_view_all(k, p);                            /* (each part at its own fader; one blend a part) */
         for (i = 0; i < 4u; i++) {
-            v[k][i][0] = 0;
-            if (c[i]) {
-                home_val(k, c[i], p, v[k][i]);
-                idle |= (uint32_t)home_idle(k, c[i], p) << (k * 4u + i);
-            }
+            home_val(k, c[i], p, v[k][i]);
+            idle |= (uint32_t)home_idle(k, c[i], p) << (k * 4u + i);
             key = str_hash(key + c[i] * 131u, v[k][i]);
         }
     }
     key += idle * 0x2F1Bu;
-#if TIDE_HOME == 1
-    k1_rail = song.both ? 3u : (uint8_t)(1u << pi);
-    k1_rail_to = tide_moves(pi) ? tide_rail_to() : 0u;
-    key += k1_rail_key();
-#endif
-    if (!ui.force && key == last) {
-        k1_rail = 0;
+    if (!ui.force && key == last)
         return;
-    }
     last = key;
     cv_begin(240, (uint32_t)(Y_FOOT + 15 - y0), T_BG);
     cv_bg = T_BG;
@@ -320,14 +280,6 @@ static void home_knobs(void)
         const char *n = HM_CTL[c[i]].name;
         home_word(&AF_S, x * 16, UT_TY(S, nb), n, text_w(&AF_S, n) > HM_COLW ? -8 : 0,
                   song.both ? (off ? T_DIM : hot == i ? T_MID : home_mid()) : (off ? part_tint(pi, PT_LOW) : hot == i ? T_PTHEME(pi) : part_tint(pi, PT_QUIET)));
-#if TIDE_HOME == 1
-        if (!c[i]) {
-            k1_rail_w = HM_RAILW - 2 * (3 + 8);
-            (void)k1_rail_draw(x, HM_K_VBASE - y0, 0);
-            k1_rail_w = 0;
-            continue;
-        }
-#endif
         for (k = k0; k <= k1; k++) {
             const int32_t vb = (!song.both ? HM_K_VBASE : k ? UT_HM2_K_V2BASE : UT_HM2_K_V1BASE) - y0;
             const uint16_t pc = (idle >> (k * 4u + i)) & 1u ? part_tint(k, PT_LOW) : T_PTHEME(k);
@@ -341,6 +293,5 @@ static void home_knobs(void)
             }
         }
     }
-    k1_rail = 0;
     cv_blit(0, (uint32_t)y0);
 }

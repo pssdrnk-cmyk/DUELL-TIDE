@@ -386,7 +386,7 @@ static void tide_list_oct(uint32_t oct)
 }
 
 /* ---------------------------------------------------------------- the knobs --- */
-#if TIDE_HOME == 2
+#if TIDE_HOME
 /* AUTO TIDE: OCT+ held + knob 1 turned: the glide starts, right to B, left to A (stopped, PLAY starts too), on the part(s) the selection names; one that runs goes that way (ui_input.c: once a twist) */
 static void tide_launch(int32_t s)
 {
@@ -411,7 +411,7 @@ static void tide_knob(uint32_t slot, int32_t s)
     }
     switch (slot) {
     case 0:                                              /* (gliding, a twist of two detents stops it where it is: PLAY goes on; the next one launches, at one) */
-#if TIDE_HOME == 2                                       /* (HOME's four knobs are the sound's: MORPH by hand is here; OCT+ held + this knob starts the glide, tide_launch; running, it is stopped as below) */
+#if TIDE_HOME                                            /* (HOME's four knobs are the sound's: MORPH by hand is here; OCT+ held + this knob starts the glide, tide_launch; running, it is stopped as below) */
         if (!glide_running()) {
             morph_knob(0u, s);
             break;
@@ -714,7 +714,7 @@ static void tide_columns(void)
         k1_after_next = st;                              /* (PART 1, PART 2, BOTH PARTS at the line's right end) */
         k1_after_col = T_MID;
         k1_after_r = 1;
-#if TIDE_HOME == 2                                       /* (knob 1 is MORPH by hand here: how the glide starts) */
+#if TIDE_HOME                                            /* (knob 1 is MORPH by hand here: how the glide starts) */
         str_cpy(st, "OCT+ + K1: GLIDE", sizeof st);
 #else
         if (k1_home_hint()) {                            /* away from the Original (paused glide, a hand, a roll): how to get back */

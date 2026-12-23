@@ -1737,6 +1737,10 @@ static int morph_blk_ok(const uint8_t *b)
 }
 
 static void morph_pin_load(morph_part_t *mp, const xb_edit_t *ed, uint32_t ne);
+#if TIDE_HOME
+static void home_take_b(uint32_t pi);
+static void home_keep_b(uint32_t pi, uint32_t wid);
+#endif
 static void morph_rebase_part(uint32_t pi)               /* ends = the Original, no history; then (v2) the fader at A and a B */
 {
     morph_part_t *mp = &mph[pi];
@@ -1793,9 +1797,35 @@ static void morph_rebase_part(uint32_t pi)               /* ends = the Original,
     }
     if (morph_ld_n && !morph_ldv)                        /* the values set by hand, on top of what the roll made (or of the Original); a values block carries its own */
         morph_pin_load(mp, morph_ld_e, morph_ld_n);
+#if TIDE_HOME
+    home_take_b(pi);                                     /* (End B as this load made it) */
+#endif
 }
 static void morph_ready_first(uint32_t pi);
 #include "knob_sets.h"          /* the genre knob sets (HOME page 1 K2..K4) */
+#if TIDE_HOME
+/* HOME as the sound (ui_home.c), OCT- held + a knob: the values a sound was loaded with, a byte for every parameter a control of the page moves (by parameter, not by knob: another wave or engine
+ * brings other knobs). [0] the sound's own, End A's, taken as it is loaded. [1] End B's as it was made (by the load, a roll, TRAVEL): taken when a hand first sets it (morph_b_set), or as the sound is
+ * loaded where it came with a value set by hand (hm_pin, a bit a parameter); where no hand has been, End B's value is itself the one to go back to. The pool, main loop */
+static const uint8_t HM_ID[] = {P_FREEA, P_FREEB, P_E2FLT, P_E2DEC, P_DEC, P_ATK, P_REL, P_DLY, P_REV, P_DIST, P_LD_FLT, P_E0, P_E1, P_E2, P_E3, P_E4};
+#define HM_NID ((uint32_t)sizeof HM_ID)
+static int8_t hm_orig[NSHOWN][2][sizeof HM_ID] __attribute__((section(".pool")));
+static uint16_t hm_pin[NSHOWN] __attribute__((section(".pool")));
+_Static_assert(sizeof HM_ID <= 16u, "hm_pin: a bit a parameter");
+static uint32_t home_ix(uint32_t id)                     /* the parameter's place in HM_ID; HM_NID: the page has no knob for it */
+{
+    uint32_t i;
+    for (i = 0; i < HM_NID && HM_ID[i] != id; i++)
+        ;
+    return i;
+}
+static void h1_take(uint32_t pi)
+{
+    uint32_t i;
+    for (i = 0; i < HM_NID; i++)
+        hm_orig[pi][0][i] = (int8_t)trk[pi].p[HM_ID[i]];   /* (every one of them lies in -64 .. 127) */
+}
+#else
 /* the loaded sound's FILTER, RESONANCE and ECHO (HOME's MORPH page K2..K4, ui_input.c H1_PG: OCT- + the knob puts its value back; every parameter the genre macros move), taken when a sound is
  * loaded (morph_rebase), at a part's first use and when morph_ready finds another sound; not by a rebase of the same sound (HOME, KEEP: the edits stay the player's).
  * In the pool (main loop; .bss is the tighter) */
@@ -1804,24 +1834,16 @@ static int16_t h1_gorig[KN_NID - KN_NP] __attribute__((section(".pool")));
 /* b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro (ui_input.c morph_knob, ui_draw.c morph_row); its loaded value for OCT- + K4 */
 static int h1_wrp(const track_t *t) { return t->eng_req == ENGI_WAVE; }
 static int16_t h1_worig[NSHOWN] __attribute__((section(".pool")));
-#if TIDE_HOME
-#define HM_NCTL 23u                                      /* (ui_home.c HC_N) */
-static int8_t hm_orig[NSHOWN][HM_NCTL] __attribute__((section(".pool")));   /* HOME as the sound (ui_home.c): the value of every control the page can show as the sound was loaded (OCT- + the knob),
-                                                          * by control and not by knob: another wave or engine brings other knobs */
-static void home_take(uint32_t pi);
-#endif
 static void h1_take(uint32_t pi)
 {
     uint32_t k;
-#if TIDE_HOME
-    home_take(pi);
-#endif
     h1_worig[pi] = trk[pi].p[P_E2];
     for (k = 0; k < KN_NP; k++)
         h1_orig[pi][k] = trk[pi].p[KN_ID[k]];
     for (k = KN_NP; k < KN_NID; k++)                     /* (the delay's TIME, FDBK, COLR as they are when the sound or multi is loaded) */
         h1_gorig[k - KN_NP] = song.g[KN_ID[k]];
 }
+#endif
 #define H1_TAKE(pi) h1_take(pi)
 static void morph_rebase(const track_t *t)               /* a sound was loaded into t (ui.c, project.c) */
 {
@@ -2073,12 +2095,16 @@ static int morph_editable(const morph_part_t *mp, uint32_t wid, int strict)
 
 /* The knob of the UI at sound value wid of part pi: 0 = an ordinary edit (the Original); 1 = End B's (the fader is at the B end and the morph is live: an End B that differs from A); 2 = a value
  * both ends share: an ordinary edit that moves A and B together (the message line says so) */
-static uint32_t morph_b_mode(uint32_t pi, uint32_t wid)
+static uint32_t morph_b_kind(uint32_t pi, uint32_t wid)  /* .. wherever the fader is */
 {
     const morph_part_t *mp = pi < NSHOWN ? &mph[pi] : 0;
-    if (!mp || !mp->n[0] || mp->fader != 127u || (!mp->nid && !mp->fnid) || morph_stale(&trk[pi], mp) || wid >= EXT_P_LEN || wid == P_COUNT)
+    if (!mp || !mp->n[0] || (!mp->nid && !mp->fnid) || morph_stale(&trk[pi], mp) || wid >= EXT_P_LEN || wid == P_COUNT)
         return 0;
     return morph_editable(mp, wid, 1) ? 1u : 2u;
+}
+static uint32_t morph_b_mode(uint32_t pi, uint32_t wid)
+{
+    return pi < NSHOWN && mph[pi].fader == 127u ? morph_b_kind(pi, wid) : 0u;
 }
 static uint32_t morph_b_say(uint32_t kind, uint32_t wid)   /* 1 = say it now (not said for this value yet) */
 {
@@ -2096,6 +2122,9 @@ static int morph_b_set(uint32_t pi, uint32_t wid, int32_t v)
     const param_desc_t *d = morph_desc(ENGINES[eng_idx(mp->eng)], wid);
     if (!pin_get(morph_pins(mp), wid) && pin_count(morph_pins(mp)) >= XB_MAX)
         return 1;
+#if TIDE_HOME
+    home_keep_b(pi, wid);
+#endif
     MORPH_LOCK();
     *morph_bval(mp, wid) = (int8_t)clamp(v, d->min, d->max);
     morph_pins(mp)[wid >> 3] |= (uint8_t)(1u << (wid & 7u));
@@ -2103,6 +2132,27 @@ static int morph_b_set(uint32_t pi, uint32_t wid, int32_t v)
     MORPH_UNLOCK();
     return 0;
 }
+#if TIDE_HOME
+static void home_take_b(uint32_t pi)                     /* part pi's End B was made with its sound: the values that came set by hand (morph_rebase_part) */
+{
+    morph_part_t *mp = &mph[pi];
+    uint32_t i;
+    hm_pin[pi] = 0;
+    for (i = 0; i < HM_NID; i++)
+        if (pin_get(morph_pins(mp), HM_ID[i])) {
+            hm_pin[pi] |= (uint16_t)(1u << i);
+            hm_orig[pi][1][i] = *morph_bval(mp, HM_ID[i]);
+        }
+}
+static void home_keep_b(uint32_t pi, uint32_t wid)       /* End B's value of wid is about to be set by hand: the first time, the one it has is the one to go back to */
+{
+    const uint32_t i = home_ix(wid);
+    if (i >= HM_NID || pin_get(morph_pins(&mph[pi]), wid))
+        return;
+    hm_orig[pi][1][i] = *morph_bval(&mph[pi], wid);
+    hm_pin[pi] &= (uint16_t)~(1u << i);
+}
+#endif
 /* the values set by hand ed[0..ne) (a loaded list; ids this part cannot move are left out) onto End B's current entry */
 static void morph_pin_load(morph_part_t *mp, const xb_edit_t *ed, uint32_t ne)
 {

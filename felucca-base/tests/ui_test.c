@@ -7350,7 +7350,7 @@ static int test_head_rec_foot(void)
 }
 
 #if TIDE_HOME
-/* HOME as the sound (ui_home.c; built only with the switch on: cc .. -DTIDE_HOME=2): the four values on the page are what each part plays now, at its own MORPH fader, whichever part is chosen;
+/* HOME as the sound (ui_home.c): the four values on the page are what each part plays now, at its own MORPH fader, whichever part is chosen;
  * OCT- + a knob after the knobs changed writes no other control's value; the four knobs stand in the same columns for every sound; OCT+ + knob 1 on AUTO TIDE starts the glide */
 static int home_shows(uint32_t part, uint32_t k, int32_t vbase)   /* knob k's value of part, as it plays, is a text of the page in its column with its last row vbase */
 {
@@ -7373,6 +7373,111 @@ static uint32_t home_slot(const char *n)
             return i;
     }
     return 0;
+}
+/* OCT- held + a knob of HOME: what the part plays at its MORPH's place is again what it was as the sound was loaded: at A, between, at B, one part and both; at B the A side stays, at A the B side */
+static void home_oct(uint32_t k)
+{
+    btn_down(B_OCTDN); frame(); turn(EN_K1 + k, 1); frame(); btn_up(B_OCTDN); frames(600);
+}
+static void home_at(uint32_t f) { morph_act(MQ_FADER, 3u, f, 0u); frames(64); }
+static int32_t home_plays(uint32_t part, uint32_t c, uint32_t f)   /* what the part plays of control c with its fader at f */
+{
+    const uint8_t was = mph[part].fader;
+    int32_t v;
+    mph[part].fader = (uint8_t)f;
+    v = morph_view(part, HM_CTL[c].id);
+    mph[part].fader = was;
+    return v;
+}
+static int test_home_oct(void)
+{
+    static const uint8_t FAD[3] = {0, 64, 127};
+    static const char *const SND[4] = {"SQUARE LEAD", "SLOW TIDE", "SQUARE 303", "WAREHOUSE"};
+    int bad = 0, back = 1, turned = 1, both = 1, side = 1, roll = 1, saved = 1, ids = 1, mark = 1;
+    uint32_t i, k, f, g, c, n0;
+    int32_t l[2][3], b0 = 0;
+    ui_power_on();
+    for (c = 0; c < HC_N; c++)
+        ids &= home_ix(HM_CTL[c].id) < HM_NID && (!HM_CTL[c].id2 || home_ix(HM_CTL[c].id2) < HM_NID);
+    bad += check("HOME as the sound: every parameter its knobs move has its loaded value kept (morph.c HM_ID)", ids);
+    go_main_to(HP_MORPH);
+    frames(600);
+    for (i = 0; i < 4u; i++)
+        for (k = 0; k < 4u; k++)
+            for (f = 0; f < 3u; f++) {                   /* one part */
+                part_select(0); sl_load(home_slot(SND[i])); frames(100);
+                c = home_ctl(0, k);
+                n0 = pin_count(morph_pins(&mph[0]));
+                for (g = 0; g < 3u; g++)
+                    l[0][g] = home_plays(0, c, FAD[g]);
+                home_at(FAD[f]);
+                turn(EN_K1 + k, home_plays(0, c, FAD[f]) > 60 ? -5 : 5); frames(600);
+                turned &= home_plays(0, c, FAD[f]) != l[0][f];
+                home_oct(k);
+                for (g = 0; g < 3u; g++)
+                    back &= home_plays(0, c, FAD[g]) == l[0][g];
+                mark &= pin_count(morph_pins(&mph[0])) == n0;
+            }
+    bad += check("HOME, OCT- + a knob: turned at MORPH A, 64 or B, it plays what it was loaded with again, at that place and at the others (four sounds, four knobs)", back && turned);
+    bad += check("  .. and End B has no value more marked as set by hand than the sound came with", mark);
+    for (f = 0; f < 3u; f++)                             /* both parts */
+        for (k = 0; k < 4u; k++) {
+            part_select(0); sl_load(home_slot("SQUARE LEAD")); frames(100);
+            part_select(1); sl_load(home_slot("SLOW TIDE")); frames(100);
+            part_select(2u); frames(64);
+            c = home_ctl(0, k);
+            for (i = 0; i < 2u; i++)
+                for (g = 0; g < 3u; g++)
+                    l[i][g] = home_plays(i, c, FAD[g]);
+            home_at(FAD[f]);
+            turn(EN_K1 + k, home_plays(0, c, FAD[f]) > 60 ? -5 : 5); frames(600);
+            both &= home_plays(0, c, FAD[f]) != l[0][f] || home_plays(1, c, FAD[f]) != l[1][f];
+            home_oct(k);
+            for (i = 0; i < 2u; i++)
+                for (g = 0; g < 3u; g++)
+                    both &= home_plays(i, c, FAD[g]) == l[i][g];
+        }
+    bad += check("  .. with BOTH parts chosen each part goes back to its own, at A, 64 and B", both);
+    part_select(0); sl_load(home_slot("SQUARE LEAD")); frames(100);   /* the knob turned at A and at B: each place gives back its own */
+    c = home_ctl(0, 0);
+    for (g = 0; g < 3u; g++)
+        l[0][g] = home_plays(0, c, FAD[g]);
+    home_at(0); turn(EN_K1, 5); frames(600); l[1][0] = home_plays(0, c, 0);
+    home_at(127); turn(EN_K1, 7); frames(600); l[1][2] = home_plays(0, c, 127);
+    side &= l[1][0] != l[0][0] && l[1][2] != l[0][2];
+    home_oct(0); side &= home_plays(0, c, 127) == l[0][2] && home_plays(0, c, 0) == l[1][0];
+    home_at(0); home_oct(0); side &= home_plays(0, c, 127) == l[0][2] && home_plays(0, c, 64) == l[0][1] && home_plays(0, c, 0) == l[0][0];
+    side &= !pin_get(morph_pins(&mph[0]), HM_CTL[c].id);
+    home_at(127); turn(EN_K1, 7); frames(600); l[1][2] = home_plays(0, c, 127); side &= l[1][2] != l[0][2];
+    home_at(0); turn(EN_K1, 5); frames(600);
+    home_oct(0); side &= home_plays(0, c, 0) == l[0][0] && home_plays(0, c, 127) == l[1][2];
+    home_at(0); turn(EN_K1, 5); frames(600);
+    home_at(64); home_oct(0);
+    for (g = 0; g < 3u; g++)
+        side &= home_plays(0, c, FAD[g]) == l[0][g];
+    bad += check("  .. turned at A and at B: OCT- at B leaves A as it is, at A leaves B, between them the whole loaded blend is back", side);
+    b0 = l[0][2];
+    for (i = 0; i < 9u && b0 == l[0][2]; i++) {          /* a new End B: its own value is the one to go back to (no audio runs here: the roll's ramp is ended by hand) */
+        home_at(127); morph_act(MQ_ROLL, 1u, 1u, 0u); mph[0].sm_r = 32768;
+        frames(100);
+        b0 = home_plays(0, c, 127);
+    }
+    roll &= b0 != l[0][2];
+    turn(EN_K1, b0 > 60 ? -5 : 5); frames(600); roll &= home_plays(0, c, 127) != b0;
+    home_oct(0); roll &= home_plays(0, c, 127) == b0;
+    bad += check("  .. after a roll of End B: back to what the roll made", roll);
+    part_select(0); sl_load(home_slot("SQUARE LEAD")); frames(100);   /* an End B that comes with a value set by hand */
+    {
+        const xb_edit_t ed = {P_FREEA, 33};
+        morph_load_part(0u, 0, 20u, &ed, 1u);
+        home_at(127); saved &= home_plays(0, c, 127) == 33;
+        turn(EN_K1, 5); frames(600); saved &= home_plays(0, c, 127) != 33;
+        home_oct(0); saved &= home_plays(0, c, 127) == 33 && pin_get(morph_pins(&mph[0]), P_FREEA);
+    }
+    bad += check("  .. an End B saved with a value set by hand goes back to that value, still marked", saved);
+    home_at(0);
+    ui_power_on();
+    return bad;
 }
 static int test_home_sound(void)
 {
@@ -7424,7 +7529,6 @@ static int test_home_sound(void)
             grid &= home_shows(0, k, HM_K_VBASE);
     }
     bad += check("HOME as the sound: the four knobs stand in the same four columns for every sound", grid);
-#if TIDE_HOME == 2
     {
         int go;
         glide_stop();
@@ -7440,7 +7544,6 @@ static int test_home_sound(void)
         glide_stop();
         bad += check("AUTO TIDE with HOME as the sound: knob 1 is MORPH by hand, OCT+ held + knob 1 starts the glide (right to B, left to A) and moves no octave", go);
     }
-#endif
     ui_power_on();
     return bad;
 }
@@ -10028,6 +10131,7 @@ int main(void)
     bad += test_head_rec_foot();                    /* (DUELL 0.2.10: no number / REC mark in the header; the footer's armed mark) */
 #if TIDE_HOME
     bad += test_home_sound();
+    bad += test_home_oct();
 #endif
     bad += test_ui_t();                             /* (audit lane T: footer tempo, capsule marks, units) */
     bad += test_cancel_words();
