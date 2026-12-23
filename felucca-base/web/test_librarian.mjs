@@ -418,6 +418,12 @@ function storeDefault0() { const d = storeDefaults(0); return d[45] === 0 && d[4
   await u.setStar(L.OWN[29], true); await u.setStar(FAC + 9, true);
   ok(m.stars.has(L.OWN[29] < 128 ? `${L.NENGINES}:${L.OWN[29]}` : `13:${L.OWN[29] - 128}`) && m.stars.has(L.SHOW[9].join(":")), "b24: a star goes to the sound's own row on the unit");
   m.stars.delete(L.SHOW[9].join(":")); await u.listSlots(undefined, true); ok(u.at(L.OWN[29]).star && !u.at(FAC + 9).star, "b24: Load from unit reads the stars again");
+  await LIB.moveSlot(u, L.OWN[29], L.OWN[30]);
+  ok(u.at(L.OWN[30]).star && u.at(L.OWN[29]).empty, "b24: a moved sound takes its star along");
+  await LIB.swapSlots(u, L.OWN[30], 0);
+  ok(u.at(0).star && !u.at(L.OWN[30]).star && u.at(L.OWN[30]).saved, "b24: two sounds change places with their stars");
+  await LIB.swapSlots(u, L.OWN[30], 0); await LIB.moveSlot(u, L.OWN[30], L.OWN[29]);
+  ok(u.at(L.OWN[29]).star, "b24: and back");
   // what the unit does by itself: a sound recalled there is known by its number and name; one saved there comes into the list
   { const q = defaultPart(12, m.parts[0]); q.preset = 3; m.parts[0] = q; m.selected = 0; await u.readBoth(true); ok(u.parts[0].slot === FAC + L.SHOW.findIndex(([e, k]) => e === 12 && k === 3) && u.parts[0].name === L.ENG[12].sounds[3][0], "b24: a sound recalled on the unit shows its number and name"); }
   { const k = u.nextFree(); m.edit(CMD.UP_STORE, [k, ...[..."FROM UNIT"].map((c) => c.charCodeAt(0)), 0]); await u.readPlayed(); ok(u.parts[m.selected].slot === k && u.parts[m.selected].name === "FROM UNIT" && u.at(k)?.saved, "b24: a sound saved on the unit is in the list and in the part"); await u.restoreSlot(k); ok(u.at(k).empty && u.parts[m.selected].slot !== k, "b24: deleted: the part no longer says it plays it"); }

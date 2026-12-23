@@ -221,7 +221,7 @@ export async function swapSlots(u, a, b) {
   u.guard();
   if (!u.slots) await u.listSlots();
   if (u.numbered && !(u.isTarget(a) && u.isTarget(b))) throw new UnitError("Only your own sounds change places.");
-  const sa = u.slots[a].saved, sb = u.slots[b].saved;
+  const sa = u.slots[a].saved, sb = u.slots[b].saved, ta = !!u.slots[a].star, tb = !!u.slots[b].star;
   if (!sa && !sb) return { moved: false };
   const ia = sa ? await readItem(u, a) : null, ib = sb ? await readItem(u, b) : null;
   if (ia) await writeItem(u, b, ia);                            // (both saved: the first record is in a second place before the other one is overwritten)
@@ -230,6 +230,7 @@ export async function swapSlots(u, a, b) {
   if (ia && !(await verifyItem(u, b, ia))) throw new UnitError(`The patch in ${u.label(b)} did not read back the same.`);
   if (ib && !(await verifyItem(u, a, ib))) throw new UnitError(`The patch in ${u.label(a)} did not read back the same.`);
   await u.listSlots();
+  await starsTo(u, [[b, ta], [a, tb]]);
   return { moved: true, both: sa && sb };
 }
 // move a saved patch: written to b (what b held is gone), read back, and a shows its own factory sound again
@@ -238,10 +239,16 @@ export async function moveSlot(u, a, b) {
   const it = await readItem(u, a);
   if (!u.at(a)?.saved) throw new UnitError(u.numbered ? `${u.label(a)} is not a sound of your own; there is nothing to move.` : `${u.label(a)} holds a factory sound; there is nothing to move.`);
   if (!u.isTarget(b)) throw new UnitError(`A sound cannot move to ${u.label(b)}.`);
+  const star = !!u.at(a).star;
   await writeItem(u, b, it);
   if (!(await verifyItem(u, b, it))) throw new UnitError(`The patch in ${u.label(b)} did not read back the same; ${u.label(a)} was left as it is.`);
   await restoreQuiet(u, a);
   await u.listSlots();
+  await starsTo(u, [[b, star]]);
+}
+// the stars go with their sounds (the unit keeps a star by its place, and a deleted sound's goes): [[place, on]] after the list is read again
+async function starsTo(u, want) {
+  if (u.numbered) for (const [k, on] of want) if (u.at(k)?.saved && !!u.at(k).star !== on) await u.setStar(k, on);
 }
 async function restoreQuiet(u, slot) {
   const a = await u.sreq(CMD.UP_ERASE, [slot], 6000);

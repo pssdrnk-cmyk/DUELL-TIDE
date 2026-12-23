@@ -14,7 +14,7 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
   - A factory sound you had saved over is in the list again, beside yours.
   - SAVE never writes over a sound by itself any more. On a factory sound it makes a new one of yours at the next free number (`SAVE AS U26?`), on one of yours it asks `OVERWRITE U2 NAME?`, with both parts `SAVE BOTH SOUNDS?` and the two numbers. Knob 1 picks another place, as before. 150 sounds can be saved, then it says `STORE FULL`.
   - SAVE > TOOLS says `DELETE ALL MY SOUNDS` (it was RESTORE ALL PATCHES); the factory sounds stay. A deleted sound takes its star with it.
-  - A sound of yours keeps its number and name after the unit was off, and a factory sound keeps them when you turn ENGINE.
+  - A sound of yours keeps its number and name after the unit was off, and a factory sound keeps them when you turn ENGINE. At the first start after the update a part that plays one of yours can show a factory name; the sound is right, and the name is too once you load it again.
   - The empty places U1 to U4 of before are no longer in the list. A program change to an empty place says so (`U26 EMPTY`) and leaves the sound as it is.
   - Yours and the factory sound it was saved over have a star each now. A star on a sound you saved over #125 or a later old number marks the factory sound there: set it again on yours.
   - The web editor lists the sounds the same way: #1 to #188, then yours. A new sound, a copy or an import goes to your next free numbers and never onto a factory sound; "Restore factory sound" is "Delete" now. It shows the unit's stars and can set them. An older unit looks as before, and files and backups of before go back where they were.

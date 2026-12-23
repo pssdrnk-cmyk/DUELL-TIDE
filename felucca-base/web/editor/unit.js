@@ -119,7 +119,7 @@ export class Unit {
     }
     if (ch) this.emit("played", {});
   }
-  // the sound id has on the unit now; a saved one that is not as the list has it (saved or renamed on the unit): the list is read again
+  // the sound id has on the unit now; a saved one that is not as the list has it (saved on the unit): the list is read again. A sound saved over itself under a new name keeps its place, so the poll does not see it: Load from unit does
   async soundAt(id) {
     if (id >= FAC) return this.facts ? this.facts[id - FAC] : factoryRow(parseFactory(await this.req(CMD.SOUNDS, [SND.FACTORY, ...v14(id - FAC)])).sounds[0]);
     const s = parseUpList(await this.sreq(CMD.UP_LIST, [id, 1]), id).slots[0], was = this.slots?.[id];
@@ -211,7 +211,7 @@ export class Unit {
       try {
         const t = parseTrackQuery(await this.req(CMD.TRACK, [], 1500), this.ntrk);
         const sel = Math.min(t.selected, 1), diff = sel !== this.selected || [0, 1].some((k) => t.tracks[k] && this.parts[k] && (t.tracks[k].eng !== this.parts[k].eng || t.tracks[k].preset !== this.parts[k].preset));
-        if (diff) { const was = this.selected; this.selected = sel; this.emit("selected", { part: sel, was }); await this.readBoth(true); } else await this.readPlayed();   // (b24: a sound saved, renamed or deleted on the unit)
+        if (diff) { const was = this.selected; this.selected = sel; this.emit("selected", { part: sel, was }); await this.readBoth(true); } else await this.readPlayed();   // (b24: a sound saved or deleted on the unit)
         if (this.menu) await this.pollSettings();          // the MENU / device settings (WIDTH, BASS MONO, COMP ... the MODULES switches) and now and then the globals
       } catch { /* the next poll */ } finally { this.polling = false; }
     }, ms);
