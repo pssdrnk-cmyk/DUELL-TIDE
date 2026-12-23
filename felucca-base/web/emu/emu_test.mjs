@@ -5,7 +5,7 @@
 //   node web/emu/emu_test.mjs build/emu/felucca.wasm [NATIVE.f32]
 // Checks: it boots (splash, then the first-start GUIDE over HOME on a fresh flash, the HOME LED; the power-on LED sweep under the
 // splash, over by 1 s), a held key sounds under the GUIDE and lights its LED, HOME leaves the GUIDE and writes the settings, PLAY
-// starts the sequencer (PLAY's green LED), a patch saved over from the panel (SAVE held, OCT+) reaches the flash,
+// starts the sequencer (PLAY's green LED), a patch saved from the panel (SAVE held, OCT+) reaches the flash,
 // and the flash sectors kept as the page keeps them bring it back in a fresh instance; the same gestures twice
 // give the same audio (deterministic), with NATIVE.f32 (web/emu/native_check.c) the native build's, bit for bit.
 // Then the cost: 1 s of a heavy song (FM6, PHYS, GRAIN chords, DRUM) against real time (BENCH_MAX, default 0.5:
@@ -138,9 +138,8 @@ check("EDIT held: its button breathes, no key lit (they play; 0.2.11: no INIT ke
         Math.abs(got[3] - lo) <= 0.06);
 }
 
-// ---- a patch saved over from the panel, kept across a fresh instance
-// (DUELL 0.2.17: SAVE held 0.7 s asks "OVERWRITE #NN <name>?", OCT+ confirms; the 128 slots hold the factory sounds until one is saved over:
-// web_test_user_preset(i) says whether slot i holds a saved record)
+// ---- a patch saved from the panel, kept across a fresh instance
+// (b24: SAVE held 0.7 s on a factory sound asks "SAVE AS U26?", OCT+ confirms; web_test_user_preset(i) says whether slot i holds a saved record)
 const stored = (d) => { let n = 0; for (let i = 0; i < 128; i++) n += d.ex.web_test_user_preset(i); return n; };
 const w0 = a.ex.web_flash_writes_count(), n0 = stored(a);
 a.ex.web_buttons(1 << B.SAVE);
@@ -150,7 +149,7 @@ a.render(100);
 a.tap(B.OCTUP);
 a.render(200);
 const saved = storeSectors(new Uint8Array(a.mem.buffer, a.ex.web_nor(), a.ex.web_nor_size()));
-check(`SAVE held, OCT+: a patch written over (${n0} -> ${stored(a)} stored, ${Object.keys(saved).length} sectors kept)`,
+check(`SAVE held, OCT+: a patch written (${n0} -> ${stored(a)} stored, ${Object.keys(saved).length} sectors kept)`,
       stored(a) >= n0 + 1 && a.ex.web_flash_writes_count() > w0 && Object.keys(saved).length > 0);
 const kept = JSON.parse(JSON.stringify(Object.fromEntries(     // as the page keeps them (base64 in localStorage)
   Object.entries(saved).map(([k, v]) => [k, Buffer.from(v).toString("base64")]))));

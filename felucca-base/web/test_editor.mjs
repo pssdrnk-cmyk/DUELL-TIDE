@@ -160,11 +160,11 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   const list = await u.listSlots();
   ok(list.length === 128 && list.every((s) => s.used !== false) && list.filter((s) => s.saved).map((s) => s.name).join() === "WARM PAD,SUB BASS,BELL,WAVE LEAD",
      "patches: 128 slots listed, every one holds a sound; four are saved (the others hold their factory sounds)");
-  {   // the factory fallback: slot i is the factory sound at browse position i, the order of docs/PATCH_NUMBERS.md (category, engine, name)
+  {   // the factory fallback: slot i is the factory sound at browse position i, the memory place docs/PATCH_NUMBERS.md gives as a MIDI program (bank 3 program p: position p, bank 4: 128 + p)
     const doc = (await readFile(new URL("../../docs/PATCH_NUMBERS.md", import.meta.url), "utf8")).split("\n")
-      .map((l) => /^\| (\d+) \| ([^|]+?)( \(NEW\))? \|/.exec(l)).filter(Boolean).map((r) => [+r[1], r[2]]);
+      .map((l) => /^\| #\d+ \| ([^|]+?) \| [^|]+ \| [^|]+ \| ([34]) \| (\d+) \|/.exec(l)).filter(Boolean).map((r) => [+r[3] + (r[2] === "3" ? 1 : 129), r[1]]).sort((a, b) => a[0] - b[0]);
     const fb = factoryBrowse().filter((f) => !f.user);   // (without the four USER places a TIDE build has at 125 to 128)
-    ok(doc.length >= 128 && doc.length === fb.length && doc.every(([n, name], i) => n === i + 1 && fb[i].name === name), "patches: the browse order (category, engine, name) is the numbering of docs/PATCH_NUMBERS.md: the 128 of the slots, #1 .. #128, then the read-only places past them");
+    ok(doc.length >= 128 && doc.length === fb.length && doc.every(([n, name], i) => n === i + 1 && fb[i].name === name), "patches: the browse order (category, engine, name) is the MIDI program of each factory sound in docs/PATCH_NUMBERS.md: the 128 of bank 3, then those of bank 4");
     const places = factoryBrowse();
     ok(list.every((s, i) => s.saved || (s.name === places[i].name && s.eng === places[i].eng && s.cat === places[i].cat)), "patches: every slot that is not saved lists its browse place's factory sound (name, engine, category)");
     ok(list.slice(124).every((s) => s.name === "USER EMPTY") && list[123].name === fb[123].name && places[128].name === fb[124].name, "patches: slots 125 to 128 are USER EMPTY (U1 to U4, layout.json BROWSE null); the sounds they displace follow the 128 slots as places (I06)");

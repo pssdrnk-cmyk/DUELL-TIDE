@@ -924,10 +924,9 @@ static void morph_settings(void)
         settings_save();
     }
 }
-/* SAVE held, from any page (SPEC 3.5): the OVERWRITE #NN NAME? dialog for the selected part's sound: the slot it came from is
- * offered and K1 picks another (the slot is written and what it held is gone); with ALGORITHM's BOTH on the MORPH page both parts', each over its own
- * (OCT+ saves: upreset.c patch_save_do; OCT- cancels). Every slot always holds something (a saved record or the
- * factory sound), so this is the only way to save: no 'new' sound, no NAME screen, no 'full'. The undo of
+/* SAVE held, from any page (SPEC 3.5): the dialog for the selected part's sound. A factory sound is saved as a new one of the player's, SAVE AS U26? (the next free
+ * place, upreset.c slot_home), a saved sound over itself, OVERWRITE U2 NAME?; K1 picks another place (what it held is gone). With ALGORITHM's BOTH on the MORPH page
+ * both parts' (OCT+ saves: upreset.c patch_save_do; OCT- cancels). No place free: STORE FULL. The undo of
  * the last load is OCT- held + a PRESETS turn (load_undo_gate, ui.c undo_swap) */
 static int mu_template_pick(uint32_t k)                 /* SAVE with M27 EMPTY picked: the pick moves to the multi that was loaded before it (else M01) and the normal save goes on from there; 1 = handled */
 {

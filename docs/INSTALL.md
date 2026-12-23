@@ -105,7 +105,7 @@ If anything stops: replug the cable and press Install again. The device stays in
 - **What is erased:** 
   - the settings (theme, scale, MIDI channels, favourites, preferences)
   - the autosave
-  - all your saved patches (every slot holds its factory sound again, the USER slots U1 to U4 are empty)
+  - all the sounds you saved (the factory sounds stay)
   - your multis
   - your pattern slots
   - the three user wave tables (USR1 to USR3)

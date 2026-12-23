@@ -25,10 +25,10 @@ ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS, NOISE, FM6 and WAVE (with three u
 - A **SUB OSC** layer (sine, triangle, square or pulse, an octave or two down), **WAVE STEPS**, and a **CYCLE** envelope that can run as a modulation source.
 
 ### Factory content
-- **128 patches** (with TIDE: 171 factory sounds are listed, and the store keeps 126 saved patches; see the [TIDE guide](TIDE_GUIDE.md)), sorted by category (24 BASS, 19 LEAD, 22 PAD, 14 PLUCK, 16 KEYS, 12 PERC, 21 FX). The bank is levelled with each patch's TRIM. New in 1.0: **#25 DRIVEN SAW**, a driven lead that uses both filters in series. The list of numbers is [docs/PATCH_NUMBERS.md](PATCH_NUMBERS.md).
+- **128 patches** (with TIDE: 188 factory sounds with numbers of their own, and up to 150 saved ones after them; see the [TIDE guide](TIDE_GUIDE.md)), sorted by category (24 BASS, 19 LEAD, 22 PAD, 14 PLUCK, 16 KEYS, 12 PERC, 21 FX). The bank is levelled with each patch's TRIM. New in 1.0: **#43 DRIVEN SAW**, a driven lead that uses both filters in series. TIDE's list of numbers is [docs/PATCH_NUMBERS.md](PATCH_NUMBERS.md).
 - **16 MULTI slots**: 15 factory multis (REESE SWAMP, NIGHT ORGAN, PAD SPLIT, DUB CHORD, WHISPER TIDE, TINE STRINGS, FINAL REEL, HAZY TENSOR, ACID ETHER, WIRED SNAIL, EERIE SIGNAL, DEAD BUFFER, COLD CHAPEL, GARGLE ACID, WOOD & SKIN), their levels balanced and each with its own End B, and M16 CELLAR TAPE (dub techno: an offbeat plucked sub under minor-ninth chord stabs). Every factory multi now has a sequence or a deliberate live part; the former M16 STRESS TEST is a test scene (tests/scenes/M16_STRESS_TEST.bin).
 - **32 patterns**, P01 to P32, all overwritable. Upstream fills every one with a default; with TIDE, P29 to P32 are empty USER slots (see the [TIDE guide](TIDE_GUIDE.md)).
-- Save any patch into any of the 128 slots; RESTORE brings the slot's factory sound back (with TIDE, the last four slots are USER slots that hold no factory sound).
+- Save any patch into any of the 128 slots; RESTORE brings the slot's factory sound back (with TIDE a saved sound is U1, U2 and so on and hides no factory sound).
 
 ### Level
 A part has two levels, as on a hardware synth. The sound has a **TRIM** (its own loudness, saved with the patch) and the mixer has a **LEVEL** (your volume for the part: loading a sound does not change it, a multi remembers it). The MASTER's top is 0 dB.

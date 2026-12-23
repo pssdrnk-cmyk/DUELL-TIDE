@@ -108,7 +108,7 @@ More: [REC in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-forget).
 
 <img align="right" src="docs/tide/save.png" width="240" alt="The SAVE confirm dialog: OVERWRITE BOTH PATCHES? #80 + #131, with OCT- NO and OCT+ YES">
 
-**Hold SAVE** on a page to save what it edits: a patch, a pattern or a multi; the dialog offers the picked slot over itself, **OCT+** says yes, **OCT-** no. A short press opens the SAVE page that fits where you are (PATTERNS from a sequencer page, otherwise MULTIS in LAYER and PATCHES in DUEL and STEREO); SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Saving needs the transport stopped. SAVE keeps the sound as you loaded it, not the one TRAVEL moved it to: to keep what you hear, use KEEP first. Every factory sound has its own slot and can be saved over (RESTORE brings the factory sound back); USER 1 to 4 start empty. [Back up](docs/RECOVERY.md) before you update.<br clear="right">
+**Hold SAVE** on a page to save what it edits: a patch, a pattern or a multi; the dialog says where it goes, **OCT+** says yes, **OCT-** no, knob 1 picks another place. A sound that began as a factory sound becomes a new one of yours, U26 and on; the factory sound stays. A short press opens the SAVE page that fits where you are (PATTERNS from a sequencer page, otherwise MULTIS in LAYER and PATCHES in DUEL and STEREO); SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Saving needs the transport stopped. SAVE keeps the sound as you loaded it, not the one TRAVEL moved it to: to keep what you hear, use KEEP first. The 188 factory sounds are #1 to #188, up to 150 of yours come after them as U1, U2 and so on ([all numbers](docs/PATCH_NUMBERS.md)). [Back up](docs/RECOVERY.md) before you update.<br clear="right">
 
 ## Install
 

@@ -769,9 +769,9 @@ def patch_numbers(snd):
     """sound name -> #NN, from docs/PATCH_NUMBERS.md (the PATCHES list)"""
     out = {}
     for line in (ROOT.parent / "docs" / "PATCH_NUMBERS.md").read_text().splitlines():
-        m = re.match(r"\|\s*(\d+)\s*\|\s*(.+?)\s*\|", line)
+        m = re.match(r"\| #(\d+) \| (.+?) \|", line)
         if m:
-            out[m.group(2).replace(" (NEW)", "")] = int(m.group(1))
+            out[m.group(2)] = int(m.group(1))
     return out
 
 

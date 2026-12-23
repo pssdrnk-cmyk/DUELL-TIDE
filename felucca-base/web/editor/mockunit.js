@@ -115,7 +115,7 @@ export function preselectMatrix(p) {
 const storedDesc = (q, id) => (id === ID.P_CUT2 || id === ID.P_RES2 ? L.TP[id] : descOf(q, id));
 
 // DUELL 0.2.17: slot i holds its saved record or else the factory sound at browse position i. The browse order is the firmware's (layout.json BROWSE, from
-// sounds.c DS_LIST: category, then engine in the order of L.ORDER, then name; the numbers of docs/PATCH_NUMBERS.md are position + 1). A TIDE build's last four slots are USER slots
+// sounds.c DS_LIST: category, then engine in the order of L.ORDER, then name; the MIDI programs of docs/PATCH_NUMBERS.md; the number shown is another since b24, SHOW). A TIDE build's last four slots are USER slots
 // (U1; layout.json BROWSE null): "USER EMPTY" until saved; the places after the 128 slots are the factory sounds they displace and the ones past the bank's 128 (read-only, not slots here)
 export function factoryBrowse() {
   return L.BROWSE.map((b) => (b ? { eng: b[0], idx: b[1], name: L.ENG[b[0]].sounds[b[1]][0], cat: L.ENG[b[0]].sounds[b[1]][1] } : { eng: 0, idx: 0, name: "USER EMPTY", cat: 0, user: true }));
