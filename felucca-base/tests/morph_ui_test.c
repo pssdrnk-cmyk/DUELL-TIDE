@@ -519,7 +519,7 @@ static void t_knobs(void)
     turn(EN_K1, -100);
     expect("  .. clamps at 0 (A)", mph[0].fader == 0u);
     frame();
-#if TIDE_HOME                                            /* (b22: no A-B rail any more; the fader's place is said as it turns, and HOME's name and values are in the part's colour, which goes from A's to B's) */
+#if TIDE_HOME                                            /* (b22: the A-B rail is on AUTO TIDE's knob-1 line, checked below; the fader's place is said as it turns, and HOME's name and values are in the part's colour, which goes from A's to B's) */
     {
         uint32_t ok = str_eq(fader_said, "MORPH A"), ink;
         uint16_t ca, cm, cb;
@@ -540,11 +540,14 @@ static void t_knobs(void)
         expect("  .. HOME shows it: the sound's name in the part's colour, another one at A, 64 and B", ink && ca != cm && cm != cb && ca != cb);
         settings.palette = pal; palette_set(pal);
     }
-#else
-    expect("knob 1's line is the A-B rail at A (B16: A, the track, B; no MORPH word, no bare letter)", rail_is());
-    turn(EN_K1, 200);
+    go_title("AUTO TIDE"); frames(32);                   /* (.. where the knob is, its line is the rail) */
+    turn_ui(EN_K1, -200);
     frame();
-    expect("KNOB 1 clamps at 127 (B), the card shows B", mph[0].fader == 127u && rail_is());
+#endif
+    expect("knob 1's line is the A-B rail at A (B16: A, the track, B; no MORPH word, no bare letter)", rail_is());
+    turn_ui(EN_K1, 200);
+    frame();
+    expect("KNOB 1 clamps at 127 (B), the rail is there", mph[0].fader == 127u && rail_is());
     {   /* B16: the rail's fill follows the fader: B full, 64 about half, A empty */
         int32_t fb = rail_fill_pct(0), fm, fa;
         mph[0].fader = 64u;
@@ -559,7 +562,7 @@ static void t_knobs(void)
         snprintf(rw, sizeof rw, "the A-B rail's fill follows the fader: B full, 64 about half, A empty (%d%%, %d%%, %d%%)", (int)fb, (int)fm, (int)fa);
         expect(rw, fb >= 95 && fm >= 40 && fm <= 60 && fa == 0);
     }
-#endif
+    morph_page();
     turn(EN_K1, -127);
     a0 = mph[0].amount;
     a1 = mph[1].amount;

@@ -700,7 +700,13 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
         autos += sqm_auto == 1u;
         if (touch && bar == 20u) {
             f = morph_fader_of(0);
-#if !TIDE_HOME
+#if TIDE_HOME
+            if (touch == 2) {                            /* b22: the panel's MORPH knob that only holds a running glide is PERFORM's knob 1, one fader step a detent (AUTO TIDE's stops it: test_page1_no_hold) */
+                perf_enter(); frame();
+                turn(EN_K1, f > 30u ? -30 : 30);
+                perf_leave(); frame();
+            } else
+#else
             if (touch == 2) {                            /* 1.0.0-b7: the hand on the MORPH page's K1, two fader steps a detent: 15 detents = the same 30 */
                 ui.page = 0; while (PAGES[ui.page].graph != GR_MORPH) ui.page++;
                 ui.cursor = ui.bank = 0; page_entered(); frame();
@@ -727,7 +733,7 @@ static uint32_t mr7_run(int touch, uint8_t *ph, uint8_t *cnt, uint32_t *fad)
     return moved;
 }
 /* 1.0.0-b7: HOME's FILTER, RESONANCE and ECHO turned during a glide do not hold it. b22: HOME's four knobs are all the sound's, none holds it; MORPH by hand is knob 1 of AUTO TIDE, where a hand on it
- * while the glide runs stops it for good (two detents) and has the fader: TIDE does not take that back (a MIDI hand still only holds it: mr7_run) */
+ * while the glide runs stops it for good (two detents) and has the fader: TIDE does not take that back (a hand on PERFORM's MORPH knob or from MIDI still only holds it: mr7_run) */
 static void test_page1_no_hold(void)
 {
     ui_power_on(); frame();
@@ -772,14 +778,12 @@ static void test_hand_returns(void)
     CHECK(l, back >= 28u && back <= 32u);
     CHECK("MR7: ARC's phases equal a run with no touch", same);
     CHECK("MR7: the hand's fader held through bar 27", f1[27] == f1[21]);
-#if !TIDE_HOME                                           /* (b22: no page has a MORPH knob that only holds a running glide: test_page1_no_hold) */
-    {   /* 1.0.0-b7: the same hand from the MORPH page's knob 1 (half the twisting): TIDE takes it back as from MIDI */
+    {   /* 1.0.0-b7: the same hand from the panel (b22: PERFORM's knob 1; before, the MORPH page's, half the twisting): TIDE takes it back as from MIDI */
         uint8_t ph2[64] = {0}, c2[64] = {0};
         uint32_t f2[64] = {0}, back2 = mr7_run(2, ph2, c2, f2);
-        snprintf(l, sizeof l, "MR7: a hand on the MORPH page's knob 1 (30 steps in 15 detents) is taken back by bar 32 (from bar %u; fader %u at 21)", (unsigned)back2, (unsigned)f2[21]);
+        snprintf(l, sizeof l, "MR7: a hand on the panel's MORPH (30 steps) is taken back by bar 32 (from bar %u; fader %u at 21)", (unsigned)back2, (unsigned)f2[21]);
         CHECK(l, back2 >= 28u && back2 <= 32u && f2[21] == f1[21] && f2[27] == f2[21]);
     }
-#endif
     {
         char st[48];                                     /* the page says so */
         ui_power_on(); frame();
