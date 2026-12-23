@@ -2327,10 +2327,10 @@ SOUNDS = [
     # A plane over the house: its echo from the ground sweeps down to the note and up again (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=5, name='FLYOVER', cat='FX', text=True, bseed=1648, bamt=20,  # #182
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 113, 'E1': 4, 'E2': 85, 'E3': 60, 'E4': 60, 'E5': 44, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 117, 'E1': 4, 'E2': 85, 'E3': 60, 'E4': 80, 'E5': 50, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={
-            'E2': 20, 'E3': 90, 'REV': 70,
+            'E4': 110, 'E5': 127, 'REV': 70,
          }),
     # The sea in the dark: waves, each another, and the suck back over the stones (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=6, name='BLACK TIDE', cat='FX', text=True, bseed=1685, bamt=20,  # #183
