@@ -166,12 +166,18 @@ static void tide_save_note(int32_t w)
 }
 
 /* ---------------------------------------------------------------- TIDE SETTINGS --- */
-enum { JL_STYLE, JL_GMODE, JL_ARC, JL_KNOB, JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_input.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
-static const char *const JL_NAME[JL_N] = {"STYLE", "MODE", "ARC", "KNOBS", "AMOUNT", "REC", "PLAY MODE", "XFADE", "SPLIT"};   /* (AMOUNT: how far a roll goes, the part's) */
+/* JLK: the KNOBS row, only where HOME's first page has the genres' macros (TIDE_HOME 0): the knobs of HOME as the sound belong to the sound, and the row did nothing there (its byte is kept, TS_KNOB) */
+#if TIDE_HOME
+#define JLK(x)
+#else
+#define JLK(x) x,
+#endif
+enum { JL_STYLE, JL_GMODE, JL_ARC, JLK(JL_KNOB) JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_input.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
+static const char *const JL_NAME[JL_N] = {"STYLE", "MODE", "ARC", JLK("KNOBS") "AMOUNT", "REC", "PLAY MODE", "XFADE", "SPLIT"};   /* (AMOUNT: how far a roll goes, the part's) */
 /* what kind of row each is: the code branches on the kind, not on the row's place. The order matters: JK_OUT .. JK_SPLIT are the output mode's rows (mode_knob, the last three
  * rows), JK_XFADE and JK_SPLIT are LAYER's only. LIST: a value from JL_V (REC), ARC: the same, and it acts only in automatic EVOLVE / TRAVEL */
 enum { JK_LIST, JK_STYLE, JK_GMODE, JK_ARC, JK_KNOBS, JK_AMOUNT, JK_OUT, JK_XFADE, JK_SPLIT };
-static const uint8_t JL_KIND[JL_N] = {JK_STYLE, JK_GMODE, JK_ARC, JK_KNOBS, JK_AMOUNT, JK_LIST, JK_OUT, JK_XFADE, JK_SPLIT};
+static const uint8_t JL_KIND[JL_N] = {JK_STYLE, JK_GMODE, JK_ARC, JLK(JK_KNOBS) JK_AMOUNT, JK_LIST, JK_OUT, JK_XFADE, JK_SPLIT};
 static uint8_t jl_sel;                                   /* the row picked (K1) */
 /* KNOBS: HOME page 1's knobs 2..4 (knob_sets.h). Stored in TS_KNOB (the byte ROLL TYPE used in older records): 0 or 1 AUTO (1 the default, an older record's 0 / 1 too), 2 STD, 3..8 DB HS TC AC EL AM.
  * AUTO takes the set from the first word of the music's name ("ACID HYPNO", knob_sets.h KN_TAG); any other first word, or no multi: STD */
@@ -262,13 +268,13 @@ static __attribute__((noinline)) const char *jl_needs(uint32_t r)
 static int jl_dimmed(uint32_t r) { return jl_needs(r) != 0; }
 /* the rows as tables: how many values each has, its byte (STYLE, MODE, ARC, REC; ROLL TYPE is the morph's), the values' names, and the
  * header message a change shows: the prefix + the value's name */
-static const uint8_t JL_NV[JL_N] = {7, 2, 3, KS_N + 1, 101, 2, 3, 101, 130};   /* (AMOUNT and XFADE 101: 0..100 %; SPLIT 130: 0 OFF, 1 MIDDLE (mix_split SPLIT_MIDDLE), then the notes 0..127 (mix_split note + 1, the list 2..129): jl_split_ix) */
+static const uint8_t JL_NV[JL_N] = {7, 2, 3, JLK(KS_N + 1) 101, 2, 3, 101, 130};   /* (AMOUNT and XFADE 101: 0..100 %; SPLIT 130: 0 OFF, 1 MIDDLE (mix_split SPLIT_MIDDLE), then the notes 0..127 (mix_split note + 1, the list 2..129): jl_split_ix) */
 static volatile uint8_t *const JL_VAR[JL_N] = {[JL_STYLE] = &tide_style, [JL_GMODE] = &gl.mode, [JL_ARC] = &sqm_arc,
                                                [JL_REC] = &tide_rec_replace};   /* (REC is no part of a STYLE: seq.c, live recording) */
 static const char *const JL_V[] = {"DUB", "DEEP", "MINIMAL", "AMBIENT", "PEAK", "DRONE", "CUSTOM", "OFF", "RISE", "DROP",
                                    "AUTO", "STD", "DUB", "HSE", "TECH", "ACID", "ELEC", "AMB", "ADD", "REPLACE", "LAYER", "STEREO", "DUEL"};
-static const uint8_t JL_V0[JL_N] = {0, 0, 7, 10, 0, 18, 20, 0, 0};   /* (each row's first name in JL_V; MODE's are GL_MODE_NAME) */
-static const char *const JL_SAY[JL_N] = {"STYLE ", "MODE ", "ARC ", "", "AMOUNT ", "REC ", 0, 0, 0};
+static const uint8_t JL_V0[JL_N] = {0, 0, 7, JLK(10) 0, 18, 20, 0, 0};   /* (each row's first name in JL_V; MODE's are GL_MODE_NAME) */
+static const char *const JL_SAY[JL_N] = {"STYLE ", "MODE ", "ARC ", JLK("") "AMOUNT ", "REC ", 0, 0, 0};
 static uint32_t jl_n(uint32_t r) { return JL_NV[r % JL_N]; }
 /* SPLIT: the stored code (core.h mix_split) <-> its place in the list (OFF, MIDDLE, C-1 .. G9) */
 static uint32_t jl_split_ix(uint32_t s) { return s == SPLIT_MIDDLE ? 1u : s && s <= 128u ? s + 1u : 0u; }
@@ -1070,7 +1076,9 @@ static const char JL_HELP[] =
     "The tide's character. One pick sets its mode, pace and arc.\0"
     "EVOLVE reshapes your sound. TRAVEL visits similar sounds.\0"
     "A long build: rise, peak, breakdown. DROP adds a sudden cut.\0"
+#if !TIDE_HOME
     "Which sound controls knobs 2 to 4 play on the MORPH page.\0"
+#endif
     "How far a new End B strays from your sound. Low: close, high: far.\0"
     "ADD keeps the old notes and adds yours. REPLACE swaps them out.\0"
     "LAYER: both on the keys. STEREO: one mix. DUEL: 1 left, 2 right.\0"

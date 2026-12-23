@@ -1157,7 +1157,7 @@ static void t_home1(void)
     morph_do(MQ_AMOUNT, 2u, 50u);
     SEL_BOTH = 1;
     jl_put(JL_AMOUNT, 30u);
-    expect("TIDE SETTINGS' AMOUNT row with BOTH: each part by the same steps", mph[0].amount == 30u && mph[1].amount == 60u && str_eq(JL_NAME[JL_AMOUNT], "AMOUNT") && JL_AMOUNT == JL_KNOB + 1u);
+    expect("TIDE SETTINGS' AMOUNT row with BOTH: each part by the same steps", mph[0].amount == 30u && mph[1].amount == 60u && str_eq(JL_NAME[JL_AMOUNT], "AMOUNT") && JL_AMOUNT == JL_ARC + 1u);
     SEL_BOTH = 0;
 }
 

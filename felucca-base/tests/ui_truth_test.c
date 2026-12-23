@@ -176,7 +176,7 @@ static void test_inert_rows(void)
     gl.mode = GM_WANDER; morph_musical = 0;
     CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && !rows_has(0, 80, "NEEDS EVOLVE"));
     morph_musical = 1; gl.mode = GM_JOURNEY;
-    CHECK("INERT: TRAVEL: KNOBS acts, knob 1's line names nothing", inert_look(JL_KNOB, JL_KNOB) == 1 && !rows_has(0, 80, "NOT TRVL"));
+    CHECK("INERT: TRAVEL: AMOUNT acts, knob 1's line names nothing", inert_look(JL_AMOUNT, JL_AMOUNT) == 1 && !rows_has(0, 80, "NOT TRVL"));
     CHECK("INERT:   .. ARC acts", inert_look(JL_ARC, JL_GMODE) == 1);
     CHECK("INERT: a row that always acts (MODE) names nothing", !rows_has(0, 80, "NOT TRVL") && !rows_has(0, 80, "NEEDS EVOLVE"));
     gl.mode = GM_WANDER;
@@ -197,8 +197,8 @@ static void test_list_knobs(void)
     CHECK("LIST: it stops at the last value", sqm_arc == 2u);
     tide_knob(2u, -3);
     CHECK("LIST: knob 3 left is the one before", sqm_arc == 1u && jl_sel == JL_ARC);
-    CHECK("LIST: the row names say what they do (D9)", !strcmp(JL_NAME[JL_KNOB], "KNOBS") && !strcmp(JL_NAME[JL_GMODE], "MODE") && !strcmp(jl_vname(JL_GMODE, 0), "EVOLVE") && !strcmp(jl_vname(JL_GMODE, 1), "TRAVEL") &&
-          !strcmp(jl_vname(JL_KNOB, 0), "AUTO") && !strcmp(jl_vname(JL_ARC, 1), "RISE"));
+    CHECK("LIST: the row names say what they do (D9)", !strcmp(JL_NAME[JL_AMOUNT], "AMOUNT") && !strcmp(JL_NAME[JL_GMODE], "MODE") && !strcmp(jl_vname(JL_GMODE, 0), "EVOLVE") && !strcmp(jl_vname(JL_GMODE, 1), "TRAVEL") &&
+          !strcmp(jl_vname(JL_ARC, 1), "RISE"));
     sqm_arc = 1; sqm_auto = 0;
     CHECK("LIST: a hand drop with no automatic tide says what it needs", !strcmp(tarc_drop_hand(), "DROP NEEDS EVOLVE/TRAVEL"));
     sqm_arc = 0;

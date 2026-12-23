@@ -93,6 +93,7 @@ int main(int argc, char **argv)
     ui_power_on();
     frame();
     go_page(GR_TIDELIST);
+#if !TIDE_HOME
     jl_sel = JL_KNOB;
     tide_knobs = 1;
     for (k = 0; k < 2u; k++) {                           /* KNOBS: AUTO (default), then DB picked */
@@ -102,6 +103,7 @@ int main(int argc, char **argv)
         snprintf(nm, sizeof nm, "tide_settings_knobs_%s", k ? "DUB" : "AUTO");
         screen_save(dir, nm);
     }
+#endif
     ui_power_on();
     frame();
     project_load(MIDX(8));

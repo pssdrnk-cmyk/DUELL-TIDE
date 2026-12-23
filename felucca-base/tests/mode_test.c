@@ -1050,9 +1050,9 @@ static void t_mode_rows(void)
     frames(64);
     mode_page();
     frames(32);
-    expect("TIDE SETTINGS (1.0.0-b7, MR8 and page 1; b21: TARGET, ANSWER and ANSWER ON gone): STYLE, MODE, ARC, KNOBS, AMOUNT, REC, PLAY MODE, XFADE, SPLIT", JL_N == 9u &&
-           str_eq(JL_NAME[0], "STYLE") && str_eq(JL_NAME[1], "MODE") && str_eq(JL_NAME[2], "ARC") && str_eq(JL_NAME[3], "KNOBS") &&
-           str_eq(JL_NAME[4], "AMOUNT") && str_eq(JL_NAME[5], "REC") && str_eq(JL_NAME[JL_MODE], "PLAY MODE") && JL_MODE == 6u && str_eq(JL_NAME[JL_XFADE], "XFADE") && str_eq(JL_NAME[JL_SPLIT], "SPLIT") && JL_SPLIT == JL_N - 1u);
+    expect("TIDE SETTINGS (1.0.0-b7, MR8 and page 1; b21: TARGET, ANSWER and ANSWER ON gone; b22: KNOBS too): STYLE, MODE, ARC, AMOUNT, REC, PLAY MODE, XFADE, SPLIT", JL_N == 8u &&
+           str_eq(JL_NAME[0], "STYLE") && str_eq(JL_NAME[1], "MODE") && str_eq(JL_NAME[2], "ARC") && str_eq(JL_NAME[3], "AMOUNT") &&
+           str_eq(JL_NAME[4], "REC") && str_eq(JL_NAME[JL_MODE], "PLAY MODE") && JL_MODE == 5u && str_eq(JL_NAME[JL_XFADE], "XFADE") && str_eq(JL_NAME[JL_SPLIT], "SPLIT") && JL_SPLIT == JL_N - 1u);
     expect("  .. MODE offers two (b9): EVOLVE (was WANDER) and TRAVEL (was JOURNEY)", jl_n(JL_GMODE) == 2u && str_eq(jl_vname(JL_GMODE, 0), "EVOLVE") && str_eq(jl_vname(JL_GMODE, 1), "TRAVEL"));
     expect("  .. HOME's round has no MODE page: PAGES has no MODE row (1.0.0-b4: the hidden row is gone)", page_of("MODE") == NPAGES);
     for (i = 0; i < 5u; i++) {
@@ -1223,11 +1223,11 @@ static void t_mode_rows(void)
         uint32_t ok_mode = 1, ok_lay = 1, ok_duel = 1;
         uint8_t km = gl.mode, kr = morph_musical;
         gl.mode = GM_ONCE;
-        expect("dimming: ARC dims under ONCE, says NEEDS EVOLVE; KNOBS acts", jl_dimmed(JL_ARC) && str_eq(jl_needs(JL_ARC), "NEEDS EVOLVE") && !jl_dimmed(JL_KNOB));
+        expect("dimming: ARC dims under ONCE, says NEEDS EVOLVE", jl_dimmed(JL_ARC) && str_eq(jl_needs(JL_ARC), "NEEDS EVOLVE"));
         gl.mode = GM_WANDER; morph_musical = 0;
-        expect("  .. WANDER, ROLL TYPE SMART: ARC acts (no roll gate), KNOBS acts", !jl_dimmed(JL_ARC) && !jl_dimmed(JL_KNOB));
+        expect("  .. WANDER, ROLL TYPE SMART: ARC acts (no roll gate)", !jl_dimmed(JL_ARC));
         gl.mode = GM_JOURNEY; morph_musical = 1;
-        expect("  .. TRAVEL: ARC acts, KNOBS acts (no gate)", !jl_dimmed(JL_ARC) && !jl_dimmed(JL_KNOB) && !jl_needs(JL_KNOB));
+        expect("  .. TRAVEL: ARC acts (no gate)", !jl_dimmed(JL_ARC) && !jl_needs(JL_ARC));
         for (i = 0; i < 3u; i++) {
             duell_mode_req = (uint8_t)(i == 0u ? DM_LAYER : i == 1u ? DM_STEREO : DM_SPLIT);
             ok_mode &= !jl_dimmed(JL_MODE);

@@ -81,9 +81,8 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
    - The middle selects both parts (the knobs are CUTOFF, DRIVE, ECHO and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
-   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has nine rows:
-   - STYLE, MODE, ARC, KNOBS, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
-   - KNOBS does nothing now: the first page's knobs follow the sound.
+   **With TIDE:** tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has eight rows:
+   - STYLE, MODE, ARC, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.
    - AMOUNT is how far a roll goes.
    - STYLE DUB is the default.
 

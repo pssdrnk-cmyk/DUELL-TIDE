@@ -350,8 +350,13 @@ static void t_row(void)
         expect("KNOBS AM wins over no name", kn_cur() == KS_AM);
         tide_knobs = 0;
         str_cpy(proj_name, "TECH SOUL", sizeof proj_name);
-        expect("a stored 0 (an older record's ROLL TYPE MUSIC) is AUTO", kn_cur() == KS_TC && jl_get(JL_KNOB) == 0u);
+        expect("a stored 0 (an older record's ROLL TYPE MUSIC) is AUTO", kn_cur() == KS_TC);
     }
+#if TIDE_HOME
+    for (k = 0; k < JL_N && !str_eq(JL_NAME[k], "KNOBS"); k++)
+        ;
+    expect("HOME as the sound: TIDE SETTINGS has no KNOBS row (8 rows), AMOUNT follows ARC", k == JL_N && JL_N == 8u && JL_AMOUNT == JL_ARC + 1u);
+#else
     /* the KNOBS row: AUTO, STD, DB .. AM, where ROLL TYPE was; it never dims */
     expect("the row: KNOBS, 8 values, after ARC and before AMOUNT, never dim", JL_KNOB == 3u && str_eq(JL_NAME[JL_KNOB], "KNOBS") && jl_n(JL_KNOB) == 8u && !jl_dimmed(JL_KNOB) && JL_AMOUNT == JL_KNOB + 1u);
     {
@@ -365,6 +370,7 @@ static void t_row(void)
         jl_put(JL_KNOB, 0);
         expect("  .. AUTO stores 1 (the default of the byte)", tide_knobs == 1u);
     }
+#endif
     /* the settings record: an older one (the byte was ROLL TYPE's MUSIC / SMART, 1 / 0) reads as AUTO; a stored set comes back; a byte out of range reads the default */
     {
         static const uint8_t R[4][TS_N] = {{GM_WANDER, 4, 2, 2, 1, 1, 3, 1, 1, 1, 0, STY_CUSTOM, 0},   /* (old: ROLL TYPE MUSIC) */
@@ -379,7 +385,7 @@ static void t_row(void)
             tide_store_mark(R[k], TS_N);
             tide_seen_ok = 0;
             tide_settings();
-            expect("an older record reads AUTO (0 or 1), a stored KNOBS set is kept, a damaged byte reads the default", tide_knobs == WANT[k] && (k == 2u ? jl_get(JL_KNOB) == 4u : jl_get(JL_KNOB) == 0u));
+            expect("an older record reads AUTO (0 or 1), a stored KNOBS set is kept, a damaged byte reads the default", tide_knobs == WANT[k]);
         }
         {   /* PATCHES > ENGINE (TS_ENG, b22): a record of before (15 fields) reads ALL, a stored engine comes back, a damaged byte reads ALL, a turn is written */
             uint8_t w[TS_N];
