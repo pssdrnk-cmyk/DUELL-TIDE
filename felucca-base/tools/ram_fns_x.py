@@ -22,7 +22,7 @@ ENGINES = {
     "NOISE": ["noise_render", "noise_inc", "noise_mk"],   # (b22: noise_mk, the make-up by mode, once a block: range Z has no room for it)
     "GROUND": ["ground_block"],                   # (b22: once a block, from range Z, which has no room for it any more; it calls div_samples there)
     # (b22: ATMOS, eng_atmos.c: the frame once a block, its helpers, and one function a scene; they call pitch_inc, div_samples, lchaos_step and memset in RAM)
-    "ATMOS": ["atmos_render", "atmos_block", "atmos_clock", "at_rnd", "at_run", "at_tune", "at_near", "at_land", "at_due", "at_wind", "at_up",
+    "ATMOS": ["atmos_render", "atmos_block", "atmos_clock", "at_rnd", "at_run", "at_tune", "at_near", "at_land", "at_due", "at_wind", "at_up", "at_edge",
               "at_rain", "at_windy", "at_bugs", "at_pass", "at_way", "at_meet", "at_fall", "at_mains", "at_motor", "at_band", "at_roar", "at_city",
               "at_plane", "at_go", "at_wave", "at_sea", "at_hz", "at_water", "at_curve", "at_sing", "at_whale", "at_sonar", "at_whist",
               "at_line", "at_space", "at_res", "at_reed", "at_sin", "at_step", "at_fold", "at_vow", "at_throat", "at_odd", "at_node", "at_layer",

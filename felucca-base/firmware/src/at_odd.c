@@ -143,7 +143,7 @@ static __attribute__((noinline)) void at_climb(atmos_t *S, int32_t *b)
     int32_t c = S->k[0] - 16384, n = 12000 / ((c < 0 ? -c : c) + 64), i;      /* (the BEAT lines a step takes, less one) */
     memset(C->x, 0, sizeof C->x);
     if (!S->beat)
-        C->t += (uint32_t)(c * 12);
+        C->t += (uint32_t)(c * 12), C->goal = (C->t + AT_STEP / 2) & (0u - AT_STEP);      /* (BEAT goes on from the rest next to it) */
     else {
         if (S->line && --C->cnt < 0)
             C->cnt = n, C->goal += (uint32_t)(c >> 31 | 1) << 29;
@@ -163,7 +163,7 @@ static __attribute__((noinline)) void at_climb(atmos_t *S, int32_t *b)
     c = (S->k[3] - 16384) * 2;
     n = (int32_t)C->t;
     if (c < 0)
-        c = -c, n = -n;
+        c = -c, n = (int32_t)(0u - (uint32_t)n);
     if (c > 99)
         at_layer(S, 1, AT_STEP - (uint32_t)n, c);
     S->pan = at_sin(C->t) >> 2;                          /* (it goes round as it climbs) */

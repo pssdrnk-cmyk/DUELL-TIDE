@@ -52,7 +52,7 @@ static const int8_t AT_CALL[8][12] = {   /* pitch (quarter semitones from where 
 AT_FN int32_t at_curve(const int8_t *q, int32_t t)   /* Q8 at t (2^20: the end) */
 {
     q += t >> 18;
-    return (q[0] << 8) + (((q[1] - q[0]) * (t >> 8 & 1023)) >> 2);
+    return q[0] * 256 + (((q[1] - q[0]) * (t >> 8 & 1023)) >> 2);
 }
 AT_FN void at_sing(atmos_t *S, at_whale_t *W, int32_t *b)
 {
