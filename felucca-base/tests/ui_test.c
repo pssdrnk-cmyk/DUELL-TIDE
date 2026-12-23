@@ -3263,8 +3263,8 @@ static uint64_t part_energy(track_t *t, uint32_t note)   /* |output| over a held
 }
 static int test_retired_engines(void)
 {
-    static const uint8_t GONE[5] = {1, 4, 8, 10, 13};
-    static const char *const NM[5] = {"DIGITAL", "SAMPLE", "GRAIN", "DRUM", "SLICE"};
+    static const uint8_t GONE[4] = {1, 4, 10, 13};
+    static const char *const NM[4] = {"DIGITAL", "SAMPLE", "DRUM", "SLICE"};
     static const int16_t EV[8] = {3, -12, 41, 1, 112, 17, 100, 127};   /* (stored values of theirs: SET 3, TUNE -12, ..) */
     static project_t q, c;
     static project_store_t st;
@@ -3272,11 +3272,11 @@ static int test_retired_engines(void)
     uint32_t g, i, k, n, tot, slot;
     char w[96];
     bad += check("retired: DIGITAL 1, SAMPLE 4, DRUM 10, SLICE 13 and the cut PHASE 2, LOFI 3, VOICE 5, TRIO 6 are in no list (NENG_SHOWN 8), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 8u && !eng_ok(1) && !eng_ok(2) && str_eq(ENGINES[2]->name, "-") && !ENGINES[2]->npresets && !ds_count(2) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(5) && str_eq(ENGINES[5]->name, "-") && !ENGINES[5]->npresets && !ds_count(5) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+                 NENG_SHOWN == 8u && !eng_ok(1) && !eng_ok(2) && str_eq(ENGINES[2]->name, "-") && !ENGINES[2]->npresets && !ds_count(2) && !eng_ok(3) && str_eq(ENGINES[3]->name, "-") && !ENGINES[3]->npresets && !ds_count(3) && !eng_ok(5) && str_eq(ENGINES[5]->name, "-") && !ENGINES[5]->npresets && !ds_count(5) && !eng_ok(6) && str_eq(ENGINES[6]->name, "-") && !ENGINES[6]->npresets && !ds_count(6) && !eng_ok(4) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(10) && !ds_count(13) &&
                  eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_ok(ENGI_ATMOS) && eng_vis(NENG_SHOWN - 1u) == ENGI_ATMOS);
-    for (g = 0; g < 5u; g++) {
+    for (g = 0; g < 4u; g++) {
         uint32_t e = GONE[g], other;
         track_t *t;
         up_rec_t r;
@@ -4430,7 +4430,7 @@ static int test_wave_favorites(void)
 static int test_engines_shown(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 2) | (1u << 3) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 8) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: PHASE LOFI VOICE TRIO) */
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~((1u << 1) | (1u << 2) | (1u << 3) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 10) | (1u << 13));   /* (retired: DIGITAL SAMPLE GRAIN DRUM SLICE; cut: PHASE LOFI VOICE TRIO) */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4439,8 +4439,8 @@ static int test_engines_shown(void)
     for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
-    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE GRAIN DRUM SLICE and the cut PHASE, LOFI, VOICE, TRIO",
-                 seen == all && NENG_SHOWN == NENGINES - 9u);
+    bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE DRUM SLICE and the cut PHASE, LOFI, VOICE, TRIO",
+                 seen == all && NENG_SHOWN == NENGINES - 8u);
     for (i = 0, seen = 0, e = 0; i < NENG_SHOWN; i++) {   /* (DUELL: PATCHES' KNOB 2 is TYPE; the engine step is the table's) */
         e = eng_step(e, 1);
         seen |= 1u << e;
@@ -8623,7 +8623,7 @@ static int test_item156_cells(void)
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
         {"EDIT 1", 0, -1, -1, -1, -1, 0, 4},
-        {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 8, -1, -1, -1, -1, 0, 3},
+        {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 8, -1, -1, -1, -1, 0, 4},
         {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
     static const struct { const char *title; int8_t eng; uint8_t grid; } KEEP[] = {   /* pages with a real picture: as they were */
