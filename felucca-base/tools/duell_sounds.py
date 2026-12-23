@@ -1548,13 +1548,13 @@ SOUNDS = [
             'TWIN LFO1': -1, 'TWIN LFO2': 4, 'SUB LEVEL': 28, 'CYCLE CURVE': -6, 'AMPENV SATN': 1, 'FILTERENV FBLND': -28, 'FILTERENV FDRV': -16,
             'FILTERENV MRES': -5, 'CYCLE TCUT': -1, 'CYCLE PAN': -23, 'LFO2 TRES': -22, 'LFO2 MMODE': -31, 'LFO2 FBLND': -20,
          }),
-    # b22: half of it lay under 150 Hz (now 3 %: a deep low shelf, filter 1 as a band-pass), and its slow movements came round every 16 s: both LFOs are CHAOS, the phaser is slower.
+    # b22: half of it lay under 150 Hz (now 3 %: a deep low shelf, filter 1 as a band-pass), and its slow movements came round every 16 s: both LFOs are CHAOS and LFO 2 lets the phaser's speed wander (alone it came round every 13 s).
     dict(engine='NOISE', idx=4, name='MOOR WIND', cat='FX', text=True, bseed=31000, bamt=27,  # #113
          p={
             'ATK': 92, 'SUS': 127, 'REL': 101, 'EQLG': -12, 'EQLF': 12, 'LRATE': 23, 'LWAVE': 5, 'RES2': 51, 'KTRK': 0, 'DLY': 11, 'REV': 53, 'TWTYPE': 2, 'FREEA': 31,
-            'FREEB': 35, 'FREEC': 64, 'E2ATK': 105, 'E2DEC': 108, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 15, 'L2WAVE': 5, 'ITYPE': 6, 'IA': 8, 'IB': 90,
+            'FREEB': 35, 'FREEC': 64, 'E2ATK': 105, 'E2DEC': 108, 'E2SUS': 89, 'E2REL': 101, 'L2RATE': 15, 'L2WAVE': 5, 'ITYPE': 6, 'IA': 12, 'IB': 90,
             'IC': 50, 'IMIX': 76, 'BLEND': -17, 'CUT2': 51, 'TRIM': 120, 'E2FLT': 5, 'L2FLT': 12, 'E2': 100, 'E7': 90, 'MOD1': ('AT', 'E2', 17),
-            'MOD2': ('CYCLE', 'CUT2', 9), 'MOD3': ('LFO1', 'FRES', 5), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'TWIN LFO2': 9,
+            'MOD2': ('CYCLE', 'CUT2', 9), 'MOD3': ('LFO1', 'FRES', 5), 'MOD4': ('LFO2', 'INS A', 40), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'TWIN LFO2': 9,
             'CYCLE RISE': 113, 'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 1, 'L2SYNC': 1,
          },
          bend={

@@ -408,7 +408,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **#51 HISS CHORD:** the same comb two octaves up on three voices (CHRD POW), behind a 24 dB band-pass at 2.4 kHz (nothing under 1 kHz); LFO 2 (sine, one round a beat, PHASE 270, TRIG NOTE: lowest where the note starts, so on the beat; FREE it sat wherever the sound was loaded, with a clock but no START) on AMP LEVEL makes it swell 7 dB between the kicks; the part's DUCKER stays free. [G]
 - **#53 CITY RAIN:** DROPS +50, a high-pass at 300 Hz, a low-pass at 5.5 kHz, a hall. 13 near drops a second at full strength, the spectrum falls 4 dB an octave (rain on hard ground is described as near white to pink, darker with distance). [G]
 - **#179 INSECT NIGHT:** INSECTS at the top, DROPS -11 under them for the air. **#180 LEAVES:** DROPS -50, a high-pass at 700 Hz. [G]
-- **The older four:** #99 NIGHT WIND got DROPS -4 (gusts) and a high-pass at about 260 Hz, #113 MOOR WIND and #162 DUST BED CHAOS LFOs instead of triangles, #113 and #163 TAPE HISS a deep low shelf, #113 filter 1 as a band-pass; #162's VINYL insert went down to DUST 40, NOISE 40 (it stood there from the first sample and for 4 s after the release). Measured with `soundlab texture`, 40 bars at 120 BPM.
+- **The older four:** #99 NIGHT WIND got DROPS -4 (gusts) and a high-pass at about 260 Hz, #113 MOOR WIND and #162 DUST BED CHAOS LFOs instead of triangles, #113 and #163 TAPE HISS a deep low shelf, #113 filter 1 as a band-pass and a phaser whose speed wanders; #162's VINYL insert went down to DUST 40, NOISE 40 (it stood there from the first sample and for 4 s after the release). Measured with `soundlab texture`, 40 bars at 120 BPM.
 
 # 6. PERC (batch R: the PERC sounds of the retired SLICE replaced)
 
