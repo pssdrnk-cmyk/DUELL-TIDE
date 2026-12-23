@@ -167,20 +167,18 @@ static int proj_pack(project_store_t *out, const project_t *q)
     return 1;
 }
 #ifndef PROJ_HOST
-/* An engine value of part t that had another meaning when an old multi was saved: a value or a lock of ids a..b outside lo..hi is the old one, so none (0: the sound as it was).
- *   ANALOG's E7 was its own filter's KEY TRK (0..127, 64 as it came) before filter 1 took that filter's place, and nothing read the byte until b22 made it INT2, OSC 2's interval (-24..24)
- *   NOISE's E2 E3 E4 were its own filter's FREQ RES TRK in the same way; b22 made E2 DROPS and E3 INSECTS. Those ranges say nothing, so E4, which is still no knob, is the mark: 1 where
- *   this firmware saves a value in them (project_capture), and without it all three go (lo 1, hi 0: every value is outside) */
-static void ec_old(project_t *q, uint32_t t, uint32_t a, uint32_t b, int32_t lo, int32_t hi)
+/* ANALOG's E7 was its own filter's KEY TRK (0..127, 64 as it came) before filter 1 took that filter's place, and nothing read the byte until b22 made it INT2, OSC 2's interval (-24..24). A multi
+ * of that time still holds it, and the range's fit would make it +24 semitones: a value or a lock outside INT2's range is the old one, so none (0: the sound as it was) */
+static void ec_old_ktr(project_t *q, uint32_t t)
 {
+    const param_desc_t *r = &ENG_ANALOG.edit[7];
     motion_store_t *m = &q->motion;
     uint32_t i, n = 0;
-    for (i = a; i <= b; i++)
-        if (q->t[t].p[i] < lo || q->t[t].p[i] > hi)
-            q->t[t].p[i] = 0;
+    if (q->t[t].p[P_E7] < r->min || q->t[t].p[P_E7] > r->max)
+        q->t[t].p[P_E7] = 0;
     for (i = 0; i < m->count; i++) {
         motion_event_t ev = m->event[i];
-        if (MOTION_TRK(&ev) != t || MOTION_TID(&ev) < a || MOTION_TID(&ev) > b || (ev.value >= lo && ev.value <= hi))
+        if (MOTION_TRK(&ev) != t || MOTION_TID(&ev) != P_E7 || (ev.value >= r->min && ev.value <= r->max))
             m->event[n++] = ev;
     }
     memset(m->event + n, 0, (MOTION_MAX - n) * sizeof m->event[0]);
@@ -194,9 +192,7 @@ static void ec_project(project_t *q)
         proj_trk_t *d = &q->t[t];
         e = d->engine;
         if (ENGINES[e] == &ENG_ANALOG)
-            ec_old(q, t, P_E7, P_E7, ENG_ANALOG.edit[7].min, ENG_ANALOG.edit[7].max);
-        if (ENGINES[e] == &ENG_NOISE && d->p[P_E4] != 1)
-            ec_old(q, t, P_E2, P_E4, 1, 0);
+            ec_old_ktr(q, t);
         if (!ENGI_CUT(e))
             continue;
         memset(ec_in, 0, sizeof ec_in);
@@ -361,12 +357,6 @@ static void project_capture(project_t *p)
             if (!morph_blk_peek(i, p->mb[i]))
                 memset(p->mb[i], 0, PROJ_MB_N);
             p->xe_n[i] = (uint8_t)morph_edits(i, p->xe[i]);
-        }
-        if (ENGINES[eng_idx(p->t[i].engine)] == &ENG_NOISE) {   /* the mark of ec_old where DROPS or INSECTS hold something (after End B: it is no value of the sound) */
-            uint32_t m = p->t[i].p[P_E2] || p->t[i].p[P_E3];
-            for (uint32_t j = 0; j < motion.count; j++)
-                m |= MOTION_TRK(&motion.event[j]) == i && (MOTION_TID(&motion.event[j]) == P_E2 || MOTION_TID(&motion.event[j]) == P_E3);
-            p->t[i].p[P_E4] = (int16_t)m;
         }
     }
     p->motion = motion;

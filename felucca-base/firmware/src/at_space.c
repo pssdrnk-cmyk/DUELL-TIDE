@@ -4,10 +4,8 @@
  * SPACE: STORM the lightning (a rare tick .. a crackle with falls over each other), FALL how long a whistler falls (half a beat .. five), TONES the plasma's chord, HISS the radio wind.
  * What a radio hears above the air: lightning is a tick; its wave runs out along the earth's field and comes back as a whistler, high parts first: f = (D / t)^2, a fall that gets slower and slower. It
  * bounces and returns, longer, weaker and rougher each time. Here every fall ends on the held note (KEY), on BEAT lines it lands on the line; a kick may be the lightning, once in two bars at most */
-#define AT_SMALL __attribute__((noinline, minsize))
-static AT_SMALL int32_t at_pow(int32_t p) { return (int32_t)pitch_inc((uint32_t)p & 2047u); }   /* (never outside its table) */
 /* one whistler: d goes in a line from sqrt(f1 / f0) to 1, the pitch is f1 / d^2 */
-static AT_SMALL void at_fall(atmos_t *S, at_spv_t *w, int32_t *b)
+AT_FN void at_whist(atmos_t *S, at_spv_t *w, int32_t *b)
 {
     int32_t x = 5120 - w->top, y, d;                    /* x: 1024 for the first, 2048 .. 4096 for the returns */
     if (!w->top)
@@ -20,10 +18,10 @@ static AT_SMALL void at_fall(atmos_t *S, at_spv_t *w, int32_t *b)
             w->wait = 1;
             return;
         }
-        d = at_key(S, S->root + 160 + (int32_t)at_rnd(S, (uint32_t)x >> 4));   /* the first lands on the held note's octave, the returns on the fifth and the octave above it too */
-        at_tune(&w->t, (uint32_t)at_pow(d), 1);
+        d = at_land(S, S->root + 160 + (int32_t)at_rnd(S, (uint32_t)x >> 4));   /* the first lands on the held note's octave, the returns on the fifth and the octave above it too */
+        at_tune(&w->t, (uint32_t)at_step(d), 1);
         w->end = w->t.k << 15;
-        d = at_pow(1804 + ((d - 1590 + (S->rng >> 26)) >> 1)) >> 14;   /* (pitch_inc is 2^29 at 1804: 2^x) */
+        d = at_step(1804 + ((d - 1590 + (S->rng >> 26)) >> 1)) >> 14;   /* (pitch_inc is 2^29 at 1804: 2^x) */
         w->d = d << 15;
         w->v = ((32768 - d) << 15) / y + 1;
     }
@@ -43,7 +41,7 @@ static AT_SMALL void at_fall(atmos_t *S, at_spv_t *w, int32_t *b)
     }
 }
 /* one of the plasma's tones: noise a few Hz wide; it wanders on its own from chord tone to chord tone, and one time in four it rings: a steady part in its noise */
-static AT_SMALL void at_line(atmos_t *S, at_spv_t *l, int32_t i, int32_t *b)
+AT_FN void at_line(atmos_t *S, at_spv_t *l, int32_t i, int32_t *b)
 {
     int32_t a = l->to & 3;
     l->n += ((int32_t)at_rnd(S, 65536) - 32768 + ((a * a) << 8) - l->n) >> 7;
@@ -52,11 +50,11 @@ static AT_SMALL void at_line(atmos_t *S, at_spv_t *l, int32_t i, int32_t *b)
             l->to = (S->rng << 16) >> 26;
         a = (at_key(S, S->root + 100 * i + 2 * l->to) - S->root) << 8;
         l->p += (a - l->p + 63) >> 6;
-        at_tune(&l->u, (uint32_t)at_pow(S->root + (l->p >> 8)), !(l->u.a >> 1));   /* (its circle starts anew when it is silent: it keeps its size for hours) */
+        at_tune(&l->u, (uint32_t)at_step(S->root + (l->p >> 8)), !(l->u.a >> 1));   /* (its circle starts anew when it is silent: it keeps its size for hours) */
     }
     at_run(&l->u, mulq15(l->n, S->k[2] - ((S->k[2] * i) >> 3)), b);
 }
-static AT_SMALL void at_space(atmos_t *S, int32_t *b)
+AT_FN void at_space(atmos_t *S, int32_t *b)
 {
     at_space_t *R = &S->u.space;
     at_spv_t *v = R->v, *idle = 0;
@@ -64,7 +62,7 @@ static AT_SMALL void at_space(atmos_t *S, int32_t *b)
     for (i = 0; i < 4; i++, v++) {
         if (!v->top || (S->hit && !v->a))               /* (a new note may take one that waits to return) */
             idle = v;
-        at_fall(S, v, b);
+        at_whist(S, v, b);
         at_line(S, v, i, b);
     }
     /* the lightning: ticks, and the strikes that start a whistler */

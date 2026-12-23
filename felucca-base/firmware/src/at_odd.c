@@ -27,7 +27,6 @@ static __attribute__((noinline)) void at_reed(at_reed_t *r, int32_t bend, int32_
     r->v = v;
 }
 static __attribute__((noinline)) int32_t at_sin(uint32_t ph) { return sine_i(ph); }
-static __attribute__((noinline)) int32_t at_step(int32_t p) { return (int32_t)pitch_inc((uint32_t)p); }      /* (p: 0 .. 2047, no one here goes further) */
 /* *inc glides (50 ms) to the held note's step at half the rate, the note moved by octaves to 82 .. 330 Hz: it is returned */
 static __attribute__((noinline)) int32_t at_fold(const atmos_t *S, int32_t *inc)
 {

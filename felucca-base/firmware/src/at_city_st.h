@@ -13,7 +13,7 @@ typedef struct {
 typedef struct { int32_t z0, z1, q; } at_band_t;        /* a two-pole band; how narrow (0: wide) */
 #define AT_CARS 4u
 typedef struct {
-    int32_t t, e;                                       /* the blocks until it is gone (0: it is); how loud it is, Q15 */
+    int32_t t, e, ring;                                 /* the blocks until it is gone (0: it is); how loud it is, Q15, and its engine */
     int32_t p, dir;                                     /* its own pitch (1/16 semitone); 1 from left to right, -1 the other way */
     at_band_t tyre;
     at_motor_t m;

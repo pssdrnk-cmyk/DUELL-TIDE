@@ -1259,43 +1259,6 @@ int main(void)
             ok &= !q.t[0].p[P_E7] && q.t[1].p[P_E7] == -24 && q.motion.count == 2u && q.motion.event[0].value == 7 && q.motion.event[1].value == 64 && !q.motion.event[2].param;
         }
         ck("  b22: ANALOG's old KEY TRK (64) in a multi of before is no OSC 2 interval, nor is its lock; an INT2 of -24 and a lock of 7 stay", ok);
-        {   /* b22: NOISE's DROPS and INSECTS stand where its old filter had FREQ, RES and TRK: a record without the mark (P_E4 = 1) holds the filter's values there */
-            static project_t q;
-            uint32_t m6 = 0, en = 0, e4;
-            while (ENGINES[en] != &ENG_NOISE)
-                en++;
-            memset(&q, 0, sizeof q);
-            q.t[0].engine = q.t[1].engine = (uint8_t)en;
-            q.t[0].p[P_E1] = q.t[1].p[P_E1] = 64;
-            q.t[0].p[P_E2] = 60, q.t[0].p[P_E3] = 90, q.t[0].p[P_E4] = 127;      /* before b22 */
-            q.t[1].p[P_E2] = -50, q.t[1].p[P_E3] = 90, q.t[1].p[P_E4] = 1;       /* b22 */
-            q.motion.event[m6].place = MOTION_PLACE(0, 0, P_E2); q.motion.event[m6].param = MOTION_PARAM(P_E2, MOTION_LOCK); q.motion.event[m6++].value = 60;
-            q.motion.event[m6].place = MOTION_PLACE(1, 1, P_E3); q.motion.event[m6].param = MOTION_PARAM(P_E3, MOTION_LOCK); q.motion.event[m6++].value = 7;
-            q.motion.event[m6].place = MOTION_PLACE(0, 2, P_E1); q.motion.event[m6].param = MOTION_PARAM(P_E1, MOTION_LOCK); q.motion.event[m6++].value = 11;
-            q.motion.count = (uint8_t)m6;
-            for (e4 = 0, ok = 1; e4 < 2u; e4++) {              /* (twice: the second load changes nothing more) */
-                ec_project(&q);
-                ok &= !q.t[0].p[P_E2] && !q.t[0].p[P_E3] && !q.t[0].p[P_E4] && q.t[0].p[P_E1] == 64 && q.t[1].p[P_E2] == -50 && q.t[1].p[P_E3] == 90 && q.t[1].p[P_E4] == 1 && q.motion.count == 2u &&
-                      q.motion.event[0].value == 7 && q.motion.event[1].value == 11;
-            }
-        }
-        ck("  b22: a NOISE part of before opens no rain and no insects (its old FREQ, RES and TRK read as 0, their locks go), one of b22 keeps DROPS -50, INSECTS 90 and its lock", ok);
-        {   /* .. and what this build saves carries the mark only where the air is on */
-            static project_t q;
-            uint32_t en = 0;
-            while (ENGINES[en] != &ENG_NOISE)
-                en++;
-            host_ds_load(&trk[0], en, 0);
-            host_ds_load(&trk[1], en, 0);
-            trk[1].p[P_E2] = 40;
-            project_capture(&q);
-            ok = !q.t[0].p[P_E4] && q.t[1].p[P_E4] == 1 && q.t[1].p[P_E2] == 40;
-            ec_project(&q);
-            ok &= q.t[1].p[P_E2] == 40;
-            host_ds_load(&trk[0], 0, 0);
-            host_ds_load(&trk[1], 0, 0);
-        }
-        ck("  b22: a saved NOISE part is marked only when its air is on (DROPS 40 comes back; the others' records stay as they were)", ok);
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
         memcpy(before, nor, sizeof nor);
         ck("project_erase of an unchanged factory slot: ALREADY FACTORY, nothing written (1.1: no ERASE card)", project_erase(0) == 1 && msg_is("ALREADY FACTORY") &&

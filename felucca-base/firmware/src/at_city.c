@@ -4,11 +4,6 @@
  * Both are one thing: something goes past on a straight line. How loud it is, its Doppler fall, its place from left to right and the plane's ground echo all come from one curve (at_pass).
  * Everything here is made at half the rate; levels stand still for a block (they move so slowly that no step is heard) */
 #define AT_HALF (S->u.city.h)                            /* (the same place in both scenes' state) */
-#ifdef __clang__
-#define AT_FN static __attribute__((noinline, minsize)) /* (made for size: it calls even what is `inline`, so only the frame's helpers may be used in it) */
-#else
-#define AT_FN static __attribute__((noinline))
-#endif
 #define AT_END 3                                        /* (further away than this it is not heard) */
 /* the pass: x is the way to the closest point in units of its distance (1 << 20, negative before it). Gives how near it is, 1 / sqrt(1 + x x), Q15, and in AT_HALF.s where on the line, -32767 .. 32767 */
 static const uint16_t AT_NEAR[AT_END * 4 + 2] = {32767, 31790, 29309, 26214, 23170, 20470, 18176, 16257, 14654, 13308, 12170, 11198, 10362, 9637};
@@ -96,7 +91,7 @@ AT_FN void at_roar(atmos_t *S, int32_t lo, int32_t hi)
     AT_HALF.r = r;
 }
 
-/* CITY: TRAFFIC a car now and then .. a stream, SPEED how fast they are, and with it how far their pitch falls (hardly .. seven semitones, as in nature), FAR at the kerb .. behind the houses, WET a dry road .. rain spray that hangs in the air.
+/* CITY: TRAFFIC a car now and then .. a stream, SPEED how fast they are, and with it how far their pitch falls (hardly, two .. seven semitones, as in nature), FAR at the kerb .. behind the houses, WET a dry road .. rain spray that hangs in the air.
  * Under them a far road that breathes and the hum of the mains. A car's fall ends on the held note or its fifth (KEY), and on BEAT lines it is right beside you */
 AT_FN void at_city(atmos_t *S, int32_t *b)
 {
@@ -123,8 +118,11 @@ AT_FN void at_city(atmos_t *S, int32_t *b)
         u = at_pass(S, (AT_END << 20) - c->t * v);
         c->e += (((u - 10362) * ((46000 - S->k[2]) >> 2) >> 12) - c->e) >> 5;
         pan += c->dir * ((AT_HALF.s * c->e) >> 14);
-        r = at_fall(S, at_key(S, c->p), ((S->k[1] * 3) >> 10) + (c->p & 15)) + (uint32_t)((S->f - 24000) << 4);
-        at_motor(S, &c->m, r, mulq15(c->e, 3000 + (S->key >> 4)));
+        r = at_fall(S, at_land(S, c->p), ((mulq15(S->k[1], S->k[1]) * 7) >> 11) + (c->p & 15)) + (uint32_t)((S->f - 24000) << 4);
+        c->ring -= c->ring >> 9;                        /* (the engine goes slower than the tyres: its fall has just arrived on the note when the car is past) */
+        if (c->ring < c->e)
+            c->ring = c->e;
+        at_motor(S, &c->m, r, mulq15(c->ring, 3000 + (S->key >> 3)));
         at_band(S, &c->tyre, r << 3, c->e);              /* the tyres: the noise under a line three octaves up that falls with the engine */
         hiss += (c->e * u) >> 8;
     }

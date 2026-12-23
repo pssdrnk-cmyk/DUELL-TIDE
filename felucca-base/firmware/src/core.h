@@ -60,8 +60,8 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define ENGI_CUT(e) ((ENGI_CUT_MASK >> (e)) & 1u)
 #define NENG_SHOWN (NENGINES - NENG_RETIRED)   /* the engines one can pick: PRESETS, the EDIT layer, the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_BANK 128u             /* the bank of 128 (program change bank 0 / 1, the favorites' slot bits): #1..#124 and the USER slots U1..U4 (tide.h) */
-#define UP_SLOTS 184u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
-                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#180); each holds its saved record, else its factory sound */
+#define UP_SLOTS 192u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
+                                 * factory sounds the USER slots displaced and the ones past the 128 (#125..#188); each holds its saved record, else its factory sound */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
 /* The velocity ACCENT LIFT (release_drafts/VELOCITY_AFTERTOUCH_V1.md): above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
  * (cutoff += envq15 x ACCENT_MAX >> 7). A step lift made sounds QUIETER at a harder key (up to 5 dB), so it grows

@@ -1,18 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* ATMOS, the deep: whales, a submarine (eng_atmos.c is the frame) */
-#define AT_SMALL static __attribute__((noinline, minsize))
 
-AT_SMALL int32_t at_hz(int32_t p)                       /* the step of a pitch; what would be above 2.3 kHz sounds an octave lower (a throat that breaks) */
+AT_FN int32_t at_hz(int32_t p)                       /* the step of a pitch; what would be above 2.3 kHz sounds an octave lower (a throat that breaks) */
 {
     while (p > 1560)
         p -= 192;
-    return (int32_t)pitch_inc((uint32_t)(p < 0 ? 0 : p));
+    return at_step(p < 0 ? 0 : p);
 }
 
 /* the water both are in, on b: four allpasses in a ring of 0.37 s at a quarter of the rate, darker at every turn. DEPTH (knob 4): how long it rings and how little is left of the thing itself.
  * Its level jumps about by 6 dB as the sea's does (a few strong scatterers), and it is never quite silent */
-AT_SMALL void at_water(atmos_t *S, at_water_t *T, int32_t *b)
+AT_FN void at_water(atmos_t *S, at_water_t *T, int32_t *b)
 {
     static const uint16_t LEN[4] = {331, 613, 1171, 1980};
     int32_t x[CTL / 4], dp = S->k[3], i, j, a, y;
@@ -50,12 +49,12 @@ static const int8_t AT_CALL[8][12] = {   /* pitch (quarter semitones from where 
     {-28, -20, -3, 5, 0, 40, 90, 120, 0, 24, 24, 100},     /* a cry */
     {-44, -34, -12, 3, 0, 50, 90, 80, 0, 12, 36, 40},       /* a whistle */
 };
-AT_SMALL int32_t at_curve(const int8_t *q, int32_t t)   /* Q8 at t (2^20: the end) */
+AT_FN int32_t at_curve(const int8_t *q, int32_t t)   /* Q8 at t (2^20: the end) */
 {
     q += t >> 18;
     return (q[0] << 8) + (((q[1] - q[0]) * (t >> 8 & 1023)) >> 2);
 }
-AT_SMALL void at_sing(atmos_t *S, at_whale_t *W, int32_t *b)
+AT_FN void at_sing(atmos_t *S, at_whale_t *W, int32_t *b)
 {
     int32_t x[CTL / 2], i = 0, a = 0, h, m, f, fb, sub;
     const int8_t *u = AT_CALL[W->u];
@@ -72,7 +71,7 @@ AT_SMALL void at_sing(atmos_t *S, at_whale_t *W, int32_t *b)
     h = (a - m) >> 6;
     W->a = m + h;
     /* the pitch goes to its place in a curve, with a tremble of 20 cents; the throat opens with the loudness, not with the pitch */
-    W->inc += (at_hz(at_key(S, at_key(S, S->root + W->d)) + i + (S->f >> 11) - 12) - W->inc) >> 6;   /* (KEY twice: in tune from 100 on) */
+    W->inc += (at_hz(at_land(S, S->root + W->d) + i + (S->f >> 11) - 12) - W->inc) >> 6;
     i = mulq15(S->k[2], u[11] << 8);
     fb = mulq15(i, m);
     sub = mulq15(i, i);
@@ -92,7 +91,7 @@ AT_SMALL void at_sing(atmos_t *S, at_whale_t *W, int32_t *b)
     at_up(x, 1, &W->y, b);
 }
 
-AT_SMALL void at_whale(atmos_t *S, int32_t *b)
+AT_FN void at_whale(atmos_t *S, int32_t *b)
 {
     at_whale_t *W = &S->u.whale;
     int32_t i, a;
@@ -127,7 +126,7 @@ static const struct { int16_t p; uint8_t lev, att, dec, late; } AT_PING[AT_PINGS
     {768, 44, 0, 7, 0}, {1049, 32, 0, 6, 0}, {1235, 26, 0, 5, 0},       /* the hull's plates (a steel bar's partials) */
     {384, 28, 7, 16, 0}, {577, 30, 7, 16, 0},                           /* its hum */
 };
-AT_SMALL void at_sonar(atmos_t *S, int32_t *b)
+AT_FN void at_sonar(atmos_t *S, int32_t *b)
 {
     at_sonar_t *R = &S->u.sonar;
     int32_t i, a, p = S->root % 192, slip = 0, ping = 0;

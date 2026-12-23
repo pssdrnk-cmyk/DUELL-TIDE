@@ -339,7 +339,7 @@ int main(void)
         if (ENGI_CUT(k))
             printf("%s%u", ENGI_CUT_MASK & ((1u << k) - 1u) ? "," : "", (unsigned)k);
     /* 0.2.17: place i holds the factory sound at browse position i: [engine, factory index]. With the USER slots (tide.h UP_NUSER) the last UP_NUSER slots are null (USER EMPTY until saved)
-     * and the factory sounds they displace follow them, then the sounds past the bank's 128 (upreset.c sl_fac), numbered as the unit does; b12: every place is a slot (SLOTS 184) */
+     * and the factory sounds they displace follow them, then the sounds past the bank's 128 (upreset.c sl_fac), numbered as the unit does; b12: every place is a slot (SLOTS 192) */
     printf("],\n\"SLOTS\":%u,\n\"BROWSE\":[", (unsigned)UP_SLOTS);
     for (k = 0; k < ds_list_n() + UP_NUSER; k++) {
         uint32_t fk, fe;
@@ -380,7 +380,7 @@ int main(void)
         printf("],\"eng\":[");
         for (e = 0; e < NENGINES; e++) {
             const engine_t *en = ENGINES[e];
-            int32_t key = en == &ENG_ANALOG ? 0 : -1;
+            int32_t key = en == &ENG_ANALOG || en == &ENG_ATMOS ? 0 : -1;
             printf("%s[%u,[", e ? "," : "", (unsigned)e);
             for (k = 0, first = 1; k < 8u; k++)
                 if (mod_dst_removed(e, MD_E1 + (int32_t)k))

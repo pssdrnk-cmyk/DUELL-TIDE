@@ -73,7 +73,7 @@ struct atmos_s {
 ENG_MEM_FITS("ATMOS", sizeof(atmos_t));
 
 /* ------------------------------------------------- the scenes' helpers --- */
-static inline int32_t at_white(atmos_t *S) { return (int32_t)noise32(&S->rng) >> 16; }   /* +-32767 */
+static inline __attribute__((always_inline)) int32_t at_white(atmos_t *S) { return (int32_t)noise32(&S->rng) >> 16; }   /* +-32767 */
 static __attribute__((noinline)) uint32_t at_rnd(atmos_t *S, uint32_t n) { return ((noise32(&S->rng) >> 16) * n) >> 16; }   /* 0 .. n - 1, n <= 65536 */
 
 /* one block of a tone added to b, its amplitude in a line to a1 (Q15) */
@@ -111,10 +111,11 @@ static __attribute__((noinline)) int32_t at_near(const atmos_t *S, int32_t p)
     return o + (d < 56 ? 0 : d < 152 ? 112 : 192);
 }
 /* a pitch that is held (a whistle, a hum, an engine): KEY bends p there, all the way from 100 up */
-static inline int32_t at_key(const atmos_t *S, int32_t p) { return p + mulq15(at_near(S, p) - p, S->key + (S->key >> 14)); }
-/* a pitch that happens (a drop, a call, a ping, where a glide ends): half way there would be out of tune, so KEY is how many of them are on the note, the others stay wild */
-static __attribute__((noinline)) int32_t at_land(atmos_t *S, int32_t p) { return at_rnd(S, 32767) < S->key ? at_near(S, p) : p; }
+static inline __attribute__((always_inline)) int32_t at_key(const atmos_t *S, int32_t p) { return p + mulq15(at_near(S, p) - p, S->key + (S->key >> 14)); }
+/* a pitch that happens (a drop, a call, a ping, where a glide ends): half way there would be out of tune, so KEY is how many of them are on the note, the others stay wild (the same p always the same way: it may be asked again while it sounds) */
+static __attribute__((noinline)) int32_t at_land(const atmos_t *S, int32_t p) { return (int32_t)(((uint32_t)p * 0x9E3779B9u) >> 17) < S->key ? at_near(S, p) : p; }
 static inline uint32_t at_inc(int32_t p) { return pitch_inc((uint32_t)clamp(p, 0, 2047)); }
+static __attribute__((noinline)) int32_t at_step(int32_t p) { return (int32_t)pitch_inc((uint32_t)p & 2047u); }   /* the same, small, for a p that stays in 0 .. 2047 */
 /* does an event start in this block? A new note: yes. BEAT: on its lines. FREE: about every `mean` blocks, no two waits alike (half to one and a half) */
 static __attribute__((noinline)) int at_due(atmos_t *S, int32_t mean)
 {
@@ -157,6 +158,12 @@ static __attribute__((noinline)) void at_up(const int32_t *x, uint32_t sh, int32
     *y = y0;
 }
 
+/* a scene's own functions are made for size. (minsize also calls what is `inline`, in flash: only the frame's helpers in these) */
+#ifdef __clang__
+#define AT_FN static __attribute__((noinline, minsize))
+#else
+#define AT_FN static __attribute__((noinline))
+#endif
 #include "at_air.c"
 #include "at_city.c"
 #include "at_sea.c"

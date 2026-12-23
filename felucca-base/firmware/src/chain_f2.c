@@ -126,11 +126,11 @@ static __attribute__((noinline)) void f2_lad(f2k_t *s, const int32_t *in, int32_
     s->s[4] = y4;
 }
 /* COMB: the lines. A part's engine memory is empty on every engine but FM6, WAVE and PHYS (engines.c): each voice gets a line of (ENG_MEM_PART - base) / 16 samples (805 from 0, about 55 Hz), base the
- * end of FM6's notes while FM6's state is in the region (NOISE: the eighth voice's is 106 samples shorter, about 63 Hz). WAVE's and PHYS's state is never used by a comb (they run LP instead); a region still holding theirs from an engine switch is wiped first */
-static inline __attribute__((always_inline)) int16_t *f2_line(const track_t *t, const voice_t *v, uint32_t *len)
+ * end of FM6's notes while FM6's state is in the region. WAVE's and PHYS's state is never used by a comb (they run LP instead); a region still holding theirs from an engine switch is wiped first */
+static int16_t *f2_line(const track_t *t, const voice_t *v, uint32_t *len)
 {
     uint32_t pi = PART_OF(t), base = eng_mem_owner[pi] == ENGI_FM6 + 1u ? (ENG_FM6.mem + 3u) & ~3u : 0u, l = (ENG_MEM_PART - base) / (2u * NVOICE);
-    *len = l - (ENGINES[eng_idx(t->engine)] == &ENG_NOISE && v == &t->v[NVOICE - 1u] ? NOISE_AIR_MEM / 2u : 0u);   /* (NOISE's air at the end: engines.c) */
+    *len = l;
     return (int16_t *)((uint8_t *)ENG_MEM(pi) + base) + (uint32_t)(v - t->v) * l;
 }
 /* dly the delay in Q8 samples (this block's end; the last block's value in s->dly is where it starts), fb the feedback (Q12, +-3900). The line starts empty, so the first echo would arrive as a step
@@ -206,8 +206,7 @@ static void f2_start(const track_t *t, const voice_t *v, f2s_t *s, f2k_t *k, uin
     } else if (ty == TT_COMB) {
         uint32_t pi = PART_OF(t), len;
         int16_t *line;
-        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u || eng_mem_owner[pi] == ENGI_GROUND + 1u || eng_mem_owner[pi] == ENGI_ATMOS + 1u ||
-            (eng_mem_owner[pi] == ENGI_NOISE + 1u && t->engine != ENGI_NOISE)) {   /* (NOISE's air: another engine's eighth line runs over it, so NOISE must find the region zeroed when it comes back) */
+        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u || eng_mem_owner[pi] == ENGI_GROUND + 1u || eng_mem_owner[pi] == ENGI_ATMOS + 1u) {
             memset(eng_mem[pi].b, 0, ENG_MEM_PART);
             eng_mem_owner[pi] = 0;
         }

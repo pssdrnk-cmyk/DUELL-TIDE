@@ -713,7 +713,7 @@ SOUNDS = [
             'FILTERENV MRES': -1, 'CYCLE TCUT': 12, 'CYCLE PAN': 24, 'LFO2 TRES': 32, 'LFO2 MMODE': -18, 'LFO2 FBLND': -1,
          }),
     # AIR (b22): sounds for one long note under the music (a sequencer holds the root for bars). They live by themselves, come and go in about a second, and leave the lows to the bass.
-    # End B on TIDE comes from the seed (chosen a little brighter and at most 2.5 dB louder; DROPS and INSECTS never roll); `bend` is what a build without MUSICAL's rolls plays.
+    # End B on TIDE comes from the seed (chosen a little brighter and at most 2.5 dB louder); `bend` is what a build without MUSICAL's rolls plays.
     # Air in a metal shaft: soft brown noise in a comb tuned an octave over the note (root and fifth lead its row of partials), a phaser that turns at a speed that wanders (LFO 2 CHAOS on its RATE)
     # and a fan's flutter (CYCLE on the level). Dark: nothing much over 2 kHz, the lows trimmed at 270 Hz. `bend`: the shaft opens and turns faster, a bigger hall.
     dict(engine='NOISE', idx=13, place=(3, 'WOW FLUTTER'), name='VENT SHAFT', cat='FX', lcat='PAD', text=True, bseed=5962, bamt=25,  # #49
@@ -742,7 +742,7 @@ SOUNDS = [
     # Hiss that rings at the held note and its fifth: noise from about 1 kHz up in three combs (a power chord on one key), its brightness drifting. It swells between the kicks: LFO 2, one round a
     # beat, lowest where the note starts (TRIG NOTE, the one factory sound that has it: FREE, the swell sat wherever the sound was loaded, off the beat with a clock but no START. A root that
     # changes while the old one is held goes on without a restart). Not its DUCKER: a program change over MIDI keeps the part's own, and that one stays free for the player. `bend`: brighter and wider, a bigger hall.
-    dict(engine='NOISE', idx=14, place=(5, 'VESPERS'), name='HISS CHORD', cat='FX', lcat='PAD', text=True, bamt=25,  # #51
+    dict(engine='NOISE', idx=6, place=(5, 'VESPERS'), name='HISS CHORD', cat='FX', lcat='PAD', text=True, bseed=62046, bamt=25,  # #51
          p={
             'ATK': 90, 'SUS': 127, 'REL': 98, 'LWAVE': 5, 'LSYNC': 1, 'LD_FLT': 8, 'KTRK': 0, 'CHOR': 36, 'REV': 60, 'RES2': 62, 'TWTYPE': 6, 'FREEA': 57, 'FREEB': 0, 'FREEC': 64, 'FREED': 2,
             'CHRD': 'POW', 'CUT2': 24, 'L2WAVE': 0, 'L2SYNC': 5, 'L2PHASE': 95, 'MOD1': ('LFO2', 'AMP', 40), 'TRIM': 115, 'E1': 0, 'E2': 20, 'LTRIG': 1, 'L2TRIG': 0,
@@ -763,15 +763,15 @@ SOUNDS = [
             'E2SUS': 115, 'E2REL': 90, 'L2RATE': 20, 'L2PHASE': 3, 'L2FADE': 26, 'TRIM': 104, 'E2FLT': 24, 'E2': 101, 'CYCLE CURVE': 7,
             'AMPENV SATN': -9, 'FILTERENV MRES': -5, 'CYCLE PAN': -23, 'LFO2 MMODE': 3,
          }),
-    # Rain on a big city at night: a wash, far drops as puffs of dark noise and near ones with a pitch (290 Hz to 2.3 kHz, 10 to 20 ms), denser and thinner as the wind goes. Nothing under 300 Hz.
-    # One voice (LEG): every key is the same rain, and a new note goes on without a gap. `bend`: a downpour, the street wide open.
-    dict(engine='NOISE', idx=15, place=(6, 'CHIP CHAPEL'), name='CITY RAIN', cat='FX', lcat='PAD', text=True, bseed=33974, bamt=25,  # #53
+    # Rain on a big city at night (ATMOS, the scene RAIN): a wash, far drops as puffs of dark noise and near ones whose bubble rings, half pulled onto the note; it comes in gusts. Nothing under 300 Hz.
+    # One voice (LEG): a held note is the place, a new one goes on without a gap. `bend`: a downpour, close by.
+    dict(engine='ATMOS', idx=0, place=(6, 'CHIP CHAPEL'), name='CITY RAIN', cat='FX', lcat='PAD', text=True, bseed=33974, bamt=25,  # #53
          p={
-            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'REV': 55, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 68, 'CUT2': 30, 'TRIM': 105, 'E1': 1, 'E3': 50, 'LTRIG': 1, 'L2TRIG': 1,
-            'TWIN LINK': 0,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'REV': 55, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 74, 'CUT2': 30, 'TRIM': 116, 'E1': 0, 'E2': 76, 'E3': 72, 'E4': 58, 'E5': 60,
+            'E6': 64, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
          },
          bend={
-            'E3': 63, 'FREEA': 74, 'REV': 75,
+            'E2': 112, 'E3': 104, 'REV': 75,
          }),
     dict(engine='ANALOG', idx=56, was=(6, 9), name='STRING MACH', cat='PAD', bseed=29971,  # #54
          p={
@@ -1388,12 +1388,15 @@ SOUNDS = [
          p={
             'ATK': 0, 'DEC': 100, 'SUS': 127, 'REL': 60, 'KTRK': 0, 'DIST': 0, 'CHOR': 10, 'DLY': 20, 'REV': 40, 'E1': 0, 'E2': 34, 'E3': 16, 'E4': 56, 'E5': 100, 'E6': 90, 'E7': 0, 'E8': 48, 'TRIM': 120, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12),
          }),
-    # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset NOISE WIND (eng_*.c PRESETS, Leo Kuroshita /
-    # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT (non-FX) and TRIM. End B from the seed.
-    # b22: it blows in gusts now (a touch of DROPS to the left; before, its level stood still within 2 dB), without the hiss over 6 kHz, and a high-pass at about 260 Hz keeps it out of the bass's way.
-    dict(engine='NOISE', idx=6, name='NIGHT WIND', cat='FX', lcat='PERC', text=True, bseed=28032,  # #99 (b13: was OPEN SIZZLE, a drum; listed at its place: no number moves)
+    # Wind round a house at night (ATMOS, the scene WIND): it comes and goes, and where it finds an edge it sings, softly, on the note and its fifth. A high-pass at about 260 Hz keeps it out of the bass's way.
+    # The number is Felucca's factory preset NOISE WIND's of before (b13: was OPEN SIZZLE, a drum). `bend`: a storm.
+    dict(engine='ATMOS', idx=3, place=(11, 'NIGHT WIND'), name='NIGHT WIND', cat='FX', lcat='PERC', text=True, bseed=28032, bamt=25,  # #99 (listed at its place: no number moves)
          p={
-            'ATK': 90, 'DEC': 90, 'SUS': 110, 'REL': 90, 'KTRK': 0, 'DIST': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'FREEA': 62, 'TWTYPE': 3, 'CUT2': 28, 'TWIN LINK': 0, 'E1': 0, 'E2': 64, 'E3': -4, 'E4': 0, 'E5': 0, 'E6': 0, 'E7': 70, 'E8': 0, 'TRIM': 115, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 90, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'DLY': 20, 'REV': 80, 'VOICE': 'LEG', 'TWTYPE': 3, 'CUT2': 28, 'TRIM': 115, 'E1': 1, 'E2': 108, 'E3': 92, 'E4': 60, 'E5': 12,
+            'E6': 110, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
+         },
+         bend={
+            'E2': 104, 'E4': 84, 'E5': 30,
          }),
     # b13 (2026-11-14, owner: the factory drums removed; "a real sound"): Felucca's own factory preset NOISE ARCADE (eng_*.c PRESETS, Leo Kuroshita /
     # Hugelton Instruments, GPL-3.0), its values as the engine's preset loads them; added only AT -> CUT and TRIM. A pitched chip note that decays: PLUCK. End B from the seed.
@@ -2293,67 +2296,64 @@ SOUNDS = [
             'MOD1': ('AT', 'SHP', 24), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'E2': 78, 'E3': 76, 'REV': 40}),
-    # A warm night: five insects, each with its own tone (4.2 to 5.4 kHz), pulse and rests, never in step; now and then one stops for a few seconds. A breath of leaves lies under them.
-    # One voice (LEG). `bend`: two of the five are left and the wind comes up.
-    dict(engine='NOISE', idx=16, name='INSECT NIGHT', cat='FX', text=True, bamt=25,  # #179
+    # A warm night (ATMOS, the scene INSECTS): seven that sing, each with its own tone (4.2 to 5.4 kHz, a low one at 2.1), pulse and rests, never in step; the held note moves the whole swarm. A kick they do
+    # not expect silences them. One voice (LEG). `bend`: few are left, far off, and the night's air comes up.
+    dict(engine='ATMOS', idx=1, name='INSECT NIGHT', cat='FX', text=True, bseed=1537, bamt=25,  # #179
          p={
-            'ATK': 100, 'SUS': 127, 'REL': 100, 'KTRK': 0, 'CHOR': 20, 'REV': 40, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 76, 'CUT2': 41, 'TRIM': 110, 'E1': 1, 'E3': -11, 'E4': 127, 'LTRIG': 1,
-            'L2TRIG': 1, 'TWIN LINK': 0,
+            'ATK': 100, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 20, 'REV': 40, 'VOICE': 'LEG', 'TWTYPE': 3, 'CUT2': 34, 'TRIM': 119, 'E1': 2, 'E2': 104, 'E3': 60, 'E4': 36, 'E5': 44,
+            'E6': 90, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
          },
          bend={
-            'E3': -24, 'E4': 50, 'REV': 60,
+            'E2': 50, 'E4': 76, 'E5': 84, 'REV': 60,
          }),
-    # Wind in leaves: a rustle that swells in gusts, faster up than down, no two alike, and single leaves that crackle close by. Nothing under 700 Hz. One voice (LEG). `bend`: a storm in the crown.
-    dict(engine='NOISE', idx=17, name='LEAVES', cat='FX', text=True, bseed=57027, bamt=25,  # #180
+    # Wind in leaves (ATMOS, the scene WIND without its whistle): a rustle that swells in gusts, faster up than down, no two alike, and single leaves that crackle close by. Nothing under 700 Hz.
+    # One voice (LEG). `bend`: a storm in the crown.
+    dict(engine='ATMOS', idx=2, name='LEAVES', cat='FX', text=True, bseed=57027, bamt=25,  # #180
          p={
-            'ATK': 98, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 24, 'REV': 30, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 70, 'CUT2': 41, 'TRIM': 100, 'E1': 1, 'E3': -50, 'LTRIG': 1, 'L2TRIG': 1,
-            'TWIN LINK': 0,
+            'ATK': 98, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 24, 'REV': 30, 'VOICE': 'LEG', 'TWTYPE': 3, 'FREEA': 74, 'CUT2': 41, 'TRIM': 121, 'E1': 1, 'E2': 118, 'E3': 90, 'E4': 0, 'E5': 127,
+            'E6': 100, 'LTRIG': 1, 'L2TRIG': 1, 'TWIN LINK': 0,
          },
          bend={
-            'E3': -64, 'FREEA': 76, 'REV': 50,
+            'E2': 110, 'E5': 127, 'REV': 50,
          }),
-    dict(engine='ATMOS', idx=0, name='SCN RAIN', cat='FX', text=True, bseed=1500, bamt=20,  # #181
+    # Cars that pass on a wet road at night: each one's fall ends on the held note; between them the city hums (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=4, name='NIGHT STREET', cat='FX', text=True, bseed=1611, bamt=20,  # #181
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 0, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 3, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=1, name='SCN WIND', cat='FX', text=True, bseed=1537, bamt=20,  # #182
+    # A plane over the house: its echo from the ground sweeps down to the note and up again (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=5, name='FLYOVER', cat='FX', text=True, bseed=1648, bamt=20,  # #182
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 1, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 4, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=2, name='SCN INSECTS', cat='FX', text=True, bseed=1574, bamt=20,  # #183
+    # The sea in the dark: waves, each another, and the suck back over the stones (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=6, name='BLACK TIDE', cat='FX', text=True, bseed=1685, bamt=20,  # #183
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 2, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 5, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=3, name='SCN CITY', cat='FX', text=True, bseed=1611, bamt=20,  # #184
+    # Whales far down: calls that glide and land on the root, the fifth, the octave, with long rests (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=7, name='WHALE CALL', cat='FX', text=True, bseed=1722, bamt=20,  # #184
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 3, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=4, name='SCN PLANE', cat='FX', text=True, bseed=1648, bamt=20,  # #185
+    # Inside a submarine: a ping, its returns, and the hull that hums and creaks (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=8, name='SONAR ROOM', cat='FX', text=True, bseed=1759, bamt=20,  # #185
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 4, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 7, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=5, name='SCN SEA', cat='FX', text=True, bseed=1685, bamt=20,  # #186
+    # The space round the earth as the probes hear it: whistlers that fall onto the note over tones made of noise (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=9, name='WHISTLERS', cat='FX', text=True, bseed=1796, bamt=20,  # #186
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 5, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 8, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=6, name='SCN WHALE', cat='FX', text=True, bseed=1722, bamt=20,  # #187
+    # A voice on the held note that never breathes (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=10, name='NOBODY', cat='FX', text=True, bseed=1833, bamt=20,  # #187
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 9, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
-    dict(engine='ATMOS', idx=7, name='SCN SONAR', cat='FX', text=True, bseed=1759, bamt=20,  # #188
+    # A climb that never arrives: the note stays, the light on it climbs (ATMOS). One voice (LEG).
+    dict(engine='ATMOS', idx=11, name='ENDLESS', cat='FX', text=True, bseed=1870, bamt=20,  # #188
          p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 7, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
-         }),
-    dict(engine='ATMOS', idx=8, name='SCN SPACE', cat='FX', text=True, bseed=1796, bamt=20,  # #189
-         p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 8, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
-         }),
-    dict(engine='ATMOS', idx=9, name='SCN UNCANNY', cat='FX', text=True, bseed=1833, bamt=20,  # #190
-         p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 9, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
-         }),
-    dict(engine='ATMOS', idx=10, name='SCN ENDLESS', cat='FX', text=True, bseed=1870, bamt=20,  # #191
-         p={
-            'ATK': 60, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 10, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 10, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
          }),
 ]

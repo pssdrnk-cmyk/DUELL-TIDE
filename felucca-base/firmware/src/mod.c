@@ -159,7 +159,7 @@ static uint32_t mod_param(uint32_t d)
 
 /* Engine slot k (P_E0 + k) of engine e: why the matrix does not move it, 0 = it does. A slot the engine does not use ("-");
  * WAVE's TABLE (a change builds a new table, the notes silent meanwhile: not a modulation); FM6's SLOT (the main loop loads
- * the patch, the audio never reads it); NOISE's DROPS and INSECTS; a value the engine reads only as a note starts (AT NOTE: SAMPLE SET, SLICE SRC DIV START
+ * the patch, the audio never reads it); ATMOS's SCENE, KEY and BEAT; a value the engine reads only as a note starts (AT NOTE: SAMPLE SET, SLICE SRC DIV START
  * REV: both engines are retired; none today). The MATRIX page shows such a route faded with the reason (<= 8
  * characters, a card's); it does nothing: mod_begin skips TABLE (the one an engine would act on in the block: wave_block),
  * the others have no reader between mod_begin and mod_end (the value written there is put back unread) */
@@ -172,8 +172,6 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
         return "REBUILD";
     if (e == ENGI_FM6 && k == 7u)
         return "LOADS";
-    if (e == ENGI_NOISE && (k == 2u || k == 3u))         /* (b22: DROPS and INSECTS stand where NOISE's own filter had its CUT and RES: a sound of before with a route there must not start to rain) */
-        return "NO MOD";
     if (e == ENGI_ATMOS && (!k || k > 4u))              /* (SCENE, KEY and BEAT are choices) */
         return "NO MOD";
     return 0;
@@ -182,8 +180,8 @@ static __attribute__((noinline)) const char *mod_e_why(uint32_t e, uint32_t k)
 /* (the hide rule applies to modulation, its depths and its destinations; docs/MOD_INERT_TABLE.md): what the current WAVE of t's engine
  * leaves without any effect (the engine's own render code reads it, or not, for that wave; a value is never a reason).
  *   SHAPE, the shape input (m->shape: the SHP depth cards of AMP DEST, ENV 2 DEST, LFO 1 DEST, LFO 2 DEST, the matrix's SHP and E2SHP): ANALOG reads it only
- *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level) and
- *     WAVE (POS) always do. 1 = no effect */
+ *     with WAVE PWM (the pulse width) and SYNC (the sync sweep); WHEEL (brightness), PHYS (STRC, SYMP's BUZZ), NOISE (COLR), FM6 (modulator level),
+ *     WAVE (POS) and ATMOS (the scene's first knob) always do. 1 = no effect */
 static __attribute__((noinline)) int mod_shp_inert(const track_t *t)
 {
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
@@ -217,9 +215,8 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
     if (!MD_ENGINE(d))
         return 0;
     m = e == &ENG_ANALOG ? 0x01u
-      : e == &ENG_NOISE ? 0x0Du                                           /* (with DROPS and INSECTS, which a route does not move: mod_e_why) */
       : e == &ENG_ATMOS ? 0xE1u                                           /* (SCENE, KEY, BEAT) */
-      : e == &ENG_PHYS || e == &ENG_FM6 ? 0x01u : 0u;
+      : e == &ENG_PHYS || e == &ENG_NOISE || e == &ENG_FM6 ? 0x01u : 0u;
     return (int)((m >> k) & 1u);
 }
 
@@ -709,8 +706,8 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
         {                                               /* per block: AMT 64 = the whole range */
             uint32_t id = mod_param(d);
             const param_desc_t *pd;
-            if (t->engine == ENGI_WAVE ? id == P_E0 : t->engine == ENGI_NOISE ? id == P_E2 || id == P_E3 : t->engine == ENGI_ATMOS && (id == P_E0 || id == P_E5 || id == P_E6))
-                continue;                               /* (WAVE's TABLE: a change would build a new table; NOISE's DROPS and INSECTS: mod_e_why. The other slots it
+            if (t->engine == ENGI_WAVE ? id == P_E0 : t->engine == ENGI_ATMOS && (id == P_E0 || id == P_E5 || id == P_E6))
+                continue;                               /* (WAVE's TABLE: a change would build a new table; ATMOS's choices: mod_e_why. The other slots it
                                                          * fades, unused, FM6's SLOT, read at a note-on, have no reader in the block) */
             pd = mod_pd(t, id);
             for (j = 0; j < mod->nk && mod->kid[j] != id; j++)
@@ -949,7 +946,7 @@ static __attribute__((noinline)) const char *mod_dst_why(const track_t *t, int32
              : mod_e_inert(t, (uint32_t)(v - MD_E1)) ? "WAVE" : 0;   /* (a slot the current wave does not use) */
     }
     if ((v == MD_SHP || v == MD_E2SHP) && mod_shp_inert(t))   /* the shape input, unused with this wave */
-        return "WAVE";
+        return t->eng_req == ENGI_ATMOS ? "UNUSED" : "WAVE";
     if (v == MD_PAN && duell_mode_req == DM_SPLIT)
         return "DUEL";
     if (v == MD_BUS + 4 && dly_mode_why(G_DMRATE))      /* DELAY MODE: the delay modulation's RATE does nothing in RANDOM / OCT UP (the mode's name) */

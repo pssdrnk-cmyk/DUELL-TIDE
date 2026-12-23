@@ -42,7 +42,7 @@ static __attribute__((noinline)) int32_t at_wave(atmos_t *S, at_wave_t *w, int32
     j = (int32_t)((uint32_t)S->rng >> 16);              /* (a new one every block: the noise below moves it on) */
     d = ((a * S->k[2]) >> 12) - j;
     if (w->st < 2 && d > 0) {                           /* a stone */
-        R->z[0][0] = at_go(R->x, at_key(S, 1522 + (j & 255)), 1);
+        R->z[0][0] = at_go(R->x, at_land(S, 1522 + (j & 255)), 1);
         R->z[0][2] += d;
     }
     w->e += (j - w->e) >> 2;

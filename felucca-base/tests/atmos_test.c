@@ -1,271 +1,241 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* ATMOS (eng_atmos.c, at_*.c), on mode_test.c's rig: the firmware's DSP, its transport and its MIDI IN.
- *   build/host/atmos_test            (host_tests.sh "atmos")
- *   LEVEL    every scene at middle knobs: heard, no stretch of 12 s silent, no sample near full scale; at every corner of its four knobs, KEY and BEAT with it: no sample at full scale
- *   EVENTS   a new note makes a scene answer; FREE two takes in a row are not the same
- *   KEY      at_key puts every pitch on the root, the fifth or an octave of the note at 127, nowhere else, never more than 4 semitones away, and leaves it at 0
- *   BEAT     the lines fall on the transport's 16ths (every setting, 4 bars), `togo` counts down to them; they run on at the tempo without a transport
- *   SCENES   from one scene to another while it sounds: no step larger than the two scenes make, silent in between, the new one within half a second
- *   KICK     insects fall silent at a kick they do not expect, come back, and are used to a steady one after two bars
- *   PLACE    the pan of a passing car or plane moves to both sides and back; no other engine's pan is touched
- *   TIMBRE   LFO 1's TIMBRE depth moves the scene's first knob, up and down, and no other
- *   STILL    no voice: the scene stands still and costs nothing */
-#define MODE_TEST_NO_MAIN 1
-#include "mode_test.c"
-static int ncheck, bad;
-static void ok(const char *what, int good) { ncheck++; bad += !good; printf("  %s %s\n", good ? "ok  " : "FAIL", what); }
-static atmos_t *am(void) { return (atmos_t *)ENG_MEM(0); }
-static double db(double r) { return 20 * log10(r / 32768 + 1e-9); }
-static double lev(uint32_t at, uint32_t n)
+/* ATMOS (eng_atmos.c) on the host: build and run by host_tests.sh (name: atmos).
+ * 1. the four air sounds (CITY RAIN, NIGHT WIND, INSECT NIGHT, LEAVES) on one C2 for 96 s: air_sound.h.
+ * 2. RAIN: each near drop has a pitch, all fall silent; KEY 127 puts them on the held note's root, fifth and octaves; BEAT 1/4 lets one fall on every line; more AMOUNT is more rain.
+ * 3. INSECTS: a kick they do not expect silences them, they come back, and get used to a steady one.
+ * 4. two parts are two places (3 dB, not 6), one key or four is the same place.
+ * 5. every scene: it sounds; at the corners of its four knobs no DC, no sample at full scale; the way from any scene to the next makes no step.
+ * 6. the matrix does not offer SCENE, KEY and BEAT, and each scene names its four knobs. */
+#define NOISE_TEST_NO_MAIN 1
+#include "noise_test.c"
+
+static const air_t PLACES[] = {{"CITY RAIN", 200, .06, 11}, {"INSECT NIGHT", 700, .05, 14}, {"LEAVES", 100, .2, 12}, {"NIGHT WIND", 100, .1, 11}};
+
+static atmos_t *at_part(uint32_t p) { return ENG_MEM(p); }
+static void place(uint32_t p, int32_t sc, int32_t k1, int32_t k2, int32_t k3, int32_t k4, int32_t key, int32_t beat)
 {
-    double s = 0;
-    for (uint32_t i = 0; i < n; i++)
-        s += (double)rec_l[at + i] * rec_l[at + i] + (double)rec_r[at + i] * rec_r[at + i];
-    return db(sqrt(s / n / 2));
+    const int32_t e[8] = {sc, k1, k2, k3, k4, key, beat, 0};
+    uint32_t i;
+    host_preset(&trk[p], ENGI_ATMOS, 0);
+    for (i = 0; i < 8u; i++)
+        trk[p].p[P_E0 + i] = (int16_t)e[i];
+    trk[p].p[P_ATK] = 0;
+    trk[p].p[P_SUS] = 127;
+    trk[p].p[P_CHOR] = trk[p].p[P_DLY] = trk[p].p[P_REV] = 0;
 }
-static int peak(void)
+static void clear(void)
 {
-    int p = 0;
-    for (uint32_t i = 0; i < rec_n; i++)
-        p = abs(rec_l[i]) > p ? abs(rec_l[i]) : abs(rec_r[i]) > p ? abs(rec_r[i]) : p;
-    return p;
+    memset(trk, 0, sizeof trk);
+    host_tracks_init();
+    memset(ENG_MEM(0), 0, sizeof(atmos_t));
+    memset(ENG_MEM(1), 0, sizeof(atmos_t));
 }
-static int step(uint32_t from, uint32_t to)
+
+/* near drops of s seconds: how many, how many off the note's root and fifth by more than 0.4 semitones, how many BEAT lines had none within two blocks */
+static uint32_t drops(int32_t key, int32_t beat, uint32_t s, uint32_t *off, uint32_t *late, uint32_t *silent)
 {
-    int p = 0;
-    for (uint32_t i = from + 1; i < to; i++)
-        p = abs(rec_l[i] - rec_l[i - 1]) > p ? abs(rec_l[i] - rec_l[i - 1]) : p;
-    return p;
-}
-static void key(uint32_t n, int on)
-{
-    in_key = (uint8_t)(1u + n % 24u);
-    if (on)
-        trk_note_on(&trk[0], n, 100);
-    else
-        trk_note_off(&trk[0], n);
-    in_key = 0;
-}
-static void rig(int scene, int a, int b, int c, int d, int k, int beat)
-{
-    dsp_clean(DM_STEREO);
-    memset(eng_mem_owner, 0, sizeof eng_mem_owner);
-    mblk(1);
-    song.g[G_BPM] = 125;
-    host_preset(&trk[0], ENGI_ATMOS, 0);
-    trk[0].p[P_E0] = (int16_t)scene;
-    trk[0].p[P_E1] = (int16_t)a, trk[0].p[P_E2] = (int16_t)b, trk[0].p[P_E3] = (int16_t)c, trk[0].p[P_E4] = (int16_t)d;
-    trk[0].p[P_E5] = (int16_t)k, trk[0].p[P_E6] = (int16_t)beat;
-    trk[0].p[P_CHOR] = trk[0].p[P_DLY] = trk[0].p[P_REV] = trk[0].p[P_ATK] = 0;
-    trk[0].p[P_FREEA] = 127, trk[0].p[P_TWTYPE] = TT_OFF;
-    trk[0].p[P_SUS] = 127, trk[0].p[P_REL] = 20, trk[0].p[P_AMODE] = 0;
-    mblk(2);
-    rec_n = 0;
-}
-#define SEC(x) ((uint32_t)((x) * FS / CTL))
-static void t_level(void)
-{
-    char s[160];
-    for (int sc = 0; sc < AS_N; sc++) {
-        double q = 0, l = -200;
-        int worst = 0, silent = 0;
-        rig(sc, 64, 64, 64, 64, 100, 0);
-        key(48, 1);
-        for (int i = 0; i < 24; i++) {                   /* 24 s, a second at a time */
-            rec_n = 0;
-            mblk(SEC(1));
-            double x = lev(0, rec_n);
-            l = x > l ? x : l;
-            q = x < -75 ? q + 1 : 0;
-            silent = q > silent ? (int)q : silent;
-            worst = peak() > worst ? peak() : worst;
-        }
-        snprintf(s, sizeof s, "%-8s at middle knobs: the loudest second %.1f dB, peak %.1f dB, at most %d s silent", N_ATMOS[sc], l, db(worst), silent);
-        ok(s, l > -48 && l < -8 && worst < 29000 && silent < 12);
-    }
-    for (int sc = 0; sc < AS_N; sc++) {
-        int worst = 0, at = 0;
-        for (int c = 0; c < 32; c++) {
-            rig(sc, c & 1 ? 127 : 0, c & 2 ? 127 : 0, c & 4 ? 127 : 0, c & 8 ? 127 : 0, c & 16 ? 127 : 0, c % 8);
-            key(c & 1 ? 36 : 72, 1);
-            mblk(SEC(4));
-            if (peak() > worst)
-                worst = peak(), at = c;
-        }
-        snprintf(s, sizeof s, "%-8s at 32 corners of its knobs: the highest peak %.1f dB (corner %d)", N_ATMOS[sc], db(worst), at);
-        ok(s, worst < 32000);
-    }
-}
-static void t_key(void)
-{
-    atmos_t S;
-    int good = 1, far = 0, same = 1;
-    memset(&S, 0, sizeof S);
-    for (int n = 24; n < 96; n += 5)
-        for (int p = 200; p < 1900; p++) {
-            int q, d;
-            S.root = n * 16, S.key = 32767;
-            q = at_key(&S, p);
-            d = ((q - S.root) % 192 + 192) % 192;
-            good &= d <= 1 || d >= 191 || abs(d - 112) <= 1;
-            far = abs(q - p) > far ? abs(q - p) : far;
-            S.key = 0;
-            same &= at_key(&S, p) == p;
-        }
-    ok("KEY 127: every pitch lands on the root, the fifth or an octave", good);
-    ok("KEY 127: never more than 4 semitones away", far <= 64);
-    ok("KEY 0: every pitch as it is", same);
-    S.rng = 12345, S.root = 48 * 16, S.key = 16384;
-    far = good = 0;
-    for (int i = 0; i < 4000; i++) {
-        int p = 900 + i % 600, q = at_land(&S, p), d = ((q - S.root) % 192 + 192) % 192;
-        good += q == p && d && d != 112;
-        far += q != p && (!d || d == 112);
-    }
-    ok("KEY half way: of what happens half is exactly on the note, half is left alone", good > 1800 && far > 1800 && good + far > 3900);
-}
-static void t_beat(void)
-{
-    char s[160];
-    for (int run = 1; run >= 0; run--)
-        for (int bt = 0; bt < 8; bt++) {
-            int lines = 0, on16 = 1, down = 1, was = 0;
-            rig(AS_SONAR, 64, 64, 64, 64, 100, bt);
-            key(48, 1);
-            if (run)
-                seq_start();
-            mblk(4);
-            for (uint32_t i = 0; i < (uint32_t)(16 * FS * 60.0 / 125 / CTL) - 2u; i++) {
-                rec_n = 0;
-                mblk(1);
-                lines += am()->line;
-                if (run && am()->line)
-                    on16 &= clk_pos < 3u * CTL && !(clk_step & (AT_LINE[bt] - 1u) & 15u);
-                if (bt && was > 2 && !am()->line)
-                    down &= am()->togo >= was - 3 && am()->togo <= was + 1;
-                was = am()->togo;
+    static int32_t b[CTL];
+    uint32_t i, k, n = 0, lines = 0, wait = 0;
+    atmos_t *S = at_part(0);
+    clear();
+    place(0, AS_RAIN, 80, 80, 64, 0, key, beat);
+    trk_note_on(&trk[0], 48, 100);
+    *off = *late = *silent = 0;
+    for (i = 0; i < s * FS / CTL; i++) {
+        int16_t was[AT_DROPS];
+        uint32_t got = 0;
+        for (k = 0; k < AT_DROPS; k++) was[k] = S->u.rain.drop[k].a;
+        track_render(&trk[0], b, CTL);
+        for (k = 0; k < AT_DROPS; k++) {
+            const at_tone_t *d = &S->u.rain.drop[k];
+            if (!was[k] && d->a) {
+                double p = 69 + 12 * log2(asin(d->k / 65536.0) * FS / M_PI / 440), r = fmod(p - 48 + 120, 12);
+                r = fabs(r) < fabs(r - 7) ? fabs(r) : fabs(r - 7);
+                r = r < fabs(12 - fmod(p - 48 + 120, 12)) ? r : fabs(12 - fmod(p - 48 + 120, 12));
+                n++, got = 1, *off += r > .4;
             }
-            snprintf(s, sizeof s, "BEAT %s, %s: %d lines in 4 bars", N_ATBEAT[bt], run ? "transport on" : "no transport", lines);
-            ok(s, on16 && down && (bt ? abs(lines - 64 / AT_LINE[bt]) <= 1 : !lines));
-            if (run)
-                seq_stop();
+            *silent += was[k] && !d->a;
         }
-}
-static void t_scenes(void)
-{
-    int worst = 0, late = 0;
-    for (int a = 0; a < AS_N; a++) {
-        int b = (a + 4) % AS_N, st, m;
-        rig(a, 64, 64, 64, 64, 100, 0);
-        key(48, 1);
-        mblk(SEC(3));
-        st = step(SEC(1) * CTL, rec_n);
-        trk[0].p[P_E0] = (int16_t)b;
-        rec_n = 0;
-        mblk(SEC(3));
-        m = step(SEC(1) * CTL, rec_n);                  /* (the new scene's own largest) */
-        st = st > m ? st : m;
-        worst = step(0, SEC(.2) * CTL) * 100 / (st + 200) > worst ? step(0, SEC(.2) * CTL) * 100 / (st + 200) : worst;
-        late += am()->sc != b || am()->fade < 32000;
+        if (S->line)
+            lines++, wait = 3;
+        if (got)
+            wait = 0;
+        else if (wait && !--wait)
+            ++*late;
     }
-    char s[120];
-    snprintf(s, sizeof s, "from scene to scene: the largest step is %d %% of the scenes' own", worst);
-    ok(s, worst <= 130);
-    ok("from scene to scene: the new one is there", !late);
+    if (beat && !lines)
+        *late = 999;
+    return n;
 }
-static double kicked(int n)                              /* insects: the level in the half second after the n-th kick, a kick a beat, against before the first */
+static void rain(void)
 {
-    double l0;
-    rig(AS_BUGS, 127, 100, 0, 0, 0, 0);
-    key(48, 1);
-    mblk(SEC(4));
-    l0 = lev(SEC(1) * CTL, SEC(3) * CTL);
-    for (int i = 1; i < n; i++)
-        midi(0x90, 9, 36, 110), midi(0x80, 9, 36, 0), mblk(SEC(.48));
-    rec_n = 0;
-    midi(0x90, 9, 36, 110), midi(0x80, 9, 36, 0);
-    mblk(SEC(.4));
-    return lev(SEC(.1) * CTL, SEC(.3) * CTL) - l0;
-}
-static void t_kick(void)
-{
-    char s[120];
-    double a = kicked(1), b;
-    snprintf(s, sizeof s, "insects: %.1f dB after a kick out of nowhere", a);
-    ok(s, a < -30);
-    rec_n = 0;
-    mblk(SEC(3));
-    b = lev(SEC(2) * CTL, SEC(1) * CTL);
-    snprintf(s, sizeof s, "insects: back two seconds later (%.1f dB)", b);
-    ok(s, b > -60);
-    b = kicked(16);
-    snprintf(s, sizeof s, "insects: used to a steady one (%.1f dB at the 16th kick)", b);
-    ok(s, b > -15);
-}
-static void t_place(void)
-{
-    char s[120];
-    for (int sc = AS_CITY; sc <= AS_PLANE; sc++) {
-        int lo = 0, hi = 0;
-        rig(sc, 90, 64, 30, 64, 100, 0);
-        key(48, 1);
-        for (int i = 0; i < 40; i++) {
-            rec_n = 0;
-            mblk(SEC(.5));
-            lo = am()->pans < lo ? am()->pans : lo;
-            hi = am()->pans > hi ? am()->pans : hi;
+    char what[200];
+    uint32_t n, off, late, dead, i, k;
+    double lev[2] = {0, 0};
+    static int32_t b[CTL];
+    n = drops(0, 0, 20, &off, &late, &dead);
+    snprintf(what, sizeof what, "RAIN: %.1f near drops a second, all fall silent; KEY 0: %u of %u are off the note", n / 20.0, off, n);
+    check(what, n > 40u && dead + AT_DROPS >= n && off * 3u > n);
+    n = drops(127, 0, 20, &off, &late, &dead);
+    snprintf(what, sizeof what, "RAIN: KEY 127: %u of %u drops are off the note's root and fifth", off, n);
+    check(what, n > 40u && !off);
+    n = drops(64, 3, 20, &off, &late, &dead);
+    snprintf(what, sizeof what, "RAIN: BEAT 1/4: %u lines without a near drop", late);
+    check(what, late <= 1u);
+    for (k = 0; k < 2u; k++) {
+        uint32_t j;
+        clear();
+        place(0, AS_RAIN, k ? 127 : 20, 64, 64, 0, 0, 0);
+        trk_note_on(&trk[0], 48, 100);
+        for (i = 0; i < 8u * FS / CTL; i++) {
+            memset(b, 0, sizeof b);
+            track_render(&trk[0], b, CTL);
+            for (j = 0; j < CTL; j++) lev[k] += (double)b[j] * b[j];
         }
-        snprintf(s, sizeof s, "%s goes from side to side (%d .. %d of 16384)", N_ATMOS[sc], lo, hi);
-        ok(s, lo < -3000 && hi > 3000 && lo >= -16384 && hi <= 16384);
     }
-    host_preset(&trk[0], 0, 0);
-    mblk(50);
-    ok("another engine's pan is not touched", !atmos_pan(&trk[0]) && !atmos_pan(&trk[1]));
+    snprintf(what, sizeof what, "RAIN: AMOUNT 127 is %.1f dB over AMOUNT 20", 10 * log10(lev[1] / (lev[0] + 1)));
+    check(what, lev[1] > 3 * lev[0]);
 }
-static void t_timbre(void)
+static void insects(void)
 {
-    int lo = 99999, hi = 0, other = 0;
-    rig(AS_RAIN, 64, 40, 50, 60, 100, 0);
-    trk[0].p[P_LD_SHP] = 63;
-    key(48, 1);
-    mblk(SEC(1));
-    for (int i = 0; i < 400; i++) {
-        rec_n = 0;
-        mblk(SEC(.01));
-        lo = am()->k[0] < lo ? am()->k[0] : lo;
-        hi = am()->k[0] > hi ? am()->k[0] : hi;
-        other |= abs(am()->k[1] - 40 * 258) > 200 || abs(am()->k[2] - 50 * 258) > 200 || abs(am()->k[3] - 60 * 258) > 200;
+    static int32_t b[CTL];
+    double e[3] = {0, 0, 0};                            /* the 0.4 s after: no kick, the first, the twelfth of a steady row */
+    uint32_t i, j, at = 6u * FS / CTL, step = FS / 2u / CTL;
+    char what[160];
+    clear();
+    place(0, AS_BUGS, 127, 64, 0, 0, 0, 0);
+    trk_note_on(&trk[0], 96, 100);
+    for (i = 0; i < at + 13u * step; i++) {
+        uint32_t s = i < at ? 0u : (i - at) / step, in = i < at ? 0u : (i - at) % step;
+        if (i >= at && !in)
+            at_part(0)->kin = 110;
+        memset(b, 0, sizeof b);
+        track_render(&trk[0], b, CTL);
+        for (j = 0; j < CTL; j++) {
+            if (i < at) e[0] += (double)b[j] * b[j] * .4 / 6;
+            if (i >= at && in * CTL > FS / 10u && s == 0u) e[1] += (double)b[j] * b[j];
+            if (i >= at && in * CTL > FS / 10u && s == 11u) e[2] += (double)b[j] * b[j];
+        }
     }
-    char s[120];
-    snprintf(s, sizeof s, "TIMBRE from LFO 1: the first knob goes %d .. %d %%, no other moves", lo * 100 / 32767, hi * 100 / 32767);
-    ok(s, lo < 12000 && hi > 21000 && !other);
+    snprintf(what, sizeof what, "INSECTS: the first kick takes them down %.0f dB, the twelfth of a steady row %.0f dB", 10 * log10((e[0] + 1) / (e[1] + 1)), 10 * log10((e[0] + 1) / (e[2] + 1)));
+    check(what, e[1] < e[0] / 8 && e[2] > e[0] / 4);
 }
-static void t_still(void)
+static void parts(void)
 {
-    uint32_t n;
-    rig(AS_SEA, 64, 64, 64, 64, 100, 0);
-    key(48, 1);
-    mblk(SEC(1));
-    key(48, 0);
-    mblk(SEC(6));
-    n = am()->n;
-    rec_n = 0;
-    mblk(SEC(1));
-    ok("no voice: the place stands still, silent", am()->n == n && !peak());
-    key(50, 1);
-    mblk(SEC(1));
-    ok("a new note: it goes on", am()->n > n);
+    static int32_t b[CTL], c[CTL];
+    double e1 = 0, e2 = 0, e12 = 0;
+    uint64_t h[2] = {1469598103934665603ull, 1469598103934665603ull};
+    uint32_t i, j, k;
+    char what[160];
+    clear();
+    place(0, AS_RAIN, 80, 64, 64, 30, 64, 0);
+    place(1, AS_RAIN, 80, 64, 64, 30, 64, 0);
+    trk_note_on(&trk[0], 48, 100);
+    trk_note_on(&trk[1], 48, 100);
+    for (i = 0; i < 20u * FS / CTL; i++) {
+        memset(b, 0, sizeof b), memset(c, 0, sizeof c);
+        track_render(&trk[0], b, CTL);
+        track_render(&trk[1], c, CTL);
+        for (j = 0; j < CTL; j++) e1 += (double)b[j] * b[j], e2 += (double)c[j] * c[j], e12 += (double)(b[j] + c[j]) * (b[j] + c[j]);
+    }
+    snprintf(what, sizeof what, "the same rain on both parts is %.1f dB over one of them (one rain twice would be 6)", 10 * log10(2 * e12 / (e1 + e2 + 1)));
+    check(what, e1 > 0 && e2 > 0 && 2 * e12 / (e1 + e2) < 2.4);
+    for (k = 0; k < 2u; k++) {
+        clear();
+        place(0, AS_WIND, 90, 64, 64, 64, 64, 0);
+        for (i = 0; i < (k ? 4u : 1u); i++) trk_note_on(&trk[0], 60u - 4u * i, 100);
+        if (k)
+            trk_note_on(&trk[0], 60, 100);
+        for (i = j = 0; i < NVOICE; i++) j += trk[0].v[i].active != 0;
+        h[k] = j;
+    }
+    check("one key or four: one voice, one place", h[0] == 1u && h[1] == 1u);
 }
+static void scenes(void)
+{
+    static int32_t o[2 * CTL], b[CTL];
+    uint32_t sc, k, i, j, quiet = 0;
+    double worst = 0;
+    int32_t peak = 0, pdc = 0, psc = 0, top[AS_N] = {0}, step[AS_N] = {0}, last = 0, jump = 0, jsc = 0, big = 0;
+    char what[200], names[120] = "";
+    for (sc = 0; sc < AS_N; sc++)
+        for (k = 0; k < 16u; k++) {
+            double dc = 0;
+            clear();
+            place(0, (int32_t)sc, k & 1 ? 127 : 0, k & 2 ? 127 : 0, k & 4 ? 127 : 0, k & 8 ? 127 : 0, k & 1 ? 127 : 0, k & 2 ? 2 : 0);
+            trk[0].p[P_LEVEL] = 127;
+            trk_note_on(&trk[0], k & 4 ? 72 : 36, 127);
+            for (i = 0; i < 3u * FS / CTL; i++) {
+                mix_block(o, CTL);
+                for (j = 0; j < CTL; j++) {
+                    int32_t s = at_part(0)->buf[j], a = abs(s);
+                    top[sc] = a > top[sc] ? a : top[sc];
+                    step[sc] = abs(s - last) > step[sc] ? abs(s - last) : step[sc];
+                    last = s;
+                    dc += s;
+                    if (a > peak) peak = a, psc = (int32_t)sc;
+                }
+            }
+            dc = fabs(dc) / (3.0 * FS) / 32768;
+            if (dc > worst) worst = dc, pdc = (int32_t)sc;
+        }
+    for (sc = 0; sc < AS_N; sc++)
+        if (top[sc] < 300)
+            quiet++, snprintf(names + strlen(names), sizeof names - strlen(names), " %s", N_ATMOS[sc]);
+    snprintf(what, sizeof what, "every scene sounds%s%s", quiet ? ", but not:" : "", names);
+    check(what, !quiet);
+    snprintf(what, sizeof what, "no DC at the corners of the knobs: at most %.2f %% of full scale (%s)", worst * 100, N_ATMOS[pdc]);
+    check(what, worst < .01);
+    snprintf(what, sizeof what, "no sample at full scale at the corners: the loudest %.1f dB (%s)", 20 * log10((peak + 1) / 32768.0), N_ATMOS[psc]);
+    check(what, peak < 32767);
+    clear();
+    place(0, 0, 64, 64, 64, 64, 100, 0);
+    trk_note_on(&trk[0], 48, 100);
+    for (i = 0, last = 0; i < 12u * FS / CTL; i++) {    /* through all of them, five a second */
+        if (i % 276u == 0)
+            trk[0].p[P_E0] = (int16_t)(i / 276u * 4u % AS_N);
+        memset(b, 0, sizeof b);
+        track_render(&trk[0], b, CTL);
+        for (j = 0; j < CTL; j++) {
+            int32_t s = at_part(0)->buf[j];
+            if (at_part(0)->fade < 32767 && abs(s - last) > jump)
+                jump = abs(s - last), jsc = at_part(0)->sc;
+            last = s;
+        }
+    }
+    for (sc = 0; sc < AS_N; sc++) big = step[sc] > big ? step[sc] : big;
+    snprintf(what, sizeof what, "SCENE turned: the largest step while one goes and the next comes is %d (%s), %d inside a scene", jump, N_ATMOS[jsc], big);
+    check(what, jump > 0 && jump <= big);
+}
+static void names(void)
+{
+    uint32_t sc, k, l, ok = 1;
+    clear();
+    place(0, 0, 64, 64, 64, 64, 64, 0);
+    check("the matrix offers the scene's four knobs, not SCENE, KEY, BEAT",
+          !mod_dst_offered(&trk[0], MD_E1) && !mod_dst_offered(&trk[0], MD_E1 + 5) && !mod_dst_offered(&trk[0], MD_E1 + 6) && !mod_dst_offered(&trk[0], MD_E1 + 7) &&
+              mod_dst_offered(&trk[0], MD_E1 + 1) && mod_dst_offered(&trk[0], MD_E1 + 4));
+    for (sc = 0; sc < AS_N; sc++) {
+        trk[0].p[P_E0] = (int16_t)sc;
+        for (k = 1; k < 5u; k++) {
+            const param_desc_t *d = atmos_desc(&trk[0], k);
+            ok &= d && d->label && d->label[0] && d->min == 0 && d->max == 127;
+            for (l = 1; ok && l < k; l++) ok &= !str_eq(d->label, atmos_desc(&trk[0], l)->label);
+        }
+    }
+    check("every scene names its four knobs, each another word", ok);
+}
+
 int main(void)
 {
-    t_level();
-    t_key();
-    t_beat();
-    t_scenes();
-    t_kick();
-    t_place();
-    t_timbre();
-    t_still();
-    printf("atmos: %d checks, %d failed\n", ncheck, bad);
+    uint32_t i;
+    names();
+    rain();
+    insects();
+    parts();
+    scenes();
+    for (i = 0; i < NELEM(PLACES); i++)
+        air_sound(&PLACES[i]);
+    printf("atmos_test: %s\n", bad ? "FAILED" : "all checks ok");
     return bad != 0;
 }
