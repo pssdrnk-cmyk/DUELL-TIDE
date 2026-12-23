@@ -372,6 +372,17 @@
 #define UT_A_GR_H 102
 #define UT_HM_WV_Y 50           /* HOME as the sound (ui_home.c): the waves' rows 50 .. 179, two lanes of 65; the name above them, the knobs under them */
 #define UT_HM_WV_END 180
+#define UT_HM2_NM_H 24          /* .. both parts chosen: each name (17 px capitals, their last row UT_HM2_NM_BASE down its strip) directly over its own wave, two lanes of 48 rows, and under them the knobs with two values */
+#define UT_HM2_NM_BASE 20
+#define UT_HM2_NM1_Y 25
+#define UT_HM2_WV1_Y (UT_HM2_NM1_Y + UT_HM2_NM_H)
+#define UT_HM2_WV_H 48
+#define UT_HM2_NM2_Y (UT_HM2_WV1_Y + UT_HM2_WV_H)
+#define UT_HM2_WV2_Y (UT_HM2_NM2_Y + UT_HM2_NM_H)
+#define UT_HM2_WV_END (UT_HM2_WV2_Y + UT_HM2_WV_H)
+#define UT_HM2_K_NBASE 183      /* the knobs' names' capitals end here, part 1's values', part 2's */
+#define UT_HM2_K_V1BASE 198
+#define UT_HM2_K_V2BASE 213
 #define UT_HM_BAR_IN (TIDE_HOME ? 5 : 0)   /* .. the chosen part's bar this much shorter at both ends: clear of the name above it and of the knobs under it */
 #define UT_A_CARD_Y 150         /* the card row: rows 150 .. 208 (a page with a two-line label: from row 150 - UT_A_LBL2_PITCH) */
 #define UT_A_CARD_H 59
@@ -418,6 +429,9 @@
 #define UT_L5_TAG_X 14          /* the number (#5, M01, P01) */
 #define UT_L5_NAME_X 52
 #define UT_L5_STAR_X 214
+#define UT_L5_SEL_PCT 78         /* .. the selected row's number and engine: this much of its dark text over the fill, so its name stands first */
+#define UT_L5_PNAME_X 56        /* PATCHES: the name (a three-figure number in its pill ends at x 49) */
+#define UT_L5_ENG_R 210          /* PATCHES: the engine's name ends here (left of the star's place, so the engines stand in one column) */
 
 /* ---- developer bench build only (DUELL_BENCH): the title face T (9,555 B) is mapped to the existing AF_M (15 px wide cells, same cap rows 4 .. 14); its table is then an
  * unused static and the compiler drops it. (The footer and capsule text are S in every build.) A normal build and a release keep T exactly (this block is not

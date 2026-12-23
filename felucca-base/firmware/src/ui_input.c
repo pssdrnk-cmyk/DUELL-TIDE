@@ -716,17 +716,14 @@ static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFF
 static int8_t kn_acc[3][3];                              /* the quarter steps not yet moved, per knob and entry */
 #if TIDE_HOME
 /* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
- * along (the filter's decay with the loudness's) by the same steps. With both parts chosen a knob moves both where both have that control in that place (CUTOFF nearly always),
- * else the named part alone. Said over the header: "RESONANCE 74%" */
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE ECHO REVERB and a turn moves both parts, each from its own value.
+ * Nothing is said over the header: the knob's own value lights up on the page (home_knobs) */
 static void home_knob(uint32_t slot, int32_t s)
 {
     const uint32_t pi = song.sel, c = home_ctl(pi, slot), et = ui.enc_t[EN_K1 + slot];
     uint32_t k;
-    char nm[14], v[PV_LEN + 4];
     for (k = song.both ? 0u : 1u; k < 2u; k++) {         /* (the other part first, so MIDI LEARN picks the named one's) */
         const uint32_t p = k ? pi : pi ^ 1u;
-        if (home_ctl(p, slot) != c)
-            continue;
         song.sel = (uint8_t)p;
         page_over = &H1_PG;
         if (HM_CTL[c].id2) {
@@ -740,10 +737,6 @@ static void home_knob(uint32_t slot, int32_t s)
         page_over = 0;
     }
     song.sel = (uint8_t)pi;
-    home_val(pi, c, v);
-    str_cpy(nm, HM_CTL[c].name, 12);
-    str_cpy(nm + str_len(nm), " ", 2);
-    ui_say(nm, v);
 }
 /* .. OCT- held + the knob: back to the loaded sound's value */
 static int home_reset(uint32_t slot)
@@ -755,8 +748,12 @@ static int home_reset(uint32_t slot)
     for (k = song.both ? 0u : 1u; k < 2u; k++) {
         const uint32_t p = k ? pi : pi ^ 1u;
         track_t *t = &trk[p];
-        if (home_ctl(p, slot) != c)
+        if (song.both) {                                 /* (the four of BOTH are among those the genre macros keep: morph.c h1_orig) */
+            t->p[HM_CTL[c].id] = h1_orig[p][c == HC_CUT ? K_FLT : c == HC_DRV ? K_DST : c == HC_ECHO ? K_DLY : K_REV];
+            motion_capture(t, HM_CTL[c].id, t->p[HM_CTL[c].id]);
+            ml_knob(t, HM_CTL[c].id);
             continue;
+        }
         if (HM_CTL[c].id2) {
             t->p[HM_CTL[c].id2] = hm_orig[p][slot][1];
             motion_capture(t, HM_CTL[c].id2, t->p[HM_CTL[c].id2]);

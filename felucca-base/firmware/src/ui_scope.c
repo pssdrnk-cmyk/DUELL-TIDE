@@ -530,11 +530,20 @@ static void wl_col(int32_t x, int32_t ya, int32_t yb, int32_t w16, uint16_t c, i
     }
 }
 /* ridge r's height at x16 (1/16 px) of its span from xl16, mul the points a 1/16 px (Q16): the two nearest points, linear; 1/16 px from its middle */
+#if TIDE_HOME
+static int32_t wl_sc = 256;                              /* (HOME as the sound: the pictures are kept at one height, WL_HOME_A, and drawn at their lane's, 1/256: with both parts chosen the lanes are
+                                                          * lower, and the stacks stay whole as the selection moves instead of starting over) */
+#define WL_HOME_A 19                                     /* (wl_fit's of a lane of the page with one part chosen) */
+#endif
 static int32_t wl_atx(const wl_t *s, uint32_t r, int32_t x16, int32_t xl16, int32_t mul)
 {
     const int32_t u = (x16 - xl16) * mul >> 8, i = u >> 8, f = u & 255;
     const int32_t a = wl_rq(s, r, (uint32_t)i), b = i + 1 < (int32_t)WL_NP ? wl_rq(s, r, (uint32_t)(i + 1)) : a;
+#if TIDE_HOME
+    return ((a * (256 - f) + b * f) * wl_sc) >> 14;
+#else
     return (a * (256 - f) + b * f) >> 6;
+#endif
 }
 /* part k's picture in rows y0 .. y1 - 1 (WAVE LAB's WAVE STACK): the ridges, the oldest first and the newest (the front, at the foot) last, each higher than the one after it and as
  * tall as the front; every ridge is ONE stroke across its width, nothing cut. Colour: the part's, along its A..B gradient at the fader
@@ -570,6 +579,10 @@ static void wl_stack(uint32_t k, int32_t y0, int32_t y1)
         return;
     if (hot)                                         /* the selected part (both with BOTH): a bar at the half's edge (the tag goes over the lines, last) */
         cv_rect(1, y0 + 1 + UT_HM_BAR_IN, 3, y1 - y0 - 2 - 2 * UT_HM_BAR_IN, T_PFILL(k));
+#if TIDE_HOME
+    wl_sc = a * 256 / (s->a ? s->a : 1);
+    a = s->a;
+#endif
     if (nr < 1 || s->a != (uint8_t)a || (s->flat & ((1u << nr) - 1u)) == (1u << nr) - 1u)
         nr = 0;                                      /* nothing yet, made for another box, or silence: every lane at rest, flat */
     for (r = 0; r + 1 < nf; r++)
@@ -772,10 +785,16 @@ static void wl_rows(uint32_t y)
  * each part's half on a canvas of its own, blitted at its first row */
 static void wl_area(int32_t ay, int32_t ah)
 {
-    const int32_t y1 = ay + ah, ym = (ay + y1) / 2;
+#if TIDE_HOME                                            /* (HOME as the sound: with both parts chosen each lane stands under its own name: ui_home.c) */
+    const int32_t y1 = song.both ? UT_HM2_WV_END : ay + ah, y2 = song.both ? UT_HM2_WV2_Y : (ay + y1) / 2, ym = song.both ? UT_HM2_NM2_Y : y2;
+    const int32_t a0 = WL_HOME_A, a1 = WL_HOME_A;
+    ay = song.both ? UT_HM2_WV1_Y : ay;
+#else
+    const int32_t y1 = ay + ah, ym = (ay + y1) / 2, y2 = ym;
     int32_t a0, a1, st;
     wl_fit(ym - ay, &a0, &st);
     wl_fit(y1 - ym, &a1, &st);
+#endif
     if (wl_tick()) {
         wl_step(0, a0);
         wl_step(1, a1);
@@ -790,14 +809,14 @@ static void wl_area(int32_t ay, int32_t ah)
 #else
     cv_blit(0, (uint32_t)ay);
 #endif
-    cv_begin(240, (uint32_t)(y1 - ym), T_BG);
+    cv_begin(240, (uint32_t)(y1 - y2), T_BG);
     cv_bg = T_BG;
-    cv_oy = -ym;
-    wl_stack(1, ym, y1);
+    cv_oy = -y2;
+    wl_stack(1, y2, y1);
     cv_oy = 0;
 #if WL_ROWS_DIFF
-    wl_rows((uint32_t)ym);
+    wl_rows((uint32_t)y2);
 #else
-    cv_blit(0, (uint32_t)ym);
+    cv_blit(0, (uint32_t)y2);
 #endif
 }

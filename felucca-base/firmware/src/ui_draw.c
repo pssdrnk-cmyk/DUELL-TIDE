@@ -349,8 +349,10 @@ static void head_msg(int32_t x, int32_t maxw)
 }
 #if TIDE_HOME
 static int home_on(void);                                /* (ui_home.c) HOME as the sound is on the screen */
-static void home_title(char *tb);                        /* .. its header: "ANALOG #6" (tb holds 24) */
-static void home_foot(char *no, char *nm);               /* .. its footer: the other part's number (no holds 6) and name (nm holds 14) */
+static void home_title(char *tb);                        /* .. its header: "ACID #6" (tb holds 24), its colour */
+static uint16_t home_title_col(void);
+static void home_foot(char *a, char *b);                 /* .. its footer's two words (each holds 16), and their drawing */
+static void home_foot_draw(const char *a, const char *b, int32_t fy, int32_t r);
 #endif
 static void nm_title(char *b);                         /* ui_name.c: NAME's title ("SAVE U07") */
 /* the header's centre text: what the screen is called. Over a page, the PAGE NAME (params.c titles; EDIT's: the engine's; the piano roll
@@ -673,7 +675,7 @@ static void draw_head(void)
     } else {
 #if TIDE_HOME
         if (home_on())                                 /* (the sound's name under it is this page's title: the line above it is quiet) */
-            cv_text_in(UT_TITLE_L, UT_CAP_BASE - AF_S_CAP_Y - AF_S_CAP_H + 1 - Y_HEAD, UT_TITLE_R - UT_TITLE_L, &AF_S, tb, T_MID, T_BG);
+            cv_text_in(UT_TITLE_L, UT_CAP_BASE - AF_S_CAP_Y - AF_S_CAP_H + 1 - Y_HEAD, UT_TITLE_R - UT_TITLE_L, &AF_S, tb, home_title_col(), T_BG);
         else
 #endif
         head_title_draw(tb, glob);
@@ -2172,10 +2174,11 @@ static void draw_foot(void)
         ename = ENGINES[trk[1].eng_req % NENGINES]->name;
     }
 #if TIDE_HOME
-    char hno[6];
-    if (home_on()) {                                   /* HOME as the sound: the other part, its number in its colour where the engine's name stands */
-        home_foot(hno, pn);
-        ename = hno;
+    char hfa[16];
+    const int hf = home_on();
+    if (hf) {                                          /* HOME as the sound: its own two words */
+        home_foot(hfa, pn);
+        ename = hfa;
     }
 #endif
     if (ui.layer) {                                    /* a layer's map: its button and kind in the page's place */
@@ -2297,9 +2300,15 @@ static void draw_foot(void)
             pen += text_w16(&AF_S, eng_shown(ename)) + UT_FOOT_WORD_GAP * 16;   /* the patch name's pen: after the engine's name */
         nx = pen >> 4;
         nw = nr - nx;
+#if TIDE_HOME
+        if (hf) {                                        /* (HOME as the sound: each word in a tint of its part's colour) */
+            home_foot_draw(hfa, pn, fy, nr);
+            fnm = 0u;
+        }
+#endif
         if (fnm & 2u) {
             cv_scroll = 1;                              /* (a scrolled view: the lint knows the name runs on under the marks) */
-            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, home_on() ? T_MID : T_TEXT, T_BG);   /* (HOME as the sound: the second name on the page is grey) (the name first: the margins, the engine and the marks are drawn over it) */
+            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
             cv_scroll = 0;
             cv_rect(0, fy, nx, 20, T_BG);
             cv_rect(nr, fy, 240 - nr, 20, T_BG);
@@ -2772,7 +2781,8 @@ static void cols_morph(char *val)
         return;
     }
 #if TIDE_HOME
-    home_knobs(home_name());                       /* (HOME as the sound: its name and its four knobs, no line and no row of the MORPH page) */
+    home_names();                                  /* (HOME as the sound: its name and its four knobs, no line and no row of the MORPH page) */
+    home_knobs();
     return;
 #endif
     if (f == 0u || f == 127u)                      /* the fader: its ends by their letters, between them 1..126 */

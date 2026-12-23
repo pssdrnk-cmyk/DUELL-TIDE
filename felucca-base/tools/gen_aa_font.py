@@ -50,7 +50,7 @@ PHASES, PHASES_L = 4, 2                # horizontal phases per glyph (aa_raster.
 PHASES_TXT = 2                         # barlow S M T (b10 font lever, owner 2026-11-12): 2 pen positions (1/2 px) instead of 4: -14.7 KB of flash, no visible change at 1x
 # Keep the frequently drawn S labels and tiny D digits as nibbles. The other
 # faces use the existing lossless decoder; glyph pixels and metrics stay exact.
-HOME_PX = int(os.environ.get("HOME_PX", "29"))   # face Y: 21 px capitals; the widest factory name (HYPNO TUNNEL) and its type fit one line
+HOME_PX = int(os.environ.get("HOME_PX", "28"))   # face Y: 20 px capitals; the widest factory name (HYPNO TUNNEL) and its engine fit one line
 PLAIN = []             # (filled by main(): every face of the barlow preset is PLAIN: as the design pictures set text, no kerning, no OpenType features)
 HUFF = [("S", "M", "L", "T", "D", "N", "X", "B", "P", "Y")]
 CODES = {}             # each Huffman face's code (emit), for face_code

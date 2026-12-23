@@ -1939,20 +1939,41 @@ static void list_row(int32_t y, int sel, const char *tag, uint16_t tc, const cha
     cv_free_text(UT_T3_NAME_X, ty, &AF_M, name, sel ? on_part : nc, bg, x1 - UT_T3_NAME_X);
 }
 
-/* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
- * UT_L5_H high over x UT_L5_X .. + UT_L5_W; the number (M, dim) at UT_L5_TAG_X, the name (M, white) at UT_L5_NAME_X, both on the capitals' last row top + UT_L5_TEXT_BASE; the selected row filled
- * in the part colour with dark text (T_INK) and a white star; a favourite's star at UT_L5_STAR_X (the part colour) on PATCHES */
-static void list_row5(uint32_t k, int sel, const char *tag, const char *name, uint16_t nc, int star)
+/* a quiet word in part k's colour (its wave's): the colour let down into the background, PT_QUIET a small word beside one in the full colour, PT_LOW the quietest (a word said better elsewhere, a
+ * control that does nothing now); a colour too dark for that keeps more of itself: at least 4.5 : 1 and 3 : 1 on the page in every theme and at both MORPH ends (measured: 4.7, 3.3) */
+enum { PT_QUIET, PT_LOW };
+static uint16_t part_tint(uint32_t k, uint32_t low)
 {
-    int32_t top = UT_L5_Y0 + UT_L5_PITCH * (int32_t)k, ty = UT_TY(M, top + UT_L5_TEXT_BASE), x1 = star ? UT_L5_STAR_X - 2 : UT_L5_X + UT_L5_W - 2;
-    uint16_t bg = sel ? T_THEME : T_BG;
+    const uint16_t c = T_PTHEME(k);
+    uint16_t o;
+    int32_t p = low ? 52 : 70;
+    do
+        o = ux_mix(T_BG, c, p += 4);
+    while (p < 98 && ux_cr(o, T_BG) < (low ? 370u : 520u));
+    return ux.bw ? ux_gray((uint32_t)o >> 11) : o;       /* (MONO: exact gray) */
+}
+/* TEMPLATE 9 (PATCHES_MULTIS_NEW_LAYOUT_V3.png, PATTERNS_NEW_LAYOUT.png): the list pages' five rows in the big area, SCREEN rows (draw_graph sets cv_oy): row k's top UT_L5_Y0 + k UT_L5_PITCH,
+ * UT_L5_H high over x UT_L5_X .. + UT_L5_W, on one line (the capitals' last row top + UT_L5_TEXT_BASE), everything in the part's colour: the slot's number at UT_L5_TAG_X, the name (M) at
+ * UT_L5_PNAME_X in full, its engine (S, quiet) ending at UT_L5_ENG_R, a favourite's star at UT_L5_STAR_X; the selected row filled in the part's colour with dark text. A sound the player saved has
+ * its number in a pill (the part tag's of the MORPH page), a factory sound's is plain; an empty USER slot is dim */
+static void list_row5(uint32_t k, uint32_t slot, int sel)
+{
+    const int32_t top = UT_L5_Y0 + UT_L5_PITCH * (int32_t)k, ty = UT_TY(M, top + UT_L5_TEXT_BASE), sy = UT_TY(S, top + UT_L5_TEXT_BASE);
+    const int empty = UP_EMPTY_USER(slot);
+    const uint16_t bg = sel ? T_THEME : T_BG, fg = sel ? T_INK : empty ? T_DIM : T_THEME, q = sel ? ux_mix(T_THEME, T_INK, UT_L5_SEL_PCT) : empty ? T_DIM : part_tint(song.sel, PT_QUIET), pill = sel ? T_INK : q;
+    const char *en = empty ? "" : eng_shown(ENGINES[sl_engine(slot) % NENGINES]->name);
+    char tag[6], nm[13];
+    up_slot_label(tag, slot);
+    sl_name(slot, nm);
     if (sel)
         { CV_HL(UT_L5_X, top, UT_L5_W, UT_L5_H); cv_rrect(UT_L5_X, top, UT_L5_W, UT_L5_H, UT_T3_ROW_R, T_THEME, T_BG); }
-    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, sel ? T_INK : T_DIM, bg);
-    if (name[0])
-        cv_free_text(UT_L5_NAME_X, ty, &AF_M, name, sel ? T_INK : nc, bg, x1 - UT_L5_NAME_X);
-    if (star)
-        cv_icon_in(UT_L5_STAR_X, top + UT_T3_STAR_DY, 0, 12, 12, ICON_X_STAR, sel ? T_TEXT : T_THEME, bg);
+    if (up_used(slot))
+        cv_rrect(UT_L5_TAG_X - 2, top + UT_L5_TEXT_BASE - AF_M_CAP_H, text_w(&AF_M, tag) + 4, AF_M_CAP_H + 2, 3, pill, bg);
+    cv_text_on(UT_L5_TAG_X, ty, &AF_M, tag, up_used(slot) ? bg : q, up_used(slot) ? pill : bg);
+    cv_free_text(UT_L5_PNAME_X, ty, &AF_M, nm, fg, bg, UT_L5_ENG_R - text_w(&AF_S, en) - 4 - UT_L5_PNAME_X);
+    cv_text_r(UT_L5_ENG_R, sy, &AF_S, en, q, bg);
+    if (list_fav(slot))
+        cv_icon_in(UT_L5_STAR_X, top + UT_T3_STAR_DY, 0, 12, 12, ICON_X_STAR, fg, bg);
 }
 /* an empty list in the area (PATCHES: no favourites, no sound of a type): the title (M, white) on the first row's text line and the hint (S, a key pill allowed) on the second's, LEFT aligned
  * at the numbers' column (no centred body text) */
@@ -1989,8 +2010,7 @@ static void graph_browse(void)
         }
         c0 = cur < total ? cur : 0u;
         for (r = 0; r < UT_L5_ROWS; r++) {
-            char tag[6], nm[13];
-            uint32_t index, k;
+            uint32_t index;
             if (!list_mode())
                 index = (c0 + total * 4u + r - UT_L5_ROWS / 2u) % total;
             else {
@@ -1998,10 +2018,7 @@ static void graph_browse(void)
                 if (index >= total)
                     continue;
             }
-            k = preset_at(index);
-            up_slot_label(tag, k);
-            sl_name(k, nm);
-            list_row5(r, index == cur, tag, nm, T_TEXT, list_fav(k));
+            list_row5(r, preset_at(index), index == cur);
         }
     }
 }
