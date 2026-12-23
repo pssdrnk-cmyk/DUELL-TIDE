@@ -13,12 +13,15 @@
  * sound (wide ids; K(1)..K(8) the engine's own eight):
  *   ENG  the engine it becomes, its eight at their defaults: the rows after it set them
  *   IF   .. FI: the rows between only if from is a..b. It asks the ORIGINAL, for End B too: the two ends stay the same kind of sound
+ *   IFNT .. FI: only if from is not k more than `to`, both the Original's
  *   AT   to = lo if from is a (asks the Original too)
  *   SET  to = the straight line lo..hi over from a..b, outside its ends
  *   IN   .. only if from is inside a..b
  *   LOW  .. only if that is lower than what the sound has there
  *   ADD  lo more than the sound has there
- *   MOD  no value: where a matrix route to `from` goes and how far (for a knob whose values take several rows)
+ *   MOD  no value: where a matrix route to `from` goes and how far (for a knob whose values take several rows); from P_LD_SHP: where the routes to TIMBRE go
+ * A route of the rows' own goes to slot 8 (PUT its SRC, DST and AMOUNT, if its SRC is 0): slot 8 is free when its AMOUNT is 0 (mod.c mod_preselect fills every slot with a pair), and ec_sound
+ * moves the new route up to the first empty slot, where the load would pack it
  * The old engine's ranges are its ENGINES[] entry's (engines.c): the bits of a stored record rest on them, so that entry stays when the engine goes. */
 enum { EC_OLD, EC_ENG, EC_IF, EC_FI, EC_AT, EC_SET, EC_IN, EC_LOW, EC_ADD, EC_MOD };
 typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
@@ -27,6 +30,7 @@ typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
 #define OLD(e) {EC_OLD, e, 0, 0, 0, 0, 0}
 #define ENG(e) {EC_ENG, e, 0, 0, 0, 0, 0}
 #define IF(from, a, b) {EC_IF, 0, from, a, b, 0, 0}
+#define IFNT(from, k, to) {EC_IF, to, from, k, 0, 0, 1}
 #define FI {EC_FI, 0, 0, 0, 0, 0, 0}
 #define AT(from, is, to, v) {EC_AT, to, from, is, is, v, v}
 #define PUT(to, v) {EC_SET, to, 127, 0, 0, v, v}                             /* (127: no wide id, so no route and no lock comes here) */
@@ -37,6 +41,21 @@ typedef struct { uint8_t op, to, from; int8_t a, b, lo, hi; } ec_row_t;
 #define ADDS(to, from, a, b, lo, hi) {EC_ADD, to, from, a, b, lo, hi}
 #define MOD(to, from, lo, hi) {EC_MOD, to, from, 0, 127, lo, hi}
 static const ec_row_t EC[] = {
+    /* PHASE. K1 WAVE 1 (0 SAW, SQUARE, PULSE, DOUBLE SINE, SAW PULSE, 5 RESONANT SAW, TRIANGLE, TRAPEZOID), K2 WAVE 2 (0 off, then the same eight: every other cycle), K3 DCW, K4 ENV (AMP ENV
+     * on DCW), K5 DTN, K6 LINE (MIX, RING). A cosine read through a phase that DCW bends. On WAVE: a sine (BASIC at 0) that BEND squeezes in the same way (SAW, PULSE, SAW PULSE), or that SYNC
+     * starts again (DOUBLE SINE: one cycle becomes two; the RESONANT ones: one to five, the peak DCW moves); SQUARE is ODD's scan. ENV is a route of its own to that knob, and TIMBRE's routes
+     * go there. Another WAVE 2 sounds an octave down: the SUB. The places are measured (the harmonics of both) */
+    OLD(2u), ENG(ENGI_WAVE), PUT(K(1), 30), SET(K(6), K(5), 0, 127, 0, 127),
+    SET(P_LD_SHP, P_LD_SHP, -64, 63, -16, 16), SET(P_L2SHP, P_L2SHP, -64, 63, -16, 16), SET(P_ED_SHP, P_ED_SHP, -64, 63, -16, 16), SET(P_E2SHP, P_E2SHP, -64, 63, -16, 16),   /* (the depth cards have only POSITION) */
+    IF(K(4), 1, 127), IF(P_M8SRC, 0, 0), PUT(P_M8SRC, 2), PUT(P_M8DST, 14), SET(P_M8AMT, K(4), 0, 127, 0, 63), LOW(P_M8AMT, K(3), 0, 127, 63, 0), FI, FI,   /* AMP ENV to DCW (ec_routes: to its place here), no further than DCW goes */
+    IF(K(1), 0, 4), SET(K(3), K(3), 5, 100, 0, 43), ADDS(K(3), K(3), 100, 127, 0, 30), MOD(K(3), K(3), 0, 57), MOD(K(3), P_LD_SHP, 0, 28), ADD(P_TRIM, 18), FI,
+    IF(K(1), 1, 1), PUT(K(1), 3), PUT(K(3), 0), SET(K(2), K(3), 10, 127, 0, 54), MOD(K(2), P_LD_SHP, 0, 28), ADD(P_TRIM, 3), FI,
+    IF(K(1), 3, 3), PUT(K(3), 0), SET(K(4), K(3), 0, 40, 0, 28), ADDS(K(4), K(3), 40, 127, 0, 24), MOD(K(4), K(3), 0, 37), MOD(K(4), P_LD_SHP, 0, 18), FI,
+    IF(K(1), 5, 7), SET(K(4), K(3), 0, 30, 0, 41), ADDS(K(4), K(3), 30, 70, 0, 30), ADDS(K(4), K(3), 70, 127, 0, 28), MOD(K(4), K(3), 0, 83), MOD(K(4), P_LD_SHP, 0, 41), ADD(P_TRIM, 1),
+        AT(K(1), 5, K(2), 30), IF(K(1), 7, 7), ADD(P_TRIM, 5), FI, FI,
+    IF(K(2), 1, 8), IFNT(K(2), 1, K(1)), IF(X(X_SUBLVL), 0, 0), PUT(X(X_SUBLVL), 74), PUT(X(X_SUBWAVE), 2), ADD(P_TRIM, -6), IF(K(1), 3, 3), ADD(P_TRIM, -4), FI, IF(P_FREEA, 0, 62), ADD(P_TRIM, -4), FI,
+        IF(K(1), 0, 4), IFNT(K(1), 3, K(8)), IF(K(2), 6, 8), PUT(X(X_SUBLVL), 127), ADD(P_TRIM, -11), FI, FI, FI, FI, FI, FI,
+    IF(K(6), 1, 1), ADD(K(3), 25), ADD(P_TRIM, -12), FI,                     /* RING, the two lines multiplied: softer and brighter */
     /* LOFI. K1 BITS (4BIT 4B/2 8BIT 1BIT STEP), K2 WAVE (0 PLS TRI SAW NOISE SIN, 5 SAW 2, BASS 1, BASS 2, ORGAN, HOLLOW, 10 AH OH EE BUZZ STAIR), K3 PULSE WIDTH, K4 CRSH (STEP: the
      * envelope), K5 SWP, K6 VIB, K7 ARP, K8 TONE. The plain waves are one oscillator of ANALOG; the stored ones the WAVE table and place with the nearest harmonics (measured, dB over
      * 32 of them); NOISE is engine NOISE's 15-bit register, the same generator */
@@ -116,6 +135,7 @@ static const ec_row_t EC[] = {
 #undef OLD
 #undef ENG
 #undef IF
+#undef IFNT
 #undef FI
 #undef AT
 #undef PUT
@@ -136,7 +156,7 @@ static const ec_row_t *ec_next(uint32_t *i)
 {
     while (*i < NELEM(EC) && EC[*i].op != EC_OLD) {
         const ec_row_t *r = &EC[(*i)++];
-        int32_t in = ec_a[r->from] >= r->a && ec_a[r->from] <= r->b;
+        int32_t x = ec_a[r->from], in = r->op == EC_IF && r->hi ? x - ec_a[r->to] != r->a : x >= r->a && x <= r->b;
         uint32_t depth = 1;
         if (r->op == EC_FI || (r->op == EC_IF && in) || (r->op == EC_AT && !in))
             continue;
@@ -172,6 +192,8 @@ static int ec_value(uint32_t e, uint32_t from, int32_t x, uint32_t *to, int32_t 
     while ((r = ec_next(&i)) != 0) {
         if (r->op == EC_ENG)
             got = got && *to < P_E0;                     /* (the eight start again) */
+        if (r->from == from && r->op == EC_ADD && got && r->to == *to)
+            *v += ec_line(r, x);
         if (r->from != from || r->op < EC_SET || r->op > EC_LOW || (r->op == EC_IN && (x < r->a || x > r->b)))
             continue;
         *to = r->to;
@@ -190,18 +212,21 @@ static void ec_routes(uint32_t e, uint32_t ne, int16_t *p)
     for (k = 0; k < NMSLOT; k++) {
         int16_t *s = &p[MSLOT_ID(k)];
         int32_t n = 0, w = 1;
-        if (!MD_ENGINE(s[1]))
+        const uint32_t from = MD_ENGINE(s[1]) ? P_E0 + (uint32_t)s[1] - MD_E1 : s[1] == MD_SHP ? P_LD_SHP : 0u;
+        if (!from)
             continue;
         for (i = ec_start(e), to = 0; (r = ec_next(&i)) != 0;) {
             if (r->op == EC_ENG && to >= P_E0)
                 to = 0;
-            if (r->from == P_E0 + (uint32_t)s[1] - MD_E1 && r->op >= EC_SET && r->b > r->a && r->hi != r->lo) {
+            if (r->from == from && r->op >= (from < P_E0 ? EC_MOD : EC_SET) && r->b > r->a && r->hi != r->lo) {
                 const param_desc_t *od = param_desc_of(e, r->from), *nd = param_desc_of(ne, r->to);
                 to = r->to;                              /* (a route's amount is a share of the whole range) */
                 n = (r->hi - r->lo) * (od->max - od->min);
                 w = (r->b - r->a) * (nd->max - nd->min);
             }
         }
+        if (from < P_E0 && !to)
+            continue;                                    /* (TIMBRE is TIMBRE there too) */
         d = to ? mod_lock_dst(to) : 0u;
         n = d ? clamp((s[2] * n + (s[2] * n < 0 ? -w : w) / 2) / w, -64, 63) : 0;
         if (n)
@@ -233,22 +258,44 @@ static uint32_t ec_run(uint32_t e, const int8_t *s, int16_t *o)
             o[i] = (int16_t)param_fit(param_desc_of(ne, i), o[i]);
     return ne;
 }
+/* the rows' own matrix route, in slot 8, to the first empty slot (End B b, if there is one, keeps its own amount) */
+static void ec_slot8(int16_t *a, int16_t *b)
+{
+    uint32_t k, i;
+    for (k = 0; k < NMSLOT - 1u; k++)
+        if (a[MSLOT_ID(NMSLOT - 1u)] && !a[MSLOT_ID(k)]) {
+            for (i = 0; i < 3u; i++) {
+                a[MSLOT_ID(k) + i] = a[MSLOT_ID(NMSLOT - 1u) + i];
+                a[MSLOT_ID(NMSLOT - 1u) + i] = 0;
+                if (b) {
+                    b[MSLOT_ID(k) + i] = b[MSLOT_ID(NMSLOT - 1u) + i];
+                    b[MSLOT_ID(NMSLOT - 1u) + i] = 0;
+                }
+            }
+            return;
+        }
+}
 /* THE CONVERSION: a stored sound of cut engine e, its values by wide id in v, its End B block in bv (*bvn bytes of a buffer of MBV_MAX; bv 0: none asked), into the engine returned */
 static uint32_t ec_sound(uint32_t e, int16_t *v, uint8_t *bv, uint32_t *bvn)
 {
-    uint32_t i, ne, at, n;
+    uint32_t i, ne, at = 0, n;
+    const int endb = bv && *bvn && morph_bv_size(bv, *bvn, e) == *bvn;
     for (i = 0; i < EXT_P_LEN; i++)
         ec_a[i] = mbv_wid(i) ? (int8_t)v[i] : 0;
-    ne = ec_run(e, ec_a, v);
-    if (bv && *bvn && morph_bv_size(bv, *bvn, e) == *bvn) {
-        uint8_t pin[PIN_BYTES], pn[PIN_BYTES], f = bv[0], amt = bv[1];
-        memcpy(ec_b, ec_a, sizeof ec_b);
+    memcpy(ec_b, ec_a, sizeof ec_b);
+    if (endb)
         at = morph_bv_get(e, bv, ec_b) / 8u;
+    if (!ec_a[P_M8AMT] && !ec_b[P_M8AMT])                /* (a preselected pair, not a route: the slot is free) */
+        ec_a[P_M8SRC] = ec_a[P_M8DST] = ec_b[P_M8SRC] = ec_b[P_M8DST] = 0;
+    ne = ec_run(e, ec_a, v);
+    if (endb) {
+        uint8_t pin[PIN_BYTES], pn[PIN_BYTES], f = bv[0], amt = bv[1];
         memset(pin, 0, sizeof pin);
         memset(pn, 0, sizeof pn);
         if (f & MBV_PINS)
             memcpy(pin, bv + at, PIN_BYTES);
         ec_run(e, ec_b, ec_nb);
+        ec_slot8(v, ec_nb);
         memset(bv, 0, MBV_MAX);
         bv[0] = MBV_W4;
         bv[1] = amt;
@@ -265,6 +312,8 @@ static uint32_t ec_sound(uint32_t e, int16_t *v, uint8_t *bv, uint32_t *bvn)
             n += PIN_BYTES;
         }
         *bvn = n;
+    } else {
+        ec_slot8(v, 0);
     }
     return ne;
 }

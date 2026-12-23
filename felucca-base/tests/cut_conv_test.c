@@ -83,6 +83,7 @@ static void patches(void)
             if (mbv_wid(j) && !mbv_never(j) && j != P_LEVEL && (j < P_M1SRC || j > P_M8AMT))   /* (the matrix: a load closes its gaps and offers the ready routes, mod.c) */
                 CK(trk[0].p[j] == vals[j], "%s: value %u loads as %d, the editor sees %d", c->tag, j, trk[0].p[j], vals[j]);
         values_ok(&trk[0], c->tag);
+        CK(!(trk[0].p[P_ED_FLT] | trk[0].p[P_E2SHP] | trk[0].p[P_L2PIT] | trk[0].p[P_L2FLT] | trk[0].p[P_L2SHP]), "%s: a depth stays where nothing reads it (no free matrix slot at the load: mod.c mod_legacy_move)", c->tag);
         if (getenv("CUT_WAV")) {
             snprintf(fn, sizeof fn, "%s/%u_%03u.raw", getenv("CUT_WAV"), c->eng, i);
             cc_wav = fn;
@@ -311,6 +312,7 @@ static void voice(void)
     a[MSLOT_ID(0)] = MS_LFO2, a[MSLOT_ID(0) + 1u] = MD_E1 + 0, a[MSLOT_ID(0) + 2u] = 20;
     a[MSLOT_ID(1)] = MS_LFO2, a[MSLOT_ID(1) + 1u] = MD_E1 + 4, a[MSLOT_ID(1) + 2u] = 30;
     a[P_E2FLT] = 0, a[P_E2SHP] = 0;
+    a[P_M8SRC] = MS_AT, a[P_M8DST] = MD_REV, a[P_M8AMT] = 0;    /* (what a load leaves in an empty slot: a pair at amount 0) */
     memcpy(b, a, sizeof b);
     b[P_E1] = 30;
     memset(bv, 0, sizeof bv);
@@ -320,12 +322,20 @@ static void voice(void)
     CK(ne == ENGI_WAVE && a[P_E0] == 5 && a[P_E1] == 89 && !a[P_E2] && !a[P_E3] && !a[P_E4] && !a[P_E5] && !a[P_E6] && !a[P_E7], "VOICE TALK: engine %u, TABLE %d, POSITION %d", ne, a[P_E0], a[P_E1]);
     CK(a[P_E2SHP] <= -38 && a[P_E2SHP] >= -41 && !a[P_E2ATK] && a[P_E2DEC] == 40 && !a[P_E2SUS], "VOICE TALK: FILTER ENV on POSITION %d, A %d D %d S %d", a[P_E2SHP], a[P_E2ATK], a[P_E2DEC], a[P_E2SUS]);
     CK(a[XW_BASE + X_SUBLVL] == 40 && a[XW_BASE + X_SUBOCT] == 2 && !a[XW_BASE + X_SUBWAVE], "VOICE TALK: SUB %d", a[XW_BASE + X_SUBLVL]);
-    CK(a[MSLOT_ID(0) + 1u] == MD_E1 + 1 && a[MSLOT_ID(0) + 2u] == 20 && a[MSLOT_ID(1) + 1u] == MD_CUT && a[MSLOT_ID(1) + 2u] >= 4 && a[MSLOT_ID(1) + 2u] <= 5 && a[P_M8SRC] == MS_RAND && a[P_M8DST] == MD_E1 + 1 && a[P_M8AMT] >= 15 && a[P_M8AMT] <= 16,
-       "VOICE TALK: the routes: %d %d, %d, RAND %d %d %d", a[MSLOT_ID(0) + 1u], a[MSLOT_ID(0) + 2u], a[MSLOT_ID(1) + 1u], a[P_M8SRC], a[P_M8DST], a[P_M8AMT]);
+    CK(a[MSLOT_ID(0) + 1u] == MD_E1 + 1 && a[MSLOT_ID(0) + 2u] == 20 && a[MSLOT_ID(1) + 1u] == MD_CUT && a[MSLOT_ID(1) + 2u] >= 4 && a[MSLOT_ID(1) + 2u] <= 5 && a[MSLOT_ID(2)] == MS_RAND && a[MSLOT_ID(2) + 1u] == MD_E1 + 1 && a[MSLOT_ID(2) + 2u] >= 15 && a[MSLOT_ID(2) + 2u] <= 16 && !a[P_M8SRC] && !a[P_M8DST] && !a[P_M8AMT],
+       "VOICE TALK: the routes: %d %d, %d, RAND %d %d %d", a[MSLOT_ID(0) + 1u], a[MSLOT_ID(0) + 2u], a[MSLOT_ID(1) + 1u], a[MSLOT_ID(2)], a[MSLOT_ID(2) + 1u], a[MSLOT_ID(2) + 2u]);
     for (i = 0; i < EXT_P_LEN; i++)
         e[i] = (int8_t)a[i];
     morph_bv_get(ne, bv, e);
     CK(morph_bv_size(bv, n, ne) == n && e[P_E0] == 5 && e[P_E1] == 19, "VOICE TALK: End B: TABLE %d, POSITION %d", e[P_E0], e[P_E1]);
+    voice_def(a, 20, 100, 0);                            /* .. every slot in use: RANDOM finds none, and no route is lost */
+    a[P_E7] = 40;
+    for (i = 0; i < NMSLOT; i++)
+        a[MSLOT_ID(i)] = MS_LFO2, a[MSLOT_ID(i) + 1u] = MD_CUT, a[MSLOT_ID(i) + 2u] = (int16_t)(i + 1u);
+    (void)ec_sound(5u, a, 0, 0);
+    for (i = 0; i < NMSLOT; i++)
+        CK(a[MSLOT_ID(i)] == MS_LFO2 && a[MSLOT_ID(i) + 1u] == MD_CUT && a[MSLOT_ID(i) + 2u] == (int16_t)(i + 1u), "VOICE RANDOM with a full matrix: slot %u is %d %d %d", i + 1u, a[MSLOT_ID(i)], a[MSLOT_ID(i) + 1u],
+           a[MSLOT_ID(i) + 2u]);
     voice_def(a, 20, 100, 40);                           /* .. with a FILTER ENV that does other work already: its times stay, the vowel is VOWL 2 from the start */
     a[P_E2FLT] = 40, a[P_E2ATK] = 60, a[P_E2DEC] = 77, a[P_E2SUS] = 90;
     ne = ec_sound(5u, a, 0, 0);
