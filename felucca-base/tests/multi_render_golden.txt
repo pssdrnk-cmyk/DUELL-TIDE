@@ -56,6 +56,8 @@
 # b10 Later 19 (2026-11-12), on purpose, 8 of the 108: the MUSIC roll moves an FM6 carrier envelope once (morph_fm_shape.c), so the End B records of M02 M04 M06 M16 were rolled again (tools/factory_multis.py build): their fader 63 and 127 renders re-made; the others are unchanged.
 # b22 engine audit, on purpose, 18 test scenes' renders (no factory multi): PHYS MODAL on the key (a98c217a) S07 S17 X07; FM6 TIMBRE (3291cd10) S15 X06 X13 X14 at mid and End B; NOISE levels (ba21c040) S05 S16 X07.
 # Made in WSL, where the runs of the commit before each had the old values. S07 f63 and f127 differ in WSL from this file since before b22: theirs come from the Linux CI.
+# b22, on purpose, 12 renders, WSL = the Linux CI. The 303's envelope and filter (b20, PR 198, not re-pinned then): S01 f63 f127, S08 S09. S07 f63 f127: PHYS (the engine audit; the two that differed on WSL agree now).
+# The nearly shut filter's click fix (voice.c uf_run): M14 f63, S15 f0 (at most 57 of 32768, the level the same).
 M01 f0 65396cca464d6267
 M01 f63 8bb6ff32c3cd6af3
 M01 f127 d45e30bc9770fa8d
@@ -96,7 +98,7 @@ M13 f0 dc3450d77f47b5f5
 M13 f63 825fb460b6bffc35
 M13 f127 d23bf590f3d14fcb
 M14 f0 27e40511e8e44ec5
-M14 f63 30bbfdd87f58fbec
+M14 f63 d4b681544e1a7740
 M14 f127 51935c66e8b0d6fd
 M15 f0 f192e3c769f1e740
 M15 f63 0a760abda48baf0b
@@ -105,8 +107,8 @@ M16 f0 d69050aa867b0d83
 M16 f63 a1dbe9fcc28a4791
 M16 f127 5233aa243376ec17
 S01_REESE_SWAMP f0 6207d4bdeb7d8a3e
-S01_REESE_SWAMP f63 cbd5bc1f5f2c6354
-S01_REESE_SWAMP f127 da0c2d79534a5e4e
+S01_REESE_SWAMP f63 80b05f0ff6ba5453
+S01_REESE_SWAMP f127 f76ad553304d59f5
 S02_WHISPER_TIDE f0 6e8c4782f910df2f
 S02_WHISPER_TIDE f63 d7e328fc7e78f078
 S02_WHISPER_TIDE f127 7731dc9a291e3c8c
@@ -123,14 +125,14 @@ S06_ACID_ETHER f0 7772d77d40648121
 S06_ACID_ETHER f63 c8b9c3bc909c7ce8
 S06_ACID_ETHER f127 1983c93e56c211b1
 S07_COLD_CHAPEL f0 293f0cd4f9fe4d01
-S07_COLD_CHAPEL f63 95e57cafbc5002a2
-S07_COLD_CHAPEL f127 f441e4a393178955
-S08_GARGLE_ACID f0 7cb3097604bab4aa
-S08_GARGLE_ACID f63 b8fdd1e1e32e49ac
-S08_GARGLE_ACID f127 d7afe6cfb171aab2
-S09_NIGHT_ORGAN f0 2c14a914790033de
-S09_NIGHT_ORGAN f63 af3d834a461a437b
-S09_NIGHT_ORGAN f127 3fef5cf289cf275c
+S07_COLD_CHAPEL f63 4854879fba394c7d
+S07_COLD_CHAPEL f127 12eb1fc1b8cc9e7d
+S08_GARGLE_ACID f0 a63ac8d3cb3ed01f
+S08_GARGLE_ACID f63 6fd0a5d2a1e80fa6
+S08_GARGLE_ACID f127 10123b875c37b814
+S09_NIGHT_ORGAN f0 e5fd3370e03ce2a8
+S09_NIGHT_ORGAN f63 1090b4be57eaa688
+S09_NIGHT_ORGAN f127 2f560be4ca432385
 S10_FINAL_REEL f0 1c4050d99404e156
 S10_FINAL_REEL f63 f775909d47294ade
 S10_FINAL_REEL f127 503927f070054123
@@ -140,7 +142,7 @@ S13_TEST_1_BASE f127 ccc3888f35466110
 S14_TEST_2_PHASE f0 2266f66edfb7b733
 S14_TEST_2_PHASE f63 41a6861981ebc068
 S14_TEST_2_PHASE f127 fde0d38ab8d3d62e
-S15_TEST_3_HEAVY f0 b52c05d51ff64ad9
+S15_TEST_3_HEAVY f0 6eebf4eb34de4e9b
 S15_TEST_3_HEAVY f63 00c6666718f2cd6c
 S15_TEST_3_HEAVY f127 25192905d31ebb28
 S16_TEST_4_MIX f0 6b439afc98f9613b

@@ -65,7 +65,7 @@ static __attribute__((noinline)) void f2_svf(f2k_t *s, const int32_t *in, int32_
     tsvf_coef_k(&f, idx, k);
     rn = 1 << (f.sh - 1);
     for (i = 0; i < n; i++) {
-        int32_t x = soft_knee(mulq15(in[i], 22369), 16000) >> 1;   /* (the input saturates above half scale) */
+        int32_t x = soft_knee(mulq15(clamp(in[i], -96000, 96000), 22369), 16000) >> 1;   /* (the input saturates above half scale; past 96002 the product wrapped: a crack on NOISE's loudest peaks, b22) */
         int32_t v3 = x - ic2, v1 = ic1 + ((f.b1 * ic1 + f.a2 * v3 + rn) >> f.sh), v2 = ic2 + ((f.a2 * ic1 + f.a3 * v3 + rn) >> f.sh), a, y;   /* (rounded: a truncated shift leaves a DC offset of 0.5 / g) */
         ic1 = 2 * v1 - ic1;
         ic2 = clamp(2 * v2 - ic2, -150000, 150000);

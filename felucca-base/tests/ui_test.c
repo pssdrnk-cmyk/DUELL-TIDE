@@ -3270,11 +3270,11 @@ static int test_retired_engines(void)
     int bad = 0, ok;
     uint32_t g, i, k, n, tot, slot;
     char w[96];
-    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 are in no list (NENG_SHOWN 10), named \"-\", silent placeholders, no factory sound",
-                 NENG_SHOWN == 10u && !eng_ok(1) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
+    bad += check("retired: DIGITAL 1, SAMPLE 4, GRAIN 8, DRUM 10, SLICE 13 are in no list (NENG_SHOWN 11), named \"-\", silent placeholders, no factory sound",
+                 NENG_SHOWN == 11u && !eng_ok(1) && !eng_ok(4) && !eng_ok(8) && !eng_ok(10) && !eng_ok(13) && ENGINES[1] == ENGINES[4] &&
                  ENGINES[4] == ENGINES[8] && ENGINES[8] == ENGINES[10] && ENGINES[10] == ENGINES[13] &&
                  str_eq(ENGINES[4]->name, "-") && !ENGINES[4]->npresets && !ds_count(1) && !ds_count(4) && !ds_count(8) && !ds_count(10) && !ds_count(13) &&
-                 eng_ok(ENGI_WAVE) && eng_vis(NENG_SHOWN - 1u) == ENGI_WAVE);
+                 eng_ok(ENGI_WAVE) && eng_ok(ENGI_GROUND) && eng_vis(NENG_SHOWN - 1u) == ENGI_GROUND);
     for (g = 0; g < 5u; g++) {
         uint32_t e = GONE[g], other;
         track_t *t;
@@ -4448,7 +4448,7 @@ static int test_engines_shown(void)
                  seen == all && e == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
                  eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == eng_vis(NENG_SHOWN - 1u));
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "NOISE", "WAVE", "GROUND"};
         uint32_t r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4460,7 +4460,7 @@ static int test_engines_shown(void)
                 n++;
             }
         }
-        bad += check("engines shown ANALOG FM6 PHASE LOFI VOICE TRIO WHEEL PHYS NOISE WAVE (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
+        bad += check("engines shown ANALOG FM6 PHASE LOFI VOICE TRIO WHEEL PHYS NOISE WAVE GROUND (ENGINE_ORDER; DIGITAL, DRUM hidden; SAMPLE GRAIN SLICE retired); the PRESETS list holds each",
                      ok && r == all && n == NENG_SHOWN);
     }
     /* a user preset stored with a retired engine (DIGITAL, 1): kept as it is (no conversion since 0.2.14), it loads onto the silent placeholder */
@@ -8411,9 +8411,9 @@ static int test_item156_cells(void)
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
         {"EDIT 1", 0, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 2, -1, -1, -1, -1, 0, 3}, {"EDIT 1", 3, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 5, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 6, -1, -1, -1, -1, 0, 2},
-        {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 3},
+        {"EDIT 1", 9, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 11, -1, -1, -1, -1, 0, 2}, {"EDIT 1", 14, -1, -1, -1, -1, 0, 4}, {"EDIT 1", 15, -1, -1, -1, -1, 0, 2},
         {"EDIT 2", 3, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 5, -1, -1, -1, -1, 0, 1}, {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
-    };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells) */
+    };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
     static const struct { const char *title; int8_t eng; uint8_t grid; } KEEP[] = {   /* pages with a real picture: as they were */
         {"EDIT 1", 7, 1}, {"EDIT 1", 12, 1}, {"EDIT 2", 12, 1}, {"ENGINE", 0, 5}, {"SUB OSC", -1, 1}, {"AMP ENV", -1, 1}, {"LFO 1", -1, 1}, {"ARP 1/3", -1, 16}, {"ARP 3/3", 0, 14}, {"ARP 3/3", 12, 14}, {"STEREO MASTER", -1, 1},
     };
@@ -10045,13 +10045,18 @@ static int test_item165(void)
         {   /* the other ENGINE pages keep template 2 */
             for (k = 0; k < (uint32_t)NENGINES; k++) {
                 c156_case_t st = {"ENGINE", (int8_t)k, -1, -1, -1, -1, 0, 0};
-                if (k == eL || k == eN || !ENGINES[k]->name || ENGINES[k]->name[0] == '-')
+                if (k == eL || k == eN || k == ENGI_GROUND || !ENGINES[k]->name || ENGINES[k]->name[0] == '-')
                     continue;
                 c156_state(&st);
                 if (str_eq(cur_page()->title, "ENGINE") && grid_on != 5u) { printf("    item 165 E: ENGINE page of %s: grid %u (expected 5)\n", ENGINES[k]->name, grid_on); ok_keep = 0; }
             }
         }
-        bad += check("item 165 E:   .. every other engine's ENGINE page keeps template 2 (its picture)", ok_keep);
+        bad += check("item 165 E:   .. every other engine's ENGINE page keeps template 2 (its picture; GROUND has none: cells, below)", ok_keep);
+        {   /* GROUND (b22): no picture either: the K1 row and its three cards as cells */
+            c156_case_t st = {"ENGINE", ENGI_GROUND, -1, -1, -1, -1, 0, 0};
+            c156_state(&st);
+            bad += check("item 165 E:   .. GROUND's ENGINE page: grid 15, three cells", str_eq(cur_page()->title, "ENGINE") && grid_on == 15u && cell_n == 3u);
+        }
     }
     /* ---- F. names: LOFI's and ANALOG's WAVE lists in full words (PULSE, TRIANGLE, SINE, SQUARE); the LFO's in full words too (b4); SUB OSC's list not touched; too wide for Bold 23: Bold 15 */
     {

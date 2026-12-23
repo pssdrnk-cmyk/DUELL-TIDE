@@ -9,6 +9,7 @@
 # hidden parts draw from their own), so a silent part's LFO no longer advances the shared sequence the sounds below draw their note-on seeds / S&H values from:
 # preset/PHYS/02_PLUCK, preset/PHYS/08_HARP, sound/ANALOG/15_GLASS_SHARDS, sound/PHASE/05_CRYSTAL_CAVE, sound/TRIO/05_CIRCUIT_BEND, sound/PHYS/02_GHOST_HARP, 03_NYLON_GUT, 06_RAIN_CHIMES,
 # 10_FAUX_HARPSI, 11_PLUCK_BASS, sound/NOISE/09_MODEM, sound/FM6/07_ALIEN_CHIMES. Every other render is unchanged.
+# b22, filter 2's input limit (chain_f2.c f2_svf), on purpose, 2 of the 262: SEA ORGAN and MOOR WIND ran past the 32-bit product on their loudest peaks (a crack; UBSan stopped there), now those peaks stop at the limit.
 # b22, the nearly shut filter's click (voice.c uf_run), on purpose, 3 of the 262: the low-pass is charged with the signal at a note's start only, no longer whenever both its states pass 0. Compared sample by sample:
 # sound/PHASE/15_TAPE_CLOUD (at most 17 of 32767 apart), sound/NOISE/11_DUST_BED (20), sound/NOISE/08_GEIGER (one tick, 1.5 ms into the first note). Every other render is unchanged.
 # hunt1 (release_drafts/CLICK_HUNT1.md), on purpose, 28 of the 210: LFO 1 and LFO 2 for their own depths glide at most MX_SLEW a block
@@ -218,9 +219,9 @@ sound/PHYS/10_FAUX_HARPSI 4bd8a7be292c6f88
 sound/PHYS/11_PLUCK_BASS 6dfd60c0c1d6e8d0
 sound/NOISE/00_GEARBOX d611c197e18b4414
 sound/NOISE/01_HORNET a724661e1e53fb76
-sound/NOISE/02_SEA_ORGAN 12c6b0c33524b44e
+sound/NOISE/02_SEA_ORGAN 18fee5be3bb2d2f5
 sound/NOISE/03_WHITE_OUT 13716669286ed935
-sound/NOISE/04_MOOR_WIND c73e06fb2f82bbaf
+sound/NOISE/04_MOOR_WIND 1ba6b9c3555114ad
 sound/NOISE/05_STEEL_NOISE d8e6fc2500a4e9c9
 sound/NOISE/06_NIGHT_WIND eeada58a6e6ff5f6
 sound/NOISE/07_RETRO_ZAP 5ed90989988e306a
