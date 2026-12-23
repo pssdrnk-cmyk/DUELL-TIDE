@@ -19,6 +19,11 @@
 static unsigned char mtn[4][2];                                   /* each end's new values since its sound's load, 1 = the Original only (morph.c MORPH_TEST_NEW: the count n[] gave up to 1.0.0-b4) */
 #define MORPH_TEST_NEW(pi, e, reset) (mtn[(pi) & 3u][(e) & 1u] = (unsigned char)((reset) ? 1u : mtn[(pi) & 3u][(e) & 1u] + 1u))
 #include "ui_test.c"
+#if TIDE_HOME                                            /* part p's value of parameter id as the sound was loaded (morph.c) */
+#define H1_LOADED(p, id) hm_orig[p][0][home_ix(id)]
+#else
+#define H1_LOADED(p, id) h1_orig[p][(id) == P_FREEA ? 0 : (id) == P_FREEB ? 1 : 2]
+#endif
 
 static int bad, ncheck;
 static int expect(const char *what, int ok)
@@ -981,9 +986,9 @@ static void t_home1(void)
     turn_ui(EN_K1, -1);
     btn_up(B_OCTUP); frames(64);
     expect("OCT+ held + K1: End B a new roll, the fader stays, no octave on the release", seed_now(0, 1) != s1 && mph[0].fader == f0 && song.octave == o);
-    c0 = h1_orig[0][0];
-    c1 = h1_orig[0][1];
-    c2 = h1_orig[0][2];
+    c0 = H1_LOADED(0, P_FREEA);
+    c1 = H1_LOADED(0, P_FREEB);
+    c2 = H1_LOADED(0, P_DLY);
     trk[0].p[P_FREEA] = (int16_t)(c0 > 10 ? c0 - 10 : c0 + 10);
     trk[0].p[P_FREEB] = (int16_t)(c1 > 10 ? c1 - 10 : c1 + 10);
     trk[0].p[P_DLY] = (int16_t)(c2 > 10 ? c2 - 10 : c2 + 10);
@@ -995,11 +1000,11 @@ static void t_home1(void)
     expect("OCT- + K2 / K3 / K4: FLT, RSN and ECH back to the loaded sound's, no octave", trk[0].p[P_FREEA] == c0 && trk[0].p[P_FREEB] == c1 && trk[0].p[P_DLY] == c2 && song.octave == o);
     SEL_BOTH = 1;
     frames(400);                                        /* (the knobs at rest after the first OCT- gesture) */
-    trk[1].p[P_FREEB] = (int16_t)(h1_orig[1][1] > 10 ? h1_orig[1][1] - 10 : h1_orig[1][1] + 10);
+    trk[1].p[P_FREEB] = (int16_t)(H1_LOADED(1, P_FREEB) > 10 ? H1_LOADED(1, P_FREEB) - 10 : H1_LOADED(1, P_FREEB) + 10);
     btn_down(B_OCTDN); frame();
     turn_ui(EN_K3, 1);
     btn_up(B_OCTDN); frames(64);
-    expect("OCT- + K3 with BOTH: RSN back on both parts", trk[0].p[P_FREEB] == h1_orig[0][1] && trk[1].p[P_FREEB] == h1_orig[1][1]);
+    expect("OCT- + K3 with BOTH: RSN back on both parts", trk[0].p[P_FREEB] == H1_LOADED(0, P_FREEB) && trk[1].p[P_FREEB] == H1_LOADED(1, P_FREEB));
     SEL_BOTH = 0;
     morph_do(MQ_FADER, 1u, 90u);
     frames(400);                                        /* (K1 at rest after the OCT+ roll: its further detents were swallowed for 300 ms) */

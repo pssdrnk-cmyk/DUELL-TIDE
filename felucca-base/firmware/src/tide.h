@@ -200,7 +200,11 @@ static void tide_graph(uint32_t graph);                 /* (tide_ui.c) ui_graph.
 #define TIDE_CARD_LIFT() (tide_foot_two() ? TIDE_LIFT : 0)
 #define TIDE_FOOT_FULL() tide_foot_two()
 static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c graph_sig: what the TIDE page's picture shows, folded into h */
-#define TIDE_HOME_NAME (TIDE_HOME ? "SOUND" : "MORPH")   /* MENU > CONTROL > HOME OPENS: the first page of the round (the sound; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
+#if TIDE_HOME                                           /* MENU > CONTROL > HOME OPENS: the first page of the round (the sound; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
+#define TIDE_HOME_NAME "SOUND"
+#else
+#define TIDE_HOME_NAME "MORPH"
+#endif
 #define TIDE_HOME_MODE_NAME "SETTINGS"                  /* (HOME OPENS' second value names the page it opens, TIDE SETTINGS; MULTI LOAD keeps or sets the PLAY MODE row) */
 #define TIDE_MLOAD_NAMES {"KEEPS PLAY MODE", "SETS PLAY MODE"}
 #define TIDE_HOME_MODE(pg) ((pg)->graph == GR_TIDELIST)   /* HOME OPENS = MODE: TIDE has no MODE page (no PAGES row); its MODE is a row of TIDE SETTINGS, which opens with that row picked */
