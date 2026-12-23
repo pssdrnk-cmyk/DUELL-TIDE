@@ -1682,6 +1682,8 @@ static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov:
  * (not the steps, not param_kept: the mixer LEVEL stays; but the factory sound's TRIM, its loudness, and its arp: ds_arp) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei);
 static void apply_preset_to(track_t *t, uint32_t pi) { preset_load(t, pi, NENGINES); }
+static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
+                                                      * put back after it: load_end rolls End B from the part's values, End B would be left at 0 */
 /* ei < NENGINES: the part changes to that engine first (init_engine_of). The values are written with the audio IRQ off, as
  * up_load does: the ISR sees the sound before or the new one, never the defaults half way (a PC from the box while it plays) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
@@ -1689,6 +1691,7 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     uint32_t en, n, i;
     const engine_t *e;
     const ds_sound_t *s;
+    int16_t dist = XV(t, X_FAR);
     load_begin(t, UNDO_SOUND);
     panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; set before
                                                        * panic_req: the ISR takes both together) */
@@ -1708,6 +1711,8 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
         if (!param_kept_on(t, i))                     /* sounds the same after any edit) */
             t->p[i] = TP[i].def;
     ext_defaults(t);                                  /* .. the extension slots too (ext.h: TWIN, SUB, CYCLE values; a factory sound's pairs on top) */
+    if (pc_far)
+        XV(t, X_FAR) = dist;
     for (i = 0; i < 8u; i++)
         t->p[P_E0 + i] = e->edit[i].def;
     if (s)
@@ -2077,12 +2082,13 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         }
     }
     song.sel = (uint8_t)pi;
-    {                                                /* a PC of a factory sound (none has a ducker) keeps the part's ducker (owner 2026-12-07, the box: "pump should
-                                                      * be applied considerably"); a saved sound loads its own */
+    {                                                /* a PC of a factory sound keeps the part's ducker, over the one a few of them have (owner 2026-12-07, the box: "pump should
+                                                      * be applied considerably"), and its DISTANCE (b22, pc_far: as the armed glide does); a saved sound loads its own */
         int16_t dk[P_COUNT];
         uint32_t i, fac = !up_used(prog);
         for (i = 0; i < P_COUNT; i++)
             dk[i] = trk[pi].p[i];
+        pc_far = (uint8_t)fac;
         if (sl_load(prog)) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
@@ -2093,6 +2099,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         sound_label(TSEL, b);
         ui_say(pi ? MSG_PC2 : MSG_PC1, b);
         }
+        pc_far = 0;
     }
     song.sel = (uint8_t)was;
     sync_reload = 1;

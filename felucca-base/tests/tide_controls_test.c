@@ -960,6 +960,56 @@ static void test_box_glide_clock(void)
     run(48);
 }
 
+/* b22: DISTANCE stays with the part as its ducker does: a factory sound by program change, plain (test_box_far) or gliding, leaves the part where it stands in the
+ * room, on both MORPH ends (End B is rolled inside the load: a value put back after it would leave End B at 0, and the fader would pull the part forward). The next
+ * load still finds the part as the last one left it (undo.after), so UNDO keeps its copy from before the first. A sound loaded on the unit and a saved one bring their own */
+static int32_t far_b(uint32_t p) { return *morph_bval(morph_ready(p), XW_BASE + X_FAR); }
+static void test_box_far(void)
+{
+    uint32_t ch, e, fk, k, same = 0, other = 0, su = 0, e0, first;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
+    run(48);
+    gl.on = gl.armed = 0;
+    ch = trk_midi_ch(0);
+    e0 = trk[0].eng_req;
+    first = slot_of(&trk[0]);
+    for (k = 0; k < UP_BANK; k++) {
+        if (up_used(k) || !sl_fac(k, &e, &fk))
+            continue;
+        if (eng_safe(e) == e0 && fk != trk[0].preset && !same) same = k + 1u;
+        else if (eng_safe(e) != e0 && !other && ds_value(ds_get(e, fk), P_DKDEP, 0) > 0) other = k + 1u;   /* (one with a ducker of its own: PUMP) */
+        else if (same && other && !su) su = k + 1u;
+    }
+    XV(&trk[0], X_FAR) = 20;
+    CHECK("box far: (a sound of the part's engine, one of another with a ducker of its own, and one saved with DISTANCE 20)", same && other && su && up_store_trk(&trk[0], su - 1u, "FAR 20", 0) == 3 && up_used(su - 1u));   /* (3: no flash in this build, kept in RAM) */
+    XV(&trk[0], X_FAR) = 64;
+    XV(&trk[1], X_FAR) = 33;
+    box_pc(ch, 0, same - 1u);
+    CHECK("box far: a factory sound by program change keeps the part's DISTANCE, End B's too", XV(&trk[0], X_FAR) == 64 && far_b(0) == 64);
+    CHECK("box far:   .. and the part is as the load left it (UNDO)", undo.keep && track_sig(&trk[0]) == undo.after);
+    box_pc(ch, 1, first);
+    CHECK("box far: an armed one, gliding to End B, keeps it on both ends", gl.on && gl_box && XV(&trk[0], X_FAR) == 64 && far_b(0) == 64);
+    glide_stop();
+    run(48);
+    trk[0].p[P_DKSRC] = 2; trk[0].p[P_DKDEP] = 60;
+    box_pc(ch, 0, other - 1u);
+    run(400);
+    CHECK("box far: one of another engine too, the part's ducker over the sound's own; part 2's DISTANCE is untouched", trk[0].eng_req != e0 && XV(&trk[0], X_FAR) == 64 && far_b(0) == 64 &&
+          trk[0].p[P_DKSRC] == 2 && trk[0].p[P_DKDEP] == 60 && XV(&trk[1], X_FAR) == 33);
+    box_pc(ch, 0, su - 1u);
+    CHECK("box far: a saved sound brings its own (20)", XV(&trk[0], X_FAR) == 20);
+    XV(&trk[0], X_FAR) = 64;
+    song.sel = 0;
+    (void)sl_load(same - 1u);
+    CHECK("box far: a factory sound loaded on the unit starts near (0), its ducker off", XV(&trk[0], X_FAR) == 0 && far_b(0) == 0 && trk[0].p[P_DKSRC] == 3);
+    XV(&trk[1], X_FAR) = 0;
+    (void)sl_restore(su - 1u);
+    ui_mode_set = DM_LAYER; duell_mode_req = DM_LAYER; duell_mode = DM_LAYER;
+    run(48);
+}
+
 /* owner 2026-12-07: "pump should be applied considerably, maybe over midi, kick pump -> yes definitely". The ducker is the part's: a sound load and a
  * box glide keep it (SRC MIDI, DEPTH 60 % here), and the kick note on the SIDECHAIN channel ducks the part */
 static uint32_t duck_busy(uint32_t p) { return duck_st[p].ph != 0u || duck_st[p].dn != 0; }
@@ -1088,6 +1138,7 @@ int main(void)
     test_box_glide();
     test_box_glide_clock();
     test_box_pump();
+    test_box_far();
     test_twist_stop();
     test_oct_reset_style();
     test_knob_steps();
