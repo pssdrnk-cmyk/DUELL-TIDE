@@ -11,7 +11,7 @@ const lines = readFileSync(new URL("./fixtures/patch_ranges.txt", import.meta.ur
 if (lines.length !== L.NENGINES) { console.log(`the file has ${lines.length} engines, the editor ${L.NENGINES}`); bad++; }
 for (const ln of lines) {
   const [e, rest] = ln.split(":"), cells = rest.split(";").map((c) => c.split(",").map(Number));
-  if (cells.length !== 156) { console.log(`engine ${e}: ${cells.length} values, not 156`); bad++; continue; }
+  if (cells.length !== 157) { console.log(`engine ${e}: ${cells.length} values, not 157`); bad++; continue; }
   cells.forEach(([min, max], w) => {
     const r = rangeOf(+e, w); n++;
     if (r.min !== min || r.max !== max) { bad++; if (bad < 20) console.log(`engine ${e} wide id ${w}: the unit ${min}..${max}, the editor ${r.min}..${r.max}`); }

@@ -1,4 +1,4 @@
-/* TIDE: the room behind the parts (included by fx.c before the mix stages).
+/* TIDE: the room behind the parts (included by fx.c before the mix stages): ECHO TO ROOM, KICK DUCK, DISTANCE.
  * ECHO TO ROOM: the delay's repeats go into the reverb, so the echoes of a stab melt into a room instead of standing dry in front of it. One amount for the unit (core.h G_ER,
  * song.rm[0], a device setting; ui.c room_sync; the audio side's copy er_sel), 0..127 on the sends' scale: 127 puts the delay's return (its MIX included, the mid of PING-PONG)
  * into the reverb as a REVERB send of 100 % would put a part. 0: not run, the mix bit for bit as before.
@@ -137,4 +137,30 @@ static __attribute__((noinline)) void room_rev_b(const int32_t *rev_in, int32_t 
     rev_tail_b(rev_in, wet, n);
     if (r)
         room_end(wet, n, &kd[1]);
+}
+
+/* DISTANCE (the FX page's K1, ext.h X_FAR, a value of the part: patch, multi and project hold it): the part steps back into the room. Its dry sound goes down on a cosine, 0 dB at 0,
+ * -3 dB at 64, -24 dB at 127, its sends stay as they are, so what is left is more and more the room's: a pad behind the 303 without another reverb. On the part's own
+ * accumulators (mix_gather, before the parts are summed): after its level, pan and SPREAD, whatever the sends' taps took. 0: not run, bit for bit as before.
+ * A knob, a CC or the MORPH moves it at most FAR_STEP a block, in lines inside the block: the whole way in 62 ms, no click under a held pad */
+#define FAR_STEP 384                                    /* 1.5 of the 127 a block */
+static inline __attribute__((always_inline)) int32_t far_gain(int32_t d) { return d ? sine_i(0x40000000u + (uint32_t)d * 31698u) : 32768; }   /* d Q8: cos(d / 127 x 86.4 degrees), Q15 */
+static __attribute__((noinline)) void room_far(uint32_t p, uint32_t n)
+{
+    part_acc_t *a = &pacc[p];
+    int32_t t = far_v[p] <= 127u ? far_v[p] * 256 : 0, d0 = far_d[p] < 0 ? t : far_d[p], d = d0 + clamp(t - d0, -FAR_STEP, FAR_STEP), g, s;
+    uint32_t i;
+    far_d[p] = d;
+    if (!(d0 | d))
+        return;
+    g = far_gain(d0);
+    s = far_gain(d) - g;
+    g *= 1 << CTL_LOG2;
+    for (i = 0; i < n; i++) {
+        uint32_t k;
+        g += s;
+        k = (uint32_t)(g >> CTL_LOG2) << 1;
+        a->l[i] = mulq16(a->l[i], k);
+        a->r[i] = mulq16(a->r[i], k);
+    }
 }

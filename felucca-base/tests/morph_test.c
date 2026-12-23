@@ -1750,6 +1750,7 @@ static uint32_t eb_hash(const int8_t *a, uint32_t n)
     return h;
 }
 /* the rolled End B of stored seeds, hashed (12 engines x 3 presets x 6 seeds x 3 AMOUNTs x 4 roll settings; the hash of cloud/base3-wave3, made by this same function there): editable B must not move one */
+static uint32_t seeds_far;                               /* rolls that moved DISTANCE (b22: ext slot 28, never rolled) */
 static uint32_t seeds_hash(void)
 {
     static const uint16_t SD[6] = {1, 2, 777, 4242, 40000, 65535};
@@ -1769,8 +1770,9 @@ static uint32_t seeds_hash(void)
                         morph_roll_cfg(0, 1u, SD[s], AM[a], cfg);
                         for (i = 0; i < P_COUNT; i++)
                             h = (h ^ (uint8_t)morph_cur(&mph[0], 1)[i]) * 16777619u;
-                        for (i = 0; i < NX; i++)
+                        for (i = 0; i < X_FAR; i++)     /* (the 28 slots the hash was made with; X28 DISTANCE came in b22: seeds_far) */
                             h = (h ^ (uint8_t)morph_curx(&mph[0], 1)[i]) * 16777619u;
+                        seeds_far += morph_curx(&mph[0], 1)[X_FAR] != XV(&trk[0], X_FAR);
                         for (i = 0; i < NFM; i++)
                             h = (h ^ mph[0].fh[1][mph[0].top[1]][i]) * 16777619u;
                     }
@@ -1788,6 +1790,7 @@ static void test_editb(void)
     check("the rolled End B of stored seeds is what the merged line rolls (hash of 12 engines x 3 presets x 6 seeds x 3 AMOUNTs x 4 settings; re-based 2026-10-21 on purpose and again for 1.0 (OFFSET is whole semitones, -36..+36: a rolled CUTOFF 2 clamps there; was 0xee93227e) and again for 1.1 (LOFI's WAVE is one list of 15, 0..14, and its PULSE WIDTH K4: the LOFI rolls change; was 0x9713594e); was 0x6cbffe82 (cloud/base3-wave3, then wave 6 = same) until ANALOG and TRIO got filter 1's cutoff steering back in morph.c; TIDE T0: 1.1's own 974d875 gives 0x2f8cb758 on Windows / llvm-mingw, the same as jam11: two hosts, one source)",
           (s1 = seeds_hash()) == 0xd5aa035eu);   /* (b22, re-based for the PHASE cut: with PHASE left out the code before the cut gives this number too; was 0xefdac84c) (b22, the VOICE cut: with VOICE left out the code before the cut gives this number too; was 0xea28c37b) (b22, the TRIO cut: with TRIO left out the code before the cut gives this number too; was 0x92fb3e8e) (b22, the LOFI cut, the same proof; was 0x7b9412ce) (b13 PR 2, re-based by proof: 11 weak sounds replaced; was 0xf94e8a28) (b13, re-based by proof, jam/repin.sh revert of the cause: the 12 ex-drum slots re-voiced; was 0x21ae99bb) (audit P09, re-based on purpose: ANALOG's new PW card (E4) is rolled like any card, so its seeds draw it; was 0xdd49dc9c) (audit P07, re-based on purpose: MORPH's RES ceilings in the exponential law's steps, morph.c MORPH_UF_RES 28 / MORPH_UF_RESBP 17; was 0x11db29c9 / 0x2f8cb758) */
     printf("morph: seeds hash 0x%08xu\n", (unsigned)s1);
+    check("no roll moves DISTANCE (b22, ext slot 28): End B's is the Original's", seeds_far == 0u);
     fresh(0, 1);
     busy(t);
     morph_set_amount(40);

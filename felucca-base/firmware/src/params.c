@@ -276,6 +276,7 @@ static const param_desc_t XTP[NX] = {
     [X_LFO1LVL] = PD("LVL", F_PCT, 0, 127, 127),   /* LFO 1 LEVEL: the LFO's master depth (127 = 100 %, today's behaviour; the matrix DEPTH slots multiply on top) */
     [X_LFO2LVL] = PD("LVL", F_PCT, 0, 127, 127),   /* LFO 2 LEVEL */
     [X_STRUM] = {"STRUM", F_INT, U_MS, 0, 100, 0, 0},   /* X27 (item 144): the CHORD page's K3, ms between a chord's tones, low to high (seq.c strum_block); 0 is OFF, as DUCK ATK's F_INT "ms" otherwise */
+    [X_FAR] = PD("FAR", F_PCT, 0, 127, 0),         /* X28 DISTANCE: the FX page's K1, the dry sound back behind the sends (fx.c room_far) */
 };
 static const param_desc_t XTP_SYNC[2] = {          /* CYCLE RISE / FALL with SYNC on: as ENV SYNC's ATK / DEC (ESYNC_DESC) */
     {"RISE", F_INT, 0, 0, 127, 10, ESYNC_NAMES},
@@ -949,14 +950,14 @@ static const page_t PAGES[] = {
     {"LFO 2 DEST", FAM_LFO, SC_TRACK, GR_LFO, {XW_BASE + X_LFO2, XW_BASE + X_L2RES2, XW_BASE + X_L2FMODE, XW_BASE + X_L2BLD}},   /* TWIN CUTOFF (the stored X_LFO2, also on TWIN MOD), TWIN RES, MULTI MODE, FILTER BLEND. P_L2PIT / P_L2FLT / P_L2SHP stay stored ids, never read; the matrix reaches the same destinations */
     {"MATRIX 1-4", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the slot (mod_ui_slot) */
     {"MATRIX 5-8", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M5SRC, P_M5DST, P_M5AMT}, VIS_M5}, /* DUELL: slots 5..8, the same layout */
-    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx.c mix_part): the part's DIST (FX page, KNOB 1) -> INSERT -> EQ -> DUCK -> level, pan and the
-     * sends (FX page KNOBS 2-4); the global buses (CHORUS, the delay, the REVERB) are GLO's pages */
-    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV}},
+    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx.c mix_part): the part's SATURATION (EQ 2/2, KNOB 4: the tone's page) -> INSERT -> EQ -> DUCK -> level, pan, DISTANCE
+     * (FX page KNOB 1, the dry sound alone) and the sends (FX page KNOBS 2-4); the global buses (CHORUS, the delay, the REVERB) are GLO's pages */
+    {"FX", FAM_FX, SC_TRACK, GR_FX, {XW_BASE + X_FAR, P_CHOR, P_DLY, P_REV}},
     {"INSERT 1/2", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* the track's INSERT (fx.c) */
     {"INSERT 2/2", FAM_FX, SC_TRACK, GR_INS, {P_IMIX, 0xFF, 0xFF, 0xFF}},  /* .. its dry / wet */
     {"EQ 1/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQLF, P_EQLG, P_EQMF, P_EQMG}},   /* DUELL (SPEC 5c.3): the part's EQ after its INSERT. No ON / OFF switch, each band's frequency then its gain:
                                                                              * K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; the panel draws the curve of the three bands (ui_graph.c graph_eq) */
-    {"EQ 2/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQMQ, P_EQHF, P_EQHG, 0xFF}},       /* .. K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN (K4 none) */
+    {"EQ 2/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQMQ, P_EQHF, P_EQHG, P_DIST}},     /* .. K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22: it was the FX page's K1, DISTANCE's place now) */
     {"DUCK 1/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKSRC, P_DKRATE, P_DKDEP, 0xFF}},   /* DUELL (SPEC 5c.4): the part's sidechain; KNOB 2 is RATE / THR / NOTE by SRC (duck_ctx_id) */
     {"DUCK 2/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKCRV, P_DKATK, P_DKRLS, 0xFF}},   /* the CURVE (a type) first, then the times */
     /* SCL (the button printed SEL): page 1 SCALE is GLOBAL (K1 SCALE, K2 ROOT, K3 OFF-SCALE SNAP / PLAY: the instrument's, core.h), page 2 CHORD is the
@@ -1205,7 +1206,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"SATN", "SATURATION"}, {"FBLND", "FILTER\nBLEND"}, {"FDRV", "FILTER\nDRIVE"}, {"MRES", "MULTI\nRES"}, {"TCUT", "TWIN\nCUTOFF"}, {"TRES", "TWIN\nRES"}, {"MMODE", "MULTI\nMODE"},   /* (the DEST pages' depth cards; the page names the source, the card the destination) */
     {"PHS", "PHASE"}, {"PHS2", "PHASE"}, {"RATE2", "RATE"}, {"WAVE2", "WAVE"}, {"FADE2", "FADE"}, {"SYNC2", "SYNC"},
     {"TRIG", "TRIGGER"}, {"TRIG2", "TRIGGER"}, {"POL", "POLARITY"}, {"POL2", "POLARITY"},   /* (no cryptic codes) */
-    {"SAT", "SATURATION"}, {"CHO", "CHORUS"}, {"DLY", "DELAY"}, {"REV", "REVERB"},
+    {"SAT", "SATURATION"}, {"FAR", "DISTANCE"}, {"CHO", "CHORUS"}, {"DLY", "DELAY"}, {"REV", "REVERB"},
     {"INSRT", "TYPE"}, {"LPF", "LOW-PASS"},
     {"SRC", "SOURCE"}, {"THR", "THRESHOLD"}, {"THRESH", "THRESHOLD"}, {"RLS", "RELEASE"},
     {"VOIC", "VOICING"}, {"TRN", "TRANSPOSE"}, {"TRANSP", "TRANSPOSE"}, {"TRGT", "TARGET"}, {"ORD", "ORDER"},

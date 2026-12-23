@@ -13,7 +13,12 @@
  *   WAY      down in 4 blocks to the depth, back in 200 ms, in lines; a second kick on the way and the depth turned while it is down make no jump
  *   WHAT     held down at 100 %: exactly the dry parts and the chorus are left, 6 reverbs x every delay mode, plain and modulated, STEREO / LAYER / DUEL
  *   DUEL     part 1's kick leaves part 2's side bit for bit alone, and the other way
- *   ONCE     the ring of before the kick goes down the same whether the part has its own MIDI ducker or not */
+ *   ONCE     the ring of before the kick goes down the same whether the part has its own MIDI ducker or not
+ * DISTANCE
+ *   DRY      a part at every value against itself at 0: its dry sound is a cosine down (0, -3, -24 dB), its three sends bit for bit the same, and back at 0 it is the same sound
+ *   WAY      0 to 127 and back at once under a steady sound: in lines, 62 ms, no jump; a part that was silent starts at its value
+ *   DUEL     part 1's DISTANCE leaves part 2's side alone, and the other way
+ *   MORPH    End B's DISTANCE half way up the fader is half of it */
 #define MODE_TEST_NO_MAIN 1
 #include "mode_test.c"
 #undef expect
@@ -400,6 +405,157 @@ static void t_kd_once(void)
     rx("the ring of before the kick goes down once: bit for bit the same with the part's own MIDI ducker at 100 % beside it", ok);
 }
 
+static void far_rest(void)                              /* DISTANCE 0, the parts silent (as mix_gather leaves one) */
+{
+    uint32_t p;
+    for (p = 0; p < NLIVE; p++) {
+        XV(&trk[p], X_FAR) = 0;
+        far_v[p] = 0;
+        far_d[p] = -1;
+    }
+}
+/* part 0's own block, taken from the mix as the parts are summed: the dry sound and the sends, 0.4 s of a held chord whose DISTANCE is v (after `at` blocks) */
+#define FAR_N (4u * FS / 10u / CTL)
+static int32_t far_dry[2][FAR_N * CTL], far_snd[2][3][FAR_N * CTL];
+static void far_take(uint32_t w, int32_t v, uint32_t at, int32_t v2)
+{
+    uint32_t b;
+    dsp_clean(DM_STEREO);
+    buses(5, DMD_DIGITAL, 60);
+    stab(0, 90, 100);
+    trk[0].p[P_SUS] = 110;
+    trk[0].p[P_CHOR] = 70;
+    trk[0].p[P_PAN] = 20;
+    far_rest();
+    kd_rest(0);
+    XV(&trk[0], X_FAR) = (int16_t)v;
+    rec_n = 0;
+    hit(0, 1);
+    for (b = 0; b < FAR_N; b++) {
+        if (b == at)
+            XV(&trk[0], X_FAR) = (int16_t)v2;
+        mblk(1);
+        memcpy(far_dry[w] + b * CTL, pacc[0].l, sizeof pacc[0].l);
+        memcpy(far_snd[w][0] + b * CTL, pacc[0].sc, sizeof pacc[0].sc);
+        memcpy(far_snd[w][1] + b * CTL, pacc[0].sd, sizeof pacc[0].sd);
+        memcpy(far_snd[w][2] + b * CTL, pacc[0].sr, sizeof pacc[0].sr);
+    }
+}
+static double far_db(uint32_t from)
+{
+    double a = 0, b = 0;
+    uint32_t i;
+    for (i = from; i < FAR_N * CTL; i++)
+        a += (double)far_dry[0][i] * far_dry[0][i], b += (double)far_dry[1][i] * far_dry[1][i];
+    return 10.0 * log10(b / a);
+}
+static void t_far_dry(void)
+{
+    static const uint8_t V[] = {1, 16, 32, 48, 64, 80, 96, 112, 127};
+    uint32_t k, ok = 1, oks = 1, same;
+    double d64 = 0, d127 = 0, last = 0;
+    far_take(0, 0, FAR_N, 0);
+    printf("room:   DISTANCE");
+    for (k = 0; k < sizeof V; k++) {
+        double d, w = 20.0 * log10(cos(V[k] / 127.0 * 86.384 * 3.14159265358979 / 180.0));
+        far_take(1, V[k], FAR_N, 0);
+        d = far_db(0);
+        printf("  %u %+.2f dB", V[k], d);
+        ok &= fabs(d - w) < 0.05 && d < last;
+        last = d;
+        oks &= !memcmp(far_snd[0], far_snd[1], sizeof far_snd[0]);
+        d64 = V[k] == 64u ? d : d64;
+        d127 = V[k] == 127u ? d : d127;
+    }
+    printf("\n");
+    rx("DISTANCE: the dry sound goes down on a cosine: about -3 dB at 64, -24 dB at 127", ok && fabs(d64 + 2.8) < 0.2 && fabs(d127 + 24.0) < 0.2);
+    rx("  .. the chorus, delay and reverb sends are bit for bit the same at every value", oks && far_snd[0][2][FS / 5u] != 0);
+    far_take(1, 127, FAR_N / 4u, 0);
+    same = !memcmp(far_dry[0] + (FAR_N / 4u + 90u) * CTL, far_dry[1] + (FAR_N / 4u + 90u) * CTL, (FAR_N - FAR_N / 4u - 90u) * CTL * sizeof far_dry[0][0]);
+    rx("  .. turned back to 0 under the held chord: bit for bit the sound that never was away", same && memcmp(far_dry[0], far_dry[1], CTL * 8u * sizeof far_dry[0][0]));
+    far_rest();
+}
+static void t_far_way(void)
+{
+    uint32_t b, i, at = 0, back = 0, bad = 0;
+    int32_t prev = 1 << 20, mx = 0, lo = 0;
+    far_rest();
+    far_d[0] = 0;                                       /* (it sounds) */
+    for (b = 0; b < 200u; b++) {
+        for (i = 0; i < CTL; i++)
+            pacc[0].l[i] = 1 << 20, pacc[0].r[i] = -(1 << 20);
+        far_v[0] = b < 100u ? 127u : 0u;
+        if (far_v[0] | far_d[0])
+            room_far(0, CTL);
+        for (i = 0; i < CTL; i++) {
+            int32_t s = abs(pacc[0].l[i] - prev);
+            prev = pacc[0].l[i];
+            mx = s > mx ? s : mx;
+            bad += abs(pacc[0].l[i] + pacc[0].r[i]) > 1;
+        }
+        if (!at && far_d[0] == 127 * 256)
+            at = b + 1u, lo = prev;
+        if (b >= 100u && !back && far_d[0] == 0)
+            back = b - 99u;
+    }
+    printf("room:   the whole way in %u blocks (%.0f ms), back in %u; the largest step a sample %.5f of the sound; at 127 %.4f of it\n", at, at * CTL * 1000.0 / FS, back, mx / 1048576.0, lo / 1048576.0);
+    rx("  .. 0 to 127 and back at once under a steady sound: in lines, about 60 ms each way, at most 1/1500 of the sound a sample, both sides alike", at == 85u && back == 85u && mx * 1500 < 1 << 20 && !bad && prev == 1 << 20);
+    far_take(0, 0, FAR_N, 0);
+    far_take(1, 127, FAR_N, 0);
+    for (i = b = 0; i < 8u * CTL; i++)
+        b += abs(far_dry[1][i]) > abs(far_dry[0][i]) / 15 + 2;
+    rx("  .. a part that was silent starts at its value (no fade over its first note)", b == 0u);
+    far_rest();
+}
+static void t_far_duel(void)
+{
+    static int32_t keep[2][MAXB * CTL];
+    uint32_t p, k, i, ok = 1, ch = 0;
+    for (p = 0; p < 2u; p++) {
+        for (k = 0; k < 2u; k++) {
+            dsp_clean(DM_SPLIT);
+            buses(5, DMD_DIGITAL, 90);
+            stab(0, 100, 80);
+            stab(1, 100, 80);
+            far_rest();
+            XV(&trk[p], X_FAR) = k ? 127 : 0;
+            rec_n = 0;
+            hit(0, 1), hit(1, 1);
+            mblk(FS / 2u / CTL);
+            if (!k)
+                memcpy(keep[0], rec_l, rec_n * 4u), memcpy(keep[1], rec_r, rec_n * 4u);
+        }
+        for (i = 0; i < rec_n; i++) {
+            ok &= p ? keep[0][i] == rec_l[i] : keep[1][i] == rec_r[i];
+            ch += p ? keep[1][i] != rec_r[i] : keep[0][i] != rec_l[i];
+        }
+    }
+    rx("DUEL: a part's DISTANCE is its own, the other side is bit for bit the same", ok && ch > 1000u);
+    far_rest();
+}
+static void t_far_morph(void)
+{
+    int32_t a, h, b;
+    dsp_clean(DM_STEREO);
+    stab(0, 60, 60);
+    far_rest();
+    XV(&trk[0], X_FAR) = 20;
+    morph_ready(0);
+    morph_roll_seed(0, 1u, 4242u);
+    a = morph_curx(&mph[0], 1)[X_FAR];
+    mph[0].fader = 127;
+    morph_b_set(0, XW_BASE + X_FAR, 120);
+    b = morph_curx(&mph[0], 1)[X_FAR];
+    mph[0].fader = 64;
+    hit(0, 1);
+    mblk(400);
+    h = far_v[0];
+    printf("room:   DISTANCE 20, End B's %d after a roll, then set to %d; the fader half way plays %d, the stored value is %d\n", a, b, h, XV(&trk[0], X_FAR));
+    rx("MORPH: a roll leaves DISTANCE alone, End B's can be set, half way the part plays half way between, the stored value stays", a == 20 && b == 120 && abs(h - 70) <= 2 && XV(&trk[0], X_FAR) == 20);
+    mph[0].fader = 0;
+    far_rest();
+}
+
 int main(void)
 {
     t_off();
@@ -412,6 +568,10 @@ int main(void)
     t_kd_what();
     t_kd_duel();
     t_kd_once();
+    t_far_dry();
+    t_far_way();
+    t_far_duel();
+    t_far_morph();
     printf("ROOM: %s\n", rbad ? "FAIL" : "PASS");
     return rbad != 0;
 }

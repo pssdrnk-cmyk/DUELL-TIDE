@@ -2,7 +2,7 @@
 // DUELL editor: a patch slot's STORED RECORD (firmware/src/upreset.c, "Chunk ... Record", PT_VER 4): read, built, described. The record is the unit's own form; PATCH_RAW
 // (EDITOR_PROTOCOL.md, cmd 84) moves it whole, so a patch survives a trip through a file bit for bit. Little endian:
 //   0 u16 length   2 slot (the unit sets it)   3 revision (the unit sets it)   4 flags   5 engine   6 category (0 none)   7 name, 12 bytes, 0-padded
-//   19 number of values   20 the values: a 20 byte bitmap (a bit per WIDE id: 0..126 the parameter ids, 127 never, 128..155 the extension slots) of the values off their stored default,
+//   19 number of values   20 the values: a 20 byte bitmap (a bit per WIDE id: 0..126 the parameter ids, 127 never, 128..156 the extension slots) of the values off their stored default,
 //   then those values in wide id order, each as (value - minimum) in the bits of its range (see rangeOf), LSB first, the stream padded to the byte
 //   [MB End B as values: morph.c's MBV block (parseEndB)] [PAT 32: 16 notes, 16 flags] [FM6 112: the 128 7-bit bytes of the FM6 patch packed 8 to 7] [AK: u16 length, then the arp / keys / sequencer block]
 // The AK block (upreset.c ak_build): g (groups), u16 bitmap by ordinal (a bit per value off its default), those values at range bits padded to the byte, then, with the SEQ group, a u16 step map and 7 bytes a stored step.
@@ -12,19 +12,19 @@
 import { L, P_E0, descOf, valueText } from "./layout.js";
 
 export const PTF = { PAT: 1, TR: 2, FM6: 4, MB: 8, AK: 32, W4: 64, CB: 128, ALL: 239 };   // TR (0.2.19): the loudness is the pair of P_TRIM and the record carries no mixer level (P_LEVEL); a record without it held it as P_LEVEL: read as the trim. (PT_VER 3's XB 16 and BM 64 are gone: a record with 16 is refused; b9: 64 is W4, ANALOG's WAVE takes 4 bits in the record's values and its End B block says so in its own flag 8: a record or block WITHOUT it was saved before b8, WAVE 0..6 in 3 bits, upreset.c PTF_W4 / morph.c MBV_W4)
-export const FIX = 20, VB = 20, WORST = 580;        // the fixed part; the values' bitmap; the biggest record there can be: the unit's PT_WORST (the firmware refuses a longer one; TIDE: 577 + MBV_FMT's 3)
-export const NX = 28, XW_BASE = 128;                // the extension slots (DUELL 1.1: NX 28)
-export const XB_DEFS = [64, 65, 64, 64, 64, 64, 64, 65, 64, 64, 64, 74, 134, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 191, 191, 64];   // slot k's default is XB_DEFS[k] - 64 (up_xb.h XB_DEFS: TWIN LINK is ON, SUB OCTAVE is -1, the two LFO LEVELs are 127)
+export const FIX = 20, VB = 20, WORST = 582;        // the fixed part; the values' bitmap; the biggest record there can be: the unit's PT_WORST (the firmware refuses a longer one; TIDE: 579 + MBV_FMT's 3)
+export const NX = 29, XW_BASE = 128;                // the extension slots (29 since b22: X28 DISTANCE)
+export const XB_DEFS = [64, 65, 64, 64, 64, 64, 64, 65, 64, 64, 64, 74, 134, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 191, 191, 64, 64];   // slot k's default is XB_DEFS[k] - 64 (up_xb.h XB_DEFS: TWIN LINK is ON, SUB OCTAVE is -1, the two LFO LEVELs are 127)
 export const XB_NAMES = ["TWIN ROUTE", "TWIN LINK", "TWIN KEY TRACK", "TWIN FILTER ENV DEPTH", "TWIN LFO 1 DEPTH", "TWIN LFO 2 DEPTH", "SUB LEVEL", "SUB OCTAVE", "SUB WAVE", "SUB HARMONICS",
   "CYCLE MODE", "CYCLE RISE", "CYCLE FALL", "CYCLE CURVE", "CYCLE SYNC",
-  "AMP ENV SATURATION", "FILTER ENV FILTER BLEND", "FILTER ENV FILTER DRIVE", "FILTER ENV MULTI RES", "CYCLE TWIN CUTOFF", "CYCLE PAN", "CYCLE PITCH", "LFO 2 TWIN RES", "LFO 2 MULTI MODE", "LFO 2 FILTER BLEND", "LFO 1 LEVEL", "LFO 2 LEVEL", "SPARE"];
+  "AMP ENV SATURATION", "FILTER ENV FILTER BLEND", "FILTER ENV FILTER DRIVE", "FILTER ENV MULTI RES", "CYCLE TWIN CUTOFF", "CYCLE PAN", "CYCLE PITCH", "LFO 2 TWIN RES", "LFO 2 MULTI MODE", "LFO 2 FILTER BLEND", "LFO 1 LEVEL", "LFO 2 LEVEL", "STRUM", "DISTANCE"];
 export const CATEGORIES = ["-", "BASS", "LEAD", "PAD", "PLUCK", "KEYS", "DRUM", "FX", "OTHER", "ACID"];
 const STORE_ZERO = new Set([27, 45, 48, 84, 92, 105, 111]);   // KEY TRK (0.2.22: the editor default is 32), CUT, SLOPE, LFO 2 TRIG, LFO 1 TRIG, DUCK CURVE, DUCK SRC (0.2.24: the editor default is OFF, 3; the store keeps PUMP, 0): 0 in the store (the editor defaults are 32, 82, 1, 1, 1, 1, 3)
 const AK_IDS = [17, 18, 19, 20, 21, 22, 23, 24, 127, 81, 82, 29, 30, 31, 32, 94];   // the ordinals 0..15: ARP x8, SCALE (retired: no id, 127), CHRD, VOIC, LEN DIV SWG GATE QNT
 const AK_GROUP = (o) => (o < 8 ? 1 : o < 11 ? 2 : 4);
 const P_SLEN = 29;                                  // the sequencer's LEN: at most 16 in a record
 
-// ---- the unit's range table: wide id w of an engine -> { min, max, def }. Ids 0..118 the part parameters (TP), 119..126 the engine's eight edit values, 127 the free entry (0 .. 0), 128..155 the extension slots (XTP)
+// ---- the unit's range table: wide id w of an engine -> { min, max, def }. Ids 0..118 the part parameters (TP), 119..126 the engine's eight edit values, 127 the free entry (0 .. 0), 128..156 the extension slots (XTP)
 export const widOk = (w) => (w >= 0 && w < 127) || (w >= XW_BASE && w < XW_BASE + NX);       // mbv_wid
 export function rangeOf(eng, w) {
   if (w === 127) return { min: 0, max: 0, def: 0 };
@@ -218,7 +218,7 @@ export function buildRecord({ engine, name, cat = 0, values, mb = null, pat = nu
   const mbb = mb && mb.length ? Uint8Array.from(mb) : null;
   if (mbb && endBSize(mbb, 0, mbb.length, engine) !== mbb.length) throw new Error("End B is not a block the unit takes.");
   const bm = new Uint8Array(VB), bits = new Uint8Array(VB * 16), at = { n: 0 }; let n = 0;
-  for (let w = 0; w < 156; w++) {
+  for (let w = 0; w < XW_BASE + NX; w++) {
     const ao = AK_IDS.indexOf(w);
     if (!widOk(w) || w === 0 || (ao >= 0 && (AK_GROUP(ao) & gm))) continue;
     let v, d;

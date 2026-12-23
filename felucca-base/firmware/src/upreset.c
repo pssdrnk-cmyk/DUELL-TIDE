@@ -27,7 +27,7 @@
  *   4 u8 flags PTF_*                      5 u8 engine              another chunk exists twice for a moment: the newer wins)
  *   6 u8 category (raw, 0 none)           7 12 bytes name, 0-padded                19 u8 nvalues (the bits set below)
  *   20 PT_VER 4: the values, SPARSE: a PT_VB (20) byte bitmap, a bit per wide id (0..126 the parameter ids, 127 never,
- *      128..155 the extension slots) that differs from its stored default (up_def: the engine's INIT, params.c, as the factory sounds' format, sounds.c;
+ *      128..156 the extension slots) that differs from its stored default (up_def: the engine's INIT, params.c, as the factory sounds' format, sounds.c;
  *      a slot's: XTP), then those values in wide id order, each in the bits of its range (param_desc_of: value - min, LSB first; morph.c wv_bits,
  *      bs_put), padded to the byte. Lossless: what a load fits a value to (param_fit) is what is stored. The ranges are part of the format: from the
  *      alpha on they stay as they are (pt_limits_ok)
@@ -65,7 +65,7 @@ typedef struct {
     uint8_t xb_n;                                /* the hand-set B edits (up_xb.h; EDITABLE_B_DESIGN section 3): their number (0: none) .. */
     xb_edit_t xb[XB_MAX];                        /* .. and the edits (absolute End B values). Nothing in this job reads or writes them but the store and the tests; job G does */
 } up_rec_t;
-_Static_assert(sizeof(up_rec_t) == 192u + NX + 2u + 4u * XB_MAX, "user preset record layout");
+_Static_assert(sizeof(up_rec_t) == ((192u + NX + 2u) & ~1u) + 4u * XB_MAX, "user preset record layout");
 _Static_assert(P_COUNT <= UP_PMAX * 2u && P_COUNT < 128, "user preset record: P_COUNT");
 /* 1.2 (Discussion #90): the sound's category (category.c CAT_*) in the record's last byte, packed[UP_CAT_AT]: the values take
  * np = P_COUNT (< 128) of its 144 bytes and nothing reads the others (up_valid neither); 0 there is CAT_NONE: listed by its engine,
@@ -229,7 +229,7 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 #define PT_NONE 0xFFFFu
 #define PT_NOCH 0xFFu                            /* a directory entry with no record */
 #define PT_FULL 4                                /* up_put: no chunk takes a new record (the 127th of slots 1..128, the 25th of 129..182: STORE FULL) */
-#define PT_VB 20u                                /* PT_VER 4: the values' bitmap, a bit per wide id (0..126 the ids, 127 never, 128..155 the extension slots) */
+#define PT_VB 20u                                /* PT_VER 4: the values' bitmap, a bit per wide id (0..126 the ids, 127 never, 128..156 the extension slots) */
 #define PTF_PAT 1u
 #define PTF_TR 2u                                /* the TRIM form: the loudness is the pair of P_TRIM (the PATCH TRIM) and the record carries no MIXER LEVEL (P_LEVEL is never written). A record
                                                   * WITHOUT it stores the loudness as P_LEVEL: up_rec reads that as the trim. Always set in a record written */
@@ -249,23 +249,23 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 #define AK_STEP_N 7u                             /* PT_VER 4: a step in the AK block: ps_pack_step's bytes 0..5 and 8 (6 and 7, a drum lane, are always 0: left out) */
 #define AK_VMAX 8u                               /* the AK block's fifteen values at the bits of their ranges (64 bits; pt_limits_ok) */
 /* the worst record (PT_VER 4, measured on every engine's ranges, ROLL_CHAIN_CHANGE.md): PT_VMAX_SEQ the Original's values when the AK block carries its
- * fifteen (the worst engine: 820 bits, every value off its default), PT_VMAX all of them but the MIXER LEVEL (884 bits). AK_WORST is a block with all its
+ * fifteen (the worst engine: 827 bits, every value off its default), PT_VMAX all of them but the MIXER LEVEL (891 bits). AK_WORST is a block with all its
  * values and all sixteen steps (u16 length, g, ordinal bitmap, values, step map, steps); PT_W_SEQ a record that carries it with an FM6 patch and End B at
  * its biggest (MBV_MAX: every value the morph moves differs, the marks, the FM6 bytes) and no pattern of its own (the block's steps are it); PT_W_PLAIN one
  * with no block but the pattern and the patch. PT_K of the worst fit a chunk (its 4-byte header included), PT_MAX = PT_NCH x PT_K always fit: the limit of
  * the store (test: patch_test) */
-#define PT_VMAX_SEQ 103u
-#define PT_VMAX 111u
+#define PT_VMAX_SEQ 104u
+#define PT_VMAX 112u
 #define AK_WORST (2u + 1u + 2u + AK_VMAX + 2u + AK_STEP_N * AK_NS)
-#define PT_W_SEQ (PT_FIX + PT_VB + PT_VMAX_SEQ + MBV_MAX + UPF_PK + AK_WORST)        /* 20 + 20 + 103 + 195 + 112 + 127 = 577 (TIDE: MBV_MAX 198, 580) */
-#define PT_W_PLAIN (PT_FIX + PT_VB + PT_VMAX + MBV_MAX + 32u + UPF_PK)               /* 490 (TIDE: 493) */
+#define PT_W_SEQ (PT_FIX + PT_VB + PT_VMAX_SEQ + MBV_MAX + UPF_PK + AK_WORST)        /* 20 + 20 + 104 + 196 + 112 + 127 = 579 (TIDE: MBV_MAX 199, 582) */
+#define PT_W_PLAIN (PT_FIX + PT_VB + PT_VMAX + MBV_MAX + 32u + UPF_PK)               /* 492 (TIDE: 495) */
 #define PT_WORST (PT_W_SEQ > PT_W_PLAIN ? PT_W_SEQ : PT_W_PLAIN)
 #define PT_K ((PT_CAP - PT_HDR) / PT_WORST)
 #define PT_MAX (PT_NCH * PT_K)                   /* 132 records of the worst size (TIDE: 126): at least the 128 slots without TIDE (a chunk takes a NEW record only under PT_K) */
 #if FELUCCA_FLASH
 _Static_assert(PT_CAP + ST_PAYLOAD_OFF == ST_PAYLOAD_END && PT_CAP <= ST_PAYLOAD_MAX, "a patch chunk is one storage object whose payload ends at 0xF00");
 #endif
-_Static_assert(PT_WORST == 577u + TIDE_MBV_FMT_N && PT_K == 6u && PT_WORST * PT_K + PT_HDR <= PT_CAP && PT_MAX == 150u && PT_MAX <= UP_SLOTS && AK_WORST <= AK_MAX, "the store's limit: 6 records of the worst size fit a chunk; b12: 25 chunks, 150 records for the 182 slots");
+_Static_assert(PT_WORST == 579u + TIDE_MBV_FMT_N && PT_K == 6u && PT_WORST * PT_K + PT_HDR <= PT_CAP && PT_MAX == 150u && PT_MAX <= UP_SLOTS && AK_WORST <= AK_MAX, "the store's limit: 6 records of the worst size fit a chunk; b12: 25 chunks, 150 records for the 182 slots");
 _Static_assert(TIDE_PT_NOLD * PT_K == 126u && (PT_NCH - TIDE_PT_NOLD) * PT_K == 24u, "b12: the two rooms, 126 records for slots 1..128 and 24 for 129..175 (editor duellbackup.js PATCH_CAP_*)");
 _Static_assert(UP_SLOTS <= UP_VSLOTS && UP_SLOTS <= 255u && TIDE_PT_NOLD < PT_NCH, "b12: a slot per place (the record's slot byte, pt_dir; UP_SLOTS itself is pt_write's 'no slot to cut'); the shipped"
                " list has exactly 175 places (patch_test), a test list with more (xvalues' extra sound) has read-only places past the slots, as before b12");

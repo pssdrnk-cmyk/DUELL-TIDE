@@ -15,10 +15,10 @@ export const NPART = 2;
 
 // ---- the extension slots (cloud job I; firmware ext.h, params.c XTP; protocol scope 2): 15 stored values that have no parameter id. A part holds them in part.x[k] (k 0 .. NX-1, read through
 // GET / TRACK_PARAM scope 2); a page or card refers to one by scope 2 and its slot number (pageControls: a page id of XW_BASE + k is slot k). X: the slot numbers by name (L.XID)
-export const NX = L.NX ?? 0;   // (DUELL 1.1: 28; X0 .. X27 are used: X27 is STRUM (item 144; it held the KEY OFFSET for a while, removed 2026-10-27, then was spare))
+export const NX = L.NX ?? 0;   // (29 since b22: X0 .. X28 are used: X28 is DISTANCE, X27 is STRUM (item 144; it held the KEY OFFSET for a while, removed 2026-10-27, then was spare))
 export const XW_BASE = L.XW_BASE ?? 128;
 // DUELL 1.1: the slot numbers 15 .. 26 by name (firmware ext.h; layout.json's XID lists the first fifteen): the DEST cards and the LFO LEVELs. A unit that reports fewer slots keeps its own (unit.js reads only what INFO says).
-export const X = { ...(L.XID ?? {}), X_AMPSAT: 15, X_E2BLND: 16, X_E2DRV: 17, X_E2RES: 18, X_CYTW: 19, X_CYPAN: 20, X_CYPIT: 21, X_L2TWR: 22, X_L2MOD: 23, X_L2BLND: 24, X_L1LVL: 25, X_L2LVL: 26, X_STRUM: 27 };
+export const X = { ...(L.XID ?? {}), X_AMPSAT: 15, X_E2BLND: 16, X_E2DRV: 17, X_E2RES: 18, X_CYTW: 19, X_CYPAN: 20, X_CYPIT: 21, X_L2TWR: 22, X_L2MOD: 23, X_L2BLND: 24, X_L1LVL: 25, X_L2LVL: 26, X_STRUM: 27, X_FAR: 28 };
 export const xDefaults = () => (L.XTP ?? []).map((d) => d.def);
 // the descriptor of slot k of this part: the stored range, CYCLE's RISE and FALL as note values while its own SYNC switch is on
 export function xdescOf(part, k) {

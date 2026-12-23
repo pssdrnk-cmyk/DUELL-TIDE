@@ -122,6 +122,7 @@ One map for the whole unit. A CC on a part's channel moves that part; "both part
 | 95 | INSERT MIX | Effects 5 Depth | the part of the channel |
 | 102 | MORPH ROLL: 0 to 42 rolls End A, 43 to 84 nothing, 85 to 127 rolls End B | Undefined | the part of the channel |
 | 103 | MORPH AMOUNT | Undefined | the part of the channel |
+| 108 | DISTANCE (b22) | Undefined | the part of the channel |
 | 114 | CYCLE MODE | Undefined | the part of the channel |
 | 115 | CYCLE RISE | Undefined | the part of the channel |
 | 116 | CYCLE FALL | Undefined | the part of the channel |

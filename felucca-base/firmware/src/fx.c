@@ -1486,6 +1486,9 @@ typedef struct {
     int32_t fc[CTL], fd[CTL], fr[CTL];
 } part_acc_t;
 _Static_assert(sizeof(part_acc_t) == 8u * CTL * sizeof(int32_t), "part_acc_t is eight arrays of CTL (mix_gather indexes them as one)");
+static uint8_t far_v[NLIVE];                            /* DISTANCE (fx_room.c room_far): each part's value as its block played it (acc_prep: the MORPH's, inside the block) */
+static int32_t far_d[NLIVE];                            /* .. where its fade is, Q8; under 0: the part was silent, it starts at its value */
+static void room_far(uint32_t p, uint32_t n);
 static part_acc_t pacc[NLIVE];
 static uint8_t pacc_on[NLIVE];                          /* the part wrote its accumulators this block: bit 0 l / r, bits 1..3 the sends sc / sd / sr that are not 0, bit 4 the floors fc / fd / fr (a silent part writes none: mix_gather skips it) */
 
@@ -2465,6 +2468,7 @@ static __attribute__((noinline)) void acc_prep(const mixpart_t *m)
     const track_t *t = m->t;
     uint32_t sn = m->bs->snd_st != SND_OFF;
     pacc_on[m->pp] = (uint8_t)(1u | (sn && t->p[P_CHOR] ? 2u : 0u) | (sn && t->p[P_DLY] ? 4u : 0u) | (sn && t->p[P_REV] ? 8u : 0u));
+    far_v[m->pp] = (uint8_t)XV(t, X_FAR);
 }
 
 /* PAN, PATCH LEVEL and the sends moved by the MATRIX without a step: mod_begin writes the modulated values once a block, so the plain mix's gains (left / right, the level, the three sends)
@@ -3330,8 +3334,12 @@ static __attribute__((noinline)) void mix_gather(uint32_t n, const blockstate_t 
 #endif
         spread_post(p, n, bs);                          /* (hunt1: SPREAD's gains in a line while a route or the MORPH moves them; changes pacc_on) */
         on = pacc_on[p];
-        if (!on)
+        if (!on) {
+            far_d[p] = -1;
             continue;
+        }
+        if (far_v[p] | far_d[p])
+            room_far(p, n);                             /* DISTANCE: the dry sound back, the sends as they are (0: this test only) */
         am &= on;
         om |= on;
         if (!nl)

@@ -9,10 +9,10 @@
 #define DUELL_EXT_H_CONST
 
 /* --- extension slots: 15 stored values that have no old parameter id (EXTENSION_BLOCK_PLAN 2A) --------------------------------- */
-#define NX 28                   /* slots in a part's value list: X0 .. X27 used (X15 .. X26 are the DEST cards and the LFO LEVELs, X27 the chord keys' STRUM) */
+#define NX 29                   /* slots in a part's value list: X0 .. X28 used (X15 .. X26 are the DEST cards and the LFO LEVELs, X27 the chord keys' STRUM, X28 DISTANCE) */
 #define XW_BASE 128             /* wide id of slot 0: wide ids 0..126 are the core ids, 127 is reserved (the motion escape), 128.. the slots */
 #define XWID(k) (XW_BASE + (k)) /* the wide id of slot k (X_ROUTE 128 .. X_LFO2LVL 154) */
-#define EXT_P_LEN (XW_BASE + NX)    /* length of track_t.p[]: 156 (index 127 stays empty); P_COUNT stays 127, every store and format counts that */
+#define EXT_P_LEN (XW_BASE + NX)    /* length of track_t.p[]: 157 (index 127 stays empty); P_COUNT stays 127, every store and format counts that */
 #define XV(t, k) ((t)->p[XW_BASE + (k)])    /* extension value k of part t */
 /* MX_AMT (also the direct depth cards ENV / LFO to PIT, FLT, SHP and TWIN ENV 2 / LFO 1 / LFO 2): a depth at the top of its knob is a true 100 %: +63 acts as 64 (the whole range, as the shifts take 64), so the +100 % shown is what happens.
  * Below 0 and at 0 nothing changes (-64 is already 100 %); +32 .. +63 grow by one step (63 -> 64 is +1.6 %, 32 -> 33 +3.1 %), +1 .. +31 are unchanged */
@@ -52,9 +52,12 @@ enum {                          /* slot numbers (the wide id is 128 + slot) */
      * tones at once, as before), 1..100 ms (seq.c strum_block). STORED WITH THE PATCH (no core id is free: P_COUNT is 127 and every store counts it; this slot is in every record,
      * multi, project and the editor protocol at its default 0). A save from a build that stored its KEY OFFSET here
      * plays that value as a STRUM time */
-    X_STRUM                     /* X27 155  STRUM: 0..100 ms (0 OFF) */
+    X_STRUM,                    /* X27 155  STRUM: 0..100 ms (0 OFF) */
+    /* X28: DISTANCE (b22): the FX page's K1, how far back the part stands: its dry sound goes down on cos (0 dB .. -24 dB at 127) while its sends stay (fx.c room_far). 0 = near, not run.
+     * A record without it (every older one) reads 0. Morphs as the sends do, never rolled */
+    X_FAR                       /* X28 156  DISTANCE: 0..127 */
 };
-_Static_assert(X_CYSYNC == 14 && X_LFO2LVL == 26 && X_STRUM == NX - 1 && XWID(X_ROUTE) == 128 && XWID(X_STRUM) == 155, "ext slots: X0..X27 used (X27 STRUM), wide ids 128..155");
+_Static_assert(X_CYSYNC == 14 && X_LFO2LVL == 26 && X_STRUM == 27 && X_FAR == NX - 1 && XWID(X_ROUTE) == 128 && XWID(X_FAR) == 156, "ext slots: X0..X28 used (X28 DISTANCE), wide ids 128..156");
 
 /* --- the matrix: new destinations 51..55 and source 15 (mod.c holds the lists and a _Static_assert ties them to these numbers; append-only) --------- */
 #define EXT_MD_CUT2   51        /* destination CUTOFF 2 (per note) */

@@ -72,11 +72,11 @@ function expectRecord(eng, name, cat, entries, after = [], flags = PTF.CB | PTF.
 {
   const v = storeDefaults(0); v[ID.P_TRIM] = 99;
   const X0 = XB_DEFS.map((d) => d - 64), base = expectRecord(0, "XB BASE", 2, [[ID.P_TRIM, 99]]);
-  ok(XB_DEFS.length === NX && WORST === 580 && !("XB" in PTF) && !("BM" in PTF) && PTF.ALL === 239 && PTF.W4 === 64 && PTF.MB === 8 && XB_DEFS[1] === 65 && XB_DEFS[7] === 65 && XB_DEFS[11] === 74 && XB_DEFS[12] === 134 && XB_DEFS.filter((d) => d === 64).length === 22,
-     "values: the extension flag (16) and the bitmap flag are gone (64 is b9's W4), 28 slots, TWIN LINK and SUB OCTAVE default to stored 65, CYCLE RISE and FALL to 74 and 134, 22 of the 28 at 64 (DUELL 1.1), WORST is the unit's 580 (TIDE: 577 + MBV_FMT)");
+  ok(XB_DEFS.length === NX && NX === 29 && WORST === 582 && !("XB" in PTF) && !("BM" in PTF) && PTF.ALL === 239 && PTF.W4 === 64 && PTF.MB === 8 && XB_DEFS[1] === 65 && XB_DEFS[7] === 65 && XB_DEFS[11] === 74 && XB_DEFS[12] === 134 && XB_DEFS.filter((d) => d === 64).length === 23,
+     "values: the extension flag (16) and the bitmap flag are gone (64 is b9's W4), 29 slots, TWIN LINK and SUB OCTAVE default to stored 65, CYCLE RISE and FALL to 74 and 134, 23 of the 29 at 64 (b22: DISTANCE), WORST is the unit's 582 (TIDE: 579 + MBV_FMT)");
   ok(same(buildRecord({ engine: 0, name: "XB BASE", cat: 2, values: v }), base) && same(buildRecord({ engine: 0, name: "XB BASE", cat: 2, values: v, ext: X0 }), base), "values: every slot at its default writes no slot: the same record as without ext");
   const pr = parseRecord(base);
-  ok(pr.ok && same(pr.xv, X0) && pr.mb === null && pr.values[ID.P_TRIM] === 99, "values: a record without a slot reads the 28 default slots and no End B");
+  ok(pr.ok && same(pr.xv, X0) && pr.mb === null && pr.values[ID.P_TRIM] === 99, "values: a record without a slot reads the 29 default slots and no End B");
   const e1 = X0.slice(); e1[6] = 10;                      // SUB LEVEL (X6, wide id 134) = 10
   const r1 = buildRecord({ engine: 0, name: "XB BASE", cat: 2, values: v, ext: e1 }), p1 = parseRecord(r1);
   ok(same(r1, expectRecord(0, "XB BASE", 2, [[ID.P_TRIM, 99], [134, 10]])) && p1.ok && p1.xv[6] === 10 && p1.xv.filter((x, k) => x !== X0[k]).length === 1, "values: one slot off its default is one more value (wide id 134, 7 bits) after the parameters, and reads back");
@@ -114,7 +114,7 @@ function expectRecord(eng, name, cat, entries, after = [], flags = PTF.CB | PTF.
   const pC = parseRecord(buildRecord({ engine: 0, name: "ARP", values: v, ak: akC }));
   ok(pC.ok && pC.ak.groups === 7 && pC.ak.steps === 2 && !parseRecord(buildRecord({ engine: 0, name: "ARP", values: v, ak: [17, 0, ...akC.slice(2, 19)] })).ak, "arp block: the SEQ group has a step map and 7 bytes a step; a step missing makes the block no block (the arp is off)");
   ok(parseRecord(buildRecord({ engine: 0, name: "ARP", values: v, ak: akD })).ak === null, "arp block: the retired SCALE ordinal (8) in the bitmap makes the block no block");
-  ok(await rejects(async () => buildRecord({ engine: 0, name: "X", values: storeDefaults(0), ext: [0] }), /28/) && await rejects(async () => buildRecord({ engine: 0, name: "X", values: storeDefaults(0), mb: [1, 2, 3] }), /End B/), "build: a short slot list and bytes that are no End B block are refused");
+  ok(await rejects(async () => buildRecord({ engine: 0, name: "X", values: storeDefaults(0), ext: [0] }), /29/) && await rejects(async () => buildRecord({ engine: 0, name: "X", values: storeDefaults(0), mb: [1, 2, 3] }), /End B/), "build: a short slot list and bytes that are no End B block are refused");
   const rc = parseRecord(buildRecord({ engine: 0, name: "CLAMP", values: storeDefaults(0), ext: X0.map((d, k) => (k === 6 ? 500 : d)) }));
   ok(rc.ok && rc.xv[6] === 127, "build: slot values are held to -64 .. +127");
   const d2 = describeRecord(p1);
@@ -149,7 +149,7 @@ function storeDefault0() { const d = storeDefaults(0); return d[45] === 0 && d[4
   ok((await begin(5, rec0.length, b5(bkCrc(rec0))))[2] === 0 && (await raw([4, 5]))[2] === 2, "PATCH_RAW: a commit before all bytes arrived: rc 2");
   ok((await raw([3, 5, 0, 0, 0]))[2] === 5, "PATCH_RAW: a piece after a failed commit is stale (rc 5)");
   ok((await begin(5, 100, b5(1)))[2] === 0 && (await raw([3, 5, 1, 0, 0, 0]))[2] === 1 && (await raw([5, 5]))[2] === 0 && (await raw([3, 5, 0, 0, 0]))[2] === 5, "PATCH_RAW: out of order is rc 1, abort ends the transfer");
-  ok((await begin(128, 100, b5(0)))[2] === 1 && (await begin(0, 19, b5(0)))[2] === 1 && (await begin(0, 581, b5(0)))[2] === 1 && (await begin(0, 580, b5(0)))[2] === 0 && (await raw([5, 0]))[2] === 0 && (await raw([9, 0]))[2] === 1, "PATCH_RAW: slot 128, a length under 20 or over the biggest record (PT_WORST 580 with TIDE; 580 itself is accepted), an unknown op: rc 1");
+  ok((await begin(128, 100, b5(0)))[2] === 1 && (await begin(0, 19, b5(0)))[2] === 1 && (await begin(0, 583, b5(0)))[2] === 1 && (await begin(0, 582, b5(0)))[2] === 0 && (await raw([5, 0]))[2] === 0 && (await raw([9, 0]))[2] === 1, "PATCH_RAW: slot 128, a length under 20 or over the biggest record (PT_WORST 582 with TIDE; 582 itself is accepted), an unknown op: rc 1");
 }
 
 // ---- the file: round trips

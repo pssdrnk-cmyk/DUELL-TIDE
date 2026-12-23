@@ -213,6 +213,7 @@ static const mtag_t MTX[NX] = {
      * held like AMP ENV to PITCH and LFO 1 to PITCH. X25 / X26 (the LFO LEVELs) never roll; X27 (STRUM) is not rolled either (morph_tag stops at X_L2BLD) */
     [X_ESAT] = T_C, [X_E2BLD] = T_C, [X_E2DRV] = T_C, [X_E2RES] = T_C, [X_CYCUT2] = T_C, [X_CYPAN] = T_C,
     [X_L2RES2] = T_CF(MF_CAP, 32), [X_L2FMODE] = T_CF(MF_CAP, 32), [X_L2BLD] = T_CF(MF_CAP, 32),
+    [X_FAR] = T_C,                                       /* DISTANCE blends as the sends do; no roll reaches it (morph_twin_roll stops at X_L2BLD) */
 };
 #define MORPH_OLD(id) ((id) == P_RES2 || (id) == P_DRV2 || (id) == P_TWTYPE || (id) == P_BLEND || (id) == P_CUT2)   /* the five ids the TWIN FILTER took over */
 
@@ -323,7 +324,7 @@ static mtag_t morph_tag(const engine_t *e, const int8_t *o, uint32_t id, uint32_
     mtag_t g = T_EX;
     uint32_t i, k;
     if (id >= P_COUNT) {                                 /* an extension slot (ext.h): MTX; 127, CYCLE to PITCH, the LFO LEVELs and STRUM: never */
-        if (id < XW_BASE || id > XW_BASE + X_L2BLD || id == XW_BASE + X_CYPIT)
+        if (id < XW_BASE || (id > XW_BASE + X_L2BLD && id != XW_BASE + X_FAR) || id == XW_BASE + X_CYPIT)
             return g;
         return morph_twin_gate(morph_cfg_tag(MTX[id - XW_BASE], e, id, stereo), o, id);
     }
@@ -2166,7 +2167,7 @@ static uint32_t morph_sig(void)
  * load sound the same.
  *   [0]      flags: MBV_PINS (the marks of the values set by hand follow), MBV_FMB (FM6: End B's 65 patch bytes follow)
  *   [1]      the part's AMOUNT knob + 1 (0: not stored)
- *   [2..21]  a bit per wide id (bit w: byte 2 + w / 8, bit w % 8; 0..126 the ids, 127 never, 128..155 the extension slots): End B differs from the
+ *   [2..21]  a bit per wide id (bit w: byte 2 + w / 8, bit w % 8; 0..126 the ids, 127 never, 128..156 the extension slots): End B differs from the
  *            Original there (the Original: the values the same record / project stores)
  *            then the values of the set bits in wide id order, each in the bits of its stored range (param_desc_of(engine, w): value - min), LSB first,
  *            a bitstream padded to the byte
@@ -2183,9 +2184,9 @@ static uint32_t morph_sig(void)
 #define MBV_W4 8u                                        /* (4 is MBV_FMT, TIDE) */
 #define MBV_HDR 22u
 #define MBV_FMN ((NFM * 7u + 7u) / 8u)                   /* 57 */
-#define MBV_VMAX 96u                                     /* the values' most bytes: every wide value but mbv_never's at the worst engine (764 bits, the placeholder of the removed engines; FM6 747); morph_bv_limits_ok */
-#define MBV_MAX (MBV_HDR + MBV_VMAX + PIN_BYTES + MBV_FMN + TIDE_MBV_FMT_N)   /* 195 (TIDE: 198) */   /* TIDE hook (H9) */
-_Static_assert(PIN_BYTES == 20u && EXT_P_LEN <= 160u && MBV_FMN == 57u && MBV_MAX == 195u + TIDE_MBV_FMT_N, "MBV: the two bitmaps and the FM6 bytes");
+#define MBV_VMAX 97u                                     /* the values' most bytes: every wide value but mbv_never's at the worst engine (771 bits, the placeholder of the removed engines; FM6 754); morph_bv_limits_ok */
+#define MBV_MAX (MBV_HDR + MBV_VMAX + PIN_BYTES + MBV_FMN + TIDE_MBV_FMT_N)   /* 196 (TIDE: 199) */   /* TIDE hook (H9) */
+_Static_assert(PIN_BYTES == 20u && EXT_P_LEN <= 160u && MBV_FMN == 57u && MBV_MAX == 196u + TIDE_MBV_FMT_N, "MBV: the two bitmaps and the FM6 bytes");
 static int mbv_wid(uint32_t w) { return w < P_COUNT || (w >= XW_BASE && w < EXT_P_LEN); }
 static int mbv_never(uint32_t w)                         /* a wide value End B never differs in */
 {
@@ -2198,7 +2199,7 @@ static int mbv_never(uint32_t w)                         /* a wide value End B n
     }
     return 0;
 }
-_Static_assert(X_L2BLD + 3u == NX - 1u, "mbv_never: X25 .. X27 are the last three slots");
+_Static_assert(X_L2BLD + 3u == X_STRUM && X_FAR == NX - 1u, "mbv_never: X25 .. X27; X28 DISTANCE morphs");
 static uint32_t wv_bits(uint32_t eng, uint32_t w)        /* the bits of wide value w's stored range (engine eng) */
 {
     const param_desc_t *d = param_desc_of(eng % NENGINES, w);

@@ -570,7 +570,7 @@ static void step_set_nudge(step_t *s, int32_t v)
                                   * extension slot in its value byte and the next record carries the value. No real parameter id is 127 (the assert below) */
 #define MOTION_ID(e) ((uint32_t)(e)->param & 0x7Fu)
 /* Every matrix destination can be locked: the record's target is a 0..255 "TARGET ID" (MOTION_TID). 0..126 are the P_ ids; the place byte uses bit 6 for the track
- * (two parts) and bit 7 is the EXTENDED flag: the id's 7 bits then name target 128 + id. 128..155 are the extension slots by their wide ids (ext.h XW_BASE + slot; SUB LEVEL is the one the
+ * (two parts) and bit 7 is the EXTENDED flag: the id's 7 bits then name target 128 + id. 128..156 are the extension slots by their wide ids (ext.h XW_BASE + slot; SUB LEVEL is the one the
  * matrix offers), 192 + d the VIRTUAL targets of the matrix destinations that have no stored value of their own (d = the destination number: PITCH, TIMBRE, VOICE AMP, the bus values, SPACE):
  * their value is an AMOUNT, -64..+63, added like a matrix amount at a full-size source (mod.c mod_begin, lk_virt). Same 3 bytes a record, same disk layouts */
 #define MOTION_XFLAG 0x80u
@@ -715,6 +715,7 @@ typedef struct track {
     uint8_t vrm;                 /* the DEST cards' virtual per-note routes (mod.c VR): bit 0 CYCLE to TWIN CUTOFF, bit 1 CYCLE to PITCH */
     union { uint8_t rsv_sz[1]; uint8_t lvc; };   /* TIDE live graphs: the pad byte, or the latest note's effective cutoff of filter 1, Q8 dial steps >> 7 (voice.c, voice_chain.c write it; ui_live.c reads it; the audio never does; filter 2's is tide_lvc2[]) */
     uint8_t arp_nz;              /* (the pad's other byte) bit 0: arp_note, bit 1..3: arp_ch[0..2] sounds MIDI note 0 (its value 0 reads as none; seq.c ARP_UP) */
+    uint8_t rsv_16[12];          /* b22: p[] grew by DISTANCE (ext.h X28, and two bytes of padding): the size stays a multiple of 16 (below) */
 } track_t;
 /* the audio ISR indexes trk[] with a multiply by a small immediate and a shift while the size is a multiple of 16; 1.5's
  * new track parameters (the INSERT, the filter TYPE, ENV SYNC) and state would make it no multiple (the constant
@@ -726,7 +727,7 @@ _Static_assert(P_EQLG == PL_ED_FX && P_M5SRC == PL_FM1_ATK && P_E2ATK == P_M8AMT
 _Static_assert(P_LWAVE == P_LRATE + 1 && P_LFADE == P_LRATE + 3 && P_LPOL == P_LSYNC + 2 && P_L2WAVE == P_L2RATE + 1 &&
                P_L2FADE == P_L2RATE + 3 && P_L2POL == P_L2SYNC + 2, "LFO ids in a row");
 _Static_assert(sizeof(track_t) % 16u == 0, "track_t: a multiple of 16 bytes (a cheap trk[] index on the target)");
-_Static_assert(P_COUNT < XW_BASE && EXT_P_LEN == 156, "ext.h: the grown p[] (P_COUNT 127, a gap at 127, NX slots)");
+_Static_assert(P_COUNT < XW_BASE && EXT_P_LEN == 157, "ext.h: the grown p[] (P_COUNT 127, a gap at 127, NX slots)");
 _Static_assert(P_COUNT <= MOTION_ESC && XW_BASE == MOTION_ESC + 1u, "no real parameter id is 127 (MOTION_ESC, the reserved extension escape); the slots' wide ids start at 128");
 #define DUELL_EXT_TYPES_DONE
 #include "ext.h"                /* second time: the hook declarations */

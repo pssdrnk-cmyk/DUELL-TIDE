@@ -139,6 +139,7 @@ export const XPART = {
   26: ["LEVEL", "The master depth of LFO 2: it scales every amount LFO 2 sends. 100 % is LFO 2 as it always was."],
   // (slot 27 held the KEY OFFSET for a while, removed 2026-10-27; TRANSPOSE, id 28, is the patch's now. Item 144: STRUM)
   27: ["STRUM", "The time between the notes of a chord one key plays: they start one after the other, lowest first. OFF: all at once. Saved with the patch."],
+  28: ["DISTANCE", "How far back the part stands: its own sound fades, its CHORUS, DELAY and REVERB sends stay. 0: right in front. 127: almost only the room. Saved with the patch."],
 };
 // the value names of the slots (the firmware's short names -> the editor's words)
 export const XVALUE = { 0: { PARAL: "PARALLEL" }, 8: { TRI: "TRIANGLE" } };

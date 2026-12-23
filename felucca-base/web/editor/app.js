@@ -293,6 +293,7 @@ function eqCard(p, seen) {
   if (!c) return null;
   return c;
 }
+const P_DIST = 33;       // SATURATION's part id (bypass.js, layout.js MOD_IDS; the unit's list of names, layout.json ID, does not carry it)
 const OWN_FILTERS = [];   // cloud job J: no engine has a filter of its own any more (no VCF / NOISE FILT page)
 // CYCLE ENV (cloud job F, B4 of SUB_AND_CYCLE_DESIGN: "in the envelopes group"): since the MOD tab was split (owner, 2026-10-21) the card sits on the ENVELOPE tab, after FILTER ENVELOPE.
 // CYCLE_TAB names the tab that holds it (test_editor_0225.mjs and test_layout.mjs follow it).
@@ -300,7 +301,7 @@ export const CYCLE_TAB = "envelope";
 app.cycleTab = CYCLE_TAB;
 // ---- the source boxes (DUELL 1.1, owner items 12, 23, 24, 55 to 58): a box holds its own settings and, under them, the amounts it sends to its destinations. A page of the unit is one row of four;
 // the knob mark is the knob of that page. The box names the source; its labels name the destination (item 55). The same stored value shows in the destination's own box too (MULTI FILTER, TWIN FILTER).
-// (DUELL 1.1: the 12 new slots 15 .. 26 are the firmware's own, layout.json NX 28; the retired depths, ids 5, 115 .. 118, are not offered.)
+// (DUELL 1.1: the 12 new slots 15 .. 26 are the firmware's own, layout.json NX; the retired depths, ids 5, 115 .. 118, are not offered.)
 const kp = (p, id, knob, label) => partCell(p, id, { knob, ...(label ? { label } : {}) });
 const kx = (p, key, knob, label, opt = {}) => (X[key] == null ? null : xCell(p, X[key], { knob, ...(label ? { label } : {}), ...opt }));
 function ampEnvCard(p) {
@@ -407,11 +408,9 @@ function buildPartTab(p, tab) {
   } else if (tab === "matrix") {
     add(matrixList(p));
   } else if (tab === "fx") {
-    const fxSat = pageCard(p, "FX");
-    if (fxSat) {
-      seen.add(fxSat.ids[0]);
-      add(card("SATURATOR", cellsOf(p, [fxSat.ids[0]], {}, knobsFor(["FX"])), { bypass: `p${p}:sat`, tip: "Warm distortion of this part, before its effects." }));
-    }
+    seen.add(P_DIST);                                   // (the unit's EQ 2/2 K4 since b22; here it keeps its own box, with its BYPASS)
+    add(card("SATURATOR", cellsOf(p, [P_DIST], {}, knobsFor(["EQ 2/2"])), { bypass: `p${p}:sat`, tip: "Warm distortion of this part, before its effects." }));
+    add(card("DISTANCE", [xCell(p, X.X_FAR, { knob: 1 })], { tip: "Moves this part back into the room: its own sound fades, what it sends to the CHORUS, the DELAY and the REVERB stays." }));   // (b22: slot 28, the FX page's K1; outside the SENDS box, whose BYPASS does not touch it)
     add(pagesCard(p, "SENDS", ["FX"], seen, { bypass: `p${p}:sends`, tip: "How much of this part goes to the shared CHORUS, DELAY and REVERB (GLOBAL tab)." }));
     add(pagesCard(p, "INSERT", ["INSERT 1/2", "INSERT 2/2"], seen, { bypass: `p${p}:insert`, tip: "This part's own effect." }));
     add(eqCard(p, seen));

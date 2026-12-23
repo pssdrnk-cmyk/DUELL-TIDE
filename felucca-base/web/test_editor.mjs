@@ -281,8 +281,8 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(m.parts[0].p[P_E0 + 5] === 33 && m.parts[0].p.slice(0, P_E0).join() === custom.join(), "  .. ANALOG -> WAVE: DTN carries over, the common values still as set");
   ok(ID.P_EQON === undefined && L.TP[ID.P_CUT2].label === "CUTOFF" && L.TP[ID.P_CUT2].max === 82 && inertReason({ eng: 0, p: Object.assign([], custom, { [ID.P_CUT2]: 1 }) }, ID.P_EQLG) === null,
      "EQ (0.2.25 layout round): no ON / OFF switch (its id 106 is free again); a band card is never hidden for it");
-  ok(pageByTitle("EQ 1/2").ids.join() === [ID.P_EQLF, ID.P_EQLG, ID.P_EQMF, ID.P_EQMG].join() && pageByTitle("EQ 2/2").ids.join() === [ID.P_EQMQ, ID.P_EQHF, ID.P_EQHG, -1].join() && pageByTitle("EQ 1/2").graph === "EQ",
-     "  .. EQ 1/2: LOW FREQUENCY, LOW GAIN, MID FREQUENCY, MID GAIN; EQ 2/2: MID Q, HIGH FREQUENCY, HIGH GAIN (the editor's card follows: it is built from these pages)");
+  ok(pageByTitle("EQ 1/2").ids.join() === [ID.P_EQLF, ID.P_EQLG, ID.P_EQMF, ID.P_EQMG].join() && pageByTitle("EQ 2/2").ids.join() === [ID.P_EQMQ, ID.P_EQHF, ID.P_EQHG, 33].join() && pageByTitle("FX").ids.join() === "156,34,35,36" && pageByTitle("EQ 1/2").graph === "EQ",
+     "  .. EQ 1/2: LOW FREQUENCY, LOW GAIN, MID FREQUENCY, MID GAIN; EQ 2/2: MID Q, HIGH FREQUENCY, HIGH GAIN, SATURATION; FX: DISTANCE (slot 28), CHORUS, DELAY, REVERB (the editor's card follows: it is built from these pages)");
   ok(!matrixSecondShown({ eng: 0, p: Object.assign([], custom, { [ID.P_M4SRC]: 0 }) }) && matrixSecondShown({ eng: 0, p: Object.assign([], custom, { [ID.P_M4SRC]: 2 }) }),
      "matrix (0.2.24, packed): MATRIX 5-8 is shown only while slot 4 is used");
   ok(isBipolar(L.TP[ID.P_PAN]) && bipolarZero(L.TP[ID.P_PAN]) === 0 && isBipolar(L.TP[ID.P_E2FLT]) && isBipolar(L.TP[ID.P_KTRK]) && !isBipolar(L.MSTG[0]) && bipolarZero(L.MSTG[0]) === 0
@@ -352,7 +352,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   const { CMD, v14, rv14, parseInfo, xReadArgs, xWriteArgs, parseXReply } = await import("./editor/proto.js");
   const { XPART, TWIN_LONG, VALUE_NAMES, MATRIX_GROUPS, longValue, PART, longDesc } = await import("./editor/labels.js");
   const names = Object.keys(X);
-  ok(NX === 28 && XW_BASE === 128 && L.XTP.length === NX && names.length === 28 && names.every((n, k) => X[n] === k) && L.XTP[NX - 1].label === "STRUM", "scope 2 layout: NX 28 slots (1.1: all used, the last STRUM), the slot numbers by name, wide ids from 128");
+  ok(NX === 29 && XW_BASE === 128 && L.XTP.length === NX && names.length === 29 && names.every((n, k) => X[n] === k) && L.XTP[NX - 1].label === "FAR" && XPART[28][0] === "DISTANCE", "scope 2 layout: NX 29 slots (all used, the last DISTANCE), the slot numbers by name, wide ids from 128");
   {   // each slot's descriptor, as params.c XTP says (label, format, range, default, names)
     const want = [["ROUTE", 0, 1, 0, "SERIES,PARAL"], ["LINK", 0, 1, 1, "OFF,ON"], ["KTRK2", -63, 63, 0], ["ENV2", -64, 63, 0], ["LFO1", -64, 63, 0], ["LFO2", -64, 63, 0], ["LEVEL", 0, 127, 0], ["OCTAVE", 0, 2, 1, "-2,-1,0"],
       ["WAVE", 0, 3, 0, "SINE,TRI,SQUARE,PULSE"], ["HARM", 0, 127, 0], ["MODE", 0, 1, 0, "LOOP,ONCE"], ["RISE", 0, 127, 10], ["FALL", 0, 127, 70], ["CURVE", -64, 63, 0], ["SYNC", 0, 1, 0, "OFF,ON"]];
@@ -428,13 +428,13 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   // ---- the protocol, against the simulated unit
   {
     const { m, u } = await connect();
-    ok(parseInfo(await u.req(CMD.INFO)).nx === 28 && u.hasX && u.info.nx === 28, "scope 2: INFO has the tag 59 01 NX (28)");
+    ok(parseInfo(await u.req(CMD.INFO)).nx === 29 && u.hasX && u.info.nx === 29, "scope 2: INFO has the tag 59 01 NX (29)");
     ok(u.parts.every((q) => q.x.length === NX && q.x.every((v, k) => v === L.XTP[k].def)), "scope 2: both parts' slots are read at connect: all at their defaults");
     let a = await u.req(CMD.GET, [2, X.X_LINK]); ok(a.length === 4 && a[0] === 2 && a[1] === 1 && rv14(a, 2) === 1, "scope 2: GET");
     a = await u.req(CMD.SET, [2, X.X_CYRISE, ...v14(55)]); ok(rv14(a, 2) === 55 && m.parts[0].x[X.X_CYRISE] === 55, "scope 2: SET stores it and echoes the value");
     a = await u.req(CMD.SET, [2, X.X_SUBLVL, ...v14(500)]); ok(rv14(a, 2) === 127 && m.parts[0].x[X.X_SUBLVL] === 127, "scope 2: SET clamps to the descriptor (500 -> 127)");
     a = await u.req(CMD.SET, [2, X.X_KTRK2, ...v14(-500)]); ok(rv14(a, 2) === -63, "scope 2: SET clamps below (-500 -> -63)");
-    a = await u.req(CMD.SET, [2, NX - 1, ...v14(9)]); ok(rv14(a, 2) === 9 && L.XTP[NX - 1].label === "STRUM" && L.XTP[NX - 1].max === 100, "scope 2: the last slot (X27, NX - 1) is STRUM since item 144 (0..100 ms): 9 is stored");
+    a = await u.req(CMD.SET, [2, NX - 1, ...v14(9)]); ok(rv14(a, 2) === 9 && L.XTP[NX - 1].label === "FAR" && L.XTP[NX - 1].max === 127, "scope 2: the last slot (X28, NX - 1) is DISTANCE since b22 (0..127): 9 is stored");
     a = await u.req(CMD.SET, [2, NX - 1, ...v14(0)]);
     a = await u.req(CMD.DESC, [2, X.X_SUBOCT]);
     ok(a[0] === 2 && a[1] === X.X_SUBOCT && a[2] === L.XTP[X.X_SUBOCT].fmt && rv14(a, 3) === 0 && rv14(a, 5) === 2 && rv14(a, 7) === 1, "scope 2: DESC gives fmt, min, max, def");

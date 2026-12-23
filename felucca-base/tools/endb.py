@@ -5,7 +5,7 @@ web/editor/patchrecord.js (endBSize, buildEndB): no second format, only a second
     [0]      flags: 1 = the marks of the values set by hand follow (20 B), 2 = FM6: End B's 65 patch bytes follow (57 B), 8 = ANALOG's WAVE takes 4 bits in this block
              (b9, morph.c MBV_W4: encode sets it where ANALOG's WAVE is in the block, the firmware always; a block without it was made before b8, WAVE 0..6 in 3 bits, and decode reads it so)
     [1]      the part's AMOUNT knob + 1 (0: not stored)
-    [2..21]  a bit per wide id (0..126 the ids, 127 never, 128..155 the extension slots): End B differs from the Original there
+    [2..21]  a bit per wide id (0..126 the ids, 127 never, 128..156 the extension slots): End B differs from the Original there
              then the values of the set bits in wide id order, each as (value - min) in ceil(log2(max - min + 1)) bits, LSB first, padded to the byte
     [marks]  20 bytes: a bit per wide id, End B's values set by hand
     [FM6]    57 bytes: 65 bytes 0..99, 7 bits each, LSB first
@@ -24,7 +24,7 @@ MBV_NEVER = {0, 5, 21, 22, 23, 24, 29, 30, 31, 32, 40, 81, 82, 86, 94, 105, 112,
 
 
 def wid_ok(w):
-    return 0 <= w < 127 or 128 <= w < 156
+    return 0 <= w < 127 or 128 <= w < 128 + LAYOUT["NX"]
 
 
 def rng(eng, w):

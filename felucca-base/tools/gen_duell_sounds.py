@@ -115,7 +115,8 @@ XGROUP = {"ROUTE": "TWIN", "LINK": "TWIN", "KTRK2": "TWIN", "ENV2": "TWIN", "LFO
           "ESAT": "AMPENV", "E2BLD": "FILTERENV", "E2DRV": "FILTERENV", "E2RES": "FILTERENV",
           "CYCUT2": "CYCLE", "CYPAN": "CYCLE", "CYPIT": "CYCLE", "L2RES2": "LFO2", "L2FMODE": "LFO2", "L2BLD": "LFO2",
           "LFO1LVL": "LFO1", "LFO2LVL": "LFO2",
-          "STRUM": "CHORD"}       # (item 144: X27, the CHORD page's STRUM; no factory sound sets it)
+          "STRUM": "CHORD",       # (item 144: X27, the CHORD page's STRUM; no factory sound sets it)
+          "FAR": "SENDS"}         # (b22: X28, the FX page's DISTANCE; no factory sound sets it)
 
 
 def parse_xtp(names):

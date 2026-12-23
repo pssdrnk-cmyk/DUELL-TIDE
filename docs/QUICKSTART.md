@@ -192,8 +192,9 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 
   In every quick layer the keys still play. Let go and you are back on your page; a short press opens the page as always.
 - **FX** (the part's own pages: FX, INSERT, EQ, DUCK; there is no SEND FX page since TIDE 1.0.0-b4: the send levels are on the FX page. Chorus, delay and reverb, being the instrument's, are pages of the GLO button since 0.2.21):
+  - **FX page**: KNOB 1 DISTANCE (b22), KNOBS 2 to 4 how much of the part goes to the chorus, the delay and the reverb. DISTANCE moves the part back into the room: its own sound fades (half way about 3 dB, at the end 24 dB), what it sends stays, so more and more only its room is left: a pad stands behind a 303 without getting smaller. Give the part some REVERB or DELAY first. 0 is near, the sound as it was; it is saved with the patch, morphs, and CC 108 moves it.
   - **insert** — part-level insert effect
-  - **EQ** (per-part, EQ 1/2 / EQ 2/2: LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2: MID Q, HIGH FREQ, HIGH GAIN; a band at 0 dB runs no EQ code; the panel draws the curve of the three bands; the ON / OFF switch of 0.2.24 is gone in the 0.2.25 layout round)
+  - **EQ** (per-part, EQ 1/2 / EQ 2/2: LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2: MID Q, HIGH FREQ, HIGH GAIN and SATURATION, the part's warm distortion, which was the FX page's knob 1 before b22; a band at 0 dB runs no EQ code; the panel draws the curve of the three bands; the ON / OFF switch of 0.2.24 is gone in the 0.2.25 layout round)
   - **ducker** (per-part: SRC — OFF, a built-in pulse (PUMP), the other part, or MIDI, a note on the channel set on GLO > SIDECHAIN; a factory sound loaded by MIDI program change, a box glide and TRAVEL keep the part's ducker (owner, 7 December 2026); a sound loaded on the unit, or a saved one, brings its own; a new sound starts at OFF and shows only SRC until you pick a source; with SRC MIDI, knob 4 of DUCK 1/2 jumps to that page, which says each part's SRC)
   - **chorus** (new in 0.2.21: in STEREO and LAYER the chorus is stereo, the left and the right of the sound sweep a quarter turn apart; RATE and DEPTH work as before, but above CRT 40 (about 0.4 Hz) DEPTH sets a pitch swing that stays the same as RATE rises, so a fast chorus stays a chorus; the delay's modulation does the same above MRATE 44. In DUEL the chorus stays as it was, on each part's own side)
   - **delay** (DELAY 1/2 starts with MODE:
@@ -296,6 +297,7 @@ Part 1 listens on channel 1 and part 2 on channel 2 (editable).
 - On the device: clock in, program change and bank select.
 - The mod wheel (CC1) moves the MORPH fader and is also a matrix source.
 - CC 70 morph, 102 roll (0 to 42 rolls End A, 85 to 127 rolls End B), 103 amount.
+- CC 108 DISTANCE (0 near, 127 far), beside the sends: CC 91 REVERB, 92 DELAY, 93 CHORUS, each for the part of the channel.
 - In LAYER, program change 0 to 15 on part 1's channel recalls MULTIs M01 to M16 (with TIDE: 0 to 26, M01 to M27, the built-in scenes or what you saved over them; bank 0 only).
 - With an external clock, MIDI Start plays step 0 on the first clock pulse after it.
 - The tempo is averaged over four beats so a steady clock keeps the delay time and the TEMPO display still.

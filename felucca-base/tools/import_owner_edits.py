@@ -107,7 +107,7 @@ class Ctx:
 
 
 MBV_NEVER, wid_ok, get_bits = endb.MBV_NEVER, endb.wid_ok, endb.get_bits     # the wide values End B never differs in (morph.c mbv_never), the id check, the bit reader
-PT_FIX, PT_VB, PT_WORST = 20, 20, 577       # upreset.c PT_VER 4: the fixed part, the values' bitmap, the biggest record
+PT_FIX, PT_VB, PT_WORST = 20, 20, 579       # upreset.c PT_VER 4: the fixed part, the values' bitmap, the biggest record
 
 
 def mbv_size(ctx, b, o, avail, eng):
