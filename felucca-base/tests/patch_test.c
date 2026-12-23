@@ -1931,19 +1931,18 @@ int PATCH_TEST_MAIN(void)
     }
 
     {   /* the factory sounds past the bank's 128 (tools/duell_sounds.py N_BASE): no browse position of the 128 moves, the others are read-only places after the displaced ones */
-        static const uint8_t BANK_N[16] = {20, 0, 11, 9, 0, 8, 13, 7, 0, 12, 0, 11, 14, 0, 23, 0};   /* the bank's factory sounds per engine: their index is under this */
-        uint32_t r, e3, k3, bad3 = 0, fe3, fk3, bad4 = 0;
+        uint32_t r, q, e3, k3, bad3 = 0, fe3, fk3, bad4 = 0;
         char tg[6], nm4[13];
-        for (r = 0; r < ds_list_n(); r++) {
+        for (r = 0; r < ds_list_n(); r++) {              /* (which sound has which number is pinned: tools/sound_numbering.pin, read by gen_duell_sounds.py at every build. Until b23 this read the engines'
+                                                          * index ranges, which says nothing once a new sound takes an old one's place) */
             e3 = ds_list_at(r, &k3);
-            for (fe3 = 0; fe3 < DS_NMOVED; fe3++)            /* (a sound of an engine that was cut keeps the place it had there) */
-                if (DS_MOVED[fe3][2] == e3 && DS_MOVED[fe3][3] == k3) {
-                    e3 = DS_MOVED[fe3][0], k3 = DS_MOVED[fe3][1];
-                    break;
-                }
-            bad3 |= (k3 < BANK_N[e3] || (ENGINES[e3] == &ENG_NOISE && k3 == 13u && r == 48u) || (e3 == ENGI_ATMOS && ((!k3 && r == 52u) || (k3 == 3u && r == 98u)))) != (r < 128u);   /* (b22: VENT SHAFT, HISS CHORD and CITY RAIN took the places of #49, #51 and #53; HISS CHORD has the index NIGHT WIND left on NOISE, and NIGHT WIND is #99 as it was, on ATMOS) */
+            bad3 |= k3 >= ds_count(e3) || (r < 128u && !(sl_fac(r < UP_USER0 ? r : UP_BANK + r - UP_USER0, &fe3, &fk3) && fe3 == e3 && fk3 == k3));
+            for (q = 0; q < r; q++)
+                bad3 |= ds_list_at(q, &fk3) == e3 && fk3 == k3;
         }
-        ck("sounds past the bank's 128: the browse positions 0..127 hold exactly the bank's sounds (nothing moved; b22: three replaced, #49 #51 #53), the later ones follow", !bad3 && ds_list_n() == 128u + UP_NXTRA && UP_NXTRA > 0u);
+        for (q = 0, e3 = 0; e3 < NENGINES; e3++)
+            q += ds_count(e3);
+        ck("the browse positions 0..127 are the 124 slots' sounds and the four displaced ones; every factory sound stands in the list once", !bad3 && q == ds_list_n() && ds_list_n() == 128u + UP_NXTRA && UP_NXTRA > 0u);
         for (r = 0; r < UP_NXTRA; r++) {
             uint32_t pl = UP_BANK + UP_NUSER + r;
             e3 = ds_list_at(128u + r, &k3);

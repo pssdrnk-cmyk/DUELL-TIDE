@@ -391,6 +391,9 @@ static void tc_job_run(uint32_t arg)
         tc_job_refuse();
         return;
     }
+#if DUELL_PROBE_STAGES && DUELL_MEASURE
+    prb_c1a = fm1_ticks();
+#endif
     mo = morph_begin(t, 1);
     if (part_voice(&m, t, CTL, &tc_ctx.bs)) {
         part_fx(&m);
@@ -402,6 +405,9 @@ static void tc_job_run(uint32_t arg)
     if (mo)
         morph_end(t);
     /* STAGE 2: bus B */
+#if DUELL_PROBE_STAGES && DUELL_MEASURE
+    prb_c1b = fm1_ticks();
+#endif
 }
 
 #if MPJ_ON

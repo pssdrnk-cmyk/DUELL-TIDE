@@ -66,12 +66,12 @@ int main(void)
     uint32_t e, cat, groups = 0, big = 0, small = 0, stalls = 0, cur = 0, rv_h = 0, rv_n = 0, big_rv = 0, picks = 0;
     uint32_t seen[NENGINES][32] = {{0}}, size_hist[8] = {0};
     int a[STEPS], b[STEPS], c[STEPS];
-    uint32_t one_same = 0, one_n = 0, det = 1, stuck = 0, jn_groups = 0, jn_picks = 0, jn_far = 0;
+    uint32_t one_same = 0, one_n = 0, det = 1, stuck = 0, alone = 0, jn_groups = 0, jn_picks = 0, jn_far = 0;
     for (e = 0; e < NENGINES; e++) {
         if (!eng_ok(e) || ds_count(e) < 2u)
             continue;
         for (cat = 0; cat < 4u; cat++) {
-            uint32_t n, i, ra, rb, dist;
+            uint32_t n, i, ra, rb, dist, nc = 0;   /* (nc: the sounds of the Original's own class, itself not counted) */
             uint32_t j;
             for (n = j = 0; j < ds_count(e); j++)
                 n += fam_of(ds_cat_of(e, j)) == cat;
@@ -105,6 +105,7 @@ int main(void)
                         tide_cls(ds_value(ds_get(e, j), P_ATK, TP[P_ATK].def), ds_value(ds_get(e, j), P_SUS, TP[P_SUS].def)) == cls) {
                         dd[nd++] = jctx_dist(row[o], row[j]);
                     }
+                nc = nd;
                 if (nd > JCTX_KEEP + 2u) {            /* (a class large enough for the bound to mean something) */
                     jn_groups++;
                     for (i = 0; i < STEPS; i++) {
@@ -126,7 +127,9 @@ int main(void)
             }
             rv_h += ra; rv_n += rb;
             picks += STEPS - 1u;
-            if (n >= 5u) {                        /* (J1: the walk stays among the Original's nearest, so it reaches fewer than five) */
+            if (n >= 5u && !nc)
+                alone++;                          /* (alone in its class (b23: SINGING BOWL, the one slow PHYS sound of five): away from home its class holds the Original only, so every second step goes home, as a group of two) */
+            else if (n >= 5u) {                   /* (J1: the walk stays among the Original's nearest, so it reaches fewer than five) */
                 big++;
                 big_rv += ra;
                 stuck += dist < 3u;
@@ -140,7 +143,7 @@ int main(void)
             }
         }
     }
-    printf("groups %u (5+ eligible sounds: %u, fewer: %u); category sizes 1:%u 2:%u 3:%u 4:%u 5:%u 6:%u 7+:%u\n", groups, big, small,
+    printf("groups %u (5+ eligible sounds: %u, fewer: %u, 5+ with the Original alone in its class: %u); category sizes 1:%u 2:%u 3:%u 4:%u 5:%u 6:%u 7+:%u\n", groups, big, small, alone,
            size_hist[1], size_hist[2], size_hist[3], size_hist[4], size_hist[5], size_hist[6], size_hist[7]);
     printf("revisits within 4 picks over %u picks: without the memory %u, with it %u (groups of 5+: %u)\n",
            picks, rv_n, rv_h, big_rv);
@@ -148,6 +151,7 @@ int main(void)
     CHECK("jrny memory: seeded runs repeat", det);
     printf("J1: %u classes larger than %u: %u picks, %u outside the Original's nearest %u; groups of 5+ reaching fewer than 3 sounds: %u\n",
            jn_groups, JCTX_KEEP + 2u, jn_picks, jn_far, JCTX_KEEP + 2u, stuck);
+    CHECK("jrny memory: at most one group starts from a sound alone in its class", alone <= 1u && big >= 9u);
     CHECK("jrny memory: groups of five or more never pick a sound of the two picks before (the ends being left)", big && !big_rv);
     CHECK("jrny memory: groups of five or more reach three or more sounds (the sound keeps moving, J1)", !stuck);
     CHECK("jrny J1: every pick is among the Original's nearest of its class in level and colour", jn_groups && jn_picks && !jn_far);

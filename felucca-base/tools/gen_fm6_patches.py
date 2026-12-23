@@ -200,6 +200,33 @@ FM_STRINGS = imported([
     39, 0, 0, 0, 56, 0, 0, 2, 0, 99, 99, 99, 99, 99, 99, 99, 0, 39, 0, 0, 0, 56, 0, 0, 2, 0, 99, 99, 99, 99, 50, 50, 50, 50, 4, 7, 0, 0,
     0, 0, 4, 24, 83, 121, 110, 116, 104, 95, 48, 52, 32, 32], "FM STRINGS", {65: 90, 31: 90, 54: 45, 20: 45})
 EXTRA += [("HOUSE PIANO", HOUSE_PIANO), ("BRASS STAB", BRASS_STAB), ("FM STRINGS", FM_STRINGS)]
+# b23 (F15 F16 F17, our own): FIRST LIGHT, FELT PIANO, REED PIANO.
+# FIRST LGHT: pairs 1 and 2 (1 : 1 and an octave up 2 : 2, a few cents apart) are the body: slow attacks, held; pair 3 (4 : 14: partials 4, 10, 18) the glass in front: struck, gone in a second, velocity its level.
+# FELT: pairs 1 and 2 two strings of one note (the second quieter and slightly sharp: a slow, shallow beat), low index, the modulators gone first; pair 3 a short thump an octave down. Attack rates in the 70s: no hammer.
+# REED EP: pair 1 a 1 : 1 with a falling index (saw-like: the reed close to its pickup), pair 2 1 : 2 (the odd partials, the bark), pair 3 a short knock at the third partial; velocity mostly on the modulators.
+EXTRA += [
+    ("FIRST LIGHT", pack(voice("FIRST LGHT", 5, [
+        op(r=(42, 30, 40, 40), l=(99, 95, 92, 0), ol=99, det=6, kvs=1),
+        op(r=(36, 25, 40, 40), l=(94, 90, 86, 0), ol=85, kvs=1),
+        op(r=(40, 30, 40, 40), l=(99, 95, 92, 0), ol=91, fc=2, det=9, kvs=1),
+        op(r=(32, 25, 40, 40), l=(92, 90, 86, 0), ol=79, fc=2, kvs=1),
+        op(r=(97, 36, 26, 42), l=(99, 72, 0, 0), ol=90, fc=4, kvs=4),
+        op(r=(97, 44, 34, 45), l=(99, 60, 0, 0), ol=68, fc=14, kvs=3)], fb=0, lpms=0))),
+    ("FELT PIANO", pack(voice("FELT", 5, [
+        op(r=(70, 27, 21, 36), l=(99, 88, 0, 0), ol=99, kvs=3, rs=2),
+        op(r=(74, 36, 22, 40), l=(99, 84, 0, 0), ol=77, kvs=2, rs=2),
+        op(r=(66, 26, 20, 35), l=(99, 88, 0, 0), ol=78, det=8, kvs=2, rs=2),
+        op(r=(74, 38, 24, 40), l=(99, 76, 0, 0), ol=74, fc=3, kvs=3, rs=2),
+        op(r=(84, 60, 45, 60), l=(99, 0, 0, 0), ol=87, fc=0, kvs=2),
+        op(r=(90, 60, 45, 60), l=(99, 40, 0, 0), ol=72, ff=37, kvs=2)], fb=5, lpms=0))),
+    ("REED PIANO", pack(voice("REED EP", 5, [
+        op(r=(97, 29, 24, 64), l=(99, 88, 0, 0), ol=98, kvs=2, rs=3),
+        op(r=(97, 42, 28, 60), l=(99, 84, 0, 0), ol=86, kvs=4, rs=3),
+        op(r=(97, 34, 26, 64), l=(99, 84, 0, 0), ol=86, det=8, kvs=3, rs=3),
+        op(r=(97, 46, 30, 60), l=(99, 80, 0, 0), ol=86, fc=2, kvs=5, rs=3),
+        op(r=(98, 60, 40, 66), l=(99, 50, 0, 0), ol=70, fc=3, kvs=5, rs=3),
+        op(r=(98, 66, 40, 66), l=(99, 40, 0, 0), ol=74, fc=1, kvs=5, rs=3)], fb=3, lpms=0))),
+]
 
 
 def c_rows(b):

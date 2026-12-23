@@ -20,7 +20,7 @@ typedef struct {
     uint8_t sends[3];                            /* CHO DLY REV of both parts */
     uint8_t rate;                                /* the arp's RATE (N_DIV index) */
 } scn_t;
-/* sound indexes: duell_sounds.py (engine, factory index): WHEEL 3 JAZZ CLUB, ANALOG 9 SILK CHORUS, WAVE 43 PHASE BRASS (PHASE 5 when tests/scenes were made: the stored M14 and M15 are converted at load), FM6 4 TINE ROOM,
+/* sound indexes: duell_sounds.py (engine, factory index): WHEEL 3 JAZZ CLUB, ANALOG 9 SILK CHORUS, WAVE 43 PHASE BRASS (PHASE 5 when tests/scenes were made: the stored M14 and M15 are converted at load; the sound is out of the list since b23, STRING STAB has the index: run again, this tool makes other scenes than the stored ones), FM6 4 TINE ROOM,
  * NOISE 2 SEA ORGAN, ANALOG 41 WOW FLUTTER (a LOFI sound when tests/scenes were made: the stored M16 is converted at load; out of the list since b22, IRON WORKS has the index; PHYS has 3 voices per part: it cannot fill the 8) */
 static const scn_t SC[4] = {
     {"TEST 1 BASE",  {E_WHEEL, E_ANALOG}, {3, 9}, DM_LAYER, 2, 0, {6, 8}, {40, 40, 40}, 2},

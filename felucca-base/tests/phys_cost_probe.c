@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* PHYS per model on the host (audit Q14): the NOTES budget charges every PHYS note as the dearest model (budget.c BD_ENG, 406, the unit's COST-CAL row for MODAL), but SYMP costs about 0.65 x MODAL and a
  * plain STRING 0.35 .. 0.5 x on the host. This prints the host ratios the unit's per-model rows (tools/bench_suites/PHYS-MODELS.txt, jam_dev.py measure) are expected to show, so the table of the unit's
- * numbers has its expected values next to it. The charges are NOT changed by this: the budget keeps 406 until the unit has measured the models.
+ * numbers has its expected values next to it. The charges are NOT changed by this: the budget keeps 406 until the unit has measured a model (STRING, b23: 300).
  *   build/host/phys_cost_probe        (host_tests.sh physcost; report only: it fails only when the ratios are not in order MEMB/MODAL >= SYMP >= STRING)
  * The cost of ONE MORE NOTE (3 notes less 1 note, over 2: PHYS plays 3 at most), in time stamp ticks a sample, fastest of several runs, the way tests/tide_cost_probe.c times (the host's instruction
  * counter is macOS only). Table 1 (information): the dearest MODAL factory sound with its MODEL set to each model. Table 2 (the expected values of the unit's rows, which play every factory PHYS sound as it is): the dearest and the mean of each model. -O1 -fno-builtin. */
@@ -96,7 +96,7 @@ int main(void)
     for (unsigned m = 0; m < 4u; m++)
         mc[m] = note_cost(dear, (int)m, 0);
     for (unsigned m = 0; m < 4u; m++)
-        printf("physcost:   %-7s %.2f ticks a note-sample  %.2f x MODAL  -> expected unit charge %.0f (the budget charges 406 for all)\n", MN[m], mc[m], mc[m] / mc[0], mc[m] / mc[0] * 406.0);
+        printf("physcost:   %-7s %.2f ticks a note-sample  %.2f x MODAL  -> expected unit charge %.0f (the budget charges 406, STRING 300)\n", MN[m], mc[m], mc[m] / mc[0], mc[m] / mc[0] * 406.0);
     /* table 1 is information: the other sounds' parameters (BOW, EXC) apply to a forced model and blur the ratios; the rank is read from table 2, the factory sounds as they are */
     REQUIRE("every model costs less than MODAL's dearest on the host (factory sounds as they are)", mmax[1] < best && mmax[2] < best && mmax[3] < best);
     REQUIRE("a plain STRING costs less than SYMP on the host (factory sounds)", mmax[1] < mmax[3]);

@@ -247,7 +247,8 @@ static uint32_t sound_named(uint32_t e, const char *n)
     for (k = 0; k < m; k++)
         if (str_eq(ds_name(e, k), n))
             return k;
-    return 0;
+    printf("FAIL: no factory sound %s on engine %u (this row would measure another sound)\n", n, (unsigned)e);
+    exit(1);
 }
 /* the scene s (its sounds, filters), loaded as the UI does (End B rolled: morph_rebase_all), the fader at 64, the caps (vcap_poll);
  * then every split of the 8-voice pool the caps allow (n on the dearer part, the rest on the other) held, the worst average kept;
@@ -313,8 +314,8 @@ static void cap_tests(void)
         {"#47 GLASS HALL (FM6) + #60 DIGITAL PAD (WAVE), 24 dB LP both", "FM6", "GLASS HALL", "WAVE", "DIGITAL PAD", 3, DM_SPLIT},
         {"#47 GLASS HALL (FM6) + #60 DIGITAL PAD (WAVE) as stored", "FM6", "GLASS HALL", "WAVE", "DIGITAL PAD", 0, DM_SPLIT},
         {"#109 LESLIE STORM (WHEEL) 24 dB HP + #37 PAN WHISTLE (PHYS)", "WHEEL", "LESLIE STORM", "PHYS", "PAN WHISTLE", 1, DM_SPLIT},
-        {"#117 GLASS SHARDS (ANALOG) 24 dB HP + #54 STRING MACH (ANALOG)", "ANALOG", "GLASS SHARDS", "ANALOG", "STRING MACH", 1, DM_SPLIT},
-        {"#13 CARTRIDGE (ANALOG) 24 dB HP + #70 WIRE HARP (WAVE)", "ANALOG", "CARTRIDGE", "WAVE", "WIRE HARP", 1, DM_SPLIT},
+        {"#117 GLASS SHARDS (ANALOG) 24 dB HP + #54 SLOW PHASER (ANALOG)", "ANALOG", "GLASS SHARDS", "ANALOG", "SLOW PHASER", 1, DM_SPLIT},
+        {"#13 LIQUID 303 (ANALOG) 24 dB HP + #105 PHASE STRING (WAVE)", "ANALOG", "LIQUID 303", "WAVE", "PHASE STRING", 1, DM_SPLIT},
     };
     uint32_t i, c[2], k[2], e[2], cap[2], ok = 1;
     double pred, a, a0, p0;

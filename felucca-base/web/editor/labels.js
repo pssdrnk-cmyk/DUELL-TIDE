@@ -210,14 +210,14 @@ const ENGINE_BY = {
   GROUND: { RUN: "RUMBLE TO ROLL", TONE: "TONE", DIRT: "DIRT", ALIVE: "ALIVE", TAIL: "TAIL" },
 };
 const ENGINE_TIP = {
-  ANALOG: { ACC: "How hard the accents hit on the 303 waves (ACID, ACSQ): notes played with velocity over 110. 0 is the usual accent. Below it they get softer, at the lowest as loud as a plain note. Above it they open the filter further, up to twice as far. Plain notes do not change.",
+  ANALOG: { ACC: "How hard the accents hit on the 303 waves (ACID, ACSQ): notes played with velocity over 110. 0 is the usual accent. Below it they get softer, at the lowest as loud as a plain note. Above it they open the filter further, up to twice as far, and get louder (hardly, with the DIST pedal up), more resonant and more driven, even with DRV at 0. Plain notes do not change.",
     INT2: "Oscillator 2 above or below oscillator 1, in semitones: 7 is a fifth, 12 an octave. MIX sets how loud it is. Not on the 303 waves." },
   FM6: {
     ALG: "Algorithm: 0 uses the voice's own algorithm, 1 to 32 another one (how the six operators are connected).",
     FB: "Offset on the voice's feedback.", MLVL: "Offset on the output level of the modulator operators (brightness).",
     MRAT: "Offset on the frequency ratio of the modulator operators.", MEG: "Offset on the ENV times of the modulator operators.",
     VMOD: "How much velocity moves the modulator levels.", DTUN: "Detune of the operators against each other.",
-    SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F14), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
+    SLOT: "Where this part's FM6 voice comes from: a factory voice (F1 to F17), the part's OWN voice (edited in the ENGINE tab's OPERATORS editor or on the unit, saved with the patch), or a voice of the bank (B1 to B32).",
   },
   GROUND: {
     RUN: "From a techno rumble (0: one uneven tail that swells after every kick) to a rolling sub in 16ths (127: the kick's own 16th empty, three notes after it).",

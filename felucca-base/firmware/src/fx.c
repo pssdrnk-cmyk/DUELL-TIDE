@@ -3208,6 +3208,24 @@ volatile uint32_t prb_stage_pk[10];
 volatile uint32_t prb_sum[14], prb_nblk;           /* (measuring builds: the stages' totals since the last READ, ticks: 0 before the parts (events, note-ons), 1 morph_begin, 2 part 1, 3 part 2 wait, 4 gather + sends, 5 master, 6 the whole block, 7 part 1's fm6_block, part 1's 8 mod_begin, 9 track_render, 10 morph_valley, 11 part_fx + part_mix + part_end; 12 part 1's FM6 voice renders x 24, 13 their bridge stand-ins x 24) */
 #endif                  /* (probe) the longest block's morph_begin, part 1, part 2 wait, fm6_xblock, part 1 voices; [5]: the deadline's budget figures at a half's block 0 (twocore_run.c tcr_deadline: part_dl x2 + global_cost_dl; TIMER4 ticks) */
 #endif
+#if DUELL_PROBE_STAGES && DUELL_MEASURE && DUELL_TWOCORE
+/* A TRACE of 48 blocks around a note start (measuring builds; MEASURE 4 arms it, 5 reads it): per block, in 4 us steps: 0 the events, 1 part 1, 2 part 2 on core 1, 3 how late core 1 began, 4 the wait for it,
+ * 5 the buses and the master; then a count each: 6 the voices of part 1 | part 2 << 4 (after the render), 7 the ones fading out | part 2's << 4 */
+#define TRB_N 48u
+static uint8_t trb[TRB_N][8];
+static uint32_t trb_i, trb_left;                        /* the next row; the rows still to write (0: stopped) */
+static uint8_t trb_arm;
+static volatile uint32_t prb_c1a, prb_c1b;              /* core 1's job: its first and last tick (tc_job_run) */
+static uint8_t trb_u(uint32_t d) { d /= 96u; return (uint8_t)(d > 255u ? 255u : d); }
+static inline __attribute__((always_inline)) uint8_t trb_v(uint32_t st)
+{
+    uint32_t p, i, c[2] = {0, 0};
+    for (p = 0; p < 2u; p++)
+        for (i = 0; i < NVOICE; i++)
+            c[p] += trk[p].v[i].active && (!st || trk[p].v[i].stage == 4u);
+    return (uint8_t)(c[0] | c[1] << 4);
+}
+#endif
 static void mix_part(track_t *t, uint32_t n, const blockstate_t *bs)
 {
     mixpart_t m;
@@ -3692,7 +3710,15 @@ static void mix_block(int32_t *out, uint32_t n)
     int perf;
     blockstate_t bs;
     int32_t mg = MIX_MG();                              /* (the device: the default level, MASTER scales the DAC after: audio.c master_dac; host tests: see MIX_MG) */
+    EVL_T0(evx);
     mix_events(n);
+    EVL(5u, evx);
+#if DUELL_PROBE_STAGES && DUELL_MEASURE && DUELL_TWOCORE
+    evl_b = trb_i;
+    uint8_t trf = trb_v(1u);
+    uint8_t *trw = trb[trb_i % TRB_N];
+    if (trb_arm && (vs_n[0] | vs_n[1])) trb_arm = 0, trb_left = TRB_N - 6u;
+#endif
     sp_tap = snd_st != SND_OFF && (perf_space + mod_space_off() > 0 || sv.spc > 0);   /* (SPACE right of the middle, or gliding there: the parts' dry mix for its floor) */
     if (perf_idle()) {                                  /* PERFORM (perform.c) idle: nothing but its 1/16's clock */
         perf_tick(n);
@@ -3708,6 +3734,7 @@ static void mix_block(int32_t *out, uint32_t n)
     tcr_begin(&bs, n);                                  /* DUELL TWO-CORE stage 1: part 2 goes to core 1 (twocore_run.c), part 1 stays here */
     {
 #if DUELL_PROBE_STAGES
+        EVL(6u, evx);
         uint32_t s0 = fm1_ticks(), s1, s2;              /* (probe: console `cpu` prints each stage's longest block, ticks; cleared there) */
 #endif
 #if DUELL_PROBE_STAGES && DUELL_MEASURE
@@ -3728,6 +3755,8 @@ static void mix_block(int32_t *out, uint32_t n)
             for (k = 0; k < 3u; k++)
                 if (d[k] > prb_stage_pk[k]) prb_stage_pk[k] = d[k];
 #if DUELL_MEASURE
+            if (trb_left | trb_arm)
+                trw[0] = trb_u(s0 - mb0), trw[1] = trb_u(s2 - s0), trw[2] = trb_u(prb_c1b - prb_c1a), trw[3] = trb_u(prb_c1a - s0 > 0x80000000u ? 0u : prb_c1a - s0), trw[4] = trb_u(s3 - s2), trw[6] = trb_v(0u), trw[7] = trf;
             prb_sum[1] += d[0], prb_sum[2] += d[1], prb_sum[3] += d[2];
 #endif
         }
@@ -3775,5 +3804,12 @@ static void mix_block(int32_t *out, uint32_t n)
 #if DUELL_PROBE_STAGES && DUELL_MEASURE
     if (fm1_ticks() - sg1 > prb_stage_pk[7]) prb_stage_pk[7] = fm1_ticks() - sg1;
     prb_sum[5] += fm1_ticks() - sg1, prb_sum[6] += fm1_ticks() - mb0, prb_nblk++;
+#if DUELL_TWOCORE
+    if (trb_left | trb_arm) {
+        trw[5] = trb_u(fm1_ticks() - sg0);
+        trb_i++;
+        trb_left -= trb_left != 0u;
+    }
+#endif
 #endif
 }

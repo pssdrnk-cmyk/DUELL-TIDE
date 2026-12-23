@@ -84,7 +84,11 @@ static void midi_sel_change(void)
 static int midi_note_held(const track_t *t, uint32_t note)
 {
     uint32_t ch, id = trk_index(t) + 1u, own = duell_mode == DM_LAYER && id == 2u ? 1u : id;   /* (LAYER: part 2's copy of part 1's) */
-    for (ch = 0; ch < 16u; ch++) {
+    const uint8_t *k = &midi_sel_on[0][note >> 1];
+    uint32_t any = 0;
+    for (ch = 0; ch < 16u; ch++, k += 64)              /* no channel holds it (nearly every note of a chord): one pass, no owner to look up (b23: 4 us a tone on the unit before) */
+        any |= *k;
+    for (ch = any >> ((note & 1u) << 2) & 15u ? 0u : 16u; ch < 16u; ch++) {
         uint32_t o = MIDI_OWNER(midi_note_get(ch, note));
         if ((o == own || o == id) && !mchord_of(ch, note, id))   /* (LAYER, a note part 2 plays alone is part 2's own: midi_note_event) */
             return 1;
@@ -95,9 +99,11 @@ static int midi_note_held(const track_t *t, uint32_t note)
 /* a key held on track t sounds note (the key's own note, or a tone of its chord) */
 static int midi_local_held(const track_t *t, uint32_t note)
 {
-    uint32_t k, i;
+    uint32_t k, i, id = trk_index(t);
+    if (kb_none(kb_chn) && kb_none(kb_chn2))
+        return 0;
     for (k = 0; k < 27u; k++) {
-        if (kb_chn[k] && kb_trk[k] == trk_index(t))
+        if (kb_chn[k] && kb_trk[k] == id)
             for (i = 0; i < kb_chn[k]; i++)
                 if (kb_chord[k][i] == note)
                     return 1;
@@ -175,8 +181,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
     uint8_t nn[CHORD_MAX];
     uint32_t n = chord_build(t, note, nn), i, f = 0, lay, rt, sb;
     if (n > 1u || nn[0] != note)
-        for (f = 0; f < MCHORD_N && mchord[f].id; f++)
-            ;
+        f = mchord_free();
     if (f == MCHORD_N) {                          /* no room to keep a chord: the note alone */
         n = 1;
         nn[0] = (uint8_t)note;
@@ -223,8 +228,7 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
         n = chord_build(t2, note, nn);
         f = 0;
         if (n > 1u || nn[0] != note)
-            for (f = 0; f < MCHORD_N && mchord[f].id; f++)
-                ;
+            f = mchord_free();
         if (f == MCHORD_N) {
             n = 1;
             nn[0] = (uint8_t)note;
@@ -665,6 +669,11 @@ static void __attribute__((noinline)) midi_pc(uint32_t ch, uint32_t prog)
     pcq_w = (uint8_t)(w + 1u);
 }
 
+static inline __attribute__((always_inline)) int midi_own(uint32_t ch)   /* a part's channel that is heard (not with SEL): in LAYER part 1's plays both, part 2's is not heard */
+{
+    return midi_in_block(ch) && (duell_mode != DM_LAYER || ch == midi_pch[0]);
+}
+
 /* ROUT CH1-4 listens to channels 1..4 only (1.2: CH5-8, CH9-12, CH13-16 to their four). A switch to a block from
  * SEL or another block (events_block, before the queue) lets go of what the other channels hold: their notes
  * released (also pedal-held ones), their pedal, bend, wheel and RPN selection reset, so no note can hang on a
@@ -674,7 +683,7 @@ static void __attribute__((noinline)) midi_route_block(void)
     uint32_t ch, note;
     for (ch = 0; ch < 16u; ch++) {
         midi_channel_t *c = midi_channel(ch);
-        if (midi_in_block(ch)) {
+        if (midi_own(ch)) {                       /* (b23: in LAYER a note held on part 2's channel under SEL hung after the switch, its note-off was dropped) */
             midi_expression(midi_track(ch), c);
             continue;
         }
@@ -701,9 +710,7 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
     if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
         duck_note(ch, d1, st == 0x90u && d2, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
         return;
-    if (song.g[G_ROUTE] != 1 && !midi_in_block(ch))
-        return;
-    if (duell_mode == DM_LAYER && song.g[G_ROUTE] != 1 && ch != midi_pch[0])
+    if (song.g[G_ROUTE] != 1 && !midi_own(ch))
         return;                                    /* (LAYER: part 2's channel is not heard; part 1's plays both) */
     if (st == 0x90u || st == 0x80u) {
         gr_midi = 1;                               /* (GROUND has heard it) */

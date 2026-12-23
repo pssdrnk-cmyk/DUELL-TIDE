@@ -604,6 +604,27 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
                 m |= stag_bit[i2];
             fm1_in.notes = m;
         }
+        {   /* SL_PHRASE="on_ms:off_ms:note:vel;..." in the environment: a phrase as MIDI notes on part 1 (use --keys none), at most 255 notes; levels are judged in a line, not on one held note */
+            static struct { uint32_t t; int on, n, v; } pe[512];
+            static int pn = -1, pk;
+            int q, r2, a1, b1, n1, v1;
+            if (pn < 0) {
+                const char *s = getenv("SL_PHRASE");
+                pn = 0;
+                while (s && *s && pn < 510 && sscanf(s, "%d:%d:%d:%d", &a1, &b1, &n1, &v1) == 4) {
+                    pe[pn].t = (uint32_t)((double)a1 * FS / 1000.0); pe[pn].on = 1; pe[pn].n = n1; pe[pn++].v = v1;
+                    pe[pn].t = (uint32_t)((double)b1 * FS / 1000.0); pe[pn].on = 0; pe[pn].n = n1; pe[pn++].v = 0;
+                    s = strchr(s, ';');
+                    if (s) s++;
+                }
+                for (q = 1; q < pn; q++)                /* (by time, an off before an on) */
+                    for (r2 = q; r2 > 0 && (pe[r2].t < pe[r2 - 1].t || (pe[r2].t == pe[r2 - 1].t && pe[r2].on < pe[r2 - 1].on)); r2--) {
+                        __typeof__(pe[0]) tt = pe[r2]; pe[r2] = pe[r2 - 1]; pe[r2 - 1] = tt;
+                    }
+            }
+            for (; pk < pn && pe[pk].t <= nsamp; pk++)
+                midi_event(pe[pk].on ? 0x90u : 0x80u, midi_pch[0], (uint32_t)pe[pk].n, (uint32_t)pe[pk].v);
+        }
         if (o->gap_ms > 0) {                            /* --keys-gap */
             uint32_t a = (uint32_t)o->gap_at * (FS / 100u) / 10u, z = a + (uint32_t)o->gap_ms * (FS / 100u) / 10u;
             if (nsamp < a)

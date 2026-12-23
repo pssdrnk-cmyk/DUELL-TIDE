@@ -1161,8 +1161,8 @@ static void t_home1(void)
     SEL_BOTH = 0;
 }
 
-/* ------------------------------------------------------------ item 154: BREADBIN --- */
-/* The owner's steps: #15 BREADBIN on part 1, the LFO 1 DEST page, ROLL (AMOUNT 8), back to the page; again at AMOUNT 50 / 60. What the cards show (ui_draw.c card_vv = morph_view) is what the FADER sounds:
+/* ------------------------------------------------------------ item 154: a sound with the TWIN on --- */
+/* The owner's steps (his was #15 BREADBIN, gone since b23; #17 SYNC BASS stands in for it) on part 1, the LFO 1 DEST page, ROLL (AMOUNT 8), back to the page; again at AMOUNT 50 / 60. What the cards show (ui_draw.c card_vv = morph_view) is what the FADER sounds:
  * at A that is End A = the Original, so a roll of B changes nothing on a card until the fader moves; ROLL A (the end the fader is at) shows at once. The extension slots (TWIN ENV 2 / LFO 1 / LFO 2, SUB,
  * CYCLE: the LFO 2 DEST page's TWIN CUTOFF, the TWIN MOD page) were not taken by card_vv (ids >= 128): at B they showed the Original although the sound was End B's. */
 static void pump_audio(void)
@@ -1179,7 +1179,7 @@ static void t_item154(void)
     static const uint32_t AM[3] = {8, 50, 60};
     uint32_t n, tot, a, k, ok_a = 1, ok_b = 1, ok_x = 1, ok_msg = 1, ok_mark = 1, moved_b = 0;
     int ok_load = 0;
-    static const uint32_t XI[3] = {X_ENV2, X_LFO1, X_LFO2};    /* TWIN ENV 2 / LFO 1 / LFO 2 (BREADBIN has TWIN on) */
+    static const uint32_t XI[3] = {X_ENV2, X_LFO1, X_LFO2};    /* TWIN ENV 2 / LFO 1 / LFO 2 (SYNC BASS has TWIN on) */
     static const uint32_t PI[3] = {P_LD_FLT, P_LD_SHP, P_LD_AMP};
     fresh();
     go_title(MORPH_SET_TITLE); frames(32);
@@ -1189,11 +1189,11 @@ static void t_item154(void)
         preset_go(n);
         frames(16);
         pump_audio();
-        if (slot_of(&trk[0]) == 14u)
+        if (slot_of(&trk[0]) == 16u)
             break;
     }
     ok_load = n < tot && !trk[0].eng_req && trk[0].p[P_TWTYPE] != 0;
-    expect("item 154: #15 BREADBIN (ANALOG, TWIN on) is on part 1", ok_load);
+    expect("item 154: #17 SYNC BASS (ANALOG, TWIN on) is on part 1", ok_load);
     go_title("LFO 1 DEST");
     frames(64);
     turn(EN_K2, 17); frames(64); turn(EN_K3, 11); frames(64); turn(EN_K4, 11); frames(64);       /* the owner's page: MULTI CUTOFF 17 %, AMP 11 % */

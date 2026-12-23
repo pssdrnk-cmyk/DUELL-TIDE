@@ -7,7 +7,8 @@
  *   DECAY   an accented ACID note's ENV 2 falls to a half in about 140 ms (b13-acid: Open303's accent decay, a time constant of 200 ms, the 303's shortest) whatever a
  *           long Decay says (a plain note keeps the Decay's time); a Decay shorter than that stays (the accent never makes it longer)
  *   LEVEL   the accent's level burst: +6 .. 9 dB over a plain note at the start (Open303's VCA, ~+7 dB) (up to unity, no more: above it the amp ramp overflows), falling with the accent's ENV 2
- *   ACCENT  the ACCENT knob (b22): 0 is the accent as it was, the lowest a plain note's, the highest twice the push; plain notes the same; a card on ACID / ACSQ only
+ *   ACCENT  the ACCENT knob (b22): 0 is the accent as it was, the lowest a plain note's, the highest twice the push and louder; plain notes the same; a card on ACID / ACSQ only
+ *   TOP     the knob's upper half (b23): from the middle up an accent gets louder, more resonant and more driven, evenly; RES never past 127's; no wrap; it fades in and out in small steps and a plain note has none
  *   PUSH    the capacitor: one accent charges it, a plain note leaves it empty; accents in a row stack; it charges the same at any RES (RES mixes it with the
  *           accent's own sweep in the cutoff, voice.c)
  *   SLIDE   a slid step (LEGATO, slide_glide as the sequencer sets it) does not retrigger and is an RC lag: 90 % of a semitone and of an
@@ -268,12 +269,12 @@ static void level(void)
     }
 }
 
-/* the ACCENT knob (b22, P_E5, stored -64..63): 0, what every sound saved without it holds, is the accent as it was; the lowest is a plain note's level with no push, the top the same level with
- * twice the push. Plain notes never read it. One note at RES 0 (the push is the note's own envelope there), its loudness and the most filter 1 opens over the dial (Q1 steps, t->lvc) */
-static double acc_note(int knob, uint32_t vel, int *open)
+/* the ACCENT knob (b22, P_E5, stored -64..63): 0, what every sound saved without it holds, is the accent as it was; the lowest is a plain note's level with no push, the top twice the push and
+ * louder (accent_top). Plain notes never read it. One note (at RES 0 the push is the note's own envelope), its loudness and the most filter 1 opens over the dial (Q1 steps, t->lvc) */
+static double acc_note(int knob, uint32_t vel, int res, int *open)
 {
     uint32_t i;
-    track_t *t = fresh(7, 85, 0);
+    track_t *t = fresh(7, 85, res);
     t->p[P_FREEA] = 40;
     t->p[P_E2FLT] = 0;
     t->p[P_E5] = (int16_t)knob;
@@ -289,17 +290,17 @@ static void accent_knob(void)
 {
     static int32_t plain[60 * 2 * CTL];
     int o0, ol, om, oh, w, ok = 1;
-    double p0 = acc_note(0, 96, &o0), lo, mid, hi;
+    double p0 = acc_note(0, 96, 0, &o0), lo, mid, hi;
     char s[260];
     memcpy(plain, rec, sizeof plain);
-    acc_note(-64, 96, &ol);
+    acc_note(-64, 96, 0, &ol);
     ok &= !memcmp(plain, rec, sizeof plain);
-    acc_note(63, 96, &ol);
+    acc_note(63, 96, 0, &ol);
     ok &= !memcmp(plain, rec, sizeof plain);
     check("ACCENT: a plain note is bit for bit the same at the lowest, the middle and the highest", ok);
-    lo = acc_note(-64, 127, &ol) - p0;
-    mid = acc_note(0, 127, &om) - p0;
-    hi = acc_note(63, 127, &oh) - p0;
+    lo = acc_note(-64, 127, 0, &ol) - p0;
+    mid = acc_note(0, 127, 0, &om) - p0;
+    hi = acc_note(63, 127, 0, &oh) - p0;
     snprintf(s, sizeof s, "ACCENT lowest / middle / highest: %+.1f %+.1f %+.1f dB over a plain note, filter 1 opens %.1f %.1f %.1f steps (0, 8, 16)", lo, mid, hi, ol / 2.0, om / 2.0, oh / 2.0);
     check(s, lo > -0.5 && lo < 0.5 && mid > 6.0 && mid < 9.0 && hi > mid - 0.5 && hi < mid + 2.5 && ol == 0 && om >= 14 && om <= 16 && oh >= 29 && oh <= 32);
     for (w = 0, ok = 1; w <= 8; w++) {
@@ -307,6 +308,88 @@ static void accent_knob(void)
         ok &= str_eq(track_desc(t, P_E5)->label, w >= 7 ? "ACC" : "-") && track_desc(t, P_E5)->min == -64 && track_desc(t, P_E5)->max == 63 && track_desc(t, P_E5)->def == 0;
     }
     check("ACCENT: a card with WAVE ACID and ACSQ only, -64..63, 0 by default", ok && str_eq(label_shown("ACC"), "ACCENT"));
+}
+
+/* the ACCENT knob's upper half (b23, voice_t acx) */
+static double acc_crest(int knob, uint32_t vel)         /* the bare oscillator (the filter's BYPASS switch on): its peak over its mean, less when it is driven */
+{
+    double pk = 0;
+    uint32_t i;
+    track_t *t = fresh(7, 127, 0);
+    t->p[P_E5] = (int16_t)knob;
+    byp_m[0] = BY_MULTI;
+    trk_note_on(t, 45, vel);
+    render(60, rec);
+    byp_m[0] = 0;
+    for (i = 12u * 2u * CTL; i < 60u * 2u * CTL; i++)
+        pk = fabs((double)rec[i]) > pk ? fabs((double)rec[i]) : pk;
+    return pk / energy(rec, 12, 60);
+}
+static void accent_top(void)
+{
+    static int32_t d[CTL];
+    int16_t p[EXT_P_LEN];
+    int o1, i, k, c, r, ok, most, pk = 0, last = 0;
+    int32_t cf[3], ce[3];
+    double l0 = acc_note(0, 127, 90, &o1), l = l0, lo = 99.0, hi = -99.0, x, a, b, q;
+    track_t *t;
+    char s[260];
+    for (k = 8; k <= 64; k += 8) {
+        x = acc_note(k < 64 ? k : 63, 127, 90, &o1);
+        lo = x - l < lo ? x - l : lo;
+        hi = x - l > hi ? x - l : hi;
+        l = x;
+    }
+    snprintf(s, sizeof s, "ACCENT TOP: RES 90, %+.1f dB over the middle's accent (+3 .. +5), %+.2f .. %+.2f dB for each 8 steps of the knob (0 .. 1)", l - l0, lo, hi);
+    check(s, l - l0 >= 3.0 && l - l0 <= 5.0 && lo >= 0.0 && hi <= 1.0);
+    a = acc_crest(0, 127), b = acc_crest(63, 127), q = acc_crest(63, 96) - acc_crest(0, 96);
+    snprintf(s, sizeof s, "ACCENT TOP: DRV 0 is driven on an accent: the saw's peak over its mean %.2f, at the middle %.2f; a plain note's the same (%.2f)", b, a, q);
+    check(s, b < a - 0.2 && q == 0.0);
+    memset(p, 0, sizeof p);
+    for (c = 0, ok = 1; c <= UF_STEPS; c++)
+        for (r = 0; r <= 127; r++) {
+            p[P_FREEB] = 127;
+            acid_coef(c << 8, p, 0, ce);                /* the knob's own top */
+            p[P_FREEB] = (int16_t)r;
+            acid_coef(c << 8, p, 0, cf);
+            i = cf[1];
+            acid_coef(c << 8, p, 122, cf);
+            ok &= cf[1] >= i && cf[1] <= ce[1] && (!r || r > 120 || cf[1] > i) && (cf[2] >> 3) < 65536;
+        }
+    check("ACCENT TOP: more resonance at every CUT and RES, never more than RES 127 itself; the ladder's level fits its 16-bit store", ok);
+    for (r = 0, ok = 1; r < 3; r++) {
+        t = fresh(7, 100, 100);
+        t->p[P_E5] = (int16_t)(r * 63 - 63);            /* -63, 0, 63 */
+        trk_note_on(t, 45, r == 2 ? 96u : 127u);        /* (the top: a plain note) */
+        for (k = 0; k < 100; k++) {
+            blocks(1);
+            ok &= !t->v[0].acx;
+        }
+    }
+    check("ACCENT TOP: nothing of it at the middle, below, or on a plain note at the top", ok);
+    t = fresh(7, 100, 127);
+    t->p[P_FREEA] = 40;
+    t->p[P_E5] = 63;
+    t->p[P_SUS] = 127;
+    trk_note_on(t, 45, 127);
+    for (k = 0, most = 0; k < 200; k++) {               /* an accent, slid into a plain note at 100 */
+        if (k == 100) {
+            t->slide_glide = 1;
+            trk_note_on(t, 47, 96);
+        }
+        track_render(t, d, CTL);
+        for (i = 0; i < CTL; i++)
+            pk = (d[i] < 0 ? -d[i] : d[i]) > pk ? (d[i] < 0 ? -d[i] : d[i]) : pk;
+        i = t->v[0].acx - last;
+        most = (i < 0 ? -i : i) > most ? (i < 0 ? -i : i) : most;
+        last = t->v[0].acx;
+        if (k == 99)
+            r = last;
+        if (k == 115)
+            c = last;
+    }
+    snprintf(s, sizeof s, "ACCENT TOP: RES 127, an accent slid into a plain note: it moves by %d at most a block (of 122; 31), %d before the slide, %d 16 blocks (12 ms) after; the voice's peak %d (no wrap, under 65536)", most, r, c, pk);
+    check(s, most <= 31 && r > 40 && c == 0 && pk > 40000 && pk < 65536);
 }
 
 /* four notes of 168 blocks (122 ms, a 16th at ~123 BPM), the gate 58 %, accents on the notes of mask; the capacitor's peak per note */
@@ -461,6 +544,7 @@ int main(void)
     decay();
     level();
     accent_knob();
+    accent_top();
     push();
     slide();
     plain_after_accent();

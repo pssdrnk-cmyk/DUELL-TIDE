@@ -88,6 +88,12 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define ACID_CHG 237             /* the accent capacitor's charge per control tick (0.726 ms), Q15: a time constant of 100 ms */
 #define ACID_DRN 158             /* .. its run-down: 150 ms */
 #define ACID_ACCDEC 94           /* ENV_EXP index of the accent's forced ENV 2 decay: 10000^(94/127) = 916 ms to 99 %, a time constant of 199 ms: Open303's accent decay (tau 200 ms, the 303's shortest decay) */
+/* The upper half of the ACCENT knob (b23), v->acx: (the knob above the middle, 0..63) x the accented note's ENV 2 x 2, smoothed over 3 ms; 0 on a plain note and at the middle or below. At its full 122, all of it fading with ENV 2:
+ *   RES goes most of the way to 127 (acid_coef: 61 % of it from 90, 41 % from 60, nothing at 0, where a resonance would only take the note's body), never past it: 127 is the edge of the whistle
+ *   the ladder's level x 1.48 (+3.4 dB) into the voice's knee (UF_KNEE)
+ *   DRV + 15 (eng_analog.c analog_osc)
+ * and the level burst is up to 1.8 x as high, held at unity: it stays loud longer (voice.c acid_level) */
+#define ACID_XRES 3             /* acid_coef: RES's exponent + (127 - RES) x RES x acx / 2^3 (a RES step is 2233 there: at most 0.87 of what is left to 127) */
 #define ACCENT_V1 127
 static inline int32_t accent_lift(uint32_t vel, int32_t envq15)
 {
@@ -384,6 +390,7 @@ typedef struct {
     uint32_t age;
     uint16_t xg;                 /* LAYER XFADE: this note's gain, Q15 (voice_start from track_t lay_xg), 0 = unity: the sound untouched */
     uint8_t mvel;                /* mod.c: the note-on velocity (before UNISON scaling) and RAND of the note */
+    uint8_t acx;                 /* ACID: the upper half of ACCENT on this voice now, 0 .. 122 (voice.c acid_level; in the pad before mrnd: voice_t keeps its size) */
     int16_t mrnd;
     uint16_t gfrac;              /* glide: the position below pitch_cur, 1/65536 of a 1/16 st (in the pad before lastc: voice_t keeps its size) */
     int32_t lastc, lastd, offc;       /* hunt3 (voice.c voice_step): this voice's contribution to the last sample of its last block, and the change from the sample before (lastd); the step a re-strike made and still has to cancel */
