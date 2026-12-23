@@ -129,7 +129,7 @@ int main(void)
          * load), then the suite's `set` values (CLEAN: chord, voice mode, arp, KEY TRK, the four cutoff depths; the variant's cutoff, mode, slope, TWIN), sends on, KEY SENSE on.
          * The matrix, SUB, CYCLE, TWIN extension values, SAT / EQ / DUCK / INSERT and the morph stay as the patch has them: the unit's NOTES in that suite are these numbers */
         static const struct { const char *e; uint32_t slot; } PT[] = {{"ANALOG", 1}, {"PHASE", 10}, {"WAVE", 21}, {"WHEEL", 18}, {"VOICE", 14}, {"FM6", 7}, {"PHYS", 19}, {"TRIO", 15},
-                                                                     {"NOISE", 20}, {"LOFI", 12}};
+                                                                     {"NOISE", 20}, {"LOFI", 12}, {"GROUND", 175}};
         static const int16_t CLN[][2] = {{81, 0}, {37, 0}, {17, 0}, {27, 0}, {14, 0}, {5, 0}, {114, 0}, {117, 0}};
         static const int16_t VAR[3][5][2] = {{{45, 82}, {47, 0}, {48, 1}, {43, 0}, {-1, 0}}, {{45, 50}, {47, 0}, {48, 1}, {43, 0}, {-1, 0}}, {{45, 50}, {47, 0}, {48, 1}, {43, 1}, {106, 10}}};
         int32_t ob[2 * CTL];
@@ -146,7 +146,7 @@ int main(void)
                 boot();
                 duell_mode_force(DM_LAYER);
                 for (k = 0; k < 2; k++) {
-                    pc_recall(k, s - 1u, 0);
+                    pc_recall(k, s > 128u ? s - 129u : s - 1u, s > 128u ? 2u : 0);   /* (#129 up: bank 2) */
                     for (i = 0; i < 40u; i++) { mix_block(ob, CTL); frame(); }
                     ok_eng &= eng_idx(trk[k].eng_req) == e;
                     for (i = 0; i < NELEM(CLN); i++)

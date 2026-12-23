@@ -167,7 +167,7 @@ class Encodings(unittest.TestCase):
 class InfoTests(Base):
     def test_mock_info(self):
         i = jd.read_info(NoClose(BRIDGE))
-        self.assertEqual((i.version, i.duell, i.caps, i.patch_cap, len(i.engines), i.p_count), ("FELUCCA DUELL 0.2.25 bet", "0.2.25", 63, 128, 15, 127))
+        self.assertEqual((i.version, i.duell, i.caps, i.patch_cap, len(i.engines), i.p_count), ("FELUCCA DUELL 0.2.25 bet", "0.2.25", 63, 128, 16, 127))
         self.assertEqual(i.engines[:3], ["ANALOG", "-", "PHASE"])
 
     def test_firmware_info_layout(self):

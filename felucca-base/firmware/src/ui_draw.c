@@ -1912,7 +1912,7 @@ static void sound_name(const track_t *t, char *b)
 /* the same for the footer: "#12 FOLD BASS" (b holds 20): the number of the slot the sound is in, then its name; a sound in no slot: the name alone */
 static void sound_label(const track_t *t, char *b)
 {
-    uint32_t sl = slot_place(t);                       /* (TIDE: the read-only places past the slots have their number too, #125 .. #174: up_slot_label) */
+    uint32_t sl = slot_place(t);                       /* (TIDE: the read-only places past the slots have their number too, #125 .. #178: up_slot_label) */
     b[0] = 0;
     if (sl < UP_VSLOTS) {
         up_slot_label(b, sl);
@@ -2474,7 +2474,7 @@ static int area_plan(const page_t *pg, uint32_t g)
 static int eng_cells(const page_t *pg)
 {
     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
-    return pg->graph == GR_ENGINE && (e == &ENG_LOFI || e == &ENG_NOISE);
+    return pg->graph == GR_ENGINE && (e == &ENG_LOFI || e == &ENG_NOISE || e == &ENG_GROUND);
 }
 /* K1 turning from an ENGINE page with a picture (grid_on 5) onto LOFI / NOISE (15) or back: the page is drawn again WITHOUT the body's BG fill (no flicker on a knob
  * turn); only the rows the NEW layout leaves between its strips and cells are filled here, the pixels that end as BG anyway (none of them is drawn over afterwards) */

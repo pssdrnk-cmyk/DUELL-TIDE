@@ -36,7 +36,7 @@ static inline uint32_t f2_ty(const track_t *t)
     uint32_t ty = (uint32_t)t->p[P_TWTYPE];
     if (ty > (uint32_t)TT_COMB)
         return TT_OFF;
-    if (ty == (uint32_t)TT_COMB && (t->engine == ENGI_WAVE || t->engine == ENGI_PHYS))
+    if (ty == (uint32_t)TT_COMB && ENGI_NO_COMB(t->engine))
         return TT_LP;
     return ty;
 }
@@ -65,7 +65,7 @@ static __attribute__((noinline)) void f2_svf(f2k_t *s, const int32_t *in, int32_
     tsvf_coef_k(&f, idx, k);
     rn = 1 << (f.sh - 1);
     for (i = 0; i < n; i++) {
-        int32_t x = soft_knee(mulq15(in[i], 22369), 16000) >> 1;   /* (the input saturates above half scale) */
+        int32_t x = soft_knee(mulq15(clamp(in[i], -96000, 96000), 22369), 16000) >> 1;   /* (the input saturates above half scale; past 96002 the product wrapped: a crack on NOISE's loudest peaks, b22) */
         int32_t v3 = x - ic2, v1 = ic1 + ((f.b1 * ic1 + f.a2 * v3 + rn) >> f.sh), v2 = ic2 + ((f.a2 * ic1 + f.a3 * v3 + rn) >> f.sh), a, y;   /* (rounded: a truncated shift leaves a DC offset of 0.5 / g) */
         ic1 = 2 * v1 - ic1;
         ic2 = clamp(2 * v2 - ic2, -150000, 150000);
@@ -204,7 +204,7 @@ static void f2_start(const track_t *t, const voice_t *v, f2s_t *s, f2k_t *k, uin
     } else if (ty == TT_COMB) {
         uint32_t pi = PART_OF(t), len;
         int16_t *line;
-        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u) {
+        if (eng_mem_owner[pi] == ENGI_WAVE + 1u || eng_mem_owner[pi] == ENGI_PHYS + 1u || eng_mem_owner[pi] == ENGI_GROUND + 1u) {
             memset(eng_mem[pi].b, 0, ENG_MEM_PART);
             eng_mem_owner[pi] = 0;
         }
@@ -536,7 +536,7 @@ void twin_link_set(track_t *t, int on)
  * never becomes the strongest negative feedback and a TUNE never reads as an offset */
 void twin_type_set(track_t *t, int type)
 {
-    if (type < TT_OFF || type > TT_COMB || (type == TT_COMB && (t->eng_req == ENGI_WAVE || t->eng_req == ENGI_PHYS)))
+    if (type < TT_OFF || type > TT_COMB || (type == TT_COMB && ENGI_NO_COMB(t->eng_req)))
         return;
     if ((t->p[P_TWTYPE] == TT_COMB) != (type == TT_COMB)) {
         t->p[P_RES2] = 0;

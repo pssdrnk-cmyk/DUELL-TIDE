@@ -1648,6 +1648,7 @@ static track_t *midi_track(uint32_t ch)
     return midi_in_block(ch) ? &trk[midi_part_of(ch)] : &trk[song.sel];   /* (the audio path: not TSEL, core.h) */
 }
 
+#include "ground_run.c"          /* GROUND's ears and latch */
 #include "midi_control.c"
 #include "midi_clock.c"
 
@@ -2079,6 +2080,7 @@ static void events_block(uint32_t n)
         uint32_t gn = clock_mode && (song.playing || (!midi_clock.stopped && midi_clock.have_pulse)) ? an : arp_gate;
         arp_step(&trk[i], an, gn);
     }
+    ground_tick();                                    /* GROUND: the bar, the beat, the stops (ground_run.c) */
     duck_pump(beat_adv);                              /* DUCK SRC PUMP: the arp's samples (fx.c) */
     beat_pos += beat_adv;            /* the beat the ARP LED flashes on (ui_leds) */
     if (beat_pos >= beat_samples()) {

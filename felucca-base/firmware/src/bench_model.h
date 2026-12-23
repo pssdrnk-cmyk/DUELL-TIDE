@@ -7,7 +7,7 @@
 #define BENCH_MODEL_SIG 0x27BB9FC4u
 #define BENCH_MODEL_NA 88u
 #define BENCH_MODEL_SIGA 0xFE449C54u
-static const uint8_t BENCH_DEAR[NENGINES] BENCH_RO = {15, 0, 3, 2, 0, 2, 2, 5, 0, 0, 0, 2, 1, 0, 0};
+static const uint8_t BENCH_DEAR[NENGINES] BENCH_RO = {15, 0, 3, 2, 0, 2, 2, 5, 0, 0, 0, 2, 1, 0, 0, 0};
 static const uint16_t BENCH_MODEL_AVG[89] BENCH_RO = {
     139, /* IDLE ST */
     139, /* IDLE LAYER */

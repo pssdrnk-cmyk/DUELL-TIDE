@@ -288,10 +288,11 @@ static __attribute__((noinline)) void px_modal_block(px_modal_blk_t *B, px_modal
     int32_t stiff = px_stiff(structure), st2, stretch = 65536, ql;
     uint32_t i, phs;
     uint64_t q8, harm;
-    px_modal_exciter(B, M, f0 > 0x40000000u ? 0x40000000u : f0, brightness, b, d, accent, bow);
+    /* the lowest mode is the note (b22). DaisySP and Rings hold the THIRD at 3 x the note (NthHarmonicCompensation(3)): a stiff bar then
+     * sounded off key, STRC 116 (MARIMBA) an F for a C. The exciter keeps its place among the modes: it follows the third, as before */
+    harm = ((uint64_t)f0 * (uint32_t)(65536 + stiff + px_m(stiff, stiff < 0 ? 60948 : 64225, 16))) >> 16;
+    px_modal_exciter(B, M, harm > 0x40000000u ? 0x40000000u : (uint32_t)harm, brightness, b, d, accent, bow);
     /* the modes */
-    f0 = (uint32_t)(((uint64_t)f0 * (uint32_t)(((uint64_t)1 << 32) /   /* NthHarmonicCompensation(3) */
-                     (uint32_t)(65536 + stiff + px_m(stiff, stiff < 0 ? 60948 : 64225, 16)))) >> 16);
     q8 = px_modal_q(structure, b, d, &ql);
     st2 = stiff;
     harm = f0;

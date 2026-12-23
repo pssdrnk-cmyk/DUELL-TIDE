@@ -236,6 +236,7 @@ static const metag_t MET[] = {
      * as PHASE's (zero stays zero, 10 ct); STEPS (E7: OFF, 2..19 places) is never rolled in SMART and flips in WILD (the draws of every stored End B are kept);
      * b21's WARP MODE (E5) and POSITION SPREAD (E8) are never rolled, WILD too (they draw as the unused slots did: a stored seed rolls the End B it did; BEND's amount is WARP's); what a roll or an edit made of it blends in the morph_build: between two counts continuously (rounded), OFF against a count it flips at the middle */
     {&ENG_WAVE, {T_NEV, T_C, T_CF(MF_CAP, 32), T_CF(MF_CAP, 32), T_EX, T_CF(MF_CAP, 10), T_EX, T_EX}},
+    {&ENG_GROUND, {T_C, T_C, T_C, T_C, T_C, T_EX, T_EX, T_EX}},   /* RUN TONE DIRT ALIVE TAIL: every one continuous without a jump */
 };
 
 /* parameter id's tag for engine e with the original's values o (the mode-dependent ones, B.4); stereo: STEREO mode.
@@ -581,7 +582,7 @@ static int morph_resp(const engine_t *e, const int8_t *end, uint32_t d)
         return 1;                                           /* (the multimode filter is on every engine, bypassed or not: a route to CUT may be added) */
     if (d == MD_SHP)
         return e == &ENG_ANALOG || e == &ENG_FM6 || e == &ENG_FORMANT || e == &ENG_NOISE ||
-               e == &ENG_PHASE || e == &ENG_TRIO || e == &ENG_WAVE;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
+               e == &ENG_PHASE || e == &ENG_TRIO || e == &ENG_WAVE || e == &ENG_GROUND;   /* (WAVE, DUELL: SHP is its POS; a new engine, no saved seed rolls differently) */
     return 1;
 }
 static int morph_cutlike(const engine_t *e, uint32_t k)   /* engine parameter k is a filter cutoff */
@@ -1094,7 +1095,7 @@ static void morph_twin_roll(const int8_t *o, const int8_t *st, const int8_t *org
             end[id] = (int8_t)morph_cont(&rsx, g, pd, st[id], org[id], amount);
         } else if (g.kind == MK_STEP) {
             if (mr_below(&rsx, 100u) < amount)
-                end[id] = (int8_t)(id == P_TWTYPE ? morph_other(&rsx, TT_LP, (e == &ENG_WAVE || e == &ENG_PHYS ? TT_LADDER : TT_COMB) + 1, st[id])
+                end[id] = (int8_t)(id == P_TWTYPE ? morph_other(&rsx, TT_LP, (e == &ENG_WAVE || e == &ENG_PHYS || e == &ENG_GROUND ? TT_LADDER : TT_COMB) + 1, st[id])
                                                   : morph_other(&rsx, pd->min, pd->max + 1, st[id]));
         } else if (g.kind == MK_EX && (g.flags & MF_DRAW)) {
             (void)xs32(&rsx);

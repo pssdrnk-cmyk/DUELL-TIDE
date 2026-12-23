@@ -35,7 +35,7 @@ static void bd_tw_add(bd_tw_t *w, const engine_t *e, int ty, int drv, const int1
     uint32_t c;
     if (ty <= (int)TT_OFF || ty > (int)TT_COMB)
         return;                                         /* OFF, or out of range (reads OFF) */
-    if (ty == (int)TT_COMB && (e == ENGINES[ENGI_WAVE] || e == ENGINES[ENGI_PHYS]))
+    if (ty == (int)TT_COMB && (e == ENGINES[ENGI_WAVE] || e == ENGINES[ENGI_PHYS] || e == ENGINES[ENGI_GROUND]))
         ty = TT_LP;                                     /* (chain_f2.c f2_ty: a stored COMB there runs as LP) */
     c = ty == (int)TT_COMB ? BD_TW_COMB : ty == (int)TT_LADDER ? BD_TW_LADDER : BD_TW_SVF;
     w->ty = c > w->ty ? c : w->ty;

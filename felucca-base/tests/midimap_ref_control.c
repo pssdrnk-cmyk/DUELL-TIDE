@@ -283,6 +283,7 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
     0x00, MCC_UF, 0x00, MCC_UF, MCC_UF,               /* - (GRAIN: retired), PHYS UF, - (10, DRUM: retired in DUELL 0.2.14), NOISE UF (was FREQ RES), FM6 UF */
     0x00,                                             /* - (13, SLICE: retired in DUELL 0.2.9) */
     MCC_UF,                                           /* WAVE UF (DUELL) */
+    MCC_UF,                                           /* GROUND UF (TIDE b22) */
 };
 /* a CC sets parameter id of track t as a knob would: 0..127 over its range */
 static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)

@@ -140,7 +140,7 @@ OLD_EDIT = {
 }
 OLD_NAMES = {("TRIO", 4): ["LP", "BP", "HP", "NOT"]}            # a value written as a name in a sound list
 FREED = {"ANALOG": (4, 5, 7), "TRIO": (4, 5, 6), "NOISE": (2, 3, 4)}   # the E slots that are unused now
-ENGINE_NAMES = ["ANALOG", "DIGITAL", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE"]
+ENGINE_NAMES = ["ANALOG", "DIGITAL", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS", "DRUM", "NOISE", "FM6", "SLICE", "WAVE", "GROUND"]
 RETIRED_ENGINES = {"DIGITAL", "SAMPLE", "GRAIN", "DRUM", "SLICE"}
 NEW_STORE_ZERO = {"P_KTRK", "P_FREEA", "P_FREED", "P_L2TRIG", "P_LTRIG", "P_DKCRV", "P_DKSRC"}   # upreset.c up_def
 XB_DEFAULT_STORED = {1: 1, 7: 1, 11: 10, 12: 70}                # up_xb.h XB_DEFS as values: LINK ON, SUB OCTAVE -1 (stored 1), CYCLE RISE 10, FALL 70

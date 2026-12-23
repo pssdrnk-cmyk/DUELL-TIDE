@@ -126,7 +126,7 @@ MORE = [
                      steps="-7 - - - - - - - -5 - - - - - - - "
                            "-12 - - - - - - - -10 - - - - - - -", len=32, bseed=33289, amt=30, b={"P_FREEA": 52}),
                 dict(sound="GHOST HARP", set={"P_AMODE": "SEQ", "P_ARATE": "1/8", "P_AGATE": 90, "P_AHOLD": "OFF", "P_CHRD": "OFF", "P_TRANS": 0, "P_REL": 50, "P_FREEA": 54,
-                                                "P_CHOR": 40, "P_SPRD": 60, "P_DLY": 70, "P_REV": 60, "P_TRIM": 100, "P_LEVEL": 104},
+                                                "P_CHOR": 40, "P_SPRD": 60, "P_DLY": 70, "P_REV": 60, "P_TRIM": 95, "P_LEVEL": 104},
                      steps="-7A 9 0 . 9 0 9 . -5A 11 2 . 11 2 . . -12A 4 -5 . 4 -5 4 . -10A 6 -3 . 6 -3 . .", len=32, bseed=10920, amt=30, b={"P_FREEA": 60})]),
     dict(rom=24, slot=8, name="TECH MINIMAL", mode="LAYER",
          what="minimal techno, A minor (125 BPM): a long-ringing koto pluck going back and forth between A3 and E4 six times a bar, through a slow phaser, chorus and a dotted ping-pong echo; under it a sub pluck on A2 (its sub on A1) on the off-beat 16ths, never on the beat",
@@ -144,7 +144,7 @@ MORE = [
                                              "P_CHOR": 50, "P_SPRD": 50, "P_DLY": 96, "P_REV": 30, "P_TRIM": 127, "P_LEVEL": 106},
                      steps=". . . -5A . . . . . . 2 . . . . . . . . -5 . . . -2 . . . . . . -7 .", bars=2, bseed=41213, amt=30, b={"P_FREEA": 36}),
                 dict(sound="TAPE HISS", set={"P_AMODE": "SEQ", "P_ARATE": "1/16", "P_AGATE": 127, "P_AHOLD": "OFF", "P_CHRD": "OFF", "P_TRANS": 0, "P_EQLG": -12, "P_EQLF": 12, "P_EQHG": -6,
-                                              "P_CHOR": 40, "P_SPRD": 64, "P_DLY": 20, "P_REV": 70, "P_TRIM": 106, "P_LEVEL": 82},
+                                              "P_CHOR": 40, "P_SPRD": 64, "P_DLY": 20, "P_REV": 70, "P_TRIM": 102, "P_LEVEL": 82},
                      steps="0 - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - - "

@@ -41,22 +41,18 @@ static int32_t lfo_wave_of(int32_t wave, uint32_t rnd, uint32_t ph)
  * new value a cycle that never forms a loop. Each part and each LFO starts the system from its own point, so no two curves move
  * together. TRIG and PHS move the phase (the step's moment), not the curve, which runs free. Integer only, per block: no per-voice
  * cost. A part whose LFO plays another wave never ticks it, so every other sound renders as before */
-typedef struct { int32_t x, y, z, hold; } lchaos_t;
 static lchaos_t lchaos[NTRK][2];
+/* GROUND (ground_run.c, included by seq.c): a note-on or note-off it takes (1: the voice code is done with it), all notes off, a sound load, what the other part plays */
+static int ground_on(track_t *t, uint32_t note, uint32_t vel);
+static int ground_off(track_t *t, uint32_t note);
+static void ground_all_off(track_t *t);
+static void ground_fresh(const track_t *t);
+static void ground_part(const track_t *t, uint32_t note);
 static void lchaos_reset(const track_t *t)              /* a sound load (audio IRQ off: a half-cleared state could sit on the z axis): both LFOs restart */
 {                                                        /* from the part's own point (lchaos_tick), so a sound moves the same at every load */
     memset(lchaos[(uint32_t)(t - trk) % NTRK], 0, sizeof lchaos[0]);
+    ground_fresh(t);
 }
-static void lchaos_step(lchaos_t *c, int32_t dt)        /* dt: Q16 units of the system's time */
-{
-    int32_t dx = 10 * (c->y - c->x);
-    int32_t dy = (int32_t)(((int64_t)c->x * ((28 << 16) - c->z)) >> 16) - c->y;
-    int32_t dz = (int32_t)(((int64_t)c->x * c->y) >> 16) - c->z * 8 / 3;
-    c->x += (int32_t)(((int64_t)dx * dt) >> 16);
-    c->y += (int32_t)(((int64_t)dy * dt) >> 16);
-    c->z += (int32_t)(((int64_t)dz * dt) >> 16);
-}
-static int32_t lchaos_out(int32_t x) { return clamp((int32_t)(((int64_t)x * 51) >> 11), -32767, 32767); }   /* (x / 40.2: +-20 full scale) */
 static int32_t lchaos_tick(track_t *t, uint32_t li, uint32_t inc, int wrap, int32_t wave)
 {
     lchaos_t *c = &lchaos[(uint32_t)(t - trk) % NTRK][li & 1u];
@@ -179,7 +175,7 @@ _Static_assert(NPART > 2 || NPART * NVOICE <= VPOOL, "voice.c: with two parts a 
 #if DUELL_VCAP
 static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cpu_scenarios_test.c CPU_SCEN=P: the heaviest sound, its voices) */
     {&ENG_ANALOG, 51}, {&ENG_FM6, 61}, {&ENG_PHASE, 40}, {&ENG_LOFI, 24}, {&ENG_FORMANT, 60}, {&ENG_TRIO, 44}, {&ENG_WHEEL, 59},
-    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
+    {&ENG_PHYS, 144}, {&ENG_NOISE, 47}, {&ENG_WAVE, 52}, {&ENG_GROUND, 52},   /* (FM6: 6 voices, PHYS 3, VOICE 4; WAVE: #60 DIGITAL PAD less its 12 dB filter) */
 };
 #endif
 /* voices the engine may use (POLY and UNISON): its cap, else all of them; and the part's VOICE CAP; and the part's NOTES
@@ -711,7 +707,7 @@ static void mono_remove(track_t *t, uint32_t note)
 
 static void trk_note_on_x(track_t *t, uint32_t note, uint32_t vel)
 {
-    uint32_t any = 0, i, mode = trk_vmode(t);
+    uint32_t any = 0, i, mode = t->engine == ENGI_GROUND ? V_POLY : trk_vmode(t);   /* (GROUND: one voice whatever VOICE says, ground_run.c) */
     if (t->p[P_MUTE])
         return;
     if (t->xf_on || t->eng_req != t->engine) {          /* engine switch under way: after the fade */
@@ -806,6 +802,9 @@ static int vs_sounding(const track_t *t, uint32_t note)
 static void trk_note_on_1(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t p = (uint32_t)(t - trk);
+    ground_part(t, note);                               /* (GROUND on the other part hears it) */
+    if (t->engine == ENGI_GROUND && ground_on(t, note, vel))
+        return;
     if (p < NTRK && !t->p[P_MUTE] && !(trk_vmode(t) == V_POLY && vs_sounding(t, note))) {
         if (trk_vmode(t) == V_POLY && (vs_qn[p] || vs_n[p] >= VS_MAX) && vs_qn[p] < VS_QN) {
             vs_ent_t *e = &vs_q[p][vs_qn[p]++];         /* (in order behind the ones already waiting) */
@@ -875,6 +874,8 @@ static void trk_note_off_1(track_t *t, uint32_t note)
             t->xp_vel[k++] = t->xp_vel[i];
         }
     t->xp_n = (uint8_t)k;
+    if (t->engine == ENGI_GROUND && ground_off(t, note))
+        return;
     mono_remove(t, note);                              /* a mode change must not retain a released key */
     if (mode != V_POLY) {
         uint32_t nv = mode == V_UNISON ? trk_nvoice(t) : 1u;
@@ -902,6 +903,7 @@ static void trk_note_off_1(track_t *t, uint32_t note)
 static void trk_all_off_1(track_t *t)
 {
     uint32_t i;
+    ground_all_off(t);
     for (i = 0; i < NVOICE; i++) {
         t->v[i].gate = 0;
         t->v[i].stage = !t->v[i].active ? 0 : t->v[i].stage == 4u ? 4 : 3;   /* (a voice already fading out (voice_kill: STOP ALL, CC120, a steal, the NOTES trim) keeps
@@ -1272,8 +1274,9 @@ static __attribute__((noinline)) void uf_run(voice_t *v, int32_t *buf, uint32_t 
     } else if (!blend && !v->msl && v->uft != 1u + s24) {   /* (a morph that already faded the second stage out: no second fade at its rounded end) */
         fd = s24 ? 1 : -1;                              /* SLOPE turned while sounding: the second stage fades in (out) over the block */
     }
-    if (!cx && !a1 && !a2)
-        a2 = buf[0] >> 1;                               /* (no high-pass share: the low-pass charged with the signal, no step at the start) */
+    if (!cx && !a1 && !a2 && (!v->uft || (uint32_t)(buf[0] + 32) <= 64u))
+        a2 = buf[0] >> 1;                               /* (no high-pass share: the low-pass charged with the signal, no step at the start. At the start only, or while there is next to no signal (a slow
+                                                         * attack): nearly shut, both states can pass 0 under a sounding note, and the charge was then a click, b22) */
     if ((s24 || blend) && v->uft != 2u) {               /* the second stage starts: charged with the first's low-pass */
         b1 = 0;
         b2 = a2;

@@ -232,7 +232,7 @@ static void sf(int32_t cut, int32_t res, int32_t mode, int32_t slope) { S_CUT = 
 static double uf_hz(int32_t step) { return 30.0 * pow(16000.0 / 30.0, (40 + 396.0 * step) / 256.0 / 127.0); }   /* a dial step's cutoff */
 
 /* ------------------------------------------------------------------ 1 WHO, PARAMS --- */
-static const char *const UF_ENGS[] = {"PHASE", "LOFI", "VOICE", "WHEEL", "PHYS", "FM6", "WAVE"};   /* (DUELL 0.2.9: GRAIN, SLICE retired) */
+static const char *const UF_ENGS[] = {"PHASE", "LOFI", "VOICE", "WHEEL", "PHYS", "FM6", "WAVE", "GROUND"};   /* (DUELL 0.2.9: GRAIN, SLICE retired) */
 static const char *const SER_ENGS[] = {"ANALOG", "TRIO", "NOISE"};   /* ufilt 2: their own filter, then the multimode one in series */
 static int fmt_is(uint32_t id, int32_t v, const char *val, const char *unit)
 {
@@ -255,8 +255,8 @@ static void t_who_params(void)
         ok &= ENGINES[e]->ufilt == want;
         n += ENGINES[e]->ufilt != 0;
     }
-    expect("engine_t.ufilt: 1 on PHASE LOFI VOICE WHEEL PHYS FM6 WAVE (7) and on ANALOG TRIO NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
-           ok && n == 10u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
+    expect("engine_t.ufilt: 1 on PHASE LOFI VOICE WHEEL PHYS FM6 WAVE GROUND (8) and on ANALOG TRIO NOISE (their own filters are gone, cloud job J); the retired ones (DIGITAL, SAMPLE, GRAIN, DRUM, SLICE) none",
+           ok && n == 11u && ENGINES[eng_named("ANALOG")]->ufilt == 1u && !ENGINES[10]->ufilt);
     expect("ids 45 CUT (F_FILT 0..82, default 82: open), 46 RES (0..127, 0), 47 MODE (F_FMODE 0..127, 0: LP), 48 SLOPE (enum 1..2, 1: 12 dB)",
            P_FREEA == 45u && TP[P_FREEA].fmt == F_FILT && TP[P_FREEA].min == 0 && TP[P_FREEA].max == UF_STEPS && TP[P_FREEA].def == UF_STEPS &&
            str_eq(TP[P_FREEA].label, "CUT") && P_FREEB == 46u && TP[P_FREEB].min == 0 && TP[P_FREEB].max == 127 && !TP[P_FREEB].def &&
@@ -1187,6 +1187,22 @@ static void t_stable(void)
                E[k], ratio_worst, ref, peak_all(0));
     }
     expect("RES 127 at every CUT, MODE and SLOPE (loud chords, 1.5 s): bounded (no runaway: the second half never above the first by a quarter)", ok);
+    {   /* b22: nearly shut, both states of the filter can pass 0 under a sounding note; the start's charge fired again there: a click of up to the signal's size */
+        static const int32_t CC[3] = {3, 5, 9}, RR[2] = {90, 127};
+        int32_t step = 0, d;
+        for (k = 0; k < 4u; k++)
+            for (i = 0; i < 3u; i++)
+                for (m = 0; m < 2u; m++) {
+                    sf(CC[i], RR[m], 0, 1);
+                    render(eng_named(E[k]), set_f, 127);
+                    for (s = FS / 4u; s + 1u < rec_n; s++) {
+                        d = rec_l[s + 1u] - rec_l[s];
+                        step = d > step ? d : -d > step ? -d : step;
+                    }
+                }
+        printf("uf:   nearly shut (CUT 3 5 9, RES 90 127, LP 12 dB) under a held chord: the largest step from one sample to the next is %d (it was 602)\n", step);
+        expect("  .. nearly shut under a held chord: no click (no step above 100 from one sample to the next)", step <= 100);
+    }
 }
 
 /* ------------------------------------------------------------------ 9 MIGRATE --- */

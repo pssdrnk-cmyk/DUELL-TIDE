@@ -179,7 +179,7 @@ static void test_knob2(void)
         }
         snprintf(w, sizeof w, "%s: ENGINE K2..K4 turn the engine's first three controls; the sound, FAV and the page stay, no dialog", ENGINES[e]->name);
         expect(w, ok && snd() == s0 && preset_favorite() == fav0 && TSEL->eng_req == e && !ui.confirm && on_engine_page());
-        if (!e) {                                    /* b13-acid: on WAVE ACID / ACSQ the ENGINE page is WAVE, ENV 2's depth (MULTI CUTOFF), ENV 2's DECAY; EDIT 1's free card is MIX; back on SAW, DETUNE and MIX */
+        if (!e) {                                    /* b13-acid: on WAVE ACID / ACSQ the ENGINE page is WAVE, ENV 2's depth (MULTI CUTOFF), ENV 2's DECAY; EDIT 1 is NOISE, DRIVE, MIX, ACCENT; back on SAW, DETUNE and MIX */
             int16_t w0 = TSEL->p[P_E0];
             const page_t *pg = cur_page();
             TSEL->p[P_E0] = 7;
@@ -188,8 +188,22 @@ static void test_knob2(void)
             ok &= pg_id(pg, 2) == P_E2FLT && pg_id(pg, 3) == P_E2DEC;
             TSEL->p[P_E0] = 0;
             ok &= pg_id(pg, 2) == P_E1 && pg_id(pg, 3) == P_E2;
-            TSEL->p[P_E0] = w0;
             expect("ANALOG: WAVE ACID / ACSQ put ENV 2's depth and decay on K3 K4 (the 303's knobs); SAW gives DETUNE and MIX back", ok);
+            {   /* b22: MIX sat on the ACCENT card's place, so the 303's ACCENT was on no page */
+                uint32_t i, w;
+                const page_t *e1 = 0;
+                for (i = 0; i < sizeof PAGES / sizeof PAGES[0]; i++)
+                    if (str_eq(PAGES[i].title, "EDIT 1"))
+                        e1 = &PAGES[i];
+                for (w = 7, ok = e1 != 0; ok && w <= 8u; w++) {
+                    TSEL->p[P_E0] = (int16_t)w;
+                    ok = pg_id(e1, 0) == P_E3 && pg_id(e1, 1) == P_E6 && pg_id(e1, 2) == P_E2 && pg_id(e1, 3) == P_E5;
+                    for (i = 0; i < 4u; i++)
+                        ok &= !card_hidden_vp(&TSEL->p[pg_id(e1, i)]);
+                }
+                expect("ANALOG: WAVE ACID / ACSQ: EDIT 1 is NOISE, DRIVE, MIX, ACCENT, all four shown", ok);
+            }
+            TSEL->p[P_E0] = w0;
         }
         if (ENGINES[e] == &ENG_LOFI) {               /* DUELL 1.1: K4 (PULSE WIDTH) is a card with WAVE = PLS only; with any other WAVE it is hidden and its knob does nothing */
             int16_t w0, p0;

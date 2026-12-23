@@ -9,6 +9,9 @@
 # hidden parts draw from their own), so a silent part's LFO no longer advances the shared sequence the sounds below draw their note-on seeds / S&H values from:
 # preset/PHYS/02_PLUCK, preset/PHYS/08_HARP, sound/ANALOG/15_GLASS_SHARDS, sound/PHASE/05_CRYSTAL_CAVE, sound/TRIO/05_CIRCUIT_BEND, sound/PHYS/02_GHOST_HARP, 03_NYLON_GUT, 06_RAIN_CHIMES,
 # 10_FAUX_HARPSI, 11_PLUCK_BASS, sound/NOISE/09_MODEM, sound/FM6/07_ALIEN_CHIMES. Every other render is unchanged.
+# b22, filter 2's input limit (chain_f2.c f2_svf), on purpose, 2 of the 262: SEA ORGAN and MOOR WIND ran past the 32-bit product on their loudest peaks (a crack; UBSan stopped there), now those peaks stop at the limit.
+# b22, the nearly shut filter's click (voice.c uf_run), on purpose, 3 of the 262: the low-pass is charged with the signal at a note's start only, no longer whenever both its states pass 0. Compared sample by sample:
+# sound/PHASE/15_TAPE_CLOUD (at most 17 of 32767 apart), sound/NOISE/11_DUST_BED (20), sound/NOISE/08_GEIGER (one tick, 1.5 ms into the first note). Every other render is unchanged.
 # hunt1 (release_drafts/CLICK_HUNT1.md), on purpose, 28 of the 210: LFO 1 and LFO 2 for their own depths glide at most MX_SLEW a block
 # (voice.c track_render, mod.c mx_slew): a saw's or a square's edge, an S&H step or a note's restart of the LFO is a glide of 5 to 10 blocks,
 # not a step. The sounds with such an edge on a used depth: sound/ANALOG/05_TORCH_SONG 06_RAZORWIRE 07_FUNFARE 09_SILK_CHORUS 11_VELVET_BOW,
@@ -67,19 +70,19 @@ preset/WHEEL/01_JAZZ_PERC aeb13f3f84cdfe6c
 preset/WHEEL/02_GOSPEL 4125a6d2fe95a4ff
 preset/WHEEL/03_SOFT_FLUTE 717b515d1f47401c
 preset/WHEEL/04_ROCK_DRIVE 973d0b1e8da78df9
-preset/PHYS/00_BELL_TREE b7d96673da016ef0
-preset/PHYS/01_MARIMBA 6316c7ca2101f6f2
-preset/PHYS/02_PLUCK 4fab93e335e465d8
-preset/PHYS/03_BOWED_METAL 3bc68978e4ec6ce1
+preset/PHYS/00_BELL_TREE 7b6f820813272285
+preset/PHYS/01_MARIMBA 81aac357e8a9a656
+preset/PHYS/02_PLUCK c778afa8a107ffac
+preset/PHYS/03_BOWED_METAL 7ef177203a52a396
 preset/PHYS/04_KALIMBA a2e38f5a1afbc29a
-preset/PHYS/05_HAND_DRUM b45ac3afd50c786b
-preset/PHYS/06_TOMS 7d8c51a001ee0144
-preset/PHYS/07_DRONE_STRING 2d33bb061fac40b0
-preset/PHYS/08_HARP a5d889c59a6c5e40
-preset/NOISE/00_WIND 5d774f8e001a3a38
-preset/NOISE/01_RAIN f390d4ba4d5d4033
+preset/PHYS/05_HAND_DRUM 7030c475f02778f7
+preset/PHYS/06_TOMS 68a1f34fa800e9ea
+preset/PHYS/07_DRONE_STRING b1e470f02974ba2d
+preset/PHYS/08_HARP c11aaafaef34659d
+preset/NOISE/00_WIND 864df4b3c377a87b
+preset/NOISE/01_RAIN b450f8db1fd7a2f6
 preset/NOISE/02_ARCADE 91db30d50f612079
-preset/NOISE/03_METAL 42ab6681aed061cf
+preset/NOISE/03_METAL 5e21254f7a473a1a
 preset/FM6/00_TINE_EP 04161736de7f8443
 preset/FM6/01_BELL 1169aacf17fbc25d
 preset/FM6/02_FM_BASS 190b7cdbd45bc317
@@ -97,6 +100,8 @@ preset/WAVE/05_VOWEL_PAD 425baab74189fc48
 preset/WAVE/06_SYNC_LEAD 00a17a9863f18b8a
 preset/WAVE/07_BENT_DIGI 226a25aacad10c44
 preset/WAVE/08_ALL_ON 8852aa5379a89e86
+preset/GROUND/00_RUMBLE 99d19ae77b5b4754
+preset/GROUND/01_ROLLING e6effda45118c418
 sound/ANALOG/00_LADDER_BASS 17fcd8be429b3134
 sound/ANALOG/01_SQUARE_303 c6c37d17da8c1934
 sound/ANALOG/02_BEHIVE e278936118730c12
@@ -151,7 +156,7 @@ sound/PHASE/11_AIR_SHIMMER 807575c00c292775
 sound/PHASE/12_STAR_FIELD fd1dc9ffd1a7dbfd
 sound/PHASE/13_MELLOW_EP 2bfc7a86d43785a7
 sound/PHASE/14_DEEP_BLUE 192904a824277587
-sound/PHASE/15_TAPE_CLOUD 539f4f2f2fdb07c0
+sound/PHASE/15_TAPE_CLOUD 28d6253b065c2de5
 sound/PHASE/16_ICE_STAB 90fa8d175c24c518
 sound/PHASE/17_SOFT_EP 6e74de73ce8b7036
 sound/LOFI/00_CARTRIDGE 01580d133d4a50fc
@@ -201,30 +206,30 @@ sound/WHEEL/10_HOUSE_ORGAN b092325e490922e8
 sound/WHEEL/11_ORGAN_WASH 84ef13a17e26b957
 sound/WHEEL/12_ROTOR_HAZE fe5b841a9c517b2a
 sound/PHYS/00_PAN_WHISTLE 26b34e3f6c433f9a
-sound/PHYS/01_SINGING_BOWL bd8022b9c384560f
-sound/PHYS/02_GHOST_HARP 32648994e11dbc67
-sound/PHYS/03_NYLON_GUT b214d8434c10b023
-sound/PHYS/04_ROSEWOOD ae9be7d3d3d341bd
-sound/PHYS/05_MOTOR_VIBES 53266895845925c7
-sound/PHYS/06_RAIN_CHIMES 4ca662c14c6170f0
-sound/PHYS/07_MARIMBA f73bd4d7bd271f75
+sound/PHYS/01_SINGING_BOWL 8d10a1332bea55ea
+sound/PHYS/02_GHOST_HARP da4ef07495a1085e
+sound/PHYS/03_NYLON_GUT 4cef0cadc4293994
+sound/PHYS/04_ROSEWOOD 0880ce272f66ab5c
+sound/PHYS/05_MOTOR_VIBES 6762e37e6f8562f0
+sound/PHYS/06_RAIN_CHIMES 990c543f18141641
+sound/PHYS/07_MARIMBA 5d8179c16dae23d9
 sound/PHYS/08_KALIMBA 28202a82d62bd376
-sound/PHYS/09_NURSERY_KEYS 3a531257abc260da
-sound/PHYS/10_FAUX_HARPSI a941118c3b5d3b08
-sound/PHYS/11_PLUCK_BASS 4627cfe406f45594
+sound/PHYS/09_NURSERY_KEYS ef027c5d4d85ffd2
+sound/PHYS/10_FAUX_HARPSI 4bd8a7be292c6f88
+sound/PHYS/11_PLUCK_BASS 6dfd60c0c1d6e8d0
 sound/NOISE/00_GEARBOX d611c197e18b4414
 sound/NOISE/01_HORNET a724661e1e53fb76
-sound/NOISE/02_SEA_ORGAN 70c215649b0e486e
-sound/NOISE/03_WHITE_OUT 42822a5c433c9a2a
-sound/NOISE/04_MOOR_WIND fe5d7237e57fd0c4
-sound/NOISE/05_STEEL_NOISE 3a96a60907881482
-sound/NOISE/06_NIGHT_WIND d55b462fd79a0617
+sound/NOISE/02_SEA_ORGAN 18fee5be3bb2d2f5
+sound/NOISE/03_WHITE_OUT 13716669286ed935
+sound/NOISE/04_MOOR_WIND 1ba6b9c3555114ad
+sound/NOISE/05_STEEL_NOISE d8e6fc2500a4e9c9
+sound/NOISE/06_NIGHT_WIND eeada58a6e6ff5f6
 sound/NOISE/07_RETRO_ZAP 5ed90989988e306a
-sound/NOISE/08_GEIGER 6ae1a8eb9f055166
+sound/NOISE/08_GEIGER 1210c45704acc74c
 sound/NOISE/09_MODEM b2d3678117341485
 sound/NOISE/10_REV_CYMBAL a99700dcc64586a5
-sound/NOISE/11_DUST_BED e984a0e162bf67cc
-sound/NOISE/12_TAPE_HISS a93fe9ad3da11ca2
+sound/NOISE/11_DUST_BED c68913dc9e08180d
+sound/NOISE/12_TAPE_HISS 081749c2fc1e05fc
 sound/FM6/00_SLAP_DOCTOR 418afe42a8f72078
 sound/FM6/01_HAN_SOLO c53d6de5dd7ee1cd
 sound/FM6/02_GLASS_HALL 7d53cd2e752e0a50
@@ -271,6 +276,10 @@ sound/WAVE/24_AIR_POP d9726a354c423061
 sound/WAVE/25_BOTTLE_TAP 2075105c476ad759
 sound/WAVE/26_SAND_THROAT 2da0296051c37228
 sound/WAVE/27_VOID_SHIMMER 16bf0d3471b08bcb
+sound/GROUND/00_WAREHOUSE 03d070fcf4fffd9c
+sound/GROUND/01_HYPNO_TUNNEL b5cebba807238e64
+sound/GROUND/02_PSY_RUNNER 5aa16390d3cb1c7c
+sound/GROUND/03_BEDROCK 2cf6279e28561e17
 mode/ANALOG/POLY 03fce73154248aa8
 mode/ANALOG/MONO b7bb7fab5f642ccc
 mode/ANALOG/LEGATO 909256c528a84baa

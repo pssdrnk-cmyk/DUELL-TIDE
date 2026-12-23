@@ -157,6 +157,7 @@ static const icon_map_t ICON_MAP[] = {
     {"POS", ICON_PHASE}, {"DENS", ICON_GRAIN}, {"SPRD", ICON_NOISE},
     {"MODEL", ICON_PHYS}, {"STRC", ICON_SHAPE}, {"BRIT", ICON_TONE}, {"BOW", ICON_SUSTAIN}, {"EXC", ICON_MIX},   /* PHYS */
     {"HARM", ICON_RATIO}, {"BEND", ICON_SWEEP}, {"CHRD", ICON_SCALE}, {"SYMP", ICON_MIX}, {"DECY", ICON_DECAY},
+    {"RUN", ICON_STEPS}, {"DIRT", ICON_DRIVE}, {"ALIVE", ICON_VIBRATO}, {"TAIL", ICON_REVERB},   /* GROUND (TONE: above) */
     {"SNAP", ICON_NOISE},                                                    /* PHYS: MEMB, SYMP */
     {"VOWL 1", ICON_VOICE}, {"VOWL 2", ICON_VOICE}, {"TALK", ICON_SWEEP}, {"SHIFT", ICON_TRANSPOSE},
     {"BUZZ", ICON_PULSE}, {"BRTH", ICON_NOISE}, {"Q", ICON_RESO}, {"RAND", ICON_PROB},
@@ -263,6 +264,7 @@ static uint32_t engine_icon(const char *name)
         {"VOICE", ICON_MOUTH}, {"TRIO", ICON_TRIO}, {"WHEEL", ICON_DRAWBAR},
         {"PHYS", ICON_PHYS},
         {"NOISE", ICON_NOISE},
+        {"GROUND", ICON_SUB},
         {"FM6", ICON_MOD},                    /* (symbol_modular: six operators patched; a glyph of its own wanted) */
     };
     uint32_t i;
