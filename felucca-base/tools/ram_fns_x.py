@@ -27,6 +27,7 @@ ENGINES = {
               "at_plane", "at_go", "at_wave", "at_sea", "at_hz", "at_water", "at_curve", "at_sing", "at_whale", "at_sonar", "at_whist",
               "at_line", "at_space", "at_res", "at_reed", "at_sin", "at_step", "at_fold", "at_vow", "at_breath", "at_throat", "at_odd", "at_node", "at_layer",
               "at_climb"],
+    "FILTER 1": ["uf_knee"],                      # (b24: the soft knee's pass over a voice's block, only when its peak is above the knee; it calls nothing; from the hot block's uf_run)
 }
 NAMES = [f for fs in ENGINES.values() for f in fs]
 # DUELL_TWOCORE=1: core 1's own code (hal/fm1_core1.h: the waiting loop fm1_c1_main with the job inlined, and the entry stub fm1_c1_entry, both in the section
