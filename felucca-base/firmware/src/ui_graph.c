@@ -580,12 +580,12 @@ static void graph_chord(const track_t *t, uint16_t c)
     chord_kb(lit, root, c);
     chord_line(t);
 }
-/* the four sends as faders under their cards: a RAISE slot, the THEME fill from the bottom, a cap */
+/* DISTANCE and the three sends as faders under their cards: a RAISE slot, the THEME fill from the bottom, a cap */
 static void graph_fx(const track_t *t, uint16_t c)
 {
     uint32_t i;
     for (i = 0; i < 4u; i++) {
-        int32_t h = t->p[P_DIST + i] * 76 / 127, x = CARD_X(i) + 26;
+        int32_t h = (i ? t->p[P_DIST + i] : XV(t, X_FAR)) * 76 / 127, x = CARD_X(i) + 26;
         cv_rrect(x, 6, 4, 82, 2, T_RAISE, T_BG);
         if (h > 3)
             cv_rrect(x, 88 - h, 4, h, 2, c, T_RAISE);

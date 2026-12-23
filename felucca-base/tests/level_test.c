@@ -296,7 +296,7 @@ static void lv_multi(void)
         uint32_t pos = MU_G_AT + 2u * b[2], t, k, ns;
         if (b[0] != 8u)
             ok = 0;
-        for (t = 0; t < 2u; t++) {                        /* (MU_VER 8, per part: engine, preset, AMOUNT, flags, End B's length and block, the values, the NX slots, the step map, the steps, the FM6 patch) */
+        for (t = 0; t < 2u; t++) {                        /* (MU_VER 8, per part: engine, preset, AMOUNT, flags, End B's length and block, the values, the MU_NX slots, the step map, the steps, the FM6 patch) */
             uint32_t fl = b[pos + 3], nb = b[pos + 4];
             const uint8_t *v = b + pos + 5u + nb;
             ok &= v[P_LEVEL] - 64 >= 80 && v[P_LEVEL] - 64 <= 120 && v[P_TRIM] - 64 >= 30;   /* (0.2.23: the new multis set their own mix, -16 .. +4 dB) */
@@ -305,7 +305,7 @@ static void lv_multi(void)
                 m01_lvl[t] = v[P_LEVEL] - 64;             /* (and its own mixer levels) */
             }
             n++;
-            pos += 5u + nb + P_COUNT + NX;
+            pos += 5u + nb + P_COUNT + MU_NX;
             for (k = ns = 0; k < 8u; k++)
                 ns += (uint32_t)__builtin_popcount(b[pos + k]);
             pos += 8u + MU_STEP * ns + (fl & 1u ? UPF_PK : 0u);

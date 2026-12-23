@@ -189,6 +189,8 @@ static void sl_usage(void)
          "  --keys-raw       the keys by what they sound with TRN 0 (default: the notes are what SOUNDS, TRN is compensated)     --keys-turn MS  keys pressed one after another, MS apart, in the order given\n"
          "  --ringout SEC    after the last bar: keys up, transport stopped, SEC more seconds (the tails)      --skip N  bars played and not recorded (default 4 with TIDE, else 0)\n"
          "  --transport on|off   the sequencer (default on for a multi, off for a sound: the held keys alone, bars by time)      --uncap  no NOTES budget\n"
+         "  --echo-room N    ECHO TO ROOM 0..127 (the delay's repeats into the reverb, a setting of the unit; default: a new unit's)\n"
+         "  --kick           a kick on every beat from PLAY on, as a note-on on part 1's SIDECHAIN channel and note (its sound is not rendered)      --kick-duck N  KICK DUCK 0..100 %\n"
          "  --dump-params    also PREFIX.params.tsv: every part and global value at the start of each bar\n"
          "  PREFIX.wav (stereo 16-bit) and PREFIX.json are written.");
 }
@@ -206,6 +208,8 @@ typedef struct {
     int solo, uncap, transport, dump_params, control;   /* transport -1: default */
     int keys_raw, keys_turn_ms, arc;                    /* (arc: --arc off|rise|drop after the style, -1 = the style's) */                         /* --keys-raw: the keys as pressed (part 1's TRN not compensated); --keys-turn MS: pressed one after another, in the order given */
     double ringout;
+    int echo_room;                                      /* --echo-room, -1: the default */
+    int kick, kick_duck;                                /* --kick; --kick-duck, -1: the default */
     int skip;
     const char *out;
     sl_ev_t ev[64];
@@ -334,6 +338,15 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
         snprintf(sname, sizeof sname, "%s", s ? s->name : "?");
     }
     song.master_q12 = 2048;
+    if (o->echo_room >= 0) {                            /* (the settings byte: ui.c room_sync reads it at the first frame) */
+        favorites.factory[15][29] = (uint8_t)(0x80u | (uint32_t)(o->echo_room > 127 ? 127 : o->echo_room));
+        er_sel = favorites.factory[15][29] & 127u;
+    }
+    if (o->kick_duck >= 0) {                            /* (as above: ui.c ms_sync's byte, with its group's tag and the unit's WIDTH and BASS MONO) */
+        ui_ms_set[0] = MS_TAG, ui_ms_set[1] = (uint8_t)song.ms[0], ui_ms_set[3] = (uint8_t)(song.bm + 1);
+        ui_ms_set[2] = (uint8_t)(0x80u | (uint32_t)(o->kick_duck > 100 ? 100 : o->kick_duck));
+        kd_sel = ui_ms_set[2] & 127u;
+    }
     if (o->bpm > 0)
         song.g[G_BPM] = (int16_t)o->bpm;
     /* ---- FX sends, solo, generic values */
@@ -496,6 +509,11 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
     /* ---- the main loop. A "step" below is one control block of CTL samples */
     for (b = 0; b < guard; b++) {
         int rec_bar = -1;
+        if (o->kick) {                                  /* (the beat this block starts or holds: the kick in front of it) */
+            double bt = FS * 60.0 / (song.g[G_BPM] ? song.g[G_BPM] : 120);
+            if (b == 0u || (uint32_t)((double)b * CTL / bt) != (uint32_t)((double)(b - 1u) * CTL / bt))
+                midi_event(0x90u, sc_midi[0], sc_midi[1] ? sc_midi[1] : 36u, 110u);
+        }
         mix_block(out, CTL);
         while (wave_service())
             ;
@@ -927,7 +945,7 @@ int sl_render_main(int argc, char **argv)
     sl_opt_t o;
     int a, r = 0;
     memset(&o, 0, sizeof o);
-    o.multi = 0, o.sound = -1, o.bars = 16, o.style = -1, o.morph = -1, o.transport = -1, o.skip = -1, o.solo = 0, o.arc = -1;
+    o.multi = 0, o.sound = -1, o.bars = 16, o.style = -1, o.morph = -1, o.transport = -1, o.skip = -1, o.solo = 0, o.arc = -1, o.echo_room = -1, o.kick_duck = -1;
     if (argc < 2) {
         sl_usage();
         return 2;
@@ -1049,6 +1067,14 @@ int sl_render_main(int argc, char **argv)
         } else if (!strcmp(k, "--transport")) {
             NEEDV;
             o.transport = !strcmp(v, "on");
+        } else if (!strcmp(k, "--echo-room")) {
+            NEEDV;
+            o.echo_room = atoi(v);
+        } else if (!strcmp(k, "--kick")) {
+            o.kick = 1;
+        } else if (!strcmp(k, "--kick-duck")) {
+            NEEDV;
+            o.kick_duck = atoi(v);
         } else if (!strcmp(k, "--dump-params")) {
             o.dump_params = 1;
         } else if (!strcmp(k, "--out")) {

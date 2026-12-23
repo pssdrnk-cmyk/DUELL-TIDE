@@ -1865,7 +1865,7 @@ static int card_hidden_vp(const int16_t *vp)
 }
 
 /* DUELL 1.1 BYPASS (web/EDITOR_PROTOCOL.md "BYPASS"): a card of a bypassed module shows the word BYPASS in place of its value, in the dim of a hidden control (the gauge empty); the card still turns and its
- * value is not changed. By the page's title (the module the page belongs to), and for the FX page by the card (SATURATOR, the three sends). TWIN CHAIN (ROUTE, DRIVE, BLEND) keeps acting while the filter is
+ * value is not changed. By the page's title (the module the page belongs to), and by the card for SATURATION (on EQ 2/2) and the FX page (the three sends). TWIN CHAIN (ROUTE, DRIVE, BLEND) keeps acting while the filter is
  * bypassed, so it shows its values. The AMP ENV pages have no bypass */
 static int byp_card(const page_t *pg, const int16_t *vp)
 {
@@ -1876,14 +1876,16 @@ static int byp_card(const page_t *pg, const int16_t *vp)
         {"ENV 2", BY_ENV2, 0}, {"ENV 2 DEST", BY_ENV2, 0}, {"CYCLE ENV 1/2", BY_CYC, 0}, {"CYCLE ENV 2/2", BY_CYC, 0},
         {"INSERT 1/2", BY_INS, 0}, {"INSERT 2/2", BY_INS, 0}, {"EQ 1/2", BY_EQ, 0}, {"EQ 2/2", BY_EQ, 0},
         {"DUCK 1/2", BY_DUCK, 0}, {"DUCK 2/2", BY_DUCK, 0},
-        {"CHORUS", 0, BYS_CHO}, {"DELAY 1/2", 0, BYS_DLY}, {"DELAY 2/2", 0, BYS_DLY}, {"COLR LFO", 0, BYS_DLY}, {"REVERB", 0, BYS_REV}, {"SHIMMER", 0, BYS_REV},
+        {"CHORUS", 0, BYS_CHO}, {"DELAY 1/2", 0, BYS_DLY}, {"DELAY 2/2", 0, BYS_DLY}, {"TAILS", 0, BYS_DLY}, {"REVERB", 0, BYS_REV}, {"SHIMMER", 0, BYS_REV},
         {MASTER_PAGE_TITLE, 0, BYS_MST}, {"COMPRESSOR", 0, BYS_CMP}};
     uint32_t i;
     const track_t *t = TSEL;
     if (!(byp_m[0] | byp_m[1] | byp_sh))
         return 0;
+    if (vp == &t->p[P_DIST])
+        return (byp_m[song.sel & 1u] & BY_SAT) != 0u;   /* (SATURATION, on the EQ's page) */
     if (str_eq(pg->title, "FX"))
-        return vp == &t->p[P_DIST] ? (byp_m[song.sel & 1u] & BY_SAT) != 0u : (byp_m[song.sel & 1u] & BY_SEND) != 0u;
+        return vp != &XV(t, X_FAR) && (byp_m[song.sel & 1u] & BY_SEND) != 0u;   /* (the sends; DISTANCE has no bypass) */
     for (i = 0; i < sizeof B / sizeof B[0]; i++)
         if (str_eq(pg->title, B[i].title))
             return (byp_m[song.sel & 1u] & B[i].part) != 0u || (byp_sh & B[i].sh) != 0u;

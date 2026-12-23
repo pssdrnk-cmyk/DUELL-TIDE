@@ -145,7 +145,7 @@ static void t_fmt(void)
     memcpy(bad_blk, blk, sizeof blk);
     bad_blk[0] |= 16u;       /* (8 is MBV_W4, b9) */
     CHECK("MBV: an unknown flag is no block", morph_bv_size(bad_blk, MBV_MAX, ENGI_FM6) == 0u);
-    CHECK("MBV_MAX, PT_WORST, PT_K re-checked: 198, 580, 6 a chunk; the project's End B as big", MBV_MAX == 198u && PT_WORST == 580u && PT_K == 6u &&
+    CHECK("MBV_MAX, PT_WORST, PT_K re-checked: 199, 582 (b22, DISTANCE), 6 a chunk; the project's End B as big", MBV_MAX == 199u && PT_WORST == 582u && PT_K == 6u &&
           PROJ_BV_MAX == MBV_MAX && PT_WORST * PT_K + PT_HDR <= PT_CAP);
 
     /* a patch */

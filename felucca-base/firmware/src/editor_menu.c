@@ -40,6 +40,10 @@ enum { ED_MENU_DESC = 72, ED_MENU_SET };
  * song.ms[0]; ui.c ms_sync), row ED_MS (no MI_ row), tab MTAB_COUNT + 1 "MASTER" (as BASS MONO and COMP: the editor's GLOBAL tab). A number (EDM_INT; unit "%"). Id 43 is unused, never reused.
  * A SET changes the value as the knob does and saves the settings record (rc as the MENU's). The unit draws no card in DUEL; the values are kept and a SET is still applied */
 #define ED_MS 0x70u
+/* The room behind the parts, a DEVICE setting like WIDTH, page GLO > TAILS: id 47 ECHO TO ROOM (0..127, core.h G_ER, song.rm[0]; ui.c room_sync) and id 48 KICK DUCK (0..100, G_KD, song.rm[1]; ui.c ms_sync), rows ED_RM.. (no MI_ row), tab
+ * MTAB_COUNT + 1 "MASTER" as WIDTH (the editor shows it on the GLOBAL tab's DELAY card). A number (EDM_INT, no unit: the editor formats it from layout.json's ROOM descriptor, in %).
+ * A SET changes the value as the knob does and saves the settings record (rc as the MENU's) */
+#define ED_RM 0x74u
 #if FELUCCA_CDC
 #define ED_ROW_SERIAL(row) ((row) == MI_SERIAL)       /* (the USB SERIAL row exists in developer builds only) */
 #else
@@ -83,8 +87,10 @@ static const uint8_t ED_MENU[][2] = {
     {ED_SC + 2u, 40}, {ED_SC + 3u, 41},
     {ED_MS + 0u, 42},                                   /* WIDTH (GLO > WIDTH), a device setting; not in DUEL; no MENU row (ED_MS); id 43 is never reused */
     {MI_USBAUDIO, 46},                                 /* USB AUDIO OFF / ON, a row of SYSTEM (the audio input over USB; OFF by default; applied 200 ms after the reply) */
+    {ED_RM + 0u, 47},                                   /* ECHO TO ROOM (GLO > TAILS), a device setting; no MENU row (ED_RM) */
+    {ED_RM + 1u, 48},                                   /* KICK DUCK (as ECHO TO ROOM) */
 };
-_Static_assert(MI_COUNT < ED_MODS && ED_MODS + 4u <= ED_BM && ED_BM < ED_CP && ED_CP + 4u <= ED_SC && ED_SC + 4u <= ED_MS, "editor_menu.c: the MODULES rows, BASS MONO, COMP, SIDECHAIN and WIDTH are no MI_ row");
+_Static_assert(MI_COUNT < ED_MODS && ED_MODS + 4u <= ED_BM && ED_BM < ED_CP && ED_CP + 4u <= ED_SC && ED_SC + 4u <= ED_MS && ED_MS < ED_RM, "editor_menu.c: the MODULES rows, BASS MONO, COMP, SIDECHAIN and WIDTH are no MI_ row");
 #define ED_MENU_N NELEM(ED_MENU)
 
 /* rc as UI_SET: 0 applied and saved, 3 applied in RAM only (no flash, a failed write), 4 queued until STOP */
@@ -150,6 +156,19 @@ static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
             ed_str("BASS MONO", PV_LEN);
             for (i = 0; i <= BM_N; i++)
                 ed_str(N_BM[i], PV_LEN);
+            ed_b(MTAB_COUNT + 1u);
+            ed_str(ED_BM_TAB, PV_LEN);
+            return 1;
+        }
+        if (row >= ED_RM) {                            /* (ECHO TO ROOM, KICK DUCK as numbers; tab MASTER) */
+            k = row - ED_RM;
+            ed_b(ED_MENU[a[0]][1]);
+            ed_b(EDM_INT);
+            ed_v(song.rm[k]);
+            ed_v(0);
+            ed_v(GP[G_ER + k].max);
+            ed_str(k ? "KICK DUCK" : "ECHO TO ROOM", PV_LEN);
+            ed_str("", PV_LEN);
             ed_b(MTAB_COUNT + 1u);
             ed_str(ED_BM_TAB, PV_LEN);
             return 1;
@@ -261,6 +280,16 @@ static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         ed_b(ed_menu_defer());                         /* (T0227: saved once it rests; no forced redraw: the card and the picture redraw by their own keys) */
         ed_b(a[0]);
         ed_v(song.bm);
+        return 1;
+    }
+    if (row >= ED_RM) {                                /* (ECHO TO ROOM, KICK DUCK: clamped; room_sync, ms_sync take them into their settings bytes, the record saved) */
+        k = row - ED_RM;
+        room_sync(), ms_sync();                        /* (their first look reads the bytes: before the write) */
+        song.rm[k] = (int16_t)clamp(v, 0, GP[G_ER + k].max);
+        room_sync(), ms_sync();
+        ed_b(ed_menu_defer());
+        ed_b(a[0]);
+        ed_v(song.rm[k]);
         return 1;
     }
     if (row >= ED_MS) {                                /* (WIDTH: clamped; ms_sync takes it into the settings bytes, the record saved) */

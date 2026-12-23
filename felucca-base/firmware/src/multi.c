@@ -21,15 +21,15 @@
  *      MC_SET), the parts' automation PLAY bits (motion.on)
  *   8  the name, 12 bytes (ASCII 32..126, 0-padded)
  *  20  the MU_NG globals a multi loads (MU_GLOBAL, in id order), int16 each (MU_VER 8: the 9 it never loaded are not stored)
- *      per part (2): engine, preset, AMOUNT, flags (bit 0: an FM6 patch follows); End B: a length byte (0 = none: a load rolls a fresh B at AMOUNT) and morph.c's
+ *      per part (2): engine, preset, AMOUNT, flags (bit 0: an FM6 patch follows; bits 1..7: DISTANCE, ext slot X28); End B: a length byte (0 = none: a load rolls a fresh B at AMOUNT) and morph.c's
  *      MBV block; np values (+64, a byte each, as FUN11); the NX extension values (+64, dense); the steps sparse: a 64-bit map (8 bytes, bit i = step i stored),
  *      then MU_STEP = 7 bytes per stored step (patslot.c ps_pack_step without its bytes 6 and 7, a drum lane, always 0; a step not stored is an
  *      empty step, step_clear); the FM6 patch packed 8 to 7 (UPF_PK = 112 bytes, upreset.c upf_pk_put: its 128 bytes are 7-bit), when flag bit 0
  *      the automation: a count, then (place, param, value) per event of parts 1..2 (core.h motion_event_t)
  *      then XFADE (0..100), SPLIT (0 OFF, 1..128 note + 1, 129 MIDDLE): core.h mix_xf, mix_split
- *   Sizes: 56 bytes of header and globals, a part 168 + End B (at most MBV_MAX 195) + 7 per used step (+ 112 FM6), the automation 1 + 3 per event, 2 mix bytes.
- *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1905 bytes (1827 measured at the worst ranges): the record always holds the
- *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (3 events at the very worst), a save that has more keeps the first
+ *   Sizes: 56 bytes of header and globals, a part 168 + End B (at most MBV_MAX 199) + 7 per used step (+ 112 FM6), the automation 1 + 3 per event, 2 mix bytes.
+ *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1913 bytes (counted by the _Static_assert at MU_G_AT below): the record always holds the
+ *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (1 event at the very worst), a save that has more keeps the first
  *   that fit and says PARAMETER LOCKS CUT.
  *   Only a record of exactly this version (MU_VER 8) with np = P_COUNT and ng = MU_NG loads. A record of an older firmware
  *   (versions below MU_VER 8, an older P_COUNT) or of a newer one does not: the slot lists as empty ("--") and a LOAD says
@@ -68,7 +68,10 @@
 #define MU_NAME_AT 8u
 #define MU_G_AT 20u
 #define MU_STEP 7u                                /* MU_VER 8: a stored step (ps_pack_step's bytes 0..5 and 8) */
-#define MU_PART_FIX (4u + 1u + P_COUNT + NX + 8u) /* a part without its End B block, steps and patch: engine, preset, AMOUNT, flags, End B's length, the values, the slots, the step map */
+#define MU_NX 28u                                 /* the slots a record holds dense (X0 .. X27, as every record of MU_VER 8 does); X28 DISTANCE is bits 1..7 of the part's flags byte, 0 in every older one:
+                                                   * the record's layout and length stay (an older firmware takes one with DISTANCE 0, and refuses one with more) */
+_Static_assert(NX == MU_NX + 1u && X_FAR == MU_NX, "multi.c: DISTANCE is the one slot past the dense ones");
+#define MU_PART_FIX (4u + 1u + P_COUNT + MU_NX + 8u) /* a part without its End B block, steps and patch: engine, preset, AMOUNT, flags, End B's length, the values, the slots, the step map */
 _Static_assert(sizeof proj_wire_u.raw >= MU_OBJ_MAX && PROJ_NAME_LEN == 12u && NSHOWN == 2u, "multi object staging");
 #if FELUCCA_FLASH
 _Static_assert(MU_OBJ_MAX <= ST_PAYLOAD_MAX && OBJ_PATCH0 == OBJ_MULTI0 + MU_NOBJ0 && MU_NOBJ <= MU_OBJ_ALL && OBJ_PATCHY0 == OBJ_MULTIX0 + (MU_OBJ_ALL - MU_NOBJ0), "a multi object is one storage object (b12: the patch chunks 21..24 right after them)");
@@ -236,13 +239,13 @@ static uint32_t mu_pack(uint8_t *b, const project_t *p, uint32_t *cut)
         b[pos++] = s->engine;
         b[pos++] = s->preset;
         b[pos++] = (uint8_t)morph_amount_of(t);
-        b[pos++] = (uint8_t)fm;
+        b[pos++] = (uint8_t)(fm | (uint32_t)clamp(s->x[X_FAR], 0, 127) << 1);
         b[pos++] = (uint8_t)nb;                        /* MU_VER 8: End B as values (project_capture made it: morph.c morph_bv_make) */
         memcpy(b + pos, p->bv[t], nb);
         pos += nb;
         for (i = 0; i < P_COUNT; i++)
             b[pos++] = (uint8_t)(clamp(s->p[i], -64, 127) + 64);
-        for (i = 0; i < NX; i++)
+        for (i = 0; i < MU_NX; i++)
             b[pos++] = (uint8_t)(clamp(s->x[i], -64, 127) + 64);
         map = b + pos;
         memset(map, 0, 8);
@@ -302,7 +305,7 @@ static int mu_unpack(project_t *q, uint8_t amt[NSHOWN], uint8_t set[6], const ui
         proj_trk_t *d = &q->t[t];
         uint32_t e, fl, nb;
         const uint8_t *map;
-        if (pos + MU_PART_FIX > len || (e = b[pos]) >= NENGINES || (b[pos + 3] & ~1u))
+        if (pos + MU_PART_FIX > len || (e = b[pos]) >= NENGINES)
             return 0;
         d->engine = (uint8_t)e;
         d->preset = b[pos + 1];
@@ -323,7 +326,8 @@ static int mu_unpack(project_t *q, uint8_t amt[NSHOWN], uint8_t set[6], const ui
                 return 0;
             d->p[i] = (int16_t)(b[pos++] - 64);
         }
-        for (i = 0; i < NX; i++) {
+        d->x[X_FAR] = (int16_t)(fl >> 1);
+        for (i = 0; i < MU_NX; i++) {
             if (b[pos] > 191u)
                 return 0;
             d->x[i] = (int16_t)(b[pos++] - 64);

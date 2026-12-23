@@ -765,12 +765,13 @@ static BENCH_FN void bench_notes_off(void)
 /* A console session runs the UI's frame (ui_input.c: mods_apply, cmp_sync, ms_sync, the sense settings are read every frame), so the audio side's words (mods_off, cmp_cfg, wd_sel,
  * bm_sel, sense_enable) cannot be written here: the settings they come from are. The session's own values are kept at its start and put back by `bench reset` and at its end. The
  * BYPASS switches (byp_m, byp_sh) are plain RAM flags (editor_bypass.c): they start every test at 0. */
-static struct { uint8_t mods, ks, wash, mp1, mp2, route; int16_t cp1, ms0, bm; } bench_xk BENCH_BSS;   /* (mp1, mp2, route: GLO > MIDI as the owner has it: the console tests play on channels 1 and 2, see bench_midi_std) */
+static struct { uint8_t mods, ks, wash, mp1, mp2, route; int16_t cp1, ms0, bm, rm0, rm1; } bench_xk BENCH_BSS;   /* (mp1, mp2, route: GLO > MIDI as the owner has it: the console tests play on channels 1 and 2, see bench_midi_std) */
 static struct { uint8_t pending, time; uint32_t after_h; } bench_tg BENCH_BSS;   /* `tide glide on TIME AFTER_MS`: GLIDE starts that long after the run's start (the held notes have been heard a while: the wash has learnt its level) */
 static BENCH_FN void bench_extras_keep(void)
 {
     bench_xk.mods = (uint8_t)mods_get();
-    bench_xk.cp1 = song.cp[1], bench_xk.ms0 = song.ms[0], bench_xk.bm = song.bm;
+    bench_xk.cp1 = song.cp[1], bench_xk.ms0 = song.ms[0], bench_xk.bm = song.bm, bench_xk.rm0 = song.rm[0], bench_xk.rm1 = song.rm[1];
+    song.rm[0] = song.rm[1] = 0;                       /* (ECHO TO ROOM and KICK DUCK off: the cost figures are of a scene's own sends) */
     bench_xk.mp1 = ui_midi_p1, bench_xk.mp2 = ui_midi_p2, bench_xk.route = (uint8_t)song.g[G_ROUTE];
     bench_xk.wash = morph_wlvl;
 #if DUELL_VELO
@@ -782,7 +783,7 @@ static BENCH_FN void bench_extras_back(void)
     uint32_t b;
     for (b = 0; b < 4u; b++)
         mods_put(1u << b, (uint32_t)(bench_xk.mods >> b) & 1u);
-    song.cp[1] = bench_xk.cp1, song.ms[0] = bench_xk.ms0, song.bm = bench_xk.bm;
+    song.cp[1] = bench_xk.cp1, song.ms[0] = bench_xk.ms0, song.bm = bench_xk.bm, song.rm[0] = bench_xk.rm0, song.rm[1] = bench_xk.rm1;
     ui_midi_p1 = bench_xk.mp1, ui_midi_p2 = bench_xk.mp2, song.g[G_ROUTE] = bench_xk.route;   /* (the owner's MIDI channels and MIDI IN back) */
     midi_ch_sync();
     byp_m[0] = byp_m[1] = 0;
@@ -1812,7 +1813,7 @@ static BENCH_FN void bench_con_set(const char *p)
                     id = (int32_t)i;
                     break;
                 }
-        if (id < 0 || id >= (int32_t)EXT_P_LEN || (id >= (int32_t)P_COUNT && id < (int32_t)XW_BASE)) {   /* (item 105: 128 .. 155 are the extension slots, ext.h: TWIN ROUTE, SUB, CYCLE ..; by number only) */
+        if (id < 0 || id >= (int32_t)EXT_P_LEN || (id >= (int32_t)P_COUNT && id < (int32_t)XW_BASE)) {   /* (item 105: 128 .. 156 are the extension slots, ext.h: TWIN ROUTE, SUB, CYCLE ..; by number only) */
             bench_err("no such value");
             return;
         }

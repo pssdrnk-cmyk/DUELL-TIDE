@@ -116,6 +116,26 @@ class PatchRecordW4(unittest.TestCase):
         self.assertEqual(jd.record_problem(bytes(bad)), "The record has flags this editor does not know")
 
 
+class PatchRecordDistance(unittest.TestCase):
+    """b22: DISTANCE is extension slot 28, wide id 156. A tool that counts 28 slots takes such a patch into a backup and refuses to write it back.
+    Written by web/editor/patchrecord.js buildRecord: ANALOG, DISTANCE 64; the second with End B at DISTANCE 127."""
+    REC = bytes.fromhex("2900000082000046415220504144000000000001000000000000000000000000000000000000001040")
+    REC_B = bytes.fromhex("400000008a000046415220504144000000000001000000000000000000000000000000000000001040001a00000000000000000000000000000000000000107f")
+
+    def test_a_patch_with_distance_is_taken(self):
+        self.assertIsNone(jd.record_problem(self.REC))
+        self.assertIsNone(jd.record_problem(self.REC_B))
+
+    def test_the_numbers_are_the_firmware_s(self):
+        """REC_NX and REC_WORST against ext.h and upreset.c: a slot added there must be added here."""
+        src = jd.BASE / "firmware" / "src"
+        nx = re.search(r"^#define NX (\d+)", (src / "ext.h").read_text(encoding="utf-8"), re.M)
+        worst = re.search(r"_Static_assert\(PT_WORST == (\d+)u \+ TIDE_MBV_FMT_N", (src / "upreset.c").read_text(encoding="utf-8"))
+        fmt = re.search(r"^#define TIDE_MBV_FMT_N (\d+)u", (src / "tide.h").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(jd.REC_NX, int(nx.group(1)))
+        self.assertEqual(jd.REC_WORST, int(worst.group(1)) + int(fmt.group(1)))
+
+
 class Encodings(unittest.TestCase):
     def test_u32(self):
         for n in (0, 1, 127, 128, 3840, 2 ** 28 - 1, 2 ** 28, 0xCBF43926, 0xFFFFFFFF):

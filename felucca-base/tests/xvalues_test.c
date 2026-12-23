@@ -115,10 +115,12 @@ static void t_tables(void)
     { uint32_t okd = 1; for (k = 0; k < 15u; k++) okd &= (uint32_t)(XTP[k].def + 64) == xb_def(k);
       ck("  .. the store's defaults (up_xb.h XB_DEFS, the value + 64 an absent slot means) equal the descriptors' defaults", okd); }
     ck("  .. every slot has a morph tag (continuous or a switch), every range fits the morph's int8 ends; param_desc_of / track_desc give XTP", okt && oki && okx);
-    ck("  .. X27 (X_STRUM, the last slot; item 144: the CHORD page's STRUM, once the removed KEY OFFSET's): 0..100 ms, stored default 0 (OFF), no morph tag, learnable", X_STRUM == NX - 1 &&
+    ck("  .. X27 (X_STRUM; item 144: the CHORD page's STRUM, once the removed KEY OFFSET's): 0..100 ms, stored default 0 (OFF), no morph tag, learnable", X_STRUM == NX - 2 &&
        !strcmp(XTP[X_STRUM].label, "STRUM") && XTP[X_STRUM].min == 0 && XTP[X_STRUM].max == 100 && xb_def(X_STRUM) == 64u && morph_tag(&ENG_ANALOG, o, XW_BASE + X_STRUM, 1).kind == MK_EX &&
        map_code_ok(XW_BASE + X_STRUM) && map_code_ok(XW_BASE + X_LFO2LVL) && !strcmp(XTP[X_ROUTE].names[1], "PARAL") &&
        !strcmp(XTP[X_SUBOCT].names[1], "-1") && !strcmp(XTP[X_SUBWAVE].names[3], "PULSE") && !strcmp(XTP[X_CYMODE].names[0], "LOOP"));
+    ck("  .. X28 (X_FAR, the last slot; b22: the FX page's DISTANCE): 0..127, stored default 0 (near), blends as the sends (MK_CONT) and learnable", X_FAR == NX - 1 && !strcmp(XTP[X_FAR].label, "FAR") &&
+       XTP[X_FAR].min == 0 && XTP[X_FAR].max == 127 && XTP[X_FAR].def == 0 && xb_def(X_FAR) == 64u && morph_tag(&ENG_ANALOG, o, XW_BASE + X_FAR, 1).kind == MK_CONT && map_code_ok(XW_BASE + X_FAR));
     ck("  .. the CYCLE times are note values with SYNC on (xdesc)", (clean(), XV(&trk[0], X_CYSYNC) = 1, xdesc(&trk[0], X_CYRISE)->names == ESYNC_NAMES && xdesc(&trk[0], X_CYFALL)->names == ESYNC_NAMES && xdesc(&trk[0], X_CYCURVE) == &XTP[X_CYCURVE]));
     /* the five ids */
     ck("TYPE (id 43): OFF LP BP HP NOTCH LADDER COMB = 0..6, default OFF", P_TWTYPE == 43 && TP[P_TWTYPE].fmt == F_ENUM && TP[P_TWTYPE].max == 6 && TP[P_TWTYPE].def == 0 && !strcmp(TP[P_TWTYPE].names[6], "COMB") &&

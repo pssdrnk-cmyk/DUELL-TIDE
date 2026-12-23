@@ -495,20 +495,22 @@ static void s_eq(track_t *t) { t->p[P_EQMG] = -4; }
 static void s_duck(track_t *t) { t->p[P_DKDEP] = 90; }
 static void s_mx(track_t *t) { t->p[P_M1SRC] = MS_LFO; t->p[P_M1DST] = MD_CUT; t->p[P_M1AMT] = 30; }
 static void s_twin(track_t *t) { t->p[P_TWTYPE] = TT_COMB; t->p[P_DRV2] = 64; XV(t, X_ROUTE) = 1; XV(t, X_LFO1) = 20; }
-static const bstep_t STEPS[] = {{"INSERT", s_ins}, {"24 dB slope", s_f24}, {"SAT", s_sat}, {"EQ band", s_eq}, {"ducker", s_duck}, {"matrix slot", s_mx}, {"TWIN filter 2", s_twin}};
+static void s_far(track_t *t) { XV(t, X_FAR) = 64; }
+static const bstep_t STEPS[] = {{"INSERT", s_ins}, {"24 dB slope", s_f24}, {"SAT", s_sat}, {"EQ band", s_eq}, {"ducker", s_duck}, {"matrix slot", s_mx}, {"TWIN filter 2", s_twin}, {"DISTANCE", s_far}};
 static void g_rand(void) { song.g[G_DMODE] = DMD_RAND; }
 static void g_shim(void) { song.g[G_RTYPE] = 3; song.g[G_SHPITCH] = SHP_DOWN; song.g[G_SHMOD] = 50; }
 static void g_comp(void) { cmp_cfg = 4u << 8; }
 static void g_width(void) { wd_sel = 150; }
 static void g_cho(void) { trk[0].p[P_CHOR] = trk[1].p[P_CHOR] = 100; }
-static const struct { const char *what; void (*on)(void); } GSTEPS[] = {{"RANDOM delay", g_rand}, {"SHIM DOWN", g_shim}, {"COMP", g_comp}, {"WIDTH", g_width}, {"chorus send", g_cho}};
+static void g_kick(void) { kd_sel = 65; kd_seen = 1; }
+static const struct { const char *what; void (*on)(void); } GSTEPS[] = {{"RANDOM delay", g_rand}, {"SHIM DOWN", g_shim}, {"COMP", g_comp}, {"WIDTH", g_width}, {"chorus send", g_cho}, {"KICK DUCK", g_kick}};
 
 static uint32_t t_mono_viol, t_mono_other, t_mono_n;
 static void mono_step(uint32_t p, void (*part_on)(track_t *), void (*glob_on)(void))
 {
     int16_t keep[2][sizeof trk[0].p / sizeof(int16_t)];
     uint32_t q, a[2], b[2];
-    uint32_t cmp0 = cmp_cfg, wd0 = wd_sel;
+    uint32_t cmp0 = cmp_cfg, wd0 = wd_sel, kd0 = kd_sel, ks0 = kd_seen;
     int16_t g0[G_COUNT];
     if (glob_on == g_rand && song.g[G_DMODE] >= DMD_RAND)
         return;                                         /* (b6 N1: RANDOM is a step up only from DIGITAL or PING-PONG; from OCT UP, the dearest mode (BD_DLY 413 against 365), it makes the delay
@@ -539,6 +541,8 @@ static void mono_step(uint32_t p, void (*part_on)(track_t *), void (*glob_on)(vo
     memcpy(song.g, g0, sizeof g0);
     cmp_cfg = cmp0;
     wd_sel = (uint8_t)wd0;
+    kd_sel = (uint8_t)kd0;
+    kd_seen = (uint8_t)ks0;
 }
 static void t_monotone(void)
 {
@@ -554,7 +558,7 @@ static void t_monotone(void)
                 mono_step(p, 0, GSTEPS[k].on);
         }
     }
-    printf("budget: factory multis: %u steps (7 part items x 2 parts and 5 effects x 2) x 16: raises of the changed part %u, of the other part %u\n", t_mono_n, t_mono_viol, t_mono_other);
+    printf("budget: factory multis: %u steps (8 part items x 2 parts and 6 effects x 2) x 16: raises of the changed part %u, of the other part %u\n", t_mono_n, t_mono_viol, t_mono_other);
     bchk("monotone: on the 16 multis, switching on an INSERT, 24 dB, SAT, an EQ band, the ducker, a matrix slot, filter 2 (TWIN), RANDOM, SHIM DOWN, COMP, WIDTH or the chorus never raises the changed part's number", !t_mono_viol);
     t_mono_viol = t_mono_other = t_mono_n = 0;
     power();
@@ -1263,6 +1267,42 @@ static void t_tide(void)
     bchk("A01: the TIDE items by rule: valley only where the voices' filter cannot carry the dip, the wash with WASH on, the dip and FM6's bridge a voice; nothing without a MORPH or when muted", ok);
 }
 
+/* ---- the room (b22): DISTANCE and KICK DUCK ---- */
+static void t_room(void)
+{
+    static const uint8_t MD[3] = {DM_STEREO, DM_LAYER, DM_SPLIT};
+    uint32_t k, p, ok = 1, off = 1;
+    bd_t b0, b;
+    for (k = 0; k < 3u; k++) {
+        power();
+        clean_globals(MD[k]);
+        for (p = 0; p < 2u; p++)
+            neutral(&trk[p], eng_named("ANALOG"));
+        kd_sel = 65, kd_seen = 0;
+        bd_build(&b0);
+        kd_sel = 0;
+        bd_build(&b);
+        off &= b.fx == b0.fx;                           /* on, but no kick has come: not charged */
+        kd_sel = 65;
+        room_kick(sc_midi[0], sc_midi[1]);
+        bd_build(&b);
+        ok &= b.fx == b0.fx + BD_KDUCK[MD[k] == DM_SPLIT];
+        mods_off = MODS_SENDS;
+        bd_build(&b);
+        kd_sel = 0;
+        bd_build(&b0);
+        ok &= b.fx == b0.fx;                            /* (SENDS OFF: no tails, nothing ducks) */
+        mods_off = 0;
+        bd_build(&b0);
+        XV(&trk[1], X_FAR) = 1;
+        bd_build(&b);
+        ok &= b.p[1].misc == b0.p[1].misc + BD_FAR && b.p[0].misc == b0.p[0].misc && b.fx == b0.fx;
+    }
+    kd_seen = 0;
+    bchk("the room: KICK DUCK set but no kick since the power-on is charged nothing", off);
+    bchk("the room: KICK DUCK is charged from the first kick on, in the MODE's figure and not with SENDS OFF; DISTANCE on its own part alone", ok);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1276,6 +1316,7 @@ int main(void)
     t_pure();
     t_loaded();
     t_tide();
+    t_room();
     printf("budget: %s\n", fails ? "FAIL" : "ok");
     return fails != 0;
 }

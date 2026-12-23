@@ -108,8 +108,8 @@ static void patch_restore_all_do(void);      /* SAVE > TOOLS: RESTORE ALL */
  * its default is 0) */
 #define ui_prefs (favorites.factory[15][30])
 /* BASS MONO (fx.c bass_mono) is a sound setting of the music, the page MASTER's: song.bm (core.h G_BM), kept in the autosave, the project and the multis
- * (project.c byte 65, multi.c byte 5), not in the settings record. [15][29] (the STYLE byte) is unused; whatever it
- * holds is ignored. ui_input copies song.bm to fx.c bm_sel every frame */
+ * (project.c byte 65, multi.c byte 5), not in the settings record. ([15][29], once the STYLE byte, is ECHO TO ROOM:
+ * room_sync below.) ui_input copies song.bm to fx.c bm_sel every frame */
                                                /* (1: unused; an older record may hold it: keep it clear, never reused) */
 #define PREF_ANIM_OFF 2u                       /* MENU > ANIM OFF (#46): values snap (no rolling digits, no glide) */
 #define PREF_ACCEL 4u                          /* MENU > KNOB ACCEL ON (#52): fast turns of wide values x2..x8 */
@@ -184,7 +184,7 @@ static void rp_put(uint32_t f, uint32_t v)
     ui_rec_prefs = (uint8_t)((ui_rec_prefs & ~(3u << (2u * f))) | st << (2u * f));
     rp_apply();
 }
-/* (favorites.factory[15][29]: unused, ignored) */
+/* (favorites.factory[15][29]: ECHO TO ROOM, room_sync below) */
 /* the MORPH's settings (SPEC 3.4 AMOUNT, 3.4a TARGET), kept with the settings (not the patch, not a project) in
  * two bytes no engine uses: [15][12] bit 7 TARGET BOTH (0 SELECTED; reserved, kept as stored and never read:
  * ALGORITHM's BOTH is not saved), bits 0-6 part 1's AMOUNT, [15][13] bits 0-6 part 2's
@@ -430,7 +430,7 @@ static uint32_t mods_of(uint32_t glob, uint32_t id)
     if (glob) {
         switch (id) {
         case G_CRATE: case G_CDEPTH: case G_DTIME: case G_DFDBK: case G_DCOLOR: case G_DMIX: case G_PINGSPREAD:
-        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD:
+        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD: case G_ER: case G_KD:
             return MODS_SENDS;
         default:
             return 0;
@@ -1309,32 +1309,56 @@ static void cmp_sync(void)
     cmp_cfg = (uint32_t)song.cp[0] | (uint32_t)song.cp[1] << 8 | (uint32_t)song.cp[2] << 16 | (uint32_t)song.cp[3] << 24;
 }
 /* WIDTH (fx.c width_stage): song.ms[] (WIDTH 0..200 %; core.h G_WD) <-> the settings record's bytes
- * favorites.factory[15][18..21] (ui_ms_set): [18] the tag MS_TAG, [19] WIDTH, [20] unused (never read, written 0), [21] BASS MONO + 1 (0 = the default, ON at 200 Hz). DEVICE settings like COMP: no
+ * favorites.factory[15][18..21] (ui_ms_set): [18] the tag MS_TAG, [19] WIDTH, [20] KICK DUCK (0x80 | 0..100; without bit 7 the default: it was the removed DRIVE's), [21] BASS MONO + 1 (0 = the default, ON at 200 Hz). DEVICE settings like COMP: no
  * multi, project or patch holds them and a load never touches them. Without the tag (every older record: 0, or whatever an older build left) the bytes are the defaults (WIDTH 100 %:
  * the stage off); a value out of range reads as its default. As cmp_sync: written only when changed here (saved ~2 s later), read when changed from outside (power-on,
  * a backup restore), every frame (ui_input.c); the audio side gets wd_sel */
 #define ui_ms_set (&favorites.factory[15][18])
 #define MS_TAG 0xB7u
 static uint32_t ms_last = 0xFFFFFFFFu;
-static uint32_t ms_pack(void) { return (uint32_t)song.ms[0] | (uint32_t)song.bm << 16; }
+static uint32_t ms_pack(void) { return (uint32_t)song.ms[0] | (uint32_t)song.rm[1] << 8 | (uint32_t)song.bm << 16; }
 static void ms_sync(void)
 {
     uint8_t *b = ui_ms_set;
     uint32_t w = b[0] == MS_TAG && b[1] <= 200u ? b[1] : (uint32_t)WD_DEF, ram;
     uint32_t m = b[0] == MS_TAG && b[3] >= 1u && b[3] <= BM_N + 1u ? b[3] - 1u : (uint32_t)BM_DEF;   /* BASS MONO, a device setting: [21] = setting + 1, 0 (and no tag) = the default, ON at 200 Hz */
+    uint32_t k = b[0] == MS_TAG && b[2] >= 0x80u && b[2] <= 0x80u + 100u ? b[2] & 127u : (uint32_t)KD_DEF;   /* KICK DUCK (fx_room.c), a device setting */
+    song.rm[1] = (int16_t)clamp(song.rm[1], 0, 100);
     song.ms[0] = (int16_t)clamp(song.ms[0], 0, 200);                  /* (an editor or a stray write: in range) */
     song.bm = (int16_t)clamp(song.bm, 0, (int32_t)BM_N);
     ram = ms_pack();
     if (ms_last != 0xFFFFFFFFu && ram != ms_last) {                   /* changed here */
-        b[0] = (uint8_t)MS_TAG, b[1] = (uint8_t)song.ms[0], b[2] = 0, b[3] = (uint8_t)(song.bm + 1);
+        b[0] = (uint8_t)MS_TAG, b[1] = (uint8_t)song.ms[0], b[2] = (uint8_t)(0x80 | song.rm[1]), b[3] = (uint8_t)(song.bm + 1);
         ui.mset_dirty = 1;
         ui.mset_t = fm1_ms;
-    } else if (ram != (w | m << 16) || ms_last == 0xFFFFFFFFu) {   /* changed outside, or the first look */
+    } else if (ram != (w | k << 8 | m << 16) || ms_last == 0xFFFFFFFFu) {   /* changed outside, or the first look */
         song.ms[0] = (int16_t)w;
         song.bm = (int16_t)m;
+        song.rm[1] = (int16_t)k;
     }
     ms_last = ms_pack();
     wd_sel = (uint8_t)song.ms[0];
+    kd_sel = (uint8_t)song.rm[1];
+}
+/* ECHO TO ROOM (fx_room.c): song.rm[] <-> the settings record's byte favorites.factory[15][29], 0x80 | the value. A DEVICE setting as WIDTH: no multi, project or patch holds it.
+ * Without bit 7 the byte is the default (it was the STYLE byte, 0 or 1; read by nothing since). As ms_sync: written when changed here (saved ~2 s later), read when
+ * changed from outside, every frame (ui_input.c); the audio side gets er_sel */
+static uint32_t rm_last = 0xFFFFFFFFu;
+static void room_sync(void)
+{
+    uint8_t *b = &favorites.factory[15][29];
+    uint32_t w = *b & 0x80u ? *b & 127u : (uint32_t)ER_DEF, ram;
+    song.rm[0] = (int16_t)clamp(song.rm[0], 0, 127);
+    ram = (uint32_t)song.rm[0];
+    if (rm_last != 0xFFFFFFFFu && ram != rm_last) {                   /* changed here */
+        *b = (uint8_t)(0x80u | ram);
+        ui.mset_dirty = 1;
+        ui.mset_t = fm1_ms;
+    } else if (ram != w || rm_last == 0xFFFFFFFFu) {                  /* changed outside, or the first look */
+        song.rm[0] = (int16_t)w;
+    }
+    rm_last = (uint32_t)song.rm[0];
+    er_sel = (uint8_t)song.rm[0];
 }
 /* param_kept for the sound loaded into track t: a load never touches the global scale (core.h), and no patch holds one */
 static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_kept(i); }
@@ -1658,6 +1682,8 @@ static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov:
  * (not the steps, not param_kept: the mixer LEVEL stays; but the factory sound's TRIM, its loudness, and its arp: ds_arp) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei);
 static void apply_preset_to(track_t *t, uint32_t pi) { preset_load(t, pi, NENGINES); }
+static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
+                                                      * put back after it: load_end rolls End B from the part's values, End B would be left at 0 */
 /* ei < NENGINES: the part changes to that engine first (init_engine_of). The values are written with the audio IRQ off, as
  * up_load does: the ISR sees the sound before or the new one, never the defaults half way (a PC from the box while it plays) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
@@ -1665,6 +1691,7 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     uint32_t en, n, i;
     const engine_t *e;
     const ds_sound_t *s;
+    int16_t dist = XV(t, X_FAR);
     load_begin(t, UNDO_SOUND);
     panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; set before
                                                        * panic_req: the ISR takes both together) */
@@ -1684,6 +1711,8 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
         if (!param_kept_on(t, i))                     /* sounds the same after any edit) */
             t->p[i] = TP[i].def;
     ext_defaults(t);                                  /* .. the extension slots too (ext.h: TWIN, SUB, CYCLE values; a factory sound's pairs on top) */
+    if (pc_far)
+        XV(t, X_FAR) = dist;
     for (i = 0; i < 8u; i++)
         t->p[P_E0 + i] = e->edit[i].def;
     if (s)
@@ -2053,12 +2082,13 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         }
     }
     song.sel = (uint8_t)pi;
-    {                                                /* a PC of a factory sound (none has a ducker) keeps the part's ducker (owner 2026-12-07, the box: "pump should
-                                                      * be applied considerably"); a saved sound loads its own */
+    {                                                /* a PC of a factory sound keeps the part's ducker, over the one a few of them have (owner 2026-12-07, the box: "pump should
+                                                      * be applied considerably"), and its DISTANCE (b22, pc_far: as the armed glide does); a saved sound loads its own */
         int16_t dk[P_COUNT];
         uint32_t i, fac = !up_used(prog);
         for (i = 0; i < P_COUNT; i++)
             dk[i] = trk[pi].p[i];
+        pc_far = (uint8_t)fac;
         if (sl_load(prog)) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
@@ -2069,6 +2099,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         sound_label(TSEL, b);
         ui_say(pi ? MSG_PC2 : MSG_PC1, b);
         }
+        pc_far = 0;
     }
     song.sel = (uint8_t)was;
     sync_reload = 1;

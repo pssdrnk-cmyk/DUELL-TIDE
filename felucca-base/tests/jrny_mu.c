@@ -58,6 +58,8 @@ static double measure(uint32_t slot, uint32_t p)
     flash_ok = 1;
     multi_boot();
     frame();
+    song.rm[0] = 0;                                     /* (b22) ECHO TO ROOM 0: a setting of the unit, not the multi's; the factory sounds' table (jrny_ctx.c) has none in it either. At its default two of the 54 levels read half a dB lower (M02 part 2, M21 part 1) */
+    frame();
     song.master_q12 = 4096;
     ui_prefs2 |= PREF_MODE_RECALL >> 16;
     project_load(slot);

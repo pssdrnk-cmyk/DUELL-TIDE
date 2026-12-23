@@ -112,7 +112,7 @@ static int scope2(void)
     ok &= wr(2, X_KTRK2, -100, &v) && v == -63 && XV(TSEL, X_KTRK2) == -63;
     ok &= wr(2, X_CYCURVE, 63, &v) && v == 63 && wr(2, X_CYCURVE, -64, &v) && v == -64;
     ok &= wr(2, X_SUBOCT, -3, &v) && v == 0 && XV(TSEL, X_SUBOCT) == 0;
-    ok &= wr(2, NX - 1u, 77, &v) && v == XV(TSEL, NX - 1u) && v == 77 && wr(2, NX - 1u, 300, &v) && v == 100;   /* (item 144: the last slot is STRUM, 0..100 ms) */
+    ok &= wr(2, NX - 1u, 77, &v) && v == XV(TSEL, NX - 1u) && v == 77 && wr(2, NX - 1u, 300, &v) && v == 127;   /* (b22: the last slot is DISTANCE, 0..127) */
     XV(TSEL, NX - 1u) = 0;
     bad += check("SET scope 2: stored and echoed, clamped to the descriptor (127, 1, -63, -64 .. 63, 0), the last slot X27 (STRUM) 77, 300 -> 100", ok);
     ok = 1;

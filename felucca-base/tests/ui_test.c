@@ -278,7 +278,7 @@ static void ui_power_on(void)
     uint32_t i;
     memset(trk, 0, sizeof trk);
     memset(&song, 0, sizeof song);
-    ms_last = 0xFFFFFFFFu;                        /* (0.2.23 WIDTH: the RAM is gone, the first frame reads the settings bytes: a zeroed song.ms is no setting of WIDTH 0) */
+    ms_last = rm_last = 0xFFFFFFFFu;                        /* (0.2.23 WIDTH: the RAM is gone, the first frame reads the settings bytes: a zeroed song.ms is no setting of WIDTH 0) */
     memset(&ui, 0, sizeof ui);
     page_over = 0;                                /* (no layer's knobs; roll_settle's test page gone) */
     cin_left = cin_total = 0;                     /* (no count-in) */
@@ -6475,7 +6475,7 @@ static int test_patch_accel(void)
 static int test_transpose_patch(void)
 {
     int bad = 0, ok, ok2 = 0;
-    uint32_t i, k, n = 0, sl = 41u;
+    uint32_t i, k, n = 0, sl = 41u, fx2 = 0;
     int16_t trn_fac, held;
     track_t *t;
     ui_power_on();
@@ -6489,10 +6489,17 @@ static int test_transpose_patch(void)
         if (str_eq(PAGES[i].title, "CHORD"))
             ok2 = PAGES[i].scope == SC_TRACK && PAGES[i].id[0] == P_CHRD && PAGES[i].id[1] == P_VOIC && PAGES[i].id[2] == XW_BASE + X_STRUM && PAGES[i].id[3] == P_VOICE;
     }
+    for (i = 0; i < NPAGES; i++) {               /* (b22: DISTANCE took the FX page's K1, SATURATION went to EQ 2/2 K4) */
+        if (str_eq(PAGES[i].title, "FX"))
+            fx2 += PAGES[i].id[0] == XW_BASE + X_FAR && PAGES[i].id[1] == P_CHOR && PAGES[i].id[2] == P_DLY && PAGES[i].id[3] == P_REV && str_eq(label_shown(XTP[X_FAR].label), "DISTANCE");
+        if (str_eq(PAGES[i].title, "EQ 2/2"))
+            fx2 += PAGES[i].id[3] == P_DIST && str_eq(label_shown(TP[P_DIST].label), "SATURATION");
+    }
+    bad += check("FX: K1 DISTANCE, K2..K4 the sends CHORUS DELAY REVERB; EQ 2/2: K4 SATURATION (b22)", fx2 == 2u);
     bad += check("TRANSPOSE: VOICE 1/2's K4 (MODE PRIORITY DETUNE TRANSPOSE), on no other part page; -24..+24 semitones, default 0", ok && n == 1u &&
                  TP[P_TRANS].min == -24 && TP[P_TRANS].max == 24 && TP[P_TRANS].def == 0 && TP[P_TRANS].fmt == F_SEMI);
     bad += check("  the CHORD page: K1 CHRD, K2 VOIC, K3 STRUM (item 144), K4 the part's VOICE (chords need POLY: the page says so; TRANSPOSE left it, the KEY OFFSET is gone)", ok2);
-    bad += check("  the KEY OFFSET is gone: slot 27 is STRUM now (0..100 ms, learnable; item 144), no label KOFF", X_STRUM == NX - 1 && str_eq(XTP[X_STRUM].label, "STRUM") &&
+    bad += check("  the KEY OFFSET is gone: slot 27 is STRUM now (0..100 ms, learnable; item 144), no label KOFF", X_STRUM == 27 && str_eq(XTP[X_STRUM].label, "STRUM") &&
                  XTP[X_STRUM].min == 0 && XTP[X_STRUM].max == 100 && map_code_ok(XW_BASE + X_STRUM) && str_eq(label_shown("TRN"), "TRANSPOSE") && str_eq(label_shown("KOFF"), "KOFF"));
     t->p[P_VOICE] = V_UNISON;                                                   /* (all four cards: PRIORITY and DETUNE act) */
     go_title("VOICE 1/2"); frame();

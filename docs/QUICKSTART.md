@@ -192,8 +192,9 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 
   In every quick layer the keys still play. Let go and you are back on your page; a short press opens the page as always.
 - **FX** (the part's own pages: FX, INSERT, EQ, DUCK; there is no SEND FX page since TIDE 1.0.0-b4: the send levels are on the FX page. Chorus, delay and reverb, being the instrument's, are pages of the GLO button since 0.2.21):
+  - **FX page**: KNOB 1 DISTANCE (b22), KNOBS 2 to 4 how much of the part goes to the chorus, the delay and the reverb. DISTANCE moves the part back into the room: its own sound fades (half way about 3 dB, at the end 24 dB), what it sends stays, so more and more only its room is left: a pad stands behind a 303 without getting smaller. Give the part some REVERB or DELAY first. 0 is near, the sound as it was; it is saved with the patch, morphs, and CC 108 moves it. A factory sound picked by MIDI program change leaves the part where it stands, as it leaves the ducker; one loaded on the unit starts near.
   - **insert** — part-level insert effect
-  - **EQ** (per-part, EQ 1/2 / EQ 2/2: LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2: MID Q, HIGH FREQ, HIGH GAIN; a band at 0 dB runs no EQ code; the panel draws the curve of the three bands; the ON / OFF switch of 0.2.24 is gone in the 0.2.25 layout round)
+  - **EQ** (per-part, EQ 1/2 / EQ 2/2: LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2: MID Q, HIGH FREQ, HIGH GAIN and SATURATION, the part's warm distortion, which was the FX page's knob 1 before b22; a band at 0 dB runs no EQ code; the panel draws the curve of the three bands; the ON / OFF switch of 0.2.24 is gone in the 0.2.25 layout round)
   - **ducker** (per-part: SRC — OFF, a built-in pulse (PUMP), the other part, or MIDI, a note on the channel set on GLO > SIDECHAIN; a factory sound loaded by MIDI program change, a box glide and TRAVEL keep the part's ducker (owner, 7 December 2026); a sound loaded on the unit, or a saved one, brings its own; a new sound starts at OFF and shows only SRC until you pick a source; with SRC MIDI, knob 4 of DUCK 1/2 jumps to that page, which says each part's SRC)
   - **chorus** (new in 0.2.21: in STEREO and LAYER the chorus is stereo, the left and the right of the sound sweep a quarter turn apart; RATE and DEPTH work as before, but above CRT 40 (about 0.4 Hz) DEPTH sets a pitch swing that stays the same as RATE rises, so a fast chorus stays a chorus; the delay's modulation does the same above MRATE 44. In DUEL the chorus stays as it was, on each part's own side)
   - **delay** (DELAY 1/2 starts with MODE:
@@ -206,7 +207,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
     - In those two modes the repeats do not alternate left and right, that is PING-PONG.
     - SPREAD is the stereo width. It is not shown in DIGITAL, nor in DUEL, where there is nothing to spread.
     - The pages run top-down: MODE, TIME, FDBK, COLR, then SPREAD, MRATE, MOD, MIX last.
-    - **COLR LFO** is not on the DELAY pages. It is GLO's page 6 of 13 (its own page, shown as COLR LFO): one knob, COLOR LFO, 0 to 15, a slow wave at 0.25 Hz that swings the echo's colour darker and brighter, 8 colour units a step each way, so the repeats move like a hand on a dub echo's tone control. 0 is off. DUB BASIC uses 5, DUB CHORD 2, and a multi stores it.
+    - **TAILS**, GLO's page 6 of 13 (once COLR LFO), is what happens to the echoes. KNOB 2, ECHO TO ROOM, 0 to 100 %, sends the repeats into the reverb, so they melt into a room; 0 keeps them dry. It starts at 50 %. KNOB 3, KICK DUCK, 0 to 100 %, lets each kick push the echoes and the reverb down; they swell back in 200 ms. The kick is the note set on GLO > SIDECHAIN (channel 10, note 36 on a new unit); it starts at 65 %, 0 is off, and without kicks over MIDI nothing changes. Both are settings of the unit, in no patch or multi. KNOB 1, COLOR LFO, 0 to 15, is a slow wave at 0.25 Hz that swings the echo's colour darker and brighter, 8 colour units a step each way, so the repeats move like a hand on a dub echo's tone control. 0 is off. DUB BASIC uses 5, DUB CHORD 2, and a multi stores it.
     - A TIME that does not fit the delay line (1/2 at 77 BPM, for example) is halved until it does, in every mode. The TIME card shows the note value that plays.
     - In DIGITAL and PING-PONG a change of TIME, TEMPO or an external clock bends the repeats like a tape instead of clicking.
     - In DUEL (new in 0.2.22) all four modes work, mono on each part's own side. PING-PONG sounds like DIGITAL there, because a ping-pong needs two sides. The RANDOM and OCT UP events stay in the middle of the part's side.
@@ -231,7 +232,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 - Tap FX to go back to where you were. SPACE and KILL then fade back to neutral in under half a second. They do the same when you load another patch or multi.
 - If you want them to stay as you left them, set MENU > CONTROL > LEAVING PERFORM to KEEP.
 
-**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, COLR LFO, REVERB, SHIMMER with TYPE SHIM, STEREO MASTER, COMPRESSOR, MODULES, SIDECHAIN, MIDI, MIDI LEARN; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
+**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER with TYPE SHIM, STEREO MASTER, COMPRESSOR, MODULES, SIDECHAIN, MIDI, MIDI LEARN; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
 - Four switches turn whole parts of DUELL off for the unit: knob 1 ARP, knob 2 SEQ, knob 3 SENDS, knob 4 PART FX.
 - Each is ON (the default) or OFF (turn left for OFF, right for ON).
 - ARP OFF: the keys play directly, no arp.
@@ -296,6 +297,7 @@ Part 1 listens on channel 1 and part 2 on channel 2 (editable).
 - On the device: clock in, program change and bank select.
 - The mod wheel (CC1) moves the MORPH fader and is also a matrix source.
 - CC 70 morph, 102 roll (0 to 42 rolls End A, 85 to 127 rolls End B), 103 amount.
+- CC 108 DISTANCE (0 near, 127 far), beside the sends: CC 91 REVERB, 92 DELAY, 93 CHORUS, each for the part of the channel.
 - In LAYER, program change 0 to 15 on part 1's channel recalls MULTIs M01 to M16 (with TIDE: 0 to 26, M01 to M27, the built-in scenes or what you saved over them; bank 0 only).
 - With an external clock, MIDI Start plays step 0 on the first clock pulse after it.
 - The tempo is averaged over four beats so a steady clock keeps the delay time and the TEMPO display still.

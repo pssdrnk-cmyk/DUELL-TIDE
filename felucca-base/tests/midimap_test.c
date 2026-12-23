@@ -349,8 +349,8 @@ static int rules_and_learn(void)
             direct += !MAP_IS_LOCKED(l) && !MAP_IS_EMPTY(l);
             ok &= MAP_LOCKED_CC(cc) == (uint32_t)MAP_IS_LOCKED(l);
         }
-        ok &= direct == 69u && locked == 23u && empty == 36u;
-        bad += check("the shipped map: 69 direct lines (b9: CC 17, SUB HARMONICS, left), the 23 locked numbers (18 standard + the inputs 1 2 4 11 64), 36 numbers unused (MIDI_MAP_FINAL 3.4)", ok);
+        ok &= direct == 70u && locked == 23u && empty == 35u && midi_map[108] == MAP_LINE(XW_BASE + X_FAR, MAP_R_CHANNEL, MAP_W_SHIPPED);
+        bad += check("the shipped map: 70 direct lines (b9: CC 17, SUB HARMONICS, left; b22: CC 108, DISTANCE, came), the 23 locked numbers (18 standard + the inputs 1 2 4 11 64), 35 numbers unused (MIDI_MAP_FINAL 3.4)", ok);
     }
     /* a taken number is refused with the owner's name; force takes it */
     ok = map_set(74, P_ATK, MAP_R_CHANNEL, MAP_W_TYPED, 0, who) == MAP_E_CONFLICT && !strcmp(who, "CUTOFF") && midi_map[74] == MIDI_MAP_SHIPPED[74];
@@ -377,14 +377,14 @@ static int rules_and_learn(void)
         }
     ok &= map_set(128, P_ATK, 0, MAP_W_TYPED, 0, 0) == MAP_E_BAD && map_set(9, 127, 0, MAP_W_TYPED, 0, 0) == MAP_E_BAD &&
           map_set(9, MAP_T_G(G_CRATE), MAP_R_CHANNEL, MAP_W_TYPED, 0, 0) == MAP_E_BAD && map_set(9, P_ATK, MAP_R_GLOBAL, MAP_W_TYPED, 0, 0) == MAP_E_BAD &&
-          map_set(9, MAP_T_MODE, MAP_R_PART1, MAP_W_TYPED, 0, 0) == MAP_E_BAD && map_set(9, XW_BASE + NX, 0, MAP_W_TYPED, 0, 0) == MAP_E_BAD &&   /* (item 144: the last slot, X27, is STRUM and valid; past the slots is not) */
+          map_set(9, MAP_T_MODE, MAP_R_PART1, MAP_W_TYPED, 0, 0) == MAP_E_BAD && map_set(9, XW_BASE + NX, 0, MAP_W_TYPED, 0, 0) == MAP_E_BAD &&   /* (item 144: the last slot, X28, is DISTANCE and valid; past the slots is not) */
           map_set(9, P_ATK, 0, MAP_W_SHIPPED, 0, 0) == MAP_E_BAD && map_set(9, P_ATK, 4, MAP_W_LEARNED, 0, 0) == MAP_E_BAD && MAP_IS_EMPTY(midi_map[9]);
     bad += check("the 23 locked numbers are never assigned, with or without force (typed, learned, cleared); a bad number, target or rule is invalid", ok);
     /* learn writes a line, 16 at most; typed lines no cap */
     load_table(MIDI_MAP_SHIPPED);
     for (ok = 1, cc = 0; cc < MAP_N; cc++)
         free_n += MAP_IS_EMPTY(midi_map[cc]);
-    ok = free_n == 36u;
+    ok = free_n == 35u;
     {
         static const uint8_t FREE[] = {3, 8, 9, 33, 37, 39, 40, 42, 43, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 68, 69, 84, 88, 119, 17};   /* (b9: 17 left the shipped list: last, so the indexes stay) */
         for (i = 0; i < 16u; i++)

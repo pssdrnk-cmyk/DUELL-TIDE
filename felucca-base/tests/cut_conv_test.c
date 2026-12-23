@@ -83,6 +83,7 @@ static void patches(void)
             if (mbv_wid(j) && !mbv_never(j) && j != P_LEVEL && (j < P_M1SRC || j > P_M8AMT))   /* (the matrix: a load closes its gaps and offers the ready routes, mod.c) */
                 CK(trk[0].p[j] == vals[j], "%s: value %u loads as %d, the editor sees %d", c->tag, j, trk[0].p[j], vals[j]);
         values_ok(&trk[0], c->tag);
+        CK(XV(&trk[0], X_FAR) == 0, "%s: plays at DISTANCE %d", c->tag, XV(&trk[0], X_FAR));
         CK(!(trk[0].p[P_ED_FLT] | trk[0].p[P_E2SHP] | trk[0].p[P_L2PIT] | trk[0].p[P_L2FLT] | trk[0].p[P_L2SHP]), "%s: a depth stays where nothing reads it (no free matrix slot at the load: mod.c mod_legacy_move)", c->tag);
         if (getenv("CUT_WAV")) {
             snprintf(fn, sizeof fn, "%s/%u_%03u.raw", getenv("CUT_WAV"), c->eng, i);
@@ -486,6 +487,56 @@ static void comb(void)
         CK(m.count == (k ? 4u : 2u) && (k || (MOTION_TID(&m.event[0]) == P_DRV2 && MOTION_TRK(&m.event[1]) == 1u)), "COMB of engine %u: %u of its four locks are left", ENG[k], m.count);
     }
 }
+/* DISTANCE (extension slot 28) is younger than every stored sound of a cut engine: none has one, so each converted sound stands near, at both ends. One that has it (a sound saved between
+ * the two changes) keeps it, End B its own, and nothing else of the sound changes for it. The same through a multi, where it is in the part's flags byte (multi.c MU_NX) */
+static void distance(void)
+{
+    static int16_t a[EXT_P_LEN], b[EXT_P_LEN], z[EXT_P_LEN];
+    static uint8_t bv[MBV_MAX], rec[MU_REC_MAX];
+    static int8_t e[EXT_P_LEN];
+    static project_t q;
+    const uint32_t far = XW_BASE + X_FAR;
+    uint32_t c, i, k, n, ne, done = 0;
+    uint8_t amt[NSHOWN], set[6];
+    for (c = 0; c < NELEM(CC_CASES); c++) {
+        const uint32_t was = CC_CASES[c].eng;
+        if (!ENGI_CUT(was))
+            continue;
+        pt_wide(CC_REC + CC_CASES[c].at, a);
+        CK(a[far] == 0, "%s: the stored sound reads DISTANCE %d", CC_CASES[c].tag, a[far]);
+        memcpy(z, a, sizeof z);
+        ec_sound(was, z, 0, 0);
+        CK(z[far] == 0, "%s: converted it stands at DISTANCE %d", CC_CASES[c].tag, z[far]);
+        if (done & (1u << was))
+            continue;
+        done |= 1u << was;                               /* (once an engine) */
+        a[far] = 90;
+        memcpy(b, a, sizeof b);
+        b[far] = 40;
+        memset(bv, 0, sizeof bv);
+        bv[0] = MBV_W4;
+        n = morph_bv_put(was, b, a, bv) / 8u;
+        ne = ec_sound(was, a, bv, &n);
+        CK(n && morph_bv_size(bv, n, ne) == n, "engine %u: End B's block with DISTANCE is not whole", was);
+        for (i = 0, k = 0; i < EXT_P_LEN; i++) {
+            e[i] = (int8_t)a[i];
+            k += i != far && a[i] != z[i];
+        }
+        morph_bv_get(ne, bv, e);
+        CK(a[far] == 90 && e[far] == 40 && !k, "engine %u: DISTANCE 90, End B 40 became %d and %d; %u other values changed", was, a[far], e[far], k);
+    }
+    for (c = 0; c < NELEM(CC_MULTIS); c++) {
+        if (!ENGI_CUT(CC_MULTIS[c].eng))
+            continue;
+        for (k = 0; k < 2u; k++) {
+            memcpy(rec, CC_REC + CC_MULTIS[c].at, CC_MULTIS[c].len);
+            rec[MU_G_AT + 2u * MU_NG + 3u] |= (uint8_t)(k ? 50u << 1 : 0u);
+            i = (uint32_t)mu_unpack(&q, amt, set, rec, CC_MULTIS[c].len);
+            CK(i && kept(q.t[0].engine) && q.t[0].x[X_FAR] == (k ? 50 : 0) && q.t[1].x[X_FAR] == 0, "multi of %u with DISTANCE %u: read %u, engine %u, %d and %d", CC_MULTIS[c].eng, k * 50u, i, q.t[0].engine,
+               q.t[0].x[X_FAR], q.t[1].x[X_FAR]);
+        }
+    }
+}
 static void table(void)                                  /* the table itself: a cut engine has rows, and none leads to an engine that is gone */
 {
     uint32_t e, i, depth = 0;
@@ -534,6 +585,7 @@ int main(void)
     trio();
     voice();
     comb();
+    distance();
     stars();
     patches();
     multis();

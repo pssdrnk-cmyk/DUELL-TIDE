@@ -276,6 +276,7 @@ static const param_desc_t XTP[NX] = {
     [X_LFO1LVL] = PD("LVL", F_PCT, 0, 127, 127),   /* LFO 1 LEVEL: the LFO's master depth (127 = 100 %, today's behaviour; the matrix DEPTH slots multiply on top) */
     [X_LFO2LVL] = PD("LVL", F_PCT, 0, 127, 127),   /* LFO 2 LEVEL */
     [X_STRUM] = {"STRUM", F_INT, U_MS, 0, 100, 0, 0},   /* X27 (item 144): the CHORD page's K3, ms between a chord's tones, low to high (seq.c strum_block); 0 is OFF, as DUCK ATK's F_INT "ms" otherwise */
+    [X_FAR] = PD("FAR", F_PCT, 0, 127, 0),         /* X28 DISTANCE: the FX page's K1, the dry sound back behind the sends (fx.c room_far) */
 };
 static const param_desc_t XTP_SYNC[2] = {          /* CYCLE RISE / FALL with SYNC on: as ENV SYNC's ATK / DEC (ESYNC_DESC) */
     {"RISE", F_INT, 0, 0, 127, 10, ESYNC_NAMES},
@@ -334,7 +335,7 @@ static const param_desc_t *ins_desc(int32_t type, uint32_t k)
     return &INS_DESC[type < 5 ? 0 : type == 5 ? 1 : type < 9 ? 2 : type - 6][k];   /* (IT_SOFT .. IT_FUZZ, IT_CRUSH, the swept ones, TAPE, VINYL) */
 }
 
-static const param_desc_t GP[G_COUNT + 7u] = {
+static const param_desc_t GP[G_COUNT + 8u] = {
     [G_BPM] = PD("TEMPO", F_BPM, 40, 240, 120),
     [G_SWING] = PD("SWG", F_PCT, 50, 75, 50),   /* .. the same, the whole instrument's (TEMPO) */
     [G_CLOCK] = PE("CLK", N_CLOCK, CLK_AUTO),   /* AUTO by default (a fresh unit, ERASE DATA, RESTORE LAST OFF) */
@@ -377,6 +378,8 @@ static const param_desc_t GP[G_COUNT + 7u] = {
     [G_CA] = PD("ATTACK", F_CATK, 0, CMP_ATK_N - 1u, CMP_ATK_DEF),   /* .. 0.1 .. 100 ms, 10 ms */
     [G_CL] = PD("RELEASE", F_CREL, 0, CMP_REL_N - 1u, CMP_REL_DEF),  /* .. 20 ms .. 2 s, 200 ms */
     [G_WD] = PD("WIDTH", F_PCT, 0, 200, WD_DEF),                  /* the master stereo width (WIDTH page, song.ms[0], a device setting): 0 mono .. 100 as it is .. 200 %; shown as its value */
+    [G_ER] = PD("ERTR", F_PCT, 0, 127, ER_DEF),   /* ECHO TO ROOM (TAILS page, song.rm[0], a device setting): the delay's repeats into the reverb, 0 off (fx_room.c) */
+    [G_KD] = PD("KDUCK", F_PCT, 0, 100, KD_DEF),   /* KICK DUCK (TAILS page, song.rm[1], a device setting): the kick pushes the delay's and the reverb's returns down, 0 off (fx_room.c) */
     [G_BM] = PD("BMONO", F_BMONO, 0, BM_N, BM_DEF),   /* BASS MONO (the full name: the editor, the header, the help), the pseudo id past the stored globals (core.h G_BM): song.bm, MASTER K1; "OFF" or the Hz; a unit setting, 200 Hz by default */
 };
 
@@ -947,14 +950,14 @@ static const page_t PAGES[] = {
     {"LFO 2 DEST", FAM_LFO, SC_TRACK, GR_LFO, {XW_BASE + X_LFO2, XW_BASE + X_L2RES2, XW_BASE + X_L2FMODE, XW_BASE + X_L2BLD}},   /* TWIN CUTOFF (the stored X_LFO2, also on TWIN MOD), TWIN RES, MULTI MODE, FILTER BLEND. P_L2PIT / P_L2FLT / P_L2SHP stay stored ids, never read; the matrix reaches the same destinations */
     {"MATRIX 1-4", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the slot (mod_ui_slot) */
     {"MATRIX 5-8", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M5SRC, P_M5DST, P_M5AMT}, VIS_M5}, /* DUELL: slots 5..8, the same layout */
-    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx.c mix_part): the part's DIST (FX page, KNOB 1) -> INSERT -> EQ -> DUCK -> level, pan and the
-     * sends (FX page KNOBS 2-4); the global buses (CHORUS, the delay, the REVERB) are GLO's pages */
-    {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV}},
+    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx.c mix_part): the part's SATURATION (EQ 2/2, KNOB 4: the tone's page) -> INSERT -> EQ -> DUCK -> level, pan, DISTANCE
+     * (FX page KNOB 1, the dry sound alone) and the sends (FX page KNOBS 2-4); the global buses (CHORUS, the delay, the REVERB) are GLO's pages */
+    {"FX", FAM_FX, SC_TRACK, GR_FX, {XW_BASE + X_FAR, P_CHOR, P_DLY, P_REV}},
     {"INSERT 1/2", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* the track's INSERT (fx.c) */
     {"INSERT 2/2", FAM_FX, SC_TRACK, GR_INS, {P_IMIX, 0xFF, 0xFF, 0xFF}},  /* .. its dry / wet */
     {"EQ 1/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQLF, P_EQLG, P_EQMF, P_EQMG}},   /* DUELL (SPEC 5c.3): the part's EQ after its INSERT. No ON / OFF switch, each band's frequency then its gain:
                                                                              * K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; the panel draws the curve of the three bands (ui_graph.c graph_eq) */
-    {"EQ 2/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQMQ, P_EQHF, P_EQHG, 0xFF}},       /* .. K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN (K4 none) */
+    {"EQ 2/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQMQ, P_EQHF, P_EQHG, P_DIST}},     /* .. K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22: it was the FX page's K1, DISTANCE's place now) */
     {"DUCK 1/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKSRC, P_DKRATE, P_DKDEP, 0xFF}},   /* DUELL (SPEC 5c.4): the part's sidechain; KNOB 2 is RATE / THR / NOTE by SRC (duck_ctx_id) */
     {"DUCK 2/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKCRV, P_DKATK, P_DKRLS, 0xFF}},   /* the CURVE (a type) first, then the times */
     /* SCL (the button printed SEL): page 1 SCALE is GLOBAL (K1 SCALE, K2 ROOT, K3 OFF-SCALE SNAP / PLAY: the instrument's, core.h), page 2 CHORD is the
@@ -1003,7 +1006,8 @@ static const page_t PAGES[] = {
     {"CHORUS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, 0xFF, 0xFF}},
     {"DELAY 1/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DMODE, G_DTIME, G_DFDBK, G_DCOLOR}},   /* MODE first (DIGITAL, PING-PONG, RANDOM, OCT UP: fx_bus.c; in DUEL all mono, PING-PONG as DIGITAL), then the loop: TIME, FDBK, COLR */
     {"DELAY 2/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_PINGSPREAD, G_DMRATE, G_DMDEP, G_DMIX}},   /* SPREAD (PING-PONG, RANDOM, OCT UP), the delay's MODULATION RATE, DEPTH (CHANCE in RANDOM / OCT UP), MIX last */
-    {"COLR LFO", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DCLFO, 0xFF, 0xFF, 0xFF}},   /* the delay colour's slow LFO (CLFO: 0 off, 1..15 = +-8 .. +-120 COLR units at 0.25 Hz; DUB BASIC and DUB CHORD use 5) */
+    {"TAILS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DCLFO, G_ER, G_KD, 0xFF}},   /* what happens to the echoes (once the page COLR LFO): K1 the delay colour's slow LFO (CLFO: 0 off, 1..15 = +-8 .. +-120 COLR units
+                                                                             * at 0.25 Hz; DUB BASIC and DUB CHORD use 5), K2 ECHO TO ROOM (the repeats into the reverb), K3 KICK DUCK (the kick pushes the tails down): device settings (fx_room.c) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_RLOCUT}},   /* K4 LOCUT; TYPE: ROOM / SPRING / HALL / SHIM / RESO / PLATE */
     {"SHIMMER", FAM_GLO, SC_GLOBAL, GR_NONE, {G_SHPITCH, G_SHMOD, 0xFF, 0xFF}, VIS_SHIM},   /* SHIM's own page (ui.c page_visible: skipped by the page buttons and SELECT unless TYPE is SHIM): PITCH (UP, DOWN, BOTH), MOD */
     {MASTER_PAGE_TITLE, FAM_GLO, SC_GLOBAL, GR_MSTG, {G_BM, G_WD, 0xFF, 0xFF}},   /* STEREO MASTER, one page for the master stereo stages: K1 BASS MONO (where the low end goes mono:
@@ -1170,7 +1174,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         return &WV_E2D[slot - 1u];
     }
     if (pg->scope == SC_GLOBAL) {
-        *valp = id == G_BM ? &song.bm : id >= G_WD ? &song.ms[0] : id > G_BM ? &song.cp[(id - G_CT) & 3u] : &song.g[id];   /* (G_BM, G_CT .. G_CL, G_WD: past the stored globals) */
+        *valp = id == G_BM ? &song.bm : id >= G_ER ? &song.rm[id - G_ER] : id == G_WD ? &song.ms[0] : id > G_BM ? &song.cp[(id - G_CT) & 3u] : &song.g[id];   /* (G_BM, G_CT .. G_CL, G_WD, G_ER: past the stored globals) */
         return glob_desc(id);
     }
     if (id == P_DKRATE) {
@@ -1202,7 +1206,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"SATN", "SATURATION"}, {"FBLND", "FILTER\nBLEND"}, {"FDRV", "FILTER\nDRIVE"}, {"MRES", "MULTI\nRES"}, {"TCUT", "TWIN\nCUTOFF"}, {"TRES", "TWIN\nRES"}, {"MMODE", "MULTI\nMODE"},   /* (the DEST pages' depth cards; the page names the source, the card the destination) */
     {"PHS", "PHASE"}, {"PHS2", "PHASE"}, {"RATE2", "RATE"}, {"WAVE2", "WAVE"}, {"FADE2", "FADE"}, {"SYNC2", "SYNC"},
     {"TRIG", "TRIGGER"}, {"TRIG2", "TRIGGER"}, {"POL", "POLARITY"}, {"POL2", "POLARITY"},   /* (no cryptic codes) */
-    {"SAT", "SATURATION"}, {"CHO", "CHORUS"}, {"DLY", "DELAY"}, {"REV", "REVERB"},
+    {"SAT", "SATURATION"}, {"FAR", "DISTANCE"}, {"CHO", "CHORUS"}, {"DLY", "DELAY"}, {"REV", "REVERB"},
     {"INSRT", "TYPE"}, {"LPF", "LOW-PASS"},
     {"SRC", "SOURCE"}, {"THR", "THRESHOLD"}, {"THRESH", "THRESHOLD"}, {"RLS", "RELEASE"},
     {"VOIC", "VOICING"}, {"TRN", "TRANSPOSE"}, {"TRANSP", "TRANSPOSE"}, {"TRGT", "TARGET"}, {"ORD", "ORDER"},
@@ -1211,7 +1215,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"CUT", "CUTOFF"}, {"VCE", "MODE"}, {"PRIO", "PRIORITY"}, {"GLMOD", "GLIDE MODE"}, {"GLD", "GLIDE"}, {"SPRD", "SPREAD"},
     {"DTUNE", "DETUNE"}, {"DTN", "DETUNE"}, {"DTUN", "DETUNE"},
     {"SWG", "SWING"}, {"CLK", "CLOCK"}, {"COLR", "COLOR"}, {"CRT", "RATE"}, {"CDP", "DEPTH"},
-    {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"},
+    {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"}, {"ERTR", "ECHO TO\nROOM"}, {"KDUCK", "KICK\nDUCK"},
     {"LVL", "LEVEL"}, {"SCL", "SCALE"}, {"LEN", "LENGTH"}, {"DIV", "DIVISION"},
     /* the engines (EDIT 1 / EDIT 2 and their mode-dependent cards) */
     {"NOIS", "NOISE"}, {"DRV", "DRIVE"},

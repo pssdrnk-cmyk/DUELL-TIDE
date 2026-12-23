@@ -326,7 +326,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(lenOk, "labels: the slots' long value names keep the firmware list's length and order (ROUTE: PARALLEL; SUB WAVE: TRIANGLE)");
   ok(longDesc(L.XTP[X.X_CYRISE], "x11") === longDesc(L.XTP[X.X_CYRISE], "x11") && longDesc(L.XTP[X.X_CYRISE], "x11").label === "RISE" && longDesc(L.XSYNC[0], "x11").label === "RISE" && longDesc(L.XSYNC[0], "x11").fk === L.XSYNC[0].fk, "labels: the same descriptor object for the same slot (a drag is never rebuilt); CYCLE RISE keeps its name with SYNC on");
   ok(whyText("TWIN OFF").length > 5 && whyText("TWIN COMB").length > 5 && ["TWIN OFF", "TWIN COMB"].every((k) => WHY[k].length <= 60), "labels: the hide reasons of the second filter are short plain lines (TWIN OFF, TWIN COMB)");
-  ok(Object.keys(TWIN_LONG).join() === "OFFSET,CUTOFF,TUNE,RES,FDBK" && NX === 28, "labels: CUTOFF 2 reads OFFSET, CUTOFF or TUNE and RES 2 reads RESONANCE or FEEDBACK by the unit's short labels");
+  ok(Object.keys(TWIN_LONG).join() === "OFFSET,CUTOFF,TUNE,RES,FDBK" && NX === 29, "labels: CUTOFF 2 reads OFFSET, CUTOFF or TUNE and RES 2 reads RESONANCE or FEEDBACK by the unit's short labels");
 }
 
 // ---- tabs

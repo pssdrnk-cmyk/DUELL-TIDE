@@ -2,7 +2,7 @@
 /* DUELL 0.2.25 layout round (owner): the part's EQ has NO ON / OFF switch any more (0.2.24 / 0.2.25 had one on the retired DUCK NOTE id 106, core.h P_DKNOTE):
  *   STORE     the id is a free id again ("-", 0 .. 0): a stored value reads 0 (a test record of 0.2.24 with EQ OFF plays its EQ: disposable before the alpha)
  *   SOUND     every band flat: nothing of the EQ runs (eq_live clear, EQ_ON false); bands set: the EQ works; a 1 in the free id changes nothing (bit for bit)
- *   PAGES     EQ 1/2: K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; EQ 2/2: K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 none; every band card drawn (no hide rule), the labels
+ *   PAGES     EQ 1/2: K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; EQ 2/2: K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22); every band card drawn (no hide rule), the labels
  *             of two lines (LOW / FREQ ...: the value on the third line), the panel the EQ curve (GR_EQ); DUCK 1/2's K2 is no card for MIDI / OFF
  *   PICTURE   ui_graph.c graph_eq's curve (the audio's own eq_design coefficients, |H|^2 in the phi = sin^2(w / 2) form) against the exact response of the same
  *             coefficients (double, z = e^jw) at every point of the axis, every gain, frequency step and Q: within 0.25 dB
@@ -108,9 +108,9 @@ int main(void)
             if (str_eq(PAGES[i].title, "EQ 1/2")) e1 = i;
             if (str_eq(PAGES[i].title, "EQ 2/2")) e2 = i;
         }
-        expect("EQ 1/2: K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; EQ 2/2: K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 none; both draw the EQ curve",
+        expect("EQ 1/2: K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; EQ 2/2: K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22: it came from the FX page); both draw the EQ curve",
                e1 < NPAGES && e2 < NPAGES && PAGES[e1].id[0] == P_EQLF && PAGES[e1].id[1] == P_EQLG && PAGES[e1].id[2] == P_EQMF && PAGES[e1].id[3] == P_EQMG &&
-               PAGES[e2].id[0] == P_EQMQ && PAGES[e2].id[1] == P_EQHF && PAGES[e2].id[2] == P_EQHG && PAGES[e2].id[3] == 0xFFu && PAGES[e1].graph == GR_EQ && PAGES[e2].graph == GR_EQ);
+               PAGES[e2].id[0] == P_EQMQ && PAGES[e2].id[1] == P_EQHF && PAGES[e2].id[2] == P_EQHG && PAGES[e2].id[3] == P_DIST && PAGES[e1].graph == GR_EQ && PAGES[e2].graph == GR_EQ);
         ui_power_on();
         duell_mode_req = DM_STEREO;
         init_engine_of(TSEL, 0u);
@@ -127,7 +127,7 @@ int main(void)
         expect("  .. K2 turns LOW GAIN (+3)", TSEL->p[P_EQLG] == 3);
         go_title("EQ 2/2");
         frames(48);
-        expect("EQ 2/2's cards: MID Q, HIGH FREQ, HIGH / GAIN, none (b10 ui-b I13)", card_is(0, "MID Q|") && card_is(1, "HIGH FREQ|") && card_is(2, "HIGH\nGAIN|"));
+        expect("EQ 2/2's cards: MID Q, HIGH FREQ, HIGH / GAIN (b10 ui-b I13), SATURATION (b22)", card_is(0, "MID Q|") && card_is(1, "HIGH FREQ|") && card_is(2, "HIGH\nGAIN|") && card_is(3, "SATURATION|"));
         TSEL->p[P_DKSRC] = 2;
         go_title("DUCK 1/2");
         frames(48);

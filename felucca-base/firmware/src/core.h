@@ -210,7 +210,7 @@ enum {                          /* global parameters */
                                  * G_ENGGO, so G_COUNT and the formats do not move): the REVERB LOW CUT, K4 of the REVERB page. 0 OFF, 1..127 a one-pole
                                  * high-pass on the reverb bus's input, exponential (F_LOCUT; fx_bus.c rev_locut),
                                  * 20 Hz .. 2 kHz over the 127 values (3.7 % a step), default 75 = 299 Hz */
-    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page COLR LFO), 0..15 (x 8 COLR units each, CLFO_MAX), 0 = off, on the id of G_CLRSEQ (stored 0, read by
+    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page TAILS K1), 0..15 (x 8 COLR units each, CLFO_MAX), 0 = off, on the id of G_CLRSEQ (stored 0, read by
                                  * nothing). The project stores it in g[] as ever; a multi keeps it in bits 1..4 of its byte 5 (multi.c), so MU_NG and the record do not move */
     G_RTYPE,                    /* REVERB TYPE: 0 ROOM, 1 SPRING, 2 HALL (the power-on default), 3 SHIM, 4 RESO (JIANT ports), 5 PLATE (fx.c) */
     G_PINGSPREAD,               /* DUELL: the PING-PONG's SPREAD (DLY 2), 0..100 %, stored directly, default 100 (GP def; 0 = the repeats
@@ -279,6 +279,14 @@ static uint32_t cmp_set;                                 /* the settings record'
  * in DUEL (its sides are the two parts). the stored byte [20] (a master DRIVE, G_SD, of older builds) is ignored */
 #define G_WD (G_COUNT + 5)
 #define WD_DEF 100
+/* The room behind the parts (fx_room.c), page TAILS, DEVICE settings like WIDTH (not in a patch, a multi or the project; a load never touches them): G_ER the K2 ECHO TO ROOM
+ * (0..127, shown in %, 0 = off: the delay's repeats into the reverb's input). It lives in song.rm[0] and is stored in the settings record's byte favorites.factory[15][29], bit 7 set
+ * (ui.c room_sync; without that bit, every older record, the byte is the default). G_KD the K3 KICK DUCK (0..100 %, 0 = off: how far a kick on the SIDECHAIN note pushes the
+ * delay's and the reverb's returns down), in song.rm[1], stored in the byte [15][20] of WIDTH's group (its tag, bit 7 set: ui.c ms_sync; the removed DRIVE wrote 0..127 there) */
+#define G_ER (G_COUNT + 6)
+#define G_KD (G_COUNT + 7)
+#define KD_DEF 65                                        /* % = -9.1 dB at the kick */
+#define ER_DEF 64                                        /* 50 %: the gaps of a dub stab fill by 1 to 3 dB, the repeats stand 20 dB above them (measured on DUB BASIC and DUB CHORD, part 1 alone; 12 % moved nothing one could hear) */
 enum { SHP_UP, SHP_DOWN, SHP_N };          /* a stored 2 (or any value out of range) reads UP (project.c, fx_bus.c rev_shimx) */
 /* The DELAY's MODE, the first delay setting (DELAY 1/2 K1), on the id of the inert G_INFO (a placeholder,
  * nothing reads it): 0 DIGITAL (the plain delay: clean repeats, low-passed feedback (COLR), the optional modulation; PING off), 1 PING-PONG
@@ -562,7 +570,7 @@ static void step_set_nudge(step_t *s, int32_t v)
                                   * extension slot in its value byte and the next record carries the value. No real parameter id is 127 (the assert below) */
 #define MOTION_ID(e) ((uint32_t)(e)->param & 0x7Fu)
 /* Every matrix destination can be locked: the record's target is a 0..255 "TARGET ID" (MOTION_TID). 0..126 are the P_ ids; the place byte uses bit 6 for the track
- * (two parts) and bit 7 is the EXTENDED flag: the id's 7 bits then name target 128 + id. 128..155 are the extension slots by their wide ids (ext.h XW_BASE + slot; SUB LEVEL is the one the
+ * (two parts) and bit 7 is the EXTENDED flag: the id's 7 bits then name target 128 + id. 128..156 are the extension slots by their wide ids (ext.h XW_BASE + slot; SUB LEVEL is the one the
  * matrix offers), 192 + d the VIRTUAL targets of the matrix destinations that have no stored value of their own (d = the destination number: PITCH, TIMBRE, VOICE AMP, the bus values, SPACE):
  * their value is an AMOUNT, -64..+63, added like a matrix amount at a full-size source (mod.c mod_begin, lk_virt). Same 3 bytes a record, same disk layouts */
 #define MOTION_XFLAG 0x80u
@@ -707,6 +715,7 @@ typedef struct track {
     uint8_t vrm;                 /* the DEST cards' virtual per-note routes (mod.c VR): bit 0 CYCLE to TWIN CUTOFF, bit 1 CYCLE to PITCH */
     union { uint8_t rsv_sz[1]; uint8_t lvc; };   /* TIDE live graphs: the pad byte, or the latest note's effective cutoff of filter 1, Q8 dial steps >> 7 (voice.c, voice_chain.c write it; ui_live.c reads it; the audio never does; filter 2's is tide_lvc2[]) */
     uint8_t arp_nz;              /* (the pad's other byte) bit 0: arp_note, bit 1..3: arp_ch[0..2] sounds MIDI note 0 (its value 0 reads as none; seq.c ARP_UP) */
+    uint8_t rsv_16[12];          /* b22: p[] grew by DISTANCE (ext.h X28, and two bytes of padding): the size stays a multiple of 16 (below) */
 } track_t;
 /* the audio ISR indexes trk[] with a multiply by a small immediate and a shift while the size is a multiple of 16; 1.5's
  * new track parameters (the INSERT, the filter TYPE, ENV SYNC) and state would make it no multiple (the constant
@@ -718,7 +727,7 @@ _Static_assert(P_EQLG == PL_ED_FX && P_M5SRC == PL_FM1_ATK && P_E2ATK == P_M8AMT
 _Static_assert(P_LWAVE == P_LRATE + 1 && P_LFADE == P_LRATE + 3 && P_LPOL == P_LSYNC + 2 && P_L2WAVE == P_L2RATE + 1 &&
                P_L2FADE == P_L2RATE + 3 && P_L2POL == P_L2SYNC + 2, "LFO ids in a row");
 _Static_assert(sizeof(track_t) % 16u == 0, "track_t: a multiple of 16 bytes (a cheap trk[] index on the target)");
-_Static_assert(P_COUNT < XW_BASE && EXT_P_LEN == 156, "ext.h: the grown p[] (P_COUNT 127, a gap at 127, NX slots)");
+_Static_assert(P_COUNT < XW_BASE && EXT_P_LEN == 157, "ext.h: the grown p[] (P_COUNT 127, a gap at 127, NX slots)");
 _Static_assert(P_COUNT <= MOTION_ESC && XW_BASE == MOTION_ESC + 1u, "no real parameter id is 127 (MOTION_ESC, the reserved extension escape); the slots' wide ids start at 128");
 #define DUELL_EXT_TYPES_DONE
 #include "ext.h"                /* second time: the hook declarations */
@@ -739,6 +748,7 @@ typedef struct {
     int16_t bm;                  /* G_BM: BASS MONO, 0 OFF .. BM_N (at the end: no other field moves) */
     int16_t cp[4];               /* G_CT G_CR G_CA G_CL: the master compressor's THRESH, RATIO, ATTACK, RELEASE (a device setting: cmp_set) */
     int16_t ms[1];               /* G_WD: the master WIDTH (0..200 %) (a device setting: ui.c ms_sync) */
+    int16_t rm[2];               /* G_ER, G_KD: ECHO TO ROOM (0..127), KICK DUCK (0..100 %) (device settings: ui.c room_sync, ms_sync) */
 } song_t;
 
 static track_t trk[NTRK];        /* the instrument: parts A and B */

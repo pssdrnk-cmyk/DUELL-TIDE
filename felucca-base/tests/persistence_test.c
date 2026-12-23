@@ -331,14 +331,14 @@ static int autosave_test(void)
         uint32_t w0 = as.writes, k2;
         for (k2 = 0; k2 < NX; k2++) {
             XV(&trk[0], k2) = (int16_t)(k2 * 5u) - 30;
-            XV(&trk[1], k2) = (int16_t)(100 - 6 * (int)k2);
+            XV(&trk[1], k2) = (int16_t)(100 - 5 * (int)k2);
         }
         as_run(70000u);
         ok = as.writes == w0 + 1u;
         as_power_on();
         ok &= autosave_boot(1) == 1;
         for (k2 = 0; k2 < NX; k2++)
-            ok &= XV(&trk[0], k2) == (int)(k2 * 5u) - 30 && XV(&trk[1], k2) == 100 - 6 * (int)k2;
+            ok &= XV(&trk[0], k2) == (int)(k2 * 5u) - 30 && XV(&trk[1], k2) == 100 - 5 * (int)k2;
         as_run(300000u);
         bad += check("autosave: the extension slots (XV) of both parts are written when they change (alone) and come back at power-on", ok && as.writes == 0u);
         w0 = as.writes;

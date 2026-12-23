@@ -139,6 +139,7 @@ export const XPART = {
   26: ["LEVEL", "The master depth of LFO 2: it scales every amount LFO 2 sends. 100 % is LFO 2 as it always was."],
   // (slot 27 held the KEY OFFSET for a while, removed 2026-10-27; TRANSPOSE, id 28, is the patch's now. Item 144: STRUM)
   27: ["STRUM", "The time between the notes of a chord one key plays: they start one after the other, lowest first. OFF: all at once. Saved with the patch."],
+  28: ["DISTANCE", "How far back the part stands: its own sound fades, its CHORUS, DELAY and REVERB sends stay. 0: right in front. 127: almost only the room. Saved with the patch."],
 };
 // the value names of the slots (the firmware's short names -> the editor's words)
 export const XVALUE = { 0: { PARAL: "PARALLEL" }, 8: { TRI: "TRIANGLE" } };
@@ -176,7 +177,7 @@ export const GLOBAL = {
   25: ["SPREAD", "How far the PING-PONG repeats go left and right."],
   26: ["PITCH", "Pitch of the shimmered return: an octave up or down."],
 };
-// the MASTER stages and the SIDECHAIN setup (MENU settings, layout.json L.MASTER / L.COMP / L.MSTG / L.SIDECH)
+// the MASTER stages and the SIDECHAIN setup (MENU settings, layout.json L.MASTER / L.COMP / L.MSTG / L.ROOM / L.SIDECH)
 export const MASTER = {
   BMONO: ["BASS MONO", "Below this frequency both channels play the same (a tight, centred bass). OFF passes the stereo as it is."],
   THRESH: ["THRESHOLD", "Level above which the compressor turns the mix down."],
@@ -184,6 +185,8 @@ export const MASTER = {
   ATTACK: ["ATTACK", "How fast the compressor reacts."],
   RELEASE: ["RELEASE", "How fast the compressor lets go."],
   WIDTH: ["WIDTH", "100 % is the mix as it is; less narrows it towards mono, more widens it (only above 125 Hz)."],
+  KDUCK: ["KICK DUCK", "How far each kick (GLOBAL > SIDECHAIN's channel and note) pushes the echoes and the reverb down. They come back in 200 ms. 0 is off. A setting of the unit, in no patch or multi."],
+  ERTR: ["ECHO TO ROOM", "How much of the echoes goes into the reverb, so the repeats melt into a room. 0 keeps the echoes dry. A setting of the unit, in no patch or multi."],
   CH: ["CHANNEL", "MIDI channel that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
   NOTE: ["NOTE", "MIDI note that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
 };

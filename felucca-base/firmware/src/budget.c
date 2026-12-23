@@ -90,6 +90,7 @@ static const uint8_t BD_INS[] = {0, 69, 65, 65, 70, 52, 68, 62, 65, 75, 88};   /
 #define BD_EQ_BASE 11u          /* COST-CAL: EQ 1, 2, 3 bands measured 35.2, 61.9, 83.6 (GOOD): this + n x BD_EQ_BAND = 36, 61, 86 */
 #define BD_EQ_BAND 25u          /* .. a band whose gain is not 0 (a flat band is not run) */
 #define BD_DUCK 31u             /* COST-CAL: DUCK a part 30.5 (OK) */
+#define BD_FAR 25u              /* DISTANCE up, a part (fx_room.c room_far; b22, not on the unit's counter yet): the host's 14 a sample in DUEL, 25 in STEREO */
 #define BD_KTRK 1u              /* KEY TRK with the filter on: uf_test.c "under 1 instruction a sample" */
 #define BD_MX_SLOT 8u           /* a matrix slot with SRC, DST and AMT set (lin: 7 a slot, 4 voices; the voice share is in the margin) */
 #define BD_LFO 5u               /* an LFO that a slot reads (lin: under 5; LFO 1 / LFO 2) */
@@ -110,6 +111,8 @@ static const uint16_t BD_SHM[2] = {390, 758};                                   
 #define BD_COMP 54u             /* bench master/COMP, WIDTH, BASSMONO (none runs in DUEL) */
 #define BD_WIDTH 39u
 #define BD_BMONO 38u
+static const uint8_t BD_KDUCK[2] = {60, 84};                                    /* KICK DUCK while it ducks (fx_room.c; b22, not on the unit's counter yet): the host's 59 a sample in STEREO, 83 in DUEL. Charged
+                                                                                 * from the first kick after the power-on: a player without one keeps his notes. ECHO TO ROOM is just under 1 % of a block (17 a sample in STEREO, 32 in DUEL): not charged */
 
 /* ----------------------------------------------------------------- the parts --- */
 typedef struct {                /* per-part CPU budget breakdown: engine + filter slope + morph extras; insert + sat + EQ + misc (ducker, keys, matrix, LFOs); base work; optional TIDE DSP; polyphony cap; mute flag */
@@ -232,6 +235,7 @@ static void bd_part(const track_t *t, bd_part_t *r)
     bands = (p[P_EQLG] != 0) + (p[P_EQMG] != 0) + (p[P_EQHG] != 0);
     r->eq = bands && !(by & BY_EQ) ? BD_EQ_BASE + bands * BD_EQ_BAND : 0;
     r->misc = p[P_DKDEP] > 0 && !(mods_off & MODS_PFX) ? BD_DUCK : 0;
+    r->misc += p[XW_BASE + X_FAR] > 0 ? BD_FAR : 0;
     r->misc += arp_mode(t) ? BD_ARP : 0;                /* (the arp as it plays now: MODULES' ARP OFF costs nothing) */
     r->base = BD_PART_ON;
     r->misc += tide;
@@ -284,6 +288,7 @@ static void bd_global(uint32_t *idle, uint32_t *fx)     /* host instructions a s
         else
             t += (int32_t)BD_REV[m][rt] - (int32_t)BD_BUS[m];
         t += cho ? (int32_t)BD_CHO[m] - (int32_t)BD_BUS[m] : 0;
+        t += kd_sel && kd_seen ? (int32_t)BD_KDUCK[m] : 0;
     }
     if (!m) {                                           /* the master stages (none runs in DUEL) */
         t += (cmp_cfg & 0xF00u) && !(byp_sh & BYS_CMP) ? (int32_t)BD_COMP : 0;   /* (the master and compressor BYPASS measured as skipping all three, -146) */

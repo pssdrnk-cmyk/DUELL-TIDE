@@ -1726,13 +1726,13 @@ int main(void)
         static uint8_t rec[2048], keep[2048];
         uint8_t amt[NSHOWN], set[6];
         uint32_t cut, len, i, t, ok3, base, evs[2], p0 = MU_G_AT + 2u * MU_NG, nb0;
-        ck("MU_VER is 8 and a part without End B, steps or patch is MU_PART_FIX bytes (engine, preset, AMOUNT, flags, End B's length, the values, the NX slots, the step map)",
-           MU_VER == 8u && MU_PART_FIX == 4u + 1u + P_COUNT + NX + 8u && MU_STEP == 7u);
+        ck("MU_VER is 8 and a part without End B, steps or patch is MU_PART_FIX bytes (engine, preset, AMOUNT, flags, End B's length, the values, the MU_NX slots, the step map)",
+           MU_VER == 8u && MU_PART_FIX == 4u + 1u + P_COUNT + 28u + 8u && MU_NX == 28u && MU_STEP == 7u);
         /* (a) the music's slots through SAVE, a power cycle and LOAD */
         ui_power_on();
         for (t = 0; t < NSHOWN; t++)
             for (i = 0; i < NX; i++)
-                XV(&trk[t], i) = (int16_t)(t ? 100 - 5 * (int)i : 3 * (int)i - 40);
+                XV(&trk[t], i) = (int16_t)(i == X_FAR ? (t ? 127 : 1) : t ? 100 - 5 * (int)i : 3 * (int)i - 40);
         ok3 = project_save_as(12u, "XSLOTS") == 0;
         for (t = 0; t < NSHOWN; t++)
             for (i = 0; i < NX; i++)
@@ -1741,7 +1741,7 @@ int main(void)
         project_load(12u);
         for (t = 0; t < NSHOWN; t++)
             for (i = 0; i < NX; i++)
-                ok3 &= XV(&trk[t], i) == (t ? 100 - 5 * (int)i : 3 * (int)i - 40);
+                ok3 &= XV(&trk[t], i) == (i == X_FAR ? (t ? 127 : 1) : t ? 100 - 5 * (int)i : 3 * (int)i - 40);
         ck("the extension slots of both parts survive SAVE, a power cycle and LOAD (through XV)", ok3);
         project_erase(12u);
         /* (b) the record: round trip of the slots and both parts' End B blocks */
@@ -1753,7 +1753,7 @@ int main(void)
         project_capture(&q);
         for (t = 0; t < NSHOWN; t++)
             for (i = 0; i < NX; i++)
-                q.t[t].x[i] = (int16_t)(t ? 127 - (8 * (int)i) % 191 : -64 + (9 * (int)i) % 191);   /* (kept inside -64 .. 127) */
+                q.t[t].x[i] = (int16_t)(i == X_FAR ? (t ? 127 : 1) : t ? 127 - (8 * (int)i) % 191 : -64 + (9 * (int)i) % 191);   /* (kept inside -64 .. 127; DISTANCE, in the flags byte: 0 .. 127) */
         len = mu_pack(rec, &q, &cut);
         ok3 = !cut && len <= MU_REC_MAX && rec[0] == 8u && q.bvn[0] && q.bvn[1] && mu_unpack(&q2, amt, set, rec, len);
         for (t = 0; ok3 && t < NSHOWN; t++)
@@ -1772,6 +1772,10 @@ int main(void)
         memcpy(rec, keep, len);
         rec[p0 + 4u] = (uint8_t)(nb0 - 1u);
         ck("  an End B length that is not its block's own: not a multi", !mu_unpack(&q2, amt, set, rec, len));
+        memcpy(rec, keep, len);
+        rec[p0 + 3u] &= 1u;
+        ck("a record from before b22 (the flags byte only bit 0): DISTANCE 0, all else the same", q.t[0].x[X_FAR] == 1 && mu_unpack(&q2, amt, set, rec, len) && q2.t[0].x[X_FAR] == 0 &&
+           q2.t[1].x[X_FAR] == 127 && !memcmp(q2.t[0].x, q.t[0].x, X_FAR * sizeof q.t[0].x[0]));
         memcpy(rec, keep, len);
         rec[p0 + 5u + nb0 + P_COUNT + 2u] = 192u;
         ck("a slot value byte above 191: not a multi", !mu_unpack(&q2, amt, set, rec, len));

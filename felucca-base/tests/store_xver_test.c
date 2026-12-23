@@ -9,18 +9,24 @@
  *   C  one chunk holds old and new records side by side; a new save beside the old ones and over one of them leaves every other record as it was, all equal
  *   D  an old sound loaded and saved again: the new record holds the same values
  *   E  an old End B block through the project / multi path (morph_load_part_v) gives the same End B values
+ *   The fixtures hold the values of 28 extension slots (XV_NX) and 156 End B values (XV_NB), what that firmware had. A slot added since (b22: X28 DISTANCE) reads its default in the
+ *   part and in End B, whatever stood there before the load (snap, new_bad)
  *   build/host/store_xver_test            (DUELL/host_tests.sh "storexver") */
 #define PATCH_TEST_MAIN patch_main_unused
 #include "patch_test.c"
 #include "store_xver_fixture.h"
 #include "store_xver8_fixture.h"
 
+_Static_assert(NX >= XV_NX && EXT_P_LEN >= XV_NB && EXT_P_LEN - NX == XV_NB - XV_NX, "slots are only ever added at the end");
+static uint32_t new_bad, new_seen;                  /* the slots past XV_NX after the loads: not at their default; looked at */
 static void snap(uint32_t slot, int16_t *v)         /* what slot's record loads to: as the fixtures were taken */
 {
     morph_part_t *mp;
     uint32_t i;
     power_cycle();
     memset(trk[0].p, 0, sizeof trk[0].p);
+    for (i = XV_NX; i < NX; i++)
+        XV(&trk[0], i) = XTP[i].max;
     if (up_load(slot) != 0) {
         memset(v, 0x55, XV_NVAL * sizeof *v);
         return;
@@ -28,10 +34,14 @@ static void snap(uint32_t slot, int16_t *v)         /* what slot's record loads 
     mp = morph_ready(0);
     for (i = 0; i < P_COUNT; i++)
         v[i] = trk[0].p[i];
-    for (i = 0; i < NX; i++)
+    for (i = 0; i < XV_NX; i++)
         v[P_COUNT + i] = XV(&trk[0], i);
-    for (i = 0; i < EXT_P_LEN; i++)
-        v[P_COUNT + NX + i] = mbv_wid(i) ? (int16_t)*morph_bval(mp, i) : 0;
+    for (i = 0; i < XV_NB; i++)
+        v[P_COUNT + XV_NX + i] = mbv_wid(i) ? (int16_t)*morph_bval(mp, i) : 0;
+    for (i = XV_NX; i < NX; i++) {
+        new_seen++;
+        new_bad += XV(&trk[0], i) != XTP[i].def || *morph_bval(mp, XW_BASE + i) != XTP[i].def;
+    }
 }
 static const struct xv_case *case_of(uint32_t slot)
 {
@@ -120,6 +130,8 @@ int main(void)
     nbad = old_bad(0xFFFFu, &nb);
     ck("A: every one loads to the values b7 loaded (parts, extension slots, End B)", !nbad);
     ck("A: and is stored as it was put (the bytes after slot and revision)", !nb);
+    snprintf(msg, sizeof msg, "A: the slots added since read their default, part and End B (%u looked at)", new_seen);
+    ck(msg, new_seen == XV_NCASES * (NX - XV_NX) && !new_bad);
 
     /* B: new records */
     analog_new(7u, 60u);
@@ -175,7 +187,7 @@ int main(void)
     ck("D: an old ANALOG WAVE 3 sound loads and saves again", up_load(23u) == 0 && up_store_trk(&trk[0], 70u, "RESAVED", 0) == 0);
     ck("D: the new record carries PTF_W4", pt_raw(70) && (pt_raw(70)[4] & PTF_W4));
     snap(70u, v);
-    ck("D: and loads to the same values (parts, extension slots)", c && !memcmp(v, c->val, (P_COUNT + NX) * sizeof *v));
+    ck("D: and loads to the same values (parts, extension slots)", c && !memcmp(v, c->val, (P_COUNT + XV_NX) * sizeof *v));
     c = case_of(26u);
     (void)c;
 
@@ -197,8 +209,8 @@ int main(void)
             continue;
         morph_load_part_v(0, blk);
         mp = morph_ready(0);
-        for (j = 0; j < EXT_P_LEN; j++)
-            if (mbv_wid(j) && *morph_bval(mp, j) != c->val[P_COUNT + NX + j])
+        for (j = 0; j < XV_NB; j++)
+            if (mbv_wid(j) && *morph_bval(mp, j) != c->val[P_COUNT + XV_NX + j])
                 same = 0;
         blocks_ok += same;
     }

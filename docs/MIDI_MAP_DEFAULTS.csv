@@ -1,4 +1,4 @@
-# THE FINAL MAP (docs/design/MIDI_MAP_FINAL.md, owner's answers of 2026-10-20; b9: CC 17, SUB HARMONICS, left the list because nothing reads that value): 69 direct lines, 23 locked (the 18 standard numbers 0 6 32 38 96..101 120..127
+# THE FINAL MAP (docs/design/MIDI_MAP_FINAL.md, owner's answers of 2026-10-20; b9: CC 17, SUB HARMONICS, left the list because nothing reads that value; b22: CC 108, DISTANCE, came): 70 direct lines, 23 locked (the 18 standard numbers 0 6 32 38 96..101 120..127
 # and the 5 numbers 1 2 4 11 64: CC 1, 2, 4, 11 and 64 are inputs (mod wheel, breath, foot, expression, sustain pedal) that you can use as sources in the mod matrix; they cannot be assigned to parameters), 35 unused. SPDX-License-Identifier: GPL-3.0-only
 # columns: cc = the CC number 0..127; target = a name from the fixed list of tools/gen_midi_map.py (the P_ and G_ names of core.h,
 # the X_ slots of ext.h, the actions); part_rule = P (the part the CC's channel plays) or G (global, any channel); tag = SHIPPED or LOCKED
@@ -102,6 +102,7 @@ cc,target,part_rule,tag
 101,LOCKED,P,LOCKED
 102,ROLL,P,SHIPPED
 103,AMOUNT,P,SHIPPED
+108,X_FAR,P,SHIPPED
 114,X_CYMODE,P,SHIPPED
 115,X_CYRISE,P,SHIPPED
 116,X_CYFALL,P,SHIPPED

@@ -2142,6 +2142,7 @@ static void in_sync(void)
     rp_apply();                                         /* (MENU > CLICK, CLICK LEVEL, COUNT-IN: click.c, seq.c) */
     cmp_sync();                                         /* (GLO > COMP: song.cp[] <-> the settings word, fx.c cmp_cfg for the audio side) */
     ms_sync();                                          /* (GLO > WIDTH: song.ms[] <-> the settings bytes, fx.c wd_sel for the audio side) */
+    room_sync();                                        /* (TAILS > ECHO TO ROOM: song.rm[] <-> its settings byte, fx_room.c er_sel for the audio side) */
     bm_sel = (uint8_t)(song.bm > 0 && song.bm <= (int16_t)BM_N ? song.bm : 0);   /* (MASTER > BASS MONO: fx.c; the editor take effect here too) */
     mods_apply();                                       /* (GLO > MODULES: the four switches to the audio side, core.h mods_off) */
     if (!ui.menu)
