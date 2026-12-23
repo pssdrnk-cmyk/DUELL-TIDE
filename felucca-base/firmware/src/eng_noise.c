@@ -256,7 +256,7 @@ static void noise_block(track_t *t)                     /* once a block, before 
         return;
     S->want = 0;
     if (!S->rng) {                                      /* a new part */
-        S->rng = 0x5EED0A17;
+        S->rng = (int32_t)(0x5EED0A17u + (uint32_t)(t - trk) * 0x9E3779B9u);   /* (each part its own: the same rain on both is two rains, not one twice as loud) */
         S->g = 8 << 20;
         S->f = 24000;
     }

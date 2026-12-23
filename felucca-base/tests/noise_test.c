@@ -586,6 +586,40 @@ static void air_test(void)
         snprintf(what, sizeof what, "DROPS and INSECTS jumping 5 times a second: the largest step between two samples %d (standing %d), the peak %d (standing %d)", jump[1], jump[0], top[1], top[0]);
         check(what, jump[1] < 5 * jump[0] / 4 && top[1] < 5 * top[0] / 4);
     }
+    {   /* another engine's COMB: its eighth line runs over the air's memory. NOISE finds it zeroed when it comes back, so the night starts as it does on a new part */
+        static int32_t o[2 * CTL];
+        air_load("CITY RAIN");
+        trk_note_on(&trk[0], 48, 100);
+        for (i = 0; i < FS / CTL; i++) mix_block(o, CTL);
+        trk_note_off(&trk[0], 48);
+        k = S->rng != 0;
+        host_ds_load(&trk[0], 0, 0);                    /* (ANALOG) */
+        trk[0].p[P_VOICE] = V_POLY, trk[0].p[P_CHRD] = 0, trk[0].p[P_TWTYPE] = TT_COMB, trk[0].p[P_CUT2] = -24, trk[0].p[P_RES2] = 60;
+        for (i = 0; i < 8u; i++) trk_note_on(&trk[0], 24u + i, 127);
+        for (i = 0; i < FS / CTL; i++) mix_block(o, CTL);
+        same = memcmp(S, z, sizeof z) != 0;             /* (the line did run over it) */
+        host_ds_load(&trk[0], eng_noise(), 0);
+        mix_block(o, CTL);
+        check("a COMB of another engine wrote where the air lives: back on NOISE that memory is zeroed", k && same && !memcmp(S, z, sizeof z));
+    }
+    {   /* the same rain on both parts: two rains (their levels add as two sounds do, 3 dB), not one twice (6 dB) */
+        double e1 = 0, e2 = 0, e12 = 0;
+        uint32_t j;
+        air_load("CITY RAIN");
+        host_ds_load(&trk[1], trk[0].engine, trk[0].preset);
+        memset(NOISE_AIR(0), 0, sizeof *S), memset(NOISE_AIR(1), 0, sizeof *S);   /* (both new parts) */
+        trk_note_on(&trk[0], 48, 100);
+        trk_note_on(&trk[1], 48, 100);
+        for (i = 0; i < 20u * FS / CTL; i++) {
+            static int32_t c[CTL];
+            memset(b, 0, sizeof b), memset(c, 0, sizeof c);
+            track_render(&trk[0], b, CTL);
+            track_render(&trk[1], c, CTL);
+            for (j = 0; j < CTL; j++) e1 += (double)b[j] * b[j], e2 += (double)c[j] * c[j], e12 += (double)(b[j] + c[j]) * (b[j] + c[j]);
+        }
+        snprintf(what, sizeof what, "CITY RAIN on both parts: %.1f dB over one of them (one rain twice would be 6)", 10 * log10(2 * e12 / (e1 + e2)));
+        check(what, e1 > 0 && e2 > 0 && 2 * e12 / (e1 + e2) < 2.4);
+    }
     for (i = 0; i < NELEM(AIR); i++)
         air_sound(&AIR[i]);
 }
