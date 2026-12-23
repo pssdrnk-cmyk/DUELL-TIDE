@@ -7553,7 +7553,7 @@ static int test_home_sound(void)
 static void cap_cell(uint32_t part, uint16_t *out);
 static int test_ui_t(void)
 {
-    int bad = 0, tempo_ok, mark_ok, unit_ok;
+    int bad = 0, tempo_ok = 1, mark_ok, unit_ok;
     static uint16_t c0[H_HEAD * 40], c1[H_HEAD * 40], c2[H_HEAD * 40];
     char v[PV_LEN];
     const char *u;
@@ -7563,7 +7563,11 @@ static int test_ui_t(void)
     go_main_to(HP_MORPH);
     song.g[G_BPM] = 137;
     song.rec = 0;
-    tempo_ok = rows_has(190, 226, "137");             /* (HOME's two-row footer: row 1, above the counter and the battery, b10 ui-b owner 2026-11-12) */
+#if TIDE_HOME
+    tempo_ok &= rows_has(215, 240, "137");            /* (HOME as the sound: a one-row footer, the tempo before the page's number) */
+    go_title("AUTO TIDE"); frames(64);
+#endif
+    tempo_ok &= rows_has(190, 226, "137");             /* (the two-row footer: row 1, above the counter and the battery, b10 ui-b owner 2026-11-12) */
     for (pg = 0; pg < 2u; pg++) {                        /* (another page, another family: the same footer) */
         open_family(pg ? FAM_EDIT : FAM_SEQ);
         tempo_ok &= rows_has(215, 240, "137");
@@ -7586,7 +7590,7 @@ static int test_ui_t(void)
     trk[0].p[P_AHOLD] = 0;
     param_format(&TP[P_LPHASE], 64, v, &u);
     unit_ok = !strcmp(v, "180") && !strcmp(u, "deg");
-    bad += check("footer: the tempo (BPM, the clock's measured one included) on every page: row 1 of HOME's two-row footer, row 2 elsewhere", tempo_ok);
+    bad += check("footer: the tempo (BPM, the clock's measured one included) on every page: HOME's one row, row 1 of AUTO TIDE's two, row 2 elsewhere", tempo_ok);
     bad += check("capsule: a muted part has a hollow number cell, a held arp a line under its letter (three different pictures)", mark_ok);
     bad += check("units: the LFO's PHS in degrees (64 = 180 deg)", unit_ok);
     ui_power_on();
@@ -8201,11 +8205,13 @@ static int test_item157_pc(void)
     /* (B) MIDI program change of a sound, on MORPH, part 1 selected */
     ui_power_on();
     settings.palette = 0; palette_set(0);
-    go_main_to(HP_MORPH);
+    go_title("AUTO TIDE");                                 /* (a page with its name as the title: HOME's own header is the sound's type and number, smaller and quiet) */
     frames(160);
     screen_read();
-    if (i157_find("MORPH", &ta))
+    if (i157_find("AUTO TIDE", &ta))
         ty0 = txt_log[ta].y0;
+    go_main_to(HP_MORPH);
+    frames(160);
     for (part = 0; part < 2u; part++)
         for (i = 0; i < UP_BANK; i++) {                    /* (bank 0 / 1: programs 0..127, the bank's 128; b12 has 175 slots) */
             uint32_t s0 = song.sel;
@@ -8240,15 +8246,20 @@ static int test_item157_pc(void)
     printf("    item 157 B (info): %u of 256 program changes have a label too wide for T in the title room (shortened)\n", cut);
     bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch, marked part 1 / part 2, for 40 frames; never an engine name", ok_eng);
     bad += check("item 157 B:   .. the selected part stays, the part gets slot n", ok_sel);
-    bad += check("item 157 B:   .. drawn in the title's face T, its capitals on the title's rows (as MORPH)", ok_face && ty0 > 0);
+    bad += check("item 157 B:   .. drawn in the title's face T, its capitals on the title's rows (as AUTO TIDE)", ok_face && ty0 > 0);
     bad += check("item 157 B:   .. inside the title room; no white ink there (the part's colour)", ok_fit && ok_col);
     bad += check("item 157 B:   .. the arrow: part 1 at the left pointing left, part 2 at the right pointing right (tip 1 px, base as tall as the capitals)", ok_arrow);
     ui.msg_t = 0;
     pc_recall(1, 9, 0);
     frames(40 * 16);
     screen_read();
-    ok_dur = !ui.msg_t && i157_find("MORPH", &ta);
-    bad += check("item 157 B:   .. after its 40 frames the title is back", ok_dur);
+#if TIDE_HOME
+    home_title(want);
+#else
+    str_cpy(want, "MORPH", sizeof want);
+#endif
+    ok_dur = !ui.msg_t && want[0] && i157_find(want, &ta);
+    bad += check("item 157 B:   .. after its 40 frames the title is back (HOME's: the sound's type and number)", ok_dur);
     /* a long name: shortened in T, never in a smaller face (the room minus the arrow; item 158: the cut text then placed as the title) */
     {
         ok = 0;
