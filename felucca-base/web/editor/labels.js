@@ -176,7 +176,7 @@ export const GLOBAL = {
   25: ["SPREAD", "How far the PING-PONG repeats go left and right."],
   26: ["PITCH", "Pitch of the shimmered return: an octave up or down."],
 };
-// the MASTER stages and the SIDECHAIN setup (MENU settings, layout.json L.MASTER / L.COMP / L.MSTG / L.SIDECH)
+// the MASTER stages and the SIDECHAIN setup (MENU settings, layout.json L.MASTER / L.COMP / L.MSTG / L.ROOM / L.SIDECH)
 export const MASTER = {
   BMONO: ["BASS MONO", "Below this frequency both channels play the same (a tight, centred bass). OFF passes the stereo as it is."],
   THRESH: ["THRESHOLD", "Level above which the compressor turns the mix down."],
@@ -184,6 +184,7 @@ export const MASTER = {
   ATTACK: ["ATTACK", "How fast the compressor reacts."],
   RELEASE: ["RELEASE", "How fast the compressor lets go."],
   WIDTH: ["WIDTH", "100 % is the mix as it is; less narrows it towards mono, more widens it (only above 125 Hz)."],
+  ERTR: ["ECHO TO ROOM", "How much of the echoes goes into the reverb, so the repeats melt into a room. 0 keeps the echoes dry. A setting of the unit, in no patch or multi."],
   CH: ["CHANNEL", "MIDI channel that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
   NOTE: ["NOTE", "MIDI note that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
 };

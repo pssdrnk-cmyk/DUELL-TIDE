@@ -129,7 +129,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- connect, read, live edit with WATCH
 {
   const { m, u } = await connect();
-  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 32, "connect: INFO checked against the firmware tables, both parts and the globals read");
+  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 33, "connect: INFO checked against the firmware tables, both parts and the globals read");
   const seen = []; u.on("param", (d) => seen.push(d));
   u.writeParam(1, ID.P_FREEA, 40); await u.idle();
   ok(m.parts[1].p[ID.P_FREEA] === 40 && u.parts[1].p[ID.P_FREEA] === 40, "edit: a slider moves part 2's CUT on the unit without selecting it (TRACK_PARAM)");
@@ -215,7 +215,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- MENU and MIDI learn
 {
   const { m, u } = await connect();
-  const items = await u.readMenu(); ok(items.length === 32 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 32 items (1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
+  const items = await u.readMenu(); ok(items.length === 33 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 33 items (ECHO TO ROOM added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
   {   // DUELL 0.2.22: TUNE (id 22) is a number in tenths (kind 2): A4 in 0.1 Hz, v14 as it is (no coarse / fine pair); the page shows it with one decimal
     const t = items.find((i) => i.id === 22);
     ok(t.kind === 2 && t.value === 4400 && t.tabName === "AUDIO" && await u.setMenu(22, 4320) === 4320 && await u.setMenu(22, 8000) === 4662 && await u.setMenu(22, 0) === 4153 && await u.setMenu(22, 4400) === 4400 && (4320 / 10).toFixed(1) === "432.0",

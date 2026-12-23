@@ -207,9 +207,9 @@ int main(void)
            "\"P_ITYPE\":%d,\"P_IA\":%d,\"P_IMIX\":%d,\"P_ATGT\":%d,\"P_DKSRC\":%d,\"P_DKRATE\":%d,\"P_DKTHR\":%d,\"P_CUT2\":%d,\"P_RES2\":%d,\"P_DRV2\":%d,\"P_TWTYPE\":%d,\"P_BLEND\":%d,\"P_DKDEP\":%d,\"P_DKATK\":%d,\"P_DKRLS\":%d,\"P_DKCRV\":%d,\"P_EQLG\":%d,\"P_EQMG\":%d,\"P_EQHG\":%d,\"P_EQLF\":%d,\"P_EQMF\":%d,\"P_EQMQ\":%d,\"P_EQHF\":%d,\"P_M4SRC\":%d,\"P_LSYNC\":%d,\"P_L2SYNC\":%d,"
            "\"P_M1SRC\":%d,\"P_M5SRC\":%d,\"P_FREEA\":%d,\"P_AMODE\":%d,\"P_SLEN\":%d,\"P_SDIV\":%d,\"P_SSWING\":%d,\"P_SGATE\":%d,\"P_SQNT\":%d,"
            "\"P_TRIM\":%d,\"P_LRATE\":%d,\"P_L2RATE\":%d,\"P_VOICE\":%d,\"P_GLIDE\":%d,\"P_GLMODE\":%d,\"P_SUS\":%d,\"P_E2SUS\":%d,\"P_ILAST\":%d,\"P_TRANS\":%d,\"P_KTRK\":%d,\"P_E2FLT\":%d,\"P_LD_FLT\":%d,\"P_ED_FLT\":%d,\"P_L2FLT\":%d,\"P_FREEC\":%d,\"P_ED_SHP\":%d,\"P_LD_SHP\":%d,\"P_E2SHP\":%d,\"P_L2SHP\":%d,"
-           "\"G_BPM\":%d,\"G_ENGSEL\":%d,\"G_SLOT\":%d,\"G_ROUTE\":%d,\"G_RTYPE\":%d,\"G_DMODE\":%d,\"G_DMDEP\":%d,\"G_DMRATE\":%d,\"G_PINGSPREAD\":%d,\"G_SHPITCH\":%d,\"G_SHMOD\":%d,\"G_BM\":%d,\"G_CT\":%d,\"G_CR\":%d,\"G_CA\":%d,\"G_CL\":%d,\"G_WD\":%d},\n",
+           "\"G_BPM\":%d,\"G_ENGSEL\":%d,\"G_SLOT\":%d,\"G_ROUTE\":%d,\"G_RTYPE\":%d,\"G_DMODE\":%d,\"G_DMDEP\":%d,\"G_DMRATE\":%d,\"G_PINGSPREAD\":%d,\"G_SHPITCH\":%d,\"G_SHMOD\":%d,\"G_BM\":%d,\"G_CT\":%d,\"G_CR\":%d,\"G_CA\":%d,\"G_CL\":%d,\"G_WD\":%d,\"G_ER\":%d},\n",
            P_LEVEL, P_PAN, P_MUTE, P_ESYNC, P_ATK, P_DEC, P_REL, P_E2ATK, P_E2DEC, P_E2REL, P_ITYPE, P_IA, P_IMIX, P_ATGT, P_DKSRC, P_DKRATE, P_DKTHR, P_CUT2, P_RES2, P_DRV2, P_TWTYPE, P_BLEND, P_DKDEP, P_DKATK, P_DKRLS, P_DKCRV, P_EQLG, P_EQMG, P_EQHG, P_EQLF, P_EQMF, P_EQMQ, P_EQHF, P_M4SRC,
-           P_LSYNC, P_L2SYNC, P_M1SRC, P_M5SRC, P_FREEA, P_AMODE, P_SLEN, P_SDIV, P_SSWING, P_SGATE, P_SQNT, P_TRIM, P_LRATE, P_L2RATE, P_VOICE, P_GLIDE, P_GLMODE, P_SUS, P_E2SUS, P_IC, P_TRANS, P_KTRK, P_E2FLT, P_LD_FLT, P_ED_FLT, P_L2FLT, P_FREEC, P_ED_SHP, P_LD_SHP, P_E2SHP, P_L2SHP, G_BPM, G_ENGSEL, G_SLOT, G_ROUTE, G_RTYPE, G_DMODE, G_DMDEP, G_DMRATE, G_PINGSPREAD, G_SHPITCH, G_SHMOD, G_BM, G_CT, G_CR, G_CA, G_CL, G_WD);
+           P_LSYNC, P_L2SYNC, P_M1SRC, P_M5SRC, P_FREEA, P_AMODE, P_SLEN, P_SDIV, P_SSWING, P_SGATE, P_SQNT, P_TRIM, P_LRATE, P_L2RATE, P_VOICE, P_GLIDE, P_GLMODE, P_SUS, P_E2SUS, P_IC, P_TRANS, P_KTRK, P_E2FLT, P_LD_FLT, P_ED_FLT, P_L2FLT, P_FREEC, P_ED_SHP, P_LD_SHP, P_E2SHP, P_L2SHP, G_BPM, G_ENGSEL, G_SLOT, G_ROUTE, G_RTYPE, G_DMODE, G_DMDEP, G_DMRATE, G_PINGSPREAD, G_SHPITCH, G_SHMOD, G_BM, G_CT, G_CR, G_CA, G_CL, G_WD, G_ER);
     printf("\"FAM\":[");
     for (i = 0; i < NELEM(FAMN); i++) { if (i) putchar(','); js_str(FAMN[i]); }
     printf("],\n\"PAGES\":[");
@@ -240,6 +240,8 @@ int main(void)
     js_descs(&GP[G_CT], 4);
     printf(",\n\"MSTG\":");                      /* 0.2.23: the WIDTH page's card (pseudo id G_WD: the editor reaches it as MENU setting 42; 0.2.25: the saturator's DRIVE is gone) */
     js_descs(&GP[G_WD], 1);
+    printf(",\n\"ROOM\":");                      /* the TAILS page's device setting ECHO TO ROOM (pseudo id G_ER: the editor reaches it as MENU setting 47) */
+    js_descs(&GP[G_ER], 1);
     {                                                   /* 0.2.22: the SIDECHAIN page's cards (the editor reaches them as MENU settings 38..41: P1 CH, P1 NOTE, P2 CH, P2 NOTE): the channel 1..16 and the note (0 = ANY) */
         static const param_desc_t SC_CH_D = PD("CH", F_INT, 1, 16, SC_CH_DEF + 1);
         printf(",\n\"SIDECH\":[");

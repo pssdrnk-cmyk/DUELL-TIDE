@@ -702,6 +702,9 @@ static int32_t dly_col(uint32_t n)
 }
 /* the buses (fx_bus.c): bus A on the globals they always had, bus B (SPLIT, part 2) on its own */
 static uint8_t dm_split;                /* (below: the mix runs SPLIT; RESO reads the part its bus carries) */
+/* each bus's delay return of this block (the repeats at MIX, the mid; neither the chorus nor the side): ECHO TO ROOM feeds the block before's to the reverb, KICK DUCK takes
+ * it down with the reverb's (fx_room.c) */
+static int32_t dly_ret[CTL], dly_ret_b[CTL];
 #define BUS_FX fx
 #define BUS_EV dlyev
 #define BUS_SHIM shim
@@ -711,6 +714,7 @@ static uint8_t dm_split;                /* (below: the mix runs SPLIT; RESO read
 #define BUS_U rev_u
 #define BUS_CHO cho_buf
 #define BUS_DLY dly_buf
+#define BUS_RET dly_ret
 #define BUS_FN(f) f
 #if TCB_ON
 /* (twocore_run.c tcb_*): bus A's reverb may run on core 1 beside the chorus and the delay. Its block scratch is its own (part 1's pscr[0].buf, which the one-core
@@ -741,6 +745,7 @@ static void tcb_c0(uint32_t t);
 #undef BUS_U
 #undef BUS_CHO
 #undef BUS_DLY
+#undef BUS_RET
 #undef BUS_FN
 #define BUS_FX fx_b
 #define BUS_EV dlyev_b
@@ -751,6 +756,7 @@ static void tcb_c0(uint32_t t);
 #define BUS_U rev_u_b
 #define BUS_CHO cho_buf_b
 #define BUS_DLY (dly_buf + DLY_HALF)
+#define BUS_RET dly_ret_b
 #define BUS_FN(f) f##_b
 #define BUS_RSCR pscr[0].buf
 #define BUS_REV rev_tail_b
@@ -766,6 +772,7 @@ static void tcb_c0(uint32_t t);
 #undef BUS_U
 #undef BUS_CHO
 #undef BUS_DLY
+#undef BUS_RET
 #undef BUS_FN
 
 /* bus A over the whole delay line: STEREO and LAYER (and the tests' entry point), as the buses always ran */
@@ -1911,6 +1918,8 @@ static __attribute__((noinline)) void dm_lines_clear(void)
 {
     memset(cho_buf, 0, sizeof cho_buf);
     memset(cho_buf_b, 0, sizeof cho_buf_b);
+    memset(dly_ret, 0, sizeof dly_ret);                 /* (ECHO TO ROOM: no echo of before goes into the reverb) */
+    memset(dly_ret_b, 0, sizeof dly_ret_b);
     rev_clear();
     rev_clear_b();
     fx.dly_lp = fx_b.dly_lp = fx.dly_h[0] = fx.dly_h[1] = fx_b.dly_h[0] = fx_b.dly_h[1] = 0;
@@ -2039,6 +2048,8 @@ static __attribute__((noinline)) void snd_lines_clear(void)
 {
     memset(cho_buf, 0, sizeof cho_buf);
     memset(cho_buf_b, 0, sizeof cho_buf_b);
+    memset(dly_ret, 0, sizeof dly_ret);                 /* (ECHO TO ROOM: no echo of before goes into the reverb) */
+    memset(dly_ret_b, 0, sizeof dly_ret_b);
     rev_clear();
     rev_clear_b();
     fx.dly_lp = fx_b.dly_lp = fx.dly_h[0] = fx.dly_h[1] = fx_b.dly_h[0] = fx_b.dly_h[1] = 0;
@@ -3482,6 +3493,7 @@ static __attribute__((noinline)) void byp_scale(int32_t *x, uint32_t n, int32_t 
     for (i = 0; i < n; i++)
         x[i] = mulq16(x[i], (uint32_t)(g0 + (g1 - g0) * (int32_t)(i + 1u) / (int32_t)n) << 1);
 }
+#include "fx_room.c"
 /* SEND stage: the shared buses. Takes both parts' sends (send_c / send_d / send_r, summed from the parts' accumulators by mix_gather; in DUEL part 1's are
  * sa_*) and SPACE's floors (sp_f*), gives the effect return wet[] and the side
  * returns added to mix_l / mix_r (HALL, PING-PONG), and in DUEL each bus's return into its side. Reads: song.g (the bus settings), sv (SPACE),
@@ -3525,9 +3537,11 @@ static __attribute__((noinline)) void mix_sends(uint32_t n)
         }
         byp_cg = cg;
     }
+    if (er_sel | er_g)
+        room_feed(n);                                   /* ECHO TO ROOM: the block before's echoes into the reverb's input (0: this test only) */
     if (dm_hold || snd_st == SND_OFF) {                 /* (the dip's silence: the lines being cleared; MODULES SENDS OFF: no bus) */
         for (i = 0; i < n; i++)
-            wet[i] = 0;
+            wet[i] = dly_ret[i] = dly_ret_b[i] = 0;     /* (no return is left for the first block after: ECHO TO ROOM) */
     } else if (dm_split) {
         split_buses(n);
     } else {

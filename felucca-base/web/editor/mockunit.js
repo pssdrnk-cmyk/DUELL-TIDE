@@ -81,6 +81,7 @@ const MENU = [   // MENU_DESC items, DUELL 0.2.14 (EDITOR_PROTOCOL.md "MENU sett
   [34, "THRESH", 1, "dB", -40, 0, -17, 5], [35, "RATIO", 0, ["OFF", "1.5:1", "2:1", "3:1", "4:1", "6:1", "8:1", "12:1", "INF"], 0, 8, 0, 5],   // COMP (DUELL 0.2.21, ids 34..37, tab 5 "MASTER": GLO > COMP): the master compressor, a device setting
   [36, "ATTACK", 1, "", 0, 120, 80, 5], [37, "RELEASE", 1, "", 0, 80, 40, 5],   // 0.2.24: ATTACK and RELEASE are numbers, the index of 40 steps a decade (editor_menu.c: the editor formats them from layout.json's COMP)
   [38, "P1 CH", 1, "", 1, 16, 10, 6], [39, "P1 NOTE", 1, "", 0, 127, 36, 6], [40, "P2 CH", 1, "", 1, 16, 10, 6], [41, "P2 NOTE", 1, "", 0, 127, 36, 6],   // SIDECHAIN (DUELL 0.2.22, ids 38..41, tab 6 "SIDECHAIN": GLO > SIDECHAIN): the ducker's MIDI channel and note per part, a device setting (no patch, multi or project holds it)
+  [47, "ECHO TO ROOM", 1, "", 0, 127, 64, 5],   // the room behind the parts (GLO > TAILS), a device setting: the delay's repeats into the reverb
   [42, "WIDTH", 1, "%", 0, 200, 100, 5],   // WIDTH (DUELL 0.2.23, id 42, tab 5 "MASTER": GLO > WIDTH): a device setting (0.2.25: id 43, DRIVE, the saturator, is removed); the unit does not run them in DUEL
 ];
 const TABS = ["DISPLAY", "CONTROL", "AUDIO", "SYSTEM", "MODULES", "MASTER", "SIDECHAIN"];

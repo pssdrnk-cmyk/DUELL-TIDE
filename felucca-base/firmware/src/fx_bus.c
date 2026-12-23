@@ -798,7 +798,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
             BUS_DLY[w & dmask] = (int16_t)dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(r, fb));
             yl = mulq15(a * 2, dmix);
             yr = mulq15(r * 2, dmix);
-            y += (yl + yr) >> 1;
+            y += BUS_RET[i] = (yl + yr) >> 1;
             dsd[i] = (yl - yr) >> 1;
         } else if (st) {                                /* two taps: the mid is the return, half the difference the side */
             a = dly_tap(BUS_DLY, dmask, ppos);
@@ -806,7 +806,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
             x = (a + b) >> 1;
             BUS_FX.dly_lp += mulq15u(x - BUS_FX.dly_lp, col);
             BUS_DLY[w & dmask] = (int16_t)dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(BUS_FX.dly_lp, fb));
-            y += mulq15(BUS_FX.dly_lp * 2, dmix);          /* (the return is the low-passed repeat, the first one too) */
+            y += BUS_RET[i] = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (the return is the low-passed repeat, the first one too) */
             r = mulq15(a - b, dmix);
             mix_l[i] += r;
             mix_r[i] -= r;
@@ -814,7 +814,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
             x = dly_tap(BUS_DLY, dmask, ppos);
             BUS_FX.dly_lp += mulq15u(x - BUS_FX.dly_lp, col);
             BUS_DLY[w & dmask] = (int16_t)dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(BUS_FX.dly_lp, fb));
-            y += mulq15(BUS_FX.dly_lp * 2, dmix);          /* (as above) */
+            y += BUS_RET[i] = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (as above) */
         }
         w++;
         ppos += pstep;
@@ -904,6 +904,7 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
     sk = sil_dly(&BUS_FX, BUS_DLY, dly_in, n, dmask) && cz && g == tg;   /* (TIDE K5, fx.c sil_dly: the line, the loop and this block's input at 0, the chorus left out, no TIME slide: the loop gives 0) */
     if (sk) {
         memset(wet, 0, n * sizeof wet[0]);
+        memset(BUS_RET, 0, n * sizeof wet[0]);
         if (pp)
             memset(dsd, 0, n * sizeof dsd[0]);          /* (PING-PONG's side: 0) */
         BUS_FX.dly_w += n;
@@ -954,13 +955,13 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
                 w++;
                 yl = mulq15(x * 2, dmix);
                 yr = mulq15(r * 2, dmix);
-                wet[i] += (yl + yr) >> 1;
+                wet[i] += BUS_RET[i] = (yl + yr) >> 1;
                 dsd[i] = (yl - yr) >> 1;
             } else {
                 lp += mulq15u(x - lp, col);
                 BUS_DLY[w & dmask] = (int16_t)dly_wr(h, dly_in[i] >> 1, mulq15t(lp, fb));
                 w++;
-                wet[i] += mulq15(lp * 2, dmix);         /* (after the loop's low-pass, as every repeat) */
+                wet[i] += BUS_RET[i] = mulq15(lp * 2, dmix);   /* (after the loop's low-pass, as every repeat; BUS_RET: the return kept, fx_room.c) */
             }
         }
         BUS_FX.dly_w = w;
@@ -1223,7 +1224,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                 fe = dly_wr(e->h, dly_in[k] >> 1, sh_tz(e->lp * fb, 15));
                 yl = mulq15(c * 2, dmix);
                 yr = mulq15(r * 2, dmix);
-                wet[k] += (yl + yr) >> 1;
+                wet[k] += BUS_RET[k] = (yl + yr) >> 1;
                 if (!mono)
                     dsd[k] = (yl - yr) >> 1;
                 BUS_DLY[w & dmask] = (int16_t)fe;
@@ -1290,7 +1291,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             w++;
             if (!mono)
                 dsd[i] = sd;
-            wet[i] += ye;
+            wet[i] += BUS_RET[i] = ye;
             i++;
         }
     }

@@ -210,7 +210,7 @@ enum {                          /* global parameters */
                                  * G_ENGGO, so G_COUNT and the formats do not move): the REVERB LOW CUT, K4 of the REVERB page. 0 OFF, 1..127 a one-pole
                                  * high-pass on the reverb bus's input, exponential (F_LOCUT; fx_bus.c rev_locut),
                                  * 20 Hz .. 2 kHz over the 127 values (3.7 % a step), default 75 = 299 Hz */
-    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page COLR LFO), 0..15 (x 8 COLR units each, CLFO_MAX), 0 = off, on the id of G_CLRSEQ (stored 0, read by
+    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page TAILS K1), 0..15 (x 8 COLR units each, CLFO_MAX), 0 = off, on the id of G_CLRSEQ (stored 0, read by
                                  * nothing). The project stores it in g[] as ever; a multi keeps it in bits 1..4 of its byte 5 (multi.c), so MU_NG and the record do not move */
     G_RTYPE,                    /* REVERB TYPE: 0 ROOM, 1 SPRING, 2 HALL (the power-on default), 3 SHIM, 4 RESO (JIANT ports), 5 PLATE (fx.c) */
     G_PINGSPREAD,               /* DUELL: the PING-PONG's SPREAD (DLY 2), 0..100 %, stored directly, default 100 (GP def; 0 = the repeats
@@ -279,6 +279,11 @@ static uint32_t cmp_set;                                 /* the settings record'
  * in DUEL (its sides are the two parts). the stored byte [20] (a master DRIVE, G_SD, of older builds) is ignored */
 #define G_WD (G_COUNT + 5)
 #define WD_DEF 100
+/* The room behind the parts (fx_room.c), page TAILS, DEVICE settings like WIDTH (not in a patch, a multi or the project; a load never touches them): G_ER the K2 ECHO TO ROOM
+ * (0..127, shown in %, 0 = off: the delay's repeats into the reverb's input). It lives in song.rm[0] and is stored in the settings record's byte favorites.factory[15][29], bit 7 set
+ * (ui.c room_sync; without that bit, every older record, the byte is the default) */
+#define G_ER (G_COUNT + 6)
+#define ER_DEF 64                                        /* 50 %: the gaps of a dub stab fill by 1 to 3 dB, the repeats stand 20 dB above them (measured on DUB BASIC and DUB CHORD, part 1 alone; 12 % moved nothing one could hear) */
 enum { SHP_UP, SHP_DOWN, SHP_N };          /* a stored 2 (or any value out of range) reads UP (project.c, fx_bus.c rev_shimx) */
 /* The DELAY's MODE, the first delay setting (DELAY 1/2 K1), on the id of the inert G_INFO (a placeholder,
  * nothing reads it): 0 DIGITAL (the plain delay: clean repeats, low-passed feedback (COLR), the optional modulation; PING off), 1 PING-PONG
@@ -739,6 +744,7 @@ typedef struct {
     int16_t bm;                  /* G_BM: BASS MONO, 0 OFF .. BM_N (at the end: no other field moves) */
     int16_t cp[4];               /* G_CT G_CR G_CA G_CL: the master compressor's THRESH, RATIO, ATTACK, RELEASE (a device setting: cmp_set) */
     int16_t ms[1];               /* G_WD: the master WIDTH (0..200 %) (a device setting: ui.c ms_sync) */
+    int16_t rm[1];               /* G_ER: ECHO TO ROOM (0..127) (a device setting: ui.c room_sync) */
 } song_t;
 
 static track_t trk[NTRK];        /* the instrument: parts A and B */

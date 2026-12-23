@@ -20,7 +20,7 @@
  * 0 none = ALL / FAV as favorites.filter says);
  * [15][14..23]: the bytes of a removed FX layer's key map (16 white keys x 5 bits): not read or written
  * (an older record's bytes are carried through unchanged), never reused.
- * [15][29]: the unused STYLE byte (nothing reads it; BASS MONO is not in the settings: it is kept with the music, song.bm, project.c / multi.c).
+ * [15][29]: ECHO TO ROOM (GLO > TAILS; ui.c room_sync), a DEVICE setting: 0x80 | 0..127; without bit 7 (it was the STYLE byte, 0 or 1) the default. ( BASS MONO is not in the settings: it is kept with the music, song.bm, project.c / multi.c).
  * The master compressor (GLO > COMP) is a DEVICE setting and lives in the record's `rsv` word (persist_t below: no byte of favorites.factory, the record is the same size); not in the multis, the project or the patches.
  * [15][18..21]: the master WIDTH (GLO > WIDTH; ui.c ms_sync), a DEVICE setting: [18] the tag 0xB7, [19] WIDTH 0..200, [20] unused (never read, written 0), [21] 0
  *   (bytes of the FX layer's key map, see [15][14..23]: without the tag they read as the defaults, WIDTH 100 % = off). [15][22..23] stay unused.
@@ -87,7 +87,7 @@ _Static_assert(sizeof(persist_t) == 4u * 4u + sizeof(panel_t) + 4u + 16u * 32u +
 static int settings_import(persist_t *p, int n)
 {
     if (n != (int)sizeof *p || p->magic != PERSIST_MAGIC) return 0;
-    /* ([15][29]: the unused STYLE byte (FLAT / LINE, 0 or 1); read by nothing: nothing to normalise) */
+    /* ([15][29]: ECHO TO ROOM, every value valid (ui.c room_sync): nothing to normalise) */
     {   /* CLICK, CLICK LEVEL, COUNT-IN (ui.c ui_rec_prefs): two bits each, 3 is no value: the default (0) */
         uint32_t b = p->favorites.factory[15][28], f;
         for (f = 0; f < 3u; f++)

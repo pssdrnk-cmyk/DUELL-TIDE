@@ -206,7 +206,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
     - In those two modes the repeats do not alternate left and right, that is PING-PONG.
     - SPREAD is the stereo width. It is not shown in DIGITAL, nor in DUEL, where there is nothing to spread.
     - The pages run top-down: MODE, TIME, FDBK, COLR, then SPREAD, MRATE, MOD, MIX last.
-    - **COLR LFO** is not on the DELAY pages. It is GLO's page 6 of 13 (its own page, shown as COLR LFO): one knob, COLOR LFO, 0 to 15, a slow wave at 0.25 Hz that swings the echo's colour darker and brighter, 8 colour units a step each way, so the repeats move like a hand on a dub echo's tone control. 0 is off. DUB BASIC uses 5, DUB CHORD 2, and a multi stores it.
+    - **TAILS**, GLO's page 6 of 13 (once COLR LFO), is what happens to the echoes. KNOB 2, ECHO TO ROOM, 0 to 100 %, sends the repeats into the reverb, so they melt into a room; 0 keeps them dry. It is a setting of the unit, in no patch or multi, and starts at 50 %. KNOB 1, COLOR LFO, 0 to 15, is a slow wave at 0.25 Hz that swings the echo's colour darker and brighter, 8 colour units a step each way, so the repeats move like a hand on a dub echo's tone control. 0 is off. DUB BASIC uses 5, DUB CHORD 2, and a multi stores it.
     - A TIME that does not fit the delay line (1/2 at 77 BPM, for example) is halved until it does, in every mode. The TIME card shows the note value that plays.
     - In DIGITAL and PING-PONG a change of TIME, TEMPO or an external clock bends the repeats like a tape instead of clicking.
     - In DUEL (new in 0.2.22) all four modes work, mono on each part's own side. PING-PONG sounds like DIGITAL there, because a ping-pong needs two sides. The RANDOM and OCT UP events stay in the middle of the part's side.
@@ -231,7 +231,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 - Tap FX to go back to where you were. SPACE and KILL then fade back to neutral in under half a second. They do the same when you load another patch or multi.
 - If you want them to stay as you left them, set MENU > CONTROL > LEAVING PERFORM to KEEP.
 
-**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, COLR LFO, REVERB, SHIMMER with TYPE SHIM, STEREO MASTER, COMPRESSOR, MODULES, SIDECHAIN, MIDI, MIDI LEARN; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
+**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER with TYPE SHIM, STEREO MASTER, COMPRESSOR, MODULES, SIDECHAIN, MIDI, MIDI LEARN; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
 - Four switches turn whole parts of DUELL off for the unit: knob 1 ARP, knob 2 SEQ, knob 3 SENDS, knob 4 PART FX.
 - Each is ON (the default) or OFF (turn left for OFF, right for ON).
 - ARP OFF: the keys play directly, no arp.

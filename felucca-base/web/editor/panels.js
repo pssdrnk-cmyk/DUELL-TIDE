@@ -208,7 +208,7 @@ export function buildSettings(app, wrap) {
   function draw(items) {
     clear(box);
     const tabs = new Map();
-    for (const m of items) { if (m.id >= 33 && m.id <= 43) continue;   // BASS MONO (0.2.19, id 33), COMP (0.2.21, ids 34..37), SIDECHAIN (0.2.22, ids 38..41), WIDTH (0.2.23, id 42; id 43, DRIVE, is gone) are the GLOBAL tab's MASTER and SIDECHAIN cards, not settings
+    for (const m of items) { if ((m.id >= 33 && m.id <= 43) || m.id === 47) continue;   // BASS MONO (0.2.19, id 33), COMP (0.2.21, ids 34..37), SIDECHAIN (0.2.22, ids 38..41), WIDTH (0.2.23, id 42; id 43, DRIVE, is gone) are the GLOBAL tab's MASTER and SIDECHAIN cards, ECHO TO ROOM (id 47) is on its DELAY card, not settings
       if (!tabs.has(m.tab)) tabs.set(m.tab, { name: m.tabName, items: [] }); tabs.get(m.tab).items.push(m); }
     for (const [, t] of [...tabs].sort((a, b) => a[0] - b[0])) {
       const card = h("section", { class: "card" }, h("h3", {}, h("span", { class: "ttl", text: t.name || "SETTINGS", title: "The unit's own MENU settings (names, ranges and tabs come from the unit). A change is applied at once; the unit writes it to its memory when playback is stopped." })));

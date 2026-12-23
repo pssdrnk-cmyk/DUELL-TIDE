@@ -75,6 +75,11 @@ static uint64_t render(const rn_t *rn, uint32_t fader)
         song.bm = 0;
         frame();
     }
+    if (rn->scene || getenv("ROOM_OFF")) {              /* ECHO TO ROOM, a unit setting on a new unit at ER_DEF: 0 for the scenes, whose hashes stand for "0 is the sound as it was".
+                                                         * ROOM_OFF=1 renders the factory multis at 0 too: their hashes of before the setting come back (git show 06bc41af:felucca-base/tests/multi_render_golden.txt) */
+        song.rm[0] = 0;
+        frame();
+    }
     if (rn->recall)
         ui_prefs2 |= PREF_MODE_RECALL >> 16;
     project_load(rn->scene ? rn->slot : MIDX(rn->slot));      /* (a scene sits in the slot it was put into; a factory entry is a record number) */

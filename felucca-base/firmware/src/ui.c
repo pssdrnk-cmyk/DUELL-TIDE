@@ -184,7 +184,7 @@ static void rp_put(uint32_t f, uint32_t v)
     ui_rec_prefs = (uint8_t)((ui_rec_prefs & ~(3u << (2u * f))) | st << (2u * f));
     rp_apply();
 }
-/* (favorites.factory[15][29]: unused, ignored) */
+/* (favorites.factory[15][29]: ECHO TO ROOM, room_sync below) */
 /* the MORPH's settings (SPEC 3.4 AMOUNT, 3.4a TARGET), kept with the settings (not the patch, not a project) in
  * two bytes no engine uses: [15][12] bit 7 TARGET BOTH (0 SELECTED; reserved, kept as stored and never read:
  * ALGORITHM's BOTH is not saved), bits 0-6 part 1's AMOUNT, [15][13] bits 0-6 part 2's
@@ -430,7 +430,7 @@ static uint32_t mods_of(uint32_t glob, uint32_t id)
     if (glob) {
         switch (id) {
         case G_CRATE: case G_CDEPTH: case G_DTIME: case G_DFDBK: case G_DCOLOR: case G_DMIX: case G_PINGSPREAD:
-        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD:
+        case G_DMRATE: case G_DMDEP: case G_DMODE: case G_DCLFO: case G_RTYPE: case G_RSIZE: case G_RDAMP: case G_RLOCUT: case G_SHPITCH: case G_SHMOD: case G_ER:
             return MODS_SENDS;
         default:
             return 0;
@@ -1335,6 +1335,26 @@ static void ms_sync(void)
     }
     ms_last = ms_pack();
     wd_sel = (uint8_t)song.ms[0];
+}
+/* ECHO TO ROOM (fx_room.c): song.rm[] <-> the settings record's byte favorites.factory[15][29], 0x80 | the value. A DEVICE setting as WIDTH: no multi, project or patch holds it.
+ * Without bit 7 the byte is the default (it was the STYLE byte, 0 or 1; read by nothing since). As ms_sync: written when changed here (saved ~2 s later), read when
+ * changed from outside, every frame (ui_input.c); the audio side gets er_sel */
+static uint32_t rm_last = 0xFFFFFFFFu;
+static void room_sync(void)
+{
+    uint8_t *b = &favorites.factory[15][29];
+    uint32_t w = *b & 0x80u ? *b & 127u : (uint32_t)ER_DEF, ram;
+    song.rm[0] = (int16_t)clamp(song.rm[0], 0, 127);
+    ram = (uint32_t)song.rm[0];
+    if (rm_last != 0xFFFFFFFFu && ram != rm_last) {                   /* changed here */
+        *b = (uint8_t)(0x80u | ram);
+        ui.mset_dirty = 1;
+        ui.mset_t = fm1_ms;
+    } else if (ram != w || rm_last == 0xFFFFFFFFu) {                  /* changed outside, or the first look */
+        song.rm[0] = (int16_t)w;
+    }
+    rm_last = (uint32_t)song.rm[0];
+    er_sel = (uint8_t)song.rm[0];
 }
 /* param_kept for the sound loaded into track t: a load never touches the global scale (core.h), and no patch holds one */
 static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_kept(i); }
