@@ -11,7 +11,7 @@ The sounds use the form of tools/duell_sounds.py (p = values off INIT by label, 
 records themselves are written by the firmware's own store (render.c: up_store_trk), never by hand; tools/dub_pack/assemble.mjs turns them
 into the editor's "duell-patches" files and checks them with the editor's own reader. tools/dub_pack/build.sh runs the three.
 
-Since the 8 voices joined the factory bank (places #129 on), tools/duell_sounds.py is their one source: all_sounds() takes each voice's category, values
+Since the 8 voices joined the factory bank (places #129 on), tools/duell_sounds.py is their one source: all_sounds() takes each voice's engine, category, values
 and End B from there by name. The p / bend written in SOUNDS below are the pack as first auditioned (2026-11-03), kept as history; the bank's
 TRIMs, DUST BED's filter and End B and SUB PLUCK's SAT have moved on since.
 
@@ -150,12 +150,12 @@ def factory_sounds():
 
 
 def all_sounds():
-    """-> the 8 voice dicts in pack order: the audition (kind) from here, the sound itself (cat, p, bend, bamt) from tools/duell_sounds.py"""
+    """-> the 8 voice dicts in pack order: the audition (kind) from here, the sound itself (engine, cat, p, bend, bamt) from tools/duell_sounds.py"""
     fac = factory_sounds()
     out = []
     for s in SOUNDS:
         f = fac[s["name"]]
-        out.append(dict(s, cat=f["cat"], p=dict(f["p"]), bend=dict(f.get("bend", {})), bamt=f.get("bamt", s.get("bamt"))))
+        out.append(dict(s, engine=f["engine"], cat=f["cat"], p=dict(f["p"]), bend=dict(f.get("bend", {})), bamt=f.get("bamt", s.get("bamt"))))
     seen = {}
     for s in out:                                          # factory idx within an engine: any distinct numbers (the sound list is not written)
         s["idx"] = seen.get(s["engine"], 0)
