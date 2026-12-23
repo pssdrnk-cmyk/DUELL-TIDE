@@ -7,6 +7,7 @@
  *                              is CPU_BUDGET_US), the DMA periods missed since power-on, the voices shed (audio.c), and bits: 0 playing, 1 glide running, 2 the end it goes to, 3.. the ease level
  *              1, time, mode[, seed]  GLIDE (the seed, 0..127, default 0, restarts the draw stream): AUTO TIDE's MODE (GM_*: 4 TRAVEL, 3 EVOLVE) and TIME (an index of GLIDE_BARS), then K1 turned right (glide_launch: PLAY starts with it); replies 1, glide running
  *              2               STOP the glide (K1's two detents): replies 2
+ *              3, N            N notes a part whatever the NOTES budget says, under the engine's own cap (0: the budget again): replies 3, N
  *              anything else   no reply */
 enum { ED_MEASURE = 91 };
 static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
@@ -62,6 +63,12 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
             glide_launch(1u, morph_mask(song.sel), song.sel);
         ed_b(1);
         ed_b(glide_running() != 0);
+        return 1;
+    }
+    if (n == 2u && a[0] == 3u) {
+        nc_force = a[1] > NOTES_MAX ? NOTES_MAX : a[1];
+        ed_b(3);
+        ed_b(nc_force);
         return 1;
     }
     if (n == 1u && a[0] == 2u) {

@@ -438,8 +438,8 @@ static void bd_dl_publish(void)
     bd_dl_ok = 1;
 }
 
-#if DUELL_TEST_MODE
-static uint8_t nc_force;                                /* the console's `ncap N` (0: the model's numbers) */
+#if DUELL_TEST_MODE || DUELL_MEASURE
+static uint8_t nc_force;                                /* the console's `ncap N`, MEASURE 3 N over USB (0: the model's numbers) */
 #endif
 static void budget_poll(void)                           /* main loop, every frame (main.c) */
 {
@@ -473,7 +473,7 @@ static void budget_poll(void)                           /* main loop, every fram
         budget_solve2(&b, n, 1);
     for (p = 0; p < BD_N; p++)
         bnotes[p] = (uint8_t)n[p];
-#if DUELL_TEST_MODE
+#if DUELL_TEST_MODE || DUELL_MEASURE
     for (p = 0; p < BD_N && nc_force; p++)              /* (the console's `ncap N`: N notes a part whatever the model says, under the engine's own cap: how many the unit really plays) */
         bnotes[p] = bnotes1[p] = (uint8_t)(nc_force < b.p[p].cap ? nc_force : b.p[p].cap);
 #endif
