@@ -9,7 +9,8 @@
  *   LATCH   with the clock a note of the unit's own goes on after the note-off; transport stop, CC 123, CC 120, MUTE, a sound load, the key again: silent within 100 ms; without the clock it ends with the note
  *   END     a note from MIDI ends: a gap of 1/16 .. 1 beat before the next one changes no sample, at 60, 125, 174 BPM on either clock; with no next one it fades at the end of the next beat
  *   MIXED   keys and MIDI at once: who holds, else who latched, has the root
- *   GHOST   soft kicks on 16ths 4, 8, 11: they dent as deep as they are loud, the roll counts on, no 16th is emptied; at 80 it is a full kick
+ *   GHOST   soft kicks on 16ths 4, 8, 11: they dent as deep as they are loud, the roll counts on, no 16th is emptied; at 75 it is a full kick
+ *   ROLL    a kick roll of a beat or a bar in 16ths, 32nds, 64ths, soft, loud, rising, falling: no click, no silence past its end, no pile-up, tight on the next kick
  *   GLIDE   #175 WAREHOUSE to #176 HYPNO TUNNEL by CC119 and a program change, playing: the values travel, the same voice, no hole
  *   ALIVE   no kick for 2 bars: it opens and holds; the kick back: tight in that beat; a busy band changes no sample, whatever ALIVE is (only its root is taken)
  *   MUTE    silent within 100 ms, back on the first beat after the unmute with the right root (also a start or a root played while muted); what stops it, stops it muted too
@@ -562,6 +563,50 @@ static void t_breakdown(void)
         }
     }
 }
+/* a kick roll (a button held on the box: any velocity, repeats down to 1/64, 30 ms at 125 BPM) in the place of a beat or a bar, then the kicks go on */
+static void t_roll(void)
+{
+    static const int R[3] = {0, 64, 127}, V[8][2] = {{40, 40}, {60, 60}, {74, 74}, {75, 75}, {100, 100}, {127, 127}, {40, 127}, {127, 40}};
+    int r, v, d, len, i, was = bpm;
+    bpm = 125;
+    for (r = 0; r < 3; r++) {
+        double in = -99, after = -99, hole = -99, dip = -99, stp = 0;
+        for (i = 0; i < 48; i++) {                      /* 1, 4 beats; 1/16, 1/32, 1/64; the velocities */
+            double top = -99, t, t0, e, run = 0, lo = 0, a1 = -99, i1 = -99, D;
+            int32_t s0, s1;
+            uint32_t a;
+            int n, j;
+            len = i / 24 ? 4 : 1, d = i / 8 % 3, v = i % 8;
+            D = 1. / (4 << d), n = (int)(len / D + .5);
+            rig(R[r], 40, 40, 64, r == 1 ? 127 : 80);
+            go();
+            midi(0x90, midi_pch[0], 33, 100);
+            play(8);
+            kicks = 0, t0 = t_kick, a = rec_n;
+            for (j = 0; j < n; j++) {
+                while (now < t0 + j * D * BEAT)
+                    play(CTL / BEAT);
+                midi(0x90, 9, 36, (uint32_t)(V[v][0] + (V[v][1] - V[v][0]) * j / (n - 1))), midi(0x80, 9, 36, 0);
+            }
+            while (now + CTL < t0 + len * BEAT)
+                play(CTL / BEAT);
+            kicks = 1, e = rec_n;
+            play(4);
+            for (t = 4 * BEAT; t < a - BEAT / 8; t += BEAT / 16)
+                top = fmax(top, lev(t, BEAT / 8));
+            for (t = a; t < rec_n - BEAT / 8; t += BEAT / 16)
+                *(t < e - BEAT / 8 ? &i1 : &a1) = fmax(t < e - BEAT / 8 ? i1 : a1, lev(t, BEAT / 8));
+            for (t = a; t < e + 2 * BEAT; t += BEAT / 32)   /* the longest hole: 24 dB under the usual loudest */
+                run = lev(t, BEAT / 16) < top - 24 ? run + 1 / 32. : 0, lo = fmax(lo, run);
+            s0 = step_max((uint32_t)(4 * BEAT), a), s1 = step_max(a, rec_n);
+            in = fmax(in, i1 - top), after = fmax(after, a1 - top), hole = fmax(hole, lo - len);
+            dip = fmax(dip, (fmax(lev(e + BEAT / 16, BEAT / 8), -45) - a1) - (fmax(lev(6 * BEAT + BEAT / 16, BEAT / 8), -45) - top));   /* (how far the kick's place is under what follows) */
+            stp = fmax(stp, s1 / (s0 * pow(10, fmax(0, a1 - top) / 20)));   /* (against the usual largest step, as loud as it is) */
+        }
+        GATE(in < 1 && after < 4.5 && hole < .3 && dip < 3 && stp < 1.25, "ROLL    RUN %3d, 48 kick rolls: at most %+.1f dB in them, %+.1f after (over the usual loudest, < 4.5), a hole at most %.2f beats longer than the roll (< 0.3), the next kick's dip at most %.1f dB shallower than usual under what follows it (< 3), the largest step %.2f x the usual (< 1.25)", R[r], in, after, hole, dip, stp);
+    }
+    bpm = was;
+}
 /* a soft kick between the beats (a ghost note) dents what sounds, as deep as it is loud, and is no new beat */
 static void t_ghost(void)
 {
@@ -594,13 +639,13 @@ static void t_ghost(void)
         }
         GATE(least > .5 && most < 6 && worst < .5, "GHOST   sound %d, ghosts of velocity 40 on 16ths 4, 8, 11: their own 16ths %.1f .. %.1f dB lower (a dent, > 0.5 and < 6), every other beat's 16ths within %.2f dB (< 0.5)", k, least, most, worst);
     }
-    for (k = 0; k < 2; k++) {                           /* as deep as it is loud, and no step up to the full kick's dip at 80: the 16th of the ghost on 16th 3 of a beat (the roll's loudest) */
-        static const int V[9] = {0, 20, 40, 60, 64, 70, 76, 79, 80};
+    for (k = 0; k < 2; k++) {                           /* as deep as it is loud, and no step up to the full kick's dip at 75: the 16th of the ghost on 16th 3 of a beat (the roll's loudest) */
+        static const int V[9] = {0, 20, 40, 60, 64, 68, 71, 74, 75};
         int up = 1;
         double big = 0;
         for (v = 0; v < 9; v++) {
             rig(k ? 127 : 0, 40, 40, 64, 80);
-            kpat = V[v] ? V[v] == 80 ? "9...9.8.9...9..." : "9...9.1.9...9..." : BARE, kvel = V[v];
+            kpat = V[v] ? "9...9.1.9...9..." : BARE, kvel = V[v];
             go();
             midi(0x90, midi_pch[0], 33, 100);
             play(8);
@@ -608,7 +653,7 @@ static void t_ghost(void)
             if (v)
                 up &= dip[v] < dip[v - 1] + .1, big = fmax(big, dip[v - 1] - dip[v]);
         }
-        GATE(up && big < 8 && fabs(dip[7] - dip[8]) < 3, "GHOST   RUN %3d, a kick on the 7th 16th at velocity 0 20 40 60 64 70 76 79 80: %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f dB: the louder the deeper (18 dB down is empty), no jump at 80", k ? 127 : 0,
+        GATE(up && big < 8 && fabs(dip[7] - dip[8]) < 3, "GHOST   RUN %3d, a kick on the 7th 16th at velocity 0 20 40 60 64 68 71 74 75: %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f dB: the louder the deeper (18 dB down is empty), no jump at 75", k ? 127 : 0,
              dip[0], dip[1], dip[2], dip[3], dip[4], dip[5], dip[6], dip[7], dip[8]);
     }
     {                                                   /* the roll counts on from the full kick: after a ghost no 16th is the quieter first one; after a full one it is */
@@ -1018,6 +1063,7 @@ int main(int argc, char **argv)
     t_alive();
     t_breakdown();
     t_ghost();
+    t_roll();
     t_glide();
     t_speaker();
     t_morph();

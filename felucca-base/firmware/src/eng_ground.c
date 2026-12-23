@@ -127,26 +127,34 @@ static int32_t gr_curve(const ground_t *S, int32_t r, int32_t len)
 
 /* once a block and part, sounding or not: the place since the last kick, the breakdown; a stop that has faded out ends the voice.
  * A SOFT kick (a ghost note between the beats, on the kick's own note) is no new beat: it dents what sounds, as deep as it is loud, and the roll counts on from the full one. Up to
- * velocity GR_SOFT only that (half the level at 64); from there to GR_FULL it takes on the full kick's depth, burst and swell; from GR_FULL on it is one */
-#define GR_SOFT 64u
-#define GR_FULL 80u
+ * velocity GR_SOFT only that (half the level at 59); from there to GR_FULL it takes on the full kick's depth, burst and swell; from GR_FULL on it is one */
+#define GR_SOFT 59u                                     /* (written patterns: ghosts 40 .. 60, kicks 90 .. 127, nothing between; what lies there comes from a roll played by pressure) */
+#define GR_FULL 75u
 #define GR_OPEN 17                                      /* 16ths without any kick until it opens: a bar, and one more (a single kick a bar, a little late, is no breakdown) */
+/* the burst of a hit p 16ths after the one before (Q20), 32768 = all of it: in a roll each hit throws less, so the diffusion does not fill up (the rumble came back 5 dB louder after one) */
+static inline int32_t gr_hit(int32_t p)
+{
+    return p < 2 * GR_16TH ? 11264 + (((p >> 6) * 21) >> 5) : 32768;
+}
 static void ground_block(track_t *t)
 {
     ground_t *S = ENG_MEM((uint32_t)(t - trk));
     voice_t *v = &t->v[0];
     uint32_t l16 = div_samples(2), clk = song.playing || (S && S->kseen), k;
+    int32_t ago, e = 0;                                 /* 16ths since the hit before (Q20); a new burst */
     if (!S)
         return;
     S->dpos = (int32_t)((CTL * (uint32_t)GR_16TH) / (l16 < 256u ? 256u : l16));
     k = S->kick;
     S->kick = 0;
+    ago = S->idle;
     S->idle = k ? 0 : S->idle < 48 * GR_16TH ? S->idle + S->dpos : S->idle;
     if (k >= GR_FULL || (k && S->kseen < 2u)) {
+        ago = S->kv ? S->pos : GR_BAR;                   /* (from full hit to full hit) */
         S->kv = (int32_t)k * 258;
         S->pos = 0;
         S->sw = 32767;
-        S->ke = 14000 + mulq15(18767, S->kv);
+        e = mulq15(14000 + mulq15(18767, S->kv), gr_hit(ago));
         S->open = S->gd = 0;                             /* (the kick is back: tight on this very hit; the dip hides the change) */
         if (k >= GR_FULL)
             S->kseen |= (uint8_t)(S->kseen << 1);
@@ -155,10 +163,10 @@ static void ground_block(track_t *t)
         if (S->pos >= 48 * GR_16TH)                      /* (long gone: the gate's 16ths go on) */
             S->pos -= GR_BAR;
         if (k) {
-            int32_t h = k > GR_SOFT ? (int32_t)(k - GR_SOFT) : 0, e = (14000 + (int32_t)k * 148) * h >> 4;
-            S->gd = (int32_t)k * 256 + h * 592;          /* (at GR_FULL the full kick's own depth) */
+            int32_t h = k > GR_SOFT ? (int32_t)(k - GR_SOFT) : 0;
+            e = mulq15((14000 + (int32_t)k * 148) * h >> 4, gr_hit(ago));
+            S->gd = (int32_t)k * 256 + h * 667;          /* (at GR_FULL the full kick's own depth) */
             S->sw += ((32767 - S->sw) * h) >> 4;
-            S->ke = e > S->ke ? e : S->ke;
         }
         if (S->gd) {
             if (S->idle > GR_16TH * 8 / 5)
@@ -166,6 +174,7 @@ static void ground_block(track_t *t)
             S->dent = gr_dip(S->idle, 32767 - S->gd, 32767);
         }
     }
+    S->ke = e > S->ke ? e : S->ke;
     if (S->idle > (clk ? GR_OPEN * GR_16TH : 4 * GR_16TH)) {
         S->open += S->dpos / 192;                        /* the full drone 6 16ths later: inside the next half bar */
         S->open = S->open > 32767 ? 32767 : S->open;
