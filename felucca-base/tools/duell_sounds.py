@@ -2319,41 +2319,65 @@ SOUNDS = [
     # Cars that pass on a wet road at night: each one's fall ends on the held note; between them the city hums (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=4, name='NIGHT STREET', cat='FX', text=True, bseed=1611, bamt=20,  # #181
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 3, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 119, 'E1': 3, 'E2': 58, 'E3': 52, 'E4': 46, 'E5': 70, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E2': 112, 'E5': 116, 'REV': 56,
          }),
     # A plane over the house: its echo from the ground sweeps down to the note and up again (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=5, name='FLYOVER', cat='FX', text=True, bseed=1648, bamt=20,  # #182
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 4, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 34, 'VOICE': 'LEG', 'TRIM': 113, 'E1': 4, 'E2': 85, 'E3': 60, 'E4': 60, 'E5': 44, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E2': 20, 'E3': 90, 'REV': 70,
          }),
     # The sea in the dark: waves, each another, and the suck back over the stones (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=6, name='BLACK TIDE', cat='FX', text=True, bseed=1685, bamt=20,  # #183
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 5, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 30, 'VOICE': 'LEG', 'TRIM': 108, 'E1': 5, 'E2': 80, 'E3': 86, 'E4': 72, 'E5': 25, 'E6': 110, 'E7': 7, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E3': 50, 'E5': 104, 'REV': 72,
          }),
     # Whales far down: calls that glide and land on the root, the fifth, the octave, with long rests (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=7, name='WHALE CALL', cat='FX', text=True, bseed=1722, bamt=20,  # #184
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 58, 'VOICE': 'LEG', 'TRIM': 112, 'E1': 6, 'E2': 64, 'E3': 64, 'E4': 44, 'E5': 75, 'E6': 110, 'E7': 0, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E2': 104, 'E3': 96, 'E5': 112,
          }),
     # Inside a submarine: a ping, its returns, and the hull that hums and creaks (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=8, name='SONAR ROOM', cat='FX', text=True, bseed=1759, bamt=20,  # #185
          p={
-            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 7, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 80, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'TRIM': 112, 'E1': 7, 'E2': 48, 'E3': 80, 'E4': 60, 'E5': 65, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E3': 112, 'E4': 110, 'E5': 108,
          }),
     # The space round the earth as the probes hear it: whistlers that fall onto the note over tones made of noise (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=9, name='WHISTLERS', cat='FX', text=True, bseed=1796, bamt=20,  # #186
          p={
-            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 8, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 48, 'VOICE': 'LEG', 'TRIM': 116, 'E1': 8, 'E2': 48, 'E3': 85, 'E4': 72, 'E5': 70, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E2': 112, 'E4': 110, 'REV': 70,
          }),
     # A voice on the held note that never breathes (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=10, name='NOBODY', cat='FX', text=True, bseed=1833, bamt=20,  # #187
          p={
-            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 9, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 16, 'REV': 54, 'VOICE': 'LEG', 'TRIM': 110, 'E1': 9, 'E2': 70, 'E3': 50, 'E4': 46, 'E5': 60, 'E6': 70, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E4': 92, 'E5': 124,
          }),
     # A climb that never arrives: the note stays, the light on it climbs (ATMOS). One voice (LEG).
     dict(engine='ATMOS', idx=11, name='ENDLESS', cat='FX', text=True, bseed=1870, bamt=20,  # #188
          p={
-            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'REV': 40, 'VOICE': 'LEG', 'E1': 10, 'E2': 64, 'E3': 64, 'E4': 64, 'E5': 64, 'E6': 100, 'LTRIG': 1, 'L2TRIG': 1,
+            'ATK': 92, 'SUS': 127, 'REL': 98, 'KTRK': 0, 'CHOR': 30, 'REV': 50, 'VOICE': 'LEG', 'TRIM': 117, 'E1': 10, 'E2': 100, 'E3': 80, 'E4': 72, 'E5': 64, 'E6': 110, 'E7': 6, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={
+            'E3': 12, 'E4': 108, 'REV': 70,
          }),
 ]
