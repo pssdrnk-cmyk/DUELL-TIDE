@@ -1349,6 +1349,8 @@ static void morph_build(morph_part_t *mp)
         if ((id == P_CUT2 && ax[X_LINK] != bx[X_LINK]) ||     /* the two meanings of CUTOFF 2 (OFFSET / CUTOFF) and of RES 2 (RES / FEEDBACK) do not blend: when the ends differ in LINK / in being COMB */
             (id == P_RES2 && (a[P_TWTYPE] == TT_COMB) != (b[P_TWTYPE] == TT_COMB)))   /* the value steps with the switch, at the middle of the fader */
             g.kind = MK_STEP;
+        if (e == &ENG_PHYS && !phys_same(a[P_E0], b[P_E0], id))
+            g.kind = MK_STEP;                           /* PHYS: a knob that means something else at the other end's MODEL (BOW, BEND, BUZZ; STRC, HARM, CHRD; POS, SYMP) turns with the MODEL */
         if (e == &ENG_WAVE && (id == P_E7 || (id == P_E6 && A[ix] && B[ix] && (!ramp || S[ix]))))
             g.kind = MK_CONT;                           /* WAVE's STEPS between two counts: a blend (rounded); OFF against a count stays a flip at the middle (the count would pass through 2 places at the OFF end);
                                                          * POSITION SPREAD (E8, b21) blends; WARP MODE (E5) flips at the middle as any choice */

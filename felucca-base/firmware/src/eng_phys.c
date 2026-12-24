@@ -88,6 +88,12 @@ static const param_desc_t *const PHYS_DESC[PM_COUNT][8] = {
     [PM_SYMP] = {0, &PHYS_D_CHRD, 0, 0, &PHYS_D_SYMP, 0, &PHYS_D_BUZZ, 0},
 };
 
+/* engine knob id means the same at the MODELs a and b (morph.c: only then it blends) */
+static int phys_same(int32_t a, int32_t b, uint32_t id)
+{
+    return id < P_E0 || id > P_E7 || PHYS_DESC[(uint32_t)a % PM_COUNT][id - P_E0] == PHYS_DESC[(uint32_t)b % PM_COUNT][id - P_E0];
+}
+
 static const param_desc_t *phys_desc(const track_t *t, uint32_t k)
 {
     return k < 8u ? PHYS_DESC[(uint32_t)t->p[P_E0] % PM_COUNT][k] : 0;

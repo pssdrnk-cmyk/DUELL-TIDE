@@ -5,6 +5,7 @@
  *   SOUND   ten keys at once: that many voices sound, each from a slot of its own
  *   SLOTS   the slots lie inside the part's memory and do not overlap: a voice's render writes its own slot only; the voice past the last has none
  *   SWITCH  MODEL turned under held notes, there and back: no voice goes on with a state another model wrote over, the output stays in range
+ *   KNOBS   (b27) between two sounds of different MODEL a knob that means something else there (BOW, BEND, BUZZ; STRC, HARM, CHRD; POS, SYMP) turns with the MODEL, it never blends
  *   CROSS   (b27) a crossing between two sounds of different MODEL (MORPH TO, the fader jumps): a new note struck at any place of it sounds; a note-on that sees the other MODEL leaves
  *           the part's other voices alone; BOW turned to 0 under a bowed note brings no late strike; leaving for another engine from side B, the note fades with its own MODEL
  *   phys_poly_test hash prints a hash of every PHYS factory sound, one key and three keys held for 2 s and let go (to compare two builds: up to three notes nothing changes)
@@ -296,6 +297,70 @@ int main(int argc, char **argv)
             snprintf(s, sizeof s, "FADE   from side B to another engine: the note fades with the MODEL it had (%u), not side A's from rest", lay - 1u);
             pcheck(s, lay == PM_STRING + 1u && same);
         }
+    }
+    {                                                     /* KNOBS: every pair of the factory's PHYS sounds of different MODEL, the whole fader */
+        uint32_t e = 0, x, y, f, n = 0, mixed = 0, turned = 0;
+        while (ENGINES[e] != &ENG_PHYS)
+            e++;
+        for (x = 0; x < ds_count(e); x++) {
+            track_t *t = sound(ds_get(e, x)->name);
+            for (y = 0; y < ds_count(e); y++) {
+                int16_t a[8], b[8], v[EXT_P_LEN];
+                morph_to_sound(0, 1u, y);
+                morph_set_fader(0), morph_view_all(0, v), memcpy(a, v + P_E0, sizeof a);
+                morph_set_fader(127), morph_view_all(0, v), memcpy(b, v + P_E0, sizeof b);
+                if (a[0] == b[0])
+                    continue;
+                n++;
+                for (f = 0; f < 128u; f++) {
+                    morph_set_fader(f), morph_view_all(0, v);
+                    for (i = 1; i < 8u; i++)
+                        if (PHYS_DESC[a[0]][i] != PHYS_DESC[b[0]][i]) {
+                            mixed += v[P_E0 + i] != (v[P_E0] == a[0] ? a[i] : b[i]);
+                            turned += a[i] != b[i];
+                        }
+                }
+            }
+            (void)t;
+        }
+        snprintf(s, sizeof s, "KNOBS  %u pairs of sounds: a knob with another meaning at the other MODEL turns with it (%u places, %u wrong)", n, turned, mixed);
+        pcheck(s, n > 20u && turned && !mixed);
+    }
+    {                                                     /* FADE's values: a cross-faded WAVE near side B, and a switch no block was rendered after */
+        uint32_t e = 0, x, y = 0, wa, wb, ok = 0;
+        track_t *t = &trk[0];
+        while (ENGINES[e] != &ENG_ANALOG)
+            e++;
+        for (x = 0; x < ds_count(e) * ds_count(e) && !ok; x++) {
+            uint32_t p0 = x / ds_count(e), p1 = x % ds_count(e);
+            int16_t v[EXT_P_LEN];
+            memset(v, 0, sizeof v);
+            ds_put(ds_get(e, p0), v, 0), wa = (uint32_t)v[P_E0];
+            memset(v, 0, sizeof v);
+            ds_put(ds_get(e, p1), v, 0), wb = (uint32_t)v[P_E0];
+            if (wa == wb || wa > 4u || wb > 4u)           /* (the waves that cross-fade) */
+                continue;
+            boot();
+            preset_load(t, p0, e);
+            run(60, 0);
+            frame();
+            morph_to_sound(0, 1u, p1);
+            morph_set_fader(112);
+            run(3000, 0);
+            y = (uint32_t)t->pe_old[0];
+            ok = MXF(t).w[MX_E0] == 0u;                   /* (outside the part's block the morph has taken its values back) */
+        }
+        snprintf(s, sizeof s, "FADE   ANALOG, fader at 112 between WAVE %u and %u: the values kept for a fade hold WAVE %u", wa, wb, y);
+        pcheck(s, ok && y == wb);
+        for (i = 0; i < 8u; i++)
+            t->p[P_E0 + i] = (int16_t)(i + 1u);
+        t->eng_req = (uint8_t)(e ? 0u : 1u);
+        for (i = 0; i < NVOICE; i++)
+            t->v[i].active = 0;
+        engine_block(t);
+        for (i = 0, ok = t->engine == t->eng_req; i < 8u; i++)
+            ok &= t->pe_old[i] == (int16_t)(i + 1u);
+        pcheck("FADE   after an engine switch the values kept are the new engine's at once, before its first block", (int)ok);
     }
     printf("physpoly: %s\n", pbad ? "FAIL" : "all ok");
     return pbad != 0;
