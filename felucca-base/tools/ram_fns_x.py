@@ -16,8 +16,9 @@ import os
 
 ENGINES = {
     "PHYS": ["phys_render", "px_string_block", "px_string_run", "px_memb_block", "px_modal_block", "px_modal_run",
-             "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2", "px_svf_coef",
-             "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan"],
+             "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2",
+             "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan",
+             "px_mode_set", "px_modes_due", "px_modes_done", "px_fasttan"],   # (b27: a mode's coefficients, worked out when something moved)
     "ANALOG": ["analog_render", "an_drive", "acid_level", "analog_render_m", "analog_render_x", "atg_analog", "atg_osc_b"],
     "NOISE": ["noise_render", "noise_inc", "noise_mk"],   # (b22: noise_mk, the make-up by mode, once a block: range Z has no room for it)
     "GROUND": ["ground_block"],                   # (b22: once a block, from range Z, which has no room for it any more; it calls div_samples there)

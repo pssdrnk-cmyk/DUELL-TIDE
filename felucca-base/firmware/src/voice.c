@@ -180,11 +180,12 @@ static const struct { const engine_t *e; uint8_t c; } VCOST[] = {   /* (tests/cp
 #endif
 /* voices the engine may use (POLY and UNISON): its cap, else all of them; and the part's VOICE CAP; and the part's NOTES
  * (budget.c: the stricter of the two caps and the budget; a new note over it steals within the part, as at an engine's own cap) */
-static uint32_t trk_nvoice_eng(const track_t *t)
+static uint32_t vc_eng_cap(const engine_t *e, const int16_t *p)   /* (of engine e with the values p: PHYS has a number for each MODEL) */
 {
-    uint32_t c = ENGINES[t->engine]->poly;
+    uint32_t c = e == &ENG_PHYS ? phys_cap(p) : e->poly;
     return c && c < NVOICE ? c : NVOICE;
 }
+static uint32_t trk_nvoice_eng(const track_t *t) { return vc_eng_cap(ENGINES[t->engine], t->p); }
 static uint32_t trk_nvoice(const track_t *t)
 {
     uint32_t p = (uint32_t)(t - trk) % NTRK, c = trk_nvoice_eng(t), b = bd_one_now ? bnotes1[p] : bnotes[p];
@@ -199,11 +200,10 @@ static uint32_t trk_nvoice(const track_t *t)
     return c;
 #endif
 }
-static uint32_t vc_eng_cap(const engine_t *e) { return e->poly && e->poly < NVOICE ? e->poly : NVOICE; }
 #if DUELL_VCAP
 static uint32_t vcap_shown(uint32_t p)                  /* the voices part p may use (its sound's engine, the cap) */
 {
-    uint32_t c = vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)]);
+    uint32_t c = vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)], trk[p].p);
     return vcap[p] && vcap[p] < c ? vcap[p] : c;
 }
 static uint32_t vc_filter(const engine_t *e, const int8_t *p)   /* the multimode filter's cost a voice in these values */
@@ -275,7 +275,7 @@ static void vcap_poll(void)                             /* main loop, every fram
     uint32_t k[2], e[2], cap[2], p;
     for (p = 0; p < 2u; p++) {
         k[p] = vc_voice(&trk[p]);
-        e[p] = vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)]);
+        e[p] = vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)], trk[p].p);
     }
     vcap_worst = vc_caps(k, e, cap, duell_mode_req == DM_LAYER);
     for (p = 0; p < 2u; p++)

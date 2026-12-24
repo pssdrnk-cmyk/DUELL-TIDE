@@ -201,7 +201,7 @@ static void clean(track_t *t)
 #define MAXK 64
 static double note_cost(uint32_t e, uint32_t k, double *first)
 {
-    uint32_t cap = vc_eng_cap(ENGINES[e]), nh = cap < 5u ? cap : 5u;
+    uint32_t cap = vc_eng_cap(ENGINES[e], trk[0].p), nh = cap < 5u ? cap : 5u;
     double c0, c1, cn, v;
     scn_t s = blank(DM_STEREO);
     s.e[0] = (int)e, s.k[0] = (int)k, s.n[0] = 0;
@@ -266,7 +266,7 @@ int main(int argc, char **argv)
                     trk[p].p[P_VOICE] = V_POLY;
                     trk[p].p[P_AMODE] = 0;
                     mixblocks(40);
-                    for (i = 0; i < (n ? 4u : 1u) && i < vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)]); i++)
+                    for (i = 0; i < (n ? 4u : 1u) && i < vc_eng_cap(ENGINES[eng_idx(trk[p].eng_req)], trk[p].p); i++)
                         trk_note_on(&trk[p], (uint8_t)(N8[i] + 7u * p), 100);
                     c[n] = measure();
                     c[n] = c[n] / (g_voices > 0 ? 1.0 : 1.0);

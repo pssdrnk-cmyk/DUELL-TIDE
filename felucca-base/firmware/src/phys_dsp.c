@@ -110,10 +110,10 @@ static uint32_t px_exp2(int32_t x)
 /* DaisySP's fasttan of ResonatorSvf: tan(pi f) ~ f (pi + f^2 (a + b f^2)); f Q32 (< 0.5), Q28 */
 static int32_t px_fasttan(uint32_t f)
 {
-    int64_t x = f >> 1, x2 = (x * x) >> 31;              /* Q31 */
-    int64_t p = 169584874 + ((935957068 * x2) >> 31);    /* a + b f^2, Q24 */
-    p = 52707179 + ((x2 * p) >> 31);                     /* pi + ..., Q24 */
-    return (int32_t)((x * p) >> 27);
+    uint32_t x = f >> 1, x2 = (uint32_t)(((uint64_t)x * x) >> 31);   /* Q31; every factor is positive and fits 32 bits (b27: the same values, without the 64-bit signs) */
+    uint32_t p = 169584874u + (uint32_t)(((uint64_t)935957068u * x2) >> 31);   /* a + b f^2, Q24 */
+    p = 52707179u + (uint32_t)(((uint64_t)x2 * p) >> 31);   /* pi + ..., Q24 */
+    return (int32_t)(((uint64_t)x * p) >> 27);
 }
 
 /* atan(x), 0 <= x <= 1, Q30 in and out (odd polynomial, error ~1e-5) */
@@ -200,18 +200,26 @@ static inline void px_csvf_pass(const px_csvf_t *c, px_csvf_st_t *s, int32_t in)
 }
 
 /* ------------------------------------------------------------- Modal --- */
+/* A mode is DaisySP's ResonatorSvf band-pass (a trapezoidal state-variable filter: v = s1 + gh (x - rpg s1 - s2), s1' = 2 v - s1, s2' = s2 + 2 g v), written (b27) with
+ * h = 1 / (1 + g / q + g^2) and s2 as z = s2 / (2 g 2^sh):  v = h s1 - K z + g h x,  s1' = 2 v - s1,  z' = z + (v >> sh).  The same filter with two multiplications a
+ * sample while it rings, not four; sh (2 g 2^sh is 1 .. 2, for g >= 1/2 sh is 0) keeps z as fine as s2 was */
 typedef struct {
-    int32_t s[PX_NMODE][2];                              /* mode states (s1, s2), Q22 */
+    int32_t h, K, gh;                                    /* Q30; K = 2 g^2 h 2^sh, below 2 */
+    int32_t a;                                           /* the mode's gain, Q30 */
+    uint32_t sh, zs;                                     /* zs: 2 g 2^sh, Q27 (what z counts in) */
+} px_mode_t;
+typedef struct {
+    int32_t s[PX_NMODE][2];                              /* mode states (s1, z), Q22 */
+    px_mode_t m[PX_NMODE];                               /* the modes' coefficients, kept while what they come from stays */
+    int32_t key[5];                                      /* .. which is this: the note, STRC / HARM, brightness, damping, POS */
+    uint8_t n;                                           /* modes below 0.499 */
+    uint8_t trig;
     int32_t e1, e2;                                      /* exciter (ResonatorSvf<1>, low-pass), Q24 */
     uint32_t rng;
     int32_t benv;                                        /* MEMB: the pitch bend after a strike, Q16 (1 at it) */
-    uint8_t trig;
 } px_modal_t;
 
-typedef struct { int32_t g, rpg, gh, a; } px_mode_t;    /* px_svf_t + the mode's gain (Q28) */
 typedef struct {                                         /* per block */
-    px_mode_t m[PX_NMODE];
-    uint32_t n;                                          /* modes below 0.499 */
     px_svf_t ex;                                         /* exciter low-pass */
     int32_t strike;                                      /* strike impulse, Q16 (0 = sustained) */
     uint32_t dust_thr;                                   /* Dust: hit when rand < thr (Q32) */
@@ -242,14 +250,16 @@ static __attribute__((noinline)) void px_modal_exciter(px_modal_blk_t *B, px_mod
     uint32_t cut;
     uint64_t fr;
     int32_t ex;
+    B->strike = 0;
+    B->dust_thr = 0;
+    if (!bow && !M->trig && !(M->e1 | M->e2))            /* at rest (a struck note once the strike has rung out): px_modal_run does not read the rest */
+        return;
     /* exciter low-pass: cutoff = min(f 2^((b (2 - b) - 0.5) range / 12), 0.499). from the key's BRIT, not from b (the velocity's accent): a resonant low-pass swept across the modes
      * (and the strike's 1 / cut) made the level fall as the velocity rose, by up to 4 dB and more (VELOCITY_AFTERTOUCH_V1.md 10) */
     ex = (int32_t)(((int64_t)px_m(brightness, 131072 - brightness, 16) - 32768) * (bow ? 36 : 60) / 12);   /* octaves, Q16 */
     fr = ((uint64_t)f0c * (bow ? 4u : 2u) * px_exp2(ex)) >> 16;
     cut = fr > 2143260078u ? 2143260078u : fr < 65536u ? 65536u : (uint32_t)fr;
     px_svf_coef(&B->ex, cut, bow ? 179u : 384u);         /* q 0.7 / 1.5 */
-    B->strike = 0;
-    B->dust_thr = 0;
     if (bow) {                                           /* Dust: density 0.3 (5e-5 + (1 - 5e-5) b^4) */
         int32_t dn = px_m(brightness, brightness, 16), df;
         dn = px_m(dn, dn, 16);
@@ -277,6 +287,62 @@ static uint64_t px_modal_q(int32_t structure, int32_t b, int32_t d, int32_t *ql)
     return ((uint64_t)500 * px_exp2((int32_t)(((int64_t)d * 870537) >> 16))) >> 8;
 }
 
+/* a 64 / 32 division whose quotient fits 32 bits, on the chip's own divider: the open clang takes it only when it cannot see that the divisor's upper half is 0 anyway (else it calls
+ * __udivdi3, about 100 instructions) */
+static inline uint32_t px_div(uint64_t n, uint32_t d)
+{
+#ifdef FM1_KEEP
+    FM1_KEEP(d);
+#endif
+    return (uint32_t)(n / d);
+}
+static inline uint32_t px_nlz(uint32_t x)                /* leading zeros, x > 0 */
+{
+    uint32_t n = 0;
+    if (x < 1u << 16) n = 16u, x <<= 16;
+    if (x < 1u << 24) n += 8u, x <<= 8;
+    if (x < 1u << 28) n += 4u, x <<= 4;
+    if (x < 1u << 30) n += 2u, x <<= 2;
+    return n + (x < 1u << 31);
+}
+
+/* mode i at f (cycles Q32, < 0.499) with the Q q8 (Q8, >= 1), its gain a (Q30). Rounded so that a mode never rings longer than it should: the divisor up, h down */
+static __attribute__((noinline)) void px_mode_set(px_modal_t *M, uint32_t i, uint32_t f, uint32_t q8, int32_t a)
+{
+    px_mode_t *c = &M->m[i];
+    uint32_t g = (uint32_t)px_fasttan(f), n = px_nlz(q8), q = n >= 5u ? q8 << (n - 5u) : q8 >> (5u - n);   /* q: 2^26 .. 2^27, its 1.0 is 2^(n + 3) */
+    uint32_t qg = (uint32_t)(((uint64_t)q * g) >> 28) + 1u, h, zs;
+    h = px_div((uint64_t)q << 30, q + (uint32_t)(((uint64_t)qg * g) >> 28) + (g >> (25u - n)) + 2u);       /* q / (q + q g^2 + g) */
+    c->h = (int32_t)h;
+    c->gh = (int32_t)(((uint64_t)g * h) >> 28);
+    c->sh = g < 1u << 27 ? px_nlz(g) - 4u : 0u;
+    zs = g << c->sh;                                     /* (2 g in Q27 is g in Q28) */
+    c->K = (int32_t)(((uint64_t)zs * (uint32_t)c->gh) >> 27);
+    c->a = a;
+    if (zs != c->zs) {                                   /* the state counts in the new unit from here on */
+        if (M->s[i][1])
+            M->s[i][1] = (int32_t)(((int64_t)M->s[i][1] * (int32_t)px_div((uint64_t)c->zs << 26, zs)) >> 26);
+        c->zs = zs;
+    }
+}
+
+/* are the modes to be worked out in this block? Only when what they come from moved (the key), so a held note that nothing moves costs its samples and the exciter alone */
+static uint32_t px_modes_due(px_modal_t *M, int32_t f0, int32_t st, int32_t b, int32_t d, int32_t pos)
+{
+    int32_t *k = M->key;
+    if (!((k[0] ^ f0) | (k[1] ^ st) | (k[2] ^ b) | (k[3] ^ d) | (k[4] ^ pos)) && M->n)
+        return 0;
+    k[0] = f0, k[1] = st, k[2] = b, k[3] = d, k[4] = pos;
+    return 1;
+}
+static void px_modes_done(px_modal_t *M, uint32_t n)
+{
+    uint32_t i;
+    M->n = (uint8_t)n;
+    for (i = n; i < PX_NMODE; i++)                       /* out of the band: silent */
+        M->s[i][0] = M->s[i][1] = 0;
+}
+
 /* ModalVoice::Process + Resonator::Process, the per-block part. f0: the note (cycles Q32);
  * structure, brightness, damping, accent, pos: Q16 0..1; bow: Q16, 0 = struck (ModalVoice
  * sustain off), > 0 = sustained by Dust at that level (sustain on) */
@@ -285,46 +351,34 @@ static __attribute__((noinline)) void px_modal_block(px_modal_blk_t *B, px_modal
 {
     int32_t b = brightness + px_m(accent >> 2, 65536 - brightness, 16);
     int32_t d = damping + px_m(accent >> 2, 65536 - damping, 16);
-    int32_t stiff = px_stiff(structure), st2, stretch = 65536, ql;
-    uint32_t i, phs;
+    int32_t stiff = px_stiff(structure), st2, stretch = 65536, ql, cs, c0, c1, c2;
+    uint32_t i;
     uint64_t q8, harm;
     /* the lowest mode is the note (b22). DaisySP and Rings hold the THIRD at 3 x the note (NthHarmonicCompensation(3)): a stiff bar then
      * sounded off key, STRC 116 (MARIMBA) an F for a C. The exciter keeps its place among the modes: it follows the third, as before */
     harm = ((uint64_t)f0 * (uint32_t)(65536 + stiff + px_m(stiff, stiff < 0 ? 60948 : 64225, 16))) >> 16;
     px_modal_exciter(B, M, harm > 0x40000000u ? 0x40000000u : (uint32_t)harm, brightness, b, d, accent, bow);
+    if (!px_modes_due(M, (int32_t)f0, structure, b, d, pos))
+        return;
     /* the modes */
     q8 = px_modal_q(structure, b, d, &ql);
     st2 = stiff;
     harm = f0;
-    phs = 0;
+    c0 = 1 << 30;                                        /* cos(2 pi pos i), Q30: c[i + 1] = 2 cos(2 pi pos) c[i] - c[i - 1] */
+    c1 = cs = px_sin(((uint32_t)pos << 16) + 0x40000000u);
     for (i = 0; i < PX_NMODE; i++) {
         uint64_t mf = (harm * (uint32_t)stretch) >> 16;
-        int32_t att, amp;
         if (mf >= 2143260078u)
             break;
-        att = 65536 - (int32_t)(mf >> 15);               /* 1 - 2 f */
-        amp = px_m(px_sin(phs + 0x40000000u), 16384, 16);   /* cos(2 pi pos i) / 4, Q30 * Q16 -> Q30 */
-        {
-            px_svf_t c;
-            px_svf_coef(&c, (uint32_t)mf, (uint32_t)(256u + ((mf * q8) >> 32)));
-            B->m[i].g = c.g;
-            B->m[i].rpg = c.rpg;
-            B->m[i].gh = c.gh;
-            B->m[i].a = px_m(amp, att, 18);              /* Q28 */
-        }
+        px_mode_set(M, i, (uint32_t)mf, (uint32_t)(256u + ((mf * q8) >> 32)), px_m(c0, 65536 - (int32_t)(mf >> 15), 18));   /* the gain: cos / 4 (1 - 2 f), Q30 */
         stretch += st2;
         st2 = px_m(st2, st2 < 0 ? 60948 : 64225, 16);    /* * 0.93 / 0.98 */
         harm += f0;
         q8 = (q8 * (uint32_t)ql) >> 16;
-        phs += (uint32_t)pos << 16;
+        c2 = 2 * px_m(cs, c1, 30) - c0;
+        c0 = c1, c1 = c2;
     }
-    B->n = i;
-    for (; i < PX_NMODE; i++)                            /* out of the band: silent */
-        M->s[i][0] = M->s[i][1] = 0;
-    for (i = 0; i < B->n; i++) {                         /* bound the states at +-64 (far beyond any real use): */
-        M->s[i][0] = px_clamp(M->s[i][0], -(1 << 28), 1 << 28);   /* every sum of the next block fits */
-        M->s[i][1] = px_clamp(M->s[i][1], -(1 << 28), 1 << 28);   /* in 32 bits */
-    }
+    px_modes_done(M, i);
 }
 
 /* ----------------------------------------------------------- Membrane --- */
@@ -359,6 +413,8 @@ static __attribute__((noinline)) void px_memb_block(px_modal_blk_t *B, px_modal_
     if (f > 0x40000000u)
         f = 0x40000000u;
     px_modal_exciter(B, M, (uint32_t)f, brightness, b, d, accent, 0);
+    if (!px_modes_due(M, (int32_t)f, harm, b, d, pos))
+        return;
     q8 = px_modal_q(0, b, d, &ql);
     w[0] = 65536 - px_m(pos, 39322, 16);                 /* m = 0: 1 at the centre, 0.4 at the rim */
     w[1] = pm > 65536 ? 65536 : pm;                      /* m > 0: (1.5 pos)^m, at most 1 */
@@ -367,81 +423,96 @@ static __attribute__((noinline)) void px_memb_block(px_modal_blk_t *B, px_modal_
     for (i = 0; i < PX_NMEMB; i++) {
         uint32_t r = PX_MEMB_IDEAL[i] + (uint32_t)px_m((int32_t)(PX_MEMB_LOADED[i] - PX_MEMB_IDEAL[i]), harm, 16);
         uint64_t mf = (f * r) >> 16;
-        px_svf_t c;
         if (mf >= 2143260078u)
             break;
-        px_svf_coef(&c, (uint32_t)mf, (uint32_t)(256u + ((mf * q8) >> 32)));
-        B->m[i].g = c.g;
-        B->m[i].rpg = c.rpg;
-        B->m[i].gh = c.gh;
-        inv = (int32_t)(((uint64_t)1 << 32) / r);
-        B->m[i].a = px_m(px_m(w[PX_MEMB_M[i]] << 14, 65536 - (int32_t)(mf >> 15), 18),   /* w (1 - 2 f) / ratio^2, */
-                         px_m(inv, inv, 16), 16);        /* Q28: a mode's level from the strike rises as ratio^2 */
+        inv = (int32_t)(0xFFFFFFFFu / r);                /* (r >= 65536) */
+        px_mode_set(M, i, (uint32_t)mf, (uint32_t)(256u + ((mf * q8) >> 32)),
+                    px_m(px_m(w[PX_MEMB_M[i]] << 14, 65536 - (int32_t)(mf >> 15), 16),   /* w (1 - 2 f) / ratio^2, */
+                         px_m(inv, inv, 16), 16));       /* Q30: a mode's level from the strike rises as ratio^2 */
         q8 = (q8 * (uint32_t)ql) >> 16;
     }
-    B->n = i;
-    for (; i < PX_NMODE; i++)
-        M->s[i][0] = M->s[i][1] = 0;
-    for (i = 0; i < B->n; i++) {
-        M->s[i][0] = px_clamp(M->s[i][0], -(1 << 28), 1 << 28);
-        M->s[i][1] = px_clamp(M->s[i][1], -(1 << 28), 1 << 28);
-    }
+    px_modes_done(M, i);
 }
 
-/* n (<= 32) samples: out[i] = the resonator (Q20), aux[i] = the exciter (Q20). The exciter first (skipped
- * once a strike has rung out), then the modes */
-static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *out, int32_t *aux, uint32_t n)
+/* n (<= 32) samples: out[i] = the resonator (Q20), aux[i] = the exciter (Q20). 0: the exciter is at rest and aux was not written. The exciter first (skipped
+ * once a strike has rung out), then the modes, one after the other through the block: a mode's values stay in the registers (b27; before, sample by sample, every mode
+ * loaded and stored six words a sample) */
+static uint32_t px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *restrict out, int32_t *restrict aux, uint32_t n)
 {
-    uint32_t i, k, nm = B->n;
+    uint32_t i, k, nm = M->n, hit = 0;
     int32_t x[32];
     if (n > 32u)
         n = 32u;
-    for (i = 0; i < n; i++)                              /* (no else below: a cold block after the function, */
-        aux[i] = x[i] = 0;                               /* jumping back, reads as a loop to the budget) */
-    if (B->dust_thr || B->strike || M->e1 || M->e2) {
-        int32_t e1 = M->e1, e2 = M->e2, t, bp, big = 0;
-        uint32_t rs = M->rng;
-        const px_svf_t ex = B->ex;
-        for (i = 0; i < n; i++) {                        /* ResonatorSvf<1>, low-pass */
-            int64_t in = 0;
-            if (B->dust_thr) {                           /* Dust */
-                uint32_t u = xs32(&rs);
-                if (u < B->dust_thr)
-                    in = (int64_t)(((((uint64_t)u * B->dust_inv) >> 32) * (uint32_t)B->dust_gain) >> 7);   /* Q24 */
-            } else if (!i && B->strike) {
-                in = (int64_t)B->strike << 8;
-            }
-            t = (int32_t)((ex.gh * (in - px_m(ex.rpg, e1, 28) - e2)) >> 30);
-            bp = e1 + t;
-            e1 = bp + t;
-            t = px_m(ex.g, bp, 28);
-            bp = e2 + t;                                 /* lp */
-            e2 = bp + t;
-            aux[i] = (bp >> 4) - (B->dust_thr ? B->dust_dc : 0);
-            x[i] = bp >> 2;                              /* the modes run in Q22 */
-            big |= (bp + 256) >> 9;                      /* |lp| >= 256 (Q24) somewhere in the block */
+    for (i = 0; i < n; i++)
+        out[i] = 0;
+    if (B->dust_thr || B->strike || M->e1 || M->e2) {    /* ResonatorSvf<1>, low-pass, in the form of px_mode_t's note: v = h e1 + gh (in - e2) */
+        int32_t e1 = M->e1, e2 = M->e2, v, lp, big = 0, gh = B->ex.gh, g = B->ex.g, h = (1 << 30) - (int32_t)(((int64_t)gh * B->ex.rpg + (1 << 28) - 1) >> 28);
+        uint32_t rs = M->rng, thr = B->dust_thr;
+        i = 0;
+        if (B->strike) {                                 /* the strike, one sample; it can be more than 32 bits hold */
+            v = (int32_t)(((int64_t)h * e1 + (int64_t)gh * (((int64_t)B->strike << 8) - e2)) >> 30);
+            e1 = 2 * v - e1;
+            v = px_m(g, v, 28);
+            lp = e2 + v;
+            e2 = lp + v;
+            aux[0] = lp >> 4;
+            x[0] = lp >> 2;
+            big = (lp + 256) >> 9;
+            i = 1;
         }
-        if (!big && !B->dust_thr && e1 > -256 && e1 < 256 && e2 > -256 && e2 < 256)
+        for (; i < n; i++) {
+            int32_t in = -e2;
+            if (thr) {                                   /* Dust */
+                uint32_t u = xs32(&rs);
+                if (u < thr)
+                    in += (int32_t)(((((uint64_t)u * B->dust_inv) >> 32) * (uint32_t)B->dust_gain) >> 7);   /* Q24 */
+            }
+            v = (int32_t)(((int64_t)h * e1 + (int64_t)gh * in) >> 30);
+            e1 = 2 * v - e1;
+            v = px_m(g, v, 28);
+            lp = e2 + v;
+            e2 = lp + v;
+            aux[i] = lp >> 4;
+            x[i] = lp >> 2;                              /* the modes run in Q22 */
+            big |= (lp + 256) >> 9;                      /* |lp| >= 256 (Q24) somewhere in the block */
+        }
+        if (thr)
+            for (i = 0; i < n; i++)
+                aux[i] -= B->dust_dc;
+        if (!big && !thr && e1 > -256 && e1 < 256 && e2 > -256 && e2 < 256)
             e1 = e2 = 0;                                 /* rung out (-96 dB) */
         M->e1 = px_clamp(e1, -(1 << 30), 1 << 30);
         M->e2 = px_clamp(e2, -(1 << 30), 1 << 30);
         M->rng = rs;
+        hit = 1;
     }
-    for (i = 0; i < n; i++) {                            /* the modes, band-pass */
-        int64_t acc = 0;
-        const px_mode_t *c = B->m;
-        int32_t (*st)[2] = M->s, xi = x[i];
-        for (k = 0; k < nm; k++, c++, st++) {
-            int32_t s1 = st[0][0], s2 = st[0][1], t, v;
-            t = px_m(c->gh, xi - px_m(c->rpg, s1, 28) - s2, 30);
-            v = s1 + t;
-            st[0][0] = v + t;
-            t = px_m(c->g, v, 28);
-            st[0][1] = s2 + t + t;
-            acc += (int64_t)c->a * v;
+    for (k = 0; k < nm; k++) {                           /* the modes, band-pass */
+        const px_mode_t *c = &M->m[k];
+        int32_t h = c->h, K = c->K, a = c->a, v;
+        int32_t s1 = px_clamp(M->s[k][0], -(1 << 28), 1 << 28), z = px_clamp(M->s[k][1], -(1 << 28), 1 << 28);   /* (+-64, far beyond any real use: every sum fits 32 bits) */
+        uint32_t sh = c->sh;
+        if (hit) {
+            int32_t gh = c->gh;
+            for (i = 0; i < n; i++) {
+                v = (int32_t)(((int64_t)h * s1 - (int64_t)K * z + (int64_t)gh * x[i]) >> 30);
+                s1 = 2 * v - s1;
+                z += v >> sh;
+                out[i] += (int32_t)(((int64_t)a * v) >> 32);   /* Q30 * Q22 -> Q20 */
+            }
+        } else if ((uint32_t)(s1 + 64) < 128u && (uint32_t)(z + 64) < 128u) {
+            s1 = z = 0;                                  /* rung out (-96 dB): this mode costs nothing until the next strike */
+        } else {
+            for (i = 0; i < n; i++) {
+                v = (int32_t)(((int64_t)h * s1 - (int64_t)K * z) >> 30);
+                s1 = 2 * v - s1;
+                z += v >> sh;
+                out[i] += (int32_t)(((int64_t)a * v) >> 32);
+            }
         }
-        out[i] = (int32_t)(acc >> 30);                   /* Q28 * Q22 -> Q20 */
+        M->s[k][0] = s1;
+        M->s[k][1] = z;
     }
+    return hit;
 }
 
 /* ------------------------------------------------------------ String --- */

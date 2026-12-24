@@ -427,7 +427,7 @@ static void midi_pkt(uint32_t st, uint32_t d1, uint32_t d2)   /* as usb.c: the q
  * until DUELL 0.2.9 retired SAMPLE))
  * play random notes on and off for
  * 6 s, up to 8 held each; after every block: at most 8 part voices active, none still fading (a stolen voice
- * fades within its one block), the PHYS part at most 3; then all off: every voice free */
+ * fades within its one block), the PHYS part (MODAL) at most its 8; then all off: every voice free */
 static int chk_budget(char *msg, uint32_t n)
 {
     static const uint8_t E[NPART][2] = {{0, 1}, {1, 1}, {ENGI_PHYS, 1}, {ENGI_WAVE, 0}};   /* (SAMPLE PERC until 1.0.2, SAMPLE PIANO until 0.2.8) */
@@ -469,10 +469,10 @@ static int chk_budget(char *msg, uint32_t n)
                 trk_note_off(&trk[p], k);
     rel_at = fpos;
     finish();
-    snprintf(msg, n, "4 POLY parts, random notes: at most %u voices active (budget %u), PHYS part at most %u (cap 3), "
+    snprintf(msg, n, "4 POLY parts, random notes: at most %u voices active (budget %u), PHYS part at most %u (cap 8), "
              "%u voices taken, %u still fading after their block, all free %.2f s after the note-offs",
              worst, VPOOL, vworst, voice_kills - kills0, fading, R.free_s);
-    return worst <= VPOOL && vworst <= 3u && !fading && R.free_s >= 0 && voice_kills > kills0;
+    return worst <= VPOOL && vworst <= PHYS_N[PM_MODAL] && !fading && R.free_s >= 0 && voice_kills > kills0;
 }
 
 /* MIDI packets in one audio block can reuse a voice before its stolen tail fades. */
@@ -774,7 +774,7 @@ static int chk_keep_mono(char *m, uint32_t n) { return chk_keep(m, n, V_MONO); }
 static int chk_keep_legato(char *m, uint32_t n) { return chk_keep(m, n, V_LEGATO); }
 static int chk_keep_unison(char *m, uint32_t n) { return chk_keep(m, n, V_UNISON); }
 
-/* the PHYS engine's cap: 8 keys in POLY and in UNISON (alone: the budget does not limit it) */
+/* the PHYS engine's cap (b27: by MODEL; MODAL 8 in POLY, 3 in UNISON): 8 keys in either (alone: the budget does not limit it) */
 static int chk_engine_cap(char *msg, uint32_t n)
 {
     uint32_t mode, k, i, most[2] = {0, 0};
@@ -800,9 +800,9 @@ static int chk_engine_cap(char *msg, uint32_t n)
         if (!parts_free())
             most[mode] = 99;
     }
-    snprintf(msg, n, "PHYS engine, 8 keys: at most %u voices in POLY, %u in UNISON (cap 3); freed after release",
+    snprintf(msg, n, "PHYS engine, 8 keys: at most %u voices in POLY, %u in UNISON (caps 8 and 3); freed after release",
              most[0], most[1]);
-    return most[0] == 3u && most[1] == 3u;
+    return most[0] == PHYS_N[PM_MODAL] && most[1] == PHYS_UNI;
 }
 
 /* no hanging notes: 6 s of random MIDI note-ons / offs on channels 1..4 (the parts), 5, 10 and 16 (ignored
@@ -1163,7 +1163,9 @@ int main(int argc, char **argv)
                    "# delay feedback rounded, tails end in exact silence), the SHIM rework. (3) The rest: the velocity accent and PHYS exciter brightness from the key (not the velocity), the string loop's\n"
                    "# tuning (phys_dsp.c), PHASE's bend, and the factory sounds' new recipes, TRANS and End B as values (tools/duell_sounds.py): the sound/ renders and the PHYS / PHASE / VOICE presets.\n"
                    "# b22, on purpose: MOOR WIND, DUST BED and TAPE HISS got new values (tools/duell_sounds.py), VENT SHAFT and HISS CHORD are new on NOISE; ATMOS is new, and CITY RAIN, INSECT NIGHT, LEAVES\n"
-                   "# and NIGHT WIND are its sounds; IRON WORKS, RAIN STRINGS and SOFT EP have a new index and the same hash.\n");
+                   "# and NIGHT WIND are its sounds; IRON WORKS, RAIN STRINGS and SOFT EP have a new index and the same hash.\n"
+                   "# b27, on purpose, the 22 of PHYS: MODAL's and MEMB's filter written with half the arithmetic (phys_dsp.c px_mode_t) and the level of all four models in one factor (eng_phys.c): the same sound,\n"
+                   "# residual -45 .. -65 dB, the level within 0.01 dB (work of 2026-12-24: 13 factory sounds, 4 keys, still / vibrato / knobs turned, old against new).\n");
         for (i = g0; i < g1; i++)
             fprintf(f, "%s %016llx\n", J[i].name, (unsigned long long)J[i].r.hash);
         fclose(f);

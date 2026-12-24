@@ -62,14 +62,12 @@
  * critical-path row, rounded up (the model charges one row on both paths; only WAVE differs by more than 3 %: 93 one core, 119 on the critical path) */
 static const struct { const engine_t *e; uint16_t c; } BD_ENG[] = {   /* (cal) */
     {&ENG_ANALOG, 115}, {&ENG_FM6, 152},
-    {&ENG_WHEEL, 154}, {&ENG_PHYS, 406}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120}, {&ENG_ATMOS, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
+    {&ENG_WHEEL, 154}, {&ENG_PHYS, 330}, {&ENG_NOISE, 87}, {&ENG_WAVE, 119}, {&ENG_GROUND, 120}, {&ENG_ATMOS, 120},   /* (GROUND, b22: not on the unit's counter yet. 145 instructions a sample in the unit's build, 0.64 x ANALOG and 0.25 x PHYS on the host: 75 .. 110 by either; charged above that) */
 };
-/* PHYS is charged 406 for every model but STRING (the unit's COST-CAL row, MODAL's dearest sound; audit Q14). On the host the other models cost less: STRING about 0.48 x, MEMB 0.72 x, SYMP 0.86 x (the dearest factory sound of
- * each model against MODAL's; tests/phys_cost_probe.c, host_tests.sh physcost; the audit's wall-clock ratios were SYMP 0.65, a plain string 0.35 .. 0.5). Those are the EXPECTED values of the unit's per-model rows
- * (tools/bench_suites/PHYS-MODELS.txt, jam_dev.py measure); the charge of the others stays 406 until the unit has measured them. */
-#ifndef BD_PHYS_STRING
-#define BD_PHYS_STRING 300u     /* .. but STRING, measured on the unit (b23, 2026-12-23: a third note on both parts costs NYLON GUT 9 % of a half, ROSEWOOD, a MODAL, 13 %, which is the 406 above) */
-#endif
+/* PHYS by MODEL (b27; 406 for all but STRING, 300, before). Measured on the unit, 2026-12-24: the load over 2 to 5 notes on both parts, the notes struck again twice a second. One more note on both parts costs
+ * MODAL 9.5 % of a half with a 24 dB filter and a TWIN (10 with LFO 1 on the pitch, which has every mode worked out anew in every block), STRING 7.7 with a 12 dB filter, SYMP 8 .. 11; with the render switched off
+ * the same MODAL sound costs 4. So 5.5 .. 6 % are MODAL's own, STRING's about the same, SYMP's 9: 197, 187 and 295 of the units here, 5 to 12 % on top. MEMB has fewer modes than MODAL and the same code */
+static const uint16_t BD_PHYS[PM_COUNT] = {[PM_MODAL] = 210, [PM_STRING] = 210, [PM_MEMB] = 210, [PM_SYMP] = 330};
 #define BD_ENG_DEF 200u         /* an engine not in the table: above the dearest of the normal ones */
 #define BD_PART_ON 64u          /* the part's own work while it sounds, once whatever the number of notes (cal: the first note's extra over the next ones, 39 .. 64) */
 #define BD_MORPH 16u            /* the MORPH a voice */
@@ -177,18 +175,18 @@ static void bd_part(const track_t *t, bd_part_t *r)
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];   /* (the sound's engine: a switch fades first, eng_req leads) */
     const int16_t *p = t->p;
     uint32_t i, sl, bands, pi = (uint32_t)(t - trk), by = pi < 2u ? byp_m[pi] : 0u;   /* by: the BYPASS switches of the part (SAT, INSERT and EQ bypassed measured as not running) */
-    uint32_t string;                                    /* PHYS on MODEL STRING, at both morph ends too: BD_PHYS_STRING */
+    uint32_t phys;                                      /* PHYS: the price of its MODEL, the dearer of the morph's two ends: BD_PHYS */
     uint32_t tide = 0, tide_v = 0;                      /* TIDE's DSP items of the part (BD_TIDE_*) */
     uint32_t sat = p[P_DIST] != 0;                      /* SAT on in the live values or at either morph end as it sounds */
     bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0};            /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
     memset(r, 0, sizeof *r);
-    r->cap = vc_eng_cap(e);
+    r->cap = vc_eng_cap(e, p);                          /* (PHYS: by its MODEL, the fewer of the morph's two ends below) */
     r->cap = r->cap < NOTES_MAX ? r->cap : NOTES_MAX;
     r->cap = r->cap < NVOICE ? r->cap : NVOICE;
     if (p[P_MUTE])
         return;                                         /* a muted part costs nothing */
     r->on = 1;
-    string = e == &ENG_PHYS && p[P_E0] == PM_STRING;
+    phys = BD_PHYS[(uint32_t)p[P_E0] % PM_COUNT];
     r->eng = BD_ENG_DEF;
     for (i = 0; i < NELEM(BD_ENG); i++)
         if (BD_ENG[i].e == e)
@@ -206,7 +204,10 @@ static void bd_part(const track_t *t, bd_part_t *r)
             else
                 bd_end(t, mp, k, q);
             s1 = bd_slope(e, v);
-            string &= v[P_E0] == PM_STRING;
+            if (e == &ENG_PHYS) {
+                r->cap = phys_cap(v) < r->cap ? phys_cap(v) : r->cap;
+                phys = BD_PHYS[(uint32_t)v[P_E0] % PM_COUNT] > phys ? BD_PHYS[(uint32_t)v[P_E0] % PM_COUNT] : phys;
+            }
             sat |= v[P_DIST] != 0;                      /* (SAT is charged from the played ends like the filters and the TWIN) */
             if (v != p)
                 bd_tw_of(&w, e, v);                     /* (the live TWIN: bd_feat) */
@@ -232,8 +233,8 @@ static void bd_part(const track_t *t, bd_part_t *r)
                    : (morph_wlvl ? BD_TIDE_WASH_REST : 0u);   /* (the part's fixed cost below; at rest only the wash's meter runs: bd_where) */
         r->ext += tide_v;
     }
-    if (string)
-        r->eng = BD_PHYS_STRING;
+    if (e == &ENG_PHYS)
+        r->eng = phys;
     r->filt = sl == 3u ? BD_FACID : sl == 2u ? BD_F24 : sl ? BD_F12 : 0;
     if (mods_off & MODS_PFX)                            /* (GLO > MODULES, PART FX OFF: the part's DIST, INSERT, EQ and DUCK are skipped, fx.c: they cost nothing) */
         by |= BY_INS | BY_SAT | BY_EQ;
