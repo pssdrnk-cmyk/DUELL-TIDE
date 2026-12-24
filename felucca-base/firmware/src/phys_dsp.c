@@ -268,6 +268,7 @@ static __attribute__((noinline)) void px_modal_exciter(px_modal_blk_t *B, px_mod
         B->dust_inv = (uint32_t)(((uint64_t)1 << 47) / B->dust_thr);
         B->dust_gain = px_m(px_m(px_m(262144 - 3 * df, accent, 16), bow, 16), (int32_t)px_exp2(-px_m(d, 217579, 16)), 16);
         B->dust_dc = (int32_t)(((uint64_t)B->dust_thr * (uint32_t)B->dust_gain) >> 29);
+        M->trig = 0;                                     /* (a bowed note has no strike: it does not come later either, when BOW goes to 0) */
     } else if (M->trig) {                                /* the strike: amplitude 2^(2 cut^2) / cut */
         int32_t amp = px_m(7864 + px_m(5243, accent, 16), 65536 - (d >> 1), 16);   /* (0.12 + 0.08 a)(1 - d / 2) */
         uint32_t c2 = (uint32_t)(((uint64_t)cut * cut) >> 32);
@@ -375,7 +376,7 @@ static __attribute__((noinline)) void px_modal_block(px_modal_blk_t *B, px_modal
         st2 = px_m(st2, st2 < 0 ? 60948 : 64225, 16);    /* * 0.93 / 0.98 */
         harm += f0;
         q8 = (q8 * (uint32_t)ql) >> 16;
-        c2 = 2 * px_m(cs, c1, 30) - c0;
+        c2 = (int32_t)(2u * (uint32_t)px_m(cs, c1, 30) - (uint32_t)c0);   /* (unsigned: at POS 0 the doubled product passes 2^31) */
         c0 = c1, c1 = c2;
     }
     px_modes_done(M, i);
@@ -591,6 +592,7 @@ static __attribute__((noinline)) void px_string_block(px_string_blk_t *B, px_str
         B->dust_inv = (uint32_t)(((uint64_t)1 << 47) / B->dust_thr);
         B->dust_gain = px_m(px_m(px_m(524288 - 6 * dfx, accent, 16), bow, 16), (int32_t)px_exp2(-px_m(d, 217579, 16)), 16);
         B->dust_dc = (int32_t)(((uint64_t)B->dust_thr * (uint32_t)B->dust_gain) >> 29);
+        S->bk = S->bn + S->bd;                           /* (bowed: the strike's burst does not come later, when BOW goes to 0) */
     }
     /* String::ProcessInternal; with nl < 0 it runs with |nl| (CURVED_BRIDGE) */
     B->curved = nl < 0;

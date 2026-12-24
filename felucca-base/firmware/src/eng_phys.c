@@ -55,8 +55,10 @@ static const int32_t PHYS_KNEE[PM_COUNT] = {PK(28000), PK(12000), PK(50600), PK(
 /* the part's region: this head, then the slots, PHYS_SZ[model] bytes each. The slots of two models overlap, so a MODEL change makes every voice's state void (live) */
 typedef struct {
     uint32_t lay;                /* the model the slots are laid out for + 1 (0: none yet, the region as eng_mem_claim leaves it) */
-    uint8_t live[NVOICE];        /* voice i's slot holds that model's state */
+    uint8_t live[NVOICE];        /* voice i: PH_STATE its slot holds that model's state, PH_HIT its strike is still to come (from the note-on to the voice's next block: a MODEL change
+                                  * in between, a crossing's middle, keeps it) */
 } phys_head_t;
+enum { PH_STATE = 1u, PH_HIT = 2u };
 typedef union {
     px_modal_t m;                /* MODAL, MEMB */
     px_string_t s;
@@ -109,11 +111,13 @@ static phys_slot_t *phys_slot_of(track_t *t, voice_t *v, uint32_t md, uint8_t **
     if (h->lay != md + 1u) {                             /* another model's slots: no voice's state is good any more */
         h->lay = md + 1u;
         for (i = 0; i < NVOICE; i++)
-            h->live[i] = 0;
+            h->live[i] &= PH_HIT;
     }
     i = (uint32_t)(v - t->v);
-    if (i >= PHYS_N[md])
+    if (i >= PHYS_N[md]) {
+        h->live[i] = 0;
         return 0;
+    }
     *live = &h->live[i];
     return (phys_slot_t *)((uint8_t *)(h + 1) + i * PHYS_SZ[md]);
 }
@@ -122,7 +126,7 @@ static phys_slot_t *phys_slot_of(track_t *t, voice_t *v, uint32_t md, uint8_t **
 static void phys_reset(phys_slot_t *S, uint8_t *live, uint32_t md, uint32_t seed)
 {
     memset(S, 0, PHYS_SZ[md]);                           /* (libc.c: a word at a time; no more than the slot: the next voice's lies behind it) */
-    *live = 1u;
+    *live |= PH_STATE;
     seed |= 1u;
     switch (md) {
     case PM_STRING:
@@ -136,24 +140,47 @@ static void phys_reset(phys_slot_t *S, uint8_t *live, uint32_t md, uint32_t seed
     }
 }
 
+static void phys_strike(phys_slot_t *S, uint32_t md)     /* (a retrigger strikes the ringing body again) */
+{
+    if (md == PM_MODAL || md == PM_MEMB)
+        S->m.trig = 1;
+    else                                                 /* STRNG, SYMP */
+        S->s.trig = 1;
+}
+
+/* the part sounds with another model than md: another voice holds a state of it */
+static int phys_other(const track_t *t, const voice_t *v, uint32_t md)
+{
+    const phys_head_t *h;
+    uint32_t i;
+    if (t < &trk[0] || t >= &trk[NLIVE])
+        return 0;
+    h = (const phys_head_t *)ENG_MEM(t - trk);
+    if (h->lay != md + 1u)
+        for (i = 0; i < NVOICE; i++)
+            if (&t->v[i] != v && t->v[i].active && (h->live[i] & PH_STATE))
+                return 1;
+    return 0;
+}
+
 static void phys_note_on(track_t *t, voice_t *v)
 {
     uint32_t md = (uint32_t)t->p[P_E0] % PM_COUNT;
+    int fresh = !v->env && !v->env_out;                  /* (not a retrigger) */
     uint8_t *live;
-    phys_slot_t *S = phys_slot_of(t, v, md, &live);
+    phys_slot_t *S;
+    if (phys_other(t, v, md)) {                          /* b27: the note-on sees the stored MODEL, the sound may be on the morph's other side (or a matrix route's): the slots stay as */
+        live = &((phys_head_t *)ENG_MEM(t - trk))->live[v - t->v];   /* they are, the voice's next block starts the note with the MODEL that sounds */
+        *live = (uint8_t)((fresh ? 0u : *live) | PH_HIT);
+        return;
+    }
+    S = phys_slot_of(t, v, md, &live);
     if (!S)
         return;
-    if ((!v->env && !v->env_out) || !*live)             /* a fresh voice (not a retrigger): from rest */
+    if (fresh || !(*live & PH_STATE))                    /* from rest */
         phys_reset(S, live, md, rng());
-    switch (md) {
-    case PM_MODAL:
-    case PM_MEMB:
-        S->m.trig = 1;                                 /* a retrigger strikes the ringing body again */
-        break;
-    default:                                             /* STRNG, SYMP */
-        S->s.trig = 1;
-        break;
-    }
+    phys_strike(S, md);
+    *live |= PH_HIT;
 }
 
 /* SYMP: the sympathetic strings' pitches (cycles Q32) by CHRD: a chord above the note, or ROOT */
@@ -185,8 +212,13 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         return;
     if (n > CTL)
         n = CTL;
-    if (!*live)                                          /* MODEL changed under a sounding note */
-        phys_reset(S, live, md, part_rand(t, &t->rngs));      /* (job 3: part 1 the shared generator, the others their own: voice.c part_rand) */
+    if (*live != PH_STATE) {
+        if (!(*live & PH_STATE))                         /* MODEL changed under a sounding note */
+            phys_reset(S, live, md, part_rand(t, &t->rngs));  /* (job 3: part 1 the shared generator, the others their own: voice.c part_rand) */
+        if (*live & PH_HIT)
+            phys_strike(S, md);
+        *live = PH_STATE;
+    }
     switch (md) {
     case PM_MODAL: {
         px_modal_blk_t B;

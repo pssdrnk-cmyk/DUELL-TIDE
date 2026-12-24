@@ -5,6 +5,8 @@
  *   SOUND   ten keys at once: that many voices sound, each from a slot of its own
  *   SLOTS   the slots lie inside the part's memory and do not overlap: a voice's render writes its own slot only; the voice past the last has none
  *   SWITCH  MODEL turned under held notes, there and back: no voice goes on with a state another model wrote over, the output stays in range
+ *   CROSS   (b27) a crossing between two sounds of different MODEL (MORPH TO, the fader jumps): a new note struck at any place of it sounds; a note-on that sees the other MODEL leaves
+ *           the part's other voices alone; BOW turned to 0 under a bowed note brings no late strike; leaving for another engine from side B, the note fades with its own MODEL
  *   phys_poly_test hash prints a hash of every PHYS factory sound, one key and three keys held for 2 s and let go (to compare two builds: up to three notes nothing changes)
  * Build: host_tests.sh, name physpoly */
 #define UI_TEST_NO_MAIN 1
@@ -91,12 +93,43 @@ static void keys(track_t *t, uint32_t n)
         run(4, 0);                                        /* (the note starts are spread over blocks: vs_block) */
     }
 }
+static int32_t cw[2][300u * CTL];
+static int32_t rec(int32_t *w, uint32_t blocks)          /* the left output into w; its peak */
+{
+    int32_t o[2 * CTL], pk = 0;
+    uint32_t b, i;
+    for (b = 0; b < blocks; b++) {
+        mix_block(o, CTL);
+        for (i = 0; i < CTL; i++) {
+            if (w)
+                *w++ = o[2 * i];
+            if (abs(o[2 * i]) > pk)
+                pk = abs(o[2 * i]);
+        }
+    }
+    return pk;
+}
+static track_t *sound(const char *name)                  /* a PHYS factory sound by name, dry */
+{
+    uint32_t k, e = 0;
+    boot();
+    while (ENGINES[e] != &ENG_PHYS)
+        e++;
+    for (k = 0; k < ds_count(e); k++)
+        if (!strcmp(ds_get(e, k)->name, name))
+            break;
+    preset_load(&trk[0], k, e);
+    run(60, 0);
+    frame();
+    trk[0].p[P_CHOR] = trk[0].p[P_DLY] = trk[0].p[P_REV] = trk[0].p[P_DIST] = trk[0].p[P_ITYPE] = trk[0].p[P_AMODE] = 0;
+    return &trk[0];
+}
 static uint8_t snap[ENG_MEM_PART];
 int main(int argc, char **argv)
 {
     static const char *const MN[PM_COUNT] = {"MODAL", "STRNG", "MEMB", "SYMP"};
     uint32_t md, i;
-    char s[160];
+    char s[200];
     if (argc > 1 && !strcmp(argv[1], "hash")) {
         hashes();
         return 0;
@@ -172,6 +205,97 @@ int main(int argc, char **argv)
         }
         snprintf(s, sizeof s, "SWITCH %s to each other model and back under eight keys: no stale state (%u), peak %d", MN[md], stale, pk);
         pcheck(s, !stale && n == 3u && pk > 200 && pk < 32768);
+    }
+    {
+        static const struct { const char *a, *b; } C[2] = {{"KALIMBA", "NYLON GUT"}, {"NYLON GUT", "KALIMBA"}};
+        uint32_t c, at, j, k, e = 0;
+        while (ENGINES[e] != &ENG_PHYS)
+            e++;
+        for (c = 0; c < 2u; c++) {
+            int32_t lo = 1 << 30;
+            uint32_t n = 0, sides = 0;
+            for (k = 0; strcmp(ds_get(e, k)->name, C[c].b); k++)
+                ;
+            for (at = 600; at < 960u; at += 9u) {         /* (the crossing's middle: the first note there takes the part to side B) */
+                int32_t pk = 0;
+                for (j = 0; j < 2u; j++) {
+                    track_t *t = sound(C[c].a);
+                    phys_head_t *h = (phys_head_t *)ENG_MEM(0);
+                    uint32_t lay;
+                    morph_to_sound(0, 1u, k);
+                    morph_set_fader(0);
+                    run(2000, 0);
+                    frame();
+                    trk_note_on(t, 45, 100);
+                    run(150, 0);
+                    morph_set_fader(127);
+                    run(at, 0);
+                    lay = h->lay;
+                    trk_note_on(t, 64, j ? 120 : 1);
+                    rec(cw[j], 200);
+                    sides |= j && lay != h->lay;
+                }
+                for (i = 0; i < 200u * CTL; i++)
+                    pk = abs(cw[1][i] - cw[0][i]) > pk ? abs(cw[1][i] - cw[0][i]) : pk;
+                lo = c || at > 700u ? (pk < lo ? pk : lo) : lo;   /* (KALIMBA itself hardly follows the velocity: only the places on side B) */
+                n++;
+            }
+            snprintf(s, sizeof s, "CROSS  %s to %s: a new note sounds at each of %u places in the middle, the quietest %d", C[c].a, C[c].b, n, lo);
+            pcheck(s, lo > 500 && sides);
+        }
+        for (c = 0; c < 2u; c++) {
+            track_t *t = sound(c ? "NYLON GUT" : "SINGING BOWL");
+            int32_t bow, end;
+            t->p[P_E6] = 120, t->p[P_E3] = 40, t->p[P_SUS] = 127;
+            run(40, 0);
+            trk_note_on(t, 52, 110);
+            run(1000, 0);
+            bow = rec(0, 400);
+            t->p[P_E6] = 0;
+            end = rec(0, 80);
+            snprintf(s, sizeof s, "BOW    %s: bowed %d, BOW turned to 0 under it %d: no late strike", c ? "STRNG" : "MODAL", bow, end);
+            pcheck(s, bow > 500 && end < bow + bow / 4);
+        }
+        {
+            int32_t held[2];
+            for (j = 0; j < 2u; j++) {
+                track_t *t = sound("NYLON GUT");
+                t->p[P_SUS] = 127, t->p[P_E3] = 110;
+                run(20, 0);
+                trk_note_on(t, 45, 110);
+                run(200, 0);
+                if (j) {
+                    t->p[P_E0] = PM_MODAL;
+                    trk_note_on(t, 100, 1);
+                    t->p[P_E0] = PM_STRING;
+                }
+                run(100, 0);
+                held[j] = rec(0, 200);
+            }
+            snprintf(s, sizeof s, "OTHERS a held string after a note-on that saw MODAL: %d, without one %d", held[1], held[0]);
+            pcheck(s, held[0] > 500 && held[1] > held[0] / 2);
+        }
+        {
+            track_t *t = sound("KALIMBA");
+            phys_head_t *h = (phys_head_t *)ENG_MEM(0);
+            uint32_t lay, same = 1;
+            for (k = 0; strcmp(ds_get(e, k)->name, "NYLON GUT"); k++)
+                ;
+            morph_to_sound(0, 1u, k);
+            morph_set_fader(127);
+            run(3000, 0);
+            frame();
+            trk_note_on(t, 45, 120);
+            run(40, 0);
+            lay = h->lay;
+            t->eng_req = (uint8_t)(e ? 0u : 1u);
+            for (i = 0; i < XF_BLOCKS; i++) {
+                run(1, 0);
+                same &= h->lay == lay;
+            }
+            snprintf(s, sizeof s, "FADE   from side B to another engine: the note fades with the MODEL it had (%u), not side A's from rest", lay - 1u);
+            pcheck(s, lay == PM_STRING + 1u && same);
+        }
     }
     printf("physpoly: %s\n", pbad ? "FAIL" : "all ok");
     return pbad != 0;
