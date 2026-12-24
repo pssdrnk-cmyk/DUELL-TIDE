@@ -198,6 +198,12 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
             sum_arm = fm1_ms | 1u;
             return 1;
         }
+        if (a[1] == 125u) {                             /* 10, 125: is core 1 up, why it was stopped, parked, blocks core 0 played alone; its mailbox: posted, claimed, done, yielded, bad, misread, beat */
+            const uint32_t w[11] = {tc.up, tc.failed, tc.park, tcs.own, tc.job, TC_LD(&tc_mb.claim), TC_LD(&tc_mb.done), TC_LD(&tc_mb.yld), TC_LD(&tc_mb.bad), TC_LD(&tc_mb.misread), TC_LD(&tc_mb.beat)};
+            for (p = 0; p < 55u; p++)
+                ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
+            return 1;
+        }
         if (a[1] == 126u) {                             /* 10, 126: ms since the start, starts, missed periods; core 1: blocks, in time, late, very late, silent, refused, no answer, pauses */
             const uint32_t w[11] = {fm1_ms, felucca_dbg.boots, cpu_snap.miss, tcs.blocks, tcs.in_time, tcs.late, tcs.vlate, tcs.silent, tcs.refused, tcs.noanswer, tcs.pauses};
             for (p = 0; p < 55u; p++)
