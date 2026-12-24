@@ -65,7 +65,7 @@ One map for the whole unit. A CC on a part's channel moves that part; "both part
 | 14 | SUB LEVEL | Undefined | the part of the channel |
 | 15 | SUB OCTAVE | Undefined | the part of the channel |
 | 16 | SUB WAVE | General Purpose Controller 1 | the part of the channel |
-| 17 | (b9: free; was SUB HARMONICS, which nothing reads) | General Purpose Controller 2 | - |
+| 17 | (b9: free; was SUB HARMONICS; WAVE's SPECTRAL has its place in the list since b28) | General Purpose Controller 2 | - |
 | 18 | MULTI FILTER ENV AMT | General Purpose Controller 3 | the part of the channel |
 | 19 | MULTI FILTER KEY TRK | General Purpose Controller 4 | the part of the channel |
 | 20 | MULTI FILTER MODE | Undefined | the part of the channel |
@@ -140,4 +140,4 @@ One map for the whole unit. A CC on a part's channel moves that part; "both part
 **Learn-only parameters** have no CC of their own: the matrix choices and amounts, EQ, ARP and SEQ set-up, DUCK, the LFOs beyond the vibrato rows, the voice set-up, the master settings, UNDO, the four MORPH switches (TARGET, SMART, ARP, PITCH) and the settings that belong to both parts (BALANCE, XFADE, SPLIT, MODE). Teach a CC to one with MIDI LEARN on the unit.
 
 ## What is not in 1.1
-The editor's MIDI MAP tab, switching multis with preset changes, the SUB HARMONICS card (switched off). The full list is in [docs/KNOWN_LIMITS.md](KNOWN_LIMITS.md).
+The editor's MIDI MAP tab, switching multis with preset changes. The full list is in [docs/KNOWN_LIMITS.md](KNOWN_LIMITS.md).

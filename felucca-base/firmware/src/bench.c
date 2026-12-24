@@ -1982,7 +1982,7 @@ static BENCH_FN void bench_con_sound(const char *p)    /* sound PART ENGINE DEAR
     for (i = 0; i < NMSLOT; i++)
         t->p[MSLOT_ID(i)] = t->p[MSLOT_ID(i) + 1] = t->p[MSLOT_ID(i) + 2] = 0;
     t->p[P_TWTYPE] = TT_OFF, t->p[P_DRV2] = 0, t->p[P_RES2] = 0;
-    XV(t, X_SUBLVL) = 0, XV(t, X_SUBHARM) = 0;
+    XV(t, X_SUBLVL) = 0, XV(t, X_SPEC) = 0;
     t->p[P_KTRK] = 0, t->p[P_FREEA] = UF_STEPS, t->p[P_FREEB] = 40, t->p[P_FREEC] = 0, t->p[P_FREED] = 1;   /* (the filter bypassed: the budget's "MULTI off") */
     t->p[P_LD_FLT] = t->p[P_E2FLT] = t->p[P_ED_FLT] = t->p[P_L2FLT] = 0;
     t->p[P_SUS] = 127, t->p[P_CHRD] = 0, t->p[P_VOICE] = V_POLY, t->p[P_AMODE] = 0;

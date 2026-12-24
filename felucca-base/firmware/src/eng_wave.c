@@ -92,9 +92,11 @@ static const uint16_t WV_N[WV_NL] = {256, 128, 128, 64, 64};    /* its samples *
 static const uint8_t WV_SH[WV_NL] = {24, 25, 25, 26, 26};       /* the read phase's shift to its sample index */
 
 typedef struct {
-    uint8_t want, have;          /* the table asked for and the table in memory, + 1 (0: none); the audio side writes want */
+    uint16_t want, have;         /* the table asked for and the table in memory, their codes (WV_CODE) + 1 (0: none); the audio side writes want */
     uint8_t fade, rsv;           /* blocks of the fade-out still to run (the old table still in memory) */
 } wv_hdr_t;
+#define WV_CODE(tb, sp) ((uint32_t)(tb) | (uint32_t)(sp) << 8)   /* what a build is made from: TABLE, and SPECTRAL in the bits from 8 */
+#define WV_TB(code) ((code) & 0xFFu)
 typedef struct {
     wv_hdr_t h;                  /* (engine_t.mem: only this is cleared on a claim; the frames are read only once built) */
     int8_t tab[WV_F * WV_FS];
@@ -176,7 +178,8 @@ static int32_t wv_step(int32_t c16, uint32_t j)
 
 /* ------------------------------------------------------------------------------------------------- the build --- */
 static struct {
-    uint8_t on, part, table, frame;   /* the job: building table 'table' of part 'part', frame 'frame' next */
+    uint8_t on, part, frame;          /* the job: building 'table' (a WV_CODE) of part 'part', frame 'frame' next */
+    uint16_t table;
     uint32_t gen;                     /* .. for that part's build number */
     int32_t a[WV_H + 1u];             /* the frame's harmonic levels, Q10 (the largest 1023) */
     int32_t oe[2u * WV_NPT];          /* each level's odd and even sums at its first quarter cycle */
@@ -189,7 +192,7 @@ static void wt_changed(uint32_t u)
 {
     wv_uver[u]++;
     wt_names();
-    if (wvj.on && WV_ISU(wvj.table))
+    if (wvj.on && WV_ISU(WV_TB(wvj.table)))
         wvj.on = 0;
 }
 
@@ -481,16 +484,101 @@ static void wv_user(uint32_t u, uint32_t f, int32_t *a)
         a[1] = 65536;
 }
 
-/* frame f of table tb into out (WV_FS bytes): the recipe, the levels' sums, one gain, the samples */
+/* SPECTRAL (b28, WAVE EDIT 2; stored in the extension slot X_SPEC, 0 OFF): what a table's harmonics go through on their way into its frames, after the "spectral morphs" of
+ * today's wavetable synths (Vital's list was read for the ideas; our own code). Six movements in four depths, 1 + 4 x movement + depth. Each one's MOVEMENT runs along the scan,
+ * so POS plays it: the knob, an LFO, the envelope, CHAOS, a morph, a voice of its own with POSITION SPREAD. Made in the build: no work for the voices. x: the frame's place, Q16 */
+enum { WS_STRETCH, WS_COMB, WS_DRIFT, WS_SING, WS_RISE, WS_VOWEL, WS_N };
+#define WS_VALUES (1u + 4u * WS_N)
+static const char *const N_WV_SPEC[WS_VALUES] = {"OFF", "STRETCH 1", "STRETCH 2", "STRETCH 3", "STRETCH 4", "COMB 1", "COMB 2", "COMB 3", "COMB 4", "DRIFT 1", "DRIFT 2", "DRIFT 3",
+                                                 "DRIFT 4", "SING 1", "SING 2", "SING 3", "SING 4", "RISE 1", "RISE 2", "RISE 3", "RISE 4", "VOWEL 1", "VOWEL 2", "VOWEL 3", "VOWEL 4"};
+static uint32_t wv_spec_of(int32_t v) { return v < 0 || (uint32_t)v >= WS_VALUES ? 0u : (uint32_t)v; }   /* (past the list, a value left from SUB HARMONICS: OFF) */
+static void wv_spectral(uint32_t sp, int32_t x, int32_t *a)
+{
+    static const int32_t TONE[4] = {22938, 42598, 65536, 104858};   /* the sung harmonic's level against the frame's strongest: 0.35 0.65 1 1.6 */
+    static const uint16_t GAP[4] = {29491, 14746, 6554, 1966};     /* what a vowel leaves between its formants: 0.45 0.22 0.1 0.03 */
+    int32_t *b = wvj.oe, d = (int32_t)((sp - 1u) & 3u) + 1, big = 0, f4;   /* (the sums' space, not yet in use) */
+    uint32_t k, j, seg = (uint32_t)x * 4u, i4 = seg >> 16 > 3u ? 3u : seg >> 16;
+    f4 = seg >> 16 > 3u ? 65536 : (int32_t)(seg & 0xFFFFu);
+    b[0] = 0;
+    for (k = 1; k <= WV_H; k++) {
+        b[k] = a[k];
+        big = b[k] > big ? b[k] : -b[k] > big ? -b[k] : big;
+    }
+    switch ((sp - 1u) >> 2) {
+    case WS_STRETCH:                                         /* the harmonics spread apart: the spacing 1 -> 1.5, 2, 3, 4 (at 2 only the odd ones are left: hollow; then a bell's gaps); a place between */
+        for (k = 2; k <= WV_H; k++)                          /* two harmonics is shared by both */
+            a[k] = 0;
+        for (k = 2; k <= WV_H; k++) {
+            uint32_t p = 65536u + (k - 1u) * (65536u + (uint32_t)(((int64_t)x * (d == 1 ? 32768 : (d - 1) * 65536)) >> 16)), h = p >> 16;
+            int32_t fr = (int32_t)(p & 0xFFFFu);
+            if (h <= WV_H)
+                a[h] += (int32_t)(((int64_t)b[k] * (65536 - fr)) >> 16);
+            if (h + 1u <= WV_H)
+                a[h + 1u] += (int32_t)(((int64_t)b[k] * fr) >> 16);
+        }
+        break;
+    case WS_COMB: {                                          /* a comb's notches wander through the harmonics (a phaser): every 1 / t of them, t 1/3 -> 1/24 */
+        uint32_t t = (uint32_t)(((uint64_t)65536 << 16) / (3u * (uint32_t)wv_exp2(x * 3)));
+        for (k = 1; k <= WV_H; k++)
+            a[k] = (int32_t)(((int64_t)b[k] * (65536 + ((wv_sin(k * t + 16384u) * (d * 7864 + 32768)) >> 15))) >> 17);   /* 1 + (0.62 0.74 0.86 0.98) cos(2 pi k t) */
+        break;
+    }
+    case WS_DRIFT: {                                         /* every harmonic but the first rises and falls on a way of its own: six random levels along the scan, +-6 to +-24 dB */
+        uint32_t s5 = (uint32_t)x * 5u, i5 = s5 >> 16 > 4u ? 4u : s5 >> 16;
+        int32_t f5 = s5 >> 16 > 4u ? 65536 : (int32_t)(s5 & 0xFFFFu);
+        for (k = 2; k <= WV_H; k++) {
+            int32_t r[2];
+            for (j = 0; j < 2u; j++) {
+                uint32_t h = (k * 64u + i5 + j) * 2654435761u;
+                r[j] = (int32_t)(((h ^ h >> 15) * 2246822507u) >> 16);
+            }
+            a[k] = (int32_t)(((int64_t)b[k] * wv_exp2((r[0] + (int32_t)(((int64_t)(r[1] - r[0]) * f5) >> 16)) * 2 * d)) >> (16 + d));
+        }
+        break;
+    }
+    case WS_SING:                                            /* overtone singing: one harmonic stands out, the 4th to the 16th in turn */
+        for (k = 2; k <= WV_H; k++) {
+            int32_t e = ((int32_t)k << 16) - wv_exp2(131072 + x * 2), w = 65536 - (e < 0 ? -e : e);
+            if (w > 0)
+                a[k] = (b[k] < 0 ? -1 : 1) * ((b[k] < 0 ? -b[k] : b[k]) + (int32_t)(((((int64_t)big * w) >> 16) * TONE[d - 1]) >> 16));
+        }
+        break;
+    case WS_RISE:                                            /* the sound's own octave takes over: by 0.5 0.7 0.85 1 at the scan's end */
+        for (k = 1; k <= WV_H; k++) {
+            int32_t y = (int32_t)(((int64_t)x * (d == 1 ? 10 : d == 4 ? 20 : 8 + d * 3)) / 20);
+            a[k] = (int32_t)(((int64_t)b[k] * (65536 - y) + (int64_t)(k & 1u ? 0 : b[k >> 1]) * y) >> 16);
+        }
+        break;
+    case WS_VOWEL:                                           /* the table through a mouth, A E I O U along the scan (the formants of TABLE VOWEL) */
+        for (k = 1; k <= WV_H; k++) {
+            int64_t sum = GAP[d - 1];
+            for (j = 0; j < 3u; j++) {
+                int32_t fq = WV_VOW[i4][j] + (int32_t)(((int64_t)(WV_VOW[i4 + 1u][j] - WV_VOW[i4][j]) * f4) >> 16);
+                sum += ((int64_t)WV_VOW_A[j] * wv_res(((int64_t)k << 16) - (int64_t)fq * 501, (int64_t)WV_VOW_BW[j] * 501)) >> 16;
+            }
+            a[k] = (int32_t)(((int64_t)b[k] * sum) >> 16);
+        }
+        break;
+    default:
+        break;
+    }
+    if ((sp - 1u) >> 2 == WS_DRIFT || (sp - 1u) >> 2 == WS_VOWEL)
+        for (k = 3; k <= WV_H; k++)                          /* (a fixed draw of signs: many harmonics at one level peak less, so the frame keeps its loudness; the same in every frame) */
+            a[k] = (k * 2654435761u) >> 31 ? -a[k] : a[k];
+}
+
+/* frame f of table tb (a WV_CODE: TABLE, SPECTRAL) into out (WV_FS bytes): the recipe, the levels' sums, one gain, the samples */
 static void wv_frame(uint32_t tb, uint32_t f, int8_t *out)
 {
-    int32_t *a = wvj.a, *oe = wvj.oe, big = 0;
+    int32_t *a = wvj.a, *oe = wvj.oe, big = 0, x = (int32_t)((f * 65536u) / (WV_F - 1u));
     uint32_t l, k, n, at = 0, top = 0;
     uint64_t pk = 0, ss = 0, g;
-    if (WV_ISU(tb))                                         /* a user slot's bytes are the recipe's levels */
-        wv_user(tb - WV_NTF, f, a);
+    if (WV_ISU(WV_TB(tb)))                                  /* a user slot's bytes are the recipe's levels */
+        wv_user(WV_TB(tb) - WV_NTF, f, a);
     else
-        wv_recipe(tb, (int32_t)((f * 65536u) / (WV_F - 1u)), a);
+        wv_recipe(WV_TB(tb), x, a);
+    if (tb >> 8)
+        wv_spectral(tb >> 8, x, a);
     for (k = 1; k <= WV_H; k++)
         big = a[k] > big ? a[k] : -a[k] > big ? -a[k] : big;
     for (k = 1; k <= WV_H; k++) {                           /* Q10, the largest 1023: 64 terms x 2^25 stay in 32 bits */
@@ -523,7 +611,12 @@ static void wv_frame(uint32_t tb, uint32_t f, int8_t *out)
         if (pk && (uint64_t)127 << 32 < g * pk)
             g = ((uint64_t)127 << 32) / pk;
     }
-    out[WV_FUND] = (int8_t)wv_q8((a[1] * 32767) >> 1, g);   /* the fundamental's amplitude / 2 (a square's is 1.27 x its peak) */
+    {
+        int32_t f1 = a[1], m1 = f1 < 0 ? -f1 : f1, m2 = a[2] < 0 ? -a[2] : a[2];
+        if (tb >> 8 && ((tb >> 8) - 1u) >> 2 == WS_RISE && m2 > m1)   /* (RISE hands the fundamental's level to its octave: above the levels, where this byte plays alone, the part stays there) */
+            f1 = f1 < 0 ? -m2 : m2;
+        out[WV_FUND] = (int8_t)wv_q8((f1 * 32767) >> 1, g);   /* the fundamental's amplitude / 2 (a square's is 1.27 x its peak) */
+    }
     for (l = 0, at = 0; l < WV_NL; l++) {                   /* f(n) = o + e, f(N/2 - n) = o - e, f(N/2 + n) = e - o, f(N - n) = -f(n) */
         uint32_t N = WV_N[l], q = N / 4u;
         int8_t *s = out + WV_LO[l];
@@ -557,11 +650,11 @@ static int wave_service(void)
             if (eng_mem_owner[p] == ENGI_WAVE + 1u && w->h.want && !w->h.have && !w->h.fade) {
                 wvj.on = 1;
                 wvj.part = (uint8_t)p;
-                wvj.table = (uint8_t)(w->h.want - 1u);
+                wvj.table = (uint16_t)(w->h.want - 1u);
                 wvj.frame = 0;
                 wvj.gen = wv_gen[p];
-                if (WV_ISU(wvj.table))
-                    wv_bver[p] = wv_uver[wvj.table - WV_NTF];   /* (the user table this build is made from) */
+                if (WV_ISU(WV_TB(wvj.table)))
+                    wv_bver[p] = wv_uver[WV_TB(wvj.table) - WV_NTF];   /* (the user table this build is made from) */
             }
         }
         if (!wvj.on)
@@ -592,15 +685,15 @@ static void wave_block(track_t *t)
     wv_mem_t *w = (wv_mem_t *)ENG_MEM(p);
     if (!w)
         return;
-    tb = wv_table_of(t->p[P_E0]) + 1u;
+    tb = WV_CODE(wv_table_of(t->p[P_E0]), wv_spec_of(XV(t, X_SPEC))) + 1u;
     if (w->h.fade && !--w->h.fade) {
         w->h.have = 0;
         wv_gen[p]++;
     }
-    if (WV_ISU(tb - 1u) && w->h.want == tb && w->h.have == tb && !w->h.fade && wv_bver[p] != wv_uver[tb - 1u - WV_NTF])
+    if (WV_ISU(WV_TB(tb - 1u)) && w->h.want == tb && w->h.have == tb && !w->h.fade && wv_bver[p] != wv_uver[WV_TB(tb - 1u) - WV_NTF])
         w->h.fade = WV_FADE;                             /* the slot's table was stored again: out, then built anew */
     if (w->h.want != tb) {
-        w->h.want = (uint8_t)tb;
+        w->h.want = (uint16_t)tb;
         if (w->h.have == tb)
             w->h.fade = 0;
         else if (w->h.have && !w->h.fade)

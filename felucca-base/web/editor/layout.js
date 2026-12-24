@@ -24,6 +24,7 @@ export const xDefaults = () => (L.XTP ?? []).map((d) => d.def);
 // the descriptor of slot k of this part: the stored range, CYCLE's RISE and FALL as note values while its own SYNC switch is on
 export function xdescOf(part, k) {
   if (part?.x?.[X.X_CYSYNC] && (k === X.X_CYRISE || k === X.X_CYFALL)) return L.XSYNC[k - X.X_CYRISE];
+  if (part && k === X.X_SPEC && L.XSPEC) return L.XSPEC;    // WAVE's SPECTRAL (b28): its list; stored as 0..127
   return L.XTP[k];
 }
 // the TWIN FILTER's CUTOFF 2 and RES 2 are one stored value each with two or three meanings (params.c tw_desc): CUTOFF 2 is OFFSET while LINK is on, CUTOFF with LINK off, TUNE on COMB;
@@ -108,7 +109,9 @@ export function valueText(d, v) {
   return { val: String(v), unit: d.unit || "" };
 }
 export const isEnum = (d) => !!d.names;
-export const clampTo = (d, v) => Math.min(d.max, Math.max(d.min, v));
+export const clampTo = (d, v) => specFit(d, Math.min(d.max, Math.max(d.min, v)), v);
+// WAVE's SPECTRAL past its list (a value left from SUB HARMONICS) is OFF, shown and written, as on the unit (params.c desc_fit); any other value stays as it is
+export const specFit = (d, fit, v = fit) => (d === L.XSPEC && (v < d.min || v > d.max) ? 0 : fit);
 // enum values in the order the unit's knob steps them (aliases left out)
 export const enumOrder = (d) => d.order || Array.from({ length: d.max - d.min + 1 }, (_, i) => d.min + i);
 export const unusedLabel = (d) => !d.label || d.label[0] === "-";

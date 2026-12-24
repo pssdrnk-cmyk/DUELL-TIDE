@@ -2,7 +2,7 @@
 // The sound editor (web/editor/): layout from the firmware tables, descriptors that follow the sound, the honesty rule, and every unit operation
 // against the simulated unit (editor/mockunit.js): live GET / SET with WATCH both ways, patches, multis, MENU, MIDI learn, steps, refusals.
 //   node web/test_editor.mjs      (use the emsdk node: the Homebrew one is broken here)
-import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
+import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
 import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
@@ -355,11 +355,13 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(NX === 29 && XW_BASE === 128 && L.XTP.length === NX && names.length === 29 && names.every((n, k) => X[n] === k) && L.XTP[NX - 1].label === "FAR" && XPART[28][0] === "DISTANCE", "scope 2 layout: NX 29 slots (all used, the last DISTANCE), the slot numbers by name, wide ids from 128");
   {   // each slot's descriptor, as params.c XTP says (label, format, range, default, names)
     const want = [["ROUTE", 0, 1, 0, "SERIES,PARAL"], ["LINK", 0, 1, 1, "OFF,ON"], ["KTRK2", -63, 63, 0], ["ENV2", -64, 63, 0], ["LFO1", -64, 63, 0], ["LFO2", -64, 63, 0], ["LEVEL", 0, 127, 0], ["OCTAVE", 0, 2, 1, "-2,-1,0"],
-      ["WAVE", 0, 3, 0, "SINE,TRI,SQUARE,PULSE"], ["HARM", 0, 127, 0], ["MODE", 0, 1, 0, "LOOP,ONCE"], ["RISE", 0, 127, 10], ["FALL", 0, 127, 70], ["CURVE", -64, 63, 0], ["SYNC", 0, 1, 0, "OFF,ON"]];
+      ["WAVE", 0, 3, 0, "SINE,TRI,SQUARE,PULSE"], ["SPECT", 0, 127, 0], ["MODE", 0, 1, 0, "LOOP,ONCE"], ["RISE", 0, 127, 10], ["FALL", 0, 127, 70], ["CURVE", -64, 63, 0], ["SYNC", 0, 1, 0, "OFF,ON"]];
     ok(want.every(([l, mn, mx, df, nm], k) => { const d = L.XTP[k]; return d.label === l && d.min === mn && d.max === mx && d.def === df && (nm == null ? !d.names : d.names?.join() === nm); }), "scope 2 layout: the 15 slots' labels, ranges, defaults and value names are the cloud plan's (ROUTE LINK KTRK2 ENV2 LFO1 LFO2 | LEVEL OCTAVE WAVE HARM | MODE RISE FALL CURVE SYNC)");
     ok(L.XSYNC.length === 2 && L.XSYNC[0].label === "RISE" && L.XSYNC[1].label === "FALL" && L.XSYNC.every((d) => d.min === 0 && d.max === 127 && d.fk >= 0 && valueText(d, 0).val !== valueText(L.XTP[X.X_CYRISE], 0).val),
        "scope 2 layout: CYCLE RISE and FALL with SYNC on have the note-value descriptors (XSYNC)");
     const p = defaultPart(0); p.x[X.X_CYSYNC] = 1;
+    ok(xdescOf(p, X.X_SPEC) === L.XSPEC && L.XSPEC.max === 24 && L.XSPEC.names[24] === "VOWEL 4" && longDesc(L.XSPEC, "x9").label === "SPECTRAL" && xdescOf(undefined, X.X_SPEC) === L.XTP[X.X_SPEC], "WAVE SPECTRAL (b28): a list of 25 on a part, the stored range without one");
+    ok(clampTo(L.XSPEC, 40) === 0 && clampTo(L.XSPEC, 24) === 24 && specFit(L.XSPEC, 40) === 0 && specFit(L.XSPEC, 7) === 7 && specFit(L.XTP[X.X_SPEC], 40) === 40 && clampTo(L.XTP[X.X_SPEC], 200) === 127, "WAVE SPECTRAL: an old value past the list is OFF, shown and written; other values as before");
     ok(xdescOf(p, X.X_CYRISE) === L.XSYNC[0] && xdescOf(p, X.X_CYFALL) === L.XSYNC[1] && xdescOf(p, X.X_SUBLVL) === L.XTP[X.X_SUBLVL] && xdescOf(defaultPart(0), X.X_CYRISE) === L.XTP[X.X_CYRISE], "scope 2 layout: xdescOf follows CYCLE SYNC for RISE and FALL only");
   }
   {   // the TWIN FILTER's one-value-two-meanings
@@ -398,7 +400,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     ok(rt.names.join() === "SERIES,PARALLEL" && sw.names.join() === "SINE,TRIANGLE,SQUARE,PULSE" && longDesc(xdescOf(defaultPart(0), X.X_ENV2), "x3").label === "FILTER ENV DEPTH" && longDesc(xdescOf(defaultPart(0), X.X_KTRK2), "x2").label === "KEY TRACK", "names: ROUTE SERIES / PARALLEL, SUB WAVE spelled out, FILTER ENV DEPTH and KEY TRACK on TWIN CUTOFF MOD");
     const dr = longDesc(L.TP[ID.P_DRV2], ID.P_DRV2);
     ok(valueText(dr, 0).val === "OFF" && valueText(dr, 1).val !== "OFF" && valueText(longDesc(L.TP[ID.P_BLEND], ID.P_BLEND), 0).val === "BOTH" && valueText(longDesc(L.TP[ID.P_BLEND], ID.P_BLEND), -64).val === "MULTI" && valueText(longDesc(L.TP[ID.P_BLEND], ID.P_BLEND), 63).val === "TWIN" && valueText(longDesc(L.TP[ID.P_BLEND], ID.P_BLEND), 32).val === "TWIN 50%" && valueText(longDesc(L.TP[ID.P_BLEND], ID.P_BLEND), -32).val === "MULTI 50%" && isBipolar(L.TP[ID.P_BLEND]) && !isBipolar(L.TP[ID.P_DRV2]), "controls: DRIVE shows OFF at 0; BLEND is a bipolar slider (the centre is marked)");
-    const bip = [L.TW.OFFSET, L.TW.TUNE, L.TW.FDBK, L.XTP[X.X_KTRK2], L.XTP[X.X_ENV2], L.XTP[X.X_LFO1], L.XTP[X.X_LFO2], L.XTP[X.X_CYCURVE], L.TP[ID.P_BLEND]], plain = [L.TW.CUTOFF, L.TW.RES, L.XTP[X.X_SUBLVL], L.XTP[X.X_SUBHARM], L.XTP[X.X_CYRISE], L.TP[ID.P_DRV2]];
+    const bip = [L.TW.OFFSET, L.TW.TUNE, L.TW.FDBK, L.XTP[X.X_KTRK2], L.XTP[X.X_ENV2], L.XTP[X.X_LFO1], L.XTP[X.X_LFO2], L.XTP[X.X_CYCURVE], L.TP[ID.P_BLEND]], plain = [L.TW.CUTOFF, L.TW.RES, L.XTP[X.X_SUBLVL], L.XTP[X.X_SPEC], L.XTP[X.X_CYRISE], L.TP[ID.P_DRV2]];
     ok(bip.every(isBipolar) && plain.every((d) => !isBipolar(d)), "controls: the truly bipolar ones (OFFSET TUNE FEEDBACK KEY TRACK FILTER ENV LFO 1 LFO 2 CURVE BLEND) are marked at the centre, the one-way ones are not");
     const st = longDesc(L.ENG[E("WAVE")].edit[6], "e:WAVE");
     ok(!isEnum(st) && st.max === 18 && valueText(st, 0).val === "OFF" && valueText(st, 1).val === "2" && valueText(st, 18).val === "19" && L.ENG[E("WAVE")].edit[6].names.length === 19, "WAVE STEPS: a slider of 19 places (OFF, 2 to 19) with its words from the firmware's list");

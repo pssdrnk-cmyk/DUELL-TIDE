@@ -6,7 +6,7 @@
 import { h, clear, ask } from "./ui_util.js";
 import { Cell } from "./controls.js";
 import { xdescOf, X, twinWhy, twinX, twinComb, twinTypeOffered, twinFlow } from "./layout.js";
-import { L, ID, P_E0, valueText, PART_TABS, GLOBAL_TABS, partTabs, SEQ_PARAMS, descOf, gdescOf, ginert, dmdAfterMode, inertReason, dstWhy, dstOffered, dlyMode, pageByTitle, pageVisible, pageControls, matrixSlots, engineLabel, pickable, unusedLabel } from "./layout.js";
+import { L, ID, P_E0, valueText, specFit, PART_TABS, GLOBAL_TABS, partTabs, SEQ_PARAMS, descOf, gdescOf, ginert, dmdAfterMode, inertReason, dstWhy, dstOffered, dlyMode, pageByTitle, pageVisible, pageControls, matrixSlots, engineLabel, pickable, unusedLabel } from "./layout.js";
 import { Unit } from "./unit.js";
 import { Link } from "./link.js";
 import { themeVars, look11Vars, isDark, paletteName } from "./theme.js";
@@ -71,7 +71,7 @@ function xCell(p, k, opt = {}) {
   const u = () => app.unit, key = `x${k}`;
   return reg(new Cell({
     desc: () => longDesc(xdescOf(u().parts[p], k), key, opt.label),
-    value: () => u().parts[p].x?.[k] ?? L.XTP[k].def,
+    value: () => specFit(xdescOf(u().parts[p], k), u().parts[p].x?.[k] ?? L.XTP[k].def),
     set: (v) => editX(p, k, v),
     inert: () => (!u().hasX ? "NOT IN THIS FIRMWARE" : opt.twin ? twinWhy(u().parts[p], twinX(k)) : opt.why ? opt.why(u().parts[p]) : null),   // (opt.own: driven by the AMP ENV, which FM6 does not have; opt.why: a slot's own hide rule, STRUM's)
     tip: (d) => tipOf(key, d), whyText,
@@ -375,7 +375,7 @@ function buildPartTab(p, tab) {
       const t = e.titles[0];
       const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
       const cells = cellsOf(p, ids, {}, kn);
-      if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv)
+      if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1), xCell(p, X.X_SPEC, { knob: 4 }));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv, SPECTRAL, b28)
       add(card(ENGINE_CARD[e.name] ?? ENGINE_TITLES[t] ?? t ?? "ENGINE", cells));
     }
     if (e?.name === "WAVE") readTables();                 // (the TABLE list marks an empty USER table)

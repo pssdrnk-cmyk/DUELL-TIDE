@@ -9,7 +9,7 @@
  * DUELL/release_drafts). A sound's saved or factory End B, a SAVE's re-make and the settings' fresh B still roll once from the Original (morph_roll_cfg).
  *
  * SMART rules: a smooth value rolls also from 0 (no wake-up coin); a matrix amount rolls only when it is not 0 (WILD wakes zeros); never rolled: switches and
- * choices, whole-semitone pitch (WILD only), the LFO LEVELs, SUB HARMONICS and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
+ * choices, whole-semitone pitch (WILD only), the LFO LEVELs, WAVE's SPECTRAL and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
  * PHYSICAL BOW, WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
  * Tags (MT[] below, the engines' MET[]; SPEC appendix B, REVIEW_LIST.md):
  *   MK_CONT  continuous: an end = the original + an offset uniform over 0 .. AMOUNT % of the range (truncated, so never
@@ -206,7 +206,7 @@ static const mtag_t MT[P_E0] = {
 static const mtag_t MTX[NX] = {
     [X_ROUTE] = T_HARD, [X_LINK] = T_HARD,
     [X_KTRK2] = T_CF(MF_CAP, 32), [X_ENV2] = T_C, [X_LFO1] = T_CF(MF_CAP, 32), [X_LFO2] = T_CF(MF_CAP, 32),
-    [X_SUBLVL] = T_CF(MF_RISE, 48), [X_SUBOCT] = T_HARD, [X_SUBWAVE] = T_HARD, [X_SUBHARM] = T_CF(MF_RISE, 48),
+    [X_SUBLVL] = T_CF(MF_RISE, 48), [X_SUBOCT] = T_HARD, [X_SUBWAVE] = T_HARD, [X_SPEC] = T_HARD,
     [X_CYMODE] = T_HARD, [X_CYRISE] = T_CL, [X_CYFALL] = T_CL, [X_CYCURVE] = T_C, [X_CYSYNC] = T_HARD,
     /* The DUELL 1.1 DEST cards X15 .. X24 (SMART rolls smooth values, also from 0). They roll on the TWIN stream (morph_twin_roll), appended after X14, so no value rolled before moves.
      * Ranges as the nearest existing sibling: an envelope depth is free (as ENV 2 to MULTI CUTOFF), an LFO depth at most 32 steps (as LFO 2 to TWIN CUTOFF). CYCLE to PITCH (X21) stays T_EX: a pitch depth,
@@ -307,9 +307,9 @@ static mtag_t morph_twin_gate(mtag_t g, const int8_t *o, uint32_t id)
         mtag_t n = T_EX;
         return o[P_TWTYPE] ? g : n;
     }
-    if (id == XW_BASE + X_SUBHARM)                      /* SUB HARMONICS (no card): never rolled, the draw stays */
+    if (id == XW_BASE + X_SPEC)                      /* WAVE's SPECTRAL: a choice of the player's, never rolled; the ends of a MORPH TO flip it at the middle, as TABLE */
         return !(mrc & MC_LIST) ? x : g;
-    if (id >= XW_BASE + X_SUBLVL && id <= XW_BASE + X_SUBHARM)   /* SUB LEVEL rolls also from 0 */
+    if (id >= XW_BASE + X_SUBLVL && id <= XW_BASE + X_SUBWAVE)   /* SUB LEVEL rolls also from 0 */
         return g;
     if ((id == XW_BASE + X_E2BLD || id == XW_BASE + X_E2DRV || id == XW_BASE + X_CYCUT2 || id == XW_BASE + X_L2RES2 || id == XW_BASE + X_L2BLD) &&
         !(mrc & (MC_WILD | MC_LIST)) && !o[P_TWTYPE])

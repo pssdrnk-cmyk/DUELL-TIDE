@@ -619,7 +619,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 ed_load_after(&b);
             } else if (a[0] == 2) {                       /* an extension slot: clamped to its descriptor, then the knobs' setter (ed_xput) as the knob writes (ed_put) */
                 if (d->max > d->min)
-                    (void)ed_put(TSEL, XW_BASE + a[1], clamp(ed_rv(a + 2), d->min, d->max), d);
+                    (void)ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d);
             } else if (d->max > d->min) {
                 int b = 0;
                 if (a[0] == 0)                            /* the value as shown, written as the knob writes (ed_put; TWIN TYPE through twin_type_set: COMB is refused on WAVE and PHYS, entering or leaving COMB gives CUTOFF 2 and RES 2 the new kind's defaults, chain_f2.c) */
@@ -970,9 +970,9 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
             int b = 0;
             if (d->max > d->min) {                         /* as SET: clamped; a fixed value stays */
                 if (raw)
-                    ed_store(t, wid, clamp(ed_rv(a + 2), d->min, d->max));
+                    ed_store(t, wid, desc_fit(d, ed_rv(a + 2)));
                 else                                       /* the value as shown, written as the knob writes (ed_put) */
-                    b = ed_put(t, wid, clamp(ed_rv(a + 2), d->min, d->max), d);
+                    b = ed_put(t, wid, desc_fit(d, ed_rv(a + 2)), d);
             }
             if (sc == 2u)
                 ed_known_x(a[0], a[1]);                    /* (no MOTION for the slots: they have no old id) */

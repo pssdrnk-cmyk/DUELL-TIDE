@@ -10,7 +10,7 @@ RETIRED = ("firmware: retired card. The engine no longer reads it: mod_legacy_mo
 OWNENV = "engine: FM6 has ownenv = 1 (core.h engine_t): its own operator envelopes are the amplitude, ENV 1 is 0, so the AMP ENV pages (and the amp-env saturation) do nothing on FM6. b9: AMP DEST's PITCH, TIMBRE and SATURATION cards are dimmed on FM6 (ui_draw.c card_hidden_vp; the editor says OWN ENV)."
 REASONS = {
     "P_ED_FLT": [(None, RETIRED)], "P_E2SHP": [(None, RETIRED)], "P_L2PIT": [(None, RETIRED)], "P_L2FLT": [(None, RETIRED)], "P_L2SHP": [(None, RETIRED)],
-    "XW_BASE + X_SUBHARM": [(None, "firmware: never read. chain_sub.c:11: 'nothing reads or shows it since 2026-10-21, the octave-copy code is gone'; the id stays for the stored format. b9: CC 17 left the shipped MIDI map; a saved map's line is listed as doing nothing (midi_learn.c).")],
+    "XW_BASE + X_SPEC": [(None, "firmware: never read. chain_sub.c:11: 'nothing reads or shows it since 2026-10-21, the octave-copy code is gone'; the id stays for the stored format. b9: CC 17 left the shipped MIDI map; a saved map's line is listed as doing nothing (midi_learn.c).")],
     "P_ED_PIT": [(("FM6",), OWNENV)],
     "XW_BASE + X_ESAT": [(("FM6",), OWNENV)],
     "P_ED_SHP": [(("FM6",), OWNENV), (("LOFI",), "engine: docs/MOD_INERT_TABLE.md: LOFI's SHAPE moves the pulse width only on the PLS wave; LOFI's wave slot was not varied here (it is not E0): not claimed dead for PLS.")],

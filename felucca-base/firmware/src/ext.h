@@ -29,7 +29,7 @@ enum {                          /* slot numbers (the wide id is 128 + slot) */
     X_SUBLVL,                   /* X6  134  SUB LEVEL: 0..127 (0 = not run) */
     X_SUBOCT,                   /* X7  135  SUB OCTAVE: -2, -1, 0 stored 0..2 (-1) */
     X_SUBWAVE,                  /* X8  136  SUB WAVE: SINE, TRI, SQUARE, PULSE = 0..3 (SINE) */
-    X_SUBHARM,                  /* X9  137  SUB HARMONICS: 0..127 (0 = not run) */
+    X_SPEC,                     /* X9  137  WAVE's SPECTRAL (b28; SUB HARMONICS before, never read): 0 OFF .. 24, stored as 0..127 */
     X_CYMODE,                   /* X10 138  CYCLE MODE: LOOP, ONCE = 0..1 */
     X_CYRISE,                   /* X11 139  CYCLE RISE: 0..127 */
     X_CYFALL,                   /* X12 140  CYCLE FALL: 0..127 */

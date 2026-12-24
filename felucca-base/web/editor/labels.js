@@ -118,7 +118,7 @@ export const XPART = {
   6: ["LEVEL", "Volume of the sub OSC. 0 switches it off."],
   7: ["OCTAVE", "How many octaves below the played note the sub OSC sounds."],
   8: ["WAVE", "Wave of the sub OSC."],
-  9: ["HARMONICS", "Adds harmonics to the sub OSC (0 is a pure wave)."],
+  9: ["SPECTRAL", "WAVE: how the table's harmonics move while POSITION goes through it, 1 a little to 4 a lot. STRETCH spreads them apart, COMB lets notches wander like a phaser, DRIFT lets each one rise and fall by itself, SING lifts one after the other out like overtone singing, RISE brings in the octave above, VOWEL shapes A E I O U. OFF is the plain table. Move POSITION (by hand, LFO, envelope, CHAOS) to hear it travel."],
   10: ["MODE", "LOOP: the CYCLE ENV rises and falls again and again while the key is held. ONCE: one rise and fall per note."],
   11: ["RISE", "Time for the CYCLE ENV to rise (a note value with SYNC on)."],
   12: ["FALL", "Time for the CYCLE ENV to fall (a note value with SYNC on)."],

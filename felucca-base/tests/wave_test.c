@@ -1948,6 +1948,131 @@ static void t_formt(void)
     snprintf(m, sizeof m, "FORMT: the centre of the spectrum rises at every frame (harmonic %.1f -> %.1f, at least x 2.5)", lo, hi);
     expect(m, up && hi >= 2.5 * lo);
 }
+/* 14: SPECTRAL (b28, EDIT 2 K4: XV X_SPEC): six ways to move a table's harmonics along the scan, four depths each, built into the table */
+static void t_spectral(void)
+{
+    static int8_t a[WV_F * WV_FS], b[WV_F * WV_FS];
+    uint32_t tb, sp, f, n, pr, okpk = 1, okdet = 1, okoff = 1, okmove = 1, okdeep = 1, okquiet = 1, ns = 0;
+    int32_t rmin = 1 << 30;
+    char m[220];
+    {
+        static uint8_t amp[WV_F * WV_H];
+        user_pattern(amp, 5u);
+        user_set(0, amp, "MINE");
+    }
+    for (tb = 0; tb < WV_NT; tb++) {
+        double mv[WS_VALUES];
+        for (sp = 0; sp < WS_VALUES; sp++) {
+            static double h0[WV_H + 1u];
+            double path = 0;
+            for (f = 0; f < WV_F; f++) {
+                double e = 0;
+                int8_t *o = a + f * WV_FS;
+                int64_t ss = 0;
+                wv_frame(WV_CODE(tb, sp), f, o);
+                for (n = 1; n <= WV_H; n++)
+                    e += (double)wvj.a[n] * wvj.a[n];
+                for (n = 1; n <= WV_H; n++) {
+                    double h = e > 0 ? fabs((double)wvj.a[n]) / sqrt(e) : 0;
+                    path += f ? fabs(h - h0[n]) : 0;
+                    h0[n] = h;
+                }
+                for (n = 0; n < 256u; n++) {
+                    ss += o[n] * o[n];
+                    okpk &= o[n] >= -127;
+                    okpk &= o[n] == -o[(256u - n) & 255u];         /* (sine phase kept: no DC, f(0) = 0, the scan's frames in phase) */
+                }
+                if ((int32_t)sqrt((double)ss / 256) < rmin)
+                    rmin = (int32_t)sqrt((double)ss / 256);
+            }
+            okquiet &= rmin >= 20;
+            mv[sp] = path;
+            if (!sp) {
+                memcpy(b, a, sizeof b);
+                for (f = 0; f < WV_F; f++) {
+                    static int8_t c[WV_FS];
+                    wv_frame(tb, f, c);
+                    okoff &= !memcmp(c, a + f * WV_FS, WV_FS);
+                }
+            } else {
+                ns++;
+                okmove &= memcmp(a, b, sizeof a) != 0 || (WV_ISU(tb) && tb != WV_NTF);   /* (an empty user slot is a sine: nothing to move; the first one is filled above) */
+            }
+            if ((tb == 0 || tb == 30u || tb == 12u) && (sp == 3u || sp == 11u || sp == 24u)) {   /* the main loop's bytes (three tables, three movements) */
+                fresh();
+                setup_part(0, tb, 0, 0, 0);
+                XV(&trk[0], X_SPEC) = (int16_t)sp;
+                wave_build_now(&trk[0]);
+                okdet &= !memcmp(a, wmem(0)->tab, sizeof a) && wmem(0)->h.have == WV_CODE(tb, sp) + 1u;
+            }
+        }
+        if (!tb)                                         /* the plain SAW TO SQUARE: every movement goes further than the table alone, depth 4 further than depth 1 */
+            for (n = 0; n < WS_N; n++)
+                okdeep &= (mv[4u * n + 1u] > mv[0] || n == WS_RISE) && mv[4u * n + 4u] > mv[4u * n + 1u];
+    }
+    expect("SPECTRAL OFF: every table's bytes are the ones without it", okoff);
+    snprintf(m, sizeof m, "SPECTRAL: %u tables x 24: each changes the table; no sample past 127, every frame in sine phase; the quietest frame %d (at least 20 of 63.5)", (unsigned)WV_NT, (int)rmin);
+    expect(m, ns == WV_NT * 24u && okmove && okpk && okquiet);
+    expect("SPECTRAL on SQUARE SAW: the harmonics travel further along POSITION than without it, and further at depth 4 than at 1", okdeep);
+    expect("SPECTRAL: the main loop's bytes = the direct build, have = TABLE and movement together", okdet);
+    /* a turn on a held chord: out, built, in, as a TABLE change; a value past the list and another engine's: OFF */
+    fresh();
+    setup_part(0, 0, 60, 0, 0);
+    trk_note_on(&trk[0], 48, 100); trk_note_on(&trk[0], 55, 100);
+    render(40, 1);
+    {
+        int32_t steady = max_step(rec + 20 * CTL, 20 * CTL), s1, s2;
+        uint32_t back;
+        XV(&trk[0], X_SPEC) = 7;
+        render(60, 0);
+        s1 = max_step(rec, 8 * CTL);
+        n = !wmem(0)->h.have;
+        for (back = 0; back < 400u && !(wmem(0)->h.have && wmem(0)->h.have == wmem(0)->h.want); back++)
+            render(1, 1);
+        render(30, 0);
+        s2 = max_step(rec, 10 * CTL);
+        snprintf(m, sizeof m, "SPECTRAL turned on a held chord: the old table fades out (step %d, held %d), the new one is built in %u blocks and fades in (step %d)", s1, steady, back, s2);
+        expect(m, n && s1 <= steady * 3 / 2 && back <= WV_F + 6u && s2 <= steady * 2 && wmem(0)->h.have == WV_CODE(0, 7) + 1u);
+    }
+    XV(&trk[0], X_SPEC) = 40;                            /* (a sound stored with SUB HARMONICS 40, moved to WAVE) */
+    wave_build_now(&trk[0]);
+    okoff = wmem(0)->h.have == 1u;
+    for (sp = 0, pr = 1; sp < 128u; sp++)
+        pr &= wv_spec_of((int32_t)sp) == (sp < WS_VALUES ? sp : 0u);
+    expect("SPECTRAL: a stored value past the list (an old SUB HARMONICS) is OFF", okoff && pr);
+    expect("SPECTRAL: the knob turns such a value from OFF (right STRETCH 1, left OFF), and the editor's writes fit it to OFF",
+           param_turn(&WV_SPEC_D, 40, 1) == 1 && param_turn(&WV_SPEC_D, 40, -1) == 0 && param_turn(&WV_SPEC_D, 127, 3) == 3 &&
+           param_turn(&WV_SPEC_D, 24, 1) == 24 && param_turn(&WV_SPEC_D, 24, -1) == 23 && desc_fit(&WV_SPEC_D, 40) == 0 && desc_fit(&WV_SPEC_D, 24) == 24);
+    {                                                    /* RISE 4 at POSITION's end, read above the levels (a warp or a high note): the fundamental's byte alone plays there */
+        static const int16_t C[4][4] = { { WM_FOLD, 127, 0, 60 }, { WM_PWM, 100, 0, 72 }, { WM_BEND, 0, 127, 84 }, { WM_MIRROR, 64, 0, 96 } };   /* WARP MODE, WARP, SYNC, the note */
+        double lo = 1e9;
+        uint32_t i, j;
+        for (i = 0; i < 9u; i++)
+            for (j = 0; j < 4u; j++) {
+                double r[2];
+                for (n = 0; n < 2; n++) {
+                    double q = 0;
+                    fresh();
+                    setup_part(0, i < 8u ? i * 4u : 30u, 127, 0, 0);
+                    trk[0].p[P_E4] = C[j][0];
+                    trk[0].p[P_E2] = C[j][1];
+                    trk[0].p[P_E3] = C[j][2];
+                    XV(&trk[0], X_SPEC) = n ? 20 : 0;
+                    wave_build_now(&trk[0]);
+                    trk_note_on(&trk[0], (uint8_t)C[j][3], 100);
+                    render(40, 1);
+                    for (sp = 20u * CTL; sp < 40u * CTL; sp++)
+                        q += (double)rec[sp] * rec[sp];
+                    r[n] = sqrt(q);
+                }
+                if (r[0] > 0 && r[1] / r[0] < lo)
+                    lo = r[1] / r[0];
+            }
+        snprintf(m, sizeof m, "SPECTRAL RISE 4 at POSITION 127 under four warps and high notes: never quieter than %.1f dB below the plain table (at most 9)", -20 * log10(lo > 0 ? lo : 1e-9));
+        expect(m, lo > 0.355);
+    }
+}
+
 int main(void)
 {
     int nbad = 0;
@@ -1958,6 +2083,8 @@ int main(void)
         return sub_run(t_formt);
     if (getenv("WAVE_ONLY_WENV"))                       /* (b21-wenv: section 13 alone) */
         return sub_run(t_wenv);
+    if (getenv("WAVE_ONLY_SPECTRAL"))                   /* (b28: section 14 alone) */
+        return sub_run(t_spectral);
     nbad += sub_run(t_build);
     nbad += sub_run(t_list);
     nbad += sub_run(t_user);
@@ -1974,6 +2101,7 @@ int main(void)
     nbad += sub_run(t_warp);
     nbad += sub_run(t_formt);
     nbad += sub_run(t_wenv);
+    nbad += sub_run(t_spectral);
     printf("wave: %s\n", nbad ? "FAILED" : "all ok");
     return nbad != 0;
 }

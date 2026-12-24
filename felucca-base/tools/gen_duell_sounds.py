@@ -113,7 +113,7 @@ def parse_ids():
 
 XW_BASE = 128           # ext.h: the extension slots' wide ids (a pair of a factory sound names one as 128 + slot)
 XGROUP = {"ROUTE": "TWIN", "LINK": "TWIN", "KTRK2": "TWIN", "ENV2": "TWIN", "LFO1": "TWIN", "LFO2": "TWIN",
-          "SUBLVL": "SUB", "SUBOCT": "SUB", "SUBWAVE": "SUB", "SUBHARM": "SUB",
+          "SUBLVL": "SUB", "SUBOCT": "SUB", "SUBWAVE": "SUB", "SPEC": "WAVE",
           "CYMODE": "CYCLE", "CYRISE": "CYCLE", "CYFALL": "CYCLE", "CYCURVE": "CYCLE", "CYSYNC": "CYCLE",
           # DUELL 1.1: the DEST cards, the LFO LEVELs (ext.h X15..X26; X27 is STRUM, item 144: a chord-key setting, no factory sound sets it)
           "ESAT": "AMPENV", "E2BLD": "FILTERENV", "E2DRV": "FILTERENV", "E2RES": "FILTERENV",

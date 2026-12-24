@@ -3187,6 +3187,8 @@ static void cols_cards(char *val, uint8_t *vis)
             continue;
         }
         vv = card_vv(vp);                               /* (MORPH: the blended value; the mark) */
+        if (vp == &XV(TSEL, X_SPEC))
+            vv = (int32_t)wv_spec_of(vv);               /* (WAVE's SPECTRAL: past its list it plays OFF, and says so) */
         param_format(d, (int16_t)vv, val, &unit);
         if (vp && vp == &XV(TSEL, X_STRUM) && vv <= 0) {  /* STRUM 0 is OFF (as TWIN DRIVE's 0) */
             str_cpy(val, "OFF", PV_LEN);

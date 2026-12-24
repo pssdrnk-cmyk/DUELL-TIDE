@@ -420,7 +420,7 @@ int main(void)
     {   /* cloud job I: the extension slots (ext.h, params.c XTP: wide id XW_BASE + k, protocol scope 2). XID: the slot numbers by name; XTP: their descriptors (the stored range; X15 is the spare, label "-");
          * XSYNC: CYCLE RISE and FALL with SYNC on (note values, as ESYNC); TW: the TWIN FILTER's one-value-two-meanings (params.c tw_desc): CUTOFF 2 is OFFSET (LINK on), CUTOFF (LINK off) or TUNE (COMB),
          * RES 2 is RES or FEEDBACK (COMB, label FDBK) */
-        static const char *const XN[] = {"X_ROUTE", "X_LINK", "X_KTRK2", "X_ENV2", "X_LFO1", "X_LFO2", "X_SUBLVL", "X_SUBOCT", "X_SUBWAVE", "X_SUBHARM",
+        static const char *const XN[] = {"X_ROUTE", "X_LINK", "X_KTRK2", "X_ENV2", "X_LFO1", "X_LFO2", "X_SUBLVL", "X_SUBOCT", "X_SUBWAVE", "X_SPEC",
                                          "X_CYMODE", "X_CYRISE", "X_CYFALL", "X_CYCURVE", "X_CYSYNC"};
         _Static_assert(sizeof XN / sizeof XN[0] == X_CYSYNC + 1u, "editordump: a name for every extension slot");
         printf(",\n\"NX\":%d,\"XW_BASE\":%d,\"XID\":{", NX, XW_BASE);
@@ -430,6 +430,8 @@ int main(void)
         js_descs(XTP, NX);
         printf(",\n\"XSYNC\":");
         js_descs(XTP_SYNC, 2);
+        printf(",\n\"XSPEC\":");                          /* (b28: WAVE's SPECTRAL as its list; XTP has the stored range) */
+        js_desc(&WV_SPEC_D);
         printf(",\n\"TW\":{\"OFFSET\":");
         js_desc(&TWD_OFFSET);
         printf(",\"CUTOFF\":");
