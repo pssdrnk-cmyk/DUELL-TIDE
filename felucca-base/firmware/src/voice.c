@@ -956,6 +956,8 @@ static void engine_block(track_t *t)
             v->env = v->env_out = 0;
         }
         t->engine = eng_idx(t->eng_req);
+        for (i = 0; i < 8u; i++)                        /* (its own values already, should the next fade come before a rendered block) */
+            t->pe_old[i] = t->p[P_E0 + i];
         eng_mem_claim(t);                               /* its state region, before the waiting notes */
         t->xf_on = 0;
         t->nmono = 0;
@@ -968,8 +970,6 @@ static void engine_block(track_t *t)
         }
     }
     eng_mem_claim(t);                                   /* (an engine set directly: power-on, a test) */
-    for (i = 0; i < 8u; i++)                            /* the engine's own values, for a later fade */
-        t->pe_old[i] = t->p[P_E0 + i];
 }
 
 /* ENV SYNC (P_ESYNC, params.c ESYNC_NAMES): ATK DEC REL as note values of the tempo (BPM, or the external
@@ -1609,6 +1609,9 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             pe_new[i] = t->p[P_E0 + i];
             t->p[P_E0 + i] = t->pe_old[i];
         }
+    else if (!t->xf_on && t->eng_req == t->engine)      /* the engine's own values, for a later fade: the ones that sound, the MORPH's and the matrix's in them (b27: they were the */
+        for (i = 0; i < 8u; i++)                        /* stored ones, so a part on side B faded with side A's MODEL or TABLE) */
+            t->pe_old[i] = MXF(t).on && MXF(t).w[MX_E0 + i] >= 16384u ? MXF(t).b[MX_E0 + i] : t->p[P_E0 + i];   /* (a cross-faded choice: the louder end) */
     track_lfo_tick(t);
     if (l2on)                                           /* DUELL: LFO 2, read by the matrix or LFO 2 DEST */
         lfo_tick(t, &t->lfo2, P_L2RATE, P_L2SYNC, 0);
