@@ -10,11 +10,13 @@
 /* The notes limit, kept only while the unit's GLIDE sweep stays clean (0 missed, 0 voices cut). The ease
  * ladder (audio.c, K3) backs off before it cuts sound, and the sweeps at 72 are clean (worst per-second peak 84 .. 85 % render, 90 .. 91 % elapsed). The limit is a
  * step, DUELL_NOTES_STEP: 72, 76, 80 or 84 (84: the factory multis miss and shed). A test-mode build picks one
- * (tools/build.py: env DUELL_NOTES_STEP, test-mode builds only); every other build has the default, 72 (76 cuts one voice on M14 EERIE SIGNAL at 90 % on the unit).
+ * (tools/build.py: env DUELL_NOTES_STEP, test-mode builds only); every other build has the default, 76 since b24 (72 before: 76 cut one
+ * voice on M14 EERIE SIGNAL then). The unit at 76 with b24's faster filter, 2026-12-24: 21 pairs of heavy sounds with a chord on both parts twice a second and M14 on TRAVEL, no missed half, one voice faded
+ * (GLASS PAD + VOWEL PAD: WAVE's DTN is charged since, budget_feat.c BD_WDTN).
  * BUDGET_PEAK stays 90 - BUDGET_LIMIT: the room up to 90 % for the real peak over the model (the unit's fit, below: peak = 30 + 0.74 x the
  * model, i.e. 83 % at 72, 86 at 76, 89 at 80, 92 at 84; the GLIDE sweep at 72 ran 1 .. 2 points over the fit, 85 %, and 6 more elapsed, 91 %) */
 #ifndef DUELL_NOTES_STEP
-#define DUELL_NOTES_STEP 72     /* default 72 (the unit's GLIDE sweep at 76 cuts a voice on M14) */
+#define DUELL_NOTES_STEP 76
 #endif
 _Static_assert(DUELL_NOTES_STEP == 72 || DUELL_NOTES_STEP == 76 || DUELL_NOTES_STEP == 80 || DUELL_NOTES_STEP == 84, "budget.h: DUELL_NOTES_STEP is 72, 76, 80 or 84");
 #define BUDGET_PEAK (90u - BUDGET_LIMIT)   /* (90 - the step; 18 at 72) the points of a half's time the real per-second PEAK runs above the model's worst case, so that the peak stays under

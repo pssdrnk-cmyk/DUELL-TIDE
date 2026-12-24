@@ -16,6 +16,12 @@
 #define BD_WMIR 30u
 #define BD_WFMQ 12u
 #define BD_WAMR 20u
+/* WAVE DTN (b24): the second, detuned oscillator, a voice, above ENG_WAVE's 119. The unit (2026-12-24, limit 76, part 1's longest block against the price of its voices; ANALOG, WHEEL and FM6 lie
+ * within -29 .. +14 a voice): GLASS PAD, 6 voices, +35 and +38, 7 voices +17; LAMPLIGHT, 3 voices, +61 .. +67, 4 voices +14 .. +32. Counted in instructions on the PC the second read is 0.8 x the
+ * whole voice without it. 30: with the effects that were on then GLASS PAD + VOWEL PAD get 5 + 5 (6 + 6 lost one), and no factory sound has fewer notes at 76 than it had at 72 */
+#ifndef BD_WDTN
+#define BD_WDTN 30u
+#endif
 /* TWIN cost rows, host instructions a sample and voice, in the Mac bench's units. Measured with uf_test's TWIN rows (valgrind callgrind instruction counts, the Linux host has no
  * counter: worst of PHASE and ANALOG, 8 voices, filter 1 running and bypassed), times the Mac / Linux ratio of filter 1 12 dB (46.6 / 69.0 = 0.675), plus 10 %, rounded up: (lin ratio).
  * The design table (30..36, 45..55, 16..22, 12..16, +2..4, 0.2..0.3 points) is an estimate, about half of what was measured */
@@ -58,10 +64,12 @@ static void bd_tw_of(bd_tw_t *w, const engine_t *e, const int16_t *q)
             n++;
             w->lf |= (s[0] == MS_LFO ? 1u : 0u) | (s[0] == MS_LFO2 ? 2u : 0u);
             w->cy |= s[0] == MS_CYCLE;
+            w->dt |= e == &ENG_WAVE && s[1] == MD_E1 + 5;   /* (a slot that turns DTN) */
         }
     }
     w->mx = n > w->mx ? n : w->mx;
     w->kt |= q[P_KTRK] != 0;
+    w->dt |= e == &ENG_WAVE && q[P_E5] > 0;
     if (q[XW_BASE + X_SUBLVL] > 0) {
         sw = (uint32_t)q[XW_BASE + X_SUBWAVE] & 3u;
         sw = (sw == 0u ? BD_SUB_SINE : sw == 1u ? BD_SUB_TRI : BD_SUB_PLS) + BD_SUB_BLK;
@@ -100,6 +108,7 @@ static void bd_feat(const track_t *t, bd_part_t *r, const bd_tw_t *wm)
     /* WAVE STEPS (job F): the rounding of the scan place, a voice, on WAVE with STEPS above OFF */
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E6] > 0)
         r->misc += BD_STEPS;
+    r->eng += w.dt ? BD_WDTN : 0u;                      /* WAVE DTN, in any state */
     /* WAVE WARP MODE (b21): MIRROR, FM, QUANT, FLIP, AM and RM with an amount, a voice (the live values: no factory sound uses a mode; FOLD and PWM cost what BEND does) */
     if (ENGINES[eng_idx(t->eng_req)] == &ENG_WAVE && p[P_E2] > 0 && p[P_E4] > 0 && p[P_E4] != 4 && p[P_E4] != 6)
         r->eng += (p[P_E4] == 1 ? BD_WMIR : p[P_E4] >= 7 ? BD_WAMR : BD_WFMQ) << (p[P_E5] > 0);
