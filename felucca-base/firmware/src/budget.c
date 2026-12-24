@@ -371,6 +371,9 @@ static void budget_solve2(const bd_t *b, uint32_t *out, uint32_t two)
 static void budget_solve(const bd_t *b, uint32_t *out) { budget_solve2(b, out, bd_two_now()); }   /* the rule in force */
 
 /* the two-core rule is in force: core 1 answered at power-on, has not failed, its jobs are not paused (a store read, write or erase parks nothing: twocore.c tc_store_wait; only the update's flash park, tc.park, makes the runner trim to the one-core numbers) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t bd_two_now(void)
 {
 #if DUELL_TWOCORE

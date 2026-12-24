@@ -63,6 +63,9 @@ static uint32_t div_samples(uint32_t div);              /* (fx.c) */
 /* TONE 0, 16 .. 128 -> the coefficient of a pole at GR_FS, Q15: the output's 90 Hz .. 1.8 kHz, the noise's 95 .. 620 Hz */
 static const uint16_t GR_KOUT[10] = {1639, 2353, 3365, 4786, 6756, 9437, 12976, 17447, 22758, 22758};
 static const uint16_t GR_KNZ[10] = {1727, 2175, 2734, 3427, 4282, 5330, 6601, 8126, 9930, 9930};
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t gr_tab(const uint16_t *k, int32_t t8)    /* t8: 0..127 << 8 */
 {
     int32_t i = t8 >> 12;

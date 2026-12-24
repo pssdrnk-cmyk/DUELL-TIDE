@@ -46,6 +46,9 @@ static kduck_t kd[2];                                   /* bus A (STEREO, LAYER:
 static int32_t kd_keep[CTL];
 /* how much of a duck a hit of velocity v asks for, 0..65,535: a ghost note between the beats dents the sound as deep as it is loud (half at 59), from 75 on it is a kick
  * and gets all of it; between the two it takes on the rest. GROUND's rule (ground_run.c GR_SOFT, GR_FULL): one kick, one weight for everything that listens to it */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t kick_share(uint32_t v)
 {
     return v >= 75u ? 65535u : v > 59u ? 32768u + (v - 59u) * 2048u : v * 555u;

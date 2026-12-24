@@ -19,6 +19,9 @@ static tc_t tc TC_BSS;          /* (tc_nv, the record across a reset: declared b
 
 /* ---------------------------------------------------------------- the hand-over's primitives (the runner's policy is job 5's) --- */
 /* hand core 1 the next job (only when tc_closed(): the words of the job before are not read any more). Returns its number */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static TC_FN uint32_t tc_post(uint32_t arg)
 {
     uint32_t j = tc_next(tc.job);
@@ -39,13 +42,15 @@ static TC_FN void tc_take(uint32_t j)
 /* core 1's answer to job j so far. TCA_BAD: a word ahead of the last job posted (read or written wrong: a strike, TCR_BADWORD) */
 static TC_FN uint32_t tc_answer(uint32_t j)
 {
-    uint32_t d, y, c, b;
+    uint32_t d, y, c, b, p;
     TC_SYNC();
     d = TC_LD(&tc_mb.done);
     y = TC_LD(&tc_mb.yld);
     c = TC_LD(&tc_mb.claim);
     b = TC_LD(&tc_mb.bad_job);
-    if ((int32_t)(d - tc.job) > 0 || (int32_t)(y - tc.job) > 0 || (int32_t)(c - tc.job) > 0)
+    p = TC_LD(&tc.job);                                 /* LAST, and a volatile read so that no compiler moves it up: tc_watch asks from the main loop, and an audio
+                                                         * interrupt between the reads posts jobs and has them done: a job number read first would then be "behind" */
+    if ((int32_t)(d - p) > 0 || (int32_t)(y - p) > 0 || (int32_t)(c - p) > 0)
         return TCA_BAD;
     if (d == j)
         return TCA_DONE;

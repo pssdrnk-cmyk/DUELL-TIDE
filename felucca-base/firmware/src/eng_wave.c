@@ -158,6 +158,9 @@ static void wt_names(void)
 /* Each fills a[1..64] with the harmonics' levels (Q16, 65536 = 1, a sign is a phase flip) for the place x in the scan (Q16:
  * 0 the first frame, 65536 the last). Integer only (the device has no FPU) */
 static int32_t wv_sin(uint32_t turn16) { return sine_i(turn16 << 16); }   /* sin(2 pi turn), turn Q16, Q15 */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t wv_exp2(int32_t x16)                                         /* 2^x, x Q16 (0 .. 15), Q16 */
 {
     uint32_t i = (uint32_t)x16 >> 16, f = (uint32_t)x16 & 0xFFFFu;

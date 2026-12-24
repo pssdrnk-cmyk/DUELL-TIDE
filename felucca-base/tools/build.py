@@ -42,6 +42,7 @@ every direct call of the link (ram_place.call_sites, elfcheck.check_calls); it o
 bytes are unchanged.
 """
 import argparse
+import bisect
 import hashlib
 import json
 import os
@@ -155,6 +156,114 @@ def windows_toolchain():
     return platform.system() == "Windows" and (toolchain() / "bin" / "clang.exe").exists()
 
 
+# The app is built with the open pi32v2-llvm (clang, ld.lld, llvm-objcopy, llvm-objdump; tools/get_open_toolchain.sh) since TIDE
+# 1.4.0-b17: 26 KB less flash, the same sound to the bit, less load on the unit (docs/DEVELOPING.md). The update loader stays with
+# JieLi's compiler, so both toolchains are needed. FELUCCA_TOOLCHAIN=jieli: the app with JieLi's too, as every build before b17.
+TOOLCHAIN = os.environ.get("FELUCCA_TOOLCHAIN", "open")
+if TOOLCHAIN not in ("open", "jieli"):
+    raise SystemExit(f"build: FELUCCA_TOOLCHAIN is open or jieli, found {TOOLCHAIN!r}")
+OPEN = TOOLCHAIN == "open"
+OPEN_REV = "3f7699382a22adfd05226322ca4dcc31869b5a3e"  # pi32v2-llvm 23.1.8-5, the one version tried on a unit: another one is a new trial
+OPEN_DROP = ("-mfprev1", "-integrated-as")          # JieLi's flags the open clang has no use for
+OPEN_TOOLS = {"pi32v2/bin/clang": "clang", "pi32v2/bin/ld": "ld.lld", "common/bin/objcopy": "llvm-objcopy", "common/bin/objdump": "llvm-objdump"}
+
+
+def open_exe(name):
+    exe = Path(os.environ.get("FELUCCA_OPEN_TC") or Path.home() / ".jieli" / "open" / "bin") / (name + (".exe" if platform.system() == "Windows" else ""))
+    if not exe.is_file():
+        raise SystemExit(f"build: no pi32v2-llvm at {exe} (tools/get_open_toolchain.sh fetches it; FELUCCA_OPEN_TC: its bin/)")
+    return exe
+
+
+def open_version():
+    """the open compiler is the pinned one, or the build stops"""
+    out = subprocess.run([str(open_exe("clang")), "--version"], capture_output=True, text=True).stdout
+    if OPEN_REV not in out:
+        raise SystemExit(f"build: another pi32v2-llvm than the pinned {OPEN_REV[:12]}:\n{out}")
+
+
+def open_cmd(tool, rel):
+    exe = open_exe(OPEN_TOOLS[tool])
+    args = [a for a in rel if a not in OPEN_DROP]
+    if tool == "pi32v2/bin/clang":
+        args += os.environ.get("FELUCCA_OPEN_CFLAGS", "").split()      # every unit, the size pass's IR too
+        if any(str(a).endswith(".c") for a in args):
+            args.append("-DFELUCCA_OPEN=1")
+    if tool == "common/bin/objdump":
+        args = ["--mcpu=r3", *[a for a in args if not a.startswith("-mcpu=")]]
+    if tool == "pi32v2/bin/ld":
+        args += os.environ.get("FELUCCA_OPEN_LDFLAGS", "").split()
+    return [os.path.abspath(exe), *args]        # (never resolve(): on Linux ld.lld is a link to lld, which goes by the name it is called with)
+
+
+def open_dis(text, syms):
+    """llvm-objdump -d's text in the form the checks read (JieLi's objdump's): a label "name:" alone on its line (local .L labels
+    inside a function dropped: they start no function), "call / goto N <name : address >" with the absolute target (address +
+    length + N), and on a 4 or 6 byte constant load the value in decimal with "<name : value >" (the nearest symbol at or below):
+    check()'s ROM-address test and tools/hot_reach.py's taken function addresses are read from that."""
+    table = [(int(m[1], 16), m[2], int(m[3], 16), m[4]) for m in
+             re.finditer(r"^([0-9a-f]+) .{7} (\S+)\t([0-9a-f]+) (?:\.hidden )?(\S+)$", syms, re.M)]
+    named = sorted((a, n) for a, sec, _, n in table if sec != "*ABS*" and not n.startswith(".L"))
+    at = [a for a, _ in named]
+    fns = sorted((a, a + size) for a, _, size, _ in table if size)
+
+    def inside(a):
+        i = bisect.bisect_right(fns, (a, 1 << 40)) - 1
+        return i >= 0 and fns[i][0] < a < fns[i][1]
+
+    def ref(v):
+        i = bisect.bisect_right(at, v) - 1
+        return f"<{named[i][1] if i >= 0 else '0'} : {v:x} >"
+    label = re.compile(r"^([0-9a-f]+) <([^>]+)>:$")
+    line = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*(.*)$")
+    branch = re.compile(r"\b(call|goto) (-?(?:0x[0-9a-fA-F]+|\d+))(?: <[^<>]*>)?\s*$")
+    load = re.compile(r"^(\w+) = (-?(?:0x[0-9a-fA-F]+|\d+))\s*$")
+    # the switch tables: "rA = TABLE; rB = [rA+rN<<2]; goto rB", then words, each a target in the function. They are data, and one word
+    # may read as a call: the table runs up to the lowest target after it
+    rows = [(int(m[1], 16), bytes.fromhex(m[2]), m[3].split("#")[0].strip()) for m in map(line.match, text.splitlines()) if m]
+    mem = {a + i: b for a, raw, _ in rows for i, b in enumerate(raw)}
+    data = set()
+    for k, (a, raw, ins) in enumerate(rows):
+        if not re.fullmatch(r"goto r\d+", ins):
+            continue
+        for _, _, prev in rows[max(k - 4, 0):k]:
+            m = load.match(prev)
+            t = int(m[2], 0) & 0xFFFFFFFF if m else 0
+            if not a < t <= a + 8:
+                continue
+            p, end = t, 1 << 40
+            while p < end and p in mem:
+                w = int.from_bytes(bytes(mem.get(p + i, 0) for i in range(4)), "little")
+                if t < w:
+                    end = min(end, w)
+                data.update(range(p, p + 4))
+                p += 4
+    out = []
+    for ln in text.splitlines():
+        m = label.match(ln)
+        if m:
+            if not (m[2].startswith(".L") and inside(int(m[1], 16))):
+                out += ["", f"{m[2]}:"]
+            continue
+        m = line.match(ln)
+        if not m:
+            out.append(ln)
+            continue
+        addr, raw, ins = int(m[1], 16), m[2], m[3].split("#")[0].strip()   # (llvm-objdump ends some lines with an empty "#" comment)
+        size = len(raw.split())
+        if addr in data:
+            out.append(f" {addr:x}:    {raw:<18}\t.word")
+            continue
+        b, ld = branch.search(ins), load.match(ins)
+        if b:
+            ins = f"{ins[:b.start()]}{b[1]} {int(b[2], 0)} {ref((addr + size + int(b[2], 0)) & 0xFFFFFFFF)}"
+        elif ld and size >= 4:
+            v = int(ld[2], 0)
+            ins = f"{ld[1]} = {v} {ref(v & 0xFFFFFFFF)}"
+        out.append(f" {addr:x}:    {raw:<18}\t{ins}")
+    return "\n".join(out) + "\n"
+
+
 def use_docker():
     native = (platform.system() == "Linux" and platform.machine() in ("x86_64", "AMD64")) or windows_toolchain()
     return os.environ.get("JIELI_DOCKER", "0" if native else "1") == "1"
@@ -165,7 +274,9 @@ def tc(tool, *args):
     rel = [str(Path(a).resolve().relative_to(SRC)) if isinstance(a, Path) else a for a in args]
     if tool == "cc":                # the toolchain's cc wrapper needs python3; call clang directly
         tool, rel = "pi32v2/bin/clang", ["-target", "pi32v2", *rel]
-    if use_docker():
+    if OPEN and not any(isinstance(a, Path) and LDR in a.parents for a in args):      # (the update loader: JieLi's)
+        cmd = open_cmd(tool, rel)
+    elif use_docker():
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{SRC}:/work",
                "-v", f"{toolchain()}:/opt/jieli:ro", "-w", "/work", DOCKER_IMAGE, f"/opt/jieli/{tool}", *rel]
     elif windows_toolchain():
@@ -485,6 +596,8 @@ def build_app():
                                ("common/bin/objdump", "-t", elf),
                                ("common/bin/objdump", "-d", *dcpu, elf),
                                ("common/bin/objdump", "-d", *dcpu, "-j", ".ram_text", elf))
+    if OPEN:
+        dis, rt = open_dis(dis, syms), open_dis(rt, syms)
     (OUT / "felucca.dis").write_text(dis)
 
     def symv(name):
@@ -569,7 +682,7 @@ def check(img, syms, dis, rt):
     hm = re.search(r"^([0-9a-f]+) .*\s_hot_start$", syms, re.M)
     hot = int(hm.group(1), 16) if hm else None     # (DUELL_HOTRAM: the hot audio code follows the flash driver in .ram_text)
     drv = [ln for ln in rt.splitlines() if LINE.match(ln) and (hot is None or int(LINE.match(ln).group(1), 16) < hot)]
-    rt_calls = [ln for ln in drv if re.search(r"\bcall\b", ln)]
+    rt_calls = [ln for ln in drv if re.search(r"\bcall(?:ns)?\b", ln)]
     if rt_calls:                    # the flash driver runs with the flash off: no calls into XIP
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
     else:
@@ -684,6 +797,8 @@ def main():
     if a.gen_only:
         generate()
         return
+    if OPEN:
+        open_version()
     ver = read_version()
     tv = tide_version()                                     # the package is named from TIDE's version (b12), DUELL's VERSION is what the unit reports
     chan = "beta" if "-b" in tv else "stable"               # (1.0.0-b12 = a beta, 1.0.0 = a release: web/releases.py reads tide-<channel>-<version>.fwsc)
@@ -750,6 +865,7 @@ def main():
         (OUT / "tide-latest.fwsc").write_bytes(pkg)                  # the newest package under one name
         (OUT / "tide-version.json").write_text(json.dumps({"version": tv, "duell": ver}) + "\n")
     opt, llvm = opt_flags()
+    print(f"compiler {'pi32v2-llvm 23.1.8-5' if OPEN else 'JieLi'} (the app), JieLi (the update loader)")
     print(f"flags    {' '.join(opt + llvm)}" + (f"  (bench {btag}: DUELL {ver} bench {btag})" if btag else ""))
     print(f"app      {OUT / 'felucca.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")

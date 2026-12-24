@@ -79,6 +79,9 @@ static inline int32_t softclip(int32_t x)
 }
 
 /* xorshift32 on a signed state word */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line: range X may not call the flash */
+#endif
 static inline uint32_t noise32(int32_t *st)
 {
     uint32_t s = (uint32_t)*st;

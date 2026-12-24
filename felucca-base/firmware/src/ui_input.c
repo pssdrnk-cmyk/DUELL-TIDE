@@ -528,6 +528,9 @@ static void cursor_move(int32_t c)
 /* a panel knob's turn is applied between these two (ui_input's knob loop, the layers' knobs): motion.c records a lock when
  * the part records; one undo per knob gesture (OCT- + a PRESETS turn takes the locks back) */
 static uint8_t knob_rec_k;                              /* the knob turning (its undo tag) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static void knob_rec_undo(track_t *t)
 {
     motion_undo_take(t, 0x100u | knob_rec_k);

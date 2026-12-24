@@ -321,6 +321,9 @@ enum { DMD_DIGITAL, DMD_PING, DMD_RAND, DMD_OCTUP, DMD_N };
 #define EQ_HZ_MID 1000u
 #define EQ_HZ_HIGH 8000u
 /* DUELL DUCK: RELEASE step v (0..67) in ms, 20 x 2^(v / 10): 20 ms .. 2.1 s */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t duck_rls_ms(int32_t v)
 {
     static const uint16_t T10[10] = {1000, 1072, 1149, 1231, 1320, 1414, 1516, 1625, 1741, 1866};
@@ -947,7 +950,7 @@ static uint8_t tide_lvc2[NLIVE];  /* TIDE live graphs: the latest note's effecti
 #define GD_COUNT(c) ((void)0)          /* tests/guards_test.c counts the calls and the runs of the two guarded functions (define GD_COUNT(c) (c##_n++) there) */
 #endif
 /* the per-stage timing of the console probe `cpu` (fx.c, eng_fm6.c, console.c): the unit's test-mode build only (the host tests have no TIMER4); defined with or without TIDE */
-#if (DUELL_TEST_MODE || DUELL_MEASURE) && !defined(__x86_64__) && !defined(__i386__) && !defined(__aarch64__)   /* (a measuring build reads them over the editor, editor_measure.c) */
+#if (DUELL_TEST_MODE || (DUELL_MEASURE && defined(FELUCCA_OPEN))) && !defined(__x86_64__) && !defined(__i386__) && !defined(__aarch64__)   /* (a measuring build reads them over the editor, editor_measure.c) */
 #define DUELL_PROBE_STAGES 1
 #else
 #define DUELL_PROBE_STAGES 0

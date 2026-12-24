@@ -12,6 +12,70 @@
  *              5, K            rows K x 6 .. K x 6 + 5 of the trace, oldest first: replies 5, still running, then 8 values a row, 14 bit each, low 7 first
  *              anything else   no reply */
 enum { ED_MEASURE = 91 };
+/* the SOUND SUMS (10): a restart, then before the audio starts every factory sound (parts 1 and 2 in turn) and every multi plays a fixed phrase on one core and
+ * its output is summed (FNV-1a over the words): the same code from two compilers must give the same sums. fm1_ms stands still meanwhile, nothing is stored */
+#define SUM_N 224u
+#define SUM_MAGIC 0x53554D31u
+static uint32_t sum_v[SUM_N], sum_n, sum_us, sum_arm;
+static int32_t sum_out[2u * CTL];
+static void sum_blocks(uint32_t n, uint32_t *h)
+{
+    uint32_t i;
+    while (n--) {
+        fm1_wdt_feed();
+        while (wave_service())
+            ;
+        mix_block(sum_out, CTL);
+        for (i = 0; h && i < 2u * CTL; i++)
+            *h = (*h ^ (uint32_t)sum_out[i]) * 16777619u;
+    }
+}
+static void sum_run(void)
+{
+    static const uint8_t CH[4] = {0, 7, 12, 16};
+    uint32_t e, k, i, h, t0 = fm1_ticks();
+    if (fm1_sum_req != SUM_MAGIC)
+        return;
+    fm1_sum_req = 0;                                    /* (first: a sound that hangs ends in a normal start) */
+    BG_MEANT_RESET(bootguard);
+    for (e = 0; e < NENGINES; e++)
+        for (k = 0; eng_ok(e) && k < ds_count(e) && sum_n < SUM_N; k++) {
+            track_t *t = &trk[sum_n & 1u];
+            h = 2166136261u;
+            song.sel = (uint8_t)(sum_n & 1u);
+            preset_load(t, k, e);
+            sum_blocks(40u, 0);
+            input_on(t, 48, 100);
+            sum_blocks(140u, &h);
+            input_on(t, 55, 80);
+            sum_blocks(60u, &h);
+            input_off(t, 48);
+            sum_blocks(60u, &h);
+            input_off(t, 55);
+            for (i = 0; i < 4u; i++)
+                input_on(t, 48u + CH[i], 90u + 8u * i);
+            sum_blocks(280u, &h);
+            for (i = 0; i < 4u; i++)
+                input_off(t, 48u + CH[i]);
+            sum_blocks(280u, &h);
+            sum_v[sum_n++] = h;
+            sum_us += (fm1_ticks() - t0) / 24u;
+            t0 = fm1_ticks();
+        }
+    for (k = 0; k < MU_SLOTS && sum_n < SUM_N; k++) {
+        h = 2166136261u;
+        project_load(k);
+        sum_blocks(40u, 0);
+        transport_req = 1;
+        sum_blocks(3000u, &h);
+        transport_req = 2;
+        sum_blocks(200u, &h);
+        sum_v[sum_n++] = h;
+        sum_us += (fm1_ticks() - t0) / 24u;
+        t0 = fm1_ticks();
+    }
+    bootguard.pending = 1;
+}
 static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
     uint32_t p;
@@ -125,6 +189,31 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         ed_b((uint32_t)fm1_an.pot), ed_b((uint32_t)fm1_an.pot >> 7), ed_b((uint32_t)fm1_an.batt), ed_b((uint32_t)fm1_an.batt >> 7);
         for (p = 0; p < 22u; p++)
             ed_b(p < 11u ? fm1_in.raw[p] : fm1_sby.base[p - 11u]);
+        return 1;
+    }
+    if (n == 2u && a[0] == 10u) {                       /* 10, 127: a restart that sums; 10, K: how many there are, the time they took (us), then the sums 8 K .. 8 K + 7 */
+        ed_b(10);
+        if (a[1] == 127u) {
+            fm1_sum_req = SUM_MAGIC;
+            sum_arm = fm1_ms | 1u;
+            return 1;
+        }
+        if (a[1] == 125u) {                             /* 10, 125: is core 1 up, why it was stopped, parked, blocks core 0 played alone; its mailbox: posted, claimed, done, yielded, bad, misread, beat */
+            const uint32_t w[11] = {tc.up, tc.failed, tc.park, tcs.own, tc.job, TC_LD(&tc_mb.claim), TC_LD(&tc_mb.done), TC_LD(&tc_mb.yld), TC_LD(&tc_mb.bad), TC_LD(&tc_mb.misread), TC_LD(&tc_mb.beat)};
+            for (p = 0; p < 55u; p++)
+                ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
+            return 1;
+        }
+        if (a[1] == 126u) {                             /* 10, 126: ms since the start, starts, missed periods; core 1: blocks, in time, late, very late, silent, refused, no answer, pauses */
+            const uint32_t w[11] = {fm1_ms, felucca_dbg.boots, cpu_snap.miss, tcs.blocks, tcs.in_time, tcs.late, tcs.vlate, tcs.silent, tcs.refused, tcs.noanswer, tcs.pauses};
+            for (p = 0; p < 55u; p++)
+                ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
+            return 1;
+        }
+        for (p = 0; p < 50u; p++) {
+            uint32_t q = p / 5u, w = q == 0u ? sum_n : q == 1u ? sum_us : 8u * a[1] + q - 2u < SUM_N ? sum_v[8u * a[1] + q - 2u] : 0u;
+            ed_b(w >> (7u * (p % 5u)) & 127u);
+        }
         return 1;
     }
     if (n == 1u && a[0] == 2u) {

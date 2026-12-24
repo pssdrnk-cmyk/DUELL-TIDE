@@ -10,6 +10,8 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 ## Next (in progress)
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
+- **Changed (b26, built with another compiler):** TIDE is built with the open pi32v2-llvm now; the update loader stays with the maker's compiler. Nothing sounds or works differently: all 188 factory sounds and the 26 multis give the same output to the last bit. It leaves 28 KB of room for new things (it was 2 KB), and a heavy pair of sounds takes 61.7 % of the processor instead of 66.2 % on average.
+- **Fixed (b26):** a safety check on the second processor core relied on the order of two reads and could have stopped that core for nothing. It never did in a published build.
 - **Changed (b25, SCREEN OFF is a true standby):** when MENU > DISPLAY > SCREEN OFF lets the screen sleep, the light behind it and all key and button lights go out too; before, the panel kept a glow. Sound, MIDI and the clock go on. A key, a button, a knob or a clear turn of MASTER brings everything back, and that first press plays no note and changes nothing. MIDI does not wake it. With SCREEN OFF on NEVER the screen stays on, as before.
 - **Changed (b25, the eight factory 303s, #25 to #32):** an accent is a snap now. Its push reaches the top sooner and falls back in about half the time (63 ms, was 138), the filter opens before the volume, and a little of it rings on after the note. The knob for it is the attack of FILTER ENV (ENV 2): under 8 the accent snaps, from 8 up it is exactly the accent of before. A 303 you saved yourself keeps its value and so its sound.
 - **Changed (b25, playing from a box or a computer):**

@@ -126,7 +126,13 @@ static int32_t xcos(int32_t x)                           /* cos(pi / 2 x), x Q15
     uint32_t u = (uint32_t)clamp(x, 0, 32768), i = u >> 11, f = u & 2047u;
     return i >= 16u ? 0 : XCOS[i] + (((int32_t)XCOS[i + 1u] - XCOS[i]) * (int32_t)f >> 11);
 }
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t xrise(int32_t x) { int32_t c = xcos(x); return 32768 - (c * c >> 15); }   /* a raised cosine, 0 -> 1: sin^2(pi / 2 x) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t xpos(uint32_t tp, uint32_t a, uint32_t b) { return tp <= a ? 0 : tp >= b ? 32768 : (int32_t)(((tp - a) << 15) / (b - a)); }
 /* log2 of a linear gain g (Q15), Q24 (g 0 .. 32768; g < 4: -14 octaves) */
 static int32_t xlog2(int32_t g)
@@ -610,6 +616,9 @@ static mxv_t mxv[NLIVE];
 #define XV_LTOP 57207                                    /* log2 16 kHz, Q12: where the sweep begins */
 #define XV_LW (-52335)                                   /* log2 (2 pi / FS), Q12 (FS 44100) */
 _Static_assert(FS == 44100, "morph_xfer.c: XV_LW is for 44.1 kHz");
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t xexp2(int32_t x)                          /* 2^x, x Q12 (-24 .. 7), Q16 */
 {
     int32_t i = x >> 12, f = x & 4095, m = 65536 + ((f * (2690 + ((1407 * f) >> 12))) >> 8);   /* 2^f ~ 1 + f (0.6565 + 0.3435 f) */

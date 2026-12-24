@@ -231,6 +231,9 @@ static void fm1_reset_reason(void)
     fm1_boot.wdt_con = fm1_p33_read(FM1_P3_WDT_CON);
 }
 
+#if DUELL_MEASURE
+#define fm1_sum_req (*(volatile uint32_t *)0x01C7C0F8u)   /* (measuring builds) a word over a reset, in the NOINIT region behind .noinit's 0xE8 bytes: src/editor_measure.c SOUND SUMS */
+#endif
 static void fm1_reboot(void)
 {
     __asm__ volatile("cli");

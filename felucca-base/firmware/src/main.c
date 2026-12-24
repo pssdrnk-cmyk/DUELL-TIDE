@@ -141,6 +141,9 @@ static void fm1_main(void)
     fm1_adc_init();
     panel_init();
     felucca_init();
+#if DUELL_MEASURE
+    sum_run();
+#endif
 #if DUELL_VELO
     sense_cal_restore();                      /* the stored key calibration (velo_cal_load) */
 #endif
@@ -174,6 +177,12 @@ static void fm1_main(void)
         uint32_t m = fm1_ms;
         fm1_wdt_feed();
         usb_retry(fm1_ms);
+#if DUELL_MEASURE
+        if (sum_arm && fm1_ms - sum_arm > 300u) {      /* (its reply is out) */
+            BG_MEANT_RESET(bootguard);
+            fm1_reboot();
+        }
+#endif
         if (erase_restart_due()) {                      /* ERASE DATA done (erase_data.c): the first-start path */
             BG_ERASE_ALL(bootguard);   /* ERASE wipes the boot guard whole (pending, failed = the update-mode counter, magic) .. */
 #if DUELL_TWOCORE

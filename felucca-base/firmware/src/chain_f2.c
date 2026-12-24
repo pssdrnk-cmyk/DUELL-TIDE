@@ -127,6 +127,9 @@ static __attribute__((noinline)) void f2_lad(f2k_t *s, const int32_t *in, int32_
 }
 /* COMB: the lines. A part's engine memory is empty on every engine but FM6, WAVE and PHYS (engines.c): each voice gets a line of (ENG_MEM_PART - base) / 16 samples (805 from 0, about 55 Hz), base the
  * end of FM6's notes while FM6's state is in the region. WAVE's and PHYS's state is never used by a comb (they run LP instead); a region still holding theirs from an engine switch is wiped first */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line: range X may not call the flash */
+#endif
 static int16_t *f2_line(const track_t *t, const voice_t *v, uint32_t *len)
 {
     uint32_t pi = PART_OF(t), base = eng_mem_owner[pi] == ENGI_FM6 + 1u ? (ENG_FM6.mem + 3u) & ~3u : 0u, l = (ENG_MEM_PART - base) / (2u * NVOICE);
