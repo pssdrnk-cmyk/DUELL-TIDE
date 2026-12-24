@@ -202,6 +202,26 @@ def open_dis(text, syms):
     line = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*(.*)$")
     branch = re.compile(r"\b(call|goto) (-?(?:0x[0-9a-fA-F]+|\d+))(?: <[^<>]*>)?\s*$")
     load = re.compile(r"^(\w+) = (-?(?:0x[0-9a-fA-F]+|\d+))\s*$")
+    # the switch tables: "rA = TABLE; rB = [rA+rN<<2]; goto rB", then words, each a target in the function. They are data, and one word
+    # may read as a call: the table runs up to the lowest target after it
+    rows = [(int(m[1], 16), bytes.fromhex(m[2]), m[3].split("#")[0].strip()) for m in map(line.match, text.splitlines()) if m]
+    mem = {a + i: b for a, raw, _ in rows for i, b in enumerate(raw)}
+    data = set()
+    for k, (a, raw, ins) in enumerate(rows):
+        if not re.fullmatch(r"goto r\d+", ins):
+            continue
+        for _, _, prev in rows[max(k - 4, 0):k]:
+            m = load.match(prev)
+            t = int(m[2], 0) & 0xFFFFFFFF if m else 0
+            if not a < t <= a + 8:
+                continue
+            p, end = t, 1 << 40
+            while p < end and p in mem:
+                w = int.from_bytes(bytes(mem.get(p + i, 0) for i in range(4)), "little")
+                if t < w:
+                    end = min(end, w)
+                data.update(range(p, p + 4))
+                p += 4
     out = []
     for ln in text.splitlines():
         m = label.match(ln)
@@ -215,6 +235,9 @@ def open_dis(text, syms):
             continue
         addr, raw, ins = int(m[1], 16), m[2], m[3].split("#")[0].strip()   # (llvm-objdump ends some lines with an empty "#" comment)
         size = len(raw.split())
+        if addr in data:
+            out.append(f" {addr:x}:    {raw:<18}\t.word")
+            continue
         b, ld = branch.search(ins), load.match(ins)
         if b:
             ins = f"{ins[:b.start()]}{b[1]} {int(b[2], 0)} {ref((addr + size + int(b[2], 0)) & 0xFFFFFFFF)}"
@@ -237,7 +260,7 @@ def tc(tool, *args):
     rel = [str(Path(a).resolve().relative_to(SRC)) if isinstance(a, Path) else a for a in args]
     if tool == "cc":                # the toolchain's cc wrapper needs python3; call clang directly
         tool, rel = "pi32v2/bin/clang", ["-target", "pi32v2", *rel]
-    if OPEN:
+    if OPEN and not any(isinstance(a, Path) and LDR in a.parents for a in args):      # (the update loader stays JieLi's: it is what brings a unit back)
         cmd = open_cmd(tool, rel)
     elif use_docker():
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{SRC}:/work",

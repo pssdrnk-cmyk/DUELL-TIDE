@@ -950,7 +950,7 @@ static uint8_t tide_lvc2[NLIVE];  /* TIDE live graphs: the latest note's effecti
 #define GD_COUNT(c) ((void)0)          /* tests/guards_test.c counts the calls and the runs of the two guarded functions (define GD_COUNT(c) (c##_n++) there) */
 #endif
 /* the per-stage timing of the console probe `cpu` (fx.c, eng_fm6.c, console.c): the unit's test-mode build only (the host tests have no TIMER4); defined with or without TIDE */
-#if (DUELL_TEST_MODE || DUELL_MEASURE) && !defined(__x86_64__) && !defined(__i386__) && !defined(__aarch64__)   /* (a measuring build reads them over the editor, editor_measure.c) */
+#if (DUELL_TEST_MODE || (DUELL_MEASURE && defined(FELUCCA_OPEN))) && !defined(__x86_64__) && !defined(__i386__) && !defined(__aarch64__)   /* (a measuring build reads them over the editor, editor_measure.c) */
 #define DUELL_PROBE_STAGES 1
 #else
 #define DUELL_PROBE_STAGES 0
