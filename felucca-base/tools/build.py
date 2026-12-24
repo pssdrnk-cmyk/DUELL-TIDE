@@ -42,6 +42,7 @@ every direct call of the link (ram_place.call_sites, elfcheck.check_calls); it o
 bytes are unchanged.
 """
 import argparse
+import bisect
 import hashlib
 import json
 import os
@@ -155,7 +156,78 @@ def windows_toolchain():
     return platform.system() == "Windows" and (toolchain() / "bin" / "clang.exe").exists()
 
 
+# FELUCCA_TOOLCHAIN=open: the open pi32v2-llvm (clang, ld.lld, llvm-objcopy, llvm-objdump) of FELUCCA_OPEN_TC instead of
+# JieLi's, run natively. An experiment: PC build only, no image of it has run on a unit. Off: nothing below changes.
+OPEN = os.environ.get("FELUCCA_TOOLCHAIN") == "open"
+OPEN_DROP = ("-mfprev1", "-integrated-as")          # JieLi's flags the open clang has no use for
+OPEN_TOOLS = {"pi32v2/bin/clang": "clang", "pi32v2/bin/ld": "ld.lld", "common/bin/objcopy": "llvm-objcopy", "common/bin/objdump": "llvm-objdump"}
+
+
+def open_cmd(tool, rel):
+    d = os.environ.get("FELUCCA_OPEN_TC")
+    exe = Path(d or "") / (OPEN_TOOLS[tool] + (".exe" if platform.system() == "Windows" else ""))
+    if not d or not exe.is_file():
+        raise SystemExit("build: FELUCCA_TOOLCHAIN=open needs FELUCCA_OPEN_TC, the bin/ of pi32v2-llvm")
+    args = [a for a in rel if a not in OPEN_DROP]
+    if tool == "pi32v2/bin/clang":
+        args += os.environ.get("FELUCCA_OPEN_CFLAGS", "").split()      # every unit, the size pass's IR too
+        if any(str(a).endswith(".c") for a in args):
+            args.append("-DFELUCCA_OPEN=1")
+    if tool == "common/bin/objdump":
+        args = ["--mcpu=r3", *[a for a in args if not a.startswith("-mcpu=")]]
+    if tool == "pi32v2/bin/ld":
+        args += os.environ.get("FELUCCA_OPEN_LDFLAGS", "").split()
+    return [str(exe.resolve()), *args]
+
+
+def open_dis(text, syms):
+    """llvm-objdump -d's text in the form the checks read (JieLi's objdump's): a label "name:" alone on its line (local .L labels
+    inside a function dropped: they start no function), "call / goto N <name : address >" with the absolute target (address +
+    length + N), and on a 4 or 6 byte constant load the value in decimal with "<name : value >" (the nearest symbol at or below):
+    check()'s ROM-address test and tools/hot_reach.py's taken function addresses are read from that."""
+    table = [(int(m[1], 16), m[2], int(m[3], 16), m[4]) for m in
+             re.finditer(r"^([0-9a-f]+) .{7} (\S+)\t([0-9a-f]+) (?:\.hidden )?(\S+)$", syms, re.M)]
+    named = sorted((a, n) for a, sec, _, n in table if sec != "*ABS*" and not n.startswith(".L"))
+    at = [a for a, _ in named]
+    fns = sorted((a, a + size) for a, _, size, _ in table if size)
+
+    def inside(a):
+        i = bisect.bisect_right(fns, (a, 1 << 40)) - 1
+        return i >= 0 and fns[i][0] < a < fns[i][1]
+
+    def ref(v):
+        i = bisect.bisect_right(at, v) - 1
+        return f"<{named[i][1] if i >= 0 else '0'} : {v:x} >"
+    label = re.compile(r"^([0-9a-f]+) <([^>]+)>:$")
+    line = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*(.*)$")
+    branch = re.compile(r"\b(call|goto) (-?(?:0x[0-9a-fA-F]+|\d+))(?: <[^<>]*>)?\s*$")
+    load = re.compile(r"^(\w+) = (-?(?:0x[0-9a-fA-F]+|\d+))\s*$")
+    out = []
+    for ln in text.splitlines():
+        m = label.match(ln)
+        if m:
+            if not (m[2].startswith(".L") and inside(int(m[1], 16))):
+                out += ["", f"{m[2]}:"]
+            continue
+        m = line.match(ln)
+        if not m:
+            out.append(ln)
+            continue
+        addr, raw, ins = int(m[1], 16), m[2], m[3].split("#")[0].strip()   # (llvm-objdump ends some lines with an empty "#" comment)
+        size = len(raw.split())
+        b, ld = branch.search(ins), load.match(ins)
+        if b:
+            ins = f"{ins[:b.start()]}{b[1]} {int(b[2], 0)} {ref((addr + size + int(b[2], 0)) & 0xFFFFFFFF)}"
+        elif ld and size >= 4:
+            v = int(ld[2], 0)
+            ins = f"{ld[1]} = {v} {ref(v & 0xFFFFFFFF)}"
+        out.append(f" {addr:x}:    {raw:<18}\t{ins}")
+    return "\n".join(out) + "\n"
+
+
 def use_docker():
+    if OPEN:
+        return False
     native = (platform.system() == "Linux" and platform.machine() in ("x86_64", "AMD64")) or windows_toolchain()
     return os.environ.get("JIELI_DOCKER", "0" if native else "1") == "1"
 
@@ -165,7 +237,9 @@ def tc(tool, *args):
     rel = [str(Path(a).resolve().relative_to(SRC)) if isinstance(a, Path) else a for a in args]
     if tool == "cc":                # the toolchain's cc wrapper needs python3; call clang directly
         tool, rel = "pi32v2/bin/clang", ["-target", "pi32v2", *rel]
-    if use_docker():
+    if OPEN:
+        cmd = open_cmd(tool, rel)
+    elif use_docker():
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{SRC}:/work",
                "-v", f"{toolchain()}:/opt/jieli:ro", "-w", "/work", DOCKER_IMAGE, f"/opt/jieli/{tool}", *rel]
     elif windows_toolchain():
@@ -485,6 +559,8 @@ def build_app():
                                ("common/bin/objdump", "-t", elf),
                                ("common/bin/objdump", "-d", *dcpu, elf),
                                ("common/bin/objdump", "-d", *dcpu, "-j", ".ram_text", elf))
+    if OPEN:
+        dis, rt = open_dis(dis, syms), open_dis(rt, syms)
     (OUT / "felucca.dis").write_text(dis)
 
     def symv(name):

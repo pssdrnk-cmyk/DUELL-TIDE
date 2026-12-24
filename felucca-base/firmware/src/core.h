@@ -321,6 +321,9 @@ enum { DMD_DIGITAL, DMD_PING, DMD_RAND, DMD_OCTUP, DMD_N };
 #define EQ_HZ_MID 1000u
 #define EQ_HZ_HIGH 8000u
 /* DUELL DUCK: RELEASE step v (0..67) in ms, 20 x 2^(v / 10): 20 ms .. 2.1 s */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t duck_rls_ms(int32_t v)
 {
     static const uint16_t T10[10] = {1000, 1072, 1149, 1231, 1320, 1414, 1516, 1625, 1741, 1866};

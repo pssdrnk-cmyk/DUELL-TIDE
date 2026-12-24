@@ -895,6 +895,9 @@ static ins_t ins[NLIVE] __attribute__((section(".pool")));
 
 static inline int32_t ins_mixq(int32_t m) { return m >= 127 ? 32768 : m <= 0 ? 0 : Q15_FROM_127(m); }   /* MIX -> Q15 */
 /* the one-pole low-pass (topology-preserving) coefficient of cutoff index c, Q16: G = g / (1 + g), g = tan(pi fc / FS) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t ins_lpk(int32_t c)
 {
     uint32_t g = SVF_G[clamp(c, 0, 127)] >> 2;   /* (Q12) */
@@ -1434,6 +1437,9 @@ static uint8_t snd_clr;                  /* SND_OFF: the delay line's chunks cle
 static int32_t snd_x;                    /* SND_FADE: the returns' share taken away, Q15 (0 the whole return, 32768 none) */
 static int32_t snd_dl[CTL], snd_dr[CTL]; /* SND_FADE: this block's dry mix (before the buses) */
 static uint8_t snd_panic;                /* STOP ALL (seq.c stop_all): a one-shot SENDS OFF, FADE then the lines cleared, then back to the user's own state */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t snd_off(void) { return ((mods_off & MODS_SENDS) != 0u) || snd_panic; }   /* the buses to be off: the user's switch or the panic */
 static int32_t space_goal(void) { return snd_st == SND_OFF && (mods_off & MODS_SENDS) ? 0 : clamp(perf_space + mod_space_off(), -100, 100); }   /* (the matrix's SPACE routes add their offset (mod.c mod_space_off) to PERFORM's value; space_step's glide, at most 64 of 25600 a block, is what keeps the moving goal smooth) */   /* (SENDS OFF: SPACE to its middle; STOP ALL's flush leaves it) */
 static __attribute__((noinline)) void space_step(void)
@@ -2019,6 +2025,9 @@ static __attribute__((noinline)) void dm_ramp(uint32_t n)
 }
 
 /* SPLIT: the delay time halved until it fits a half of the line (a note value of the tempo stays one: 1/4 -> 1/8 ..) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t delay_split(void)
 {
     uint32_t s = delay_samples();
@@ -2183,6 +2192,9 @@ static void duck_run(track_t *t, int32_t *b, int32_t *d, uint32_t n);
  * RESO's SV_RESO_ADD): the floor adds max(0, floor - send) with a quadratic knee of SV_KNEE either side (no kink); a send above floor + knee
  * gets nothing added (SPACE's x 1.13), a send of 0 gets the floor. Its dry signal at its level x that, into the part's accumulators fc / fd / fr (pacc). The
  * values are the last block's (SPACE glides 0.25 % a block: a step under -50 dB), as a send's knob */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t sp_knee(int32_t dd)
 {
     return dd <= -SV_KNEE ? 0 : dd >= SV_KNEE ? dd : (int32_t)(((int64_t)(dd + SV_KNEE) * (dd + SV_KNEE)) / (4 * SV_KNEE));

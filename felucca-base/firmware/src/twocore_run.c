@@ -432,6 +432,9 @@ static uint32_t mpj_state(uint32_t j)
     return c == j ? MPJ_RUNNING : MPJ_OPEN;
 }
 /* core 0 runs the open master itself (core 1 never touched it: yielded, refused, or never claimed before it stopped): block k's buffers are untouched until mpj_sync returns */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static void mpj_own(void)
 {
     mpj.job = 0;
@@ -524,6 +527,9 @@ static int mpj_post(int32_t *out, int perf, int32_t mg)
 #endif
 
 /* ---------------------------------------------------------------- the deadline (core 0) --- */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t tcr_active(const track_t *t)
 {
     uint32_t i, n = 0;
@@ -700,6 +706,9 @@ static void tc_trim_poll(void)
 }
 
 enum { TCR_PW_FAULT, TCR_PW_RUN, TCR_PW_WIN, TCR_PW_LATE };   /* why the jobs pause (BENCHT3): a real fault / a run of very late blocks / K very late blocks in the window / a run of late blocks */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static void tcr_pause(uint32_t now, uint32_t why)
 {
     if (!tcr.paused) {

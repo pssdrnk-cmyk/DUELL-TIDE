@@ -217,6 +217,9 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
 /* DUELL MORPH (morph.c, core.h mxf): WAVE 0..4 between the two ends (the filter TYPE fade went with the TYPE switch: MX_FTYPE stays a reserved index, nothing sets it). Both waves of each oscillator are
  * made and their sums cross-faded before the drive. Only while a fade is under way (MXF(t).w): its own copy of the loop, so
  * analog_osc stays what it was. (SYNC / SUB never fade: the morph never rolls to or from them) */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line: range X may not call the flash */
+#endif
 static inline int32_t analog_wave(uint32_t wave, uint32_t ph, uint32_t inc, uint32_t pw)
 {
     switch (wave) {

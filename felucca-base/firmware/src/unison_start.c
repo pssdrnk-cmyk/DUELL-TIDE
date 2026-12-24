@@ -2,6 +2,9 @@
 /* After SLOOP 2.8.4 / Clipper 1.3 (isod89): spread a fresh unison voice by one
  * time offset, keeping its oscillators' relative timing. Called at note start,
  * never per sample; sounding voices keep their phase on a re-strike. */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static uint32_t uni_phase(uint32_t r, uint32_t base, uint32_t rate)
 {
     return base ? (uint32_t)(((uint64_t)r * rate) / base) : r;

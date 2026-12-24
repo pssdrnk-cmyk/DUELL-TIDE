@@ -127,6 +127,9 @@ typedef struct {
     uint32_t polls, beat, bad, mis, rr, k;
 } tc_c1_t;                      /* core 1's own loop state: on core 1's stack (hal/fm1_core1.h fm1_c1_main), never shared */
 
+#ifdef FELUCCA_OPEN
+__attribute__((noinline))   /* the open clang inlines it: tools/ram_fns_*.py places it by name */
+#endif
 static inline void tc_c1_init(tc_c1_t *c)
 {
     c->last = TC_LD(&tc_mb.job);

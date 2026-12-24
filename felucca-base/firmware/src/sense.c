@@ -635,6 +635,9 @@ uint32_t sense_gate(uint32_t cur, uint32_t prev)
     }
     return cur;
 }
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 uint32_t sense_vel(uint32_t note)
 {
     if (!sn.on)

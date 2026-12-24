@@ -988,6 +988,9 @@ static uint32_t xf_gain(uint32_t part, uint32_t v)
     v = v > 127u ? 127u : v;
     e = sine_i(v * 8454143u + (part ? 0u : 0x40000000u));     /* 2^30 / 127 per step: a quarter period at 127 */
     g = 32767 + (e - 32767) * x / 100;
+#ifdef FELUCCA_OPEN
+    FM1_KEEP(g);   /* the open clang folds the clamp into the division: a bound of -3,276,699 = 0xFFCE0065 that build.py's ROM-address check takes for an address */
+#endif
     return (uint32_t)(g < 1 ? 1 : g > 32767 ? 32767 : g);
 }
 /* the key as played: the octave buttons, no TRN, no scale (what the SPLIT note is compared with, whatever each part's TRN) */

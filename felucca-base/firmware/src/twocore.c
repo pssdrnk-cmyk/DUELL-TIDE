@@ -19,6 +19,9 @@ static tc_t tc TC_BSS;          /* (tc_nv, the record across a reset: declared b
 
 /* ---------------------------------------------------------------- the hand-over's primitives (the runner's policy is job 5's) --- */
 /* hand core 1 the next job (only when tc_closed(): the words of the job before are not read any more). Returns its number */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static TC_FN uint32_t tc_post(uint32_t arg)
 {
     uint32_t j = tc_next(tc.job);

@@ -82,6 +82,9 @@ typedef struct {                 /* msfa Env: level in Q24 log2 (2^24 = 6 dB), 1
 } fm6_env_t;
 
 static const uint8_t FM6_LEVELLUT[20] = {0, 5, 9, 13, 17, 20, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 42, 43, 45, 46};
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t fm6_scaleout(int32_t ol) { return ol >= 20 ? 28 + ol : FM6_LEVELLUT[ol < 0 ? 0 : ol]; }
 
 /* samples at 44.1 kHz a stage holds when its level does not move (msfa ACCURATE_ENVELOPE) */
@@ -446,6 +449,9 @@ static int32_t fm6_scale_rate(int32_t note, int32_t sens)
     x = x < 0 ? 0 : x > 31 ? 31 : x;
     return (sens * x) >> 3;
 }
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 static int32_t fm6_scale_curve(int32_t group, int32_t depth, int32_t curve)
 {
     int32_t s;

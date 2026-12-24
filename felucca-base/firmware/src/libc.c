@@ -7,6 +7,9 @@ void *memset(void *d, int c, unsigned n) { return mf_memset(d, c, n); }
 void *memcpy(void *d, const void *s, unsigned n) { return mf_memcpy(d, s, n); }
 
 /* xorshift32 (13, 17, 5): steps the generator at *s and returns the new state. Every random stream keeps its own state word and steps it here */
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line: range X may not call the flash */
+#endif
 static inline uint32_t xs32(uint32_t *s)
 {
     uint32_t x = *s;
@@ -134,6 +137,9 @@ long long __divdi3(long long n, long long d)
     return (n < 0) != (d < 0) ? (long long)(0ull - q) : (long long)q;
 }
 
+#ifdef FELUCCA_OPEN
+__attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
+#endif
 int memcmp(const void *a, const void *b, unsigned n)
 {
     const unsigned char *p = a, *q = b;
