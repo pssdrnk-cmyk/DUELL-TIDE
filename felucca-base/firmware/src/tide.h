@@ -198,7 +198,7 @@ static void tide_graph(uint32_t graph);                 /* (tide_ui.c) ui_graph.
 #define TIDE_CARD_LIFT() (tide_foot_two() ? TIDE_LIFT : 0)
 #define TIDE_FOOT_FULL() tide_foot_two()
 static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c graph_sig: what the TIDE page's picture shows, folded into h */
-#if TIDE_HOME                                           /* MENU > CONTROL > HOME OPENS: the first page of the round (the sound; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
+#if TIDE_HOME                                           /* MENU > PANEL > HOME OPENS: the first page of the round (the sound; AUTO TIDE is the round's 2nd, TIDE SETTINGS the 3rd) */
 #define TIDE_HOME_NAME "SOUND"
 #else
 #define TIDE_HOME_NAME "MORPH"

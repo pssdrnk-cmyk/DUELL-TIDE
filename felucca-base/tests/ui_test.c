@@ -986,32 +986,25 @@ static int test_midi(void)
         events_block(CTL);
         bad += check("MIDI accepts a fresh note after overflow recovery", MIDI_NOTE_AT(0, 61) == 1u && trk[0].v[0].gate);
     }
-    {   /* DUELL 0.1: MIDI IN lives on GLO > CHANNELS K3 (was MENU > MIDI > MIDI IN, up to 1.1.5 GLO > SYSTEM K3 ROUT): the project's
-         * G_ROUTE, stored 0 / 1 as ever; right = SELECTED, left = OWN CH; no MENU row any more */
+    {   /* b21: MIDI IN is a row of MENU > MIDI (it was GLO > MIDI K3): the project's G_ROUTE, stored 0 / 1 as ever, right = ANY CHANNEL, left = PART CHANNEL; the part's channels beside it, 1 .. 16 */
         int16_t r0 = song.g[G_ROUTE];
-        uint32_t i;
         int ok = 1;
-        ui.menu = 0;
-        go_title("MIDI");
+        ui_power_on();
+        hold(B_HOME);
         song.g[G_ROUTE] = 0;
-        ok &= cur_page()->graph == GR_MIDI && str_eq(GP[G_ROUTE].names[0], "OWN CH") && str_eq(GP[G_ROUTE].names[1], "SELECTED");
-        turn(EN_K3, 1);
-        ok &= song.g[G_ROUTE] == 1;
-        turn(EN_K1, 5);                                   /* (item 86: the three cards are always there; K1 is PART 1 CHANNEL whatever MIDI IN says, MIDI IN stays) */
-        ok &= song.g[G_ROUTE] == 1 && midi_ch_get(0) == 5u;
-        turn(EN_K1, -5);
-        ok &= song.g[G_ROUTE] == 1 && midi_ch_get(0) == 0u;
-        turn(EN_K3, -1);                                  /* (a detent either way sets MIDI IN) */
-        ok &= song.g[G_ROUTE] == 0;
-        turn(EN_K1, 2);                                   /* (P1 CH moves, MIDI IN stays) */
-        ok &= song.g[G_ROUTE] == 0 && midi_ch_get(0) == 2u;
-        turn(EN_K1, -2);
-        for (i = 0; i < MI_COUNT; i++)                    /* no MENU row is a MIDI setting any more */
-            ok &= !str_eq(MI_NAME[i], "MIDI IN") && !str_eq(MI_NAME[i], "LEARN CLEAR");
-        for (i = 0; i < MTAB_COUNT; i++)
-            ok &= !str_eq(MTAB_NAME[i], "MIDI");
+        ui.menu_sel = MI_MIDIIN; frame();
+        ok &= ui.menu == 1 && menu_tab() == MTAB_MIDI && str_eq(menu_vname(MI_MIDIIN, menu_get(MI_MIDIIN)), "PART CHANNEL");
+        turn(EN_K1, 1); ok &= song.g[G_ROUTE] == 1 && str_eq(menu_vname(MI_MIDIIN, menu_get(MI_MIDIIN)), "ANY CHANNEL");
+        turn(EN_K3, -1); ok &= song.g[G_ROUTE] == 0;
+        ui.menu_sel = MI_CH1;
+        turn(EN_K1, 5); ok &= midi_ch_get(0) == 5u && midi_ch_get(1) == 1u && song.g[G_ROUTE] == 0 && str_eq(menu_vname(MI_CH1, menu_get(MI_CH1)), "6");
+        turn(EN_K1, -5); ok &= midi_ch_get(0) == 0u && str_eq(menu_vname(MI_CH1, menu_get(MI_CH1)), "1");
+        ui.menu_sel = MI_CH2;
+        turn(EN_K2, 40); ok &= midi_ch_get(1) == 15u && str_eq(menu_vname(MI_CH2, menu_get(MI_CH2)), "16");
+        midi_ch_put(1, 1u);
+        menu_close();
         song.g[G_ROUTE] = r0;
-        bad += check("GLO > MIDI K3: MIDI IN OWN CH / SELECTED (G_ROUTE 0 / 1, a detent either way); K1 PART 1 CHANNEL moves with either (item 86); MENU holds no MIDI row or tab", ok);
+        bad += check("MENU > MIDI: MIDI IN PART CHANNEL / ANY CHANNEL (G_ROUTE 0 / 1), PART 1 and PART 2 CHANNEL 1 .. 16", ok);
     }
     return bad;
 }
@@ -1187,24 +1180,28 @@ static int test_actions(void)
     bad += check("a press that began elsewhere does not load", steps_are(t, 0) && song.octave == 2);
     press(B_OCTDN);
     bad += check("PATTERNS: OCT- goes HOME (the octave stays)", at_home() && song.octave == 2);
-    /* TOOLS: INIT and RESTORE ALL are picked, not done, by their knobs (CLEAR PATTERN is gone: QUICK SEQ and QUICK REC clear) */
+    /* MENU > AUDIO > INITIALIZE SOUND (b21, it was SAVE > TOOLS): the row asks, OCT+ does it, the menu stays; the steps stay */
     my_steps(t);
-    go_title("TOOLS");
-    bad += check("TOOLS: nothing picked, OCT+ dark", (act_cols() == 3u || act_cols() == 1u) && act_col() == 0u && oct_leds_seen(0) == 1u);
-    turn(EN_K1, 3);
-    bad += check("KNOB 1 picks INIT, nothing done; OCT+ breathes", ui.act == 1u && !seq_is_empty(t) &&
-                 oct_leds_seen(0) == (1u | OCT_BREATH));
-    turn(EN_K1, -1);
-    bad += check("KNOB 1 left drops it", ui.act == 0u);
-    turn(EN_K1, 1);
-    press(B_OCTDN);
-    bad += check("OCT- cancels the pick (still on TOOLS)", ui.act == 0u && !at_home() && !seq_is_empty(t));
-    turn(EN_K1, 1);
+    ui_power_on();
+    t = TSEL;
+    my_steps(t);
+    hold(B_HOME);
+    ui.menu_sel = MI_INITSND; frame();
     t->p[P_E0] = (int16_t)(t->p[P_E0] + 1);
-    press(B_OCTUP);
-    bad += check("TOOLS INIT first asks confirmation", ui.confirm == CF_INIT_SOUND);
-    press(B_OCTUP);
-    bad += check("KNOB 1 INIT, OCT+: SOUND INIT, the steps stay", msg_is("SOUND INIT") && ui.act == 0u && !seq_is_empty(t));
+    {
+        int16_t e0 = t->p[P_E0];
+        turn(EN_K1, -1);
+        bad += check("MENU > AUDIO > INITIALIZE SOUND: a knob left does nothing, OCT+ breathes", ui.menu == 1 && !ui.confirm && oct_leds_seen(0) == OCT_BREATH);
+        turn(EN_K1, 1);
+        bad += check("  .. a knob right asks", ui.confirm == CF_INIT_SOUND && ui.menu == 1);
+        press(B_OCTDN);
+        bad += check("  .. OCT- cancels: the menu again on its row, the sound as it was", !ui.confirm && ui.menu == 1 && ui.menu_sel == MI_INITSND && t->p[P_E0] == e0);
+        press(B_OCTUP);
+        bad += check("  .. OCT+ asks too", ui.confirm == CF_INIT_SOUND);
+        press(B_OCTUP);
+        bad += check("  .. and OCT+ in the dialog: SOUND INIT, the steps stay, the menu stays", msg_is("SOUND INIT") && !ui.confirm && ui.menu == 1 && !seq_is_empty(t));
+        menu_close();
+    }
     press(B_OCTDN);
     bad += check("OCT- with nothing picked: HOME", at_home());
     /* the dialogs and the menu */
@@ -1527,23 +1524,27 @@ static int test_display_preferences(void)
  * reopened at the same tab and row; the tabs slide with ANIM ON (only their strip drawn again), snap with ANIM OFF.
  * DUELL 0.2.14 (ported from the stale groups, run again): rows of one or two units (a two-line label), at most MPAGE_UNITS (7) a page,
  * every label and its widest value fit the row (208 px between the label's pen and the value's right edge), every editor name at most
- * 12 characters, the tabs DISPLAY CONTROL AUDIO SYSTEM with the owner's rows; a tab with pages says "SYSTEM 1/2" in its pill */
+ * 12 characters, the tabs DISPLAY PANEL MIDI AUDIO SYSTEM with the owner's rows; a tab with pages says "SYSTEM 1/2" in its pill */
 static void wdt_ms(void) { fm1_ms++; }
 static void wdt_key(void) { fm1_ms++; if (fm1_ms % 50u == 0u) fm1_in.notes = 1u; }   /* a key pressed after a moment */
 static int32_t menu_value_w(uint32_t row, uint32_t v)  /* the width a row's value takes at the right (ui_menu.c menu_row) */
 {
     const char *n = menu_vname(row, v);
     char b[8] = "0.4";
+    if (MI_ASK(row))
+        return 12 + 6 + text_w(&AF_M, row == MI_INITSND ? "PART 2" : row == MI_LEARNCLR ? "128 CC" : "128");   /* (the chevron and what it acts on, at its widest) */
     if (!menu_valued(row))
         return 12;                                       /* (the chevron) */
     if (row == MI_HOLD || row == MI_TUNE)
         return text_w(&AF_S, row == MI_TUNE ? "Hz" : "s") + 3 + text_w(&AF_M, row == MI_TUNE ? n : b);
-    if (menu_n(row) == 2u && (str_eq(n, "ON") || str_eq(n, "OFF")))
+    if (menu_n(row) == 2u && (str_eq(menu_vname(row, 0), "ON") || str_eq(menu_vname(row, 0), "OFF")))
         return 26;                                       /* (the switch) */
     if (row == MI_COLOR)
         return 74 + 6 + text_w(&AF_M, n);
     return text_w(&AF_M, n);
 }
+/* a row the editor has no setting of its own for (editor_menu.c ED_MENU): its name goes to no 12-character list */
+static int menu_own_row(uint32_t row) { return (row >= MI_MIDIIN && row <= MI_DNOTE2) || row == MI_INITSND || row == MI_DELSND; }
 #define MENU_FIT_GAP 8                                   /* (at least this much between a label and its value) */
 static int menu_row_fits(uint32_t row, int print)
 {
@@ -1563,7 +1564,7 @@ static int menu_row_fits(uint32_t row, int print)
     }
     if (print)
         printf("    menu row %-12s label %3d / %3d, value %3d, room %3d\n", MI_NAME[row], w1, w2, wv, MR_VR - MR_LX);
-    return w1 + MENU_FIT_GAP + wv <= MR_VR - MR_LX && w2 + MENU_FIT_GAP + wv <= MR_VR - MR_LX && str_len(MI_NAME[row]) <= 12u;
+    return w1 + MENU_FIT_GAP + wv <= MR_VR - MR_LX && w2 + MENU_FIT_GAP + wv <= MR_VR - MR_LX && (str_len(MI_NAME[row]) <= 12u || menu_own_row(row));   /* (the editor's names: 12 characters; a row it has not may be longer) */
 }
 #if FELUCCA_CDC
 #define MI_SER_ROW MI_SERIAL,                            /* (the USB SERIAL row exists in developer builds only: memory trim 1) */
@@ -1574,18 +1575,21 @@ static int test_menu_tabs(void)
 {
     int bad = 0, ok = 1, fit = 1;
     uint32_t t, i, n, u, pg;
-    static const uint8_t WANT[MTAB_COUNT][10] = {
+    static const uint8_t WANT[MTAB_COUNT][12] = {
         {MI_COLOR, MI_LEDS, MI_SCLLED, MI_ANIM, MI_SCROFF, 0xFF},   /* (NOTES LEFT: no row since b10 ui-b, owner 2026-11-12: the capsule has no voices count; its bit and editor id stay) */
         {MI_MODERECALL, MI_HOMEPG, MI_ACCEL, MI_HOLD, MI_CHADD, MI_PREVIEW, MI_PERFLEAVE, 0xFF},
-        {MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE, 0xFF},
+        {MI_NOTES, MI_MIDIIN, MI_CH1, MI_CH2, MI_LEARN, MI_LEARNCLR, MI_DCH1, MI_DNOTE1, MI_DCH2, MI_DNOTE2, 0xFF},   /* (b21: GLO's MIDI, SIDECHAIN and MIDI LEARN pages; two pages here) */
+        {MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE, MI_INITSND, 0xFF},
 #if DUELL_TEST_MODE
-        {MI_RESTORE, MI_PANEL, MI_USBAUDIO, MI_SER_ROW MI_TEST, MI_GUIDE, MI_ABOUT, MI_ERASE, 0xFF}};
+        {MI_RESTORE, MI_PANEL, MI_USBAUDIO, MI_SER_ROW MI_TEST, MI_GUIDE, MI_ABOUT, MI_DELSND, MI_ERASE, 0xFF}};
 #else
-        {MI_RESTORE, MI_PANEL, MI_USBAUDIO, MI_SER_ROW MI_GUIDE, MI_ABOUT, MI_ERASE, 0xFF}};
+        {MI_RESTORE, MI_PANEL, MI_USBAUDIO, MI_SER_ROW MI_GUIDE, MI_ABOUT, MI_DELSND, MI_ERASE, 0xFF}};
 #endif
     static const char *const NAMES[] = {"COLOR", "LEDS", "SCALE LEDS", "ANIMATION", "SCREEN OFF", "NOTES LEFT", "CPU METER",   /* (CPU METER: retired in 1.1, no tab, no page; the row is kept for its stored bit and editor id) */
                                         "MULTI LOAD", "HOME OPENS", "KNOB ACCEL", "BUTTON HOLD", "STEP KEYS", "STEP PREVIEW", "PERF LEAVE",
-                                        "CLICK", "CLICK LEVEL", "COUNT-IN", "TUNE",
+                                        "NOTES", "MIDI IN", "PART 1 CHANNEL", "PART 2 CHANNEL", "MIDI LEARN", "CLEAR LEARNED",
+                                        "PART 1 DUCK CHANNEL", "PART 1 DUCK NOTE", "PART 2 DUCK CHANNEL", "PART 2 DUCK NOTE",
+                                        "CLICK", "CLICK LEVEL", "COUNT-IN", "TUNE", "INITIALIZE SOUND",
                                         "RESTORE LAST", "BUTTON MAP", "USB AUDIO"
 #if FELUCCA_CDC
                                         , "USB SERIAL"
@@ -1622,7 +1626,7 @@ static int test_menu_tabs(void)
     ok &= menu_units(MI_SERIAL) == 2u && str_eq(menu_label(MI_SERIAL), "USB SERIAL\nDEVELOPER CONSOLE");
 #endif
     ok &= str_eq(menu_label(MI_ACCEL), "KNOB ACCELERATION") && str_eq(MI_NAME[MI_ACCEL], "KNOB ACCEL") && str_eq(menu_label(MI_LEDS), "LIGHTS") && str_eq(menu_label(MI_PERFLEAVE), "LEAVING PERFORM");   /* (DUELL 1.1 label audit: the device says ACCELERATION, LIGHTS, LEAVING PERFORM; MI_NAME stays the editor's key) */
-    ok &= mtab_pages(MTAB_DISPLAY) == 1u && mtab_pages(MTAB_CONTROL) == 1u && mtab_pages(MTAB_AUDIO) == 1u &&
+    ok &= mtab_pages(MTAB_DISPLAY) == 1u && mtab_pages(MTAB_PANEL) == 1u && mtab_pages(MTAB_MIDI) == 2u && menu_place(MI_DCH1, &u) == 1u && u == 0u && mtab_pages(MTAB_AUDIO) == 1u &&
           mtab_pages(MTAB_SYSTEM) == 1u + DUELL_TEST_MODE;   /* (SYSTEM: 7 units in the release, 8 with TEST: 2 pages) */
     for (i = 0; i < MI_COUNT; i++) ok &= (MI_TAB[i] < MTAB_COUNT) == (i != MI_CPU && i != MI_NOTESLEFT);   /* (every row is on a tab but the retired CPU METER and NOTES LEFT) */
     {   /* the tab bar: one equal gap between every two tabs (never overlapping) at every place of the slide, inside MT_X0..MT_X1, whichever row (and page) is selected */
@@ -1637,7 +1641,7 @@ static int test_menu_tabs(void)
             }
     }
     ui_prefs = 0;
-    bad += check("0.2.14 MENU: DISPLAY CONTROL AUDIO SYSTEM with the owner's rows and names, in runs; pages of at most 7 units; "
+    bad += check("0.2.14 MENU: DISPLAY PANEL MIDI AUDIO SYSTEM with the owner's rows and names, in runs; pages of at most 7 units; "
                  "tab gaps constant", ok);
     bad += check("0.2.14 MENU: every label (both lines) and its widest value fit the row, every editor name at most 12 characters", fit);
     {   /* the pages: SELECT onto a row of another page draws that page; the pill says SYSTEM 1/2 / 2/2 (test builds: TEST makes 8 units) */
@@ -1671,7 +1675,7 @@ static int test_menu_tabs(void)
     ok = ui.menu == 1 && ui.menu_sel == MI_COLOR && menu_tab() == MTAB_DISPLAY;
     for (i = 0; i < 4u; i++) turn(EN_SELECT, 1);
     ok &= ui.menu_sel == MI_SCROFF;                     /* (DISPLAY's last row since b10 ui-b: NOTES LEFT has none) */
-    turn(EN_SELECT, 1); ok &= ui.menu_sel == MI_MODERECALL && menu_tab() == MTAB_CONTROL;   /* (SPEC 1.1a: on into the next tab) */
+    turn(EN_SELECT, 1); ok &= ui.menu_sel == MI_MODERECALL && menu_tab() == MTAB_PANEL;   /* (SPEC 1.1a: on into the next tab) */
     turn(EN_SELECT, -1); ok &= ui.menu_sel == MI_SCROFF && menu_tab() == MTAB_DISPLAY;
     for (i = 0; i < 3u; i++) turn(EN_SELECT, -1);
     ok &= ui.menu_sel == MI_LEDS;
@@ -1679,7 +1683,7 @@ static int test_menu_tabs(void)
     ui.menu_sel = MI_LEDS;
     turn(EN_ALGO, 1); turn(EN_ALGO, -1); turn(EN_PRESET, 1); turn(EN_PRESET, -1);
     bad += check("MENU: ALGORITHM and PRESETS do nothing (no tab, no row)", ui.menu_sel == MI_LEDS && ui.menu == 1);
-    ui.menu_sel = MI_HOLD;                             /* CONTROL: from BUTTON HOLD up to KNOB ACCEL */
+    ui.menu_sel = MI_HOLD;                             /* PANEL: from BUTTON HOLD up to KNOB ACCEL */
     turn(EN_SELECT, -1);
     ok = ui.menu_sel == MI_ACCEL && !(ui_prefs & PREF_ACCEL);
     for (i = 0; i < 4u; i++) {                         /* any of KNOB 1..4: right ON, left OFF */
@@ -1699,7 +1703,7 @@ static int test_menu_tabs(void)
     ok = 1;
     for (i = 0; i < MI_COUNT; i++) {
         uint32_t n = menu_n(i), v, j, want;
-        if (!menu_valued(i))                           /* (BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA) */
+        if (!menu_valued(i) || i == MI_LEARN)          /* (BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA and the asking rows; MIDI LEARN ON closes the menu: midi_control_test.c) */
             continue;
         uint8_t seen[512] = {0};                       /* (0.2.22: TUNE has 510 values) */
         ui.menu_sel = (uint8_t)i;
@@ -1734,7 +1738,9 @@ static int test_menu_tabs(void)
     }
     ui_prefs = 0; settings_hold = HOLD_DEF; settings_leds = LEDS_DIM;
     menu_put(MI_COLOR, UI_GREY_INDEX);
-    song.g[G_TUNE] = TUNE_DEF; song.g[G_ROUTE] = 0;
+    song.g[G_TUNE] = TUNE_DEF; song.g[G_ROUTE] = 0; notes_box = 0;
+    for (i = 0; i < 4u; i++) sc_put(i, i & 1u ? 36u : SC_CH_DEF);
+    midi_ch_put(0, 0u); midi_ch_put(1, 1u);
     bad += check("MENU: OCT+ / OCT- step every value row up / down (COLOR wraps, the rest stop), the menu stays", ok);
     {   /* the ON / OFF rows: up (a knob right, OCT+) is ON, the switch's knob to the right, whichever bit it is */
         static const uint8_t SW[] = {MI_ANIM, MI_ACCEL, MI_SER_ROW MI_RESTORE};
@@ -1839,7 +1845,7 @@ static int test_menu_tabs(void)
     ui_prefs |= PREF_ANIM_OFF;
     ui.menu_sel = (uint8_t)(mtab_first(MTAB_AUDIO) - 1u);
     turn(EN_SELECT, 1);
-    ok &= mt.pos == 2 * MT_ONE;
+    ok &= mt.pos == (int32_t)MTAB_AUDIO * MT_ONE;
     ui_prefs &= ~PREF_ANIM_OFF;
     menu_close();
     bad += check("MENU tabs slide with ANIM ON (their strip only, settled within 6 frames), snap with ANIM OFF", ok);
@@ -2343,11 +2349,11 @@ static void screen_save(const char *dir, const char *name)
 }
 /* Discussions #92 / #94: the PRESETS knob on every page. STEP and the DRUM grid: the step cursor (a step held: its
  * NUDGE, 1.2: tests/fun10_test.c), the sound and the steps untouched; AUTOMATION, USER, PROJECT, PHRASES, SONG: the
- * selection, as KNOB 1; TOOLS: nothing; HOME, PRESETS and every other page: the next sound, the steps untouched, SAVE
+ * selection, as KNOB 1; HOME, PRESETS and every other page: the next sound, the steps untouched, SAVE
  * held undoes it */
 static int test_presets_knob(void)
 {
-    int bad = 0, cur_ok = 1, sel_ok = 1, snd_ok = 1, undo_ok = 1, tools_ok = 1;
+    int bad = 0, cur_ok = 1, sel_ok = 1, snd_ok = 1, undo_ok = 1;
     uint32_t i, n_snd = 0, n_cur = 0;
     for (i = 0; i < NPAGES; i++) {
         track_t before;
@@ -2379,8 +2385,6 @@ static int test_presets_knob(void)
             } else if (0) {
             } else if (g == GR_EVENTS) {               /* (AUTOMATION: its row, PLAY's to the first record's) */
                 sel_ok &= same_snd && same_steps && ui.page == i && ui.ev_row == 0u;
-            } else if (g == GR_TOOLS) {
-                tools_ok &= same_snd && same_steps && !ui.confirm;
             } else {
                 snd_ok &= !same_snd && same_steps && ui.page == i && !at_home();
                 hold(B_SAVE);
@@ -2392,7 +2396,6 @@ static int test_presets_knob(void)
     }
     bad += check("#92 PRESETS on STEP: nothing (SPEC 1.1a); the sound and the steps stay", cur_ok && n_cur == 1u);
     bad += check("#94 PRESETS on USER, PROJECT, PHRASES, SONG, AUTOMATION: nothing (no second navigation); nothing loaded", sel_ok);
-    bad += check("#94 PRESETS on TOOLS does nothing", tools_ok);
     bad += check("#94 PRESETS elsewhere (EDIT, ENV, LFO, FX, SCL, ARP, MIXER, GLOBAL, ...): the next sound, the steps stay",
                  snd_ok && n_snd >= 15u);
     bad += check("#94   SAVE held undoes each of those loads", undo_ok);
@@ -2899,9 +2902,9 @@ static int test_layer(void)
     project_load(2);
     bad += check("REVERB page: TYPE HALL (power-on) / ROOM / SPRING on KNOB 1 (SIZE, DAMP beside it); a project keeps SPRING",
                  ok && song.g[G_RTYPE] == 1);
-    go_title("CHORUS");
-    bad += check("  CHORUS page: CRT CDP", cur_page()->fam == FAM_FX && cur_page()->id[0] == G_CRATE &&
-                 cur_page()->id[1] == G_CDEPTH && cur_page()->id[2] == 0xFFu);
+    go_title(CHORUS_PAGE_TITLE);
+    bad += check("  CHORUS + STEREO page: CRT CDP, BASS MONO, WIDTH", cur_page()->fam == FAM_FX && cur_page()->id[0] == G_CRATE &&
+                 cur_page()->id[1] == G_CDEPTH && cur_page()->id[2] == G_BM && cur_page()->id[3] == G_WD);
     /* chording: a key held before FX stays a note, its note-off arrives */
     ui_power_on();
     mo = mo_w;
@@ -3203,7 +3206,7 @@ static int engine_cycle(const char *const *want, uint32_t n)   /* EDIT tapped fr
 }
 static int test_edit_cycle(void)
 {
-    static const char *const CYC_A[] = {"ENGINE", "EDIT 1", "SUB OSC", "MULTI FILTER 1/2", "MULTI FILTER 2/2", "TWIN FILTER", "VOICE 1/2", "VOICE 2/2", "ENGINE"};   /* (0.2.21, signal order; cloud job H: SUB OSC before filter 1, TWIN FILTER after it, TWIN MOD and CHAIN only while filter 2 runs; cloud job J: ANALOG has no EDIT 2 and no VCF page any more) */
+    static const char *const CYC_A[] = {"ENGINE", "EDIT 1", "SUB OSC", "MULTI FILTER", "TWIN FILTER", "VOICE 1/2", "VOICE 2/2", "ENGINE"};   /* (0.2.21, signal order; cloud job H: SUB OSC before filter 1, TWIN FILTER after it, TWIN MOD and CHAIN only while filter 2 runs; cloud job J: ANALOG has no EDIT 2 and no VCF page any more) */
     static const char *const CYC_D[] = {"ENGINE", "EDIT 1", "EDIT 2", "OP1 ENV", "OP2 ENV", "OP3 ENV", "OP4 ENV",
                                         "OP LEVEL", "VOICE 1/2", "VOICE 2/2", "ENGINE"};
     int bad = 0, ok;
@@ -3218,7 +3221,7 @@ static int test_edit_cycle(void)
     bad += check("one ENGINE page, EDIT's (DUELL 3.6)", ok == 1);
     set_engine_of(TSEL, 0);
     TSEL->p[P_TWTYPE] = 0;                              /* (0.2.31: ANALOG's first factory sound runs filter 2, which adds TWIN MOD and TWIN CHAIN; the order is tested with filter 2 off) */
-    bad += check("EDIT cycle (ANALOG): EDIT 1 SUB OSC MULTI FILTER 1/2 2/2 TWIN FILTER VOICE 1/2 VOICE 2/2 ENGINE (no EDIT 2: its eighth card is unused)", engine_cycle(CYC_A, NELEM(CYC_A)));
+    bad += check("EDIT cycle (ANALOG): EDIT 1 SUB OSC MULTI FILTER TWIN FILTER VOICE 1/2 VOICE 2/2 ENGINE (no EDIT 2: its eighth card is unused)", engine_cycle(CYC_A, NELEM(CYC_A)));
     set_engine_of(TSEL, 1);
     bad += check("EDIT cycle (engine 1 asked for: DIGITAL retired in 0.2.14): ANALOG's", TSEL->eng_req == 0u && engine_cycle(CYC_A, NELEM(CYC_A)));
     for (i = 0, ok = 1; i < NPAGES; i++)
@@ -3711,13 +3714,6 @@ static int test_bughunt_ui(void)
         bad += check("ALGORITHM ignored with a layer's button held (OCT- puts back all); then T2",
                      ok && song.sel == 1u);
     }
-    /* 6: TOOLS: INIT is always ready and asks its dialog */
-    ui_power_on();
-    go_title("TOOLS"); frame();
-    turn(EN_K1, 1);                                     /* INIT: its dialog */
-    ok = act_ready();
-    press(B_OCTUP);
-    bad += check("TOOLS: INIT: its dialog", ok && ui.confirm == CF_INIT_SOUND);
     /* 7: REC works in the layers, as PLAY: it arms the track (PLAY starts); the layer stays, no page */
     ok = 1;
     {
@@ -3969,7 +3965,7 @@ static int test_step_rec(void)
     return bad;
 }
 
-/* 1.2: MENU > CONTROL > STEP PREVIEW (Discussion #169) and CHORD ENTRY (#155), MENU > DISPLAY > SCOPE (#165; its sound
+/* 1.2: MENU > PANEL > STEP PREVIEW (Discussion #169) and CHORD ENTRY (#155), MENU > DISPLAY > SCOPE (#165; its sound
  * path: click_test.c). Every new setting 0 by default (today's behaviour), a bit of its own byte */
 static uint32_t gated(const track_t *t, uint32_t note)   /* voices of t sounding note with their gate on */
 {
@@ -3989,8 +3985,8 @@ static int test_step_preview_chord_entry(void)
     ui_power_on();
     ok = !ui_prefs2 && !menu_get(MI_PREVIEW) && !menu_get(MI_CHADD) && !scope_mix &&   /* (0.2.14: SCOPE removed; CHORD ENTRY is STEP KEYS) */
          str_eq(menu_vname(MI_PREVIEW, 1), "ON") && str_eq(menu_vname(MI_CHADD, 0), "REPLACE") &&
-         str_eq(menu_vname(MI_CHADD, 1), "ADD") && MI_TAB[MI_PREVIEW] == MTAB_CONTROL &&
-         MI_TAB[MI_CHADD] == MTAB_CONTROL;
+         str_eq(menu_vname(MI_CHADD, 1), "ADD") && MI_TAB[MI_PREVIEW] == MTAB_PANEL &&
+         MI_TAB[MI_CHADD] == MTAB_PANEL;
     menu_put(MI_PREVIEW, 1); menu_put(MI_CHADD, 1); ok &= ui_prefs2 == 6u && !ui_prefs && !(ui_rec_prefs & 0x40u);
     menu_put(MI_PREVIEW, 0); menu_put(MI_CHADD, 0); ok &= !ui_prefs2 && !scope_mix;
     bad += check("1.2 MENU: STEP PREVIEW OFF / ON, STEP KEYS REPLACE / ADD: 0 by default, a bit each", ok);
@@ -6102,7 +6098,7 @@ static void rec_up(void) { btn_up(B_REC); frame(); }
 static uint32_t menu_rec(uint32_t r) { return menu_get(r == 0u ? MI_CLICK : r == 1u ? MI_COUNTIN : MI_CLKLVL); }
 static int test_rec_layer(void)
 {
-    static const uint8_t G[8] = {GR_ROLL, GR_EVENTS, GR_USER, GR_PATS, GR_CHORD, GR_TOOLS, GR_ADSR, GR_TRK};
+    static const uint8_t G[8] = {GR_ROLL, GR_EVENTS, GR_USER, GR_PATS, GR_CHORD, GR_SLOTS, GR_ADSR, GR_TRK};
     int bad = 0, ok = 1;
     uint32_t k, i, n;
     step_t before[NSTEP];
@@ -6122,7 +6118,7 @@ static int test_rec_layer(void)
         ok &= !ui.layer && !ui.confirm && song.rec == 0u && !transport_req && ui.page == n && (k < 8u ? !at_home() : at_home()) &&
               !memcmp(trk[1].step, before, sizeof before);
     }
-    bad += check("REC layer: REC held on STEP AUTOMATION USER PHRASES CHORD TOOLS ENV MIXER HOME opens it", ok);
+    bad += check("REC layer: REC held on STEP AUTOMATION USER PHRASES CHORD MULTIS ENV MIXER HOME opens it", ok);
     bad += check("  no CLEAR dialog any more, nothing armed, cleared or started (#91's hold replaced)", ok);
     ok = 1;
     for (k = 0; k < 4u; k++) {                          /* the menu's HOLD time, as the other layers */
@@ -6932,7 +6928,8 @@ static int test_usb_serial(void)
 static int test_menu_prefs(void)
 {
     int bad = 0, ok = 1;
-    uint32_t k, j, seen = 0;
+    uint32_t k, j;
+    uint64_t seen = 0;
     static uint16_t shot[MTAB_COUNT][240 * 240];
     ui_power_on();
     ui_prefs = 0;
@@ -6941,7 +6938,7 @@ static int test_menu_prefs(void)
     for (k = 0; k < MTAB_COUNT; k++) {              /* SELECT right through every row, across the tabs */
         ok &= menu_tab() == k && ui.menu_sel == mtab_first(k);
         for (j = 0; j < mtab_rows(k); j++) {
-            seen |= 1u << ui.menu_sel;
+            seen |= 1ull << ui.menu_sel;
             ok &= menu_tab() == k;
             if (j + 1u < mtab_rows(k)) turn(EN_SELECT, 1);
         }
@@ -6951,10 +6948,11 @@ static int test_menu_prefs(void)
         turn(EN_SELECT, 1);                         /* the next tab's first row; the last: stays */
     }
     {   /* DUELL 1.1: the retired CPU METER row has no tab (MI_TAB 255) and no row on any page: SELECT must pass it by, every other row is reached */
-        uint32_t want = 0, r;
+        uint64_t want = 0;
+        uint32_t r;
         for (r = 0; r < MI_COUNT; r++)
             if (MI_TAB[r] < MTAB_COUNT)
-                want |= 1u << r;
+                want |= 1ull << r;
         ok &= seen == want && ui.menu_sel == MI_COUNT - 1u;
     }
     bad += check("MENU: SELECT reaches every row across the tabs (the retired CPU METER row passed by), each tab a page of its own", ok);
@@ -7661,7 +7659,7 @@ static void fop_pick(uint32_t opn)                   /* KNOB 1: OP opn (1..6) */
 static int slot_own(void) { return TSEL->p[P_E7] == FM6_OWN && fm6_slot[song.sel] == FM6_OWN; }
 static int test_fm6_ops(void)
 {
-    static const char *const CYC_F[] = {"ENGINE", "EDIT 1", "EDIT 2", "SUB OSC", "MULTI FILTER 1/2", "MULTI FILTER 2/2", "TWIN FILTER", "OP TUNE", "OP ENV", "OP MODE", "VOICE 1/2", "VOICE 2/2", "ENGINE"};
+    static const char *const CYC_F[] = {"ENGINE", "EDIT 1", "EDIT 2", "SUB OSC", "MULTI FILTER", "TWIN FILTER", "OP TUNE", "OP ENV", "OP MODE", "VOICE 1/2", "VOICE 2/2", "ENGINE"};
     static const struct { const char *page; uint32_t k, off; } F[] = {
         {"OP TUNE", EN_K2, FP_FC}, {"OP TUNE", EN_K3, FP_FF}, {"OP TUNE", EN_K4, FP_OL},
         {"OP MODE", EN_K2, FP_MODE}, {"OP MODE", EN_K3, FP_DET}, {"OP MODE", EN_K4, FP_KVS},
@@ -7889,16 +7887,14 @@ static int test_save_opens(void)
             printf("  save_opens %s mode %u -> %s\n", T[i].from, (unsigned)T[i].mode, cur_page()->title);
         bad += check("SAVE opens the page that fits (SEQ: PATTERNS; LAYER: MULTIS; SPLIT, STEREO: PATCHES)", ok);
     }
-    ui_power_on();                                      /* OVERVIEW (HOME) counts as any other page; TOOLS is never the first */
+    ui_power_on();                                      /* OVERVIEW (HOME) counts as any other page */
     duell_mode_req = ui_mode_set = DM_LAYER;
     go_main_to(HP_MORPH);
     press(B_SAVE);
     bad += check("  from HOME in LAYER: MULTIS", cur_page()->graph == GR_SLOTS);
     duell_mode_req = ui_mode_set = DM_SPLIT;
     press(B_SAVE);
-    bad += check("  SAVE again inside the family: the next page (TOOLS after MULTIS), as before", cur_page()->graph == GR_TOOLS);
-    press(B_SAVE);
-    bad += check("  .. and round to PATCHES (TOOLS is never the first page)", cur_page()->graph == GR_BROWSE);
+    bad += check("  SAVE again inside the family: the next page, round to PATCHES after MULTIS (the last)", cur_page()->graph == GR_BROWSE);
     turn(EN_SELECT, -1);
     bad += check("  SELECT moves between the four", cur_page()->fam == FAM_SAVE && cur_page()->graph != GR_BROWSE);
 
@@ -8591,7 +8587,7 @@ static void c156_state(const c156_case_t *s)
     ui_power_on();
     settings.palette = 0; palette_set(0);
     ui_mode_set = s->duel ? DM_SPLIT : DM_STEREO; duell_mode_req = s->duel ? DM_SPLIT : DM_STEREO;
-    duell_mode = duell_mode_req;                        /* (item 158: the mode as the audio path leaves it; STEREO MASTER is a page only outside DUEL) */
+    duell_mode = duell_mode_req;                        /* (item 158: the mode as the audio path leaves it; CHORUS + STEREO has its STEREO cards outside DUEL only) */
     if (s->eng >= 0) { TSEL->eng_req = TSEL->engine = (uint8_t)s->eng; }
     if (s->voice >= 0) TSEL->p[P_VOICE] = s->voice;
     if (s->dksrc >= 0) TSEL->p[P_DKSRC] = s->dksrc;
@@ -8628,10 +8624,10 @@ static int c156_seg(uint32_t c, uint32_t i, uint32_t n, const char *what)
 static int test_item156_cells(void)
 {
     static const c156_case_t CS[] = {
-        {"REVERB", -1, -1, -1, -1, 2, 0, 4}, {"CHORUS", -1, -1, -1, -1, -1, 0, 2}, {"SHIMMER", -1, -1, -1, -1, 3, 0, 2}, {"DELAY 1/2", -1, -1, -1, 0, -1, 0, 4},
+        {"REVERB", -1, -1, -1, -1, 2, 0, 4}, {CHORUS_PAGE_TITLE, -1, -1, -1, -1, -1, 0, 4}, {CHORUS_PAGE_TITLE, -1, -1, -1, -1, -1, 1, 2}, {"SHIMMER", -1, -1, -1, -1, 3, 0, 2}, {"DELAY 1/2", -1, -1, -1, 0, -1, 0, 4},
         {"DELAY 2/2", -1, -1, -1, 0, -1, 0, 3}, {"DELAY 2/2", -1, -1, -1, 1, -1, 0, 4}, {"DELAY 2/2", -1, -1, -1, 2, -1, 0, 3}, {"DELAY 2/2", -1, -1, -1, 3, -1, 0, 3},
         {"DELAY 2/2", -1, -1, -1, 0, -1, 1, 3}, {"DELAY 2/2", -1, -1, -1, 2, -1, 1, 2},
-        {"DUCK 1/2", -1, -1, 3, -1, -1, 0, 1}, {"DUCK 1/2", -1, -1, 0, -1, -1, 0, 3}, {"DUCK 1/2", -1, -1, 1, -1, -1, 0, 3}, {"DUCK 1/2", -1, -1, 2, -1, -1, 0, 3},
+        {"DUCK 1/2", -1, -1, 3, -1, -1, 0, 1}, {"DUCK 1/2", -1, -1, 0, -1, -1, 0, 3}, {"DUCK 1/2", -1, -1, 1, -1, -1, 0, 3}, {"DUCK 1/2", -1, -1, 2, -1, -1, 0, 4},
         {"DUCK 2/2", -1, -1, 0, -1, -1, 0, 3},          /* (item 158: DUCK 2/2 with SOURCE OFF has no card: it is out of the page order, test_item158_pages) */
         {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2}, {"VOICE 1/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_LEGATO, -1, -1, -1, 0, 3}, {"VOICE 1/2", -1, V_UNISON, -1, -1, -1, 0, 4},
         {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_MONO, -1, -1, -1, 0, 3}, {"VOICE 2/2", -1, V_UNISON, -1, -1, -1, 0, 4}, {"VOICE 2/2", -1, V_POLY, -1, -1, -1, 1, 3},
@@ -8640,7 +8636,7 @@ static int test_item156_cells(void)
         {"EDIT 2", 9, -1, -1, -1, -1, 0, 1},
     };   /* (b13-acid: ANALOG's default sound is SAW 303, WAVE ACID: its EDIT 1 is NOIS, DRV, MIX and ACC (params.c pg_id: MIX moves there from the ENGINE page), 4 cells; WAVE has a fourth card since b21: WARP MODE) */
     static const struct { const char *title; int8_t eng; uint8_t grid; } KEEP[] = {   /* pages with a real picture: as they were */
-        {"EDIT 1", 7, 1}, {"EDIT 1", 12, 1}, {"EDIT 2", 12, 1}, {"ENGINE", 0, 5}, {"SUB OSC", -1, 1}, {"AMP ENV", -1, 1}, {"LFO 1", -1, 1}, {"ARP 1/3", -1, 16}, {"ARP 3/3", 0, 14}, {"ARP 3/3", 12, 14}, {"STEREO MASTER", -1, 1},
+        {"EDIT 1", 7, 1}, {"EDIT 1", 12, 1}, {"EDIT 2", 12, 1}, {"ENGINE", 0, 5}, {"SUB OSC", -1, 1}, {"AMP ENV", -1, 1}, {"LFO 1", -1, 1}, {"ARP 1/3", -1, 16}, {"ARP 3/3", 0, 14}, {"ARP 3/3", 12, 14},
     };
     int bad = 0, ok_n = 1, ok_geo = 1, ok_txt = 1, ok_px = 1, ok_keep = 1, ok_seg = 1, ok_val = 1, ok_redraw = 1, ok_sw = 1;
     uint32_t k, c, i;
@@ -8732,7 +8728,7 @@ static int test_item156_cells(void)
             ok_keep = 0;
         }
     }
-    bad += check("item 156:   .. the pages with a picture keep their template (EDIT 1 / 2 of WHEEL and FM6, ENGINE, SUB OSC, AMP ENV, LFO 1, ARP 1/3, ARP 3/3 (old layout), STEREO MASTER)", ok_keep);
+    bad += check("item 156:   .. the pages with a picture keep their template (EDIT 1 / 2 of WHEEL and FM6, ENGINE, SUB OSC, AMP ENV, LFO 1, ARP 1/3, ARP 3/3 (old layout))", ok_keep);
     /* the CHOICE segments */
     {
         static const c156_case_t RV = {"REVERB", -1, -1, -1, -1, 0, 0, 4}, DL = {"DELAY 1/2", -1, -1, -1, 0, -1, 0, 4}, VO = {"VOICE 1/2", -1, V_POLY, -1, -1, -1, 0, 2},
@@ -9116,7 +9112,7 @@ static void c158_sweep(const page_t *pg, uint32_t s, const char *nm)
 }
 static int test_item158_cells(void)
 {
-    static const char *const PG[] = {"CHORUS", "DELAY 1/2", "DELAY 2/2", "REVERB", "SHIMMER", "DUCK 1/2", "DUCK 2/2", "VOICE 1/2", "VOICE 2/2", "EDIT 1", "EDIT 2", "TEMPO"};   /* (item 162: + TEMPO) */
+    static const char *const PG[] = {CHORUS_PAGE_TITLE, "DELAY 1/2", "DELAY 2/2", "REVERB", "SHIMMER", "DUCK 1/2", "DUCK 2/2", "VOICE 1/2", "VOICE 2/2", "EDIT 1", "EDIT 2", "TEMPO"};   /* (item 162: + TEMPO) */
     int bad = 0;
     uint32_t k, e, duel, pages = 0;
     c158_n = c158_t = c158_bad_in = c158_bad_face = c158_tn = 0;
@@ -9513,26 +9509,26 @@ static int test_item158_pages(void)
         mods_off = 0;
         bad += check("item 158 S3:   .. INSERT OFF: INSERT 2/2 out of the order (SELECT skips it), INSERT 1/2 titled 'INSERT'; any insert on: both; PART FX OFF: the notice page stays", ok_ins);
     }
-    /* owner: a master page with nothing to adjust: STEREO MASTER (BASS MONO, WIDTH) and COMPRESSOR (RATIO .. RELEASE) hide every card in DUEL (the stages do not run there): no page in DUEL; STEREO / LAYER keep them */
+    /* owner: a master page with nothing to adjust: COMPRESSOR (RATIO .. RELEASE) hides every card in DUEL (the stage does not run there): no page in DUEL; STEREO / LAYER keep it (BASS MONO and WIDTH, cards of CHORUS + STEREO, hide there too: its page stays) */
     {
         uint32_t sm = 0, co = 0, m, ok_m = 1;
         static const uint8_t MD[3] = {DM_STEREO, DM_SPLIT, DM_LAYER};
         for (i = 0; i < NPAGES; i++) {
-            if (PAGES[i].graph == GR_MSTG) sm = i;
+            if (str_eq(PAGES[i].title, CHORUS_PAGE_TITLE)) sm = i;
             if (PAGES[i].graph == GR_COMP) co = i;
         }
         for (m = 0; m < 3u; m++) {
             ui_power_on();
             ui_mode_set = MD[m]; duell_mode_req = MD[m]; duell_mode = MD[m];   /* (the audio path applies a mode change: set as it leaves it) */
             frames(64);
-            if (page_visible(sm) != (MD[m] != DM_SPLIT) || page_visible(co) != (MD[m] != DM_SPLIT)) {
-                printf("    item 158 S3: mode %u (now %u): STEREO MASTER %d, COMPRESSOR %d\n", MD[m], duell_mode, page_visible(sm), page_visible(co));
+            if (!page_visible(sm) || page_visible(co) != (MD[m] != DM_SPLIT)) {
+                printf("    item 158 S3: mode %u (now %u): CHORUS + STEREO %d, COMPRESSOR %d\n", MD[m], duell_mode, page_visible(sm), page_visible(co));
                 ok_m = 0;
             }
             go_title("REVERB");
             for (step = 0; step < 30u; step++) {
                 page_select(1);
-                if (!page_visible(ui.page) || (MD[m] == DM_SPLIT && (ui.page == sm || ui.page == co))) {
+                if (!page_visible(ui.page) || (MD[m] == DM_SPLIT && ui.page == co)) {
                     printf("    item 158 S3: mode %u: GLO round on '%s'\n", MD[m], PAGES[ui.page].title);
                     ok_m = 0;
                 }
@@ -9546,7 +9542,7 @@ static int test_item158_pages(void)
         ui_mode_set = DM_SPLIT; duell_mode_req = DM_SPLIT; duell_mode = DM_SPLIT;
         frames(160);
         ok_m &= ui.page != co && page_visible(ui.page);
-        bad += check("item 158 S3:   .. DUEL: STEREO MASTER and COMPRESSOR (every card hidden: nothing to adjust) out of GLO's order; STEREO / LAYER keep both; on COMPRESSOR, DUEL moves off it", ok_m);
+        bad += check("item 158 S3:   .. DUEL: COMPRESSOR (every card hidden: nothing to adjust) out of GLO's order, CHORUS + STEREO stays; STEREO / LAYER keep both; on COMPRESSOR, DUEL moves off it", ok_m);
     }
     {   /* TIDE (the MODE page's cards, now rows of TIDE SETTINGS): K1 is the page's one card (SETTING + the row picked, left), K2 .. K4 turn the picked row's value and draw no card;
          * XFADE and SPLIT say LAYER ONLY outside LAYER, PLAY MODE never does. The K1 card is found by its label SETTING and the name after it on the same line (not the list row's name, lower down) */

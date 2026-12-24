@@ -71,16 +71,12 @@ static void guide_close(void)
         settings_save();
     }
 }
-/* GLO > MIDI (SETUP 5/5: NOW): the page itself, as if its button had been pressed */
+/* MENU > MIDI (SETUP 5/5: NOW), its first row picked */
 static void guide_to_midi(void)
 {
-    uint32_t i;
-    for (i = 0; i < NPAGES; i++)
-        if (PAGES[i].graph == GR_MIDI && page_visible(i)) {
-            ui.page = (uint8_t)i;
-            page_entered();
-            break;
-        }
+    ui.menu = 1;
+    ui.menu_sel = (uint8_t)mtab_first(MTAB_MIDI);
+    ui_redraw();
 }
 static void guide_page(int32_t d)                      /* the next / previous page, stopping at both ends */
 {
@@ -118,7 +114,7 @@ static int guide_input(uint32_t pressed, uint32_t rec, uint32_t now)
     song.grid = (uint8_t)keys_mode();                   /* (the keys play) */
     if ((pressed >> panel.btn[B_OCTUP]) & 1u) {
         guide_apply(ui.guide);
-        if (ui.guide >= guide_hi()) {                   /* OCT+ on the last page: done (SETUP 5/5: NOW goes on to GLO > MIDI) */
+        if (ui.guide >= guide_hi()) {                   /* OCT+ on the last page: done (SETUP 5/5: NOW goes on to MENU > MIDI) */
             uint32_t now_midi = !ui.guide_menu && guide_pick[1] == 1u;
             guide_close();
             if (now_midi)
@@ -295,8 +291,8 @@ static void guide_content(uint32_t pg)
         guide_item(y, "PARAMETER LOCK", "Arm [REC] on the STEP page, turn a knob: the step keeps it.");
     } else {                                            /* 5: SETUP 5/5 */
         cv_text_on(GD_X, UT_TY(M, UT_T6_Q_BASE), &AF_M, "Set up MIDI now?", T_TEXT, T_BG);
-        guide_option(&O5[0], "LATER", "GLO > MIDI HAS IT AT ANY TIME", "", "", "DEFAULT", guide_pick[1] == 0u);
-        guide_option(&O5[1], "NOW", "OPENS GLO > MIDI.", "WHEN YOU LEAVE IT,", "HOME ENDS THE FIRST START", "", guide_pick[1] == 1u);
+        guide_option(&O5[0], "LATER", "MENU > MIDI HAS IT AT ANY TIME", "", "", "DEFAULT", guide_pick[1] == 0u);
+        guide_option(&O5[1], "NOW", "OPENS MENU > MIDI.", "WHEN YOU LEAVE IT,", "HOME ENDS THE FIRST START", "", guide_pick[1] == 1u);
     }
 }
 /* the legend row (FINAL_V1_08_setup): each key's cap (the firmware's own) and its word (S, grey) on the capitals' last row UT_T6_LEG_BASE; two items: at x UT_T6_LEG_X1 and UT_T6_LEG_X2 as the picture,

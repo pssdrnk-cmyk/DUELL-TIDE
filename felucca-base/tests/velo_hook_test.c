@@ -332,11 +332,11 @@ static void hooks(void)
     sense_at_enable(0);
 }
 
-/* MENU > CONTROL > KEY VELOCITY (menu_items.c MI_KEYVEL): OFF / ON on sense_enable, default OFF (the bit clear; set = ON since 0.2.31), saved in bit 6 of the byte [15][10] */
+/* MENU > PANEL > KEY VELOCITY (menu_items.c MI_KEYVEL): OFF / ON on sense_enable, default OFF (the bit clear; set = ON since 0.2.31), saved in bit 6 of the byte [15][10] */
 static void menu_line(void)
 {
     uint8_t keep = ui_idle, keep_type = ui_sense_type;   /* (1.1: the menu also sets the curve types: put back at the end) */
-    vh_check("KEY VELOCITY: the row is on CONTROL, named, two values OFF / ON", MI_TAB[MI_KEYVEL] == MTAB_CONTROL && str_eq(MI_NAME[MI_KEYVEL], "KEY VELOCITY") && menu_n(MI_KEYVEL) == 6u &&
+    vh_check("KEY VELOCITY: the row is on PANEL, named, two values OFF / ON", MI_TAB[MI_KEYVEL] == MTAB_PANEL && str_eq(MI_NAME[MI_KEYVEL], "KEY VELOCITY") && menu_n(MI_KEYVEL) == 6u &&
              str_eq(menu_vname(MI_KEYVEL, 0), "OFF") && str_eq(menu_vname(MI_KEYVEL, 3), "NORMAL"));   /* (DUELL 1.1: OFF and five types; ON is the first type) */
     ui_idle &= (uint8_t)~KEYVEL_ON_BIT;
     sense_enable(0);
@@ -350,7 +350,7 @@ static void menu_line(void)
     ui_idle = keep;
     sense_enable(0);
     /* DUELL 1.0 (owner): AFTERTOUCH on its own line, the same switch, bit 7 of the same byte (set = OFF), default ON since 0.2.32 */
-    vh_check("AFTERTOUCH: the row is on CONTROL, named in whole words, two values OFF / ON", MI_TAB[MI_AFTERT] == MTAB_CONTROL && str_eq(MI_NAME[MI_AFTERT], "AFTERTOUCH") && menu_n(MI_AFTERT) == 6u &&
+    vh_check("AFTERTOUCH: the row is on PANEL, named in whole words, two values OFF / ON", MI_TAB[MI_AFTERT] == MTAB_PANEL && str_eq(MI_NAME[MI_AFTERT], "AFTERTOUCH") && menu_n(MI_AFTERT) == 6u &&
              str_eq(menu_vname(MI_AFTERT, 0), "OFF") && str_eq(menu_vname(MI_AFTERT, 3), "NORMAL"));
     ui_idle &= (uint8_t)~AFTERT_OFF_BIT;
     sense_at_enable(menu_get(MI_AFTERT));

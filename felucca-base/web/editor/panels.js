@@ -208,7 +208,7 @@ export function buildSettings(app, wrap) {
   function draw(items) {
     clear(box);
     const tabs = new Map();
-    for (const m of items) { if ((m.id >= 33 && m.id <= 43) || m.id === 47 || m.id === 48) continue;   // BASS MONO (0.2.19, id 33), COMP (0.2.21, ids 34..37), SIDECHAIN (0.2.22, ids 38..41), WIDTH (0.2.23, id 42; id 43, DRIVE, is gone) are the GLOBAL tab's MASTER and SIDECHAIN cards, ECHO TO ROOM and KICK DUCK (ids 47, 48) are on its DELAY card, not settings
+    for (const m of items) { if ((m.id >= 33 && m.id <= 43) || (m.id >= 47 && m.id <= 49)) continue;   // BASS MONO (0.2.19, id 33), COMP (0.2.21, ids 34..37), SIDECHAIN (0.2.22, ids 38..41), WIDTH (0.2.23, id 42; id 43, DRIVE, is gone) are the GLOBAL tab's MASTER and SIDECHAIN cards, ECHO TO ROOM and KICK DUCK (ids 47, 48) are on its DELAY card, NOTES (id 49) is on the MIDI tab, not settings
       if (!tabs.has(m.tab)) tabs.set(m.tab, { name: m.tabName, items: [] }); tabs.get(m.tab).items.push(m); }
     for (const [, t] of [...tabs].sort((a, b) => a[0] - b[0])) {
       const card = h("section", { class: "card" }, h("h3", {}, h("span", { class: "ttl", text: t.name || "SETTINGS", title: "The unit's own MENU settings (names, ranges and tabs come from the unit). A change is applied at once; the unit writes it to its memory when playback is stopped." })));
@@ -234,10 +234,10 @@ export function buildSettings(app, wrap) {
 }
 
 // ---------------------------------------------------------------- MIDI
-export function buildMidi(app, wrap, globalCell, card, sidechain) {
+export function buildMidi(app, wrap, globalCell, card, sidechain, notes) {
   const u = app.unit;
   const shown = (id, label, p) => longDesc(descOf(p, id), id >= P_E0 ? `e:${engineLabel(p.eng)}` : id)?.label ?? label;   // (T0229: the editor's names, never the unit's short codes)
-  wrap.append(h("div", { class: "tabbody" }, card("MIDI", [globalCell(ID.G_ROUTE)], { tip: "PART CHANNEL: part 1 listens on its channel and part 2 on its channel (PART 1 CHANNEL and PART 2 CHANNEL are set on the unit: GLO > MIDI). ANY CHANNEL: every channel plays the part ALGORITHM selected." }), sidechain));
+  wrap.append(h("div", { class: "tabbody" }, card("MIDI", [notes, globalCell(ID.G_ROUTE)], { tip: "PART CHANNEL: part 1 listens on its channel and part 2 on its channel (PART 1 CHANNEL and PART 2 CHANNEL are set on the unit: MENU > MIDI). ANY CHANNEL: every channel plays the part ALGORITHM selected." }), sidechain));
 }
 
 // ---------------------------------------------------------------- MIDI MAP (DUELL 1.1, owner item 15): the CC assignments (the unit's MIDI learn map, up to 16) shown and changed on the computer.
@@ -246,7 +246,7 @@ const BOX_OF = { "AMP ENV": [1, 2, 3, 4, 6, 7, 102], "FILTER ENV": [73, 74, 75, 
   "MULTI FILTER": [45, 46, 47, 48, 27], "TWIN FILTER": [43, 25, 26, 101, 106], "SATURATOR": [33], "SENDS": [34, 35, 36], MIXER: [0, 39] };
 const DEST_LABEL = { 6: "PITCH", 7: "TIMBRE", 102: "ENV SYNC", 114: "MULTI CUTOFF", 13: "PITCH", 14: "MULTI CUTOFF", 15: "TIMBRE", 16: "AMP", 33: "SATURATION" };
 const TITLE_BOX = { "INSERT 1/2": "INSERT", "INSERT 2/2": "INSERT", "EQ 1/2": "EQUALIZER", "EQ 2/2": "EQUALIZER", "DUCK 1/2": "DUCKING", "DUCK 2/2": "DUCKING", "VOICE 1/2": "VOICE", "VOICE 2/2": "VOICE",
-  "ARP 1/3": "ARPEGGIATOR", "ARP 2/3": "ARPEGGIATOR", "ARP 3/3": "ARPEGGIATOR", CHORD: "CHORD", "MULTI FILTER 1/2": "MULTI FILTER", "MULTI FILTER 2/2": "MULTI FILTER", "AMP DEST": "AMP ENV", "ENV 2": "FILTER ENV", "ENV 2 DEST": "FILTER ENV" };
+  "ARP 1/3": "ARPEGGIATOR", "ARP 2/3": "ARPEGGIATOR", "ARP 3/3": "ARPEGGIATOR", CHORD: "CHORD", "MULTI FILTER": "MULTI FILTER", "AMP DEST": "AMP ENV", "ENV 2": "FILTER ENV", "ENV 2 DEST": "FILTER ENV" };
 export function buildMidiMap(app, wrap, card) {
   const u = app.unit;
   const boxOf = new Map(); for (const [b, ids] of Object.entries(BOX_OF)) ids.forEach((id) => boxOf.set(id, b));

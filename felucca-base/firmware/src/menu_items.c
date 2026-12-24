@@ -6,9 +6,10 @@
  * the sound (CLICK, CLICK LEVEL, COUNT-IN, TUNE), USB SERIAL, RESTORE LAST, then BUTTON MAP (the setup screen: HARDWARE CALIBRATION),
  * TEST (the CPU test screen; its editor id is the former INFO's), GUIDE (the first-start guide's pages, ui_guide.c; no editor id)
  * and ABOUT, the rows with no value (menu_valued).
- * MENU holds no MIDI setting: MIDI IN (OWN CH / SELECTED, the project's G_ROUTE) and LEARN CLEAR are on GLO's MIDI pages (MIDI,
- * SIDECHAIN, MIDI LEARN); there is no MIDI tab. HOME OPENS is the page the HOME
- * button and leaving the menu open (CONTROL tab).
+ * The MIDI tab holds every MIDI setting (b21: they were GLO's pages MIDI, SIDECHAIN and MIDI LEARN): NOTES (UNIT / BOX, core.h notes_box), MIDI IN (the
+ * project's G_ROUTE), the parts' channels, MIDI LEARN (a switch: ON closes the menu and waits for a knob), CLEAR LEARNED, and on its second page the channel
+ * and note that duck a part whose DUCK SRC is MIDI (DUCK 1/2 shows them too). INITIALIZE SOUND (AUDIO) and DELETE ALL MY SOUNDS (SYSTEM) were SAVE > TOOLS.
+ * HOME OPENS is the page the HOME button and leaving the menu open (PANEL tab).
  * TUNE is not a setting: it edits the project's G_TUNE, the value the project holds and saves (no format change;
  * a project load brings its own); nothing of its is in the settings record (MI_PROJECT: menu_get / menu_put read and write song.g) */
 /* Row names: ANIMATION, BUTTON HOLD, MULTI LOAD (KEEPS MODE / SETS MODE), STEP KEYS (REPLACE / ADD), BUTTON MAP; SCALE LEDS is in DISPLAY.
@@ -16,12 +17,14 @@
  * MI order = the order the device shows (a tab's rows follow each other); the editor's ids are editor_menu.c ED_MENU's, by row, so
  * the order is no id. MI_NAME is the editor's name (at most 12 characters, ed_str) and the device's label unless MI_LABEL has one */
 enum { MI_COLOR, MI_LEDS, MI_SCLLED, MI_ANIM, MI_SCROFF, MI_NOTESLEFT, MI_CPU,                    /* DISPLAY */
-       MI_MODERECALL, MI_HOMEPG, MI_ACCEL, MI_HOLD, MI_CHADD, MI_PREVIEW, MI_PERFLEAVE,  /* CONTROL (MULTI LOAD .. STEP KEYS .., PERF LEAVE) */
+       MI_MODERECALL, MI_HOMEPG, MI_ACCEL, MI_HOLD, MI_CHADD, MI_PREVIEW, MI_PERFLEAVE,  /* PANEL (MULTI LOAD .. STEP KEYS .., PERF LEAVE) */
 #if DUELL_VELO
        MI_KEYVEL,                                      /* (KEY VELOCITY OFF / ON: builds with KEY SENSE built in only, DUELL_VELO; no row, no editor id otherwise) */
        MI_AFTERT,                                      /* (AFTERTOUCH OFF / ON, its own line, the same builds) */
 #endif
-       MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE,                 /* AUDIO (CLICK .. COUNT-IN, TUNE) */
+       MI_NOTES, MI_MIDIIN, MI_CH1, MI_CH2, MI_LEARN, MI_LEARNCLR,                  /* MIDI, page 1 */
+       MI_DCH1, MI_DNOTE1, MI_DCH2, MI_DNOTE2,                                      /* MIDI, page 2: the ducker's channel and note per part (sc_midi's order) */
+       MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE, MI_INITSND,     /* AUDIO (CLICK .. COUNT-IN, TUNE, INITIALIZE SOUND) */
        MI_RESTORE, MI_PANEL,                                                        /* SYSTEM (RESTORE LAST, BUTTON MAP) */
        MI_USBAUDIO,                                    /* (USB AUDIO OFF / ON, the audio input over USB; off by default; a build without FELUCCA_UAC has the row and it does nothing) */
 #if FELUCCA_CDC
@@ -31,9 +34,9 @@ enum { MI_COLOR, MI_LEDS, MI_SCLLED, MI_ANIM, MI_SCROFF, MI_NOTESLEFT, MI_CPU,  
        MI_TEST,                                        /* (developer builds only: DUELL_TEST_MODE; the release has no TEST row) */
 #endif
        MI_GUIDE,                                       /* (the first-start GUIDE; no value, no editor id) */
-       MI_ABOUT, MI_ERASE, MI_COUNT };
+       MI_ABOUT, MI_DELSND, MI_ERASE, MI_COUNT };
                                                        /* (the editor ids 1, 2, 24 (STYLE, LARGE, HELP), 7 (FX LATCH), 18 (SCOPE) and 23 (OVERVIEW) are reserved, never reused) */
-/* the rows that open a screen or a dialog and hold no value (BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA; they are not all last: BUTTON MAP sits between two valued rows) */
+/* the rows that open a screen or a dialog and hold no value (BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA and MI_ASK's; they are not all last: BUTTON MAP sits between two valued rows) */
 static int menu_valued(uint32_t row);
 /* the rows that open a screen with no value (TEST, GUIDE, ABOUT): OCT+ or a knob turned right opens them, a knob turned left or OCT- closes
  * them again (ui_menu.c menu_input; the GUIDE: its own keys, ui_guide.c). BUTTON MAP is a setup, not read-only: OCT+ only */
@@ -42,14 +45,20 @@ static int menu_valued(uint32_t row);
 #else
 #define MI_READONLY(row) ((row) == MI_GUIDE || (row) == MI_ABOUT)
 #endif
-static int menu_valued(uint32_t row) { return row < MI_COUNT && row != MI_PANEL && row != MI_ERASE && !MI_READONLY(row); }   /* (a row with a value) */
-#define MI_PROJECT(row) ((row) == MI_TUNE)   /* the project's value (song.g), not a setting */
+/* the rows that ask first (a dialog over the menu: ui_input.c in_menu); OCT+ or a knob turned right opens it, at the right they show what they act on (menu_note) */
+#define MI_ASK(row) ((row) == MI_INITSND || (row) == MI_LEARNCLR || (row) == MI_DELSND)
+static int menu_valued(uint32_t row) { return row < MI_COUNT && row != MI_PANEL && row != MI_ERASE && !MI_READONLY(row) && !MI_ASK(row); }   /* (a row with a value) */
+#define MI_PROJECT(row) ((row) == MI_TUNE || (row) == MI_MIDIIN)   /* the project's value (song.g), not a setting */
+#define MI_SELF(row) ((row) == MI_LEARN || (row) == MI_NOTES)      /* not in the settings record: MIDI LEARN is kept nowhere, NOTES in TIDE's own record (tide_ui.c TS_NOTES), which notices a change by itself */
+#define MI_NUMBER(row) ((row) == MI_TUNE || ((row) >= MI_CH1 && (row) <= MI_CH2) || ((row) >= MI_DCH1 && (row) <= MI_DNOTE2))   /* a row that counts: a knob goes as far as it is turned */
 static const char *const MI_NAME[MI_COUNT] = {"COLOR", "LEDS", "SCALE LEDS", "ANIMATION", "SCREEN OFF", "NOTES LEFT", "CPU METER",
                                               "MULTI LOAD", "HOME OPENS", "KNOB ACCEL", "BUTTON HOLD", "STEP KEYS", "STEP PREVIEW", "PERF LEAVE",
 #if DUELL_VELO
                                               "KEY VELOCITY", "AFTERTOUCH",
 #endif
-                                              "CLICK", "CLICK LEVEL", "COUNT-IN", "TUNE",
+                                              "NOTES", "MIDI IN", "PART 1 CHANNEL", "PART 2 CHANNEL", "MIDI LEARN", "CLEAR LEARNED",
+                                              "PART 1 DUCK CHANNEL", "PART 1 DUCK NOTE", "PART 2 DUCK CHANNEL", "PART 2 DUCK NOTE",
+                                              "CLICK", "CLICK LEVEL", "COUNT-IN", "TUNE", "INITIALIZE SOUND",
                                               "RESTORE LAST", "BUTTON MAP",
                                               "USB AUDIO",
 #if FELUCCA_CDC
@@ -64,11 +73,12 @@ static const char *const MI_NAME[MI_COUNT] = {"COLOR", "LEDS", "SCALE LEDS", "AN
 #else
                                               "GUIDE",
 #endif
-                                              "ABOUT", "ERASE DATA"};
+                                              "ABOUT", "DELETE ALL MY SOUNDS", "ERASE DATA"};
 /* the device's label where it is not MI_NAME (0: MI_NAME). One '\n' at most, a designed break (nothing wraps by itself):
  * the line after it is drawn small (S, MID: a hint, or the rest of a long name) and the row takes two units (ui_menu.c) */
 static const char *const MI_LABEL[MI_COUNT] = {
     [MI_LEDS] = "LIGHTS", [MI_SCLLED] = "SCALE LIGHTS", [MI_PERFLEAVE] = "LEAVING PERFORM",   /* (MI_NAME stays the editor's key, the editor says it in MENU_LONG) */
+    [MI_NOTES] = "NOTES\nBOX: NO ARP, SEQ, SCALE",   /* (what BOX does, in the words of the panel's buttons) */
     [MI_ACCEL] = "KNOB ACCELERATION",                 /* (no cryptic ACCEL; MI_NAME stays the editor's key, the editor says it in MENU_LONG) */
 #if FELUCCA_CDC
     [MI_SERIAL] = "USB SERIAL\nDEVELOPER CONSOLE"      /* (USB SERIAL: its hint) */
@@ -81,20 +91,22 @@ static const char *menu_label(uint32_t row)
 /* the MENU's tabs (ui_menu.c: SELECT moves through the rows and over the tabs, ALGORITHM and PRESETS do nothing in the menu; the editor gets a
  * row's tab after its MENU_DESC reply). A tab's rows follow each other in MI order (tests/ui_test.c checks it).
  * A row is one unit (21 px and a 1 px rule) or two (a two-line label); a page holds MPAGE_UNITS units; a tab with more goes on
- * on a page 2 (menu_place), its pill then reads "CONTROL 1/2". Tabs are in the order the device shows them; a tab's index is what
+ * on a page 2 (menu_place), its page number stands at the bottom right. Tabs are in the order the device shows them; a tab's index is what
  * the editor is told, not an id */
-enum { MTAB_DISPLAY, MTAB_CONTROL, MTAB_AUDIO, MTAB_SYSTEM, MTAB_COUNT };   /* (DUELL: MIDI is GLO's, no tab here) */
+enum { MTAB_DISPLAY, MTAB_PANEL, MTAB_MIDI, MTAB_AUDIO, MTAB_SYSTEM, MTAB_COUNT };   /* (PANEL: the knobs, buttons and keys; it was CONTROL, a word too wide for five tabs) */
 #define MPAGE_UNITS 7u
-static const char *const MTAB_NAME[MTAB_COUNT] = {"DISPLAY", "CONTROL", "AUDIO", "SYSTEM"};
+static const char *const MTAB_NAME[MTAB_COUNT] = {"DISPLAY", "PANEL", "MIDI", "AUDIO", "SYSTEM"};
 static const uint8_t MI_TAB[MI_COUNT] = {
     MTAB_DISPLAY, MTAB_DISPLAY, MTAB_DISPLAY, MTAB_DISPLAY, MTAB_DISPLAY, 0xFFu, 0xFFu,   /* COLOR LEDS SCALE LEDS ANIMATION SCREEN OFF (NOTES LEFT: no row, the capsules show no voices; its bit stays reserved) (CPU METER, last of its group: no tab, no row: there is no CPU bar; the row, its stored bit and its editor id 26 stay reserved) */
-    MTAB_CONTROL, MTAB_CONTROL, MTAB_CONTROL, MTAB_CONTROL, MTAB_CONTROL, MTAB_CONTROL,   /* MULTI LOAD HOME OPENS KNOB ACCEL BUTTON HOLD STEP KEYS
+    MTAB_PANEL, MTAB_PANEL, MTAB_PANEL, MTAB_PANEL, MTAB_PANEL, MTAB_PANEL,   /* MULTI LOAD HOME OPENS KNOB ACCEL BUTTON HOLD STEP KEYS
                                                                                           * STEP PREVIEW */
-    MTAB_CONTROL,                                                                         /* PERF LEAVE (FADE / KEEP; the 7th unit: one page is full) */
+    MTAB_PANEL,                                                                         /* PERF LEAVE (FADE / KEEP; the 7th unit: one page is full) */
 #if DUELL_VELO
-    MTAB_CONTROL, MTAB_CONTROL,                                                           /* KEY VELOCITY, AFTERTOUCH (OFF / ON; CONTROL page 2) */
+    MTAB_PANEL, MTAB_PANEL,                                                           /* KEY VELOCITY, AFTERTOUCH (OFF / ON; PANEL page 2) */
 #endif
-    MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO,                                       /* CLICK CLICK LEVEL COUNT-IN TUNE */
+    MTAB_MIDI, MTAB_MIDI, MTAB_MIDI, MTAB_MIDI, MTAB_MIDI, MTAB_MIDI,                     /* NOTES (two units) MIDI IN PART 1, 2 CHANNEL MIDI LEARN CLEAR LEARNED: page 1 */
+    MTAB_MIDI, MTAB_MIDI, MTAB_MIDI, MTAB_MIDI,                                           /* the ducker's channels and notes: page 2 */
+    MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO,                           /* CLICK CLICK LEVEL COUNT-IN TUNE INITIALIZE SOUND */
     MTAB_SYSTEM, MTAB_SYSTEM,                                                             /* RESTORE LAST BUTTON MAP */
     MTAB_SYSTEM,                                                                          /* USB AUDIO */
 #if FELUCCA_CDC
@@ -105,6 +117,7 @@ static const uint8_t MI_TAB[MI_COUNT] = {
 #endif
     MTAB_SYSTEM,                                                            /* GUIDE */
     MTAB_SYSTEM,                                                            /* ABOUT */
+    MTAB_SYSTEM,                                                            /* DELETE ALL MY SOUNDS */
     MTAB_SYSTEM,                                                            /* ERASE DATA (OCT+ opens its dialog, ui_menu.c) */
 };
 /* TUNE (MASTER TUNE like a Roland keyboard's): the project's G_TUNE, the frequency of A4 in 0.1 Hz, 415.3 .. 466.2 Hz (core.h TUNE_MIN .. TUNE_MAX); as a row
@@ -240,6 +253,10 @@ static uint32_t menu_n(uint32_t row)
     if (row == MI_KEYVEL || row == MI_AFTERT)
         return SC_TYPE_N + 1u;                         /* OFF + 5 types */
 #endif
+    if (row == MI_CH1 || row == MI_CH2 || row == MI_DCH1 || row == MI_DCH2)
+        return 16u;
+    if (row == MI_DNOTE1 || row == MI_DNOTE2)
+        return 128u;                                   /* (0 ANY, 1..127 the note) */
     return row == MI_COLOR ? NPALETTES : (row >= MI_CLICK && row <= MI_COUNTIN) ? 3u :
            row == MI_HOLD ? 4u : row == MI_LEDS ? LEDS_COUNT : row == MI_SCROFF ? NELEM(SCROFF_N) :
            row == MI_TUNE ? TUNE_N : row == MI_ANIM ? 3u : row == MI_HOMEPG ? (uint32_t)HP_COUNT : 2u;
@@ -263,6 +280,11 @@ static uint32_t menu_get(uint32_t row)
     case MI_KEYVEL: return keyvel_on() ? 1u + keyvel_type() : 0u;   /* 0 OFF, 1..5 SOFTER .. HARDER (the ON bit: set = ON, clear = OFF, the default; the type in ui_sense_type) */
     case MI_AFTERT: return aftert_on() ? 1u + aftert_type() : 0u;   /* the same (ON = bit 7 clear) */
 #endif
+    case MI_NOTES: return notes_box;
+    case MI_MIDIIN: return song.g[G_ROUTE] == 1;       /* 0 the parts' own channels, 1 any channel plays the selected part */
+    case MI_CH1: case MI_CH2: return midi_ch_get(row - MI_CH1);
+    case MI_LEARN: return ui.ml.on != 0u;
+    case MI_DCH1: case MI_DNOTE1: case MI_DCH2: case MI_DNOTE2: return sc_get(row - MI_DCH1);
     case MI_CLICK: case MI_CLKLVL: case MI_COUNTIN: return rp_get(row - MI_CLICK);
     case MI_TUNE: return (uint32_t)((song.g[G_TUNE] >= TUNE_MIN && song.g[G_TUNE] <= TUNE_MAX ? song.g[G_TUNE] : TUNE_DEF) - TUNE_MIN);   /* (out of range: 440.0) */
     case MI_LEDS:
@@ -280,6 +302,16 @@ static const char *menu_vname(uint32_t row, uint32_t v)
     switch (row) {
     case MI_COLOR: return UI_PALETTES[v % NPALETTES].name;
     case MI_HOLD: return HOLD_N[v & 3u];
+    case MI_NOTES: return v & 1u ? "BOX" : "UNIT";
+    case MI_MIDIIN: return v & 1u ? "ANY CHANNEL" : "PART CHANNEL";
+    case MI_LEARN: return v & 1u ? "ON" : "OFF";
+    case MI_CH1: case MI_CH2: case MI_DCH1: case MI_DCH2: case MI_DNOTE1: case MI_DNOTE2: {
+        static char n[PV_LEN];
+        const char *u = "";
+        int note = row == MI_DNOTE1 || row == MI_DNOTE2;
+        param_format(note ? &SC_NOTE_D : &SC_CH_D, (int32_t)v + !note, n, &u);
+        return n;
+    }
     case MI_CLICK: return CLICK_N[v % 3u];
     case MI_CLKLVL: return CLKLVL_N[v % 3u];
     case MI_COUNTIN: return COUNTIN_N[v % 3u];
@@ -352,18 +384,38 @@ static void menu_put(uint32_t row, uint32_t v)
     case MI_NOTESLEFT: ui_notes_off = (uint8_t)(v ? ui_notes_off & ~NOTES_OFF_BIT : ui_notes_off | NOTES_OFF_BIT); break;   /* (read where the header is drawn: ui_draw.c) */
     case MI_USBAUDIO: ui_runkeep = (uint8_t)((ui_runkeep & 7u) | UAUD_TAG | (v ? UAUD_ON : 0u)); break;   /* (applied when the menu closes: usb_serial_apply) */
     case MI_PERFLEAVE: ui_idle = (uint8_t)(v ? ui_idle | PERF_KEEP_BIT : ui_idle & ~PERF_KEEP_BIT); break;   /* (read where PERFORM is left: ui_perform.c) */
+    case MI_NOTES: notes_box = (uint8_t)(v & 1u); break;   /* (ui.c mods_apply takes it every frame; saved in TIDE's own record: tide_ui.c) */
+    case MI_MIDIIN: song.g[G_ROUTE] = (int16_t)(v & 1u); break;
+    case MI_CH1: case MI_CH2: midi_ch_put(row - MI_CH1, v); break;
+    case MI_LEARN:                                     /* (ON closes the menu: ui_menu.c menu_input) */
+        if (v != (uint32_t)(ui.ml.on != 0u))
+            ml_toggle();
+        break;
+    case MI_DCH1: case MI_DNOTE1: case MI_DCH2: case MI_DNOTE2: sc_put(row - MI_DCH1, v); break;
     case MI_CLICK: case MI_CLKLVL: case MI_COUNTIN: rp_put(row - MI_CLICK, v); break;   /* (at once: click.c, seq.c) */
     case MI_TUNE: song.g[G_TUNE] = (int16_t)((int32_t)v + TUNE_MIN); break;
     }
 }
+/* what a row that asks first acts on, at the row's right (b holds 12): INITIALIZE SOUND the selected part, CLEAR LEARNED how many CCs, DELETE ALL MY SOUNDS how many
+ * saved sounds. 0: there is nothing to do (NONE, dim, no chevron; opening it only says so) */
+static uint32_t menu_note(uint32_t row, char *b)
+{
+    uint32_t n = row == MI_INITSND ? song.sel + 1u : row == MI_LEARNCLR ? ml_count() : up_count();
+    str_cpy(b, row == MI_INITSND ? "PART " : n ? "" : "NONE", 12);
+    if (n)
+        fmt_int(b + str_len(b), (int32_t)n);
+    if (n && row == MI_LEARNCLR)
+        str_cpy(b + str_len(b), " CC", 4);
+    return n;
+}
 /* the menu's step, any of KNOB 1..4 or OCT+ (s > 0) / OCT- (s < 0): the next / previous value, stopping at the ends;
- * COLOR wraps round its palettes. On an ON / OFF row up is ON (MENU_FLAGS). TUNE: s steps of 0.1 Hz at a time (510 values; ui_menu.c
+ * COLOR wraps round its palettes. On an ON / OFF row up is ON (MENU_FLAGS). A row that counts (MI_NUMBER): s steps at a time (TUNE 0.1 Hz each, 510 values; ui_menu.c
  * gives a fast turn KNOB ACCEL's multiple over that range, up to x8) */
 static uint32_t menu_step(uint32_t row, int32_t s)
 {
     const menu_flag_t *f = menu_flag(row);
     uint32_t v = menu_get(row), n = menu_n(row);
-    if (row == MI_TUNE)
+    if (MI_NUMBER(row))
         return (uint32_t)clamp((int32_t)v + s, 0, (int32_t)n - 1);
     if (row == MI_ANIM)                                /* OFF ON IDLE, stopping at the ends */
         return ANIM_ORD[clamp((int32_t)ANIM_ORD[v % 3u] + (s > 0) - (s < 0), 0, 2)];

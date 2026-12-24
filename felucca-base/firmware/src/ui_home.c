@@ -302,9 +302,10 @@ static void home_knobs(void)
     const int both = hm.show > 1u;                       /* (the layout whose words show: ui_graph.c hm) */
     const uint32_t pi = both ? song.sel : hm.show, k0 = both ? 0u : pi, k1 = both ? 1u : pi, hot = ui.hot_t ? ui.hot_col % 4u : 4u;
     const int32_t yo = both ? UT_HM2_WV_END : HM_K_Y, y0 = hm_mix(HM_K_Y, UT_HM2_WV_END), nb = (both ? UT_HM2_K_NBASE : HM_K_NBASE) - yo, al = hm.a;   /* (the words ride on the strip's first row) */
-    const int hint = ui.save_t0 != 0u;
+    const int hint = ui.save_t0 != 0u && !ui.ml.on;
+    const int32_t y1 = ui.ml.on ? Y_FOOT : Y_FOOT + 15;  /* (MIDI LEARN: its line is the footer's first row: this strip ends above it, a value that has no whole row there is not drawn) */
     const uint8_t *set = both ? HM_BOTH : home_set(pi);
-    uint32_t i, k, idle = 0, key = pi * 77u + (uint32_t)both * 3u + (uint32_t)(y0 * 4099 + al * 12289) + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + 1u, c[4];
+    uint32_t i, k, idle = 0, key = pi * 77u + (uint32_t)both * 3u + (uint32_t)(y0 * 4099 + al * 12289) + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + (ui.ml.on ? 6151u : 0u) + 1u, c[4];
     char v[2][4][PV_LEN + 4];
     for (i = 0; i < 4u; i++)
         c[i] = set[i];
@@ -321,7 +322,7 @@ static void home_knobs(void)
     if (!ui.force && key == last)
         return;
     last = key;
-    cv_begin(240, (uint32_t)(Y_FOOT + 15 - y0), T_BG);
+    cv_begin(240, (uint32_t)(y1 - y0), T_BG);
     cv_bg = T_BG;
     cv_oy = 0;
     if (hint)                                            /* (both chosen: the dialog it opens saves both) */
@@ -335,6 +336,8 @@ static void home_knobs(void)
         for (k = k0; k <= k1; k++) {
             const int32_t vb = (!both ? HM_K_VBASE : k ? UT_HM2_K_V2BASE : UT_HM2_K_V1BASE) - yo;
             const uint16_t pc = hm_c((idle >> (k * 4u + i)) & 1u ? part_tint(k, PT_LOW) : T_PTHEME(k), al);
+            if (vb + yo + 2 > y1)
+                continue;
             if (hot == i)
                 cv_rrect(x - 3, vb - AF_S_CAP_H, text_w(&AF_S, v[k][i]) + 6, AF_S_CAP_H + 2, 3, pc, T_BG);
             cv_text_on(x, UT_TY(S, vb), &AF_S, v[k][i], hot == i ? T_BG : pc, hot == i ? pc : T_BG);

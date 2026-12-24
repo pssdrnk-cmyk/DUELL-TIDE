@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* MIDI LEARN (1.5, Discussion #170) and the MIDI MAP's edits (docs/design/MIDI_MAP_DESIGN_2.md): a controller's CC set to any knob's
- * parameter, on the device. GLO > MIDI LEARN KNOB 1 (DUELL step 6, ui_input.c midi_knob; up to step 5 GLO held + D4) turns it on and off.
+ * parameter, on the device. MENU > MIDI > MIDI LEARN (ui_menu.c menu_input) turns it on and off.
  * On: a knob turned on any page (HOME, the sound's pages, MIXER: the parameter of a track it edits) picks its parameter on the selected
  * track, as it edits it; the next CC that comes (midi_control.c midi_map_cc: any channel ROUT hears) is written to the MIDI MAP as a line
  * of that parameter, and stays until something else is learned on it. Then turn the next knob. OCT- clears the picked parameter's CC,
@@ -290,7 +290,7 @@ static int ml_drop(uint32_t cc, uint32_t k, uint32_t id)
     return gone;
 }
 
-/* every learned CC cleared (GLO > MIDI LEARN KNOB 2 CLEAR, the editor's LEARN_SET op 2), the settings saved; 1 = there were */
+/* every learned CC cleared (MENU > MIDI > CLEAR LEARNED, the editor's LEARN_SET op 2), the settings saved; 1 = there were */
 static int ml_clear_all(void)
 {
     uint32_t i, n = 0, l;

@@ -765,7 +765,7 @@ static BENCH_FN void bench_notes_off(void)
 /* A console session runs the UI's frame (ui_input.c: mods_apply, cmp_sync, ms_sync, the sense settings are read every frame), so the audio side's words (mods_off, cmp_cfg, wd_sel,
  * bm_sel, sense_enable) cannot be written here: the settings they come from are. The session's own values are kept at its start and put back by `bench reset` and at its end. The
  * BYPASS switches (byp_m, byp_sh) are plain RAM flags (editor_bypass.c): they start every test at 0. */
-static struct { uint8_t mods, ks, wash, mp1, mp2, route; int16_t cp1, ms0, bm, rm0, rm1; } bench_xk BENCH_BSS;   /* (mp1, mp2, route: GLO > MIDI as the owner has it: the console tests play on channels 1 and 2, see bench_midi_std) */
+static struct { uint8_t mods, ks, wash, mp1, mp2, route; int16_t cp1, ms0, bm, rm0, rm1; } bench_xk BENCH_BSS;   /* (mp1, mp2, route: MENU > MIDI as the owner has it: the console tests play on channels 1 and 2, see bench_midi_std) */
 static struct { uint8_t pending, time; uint32_t after_h; } bench_tg BENCH_BSS;   /* `tide glide on TIME AFTER_MS`: GLIDE starts that long after the run's start (the held notes have been heard a while: the wash has learnt its level) */
 static BENCH_FN void bench_extras_keep(void)
 {
@@ -803,7 +803,7 @@ static BENCH_FN void bench_extras_back(void)
     ui_idle = (uint8_t)((ui_idle & ~(KEYVEL_ON_BIT | AFTERT_OFF_BIT)) | bench_xk.ks);
 #endif
 }
-/* A console test plays its notes on channels 1 and 2 (`ev .. on 1 ..`, the suites: part 1, part 2) and the unit's MIDI IN listens only to the channels GLO > MIDI gives the parts (ROUT PARTS; in LAYER
+/* A console test plays its notes on channels 1 and 2 (`ev .. on 1 ..`, the suites: part 1, part 2) and the unit's MIDI IN listens only to the channels MENU > MIDI gives the parts (ROUT PARTS; in LAYER
  * only part 1's): on a unit whose parts are on other channels (the owner's: 3 and 4) no note of a test would sound, and every cost, stage timer and PHYS figure would be the idle unit's. A session (`bench reset`) puts the parts on channels 1 and 2 and MIDI IN on PARTS; the owner's settings come back with bench_extras_back (a
  * session's end, the next `bench reset` first). Nothing here reaches the flash: the settings' save is held while a session runs (bench_tl_tick) */
 static BENCH_FN void bench_midi_std(void)
@@ -2071,7 +2071,7 @@ static BENCH_FN void bench_con_cal(const char *w, const char *p)   /* mods, bypa
             return;
         }
         bench_say("OK morph", x, 0);
-    } else {                                           /* keysense OFF | VEL | AT | BOTH: MENU > CONTROL KEY VELOCITY and AFTERTOUCH (the saved setting's bits; sense_enable follows at the next frame) */
+    } else {                                           /* keysense OFF | VEL | AT | BOTH: MENU > PANEL KEY VELOCITY and AFTERTOUCH (the saved setting's bits; sense_enable follows at the next frame) */
         if (!bench_tok(&p, x, sizeof x) || !(bench_ieq(x, "OFF") || bench_ieq(x, "VEL") || bench_ieq(x, "AT") || bench_ieq(x, "BOTH"))) {
             bench_err("usage: keysense OFF|VEL|AT|BOTH");
             return;

@@ -411,7 +411,7 @@ static int head_ab_on(void)
         return ui.layer == LAYER_EDIT || ui.layer == LAYER_LFO || ui.layer == LAYER_ENV || ui.layer == LAYER_ARP ? morph_view_on(song.sel) : 0;
     if (page_global(pg) || (pg->scope != SC_TRACK && pg->scope != SC_ENGINE) || pg->fam == FAM_SAVE || pg->fam == FAM_HOME)
         return 0;
-    if (pg->graph == GR_BROWSE || pg->graph == GR_PATS || pg->graph == GR_TOOLS || pg->graph == GR_EVENTS || pg->graph == GR_SLOTS)
+    if (pg->graph == GR_BROWSE || pg->graph == GR_PATS || pg->graph == GR_EVENTS || pg->graph == GR_SLOTS)
         return 0;
     return morph_view_on(song.sel);
 }
@@ -854,10 +854,8 @@ static void card_label_line(uint32_t c, int32_t lx, int32_t ly, const char *txt,
         cv_text_on(lx, ly, lf, txt, lc, T_BG);
     text_trk = 0;
 }
-/* ---- the GRID layout (grid_on 1: the picture on top, four cards 115 x 52 under it; grid_on 2: no picture, four cards 115 x 84 with a line of text under the value, MODULES, MIDI, SIDECHAIN): K1 K2 over K3 K4, the knob's
+/* ---- the GRID layout (grid_on 1: the picture on top, four cards 115 x 52 under it): K1 K2 over K3 K4, the knob's
  * number in a circle, the label, the value big (Bold 23, Medium or small when it is too wide), its unit small, the gauge ---- */
-static const char *grid_d;                             /* the text under the value of the next card (grid_on 2) */
-static uint8_t grid_wide;                              /* grid_on 2: card 3 is as wide as the screen (MIDI IN) */
 static uint8_t grid_mot;                               /* the next grid card's parameter is driven by MOTION */
 /* TEMPLATE 8 (grid_on 14, ui_tokens.h UT_T8_*): the CELL pages. cell_n: how many cards show on the page now; cell_at[c]: the cell (0 .. cell_n - 1, in the order they show) of column c, 0xFF: none.
  * Set by cells_plan (ui_draw_page, before the frame is drawn); a change of either draws the page whole (its cells move). cell_seg_n / cell_seg_i: the CHOICE the next card shows (its option count and
@@ -1009,13 +1007,6 @@ static void grid_geo(uint32_t c, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
         }
         return;
     }
-    if (grid_on == 6) {                                /* MIDI LEARN: LEARN and CLEAR on top, the steps under them */
-        *x = 4 + 117 * (int32_t)(c & 1u);
-        *w = 115;
-        *y = 28;
-        *h = 52;
-        return;
-    }
     if (grid_on == 7) {                                /* TEMPLATE 4 (MIXER): K1 LEVEL 1, K2 LEVEL 2 over K3 PAN 1, K4 PAN 2 */
         *x = UT_T4_X0 + UT_T4_DX * (int32_t)(c & 1u);
         *w = UT_T4_W;
@@ -1030,17 +1021,8 @@ static void grid_geo(uint32_t c, int32_t *x, int32_t *y, int32_t *w, int32_t *h)
         *h = UT_CARD_H;
         return;
     }
-    if (grid_on == 2) {
-        *y = 28 + 88 * (int32_t)(c >> 1);
-        *h = 84;
-        if (grid_wide && c == 2u) {
-            *x = 4;
-            *w = 232;
-        }
-    } else {
-        *y = UT_CARD_Y0 + UT_CARD_DY * (int32_t)(c >> 1);   /* TEMPLATE 1 (ui_tokens.h): x 3 .. 118 and 121 .. 236, y 106 .. 159 and 162 .. 215 */
-        *h = UT_CARD_H;
-    }
+    *y = UT_CARD_Y0 + UT_CARD_DY * (int32_t)(c >> 1);   /* TEMPLATE 1 (ui_tokens.h): x 3 .. 118 and 121 .. 236, y 106 .. 159 and 162 .. 215 */
+    *h = UT_CARD_H;
 }
 #ifndef CARD_VALUE_HOOK
 #define CARD_VALUE_HOOK(c, v, need, room) ((void)0)    /* host: a card value wider than its room (four-card pages: cut by the card's edge, never ellipsised) */
@@ -1384,12 +1366,8 @@ static void draw_card_grid(uint32_t c, const char *label, const char *val, const
     char lb[24], vb[PV_LEN], dg[2], key[16];
     uint32_t i, h;
     const aafont_t *vf = &AF_L;
-    int32_t x, uw = unit[0] ? text_w(&AF_S, unit) : 0, vy, gx, gy, gw, gh, vcy = grid_on == 2 ? 36 : grid_on == 5 ? 38 : 30;
-    const char *desc = grid_d;
+    int32_t x, uw = unit[0] ? text_w(&AF_S, unit) : 0, vy, gx, gy, gw, gh, vcy = grid_on == 5 ? 38 : 30;
     const int big1 = 0;                                 /* (no big value) */
-    grid_d = 0;
-    if (grid_on == 2 && grid_wide && c == 3u)
-        return;
     char ab[32];
     const char *after = 0;
     uint16_t acol = T_TEXT;
@@ -1408,7 +1386,7 @@ static void draw_card_grid(uint32_t c, const char *label, const char *val, const
     for (i = 0; val[i] && i + 1u < sizeof vb; i++)
         vb[i] = val[i] == '\n' ? ' ' : val[i];
     vb[i] = 0;
-    h = str_hash(str_hash(str_hash(str_hash(0x51u + c, lb), vb), unit), desc ? desc : "") + (uint32_t)vc * 7u + (uint32_t)(ratio + 2) * 131u + (uint32_t)hot * 17u + (uint32_t)ctr * 5u + (uint32_t)grid_mot * 29u + ux.gen * 3u + (uint32_t)gw;
+    h = str_hash(str_hash(str_hash(0x51u + c, lb), vb), unit) + (uint32_t)vc * 7u + (uint32_t)(ratio + 2) * 131u + (uint32_t)hot * 17u + (uint32_t)ctr * 5u + (uint32_t)grid_mot * 29u + ux.gen * 3u + (uint32_t)gw;
     if (CELLS_ON || AREA_ROW_ON)                        /* (the cell's place and the choice's segment are in the key too; TEMPLATE 9: the card's place, the two-line row, the text after knob 1's value) */
         h += (uint32_t)gx * 101u + (uint32_t)gy * 7919u + (uint32_t)cell_seg_n * 977u + (uint32_t)cell_seg_i * 31u + (uint32_t)AREA_TWO * 3331u;
     if (after)
@@ -1514,10 +1492,8 @@ static void draw_card_grid(uint32_t c, const char *label, const char *val, const
             x = cv_text_fit(4, vy, vf, vb, vt(vc, T_BG), T_BG, vf == &AF_S && text_w(vf, vb) + uw <= gw - 8 ? gw - 8 - uw : gw - 14 - uw);   /* (the small face may use 6 px more of the margin before a word is cut) */
             if (unit[0])
                 cv_text_on(x, vy + vf->asc - AF_S.asc, &AF_S, unit, T_MID, T_BG);
-            if (desc && desc[0])
-                guide_wrap(4, vcy + 10, gw - 14, &AF_M, desc, T_TEXT, 14);
             if (ratio >= 0) {
-                int32_t bw = gw - 8, fx = ratio * bw / 1000, by = grid_on == 2 ? gh - 4 : grid_on == 5 ? gh - 12 : gh - 10;
+                int32_t bw = gw - 8, fx = ratio * bw / 1000, by = grid_on == 5 ? gh - 12 : gh - 10;
                 uint16_t gc = hot ? T_ACCENT : vc == T_DIM ? T_DIM : ux.glob && !ux.bw ? grad_col(gx + gw / 2) : T_THEME;
                 if (ctr) {
                     int32_t half = bw / 2, ext = (ratio - 500) * half / 500, x0 = 4 + half;
@@ -1532,7 +1508,7 @@ static void draw_card_grid(uint32_t c, const char *label, const char *val, const
 static void draw_column(uint32_t c, const char *label, const char *val, const char *unit, uint16_t vc,
                         int32_t ratio, uint32_t icon)
 {
-    if (grid_on == 4 || (TIDE_GRID3 && c == 0u) || (grid_on == 6 && c >= 2u)) {    /* (the MODE list is K1's; the MATRIX rows draw all four knobs themselves) */
+    if (grid_on == 4 || (TIDE_GRID3 && c == 0u)) {    /* (the MODE list is K1's; the MATRIX rows draw all four knobs themselves) */
         card_hide_next = 0;
         card_mk_next = card_mot_next = card_ctr_next = 0;
         return;
@@ -1571,8 +1547,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         ui.roll[c].from[0] = 0;
         if (grid_on) {
             int32_t hx, hy, hw, hh;
-            if (grid_on == 2 && grid_wide && c == 3u)   /* (the wide card 3 covers it) */
-                return;
             grid_geo(c, &hx, &hy, &hw, &hh);
             if (!hw)                                    /* (a hidden card has no cell on a CELL page; another card's cell may be where it was; TEMPLATE 9: a column with no card) */
                 return;
@@ -1878,7 +1852,7 @@ static int card_hidden_vp(const int16_t *vp)
         return 1;
     if (vp >= song.cp && vp < song.cp + 4 && (duell_mode == DM_SPLIT || (vp != &song.cp[1] && !song.cp[1])))   /* COMP: the stage does not run in DUEL; at RATIO 1:1 (off) THRESH, ATTACK and RELEASE have nothing to act on */
         return 1;
-    if (vp == &song.ms[0] && duell_mode == DM_SPLIT)   /* WIDTH: the stage does not run in DUEL (the panel says why: ui_graph.c graph_mstg) */
+    if (vp == &song.ms[0] && duell_mode == DM_SPLIT)   /* WIDTH: the stage does not run in DUEL */
         return 1;
     if (duell_mode_req == DM_SPLIT && (vp == &t->p[P_PAN] || vp == &t->p[P_SPRD] || vp == &XV(t, X_CYPAN)))   /* (DUELL 1.1: CYCLE's PAN card too) */
         return 1;
@@ -1917,20 +1891,24 @@ static int card_hidden_vp(const int16_t *vp)
 static int byp_card(const page_t *pg, const int16_t *vp)
 {
     static const struct { const char *title; uint16_t part; uint8_t sh; } B[] = {
-        {"MULTI FILTER 1/2", BY_MULTI, 0}, {"MULTI FILTER 2/2", BY_MULTI, 0}, {"TWIN FILTER", BY_TWIN, 0}, {"TWIN MOD", BY_TWIN, 0},
+        {"MULTI FILTER", BY_MULTI, 0}, {"TWIN FILTER", BY_TWIN, 0}, {"TWIN MOD", BY_TWIN, 0},
         {"LFO 1", BY_LFO1, 0}, {"LFO 1 TRIG", BY_LFO1, 0}, {"LFO 1 DEST", BY_LFO1, 0},
         {"LFO 2", BY_LFO2, 0}, {"LFO 2 TRIG", BY_LFO2, 0}, {"LFO 2 DEST", BY_LFO2, 0},
         {"ENV 2", BY_ENV2, 0}, {"ENV 2 DEST", BY_ENV2, 0}, {"CYCLE ENV 1/2", BY_CYC, 0}, {"CYCLE ENV 2/2", BY_CYC, 0},
         {"INSERT 1/2", BY_INS, 0}, {"INSERT 2/2", BY_INS, 0}, {"EQ 1/2", BY_EQ, 0}, {"EQ 2/2", BY_EQ, 0},
         {"DUCK 1/2", BY_DUCK, 0}, {"DUCK 2/2", BY_DUCK, 0},
-        {"CHORUS", 0, BYS_CHO}, {"DELAY 1/2", 0, BYS_DLY}, {"DELAY 2/2", 0, BYS_DLY}, {"TAILS", 0, BYS_DLY}, {"REVERB", 0, BYS_REV}, {"SHIMMER", 0, BYS_REV},
-        {MASTER_PAGE_TITLE, 0, BYS_MST}, {"COMPRESSOR", 0, BYS_CMP}};
+        {CHORUS_PAGE_TITLE, 0, BYS_CHO}, {"DELAY 1/2", 0, BYS_DLY}, {"DELAY 2/2", 0, BYS_DLY}, {"TAILS", 0, BYS_DLY}, {"REVERB", 0, BYS_REV}, {"SHIMMER", 0, BYS_REV},
+        {"COMPRESSOR", 0, BYS_CMP}};
     uint32_t i;
     const track_t *t = TSEL;
     if (!(byp_m[0] | byp_m[1] | byp_sh))
         return 0;
     if (vp == &t->p[P_DIST])
         return (byp_m[song.sel & 1u] & BY_SAT) != 0u;   /* (SATURATION, on the EQ's page) */
+    if (vp == &song.bm || vp == &song.ms[0])
+        return (byp_sh & BYS_MST) != 0u;                /* (BASS MONO and WIDTH, on the chorus's page) */
+    if (vp == &t->p[P_KTRK])
+        return (byp_m[song.sel & 1u] & BY_MULTI) != 0u;   /* (the MULTI FILTER's KEY TRACK, on SUB OSC) */
     if (str_eq(pg->title, "FX"))
         return vp != &XV(t, X_FAR) && (byp_m[song.sel & 1u] & BY_SEND) != 0u;   /* (the sends; DISTANCE has no bypass) */
     for (i = 0; i < sizeof B / sizeof B[0]; i++)
@@ -2258,7 +2236,7 @@ static void draw_foot(void)
     ui.foot_sig = sig;
     tide_dot_x = -1;                                     /* (row 1's tempo places it, below; or row 2's) */
     tide_dot_y = TB_DOT_Y;
-    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || grid_on == 17 || ui.guide) && !ui.ml.on && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
+    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || ui.guide) && !ui.ml.on && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
     cv_begin(240, foot_short ? H_FOOT - 15 : pfl[0] ? H_FOOT + 15 : H_FOOT, T_BG);   /* (PERFORM's footer is 15 rows taller, its two hint lines on top) */
     cv_oy = foot_short ? -15 : pfl[0] ? 15 : 0;
     if (ui.ml.on) {                               /* row 1: MIDI LEARN's line, OCT+ DONE at the right (the one way out) */
@@ -2380,7 +2358,7 @@ static int page_compacts(const page_t *pg)
     uint32_t g = pg->graph;
     if (ui.layer || (pg->scope != SC_TRACK && pg->scope != SC_GLOBAL && pg->scope != SC_ENGINE))
         return 0;
-    if (g == GR_EVENTS || g == GR_TOOLS || g == GR_ENGINE || g == GR_MORPH || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
+    if (g == GR_EVENTS || g == GR_ENGINE || g == GR_MORPH || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
         return 0;
     return !act_cols();
 }
@@ -2391,10 +2369,8 @@ static int slot_hidden(const page_t *pg, uint32_t s)
         return 0;
     if (pg->graph == GR_TEMPO && s == TEMPO_TAP_SLOT)
         return clock_src() != 0;
-    if (pg->id[s] == P_DKRATE && duck_ctx_id(TSEL) == 0xFFu)
+    if (pg->id[s] == P_DKRATE && duck_off(TSEL))
         return 1;
-    if (s == 3u && duck_midi_page(pg))
-        return 0;
     (void)page_desc(pg, s, &vp);
     return vp && card_hidden_vp(vp);
 }
@@ -2404,7 +2380,7 @@ static int slot_blank(const page_t *pg, uint32_t s)
     const param_desc_t *d;
     if (pg->scope == SC_MODS)                           /* (GLO's MODULES: all four slots are cells, though no parameter id) */
         return 0;
-    if ((pg->graph == GR_TEMPO && s == TEMPO_TAP_SLOT) || (s == 3u && duck_midi_page(pg)))
+    if (pg->graph == GR_TEMPO && s == TEMPO_TAP_SLOT)
         return 0;
     d = page_desc(pg, s, &vp);
     return !d || !d->label || d->label[0] == '-';
@@ -2434,7 +2410,7 @@ static uint32_t knob_slot(const page_t *pg, uint32_t k)
     uint32_t n = page_cards(pg, vis);
     return k < n ? vis[k] : 0xFFu;
 }
-/* the CELL pages (TEMPLATE 8, grid_on 14): the pages with no picture of their own, the graph GR_NONE: CHORUS, DELAY 1/2, DELAY 2/2, REVERB, SHIMMER, DUCK 1/2,
+/* the CELL pages (TEMPLATE 8, grid_on 14): the pages with no picture of their own, the graph GR_NONE: CHORUS + STEREO, DELAY 1/2, DELAY 2/2, REVERB, SHIMMER, DUCK 1/2,
  * DUCK 2/2, VOICE 1/2, VOICE 2/2, EDIT 1, EDIT 2. Not EDIT 1 / EDIT 2 of WHEEL and FM6: they keep their picture (ui_graph.c draw_graph, the drawbars and the operator chart).
  * ARP 3/3 is a CELL page now (LAYOUT_IMPLEMENTATION_PLAN.md block E, ARP_3of3_new_layout.png: one wide cell, TARGET; there is no live output scope). TEMPO too: K1 CLOCK a choice cell, TEMPO and SWING value cells, TAP its own card (no bar) */
 static int cells_page(const page_t *pg)
@@ -2447,14 +2423,14 @@ static int cells_page(const page_t *pg)
     return !(pg->scope == SC_ENGINE && (ENGINES[e] == &ENG_WHEEL || e == ENGI_FM6));
 }
 /* a page of parameter cards whose cards all hide or are blank has nothing to show or adjust: it is not in the page order
- * (ui.c page_visible), also when it keeps a picture (INSERT 2/2 with INSERT OFF; STEREO MASTER and COMPRESSOR in DUEL, where every card hides). A page with its module OFF shows the
+ * (ui.c page_visible), also when it keeps a picture (INSERT 2/2 with INSERT OFF; COMPRESSOR in DUEL, where every card hides). A page with its module OFF shows the
  * notice instead (template 13): not this rule. Pages that draw their own controls (the lists, the MATRIX, the roll, the ENGINE list, the MIXER ..) are never empty by it */
 static int page_empty(const page_t *pg)
 {
     uint32_t s, g = pg->graph;
     if (off_module(pg) || (pg->scope != SC_TRACK && pg->scope != SC_GLOBAL && pg->scope != SC_ENGINE))
         return 0;
-    if (g == GR_EVENTS || g == GR_TOOLS || g == GR_ENGINE || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
+    if (g == GR_EVENTS || g == GR_ENGINE || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
         return 0;
     for (s = 0; s < 4u; s++)
         if (!slot_blank(pg, s) && !slot_hidden(pg, s))
@@ -2563,16 +2539,6 @@ static void eng_gaps(void)
         if (end > bot)                                  /* (under the card row: the cells of grid 15 reached row end - 1) */
             lcd_fill(0, bot, 240, end - bot, T_BG);
     }
-}
-/* GLO > MIDI: the three cards are always there and always adjustable, K1 PART 1 CHANNEL, K2 PART 2 CHANNEL, K3 MIDI IN (PART CHANNEL / ANY CHANNEL); never faded, never
- * hidden, no card jumps to another knob. -> their count (3), the cards (0, 1 the parts' channels, 2 MIDI IN) in vis[] */
-static uint32_t midi_cards(uint8_t vis[4])
-{
-    vis[0] = 0;
-    vis[1] = 1;
-    vis[2] = 2;
-    vis[3] = 0xFFu;
-    return 3;
 }
 /* (the name a card shows: params.c desc_shown) */
 /* The page before HOME as the sound (TIDE_HOME 0), HOME's MORPH page: knob 2, 3 and 4 on the one row under the picture, rows MROW_Y .. + MROW_H - 1, in three fixed
@@ -2856,77 +2822,12 @@ static void cols_mods(void)
     uint32_t c;
     static const char *const L[4] = {"ARP", "SEQ", "SENDS", "PART FX"};
     for (c = 0; c < 4u; c++) {
-        uint32_t rv = c < 2u ? mods_run_get(c) : ((mods_off >> c) & 1u) ? 0u : 1u;
+        const int box = notes_box && c < 2u;             /* (NOTES BOX: both rest, OFF and dim; their switches are kept: ui_input.c mods_knob says where they went) */
+        uint32_t rv = box ? 0u : c < 2u ? mods_run_get(c) : ((mods_off >> c) & 1u) ? 0u : 1u;
         cell_seg_n = c < 2u ? 3u : 2u;
         cell_seg_i = (uint8_t)rv;
-        draw_column(c, L[c], rv == 0u ? "OFF" : rv == 1u ? "ON" : "KEEPS RUNNING", "", VAL(c), -1, ICON_AUTO);
+        draw_column(c, L[c], rv == 0u ? "OFF" : rv == 1u ? "ON" : "KEEPS RUNNING", "", box ? T_DIM : VAL(c), -1, ICON_AUTO);
         cell_seg_n = cell_seg_i = 0;
-    }
-}
-/* GLO's MIDI pages: MIDI (P1 CH, P2 CH, MIDI IN; CLK is on TEMPO), SIDECHAIN (SC SRC, SC NOTE), MIDI LEARN (LEARN, CLEAR) */
-static void cols_midi(char *val, uint8_t *vis)
-{
-    uint32_t c;
-    const char *unit;
-    if (cur_page()->graph == GR_MLEARN) {
-        char n[10] = "NONE";
-        draw_column(0, "LEARN", ui.ml.on ? "ON" : "OFF", "", ui.ml.on ? T_ACCENT : VAL(0u), -1, ICON_MIDI);
-        if (ml_count()) {                          /* CLEAR: right clears every learned CC; the card says how many there are */
-            fmt_int(n, (int32_t)ml_count());
-            str_cpy(n + str_len(n), " CC", 4);
-        }
-        draw_column(1, "CLEAR", n, "", ml_count() ? VAL(1u) : T_DIM, -1, ICON_MIDI);
-        for (c = 2; c < 4u; c++)
-            draw_column(c, "", "", "", T_THEME, -1, ICON_NONE);
-        return;
-    }
-    if (cur_page()->graph == GR_SCHAIN) {          /* the sidechain's MIDI setup, a device setting: K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE (shown whatever the DUCK SRC is) */
-        static const char *const SL[4] = {"PART 1\nCHANNEL", "PART 1\nNOTE", "PART 2\nCHANNEL", "PART 2\nNOTE"};   /* (PART 1 / PART 2, not P1 CH; two lines: CHANNEL does not fit) */
-        for (c = 0; c < 4u; c++) {
-            uint32_t n = sc_midi[c];
-            if (mods_off & MODS_PFX) {             /* (GLO > MODULES PART FX OFF: the DUCK is skipped; the footer says it in full) */
-                draw_column_hide(c);
-                continue;
-            }
-            if (c & 1u) {
-                param_format(&SC_NOTE_D, (int16_t)n, val, &unit);
-            } else {
-                fmt_int(val, (int32_t)n + 1);
-                unit = "";
-            }
-            if (!(c & 1u)) {                       /* (DUELL 1.1: the duck source under the part's channel) */
-                static char ds[24];
-                str_cpy(ds, "DUCK SOURCE: ", sizeof ds);
-                str_cpy(ds + str_len(ds), val_shown(&TP[P_DKSRC], N_DKSRC[(uint32_t)clamp(trk[c >> 1].p[P_DKSRC], 0, 3)]), (uint32_t)sizeof ds - str_len(ds));
-                for (n = 13; ds[n]; n++)
-                    if (ds[n] == '\n')                   /* (the value in its own capitals, as the card shows it; no lower-casing) */
-                        ds[n] = ' ';
-                grid_d = ds;
-                n = sc_midi[c];
-            }
-            draw_column(c, SL[c], val, unit, VAL(c), (int32_t)n * 1000 / ((c & 1u) ? 127 : 15), ICON_MIDI);
-        }
-        return;
-    }
-    {
-        uint32_t sel = song.g[G_ROUTE] == 1, k, n = midi_cards(vis), mm = duell_mode_req < DM_N ? duell_mode_req : DM_SPLIT;
-        static const char *const WH[3][2] = {{"DUEL: LEFT OUTPUT", "DUEL: RIGHT OUTPUT"}, {"STEREO OUTPUT", "STEREO OUTPUT"}, {"LAYER: PLAYS BOTH PARTS", "LAYER: NOT HEARD"}};
-        grid_wide = 1;
-        for (c = 0; c < 4u; c++) {                 /* the parts' channels (not shown when SELECTED listens on one channel; part 2 in LAYER), MIDI IN; moved left */
-            k = c < n ? vis[c] : 0xFFu;
-            if (k < 2u) {
-                fmt_int(val, (int32_t)midi_ch_get(k) + 1);
-                grid_d = WH[mm][k];
-                draw_column(c, k ? "PART 2\nCHANNEL" : "PART 1\nCHANNEL", val, "", VAL(c), (int32_t)midi_ch_get(k) * 1000 / 15, ICON_MIDI);   /* (never faded) */
-            } else if (k == 2u) {
-                grid_d = sel ? "ANY CHANNEL PLAYS THE SELECTED PART" : mm == DM_LAYER ? "LAYER: PART 1 CHANNEL COUNTS" : "EACH PART ON ITS OWN CHANNEL";
-                draw_column(c, "MIDI IN", sel ? "ANY\nCHANNEL" : "PART\nCHANNEL", "", VAL(c), -1, ICON_MIDI);
-            } else if (n < 3u) {
-                draw_column_hide(c);
-            } else {
-                draw_column(c, "", "", "", T_THEME, -1, ICON_NONE);   /* (CLK moved to TEMPO) */
-            }
-        }
     }
 }
 /* GLOBAL (core.h): K1 SCALE, K2 ROOT, K3 OFF-SCALE SNAP / PLAY, K4 none */
@@ -3160,15 +3061,11 @@ static void cols_cards(char *val, uint8_t *vis)
             draw_column(c, "TAP", val, n >= 2u ? "BPM" : "", n ? T_ACCENT : VAL(c), -1, ICON_TEMPO);
             continue;
         }
-        if (cur_page()->id[s] == P_DKRATE && duck_ctx_id(TSEL) == 0xFFu) {   /* DUCK 1/2 K2 with SRC MIDI / OFF: no card (hidden, as the hide rule) */
+        if (cur_page()->id[s] == P_DKRATE && duck_off(TSEL)) {   /* DUCK 1/2 K2 with SRC OFF: no card (hidden, as the hide rule) */
             draw_column_hide(c);
             continue;
         }
-        if (s == 3u && duck_midi_page(cur_page())) {    /* DUCK 1/2, SRC MIDI: the notes come from GLO > SIDECHAIN; K4 jumps there */
-            draw_column(c, "SETUP", "GLO", "", VAL(c), -1, ICON_MIDI);   /* (the link card says SETUP, its value GLO: the page it jumps to) */
-            continue;
-        }
-        if (vp && card_hidden_vp(vp)) {                 /* a card the selection makes inapplicable: not drawn (the knob does nothing); before the blank check: DUCK's K2 with SRC MIDI / OFF hides with the rest */
+        if (vp && card_hidden_vp(vp)) {                 /* a card the selection makes inapplicable: not drawn (the knob does nothing); before the blank check: DUCK's K2 with SRC OFF hides with the rest */
             draw_column_hide(c);
             continue;
         }
@@ -3215,7 +3112,6 @@ static void draw_columns(void)
 {
     char val[PV_LEN];                                  /* the pieces' value text and visible cards: one buffer each, passed down */
     uint8_t vis[4];
-    grid_wide = 0;
     (void)motion_mask(song.sel, card_mot_mask);       /* (PLAY OFF: no scan) */
     if (off_module(cur_page()))                        /* its module is OFF in GLO > MODULES: no cards, only the notice (ui_graph.c graph_off) */
         return;
@@ -3223,8 +3119,6 @@ static void draw_columns(void)
         cols_events(val);
         return;
     }
-    if (cur_page()->graph == GR_TOOLS)                 /* TOOLS (grid_on 17): no cards, the three rows are the page (ui_graph.c graph_tools); the knob actions stay in ui.c */
-        return;
     if (cur_page()->scope == SC_PERF) {
         cols_perf();
         return;
@@ -3245,10 +3139,6 @@ static void draw_columns(void)
 #endif
     if (cur_page()->scope == SC_MODS) {
         cols_mods();
-        return;
-    }
-    if (cur_page()->scope == SC_MIDI) {
-        cols_midi(val, vis);
         return;
     }
     if (cur_page()->scope == SC_SCALE) {
@@ -3658,8 +3548,15 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(b, tag, 24);
         break;
     }
-    case CF_INIT_SOUND:
+    case CF_INIT_SOUND:                                 /* (MENU > AUDIO: the selected part's sound) */
         str_cpy(a, "INITIALIZE SOUND?", 24);
+        str_cpy(b, "PART 1", 32);
+        b[5] = (char)('1' + k % NTRK);
+        break;
+    case CF_CLEAR_LEARN:                                /* MENU > MIDI: every CC MIDI LEARN gave a knob */
+        str_cpy(a, "CLEAR LEARNED?", 32);
+        fmt_int(b, (int32_t)ml_count());
+        str_cpy(b + str_len(b), " CC", 4);
         break;
     case CF_SAVE_OVER: {                                /* SAVE held: the sound as a new one, or over a saved one (ui_input.c patch_save_ask; K1 picks the U place) */
         char n[2][13], l[6], src[13];
@@ -3700,7 +3597,7 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(a, "CLEAR PARAMETER LOCKS?", 32);     /* (the part on the second line: "CLEAR PART 2 PARAMETER LOCKS?" is wider than the dialog) */
         str_cpy(b, "PART 1", 32); b[5] = (char)('1' + k % NTRK);
         break;
-    case CF_RESTORE_ALL:                            /* SAVE > TOOLS: every saved sound deleted, the factory sounds stay */
+    case CF_RESTORE_ALL:                            /* MENU > SYSTEM: every saved sound deleted, the factory sounds stay */
         str_cpy(a, "DELETE ALL MY SOUNDS?", 32);
         str_cpy(b, "SAVED SOUNDS ARE LOST", 32);
         break;
@@ -3951,8 +3848,13 @@ static void ui_draw_page(uint32_t counting)
         draw_oct_page();
         return;
     }
-    if (ui.menu && ui.confirm != CF_ERASE_ALL) {        /* (ERASE DATA's dialog is drawn over the menu's place, below) */
+    if (ui.menu && !ui.confirm) {                       /* (the dialog of one of its rows is drawn over the menu's place, below) */
         draw_menu();
+        if (ui.menu != 3 && ui.msg_t && !--ui.msg_t && ui.msg2[0]) {   /* (a message shows in its header; TEST, 3, counts its own) */
+            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+            ui.msg2[0] = 0;
+            ui.msg_t = 60;
+        }
         ui.force = 0;
         return;
     }
@@ -3992,6 +3894,9 @@ static void ui_draw_page(uint32_t counting)
         return;
     }
     if (!page_visible(ui.page)) {          /* a page the track has not (page_visible): EDIT 1; SHIMMER (the TYPE left SHIM, by the editor, a multi, MIDI): the page before it, REVERB */
+        if (notes_box && page_notes(&PAGES[ui.page]))   /* (NOTES went to BOX from outside, the editor or a restored backup: HOME) */
+            go_main();
+        else
         ui.page = (uint8_t)(PAGES[ui.page].fam == FAM_EDIT && !page_twin_sub(ui.page) ? page_first(FAM_EDIT) : page_next(-1));   /* (cloud job H: TWIN MOD / TWIN CHAIN, TYPE gone to OFF: the page before, TWIN FILTER) */
         if (!ui.perf)                                   /* (PERFORM over it stays: its tap of FX comes back to EDIT 1) */
             page_entered();
@@ -4008,11 +3913,9 @@ static void ui_draw_page(uint32_t counting)
                 g = 1;
             if (scope_ops(gp->scope) && scope_ops(gp->scope)->grid)   /* the pages with a controller of their own (ui.c SCOPE_OPS): SCALE 1, MODULES 12 (four lines), SEND FX 9 (text), MORPH 1, MODE 3 */
                 g = scope_ops(gp->scope)->grid;
-            /* the working pages keep their own arrangement: PATCHES, PATTERNS, MULTIS, TOOLS (the SAVE family), STEP (the piano roll), PARAMETER LOCKS and ARP are not grid pages */
-            if (gp->fam == FAM_SAVE || gp->fam == FAM_ARP || gk == GR_ROLL || gk == GR_EVENTS || gk == GR_BROWSE || gk == GR_PATS || gk == GR_SLOTS || gk == GR_TOOLS)
+            /* the working pages keep their own arrangement: PATCHES, PATTERNS, MULTIS (the SAVE family), STEP (the piano roll), PARAMETER LOCKS and ARP are not grid pages */
+            if (gp->fam == FAM_SAVE || gp->fam == FAM_ARP || gk == GR_ROLL || gk == GR_EVENTS || gk == GR_BROWSE || gk == GR_PATS || gk == GR_SLOTS)
                 g = 0;
-            if (gk == GR_TOOLS)                         /* TOOLS: its own grid value; the three rows are drawn whole by ui_graph.c graph_tools, no cards */
-                g = 17;
             if (gp->scope == SC_GLOBAL && gp->fam == FAM_GLO && gk != GR_GLO)
                 g = 1;
         }
@@ -4024,10 +3927,6 @@ static void ui_draw_page(uint32_t counting)
             g = 16;
         if (perf_pg)                                    /* TEMPLATE 9: the PERFORM page (PERFORM_NEW_LAYOUT_V4: knob 1's line with SELECT = BALANCE, the 4 x 4 boxes in the area, three cards) */
             g = 16;
-        if (!ui.perf && !page_over && gp->scope == SC_MIDI && gp->graph == GR_MLEARN)
-            g = 6;
-        if (!ui.perf && !page_over && (gp->scope == SC_MIDI && (gp->graph == GR_MIDI || gp->graph == GR_SCHAIN)))
-            g = 2;
         if (!ui.perf && !page_over && cells_page(gp))   /* TEMPLATE 8: the CELL pages, no picture, the cards that show as big cells */
             g = 14;
         if (!ui.perf && !page_over && off_module(gp))   /* (last, over every template): the notice of a switched-off module */

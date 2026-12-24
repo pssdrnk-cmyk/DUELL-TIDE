@@ -165,8 +165,8 @@ int main(void)
     song.octave = 0;
 
     /* an action page: OCT- stays "back" */
-    page("TOOLS");
-    expect("TOOLS is an action page", act_cols() != 0u);
+    page("MULTIS");
+    expect("MULTIS is an action page", act_cols() != 0u);
     TSEL->p[P_ATK] = 90;
     btn_down(B_OCTDN); frame(); turn(EN_K1, 1);
     expect("action page: no reset", !said_reset());

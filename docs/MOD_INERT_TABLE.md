@@ -35,7 +35,7 @@ b9: for the same reason AMP DEST's PITCH, TIMBRE (SHP) and SATURATION cards, whi
 ## PITCH and CUTOFF depths
 
 - **CUTOFF** (the FLT depths and the matrix's CUT) always does something.
-  - On ANALOG and NOISE it moves the engine's own filter. Their multimode filter after it takes only its CUT knob and KEY TRK. On these two engines, MULTI FILTER 2/2 shows KEY TRK alone (since 0.2.21).
+  - On ANALOG and NOISE it moves the engine's own filter. Their multimode filter after it takes only its CUT knob and KEY TRK. Its KEY TRK is SUB OSC's knob 4 (TIDE b21).
   - On the other engines it moves the multimode filter.
   - Nothing to hide.
 - **PITCH** always does something, with one value-dependent exception: NOISE in mode ANLG or DUST with TRK 0. There the key does not reach FREQ, so pitch modulation has no effect. This is not hidden, because a value is never a reason to hide (OSCILL/R's rule).

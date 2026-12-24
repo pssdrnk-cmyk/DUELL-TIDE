@@ -45,20 +45,20 @@ ok(JSON.stringify(L.ORDER.map((e) => L.ENG[e].name)) === JSON.stringify(D.ORDER)
   const bad = L.PAGES.filter((pg) => pg.ids.some((id) => id >= 0 && pg.scope !== "STEP" && pg.scope !== "TRK" && id >= (pg.scope === "GLOBAL" ? L.G_COUNT + 8 : L.P_COUNT) && !(pg.scope === "TRACK" && id >= L.XW_BASE && id < L.XW_BASE + L.NX) && pg.graph !== "TRK" && pg.graph !== "ROLL")).map((p) => p.title);
   ok(bad.length === 0, `pages: every parameter id of PAGES[] is inside its table ${bad.join(" ")}`);
 }
-// 0.2.25 layout round (owner): STEREO MASTER (K1 BASS MONO = G_BM, K2 WIDTH = G_WD) where WIDTH and MASTER were, then COMPRESSOR (K1 RATIO, OFF its lowest value, K2 THRESH, K3 ATTACK,
+// TIDE b21: CHORUS + STEREO (K1 RATE, K2 DEPTH, K3 BASS MONO = G_BM, K4 WIDTH = G_WD; STEREO MASTER was a page of its own), then, after SHIMMER, COMPRESSOR (K1 RATIO, OFF its lowest value, K2 THRESH, K3 ATTACK,
 // K4 RELEASE); the pseudo ids past the stored globals (G_BM = G_COUNT, G_CT .. G_CL, G_WD), the cards the editor shows from MENU settings 33, 42 and 34..37
-{ const sm = L.PAGES.find((p) => p.title === "STEREO MASTER"), cp = L.PAGES.find((p) => p.title === "COMPRESSOR"), sh = L.PAGES.findIndex((p) => p.title === "SHIMMER"), d = L.MASTER, c = L.COMP, m = L.MSTG;
+{ const sm = L.PAGES.find((p) => p.title === "CHORUS + STEREO"), cp = L.PAGES.find((p) => p.title === "COMPRESSOR"), sh = L.PAGES.findIndex((p) => p.title === "SHIMMER"), d = L.MASTER, c = L.COMP, m = L.MSTG;
   const fv = (q, v) => L.FMTS[q.fk][v - q.min].join("|");
-  ok(sm && sm.fam === "GLO" && sm.scope === "GLOBAL" && sm.graph === "MSTG" && L.PAGES.indexOf(sm) === sh + 1 && sm.ids.join() === [L.ID.G_BM, L.ID.G_WD, -1, -1].join() && L.ID.G_BM === L.G_COUNT && L.ID.G_WD === L.G_COUNT + 5
+  ok(sm && sm.fam === "GLO" && sm.scope === "GLOBAL" && sm.ids.join() === [10, 11, L.ID.G_BM, L.ID.G_WD].join() && L.ID.G_BM === L.G_COUNT && L.ID.G_WD === L.G_COUNT + 5
      && d.label === "BMONO" && d.min === 0 && d.max === 11 && d.def === 8 && d.fk >= 0 && fv(d, 0) === "OFF|" && fv(d, 1) === "40|Hz" && fv(d, 5) === "100|Hz" && fv(d, 8) === "200|Hz" && fv(d, 11) === "400|Hz"
      && m.length === 1 && m[0].label === "WIDTH" && m[0].max === 200 && m[0].def === 100 && m[0].min === 0 && fv(m[0], 0) === "0|%" && fv(m[0], 100) === "100|%" && fv(m[0], 200) === "200|%"
-     && !L.PAGES.some((p) => p.title === "WIDTH" || p.title === "MASTER" || p.title === "COMP" || p.title === "SATURATOR" || p.title === "BASS MONO") && L.ID.G_SD === undefined && L.GP.length === L.G_COUNT,
-    "pages: STEREO MASTER (0.2.25 layout round; GLO, GLOBAL, after SHIMMER: K1 BASS MONO OFF / 40 .. 400 Hz, default 200 Hz; K2 WIDTH 0 .. 200 %, default 100), no WIDTH, MASTER or COMP page; GP keeps the stored globals only");
-  ok(cp && cp.fam === "GLO" && cp.scope === "GLOBAL" && cp.graph === "COMP" && L.PAGES.indexOf(cp) === L.PAGES.indexOf(sm) + 1 && cp.ids.join() === [L.ID.G_CR, L.ID.G_CT, L.ID.G_CA, L.ID.G_CL].join() && L.ID.G_CT === L.G_COUNT + 1 && L.ID.G_CL === L.G_COUNT + 4
+     && !L.PAGES.some((p) => p.title === "WIDTH" || p.title === "MASTER" || p.title === "COMP" || p.title === "SATURATOR" || p.title === "BASS MONO" || p.title === "STEREO MASTER" || p.title === "CHORUS") && L.ID.G_SD === undefined && L.GP.length === L.G_COUNT,
+    "pages: CHORUS + STEREO (GLO, GLOBAL: K1 RATE, K2 DEPTH, K3 BASS MONO OFF / 40 .. 400 Hz, default 200 Hz; K4 WIDTH 0 .. 200 %, default 100), no CHORUS, STEREO MASTER, WIDTH, MASTER or COMP page; GP keeps the stored globals only");
+  ok(cp && cp.fam === "GLO" && cp.scope === "GLOBAL" && cp.graph === "COMP" && L.PAGES.indexOf(cp) === sh + 1 && cp.ids.join() === [L.ID.G_CR, L.ID.G_CT, L.ID.G_CA, L.ID.G_CL].join() && L.ID.G_CT === L.G_COUNT + 1 && L.ID.G_CL === L.G_COUNT + 4
      && c.length === 4 && c.map((q) => q.label).join() === "THRESH,RATIO,ATTACK,RELEASE" && c.map((q) => q.max).join() === "40,8,120,80" && c.map((q) => q.def).join() === "23,0,80,40" && c.every((q) => q.min === 0 && q.fk >= 0)
      && fv(c[0], 0) === "-40|dB" && fv(c[0], 23) === "-17|dB" && fv(c[0], 40) === "0|dB" && [0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => fv(c[1], v)).join() === "OFF|,1.5:1|,2:1|,3:1|,4:1|,6:1|,8:1|,12:1|,INF|"
      && fv(c[2], 0) === "0.1|ms" && fv(c[2], 40) === "1|ms" && fv(c[2], 80) === "10|ms" && fv(c[2], 120) === "100|ms" && fv(c[3], 0) === "20|ms" && fv(c[3], 20) === "63|ms" && fv(c[3], 40) === "200|ms" && fv(c[3], 68) === "1|s" && fv(c[3], 80) === "2|s",
-     "pages: COMPRESSOR (GLO, GLOBAL, right after STEREO MASTER; K1 RATIO OFF (the stored 1:1) 1.5:1 .. INF, K2 THRESH -40 .. 0 dB, K3 ATTACK 0.1 .. 100 ms, K4 RELEASE 20 ms .. 2 s, 40 steps a decade; defaults -17 dB / OFF / 10 ms / 200 ms)"); }
+     "pages: COMPRESSOR (GLO, GLOBAL, right after SHIMMER; K1 RATIO OFF (the stored 1:1) 1.5:1 .. INF, K2 THRESH -40 .. 0 dB, K3 ATTACK 0.1 .. 100 ms, K4 RELEASE 20 ms .. 2 s, 40 steps a decade; defaults -17 dB / OFF / 10 ms / 200 ms)"); }
 ok(L.FMTS.every((t) => t.every((x) => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string")) && L.FMTS.length > 20, `value text: ${L.FMTS.length} formatted value tables, every entry a [text, unit] pair`);
 }
 // ---- 0.2.25 (owner: "VCE touches the POLY/MONO switch row, UNI touches PRIO"): in a real browser (headless Chrome, the simulated unit): no two neighbouring controls of a card touch or

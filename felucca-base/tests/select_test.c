@@ -426,16 +426,13 @@ static void test_tempo(void)
     ui_power_on();
     for (i = 0; i < NPAGES; i++)
         ck = PAGES[i].fam == FAM_GLO && str_eq(PAGES[i].title, "TEMPO") ? i : ck;
-    expect("GLO's pages in order (0.2.25 layout round): MIXER (graph GR_GLO, scope SC_GMIX), TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER, STEREO MASTER (K1 BASS MONO, K2 WIDTH), COMPRESSOR (K1 RATIO, K2 THRESH, K3 ATTACK, K4 RELEASE), MODULES, SIDECHAIN, MIDI, MIDI LEARN; no TEST page (it is MENU > SYSTEM > TEST); TEMPO: KNOB 1 is G_CLOCK, KNOB 2 G_BPM, KNOB 3 TAP, KNOB 4 G_SWING",
+    expect("GLO's pages in order (0.2.25 layout round): MIXER (graph GR_GLO, scope SC_GMIX), TEMPO, CHORUS + STEREO (K1 RATE, K2 DEPTH, K3 BASS MONO, K4 WIDTH), DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER, COMPRESSOR (K1 RATIO, K2 THRESH, K3 ATTACK, K4 RELEASE), MODULES, and no more (b29: the MIDI settings are MENU rows); no TEST page (it is MENU > SYSTEM > TEST); TEMPO: KNOB 1 is G_CLOCK, KNOB 2 G_BPM, KNOB 3 TAP, KNOB 4 G_SWING",
            str_eq(PAGES[glo1].title, "MIXER") && PAGES[glo1].graph == GR_GLO && PAGES[glo1].scope == SC_GMIX &&
-           str_eq(PAGES[glo1 + 1u].title, "TEMPO") && str_eq(PAGES[glo1 + 2u].title, "CHORUS") && str_eq(PAGES[glo1 + 3u].title, "DELAY 1/2") &&
+           str_eq(PAGES[glo1 + 1u].title, "TEMPO") && str_eq(PAGES[glo1 + 2u].title, CHORUS_PAGE_TITLE) && str_eq(PAGES[glo1 + 3u].title, "DELAY 1/2") &&
            str_eq(PAGES[glo1 + 4u].title, "DELAY 2/2") && str_eq(PAGES[glo1 + 5u].title, "TAILS") && PAGES[glo1 + 5u].id[0] == G_DCLFO && PAGES[glo1 + 5u].id[1] == G_ER && PAGES[glo1 + 5u].id[2] == G_KD && str_eq(PAGES[glo1 + 6u].title, "REVERB") && str_eq(PAGES[glo1 + 7u].title, "SHIMMER") &&
-           str_eq(PAGES[glo1 + 8u].title, MASTER_PAGE_TITLE) && str_eq(MASTER_PAGE_TITLE, "STEREO MASTER") && PAGES[glo1 + 8u].scope == SC_GLOBAL && PAGES[glo1 + 8u].id[0] == G_BM && PAGES[glo1 + 8u].id[1] == G_WD && PAGES[glo1 + 8u].id[2] == 0xFFu &&
-           str_eq(PAGES[glo1 + 9u].title, "COMPRESSOR") && PAGES[glo1 + 9u].scope == SC_GLOBAL && PAGES[glo1 + 9u].id[0] == G_CR && PAGES[glo1 + 9u].id[1] == G_CT &&
-           str_eq(PAGES[glo1 + 10u].title, "MODULES") && PAGES[glo1 + 10u].scope == SC_MODS && PAGES[glo1 + 10u].graph == GR_MODS &&
-           str_eq(PAGES[glo1 + 11u].title, "SIDECHAIN") && PAGES[glo1 + 11u].graph == GR_SCHAIN &&
-           str_eq(PAGES[glo1 + 12u].title, "MIDI") && PAGES[glo1 + 12u].graph == GR_MIDI &&
-           str_eq(PAGES[glo1 + 13u].title, "MIDI LEARN") && PAGES[glo1 + 14u].fam != FAM_GLO &&
+           str_eq(CHORUS_PAGE_TITLE, "CHORUS + STEREO") && PAGES[glo1 + 2u].scope == SC_GLOBAL && PAGES[glo1 + 2u].id[0] == G_CRATE && PAGES[glo1 + 2u].id[1] == G_CDEPTH && PAGES[glo1 + 2u].id[2] == G_BM && PAGES[glo1 + 2u].id[3] == G_WD &&
+           str_eq(PAGES[glo1 + 8u].title, "COMPRESSOR") && PAGES[glo1 + 8u].scope == SC_GLOBAL && PAGES[glo1 + 8u].id[0] == G_CR && PAGES[glo1 + 8u].id[1] == G_CT &&
+           str_eq(PAGES[glo1 + 9u].title, "MODULES") && PAGES[glo1 + 9u].scope == SC_MODS && PAGES[glo1 + 9u].graph == GR_MODS && PAGES[glo1 + 10u].fam != FAM_GLO &&
            ck == glo1 + 1u && PAGES[ck].id[0] == G_CLOCK && PAGES[ck].id[1] == G_BPM && PAGES[ck].id[TEMPO_TAP_SLOT] == 0xFFu && TEMPO_TAP_SLOT == 2u &&
            PAGES[ck].id[3] == G_SWING &&
            PAGES[ck].scope == SC_GLOBAL && PAGES[ck].graph == GR_TEMPO);
@@ -445,7 +442,7 @@ static void test_tempo(void)
             n += PAGES[i].graph == GR_GLO;
             gl += PAGES[i].fam == FAM_GLO && PAGES[i].scope == SC_GLOBAL;
         }
-        expect("  .. one page draws GR_GLO (GLO's MIXER); the global effects are SC_GLOBAL pages of GLO (TEMPO, CHORUS, DELAY x2, TAILS, REVERB, SHIMMER, STEREO MASTER, COMPRESSOR = 9)", n == 1u && gl == 9u);
+        expect("  .. one page draws GR_GLO (GLO's MIXER); the global effects are SC_GLOBAL pages of GLO (TEMPO, CHORUS + STEREO, DELAY x2, TAILS, REVERB, SHIMMER, COMPRESSOR = 8)", n == 1u && gl == 8u);
     }
     for (i = 0, g0 = 0; i < NPAGES; i++)
         g0 += PAGES[i].scope == SC_TEST || PAGES[i].graph == GR_TEST || str_eq(PAGES[i].title, "TEST");
@@ -627,9 +624,9 @@ static void test_glo_page(void)
     expect("  .. let go: the layer is closed, TEMPO is back", !ui.layer && ui.page == glo1 + 1u);
     frames(600);                                         /* (the layer's hold: the knobs are quiet a moment after it) */
     ui.page = (uint8_t)(glo1 + 1u); page_entered();
-    {   /* the round: TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB, (SHIMMER only with TYPE SHIM), MODULES, SIDECHAIN, MIDI, MIDI LEARN, MIXER. Item 158 (owner, nothing to adjust = no page): in DUEL, where
-         * ui_power_on leaves the mode, STEREO MASTER and COMPRESSOR hide every card, so they are not in the round (STEREO / LAYER: ui_test.c test_item158_pages) */
-        static const char *const R[] = {"CHORUS", "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "MODULES", "SIDECHAIN", "MIDI", "MIDI LEARN", "MIXER", "TEMPO"};
+    {   /* the round: TEMPO, CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB, (SHIMMER only with TYPE SHIM), MODULES, MIXER. Item 158 (owner, nothing to adjust = no page): in DUEL, where
+         * ui_power_on leaves the mode, COMPRESSOR hides every card, so it is not in the round (STEREO / LAYER: ui_test.c test_item158_pages); CHORUS + STEREO stays, without its K3, K4 */
+        static const char *const R[] = {CHORUS_PAGE_TITLE, "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "MODULES", "MIXER", "TEMPO"};
         uint32_t i, ok = 1, glob = 1;
         for (i = 0; i < sizeof R / sizeof R[0]; i++) {
             turn(EN_SELECT, 1);
@@ -638,7 +635,7 @@ static void test_glo_page(void)
             if (i < 5u)
                 glob &= (uint32_t)(cur_page()->scope == SC_GLOBAL && badge_lit() == 3u);
         }
-        expect("SELECT right x11: CHORUS, DELAY 1/2, DELAY 2/2, TAILS, REVERB (SHIMMER skipped: TYPE is not SHIM; DUEL: STEREO MASTER and COMPRESSOR skipped, nothing to adjust), MODULES, SIDECHAIN, MIDI, MIDI LEARN, MIXER, round to TEMPO; the keys play notes", ok);
+        expect("SELECT right x8: CHORUS + STEREO, DELAY 1/2, DELAY 2/2, TAILS, REVERB (SHIMMER skipped: TYPE is not SHIM), MODULES (DUEL: COMPRESSOR skipped, nothing to adjust), MIXER, round to TEMPO; the keys play notes", ok);
         expect("  .. the global effect pages light both parts' badges", glob);
         enter(glo1 + 1u);
         song.g[G_RTYPE] = 3;
@@ -650,46 +647,40 @@ static void test_glo_page(void)
     }
     turn(EN_SELECT, 1);
     frames(48);
-    expect("  .. SELECT right: CHORUS", str_eq(cur_page()->title, "CHORUS"));
+    expect("  .. SELECT right: CHORUS + STEREO; in DUEL its BASS MONO and WIDTH cards are hidden", str_eq(cur_page()->title, CHORUS_PAGE_TITLE) && card_hidden(2) && card_hidden(3));
     {
         uint32_t k5;
         for (k5 = 0; k5 < 5u; k5++)
             turn(EN_SELECT, 1);
     }
     frames(48);
-    expect("  .. five more detents: MODULES (DUEL: STEREO MASTER and COMPRESSOR, every card hidden, are not in the round; item 158)", str_eq(cur_page()->title, "MODULES") && song.bm == BM_DEF && song.ms[0] == 100 && song.g[G_BPM] == 117);
+    expect("  .. five more detents: MODULES (DUEL: COMPRESSOR, every card hidden, is not in the round; item 158)", str_eq(cur_page()->title, "MODULES") && song.bm == BM_DEF && song.ms[0] == 100 && song.g[G_BPM] == 117);
     expect("  .. MODULES (0.2.14): the keys play notes, all four ON", str_eq(cur_page()->title, "MODULES") && kb_lock == 0u && mods_get() == 0u);
-    turn(EN_SELECT, 1);
-    frames(48);
-    expect("  .. SELECT right: SIDECHAIN", str_eq(cur_page()->title, "SIDECHAIN"));
     {
         int16_t src0 = TSEL->p[P_DKSRC], note0 = TSEL->p[P_CUT2];
         uint8_t b1[4];
-        expect("SIDECHAIN (0.2.22): the sidechain's MIDI setup, both badges (a device setting, not the selected part's)", badge_lit() == 3u && cur_page()->graph == GR_SCHAIN);
-        expect("  .. its defaults: P1 CH 10, P1 NOTE 36 (C2), P2 CH 10, P2 NOTE 36", sc_midi[0] == 9u && sc_midi[1] == 36u && sc_midi[2] == 9u && sc_midi[3] == 36u && card_is(0, "PART 1 CHANNEL|10|") && card_is(1, "PART 1 NOTE|C2|"));
-        expect("  .. all four cards while the part's DUCK SRC is OFF (0.2.24's default; the setup is editable whatever the SRC is)", TSEL->p[P_DKSRC] == 3 && card_is(2, "PART 2 CHANNEL|10|") && card_is(3, "PART 2 NOTE|C2|"));
-        turn(EN_K1, 3); turn(EN_K2, 2); turn(EN_K3, -2); turn(EN_K4, 5);
-        expect("  .. K1 P1 CH 13, K2 P1 NOTE up, K3 P2 CH 8, K4 P2 NOTE up (settings bytes, a save queued)", sc_midi[0] == 12u && sc_midi[1] > 36u && sc_midi[2] == 7u && sc_midi[3] > 36u && ui_sc_set[0] == 13u &&
+#define ROW_IS(row, s) str_eq(menu_vname(row, menu_get(row)), s)
+        hold(B_HOME);
+        ui.menu_sel = MI_DCH1; frames(48);
+        expect("the sidechain's MIDI setup (0.2.22; b29: MENU > MIDI, a device setting)", ui.menu == 1 && menu_tab() == MTAB_MIDI);
+        expect("  .. its defaults: P1 CH 10, P1 NOTE 36 (C2), P2 CH 10, P2 NOTE 36", sc_midi[0] == 9u && sc_midi[1] == 36u && sc_midi[2] == 9u && sc_midi[3] == 36u && ROW_IS(MI_DCH1, "10") && ROW_IS(MI_DNOTE1, "C2"));
+        expect("  .. all four rows while the part's DUCK SRC is OFF (0.2.24's default; the setup is editable whatever the SRC is)", TSEL->p[P_DKSRC] == 3 && ROW_IS(MI_DCH2, "10") && ROW_IS(MI_DNOTE2, "C2") &&
+               str_eq(MI_NAME[MI_DCH1], "PART 1 DUCK CHANNEL") && str_eq(MI_NAME[MI_DNOTE2], "PART 2 DUCK NOTE"));
+        turn(EN_K1, 3); ui.menu_sel = MI_DNOTE1; turn(EN_K2, 2); ui.menu_sel = MI_DCH2; turn(EN_K3, -2); ui.menu_sel = MI_DNOTE2; turn(EN_K4, 5);
+        expect("  .. P1 CH 13, P1 NOTE up, P2 CH 8, P2 NOTE up (settings bytes, a save queued)", sc_midi[0] == 12u && sc_midi[1] > 36u && sc_midi[2] == 7u && sc_midi[3] > 36u && ui_sc_set[0] == 13u &&
                ui_sc_set[2] == 8u && ui_sc_set[1] == sc_midi[1] + 1u && ui_sc_set[3] == sc_midi[3] + 1u && ui.mset_dirty);
         expect("  .. no DUCK parameter of either part moved", TSEL->p[P_DKSRC] == src0 && TSEL->p[P_CUT2] == note0 && trk[0].p[P_DKSRC] == 3 && trk[1].p[P_DKSRC] == 3 && song.g[G_ROUTE] == 0 && song.g[G_BPM] == 117);
         memcpy(b1, ui_sc_set, 4);
-        turn(EN_K1, -40); turn(EN_K2, -300);
+        ui.menu_sel = MI_DCH1; turn(EN_K1, -40); ui.menu_sel = MI_DNOTE1; turn(EN_K2, -300);
         expect("  .. the channel stops at 1, the note at ANY", sc_midi[0] == 0u && sc_midi[1] == 0u && ui_sc_set[0] == 1u && ui_sc_set[1] == 1u);
-        turn(EN_K1, 40); turn(EN_K2, 300);
+        ui.menu_sel = MI_DCH1; turn(EN_K1, 40); ui.menu_sel = MI_DNOTE1; turn(EN_K2, 300);
         expect("  .. and at 16 and 127", sc_midi[0] == 15u && sc_midi[1] == 127u);
         song.sel = 1;
         frames(48);
-        expect("  .. the page shows the same four whichever part is selected", card_is(0, "PART 1 CHANNEL|16|") && card_is(1, "PART 1 NOTE|") && badge_lit() == 3u);
+        expect("  .. the rows show the same whichever part is selected", ROW_IS(MI_DCH1, "16") && menu_get(MI_DCH1) == 15u && menu_get(MI_DNOTE1) == 127u);
         song.sel = 0;
         memcpy(ui_sc_set, b1, 4);
-        mods_put(MODS_PFX, 1u);
-        frames(48);
-        expect("  .. PART FX OFF: the page is the PART FX OFF notice (off_module, b4 UI round 2: was a blank page)", off_module(cur_page()) == MODS_PFX);
-        turn(EN_K1, 1);
-        expect("  .. a knob jumps to GLO > MODULES and moves no setup value", str_eq(cur_page()->title, "MODULES") && ui_sc_set[0] == b1[0]);
-        go_title("SIDECHAIN");
-        mods_put(MODS_PFX, 0u);
-        frames(48);
+        press(B_HOME);
         sc_put(0, SC_CH_DEF); sc_put(1, SC_NOTE_DEF); sc_put(2, SC_CH_DEF); sc_put(3, SC_NOTE_DEF);
         {
             uint32_t i, ok = 0;
@@ -700,71 +691,85 @@ static void test_glo_page(void)
             TSEL->p[P_DKSRC] = 1;
             ok &= duck_ctx_id(TSEL) == P_DKTHR;
             TSEL->p[P_DKSRC] = 3;
-            expect("  .. DUCK 1/2 keeps SRC, then RATE (PUMP) / THR (PART); MIDI and OFF have no second card", ok && duck_ctx_id(TSEL) == 0xFFu);
+            expect("  .. DUCK 1/2 keeps SRC, then RATE (PUMP) / THR (PART); MIDI and OFF have no parameter of the part there", ok && duck_ctx_id(TSEL) == 0xFFu);
             TSEL->p[P_DKSRC] = 1;
             ok = duck_ctx_id(TSEL) == P_DKTHR;
             TSEL->p[P_DKSRC] = 2;
             ok &= duck_ctx_id(TSEL) == 0xFFu && str_eq(TP[P_CUT2].label, "CUTOFF");   /* (the retired NOTE id, the EQ switch of 0.2.24, is the TWIN FILTER's CUTOFF 2 now) */
             TSEL->p[P_DKSRC] = 0;
-            expect("  .. (SRC MIDI: no second card; the retired NOTE id is the TWIN FILTER's CUTOFF 2 now)", ok);
+            expect("  .. (SRC MIDI: no parameter on K2; the retired NOTE id is the TWIN FILTER's CUTOFF 2 now)", ok);
             go_title("DUCK 1/2"); frames(48);
-            ok = card_is(0, "SOURCE|TEMPO PUMP|") && card_is(1, "RATE|") && card_is(2, "DEPTH|") && card_hidden(3);   /* (PUMP: SOURCE, RATE, DEPTH; no SETUP card, nothing on K4) */
+            ok = card_is(0, "SOURCE|TEMPO PUMP|") && card_is(1, "RATE|") && card_is(2, "DEPTH|") && card_hidden(3);   /* (PUMP: SOURCE, RATE, DEPTH; nothing on K4) */
             TSEL->p[P_DKSRC] = 2;
             frames(48);
-            ok &= card_is(2, "SETUP|GLO|") && card_is(1, "DEPTH|") && card_is(0, "SOURCE|MIDI NOTE|") && card_hidden(3);   /* (T0227: K2 RATE has no card, the rest move left; the source reads MIDI NOTE) */
+            ok &= card_is(0, "SOURCE|MIDI NOTE|") && card_is(1, "CHANNEL|10|") && card_is(2, "DEPTH|") && card_is(3, "NOTE|C2|");
             {
                 int16_t sv = TSEL->p[P_DKSRC];
-                uint8_t c0 = sc_midi[0];
-                turn(EN_K3, 1);
-                frames(8);
-                fm1_ms += 400; frames(2);               /* (the jump swallows the rest of that knob's twist for KR_QUIET_MS) */
-                ok &= str_eq(cur_page()->title, "SIDECHAIN") && cur_page()->fam == FAM_GLO && TSEL->p[P_DKSRC] == sv && sc_midi[0] == c0;
+                turn(EN_K2, 2);
+                ok &= sc_midi[0] == 11u && sc_midi[2] == 9u;
+                song.sel = 1; TSEL->p[P_DKSRC] = 2; frames(48);
+                turn(EN_K2, -2);
+                ok &= sc_midi[2] == 7u && sc_midi[0] == 11u;
+                song.sel = 0; frames(48);
+                ok &= str_eq(cur_page()->title, "DUCK 1/2") && TSEL->p[P_DKSRC] == sv && menu_get(MI_DCH1) == 11u && menu_get(MI_DCH2) == 7u && trk[1].p[P_DKRATE] == TP[P_DKRATE].def;
+                trk[1].p[P_DKSRC] = 3;
+                sc_put(0, SC_CH_DEF); sc_put(2, SC_CH_DEF);
             }
+            expect("  .. DUCK 1/2 with SOURCE MIDI (b29): K2 CHANNEL and K4 NOTE of the selected part, the values MENU > MIDI shows; no parameter of the part moves; PUMP / PART have neither", ok);
+            mods_put(MODS_PFX, 1u);
+            frames(48);
+            expect("  .. PART FX OFF: the page is the PART FX OFF notice (off_module, b4 UI round 2: was a blank page)", off_module(cur_page()) == MODS_PFX);
+            memcpy(b1, ui_sc_set, 4);
+            turn(EN_K2, 1);
+            expect("  .. a knob jumps to GLO > MODULES and moves no setup value", str_eq(cur_page()->title, "MODULES") && !memcmp(ui_sc_set, b1, 4) && sc_midi[0] == SC_CH_DEF);
+            mods_put(MODS_PFX, 0u);
             TSEL->p[P_DKSRC] = 0;
-            expect("  .. DUCK 1/2 (0.2.22; T0227: moved left): with SOURCE MIDI a SETUP / GLO card on K3, a twist jumps to GLO > SIDECHAIN (nothing edited); with PUMP / PART no such card", ok);
+            frames(600);
         }
     }
-    turn(EN_SELECT, 1);
-    frames(48);
-    expect("  .. SELECT right: the MIDI page, the keys play notes", str_eq(cur_page()->title, "MIDI") && kb_lock == 0u && song.g[G_BPM] == 117);
+    go_title("MODULES"); frames(48);
+    hold(B_HOME);
+    ui.menu_sel = MI_CH1; frames(48);
     turn(EN_K1, 4);
+    ui.menu_sel = MI_CH2;
     turn(EN_K2, 5);
-    expect("MIDI KNOB 1, 2: P1 CH 5, P2 CH 7 (MIDI IN untouched: OWN CH)", midi_pch[0] == 4u && midi_pch[1] == 6u && song.g[G_ROUTE] == 0);
+    expect("MENU > MIDI: PART 1 CHANNEL 5, PART 2 CHANNEL 7 (MIDI IN untouched: PART CHANNEL)", midi_pch[0] == 4u && midi_pch[1] == 6u && song.g[G_ROUTE] == 0);
+    ui.menu_sel = MI_MIDIIN;
     turn(EN_K3, 1);
-    expect("  .. KNOB 3 right: MIDI IN SELECTED", song.g[G_ROUTE] == 1);
-    frames(48);
-    {   /* GLO > MIDI (item 86, owner 2026-10-25): the three cards are always there and always adjustable, whatever MIDI IN says; K3 sets MIDI IN, a detent either way */
-        uint8_t vis[4];
-        expect("  .. SELECTED: the three cards stay (PART 1 CHANNEL, PART 2 CHANNEL, MIDI IN), none hidden or moved (item 86; was: the channel cards gone, MIDI IN on K1)",
-               cur_page()->graph == GR_MIDI && midi_cards(vis) == 3u && vis[0] == 0u && vis[1] == 1u && vis[2] == 2u);
-    }
+    expect("  .. MIDI IN right: ANY CHANNEL", song.g[G_ROUTE] == 1 && ROW_IS(MI_MIDIIN, "ANY CHANNEL"));
     fm1_ms += 400;
     turn(EN_K3, -1);
-    expect("  .. KNOB 3 left: MIDI IN PART CHANNEL again (item 86: a detent either way sets it)", song.g[G_ROUTE] == 0);
+    expect("  .. MIDI IN left: PART CHANNEL again", song.g[G_ROUTE] == 0 && ROW_IS(MI_MIDIIN, "PART CHANNEL"));
+    turn(EN_K3, 1);
+    ui.menu_sel = MI_CH1;
     turn(EN_K1, -1);
-    expect("  .. KNOB 1 left: PART 1 CHANNEL one down, MIDI IN untouched", midi_pch[0] == 3u && song.g[G_ROUTE] == 0 && song.g[G_BPM] == 117);
-    frames(48);
-    song.g[G_CLOCK] = 0;
-    turn(EN_K4, 3);
-    expect("  .. KNOB 4: nothing (CLK is on TEMPO)", song.g[G_CLOCK] == 0 && midi_pch[0] == 3u && song.g[G_ROUTE] == 0 && song.g[G_BPM] == 117);
-    turn(EN_SELECT, 1);
-    frames(48);
-    expect("  .. SELECT right: MIDI LEARN", str_eq(cur_page()->title, "MIDI LEARN"));
+    expect("  .. the channel rows are adjustable with ANY CHANNEL too (item 86): PART 1 CHANNEL one down, MIDI IN untouched", midi_pch[0] == 3u && song.g[G_ROUTE] == 1 && song.g[G_BPM] == 117);
+    ui.menu_sel = MI_MIDIIN;
+    turn(EN_K3, -1);
+    ui.menu_sel = MI_LEARN; frames(48);
     turn(EN_K1, 1);
-    expect("MIDI LEARN KNOB 1 right: ON", ui.ml.on == 1u);
+    expect("MIDI LEARN right: ON, the menu closes, the page it was opened from is shown", ui.ml.on == 1u && ui.menu == 0 && str_eq(cur_page()->title, "MODULES"));
+    hold(B_HOME);
+    ui.menu_sel = MI_LEARN; frames(48);
     turn(EN_K1, 1);
-    expect("  .. right again: stays ON", ui.ml.on == 1u);
+    expect("  .. right again: stays ON", ui.ml.on == 1u && ui.menu == 1);
     turn(EN_K1, -1);
     expect("  .. left: OFF", ui.ml.on == 0u);
     ml_learn(26, 0, P_LEVEL);                            /* one CC learned (a line of the MIDI MAP) */
     expect("  .. a CC is learned", ml_count() == 1u);
+    ui.menu_sel = MI_LEARNCLR; frames(48);
     turn(EN_K2, -1);
-    expect("  .. KNOB 2 left: nothing", ml_count() == 1u);
+    expect("  .. CLEAR LEARNED, a knob left: nothing", ml_count() == 1u && !ui.confirm);
     turn(EN_K2, 1);
-    expect("  .. KNOB 2 right: CLEAR, every learned CC gone", ml_count() == 0u && msg_is("LEARN CLEARED"));
+    expect("  .. a knob right: it asks first", ml_count() == 1u && ui.confirm == CF_CLEAR_LEARN);
+    press(B_OCTUP); frames(48);
+    expect("  .. OCT+: CLEAR, every learned CC gone, the menu stays open", ml_count() == 0u && msg_is("LEARN CLEARED") && ui.menu == 1);
+    press(B_HOME);
+    go_title("MODULES"); frames(600);
     turn(EN_SELECT, 1);
     frames(48);
-    expect("  .. SELECT right: round to the first GLO page, TEMPO; the keys still play notes", ui.page == glo1 && kb_lock == 0u && song.g[G_BPM] == 117);
+    expect("  .. SELECT right from MODULES: round to the first GLO page, MIXER; the keys still play notes", ui.page == glo1 && kb_lock == 0u && song.g[G_BPM] == 117);
+#undef ROW_IS
     ui.menu = 1;
     frames(48);
     expect("  .. the menu over it: the keys play", kb_lock == 0u);
@@ -832,7 +837,7 @@ static void sweep_readonly(void)
     ui.menu = 0; frames(8);
 }
 
-/* DUELL 0.1: MENU > CONTROL > HOME OPENS: the page HOME opens from another page and when the menu closes.
+/* DUELL 0.1: MENU > PANEL > HOME OPENS: the page HOME opens from another page and when the menu closes.
  * 0.2.14: MORPH, MODE, MIXER (OVERVIEW is gone with its page). B16 (owner 2026-11-22): LAST, the default (stored 0), the HOME page
  * shown last (MORPH at power-on); MODE (1); MORPH (2, the old MIXER's code, which read as MORPH before too); a stored 3 (OVERVIEW
  * up to 0.2.13) or any unknown code reads as LAST */
@@ -925,16 +930,16 @@ static void sweep_page_memory(void)
     tap(B_SAVE);
     ok &= str_eq(cur_page()->title, "MULTIS") && (uint32_t)song.g[G_SLOT] == slot;
     expect("the owner's example: HOME 2/3, SAVE > MULTIS, a multi picked, HOME: 2/3 again; SAVE: MULTIS, that multi under the cursor", ok);
-    ui_power_on();                                        /* SPLIT: the first SAVE PATCHES; SELECT to TOOLS; HOME; SAVE: TOOLS */
+    ui_power_on();                                        /* SPLIT: the first SAVE PATCHES; SELECT to PATTERNS; HOME; SAVE: PATTERNS */
     tap(B_SAVE);
     ok = str_eq(cur_page()->title, "PATCHES");
-    for (i = 0; i < 4u && ok && !str_eq(cur_page()->title, "TOOLS"); i++) { turn(EN_SELECT, 1); frames(48); ok &= cur_page()->fam == FAM_SAVE; }
+    for (i = 0; i < 4u && ok && !str_eq(cur_page()->title, "PATTERNS"); i++) { turn(EN_SELECT, 1); frames(48); ok &= cur_page()->fam == FAM_SAVE; }
     tap(B_HOME); tap(B_SAVE);
-    ok &= str_eq(cur_page()->title, "TOOLS");
+    ok &= str_eq(cur_page()->title, "PATTERNS");
     duell_mode_force(DM_LAYER); ui_mode_set = ui.mode_seen = DM_LAYER;
     tap(B_HOME); tap(B_SAVE);
-    ok &= str_eq(cur_page()->title, "TOOLS");             /* (a MODE change after it: still the page shown last) */
-    expect("SAVE: the first after power-on fits the MODE (SPLIT: PATCHES), then the page shown last (TOOLS), whatever the MODE", ok);
+    ok &= str_eq(cur_page()->title, "PATTERNS");          /* (a MODE change after it: still the page shown last) */
+    expect("SAVE: the first after power-on fits the MODE (SPLIT: PATCHES), then the page shown last (PATTERNS), whatever the MODE", ok);
     ui_power_on();                                        /* SAVE from SEQ: PATTERNS, its pick kept; from HOME then PATTERNS (shown last) */
     duell_mode_force(DM_LAYER); ui_mode_set = ui.mode_seen = DM_LAYER;
     tap(B_SAVE);
@@ -1645,7 +1650,7 @@ static const page_t *pg_titled(const char *t)
 static void test_page_order(void)
 {
     const page_t *a1 = pg_titled("ARP 1/3"), *a2 = pg_titled("ARP 2/3"), *a3 = pg_titled("ARP 3/3"), *v1 = pg_titled("VOICE 1/2"), *v2 = pg_titled("VOICE 2/2");
-    const page_t *d2 = pg_titled("DUCK 2/2"), *mf = pg_titled("MULTI FILTER 1/2"), *mf2 = pg_titled("MULTI FILTER 2/2");
+    const page_t *d2 = pg_titled("DUCK 2/2"), *mf = pg_titled("MULTI FILTER"), *sub = pg_titled("SUB OSC");
     uint32_t k, ok = 1;
     expect("ARP: 1/3 MODE HOLD ORD OCT, 2/3 RATE GATE SWG PROB, 3/3 TRGT",
            a1->id[0] == P_AMODE && a1->id[1] == P_AHOLD && a1->id[2] == P_AORDER && a1->id[3] == P_AOCT &&
@@ -1656,9 +1661,9 @@ static void test_page_order(void)
     expect("CHORD: CHRD VOIC STRUM, K4 VOICE, shown only where chords need POLY (DUELL 1.1: TRANSPOSE moved to VOICE 1/2, the KEY OFFSET is gone; item 144: K3 STRUM, ext slot X27)", pg_titled("CHORD")->id[0] == P_CHRD && pg_titled("CHORD")->id[1] == P_VOIC &&
            pg_titled("CHORD")->id[2] == XW_BASE + X_STRUM && pg_titled("CHORD")->id[3] == P_VOICE);
     expect("DUCK 2/2: CURVE ATK RLS", d2->id[0] == P_DKCRV && d2->id[1] == P_DKATK && d2->id[2] == P_DKRLS);
-    expect("MULTI FILTER 1/2: CUT RES MODE SLOPE", mf->id[0] == P_FREEA && mf->id[1] == P_FREEB && mf->id[2] == P_FREEC && mf->id[3] == P_FREED);
-    expect("MULTI FILTER 2/2 (0.2.22; DUELL 1.1): KTRK, ENV 2, LFO 1, no K4 (the LFO 2 cutoff depth no longer acts; the DEST pages' P_E2FLT, P_LD_FLT: one stored value each, shown on both; no AMP ENV card)",
-           mf2 != &PAGES[0] && mf2 == mf + 1 && mf2->id[0] == P_KTRK && mf2->id[1] == P_E2FLT && mf2->id[2] == P_LD_FLT && mf2->id[3] == 0xFFu);
+    expect("MULTI FILTER: CUT RES MODE SLOPE", mf->id[0] == P_FREEA && mf->id[1] == P_FREEB && mf->id[2] == P_FREEC && mf->id[3] == P_FREED);
+    expect("the MULTI FILTER's KEY TRACK (b29: the second filter page is gone) is SUB OSC's K4, the page before it",
+           sub != &PAGES[0] && mf == sub + 1 && sub->id[3] == P_KTRK);
     /* every id of a reordered page is still on exactly that page set (nothing lost or doubled) */
     {
         static const uint8_t ARPIDS[9] = {P_AMODE, P_AHOLD, P_AORDER, P_AOCT, P_ARATE, P_AGATE, P_ASWING, P_APROB, P_ATGT};
@@ -1708,19 +1713,23 @@ static void test_fxsum(void)
     expect("FX's pages: FX, INSERT 1/2, 2/2, EQ 1/2, 2/2, DUCK 1/2, 2/2 (7 in all, none of the global effects' own, no SEND FX)", n == 7u && ok && glob == 0u);
     ui_power_on();
     SETMODE(DM_STEREO);
-    /* SENDS OFF (item 125): GLO's CHORUS is the SENDS notice, a knob jumps to MODULES */
-    go_title("CHORUS");
+    /* SENDS OFF (item 125): in DUEL GLO's CHORUS + STEREO is the SENDS notice, a knob jumps to MODULES; outside DUEL its STEREO half still acts, so the page stays */
+    go_title(CHORUS_PAGE_TITLE);
     mods_put(MODS_SENDS, 1u);
     frames(48);
-    expect("SENDS OFF (item 125): GLO's CHORUS is a SENDS notice page", off_module(cur_page()) == MODS_SENDS);
+    expect("SENDS OFF, STEREO: CHORUS + STEREO is not blanked (BASS MONO, WIDTH still act)", off_module(cur_page()) == 0u);
+    SETMODE(DM_SPLIT);
+    frames(48);
+    expect("SENDS OFF, DUEL (item 125): GLO's CHORUS + STEREO is a SENDS notice page", off_module(cur_page()) == MODS_SENDS);
     turn(EN_K2, 1);
     frames(8);
     expect("  .. a twist of K2 jumps to GLO > MODULES (item 125)", str_eq(cur_page()->title, "MODULES"));
     mods_put(MODS_SENDS, 0u);
+    SETMODE(DM_STEREO);
     /* the GLO family's pages keep both badges */
-    go_title("CHORUS");
+    go_title(CHORUS_PAGE_TITLE);
     frames(8);
-    expect("GLO's CHORUS page: both badges (global scope)", badge_lit() == 3u);
+    expect("GLO's CHORUS + STEREO page: both badges (global scope)", badge_lit() == 3u);
 }
 
 /* T0227 (owner): CONTROLS MOVE LEFT. A page with a hidden card in the middle: the cards that show take K1, K2, .. in the page's order, the columns after

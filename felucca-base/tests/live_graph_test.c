@@ -649,7 +649,7 @@ static void t_filt(void)
     t = TSEL;
     t->eng_req = (uint8_t)ufilt_engine();
     render(256);
-    go_title("MULTI FILTER 1/2"); frame();
+    go_title("MULTI FILTER"); frame();
     t->p[P_FREEA] = 40, t->p[P_FREEC] = 0, t->p[P_KTRK] = 0, t->p[P_ED_FLT] = 0, t->p[P_E2FLT] = 0, t->p[P_LD_FLT] = 0, t->p[P_L2FLT] = 0;
     morph_rebase_part((uint32_t)(t - trk));             /* (the values set here are the Original: the MORPH's ends no longer move them) */
     for (i = 0; i < NMSLOT; i++)
@@ -868,7 +868,7 @@ static void t_bb(void)
     bb_row("AMP ENV (playhead, lit curve)", env_bb);
     go_title("LFO 1"); frame();
     bb_row("LFO 1 (playhead)", lfo_move);
-    go_title("MULTI FILTER 1/2"); frame();
+    go_title("MULTI FILTER"); frame();
     t->p[P_FREEA] = 40;
     voice_at(t, 0, 2, 1 << 23); t->lvc = 60;
     bb_row("MULTI FILTER (still: one cutoff)", 0);

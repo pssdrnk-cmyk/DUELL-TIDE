@@ -183,7 +183,7 @@ def analyse_tide(rows, est):
     if quiet:
         n_all = sum(1 for t in T if t.startswith("TIDE."))
         res["notes"].append(f"NO VOICE SOUNDED in {len(quiet)} of {n_all} TIDE tests ({', '.join(quiet[:6])}{', ..' if len(quiet) > 6 else ''}): the chord never reached the parts, so the stages did not run and every CPU figure "
-                            "here is the idle unit's, NOT a measurement. The unit's MIDI IN listens to the channels of GLO > MIDI (the bench build puts them on 1 and 2 for a session since 2026-11-05); "
+                            "here is the idle unit's, NOT a measurement. The unit's MIDI IN listens to the channels of MENU > MIDI (the bench build puts them on 1 and 2 for a session since 2026-11-05); "
                             "run the measurement again with a build that has that")
     missing = [t for t in ("TIDE.VAL.P1", "TIDE.VAL.P2", "TIDE.WASH.P2", "TIDE.X.FM6.W", "TIDE.HEAVY.ON") if t not in T]
     if missing:
@@ -347,7 +347,7 @@ def preflight(bench_main, out, port=None, sim=None, runs=None, suite="TIDE-DSP")
     if v is None:
         return True, "preflight: the build reports no voice count; going on"
     if v <= 0:
-        return False, ("preflight: no voice sounded when the chord was played (voices 0.0). The unit did not take the notes of the test: its MIDI IN listens to the channels of GLO > MIDI, and this bench "
+        return False, ("preflight: no voice sounded when the chord was played (voices 0.0). The unit did not take the notes of the test: its MIDI IN listens to the channels of MENU > MIDI, and this bench "
                        "build did not put them on 1 and 2 for the session (a build before 2026-11-05 does not); nothing here would be measured")
     return True, f"preflight: {v:.1f} voices sounding in the test chord"
 

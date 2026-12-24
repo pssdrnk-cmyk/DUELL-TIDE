@@ -330,7 +330,7 @@ export class Unit {
     await this.readPart(part);
   }
 
-  // INIT (the unit's SAVE > TOOLS > INIT SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
+  // INIT (the unit's MENU > AUDIO > INITIALIZE SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
   // its new-sound default. PRESET (engine, 0) is exactly the first half (ui.c apply_preset_to); the steps, the mixer and the arp stay
   async initSound(part) {
     this.guard(); await this.select(part); await this.idle();

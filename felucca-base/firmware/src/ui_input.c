@@ -505,7 +505,7 @@ static void confirm_open(uint32_t kind, uint32_t trk)
     ui_redraw();
 }
 
-/* MENU > CONTROL > STEP PREVIEW ON: on SEQ > STEP (the roll) with the transport
+/* MENU > PANEL > STEP PREVIEW ON: on SEQ > STEP (the roll) with the transport
  * stopped, a move of the cursor by a knob (KNOB 1, PRESETS) sounds the step it lands on once,
  * on the selected track (seq.c seq_audition). Not while playing, counting in or in a song; step recording moving on
  * after its keys (seq_entry) does not.
@@ -1190,37 +1190,6 @@ static void test_knob(uint32_t slot, int32_t s)
 }
 #endif
 
-/* GLO > MIDI: the parts' MIDI channels (seq.c midi_pch) <-> their settings bytes (ui.c ui_midi_p1 / ui_midi_p2: 0 = the default, part 1
- * channel 1, part 2 channel 2; else the channel 1..16). A byte changed from outside (power-on, a settings import) is read here; a change
- * made on the page is written and saved ~2 s after the last one (morph_settings' timer) */
-static uint32_t midi_ch_get(uint32_t k)
-{
-    uint32_t b = k ? ui_midi_p2 : ui_midi_p1;
-    return b >= 1u && b <= 16u ? b - 1u : k;
-}
-static void midi_ch_sync(void)
-{
-    uint32_t k;
-    for (k = 0; k < 2u; k++)
-        if (midi_pch[k] != midi_ch_get(k))
-            midi_pch[k] = (uint8_t)midi_ch_get(k);
-    for (k = 0; k < 4u; k++)
-        if (sc_midi[k] != sc_get(k))
-            sc_midi[k] = (uint8_t)sc_get(k);
-}
-static void midi_ch_put(uint32_t k, uint32_t ch)
-{
-    uint8_t *b = k ? &ui_midi_p2 : &ui_midi_p1;
-    if (ch > 15u || *b == (uint8_t)(ch + 1u))
-        return;
-    *b = (uint8_t)(ch + 1u);
-    midi_pch[k] = (uint8_t)ch;
-    ui.mset_dirty = 1;
-    ui.mset_t = fm1_ms;
-}
-/* GLO's MIDI pages. MIDI: KNOB 1, 2 PART 1 CHANNEL, PART 2 CHANNEL (1..16, clamped, always adjustable, never faded), KNOB 3 MIDI IN (right = ANY CHANNEL,
- * left = PART CHANNEL: the project's G_ROUTE, stored 0 PART, 1 ANY), KNOB 4 none (CLK is on TEMPO). MIDI LEARN: KNOB 1 right = ON, left = OFF; KNOB 2 right = CLEAR every learned CC (SIDECHAIN's two
- * knobs are the DUCK parameters': the generic path) */
 /* TEMPO's KNOB 2 TAP: each detent, either way, is one tap. The tempo of the last 4 taps (their mean interval; two taps
  * are enough) is set at once; 2 s without a tap starts over. The internal clock only (an external clock sets the tempo) */
 #define TAP_RESET_MS 2000u
@@ -1269,6 +1238,12 @@ static void clock_knob(int32_t steps)
 static void clock_poll(void)
 {
 }
+/* MENU > MIDI > NOTES on BOX: the buttons whose pages and layers are the unit's own notes. They do nothing and say where the switch is */
+#define BOX_SAYS "MENU > NOTES IS BOX"
+static uint32_t box_btns(void)
+{
+    return notes_box ? 1u << panel.btn[B_ARP] | 1u << panel.btn[B_SEQ] | 1u << panel.btn[B_SCL] | 1u << panel.btn[B_REC] : 0u;
+}
 /* GLO > MODULES (core.h MODS_*, ui.c mods_put): K1 ARP, K2 SEQ, K3 SENDS, K4 PART FX, each a switch: right ON, left OFF (a
  * detent switches, as MIDI IN). The header says what the change does; MIDI LEARN cannot learn them (device switches, no CC) */
 static void mods_knob(uint32_t slot, int32_t steps)
@@ -1276,6 +1251,10 @@ static void mods_knob(uint32_t slot, int32_t steps)
     uint32_t k = slot & 3u, bit = 1u << k, off = steps < 0;
     if (!steps)
         return;
+    if (k < 2u && notes_box) {                          /* (NOTES BOX: ARP and SEQ rest, their switches wait) */
+        ui_message(BOX_SAYS);
+        return;
+    }
     if (k < 2u) {                                       /* ARP and SEQ have three values, left to right OFF, FOLLOWS PATCH, KEEPS RUNNING */
         uint32_t was = mods_run_get(k), now = (uint32_t)clamp((int32_t)was + steps, 0, 2);
         if (now != was) {
@@ -1291,51 +1270,6 @@ static void mods_knob(uint32_t slot, int32_t steps)
     if (ui.ml.on)
         ui_say(MODS_NAME[k], ": NO LEARN");             /* (as SPACE: no CC can be learned for a device switch) */
 }
-static void midi_knob(uint32_t slot, int32_t steps)
-{
-    if (cur_page()->graph == GR_MLEARN) {
-        if (slot == 0u && steps && (steps > 0) != (ui.ml.on != 0u))
-            ml_toggle();
-        else if (slot == 1u && steps > 0)
-            ui_message(ml_clear_all() ? "LEARN CLEARED" : "NOTHING LEARNED");
-        return;
-    }
-    if (cur_page()->graph == GR_SCHAIN) {              /* SIDECHAIN: K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE (any SRC: a device setting). PART FX OFF: the ducker is skipped, no cards */
-        uint32_t n;
-        if ((mods_off & MODS_PFX) || !steps)
-            return;
-        if (slot & 1u) {
-            n = (uint32_t)clamp((int32_t)sc_get(slot) + accel(EN_K1 + slot, steps, 127), 0, 127);
-            sc_put(slot, n);
-        } else {
-            n = (uint32_t)clamp((int32_t)sc_get(slot) + steps, 0, 15);
-            sc_put(slot, n);
-        }
-        return;
-    }
-    if (cur_page()->graph != GR_MIDI)
-        return;
-    {
-        uint8_t vis[4];                                  /* T0227: the cards moved left (ui_draw.c midi_cards): knob k is the k-th that shows */
-        uint32_t n = midi_cards(vis);
-        if (slot >= n)
-            return;
-        slot = vis[slot];
-    }
-    if (slot == 2u) {
-        uint32_t r = steps > 0 ? 1u : steps < 0 ? 0u : (uint32_t)song.g[G_ROUTE] == 1u;
-        if (r != (uint32_t)(song.g[G_ROUTE] == 1)) {
-            song.g[G_ROUTE] = (int16_t)r;
-        }
-        return;
-    }
-    if (slot < 2u) {
-        uint32_t ch;
-        ch = (uint32_t)clamp((int32_t)midi_ch_get(slot) + steps, 0, 15);
-        midi_ch_put(slot, ch);
-    }
-}
-
 /* the SCALE page's (and the SCL quick layer's) knobs, GLOBAL (core.h): K1 SCALE, K2 ROOT, K3 OFF-SCALE SNAP / PLAY, K4 none. Edits the RAM globals;
  * scale_sync (ui.c) keeps them in the settings. OFF-SCALE with the scale CHROMATIC has no card (nothing to snap) and its knob does nothing: the choice is kept for when a scale
  * is set */
@@ -1351,7 +1285,6 @@ static void scale_knob(uint32_t slot, int32_t steps)
     }
 }
 
-static void schain_jump(uint32_t knob, int32_t steps);
 /* the matrix's DEST knob (the hide rule for modulation; release_drafts/MATRIX_DESTINATIONS.md): from `was`, the turn param_turn made to v
  * goes on in its direction past every destination the selected part does not offer now (mod.c mod_dst_offered: the EQ gains and list engine slots,
  * the slots and the SHAPE the current wave does not use, ..); with none left that way it stays where it was. A stored route to one stays and plays: the knob
@@ -1399,14 +1332,6 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->graph == GR_TEMPO && slot == 0u) {            /* KNOB 1 CLK: the clock source (first; the source decides whether TEMPO is live) */
         if (steps)
             clock_knob(steps);
-        return;
-    }
-    if (pg->scope == SC_MIDI && pg->id[slot & 3u] == 0xFFu) {   /* GLO's MIDI, MIDI LEARN: the channels, LEARN (KNOB 3, 4: the DUCK's own below) */
-        midi_knob(slot, steps);
-        return;
-    }
-    if (slot == 3u && duck_midi_page(pg)) {               /* DUCK 1/2 with SRC MIDI: K4 jumps to GLO > SIDECHAIN (the MIDI setup lives there) */
-        schain_jump(knob, steps);
         return;
     }
     if (pg->graph == GR_EVENTS) {                         /* PARAMETER LOCKS (ui_events.c) */
@@ -1480,6 +1405,8 @@ static void edit_param(uint32_t slot, int32_t steps)
         v = dst_turn(d, was, v);                         /* the matrix DEST passes what is not offered (mod.c mod_dst_offered) */
     if (vp == &TSEL->p[P_TWTYPE])
         twin_type_set(TSEL, v == TT_COMB && ENGI_NO_COMB(TSEL->eng_req) ? TT_LADDER : v);   /* cloud job H: filter 2's TYPE (COMB is not in the list on WAVE and PHYS: the knob ends at LADDER, and twin_type_set refuses it anyway; entering or leaving COMB gives RES and CUTOFF 2 the new kind's defaults) */
+    else if (sc_ed_put(vp, v))
+        return;                                          /* DUCK 1/2's CHANNEL and NOTE: a device setting, nothing to record or learn */
     else if (vp == &XV(TSEL, X_LINK))
         twin_link_set(TSEL, v);                          /* .. and LINK keeps the sound (CUTOFF 2 converted between OFFSET and CUTOFF) */
     else
@@ -1515,7 +1442,7 @@ static void edit_param(uint32_t slot, int32_t steps)
  * not held) is unchanged. OCT- used so is a modifier: its release moves no octave (oct_rel). The reset goes through the same writes as a turn
  * (motion capture, MIDI LEARN) so automation and learn see a move to the default.
  * Where OCT- keeps its other meaning there is no reset (the press never began as a plain OCT-, oct_pend bit 0): the dialogs, NAME, the menu,
- * the action pages (act_cols: PATTERNS, MULTIS, TOOLS, the SAVE / LOAD / CLEAR / INIT pages, PARAMETER LOCKS), a SET layer (put back), MIDI LEARN
+ * the action pages (act_cols: PATTERNS, MULTIS, PARAMETER LOCKS), a SET layer (put back), MIDI LEARN
  * (clear) and any layer button held (the layer's knobs are the layer's). The QUICK EDIT layers (EDIT, LFO, ENV, ARP held) do reset their
  * cards (ui_layer.c layer_quick_reset); in QUICK FILTER a plain OCT- (no knob turned) still puts back */
 static uint8_t oct_pend;                                /* bit 0 OCT-, bit 1 OCT+: pressed on a normal page, not let go yet */
@@ -1530,20 +1457,6 @@ static void glo_knob_jump(uint32_t page, uint32_t knob)
     kr_on[knob] = 1;
     kr_t[knob] = fm1_ms;
     page_entered();
-}
-
-/* DUCK 1/2 (FX) while the part's SRC is MIDI: K4 is a link card to GLO > SIDECHAIN (params.c duck_midi_page) */
-static void schain_jump(uint32_t knob, int32_t steps)
-{
-    uint32_t i;
-    if (!steps)
-        return;
-    for (i = 0; i < NPAGES; i++)
-        if (PAGES[i].fam == FAM_GLO && PAGES[i].graph == GR_SCHAIN)
-            break;
-    if (i >= NPAGES)
-        return;
-    glo_knob_jump(i, knob);
 }
 
 /* a twist of any knob of a page whose module is OFF (ui.c off_module, the notice of ui_graph.c graph_off) jumps to GLO > MODULES; the rest of that twist is swallowed (kr_on) in glo_knob_jump */
@@ -1570,6 +1483,8 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
     int32_t was = *vp, want = d->def;
     if (t && fm6_env_knob(t, vp) >= 0)
         want = fm6_env_value(t, (uint32_t)fm6_env_knob(t, vp));   /* (FM6's AMP ENV knob goes back on the number its patch gives) */
+    if (sc_ed_put(vp, want))                            /* (DUCK 1/2's CHANNEL and NOTE) */
+        return 1;
     if (t && vp == &t->p[P_TWTYPE])
         twin_type_set(t, d->def);                       /* (cloud job H: TYPE and LINK reset through their setters) */
     else if (t && vp == &XV(t, X_LINK))
@@ -1681,13 +1596,6 @@ static int reset_scale(uint32_t k)
     }
     return 0;
 }
-static int reset_midi(uint32_t k)                       /* SIDECHAIN: that channel or note to its default (channel 10, note C2) */
-{
-    if (cur_page()->graph != GR_SCHAIN || (mods_off & MODS_PFX))
-        return 0;
-    sc_put(k, (k & 1u) ? SC_NOTE_DEF : SC_CH_DEF);
-    return reset_say(k == 0u ? "P1 SC CH" : k == 1u ? "P1 SC NOTE" : k == 2u ? "P2 SC CH" : "P2 SC NOTE");
-}
 static int reset_mods(uint32_t k)                       /* GLO > MODULES: the switch to its default, ON */
 {
     if ((k & 3u) < 2u)
@@ -1722,7 +1630,7 @@ static int knob_reset(uint32_t k)
     }
     if (pg->graph == GR_EVENTS || (pg->graph == GR_ENGINE && k == 0u) || pg->graph == GR_BROWSE || pg->graph == GR_PATS ||
         (pg->graph == GR_MOD && k == 0u) || fop_page(pg->graph) ||
-        (pg->graph == GR_TEMPO && k == TEMPO_TAP_SLOT) || (pg->scope == SC_MIDI && pg->id[k & 3u] == 0xFFu))
+        (pg->graph == GR_TEMPO && k == TEMPO_TAP_SLOT))
         return 0;
     d = page_desc(pg, k, &vp);
     if (d && vp && pg->scope != SC_GLOBAL && vp >= TSEL->p && vp < TSEL->p + EXT_P_LEN && d->max != d->min && !(d->label && d->label[0] == '-') && !card_hidden_vp(vp) &&
@@ -1772,19 +1680,6 @@ static void act_do(void)
         return;
     if (cur_page()->graph == GR_EVENTS) {
         ev_oct();
-        return;
-    }
-    if (cur_page()->graph == GR_TOOLS) {
-        if (c > 1u)
-            return;
-        if (!act_ready()) {                               /* RESTORE with nothing to restore */
-            ui_message("ALL FACTORY");
-            return;
-        }
-        if (c == 1u && transport_busy())                  /* (RESTORE ALL writes flash) */
-            ui_message("STOP TO SAVE");
-        else
-            confirm_open(c == 0u ? CF_INIT_SOUND : CF_RESTORE_ALL, song.sel);
         return;
     }
     if (cur_page()->graph == GR_PATS) {                   /* LOAD (1), SAVE (2): the slot picked */
@@ -1850,7 +1745,7 @@ static uint32_t oct_taps(uint32_t pressed, int here)
     return tap;
 }
 
-/* MENU > CONTROL > CHORD ENTRY ADD (chords with one hand): a key's notes go into the cursor step beside what
+/* MENU > PANEL > CHORD ENTRY ADD (chords with one hand): a key's notes go into the cursor step beside what
  * is there (up to 4), or out of it when its note is there already (a key that adds a chord takes all of it out); MONO
  * keeps one note (another key replaces it). A TIE or REST step becomes a note step; one with no note left a REST, as
  * EDIT leaves it */
@@ -1892,7 +1787,7 @@ static void step_toggle(const track_t *t, step_t *st, const uint8_t *ch, uint32_
 /* SEQ step entry = step recording (only with the track armed and the transport stopped), acid
  * style: the keys pressed together (POLY: up to 4 notes, MONO: the last one) become the cursor step; releasing all
  * keys moves on one step (wrapping inside LEN). With CHRD on a key writes what it sounds, as live recording does:
- * POLY its chord, MONO the chord's root. MENU > CONTROL > CHORD ENTRY ADD: each key adds its notes to
+ * POLY its chord, MONO the chord's root. MENU > PANEL > CHORD ENTRY ADD: each key adds its notes to
  * the cursor step or takes them out (step_toggle), one after another with one hand, and letting go moves nothing: the
  * cursor moves by KNOB 1 (STEP) or PRESETS only, as it always could (EDIT still clears the step and moves on) */
 static void seq_entry(uint32_t pressed)
@@ -1942,7 +1837,7 @@ static void seq_entry(uint32_t pressed)
 }
 
 /* The PRESETS knob by page (SPEC 1.1a: no navigation; the menu, a dialog, NAME and the layers: ui_input before this).
- *   The list / action pages PATTERNS, MULTI and TOOLS: nothing (a sound load there would drop the track's motion: never)
+ *   The list / action pages PATTERNS and MULTIS: nothing (a sound load there would drop the track's motion: never)
  *   PATCHES, HOME, PRESETS and every other page (the SEQ pages, EDIT, ENV, LFO, FX, SCL, ARP, MIXER, CLOCK, ...): the selected track's sound, one list over
  *     every engine, then the used user presets, stepped as PATCHES' KNOB 1 does (pl_step: KNOB ACCEL ON, a fast turn loads only where it
  *     settles). A sound load keeps the steps (OCT- + a PRESETS turn undoes it, below) */
@@ -1952,7 +1847,7 @@ static int presets_loads(const page_t *pg)
     /* STEP and PARAMETER LOCKS load too: there is no held-step
      * NUDGE on PRESETS (NUDGE is PARAMETER LOCKS' rows) and a sound load keeps the motion that still means the same
      * (ui.c load_motion_hold, motion_sound_loaded), as on HOME. The list / action pages stay out */
-    return !(g == GR_SLOTS || g == GR_PATS || g == GR_TOOLS);
+    return !(g == GR_SLOTS || g == GR_PATS);
 }
 static void presets_turn(int32_t s)
 {
@@ -2007,7 +1902,7 @@ static void play_hold(uint32_t now)
             ui.play_go = 0;                             /* nothing starts) */
             if (!song.playing && !seq_counting() && !name_on() && !ui.confirm) {
                 transport_req = 1;                      /* (not if something started it meanwhile: MIDI Start, REC) */
-                if (mods_off & MODS_SEQ)
+                if ((mods_off & MODS_SEQ) && !notes_box)
                     ui_message(MODS_FULL[1]);           /* (PLAY runs the clock, the arps and the LFO sync; no stored step plays) */
             }
         }
@@ -2236,14 +2131,14 @@ static void in_sync(void)
     pl_poll();                                          /* PATCHES' accelerated K1 loads the sound it settled on (ui.c) */
     mode_settings();                                    /* DUELL step 5: the MODE and its settings byte */
     scale_sync();                                       /* DUELL: the global SCALE / ROOT / OFF-SCALE <-> their settings bytes (ui.c) */
-    midi_ch_sync();                                     /* DUELL step 6: GLO > MIDI' parts' channels and their settings bytes */
+    midi_ch_sync();                                     /* DUELL step 6: the parts' MIDI channels and their settings bytes */
     first_boot_poll();                                  /* a new unit starts in LAYER with M01 (TIDE: M02) */
     clock_poll();                                       /* CLK AUTO's switch said in the header */
 #if DUELL_VELO
     sense_enable(keyvel_on());
     sense_at_enable(aftert_on());
     sense_vel_type_set(keyvel_type());                  /* (the curve types, from the saved setting the same way) */
-    sense_at_type_set(aftert_type());                       /* (MENU > CONTROL > AFTERTOUCH: the same way, its own line) */                          /* (MENU > CONTROL > KEY VELOCITY: from the saved setting at power-on, and a record imported later; a no-op while it holds) */
+    sense_at_type_set(aftert_type());                       /* (MENU > PANEL > AFTERTOUCH: the same way, its own line) */                          /* (MENU > PANEL > KEY VELOCITY: from the saved setting at power-on, and a record imported later; a no-op while it holds) */
 #endif
 #if defined(FELUCCA_HOST_SCOPE) && FELUCCA_HOST_SCOPE
     scope_mix = 0;                                      /* (the scope always draws OUT; a stored MIX bit is ignored) */
@@ -2257,7 +2152,8 @@ static void in_sync(void)
     if (!ui.menu)
         usb_serial_apply();                             /* (MENU > USB SERIAL: when the menu has closed) */
 }
-/* the MENU is open: SAVE / REC taps do nothing, ERASE DATA's dialog over it takes OCT+ / OCT-, else menu_input */
+static void confirm_do(uint32_t kind);
+/* the MENU is open: SAVE / REC taps do nothing, the dialog of one of its rows over it takes OCT+ / OCT-, else menu_input */
 static void in_menu(uint32_t pressed, uint32_t oct)
 {
     if (ui.save_t0)
@@ -2273,6 +2169,17 @@ static void in_menu(uint32_t pressed, uint32_t oct)
             ui.confirm = 0;
             ui_redraw();
             ui_message("NOTHING ERASED");
+        }
+        enc_drop();
+        return;
+    }
+    if (ui.confirm) {                               /* .. and the rows that ask first (MI_ASK): OCT+ YES, OCT- NO; the menu stays open, its header says what was done */
+        uint32_t kind = ui.confirm;
+        if (oct & 3u) {
+            ui.confirm = 0;
+            ui_redraw();
+            if (oct & 2u)
+                confirm_do(kind);
         }
         enc_drop();
         return;
@@ -2308,6 +2215,8 @@ static void confirm_do(uint32_t kind)
         project_save_as(ui.confirm_trk % MU_SHOWN, pn);
     } else if (kind == CF_RESTORE_ALL) {
         patch_restore_all_do();
+    } else if (kind == CF_CLEAR_LEARN) {
+        ui_message(ml_clear_all() ? "LEARN CLEARED" : "NOTHING LEARNED");
     } else if (kind == CF_LOAD_PAT) {
         pat_load_ui(&trk[ui.confirm_trk % NTRK], pat_pick());
     } else if (kind == CF_CLEAR_MOTION) {
@@ -2516,7 +2425,6 @@ static void in_knob(uint32_t k, int32_t s)
     }
     const scope_ops_t *op = scope_ops(pg->scope);
     if ((op && ((op->hot >> k) & 1u) && !(pg->graph == GR_MORPHSET && k == 3u)) || page_desc(pg, k, &hv) ||
-        (k == 3u && duck_midi_page(pg)) ||
         (pg->graph == GR_TEMPO && k == TEMPO_TAP_SLOT) ||
         ((pg->graph == GR_MOD || pg->graph == GR_PATS) && k == 0u)
         || fop_page(pg->graph)) {   /* (not an empty
@@ -2547,16 +2455,22 @@ static void ui_input(void)
         splash_input(pressed, notes);
         return;
     }
+    if (pressed & box_btns()) {                         /* NOTES BOX: ARP, SEQ, SCL and REC are not there (the keys held with them play) */
+        ui_message(BOX_SAYS);
+        pressed &= ~box_btns();
+    }
     play_hold(now);
     home = btn_hold(&ui.home_t0, B_HOME, now, 1);
     rseq = ui.rec_t0 & 4u;                              /* (SEQ was down while REC was: SEQ + REC arms, however they are let go) */
     rec = btn_hold(&ui.rec_t0, B_REC, now, 0);          /* (a tap; held, the REC layer: ui_layer.c) */
     if (ui.rec_t0 && ui.layer == LAYER_SEQ)
         ui.rec_t0 |= 4u;
+    if (notes_box)
+        rec = BT_NONE;
     if (ui.guide && guide_input(pressed, rec, now))     /* the GUIDE takes the frame (ui_guide.c); a page button or SAVE */
         return;                                         /* closed it and goes on below to its job, as from the MENU */
     if (ui.menu && (leave_pressed(pressed) || ((pressed >> panel.btn[B_SAVE]) & 1u))) {   /* a page button (or SAVE) while the MENU is */
-        if (ui.confirm == CF_ERASE_ALL)                 /* open (any tab, ABOUT, TEST, ERASE DATA's dialog): the menu closes (a changed setting is */
+        if (ui.confirm == CF_ERASE_ALL)                 /* open (any tab, ABOUT, TEST, a row's dialog): the menu closes (a changed setting is */
             ui_message("NOTHING ERASED");               /* saved as HOME does; a dialog is cancelled, nothing erased) and the button goes on to its */
         menu_close();                                   /* page like on any page (the same way as a dialog's, below). CALIBRATION is its own loop */
     }

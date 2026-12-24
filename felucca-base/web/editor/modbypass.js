@@ -20,7 +20,7 @@ export const GLOBALS = {
   chorus: { bit: 0, label: "CHORUS", what: "skip" },
   delay: { bit: 1, label: "DELAY", what: "skip" },
   reverb: { bit: 2, label: "REVERB", what: "skip" },
-  stereo: { bit: 3, label: "STEREO MASTER", what: "skip" },
+  stereo: { bit: 3, label: "STEREO", what: "skip" },
   comp: { bit: 4, label: "COMPRESSOR", what: "skip" },
 };
 export const EFFECT_KEYS = ["sat", "insert", "eq", "duck", "sends"];

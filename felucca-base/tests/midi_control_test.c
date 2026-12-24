@@ -783,6 +783,16 @@ static int cc_map_test(void)
     bad += check("not armed: the CC is the new value, no event", trk[0].p[P_FREEA] == 50 && motion.count == 1u);
     return bad;
 }
+/* MENU > MIDI > MIDI LEARN (b29; it was GLO's page): KNOB 1 on the row, d > 0 ON (the menu closes by itself), d < 0 OFF (the menu stays: closed here) */
+static void learn_menu(int d)
+{
+    hold(B_HOME);
+    ui.menu_sel = MI_LEARN; frame();
+    turn(EN_K1, d);
+    if (ui.menu)
+        menu_close();
+    frame();
+}
 /* 1.5 (Discussion #170): MIDI LEARN. GLO + D4 on, a knob picks, a CC is learned; the map is the MIDI MAP's learned lines (this test runs on the legacy map: tests/midimap_legacy.csv; learned onto numbers it leaves free, 26 and 27 for 20 and 21, since a taken number is refused now) */
 static int ml_entry(uint32_t cc, uint32_t k, uint32_t id) { return ml_cc_of(k, id) == cc + 1u; }
 static int learn_test(void)
@@ -797,20 +807,22 @@ static int learn_test(void)
     queued(0xB0, 20, 99, 1);
     bad += check("  an unlearned CC changes nothing (as before)", !memcmp(before, trk[0].p, sizeof before));
 
-    /* on: GLO > MIDI LEARN, KNOB 1 right */
-    go_title("MIDI LEARN");
+    /* on: MENU > MIDI > MIDI LEARN, KNOB 1 right */
+    go_title("AMP ENV");
+    hold(B_HOME);
+    ui.menu_sel = MI_LEARN; frame();
     turn(EN_K1, 1);
-    ok = ui.ml.on && msg_is("MIDI LEARN ON");
-    turn(EN_K1, 1);                                                  /* (already on: nothing) */
+    ok = ui.ml.on && msg_is("MIDI LEARN ON") && !ui.menu && str_eq(cur_page()->title, "AMP ENV");
+    learn_menu(1);                                                   /* (already on: nothing) */
     ok &= ui.ml.on;
-    bad += check("GLO > MIDI LEARN: KNOB 1 right = MIDI LEARN on", ok);
+    bad += check("MENU > MIDI > MIDI LEARN: KNOB 1 right = MIDI LEARN on, the menu closes, back on the page it was opened from", ok);
     queued(0xB0, 20, 99, 1); frame();
     bad += check("  no parameter picked yet: a CC learns nothing, sets nothing", !ml_count() &&
                  !memcmp(before, trk[0].p, sizeof before));
 
     /* a knob picks (as it edits), a CC is learned */
     frames(300);                                                     /* (#39: the knobs quiet after a layer) */
-    go_title("MULTI FILTER 1/2");                                   /* (cloud job J: filter 1's CUT and RES are every engine's K1, K2) */
+    go_title("MULTI FILTER");                                   /* (cloud job J: filter 1's CUT and RES are every engine's K1, K2) */
     cut = trk[0].p[P_FREEA];
     turn(EN_K1, -3);
     ok = ui.ml.pick && ui.ml.trk == 0u && ui.ml.id == P_FREEA && trk[0].p[P_FREEA] == cut - 3 && ml_arm;
@@ -863,7 +875,7 @@ static int learn_test(void)
     btn_up(B_GLO); fm1_in.buttons = 0; frames(700);
 
     /* one CC one parameter, a parameter one CC */
-    go_title("MULTI FILTER 1/2");
+    go_title("MULTI FILTER");
     turn(EN_K1, 1);
     queued(0xB0, 27, 0, 1); frame();
     ok = ml_count() == 2u && ml_entry(27, 0, P_FREEA) && !ml_entry(26, 0, P_FREEA);
@@ -917,25 +929,35 @@ static int learn_test(void)
     ok &= song.octave == 1;
     song.octave = 0;
     bad += check("OCT+: LEARN DONE (the map stays, OCT± shift the octave again)", ok);
-    go_title("MIDI LEARN"); turn(EN_K1, 1);
+    learn_menu(1);
     ok = ui.ml.on && msg_is("MIDI LEARN ON");
-    turn(EN_K1, -1);
-    bad += check("GLO > MIDI LEARN: KNOB 1 right = on, left = LEARN DONE", ok && !ui.ml.on && msg_is("LEARN DONE"));
+    learn_menu(-1);
+    bad += check("MENU > MIDI > MIDI LEARN: KNOB 1 right = on, left = LEARN DONE", ok && !ui.ml.on && msg_is("LEARN DONE"));
 
-    /* GLO > MIDI LEARN KNOB 2 CLEAR (DUELL 0.1; MENU > MIDI > LEARN CLEAR up to 1.5): right clears every learned CC */
-    ok = !strcmp(cur_page()->title, "MIDI LEARN") && ml_count() == ML_N;
-    for (i = 0; i < MI_COUNT; i++) ok &= !str_eq(MI_NAME[i], "LEARN CLEAR");     /* (MENU has no MIDI row) */
-    turn(EN_K2, -3);
-    ok &= ml_count() == ML_N;                                           /* (left: nothing) */
-    turn(EN_K2, 1);
-    ok &= !ml_count() && msg_is("LEARN CLEARED") && song.octave == 0;
+    /* MENU > MIDI > CLEAR LEARNED (b29; it was KNOB 2 of GLO's MIDI LEARN page): asks, OCT+ clears every learned CC */
+    ok = ml_count() == ML_N && MI_TAB[MI_LEARNCLR] == MTAB_MIDI;
+    hold(B_HOME);
+    ui.menu_sel = MI_LEARNCLR; frame();
+    turn(EN_K1, -3);
+    ok &= ml_count() == ML_N && !ui.confirm;                            /* (left: nothing) */
+    turn(EN_K1, 1);
+    ok &= ui.confirm == CF_CLEAR_LEARN && ml_count() == ML_N;
+    press(B_OCTDN);
+    ok &= !ui.confirm && ui.menu == 1 && ml_count() == ML_N;            /* (OCT-: cancelled, the map stays) */
+    turn(EN_K1, 1);
+    press(B_OCTUP);
+    ok &= !ui.confirm && !ml_count() && msg_is("LEARN CLEARED") && song.octave == 0;
+    menu_close();
     memcpy(before, trk[1].p, sizeof before);
     go_title("AMP ENV");
     queued(0xB0, 74, 3, 1);
     ok &= !memcmp(before, trk[1].p, sizeof before) && trk[0].p[P_FREEA] == 2;   /* (CC74 3 over the 0..82 dial: 2; the standard map again) */
-    go_title("MIDI LEARN"); turn(EN_K2, 1);
-    ok &= msg_is("NOTHING LEARNED");
-    bad += check("GLO > MIDI LEARN KNOB 2 right: every CC cleared (LEARN CLEARED; none: NOTHING LEARNED)", ok);
+    hold(B_HOME);
+    ui.menu_sel = MI_LEARNCLR; frame();
+    turn(EN_K1, 1);
+    ok &= msg_is("NOTHING LEARNED") && !ui.confirm;
+    menu_close();
+    bad += check("MENU > MIDI > CLEAR LEARNED: asks, OCT- keeps, OCT+ clears every CC (LEARN CLEARED; none: NOTHING LEARNED, no dialog)", ok);
 
     /* the lines of the map hold every parameter id as it went in (a common id, an engine one P_E0 + k, the INSERT, ESYNC), on one of the two tracks: the 7-bit codes of the old
      * learn table (ML_E0) are gone with it */
@@ -1071,8 +1093,7 @@ static int editb_midi_test(void)
     morph_set_amount(40);
     morph_roll(1);
     morph_set_fader(0);
-    go_title("MIDI LEARN");
-    turn(EN_K1, 1);
+    learn_menu(1);
     frames(300);
     go_title("EDIT 1");
     turn(EN_K2, -3);

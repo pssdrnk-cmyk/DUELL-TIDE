@@ -100,12 +100,12 @@ static void js_descs(const param_desc_t *d, uint32_t n)
 }
 
 static const char *const FAMN[] = {"HOME", "ENV", "LFO", "FX", "SCL", "EDIT", "GLO", "SAVE", "ARP", "SEQ", "TRK"};
-static const char *const SCN[] = {"TRACK", "GLOBAL", "ENGINE", "STEP", "TRK", "MORPH", "MODE", "TEST", "SCALE", "MIDI", "PERF", "MODS", "FXSUM", "GMIX"
+static const char *const SCN[] = {"TRACK", "GLOBAL", "ENGINE", "STEP", "TRK", "MORPH", "MODE", "TEST", "SCALE", "PERF", "MODS", "FXSUM", "GMIX"
                                   , "TIDE"   /* TIDE hook (H10): SC_TIDE */
                                  };   /* (every SC_* of params.c, MODS and FXSUM too: an index past the table read whatever string lay after it) */
 static const char *const GRN[] = {"NONE", "ADSR", "LFO", "STEPS", "ARP", "SCALE", "FX", "ROLL", "BROWSE", "SLOTS", "USER", "TRK", "SLCR", "MOD", "PATS",
-                                  "TOOLS", "CHORD", "SLICES", "EVENTS", "FMOP", "FMOP2", "FMENV", "INS", "ENGINE", "MORPH", "MORPHSET", "MODE", "GLO",
-                                  "MIDI", "MLEARN", "SCHAIN", "TEST", "TEMPO", "PERF", "MODS", "MSTG", "FXSUM", "EQ", "COMP", "FILT", "SUB", "CYCLE"
+                                  "CHORD", "SLICES", "EVENTS", "FMOP", "FMOP2", "FMENV", "INS", "ENGINE", "MORPH", "MORPHSET", "MODE", "GLO",
+                                  "TEST", "TEMPO", "PERF", "MODS", "FXSUM", "EQ", "COMP", "FILT", "SUB", "CYCLE"
                                   , "TIDE", "TIDELIST"   /* TIDE hook (H10): GR_TIDE, GR_TIDELIST */
                                  };   /* (every GR_* of params.c: MODS was missing, so MODULES' name was whatever string lay after the table; 0.2.25: FXSUM was missing too, then EQ COMP FILT) */
 _Static_assert(sizeof GRN / sizeof GRN[0] == GR_TIDELIST + 1u && sizeof SCN / sizeof SCN[0] == SC_TIDE + 1u, "editordump: a name for every GR_* and SC_* (TIDE's too)");

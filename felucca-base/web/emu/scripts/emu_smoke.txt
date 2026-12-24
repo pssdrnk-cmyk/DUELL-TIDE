@@ -19,7 +19,7 @@ wait 1000
 button HOME up
 wait 300
 enc SELECT 40
-enc SELECT -3
+enc SELECT -4
 shot usb_audio_off
 enc K1 1
 wait 400

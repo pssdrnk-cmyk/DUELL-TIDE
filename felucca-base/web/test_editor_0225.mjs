@@ -3,7 +3,7 @@
 // the cutoff slew, FM6 voices (read / write, the algorithm graph), the multis and pattern slots through the backup objects (files, round trips), the
 // patch CATEGORY. Against the simulated unit (editor/mockunit.js).
 //   node web/test_editor_0225.mjs      (use the emsdk node)
-import { L, ID, P_E0, isBipolar, bipolarZero, descOf, voiceWhy, modulesWhy, PART_TABS, GLOBAL_TABS, pageByTitle, dstOffered, dstWhy, shapeInert, inertReason } from "./editor/layout.js";
+import { L, ID, P_E0, isBipolar, bipolarZero, descOf, voiceWhy, modulesWhy, strumWhy, PART_TABS, GLOBAL_TABS, pageByTitle, dstOffered, dstWhy, shapeInert, inertReason } from "./editor/layout.js";
 import { PART, GLOBAL, longDesc, tipOf, whyText, WHY, VALUE_NAMES, CATEGORY_NAMES, engineLong } from "./editor/labels.js";
 import { MockUnit, MockLink, defaultPart } from "./editor/mockunit.js";
 import { Unit } from "./editor/unit.js";
@@ -77,6 +77,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await u.setMenu(31, 0); await u.setMenu(28, 0); await u.setMenu(30, 0);
   ok(modulesWhy(u.menu, 33, part) === "MODULES PART FX" && modulesWhy(u.menu, 96, part) === "MODULES PART FX" && modulesWhy(u.menu, 18, part) === "MODULES ARP" && modulesWhy(u.menu, 34, part) === "MODULES SENDS" && modulesWhy(u.menu, 7) === "MODULES SENDS" && modulesWhy(u.menu, 0) === null && /SETTINGS > MODULES/.test(whyText("MODULES ARP")),
     "MODULES PART FX / ARP / SENDS OFF: SATURATION, INSERT, the arpeggiator, the sends and the shared effects hidden with the reason; TEMPO not");
+  // TIDE b21: MENU > MIDI > NOTES on BOX: the arp's, the steps' and the chord's controls are hidden, whatever MODULES says; back on UNIT they are there and nothing stored moved
+  await u.setMenu(31, 1); await u.setMenu(28, 1); await u.setMenu(30, 1);
+  const was = JSON.stringify([m.parts[0].p, m.parts[1].p]);
+  await u.setMenu(49, 1);
+  const box = [17, 18, 19, 23, 86, 30, 31, 81, 82].every((id) => modulesWhy(u.menu, id, part) === "NOTES BOX") && strumWhy(part, u.menu) === "NOTES BOX" && [37, 33, 34, 45, 27, 96].every((id) => modulesWhy(u.menu, id, part) === null) && whyText("NOTES BOX").length > 10;
+  await u.setMenu(49, 0);
+  ok(box && [17, 23, 30, 81].every((id) => modulesWhy(u.menu, id, part) === null) && JSON.stringify([m.parts[0].p, m.parts[1].p]) === was, "NOTES BOX: arp, steps and chord hidden with the reason, VOICE, filter and effects not; UNIT shows them again, no value moved");
 }
 
 // ---- 12: UNDO
@@ -331,7 +338,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- tabs
 ok(GLOBAL_TABS.some((t) => t.key === "patterns" && t.pages.includes("PATTERNS")) && pageByTitle("PATTERNS"), "tabs: PATTERNS has a tab of the GLOBAL column");
-ok(PART_TABS.map((t) => t.key).join() === "engine,filter,envelope,lfo,matrix,fx,arpseq,roll" && PART_TABS[1].label === "FILTER" && PART_TABS[1].pages.join() === "MULTI FILTER 1/2,MULTI FILTER 2/2", "tabs: FILTER sits between ENGINE and ENV and holds the multimode filter's two pages (cloud job I)");
+ok(PART_TABS.map((t) => t.key).join() === "engine,filter,envelope,lfo,matrix,fx,arpseq,roll" && PART_TABS[1].label === "FILTER" && PART_TABS[1].pages.join() === "MULTI FILTER", "tabs: FILTER sits between ENGINE and ENV and holds the multimode filter's page (cloud job I)");
 {   // editor2 task 12: the editor's own hand-written text names the filters MULTI FILTER and TWIN FILTER (the firmware-driven names, the flow strip and the matrix destinations are not touched)
   const { readFileSync } = await import("node:fs");
   const own = ["labels.js", "app.js"].map((f) => readFileSync(new URL(`./editor/${f}`, import.meta.url), "utf8")).join("\n").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");

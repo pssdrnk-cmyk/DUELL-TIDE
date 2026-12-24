@@ -19,7 +19,7 @@ import { createRollView } from "./rollview.js";
 import { createLocksView } from "./lockview.js";
 import { sysexGranted, watchUnit, HINT } from "./autoconnect.js";
 import { longDesc, tipOf, whyText, TAB, ENGINE_TITLES, ENGINE_CARD, CATEGORY_NAMES, MATRIX_GROUPS, GROUP_WORD, VALUE_NAMES, INSERT_LONG } from "./labels.js";
-import { voiceWhy, modulesWhy, strumWhy } from "./layout.js";
+import { voiceWhy, modulesWhy, strumWhy, CHORUS_TITLE } from "./layout.js";
 import { UndoStack } from "./undo.js";
 import { MODULES, GLOBALS, PART_EFFECT_BITS, GLOBAL_ALL, MASK_PART, MASK_GLOBAL, hasBit, flip } from "./modbypass.js";
 import { createFm6Editor } from "./fm6edit.js";
@@ -351,14 +351,14 @@ function twinCards(p) {
   addRef(p, () => { flow.textContent = twinFlow(part()); });
   return [filter, chain];
 }
-// MULTI FILTER: its four settings, then the four amounts to its cutoff in the unit's order of MULTI FILTER 2/2 (KEY TRACK, FILTER ENV DEPTH, LFO 1 DEPTH, LFO 2 DEPTH). On the engines whose own filter
+// MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2). On the engines whose own filter
 // the depths move (ufilt 2) KEY TRACK stays with the multimode filter and is not in this row.
 function multiFilterCard(p) {
   const e = L.ENG[app.unit.parts[p].eng], own2 = e?.ufilt === 2;
   return boxCard("MULTI FILTER", [
     [kp(p, ID.P_FREEA, 1), kp(p, 46, 2), kp(p, ID.P_FREEC, 3), kp(p, 48, 4)],
-    [own2 ? null : kp(p, ID.P_KTRK, 1), kp(p, ID.P_E2FLT, 2, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 3, "LFO 1 DEPTH")]],
-    { bypass: `p${p}:mfilter`, tip: own2 ? `The multimode filter, in series after ${e.name}'s own filter.` : "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes)." });
+    [own2 ? null : kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
+    { bypass: `p${p}:mfilter`, tip: own2 ? `The multimode filter, in series after ${e.name}'s own filter.` : "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
 }
 function buildPartTab(p, tab) {
   const u = app.unit, part = u.parts[p], e = L.ENG[part.eng], out = h("div", { class: "tabbody" + (tab === "matrix" ? " matrix" : "") });
@@ -549,8 +549,10 @@ function matrixList(p) {
 }
 
 // ---- the global column
+// NOTES (MENU id 49): UNIT, the unit plays its arp, steps, scale and chords; BOX, a sequencer outside plays it and all of that rests
+const NOTES_DESC = { label: "NOTES", fmt: 1, min: 0, max: 1, def: 0, fk: -1, unit: "", names: ["UNIT", "BOX"], order: null };
 function sidechainCard() {
-  // SIDECHAIN (0.2.22), GLO > SIDECHAIN: the ducker's MIDI setup, MENU settings 38..41 (a device setting: no patch, multi or project holds it): each part's channel and note that start
+  // SIDECHAIN (0.2.22), on the unit MENU > MIDI and DUCK 1/2: the ducker's MIDI setup, MENU settings 38..41 (a device setting: no patch, multi or project holds it): each part's channel and note that start
   // its DUCK when the part's DUCK SOURCE is MIDI NOTE. T0229 (the list (?) 4.11, option A): a small grid, rows PART 1 / PART 2, columns CHANNEL / NOTE: no word twice
   if (!app.unit.menu && app.unit.info.menuCount != null) app.unit.readMenu().then(() => app.refresh()).catch(() => {});
   const cells = [38, 39, 40, 41].map((id, k) => menuCell(id, L.SIDECH[k & 1], `m:${(k & 1) ? "NOTE" : "CH"}`, { label: (k & 1) ? "NOTE" : "CHANNEL" }));
@@ -565,11 +567,11 @@ function buildGlobalTab(wrap) {
   if (tab === "global") {
     const pgs = (t) => pageByTitle(t).ids;
     if (!app.unit.menu && app.unit.info.menuCount != null) app.unit.readMenu().then(() => app.refresh()).catch(() => {});
-    // the MASTER stages (0.2.25 layout round, owner): STEREO MASTER (BASS MONO, WIDTH) and COMPRESSOR (RATIO first: OFF its lowest value, then THRESHOLD, ATTACK, RELEASE), in the order
+    // the MASTER stages (0.2.25 layout round, owner): STEREO (BASS MONO, WIDTH) and COMPRESSOR (RATIO first: OFF its lowest value, then THRESHOLD, ATTACK, RELEASE), in the order
     // the sound passes them, one BYPASS each. They are the unit's MENU settings: BASS MONO 33, WIDTH 42, COMP 34..37 (THRESH in dB, the layout's card counts 0 .. 40). T0229: no pictures
     const item = (id) => app.unit?.menu?.find((m) => m.id === id);
     const ratioOff = () => (!item(35)?.value ? "RATIO OFF" : null);
-    const stereo = card("STEREO MASTER", [menuCell(33, L.MASTER, "m:BMONO"), menuCell(42, L.MSTG[0], "m:WIDTH")], { bypass: "m:stereo", tip: "Below BASS MONO the low end in mono, above it the stereo picture as wide as WIDTH. " + DUEL_TIP });
+    const stereo = card("STEREO", [menuCell(33, L.MASTER, "m:BMONO"), menuCell(42, L.MSTG[0], "m:WIDTH")], { bypass: "m:stereo", tip: "Below BASS MONO the low end in mono, above it the stereo picture as wide as WIDTH. " + DUEL_TIP });
     const comp = card("COMPRESSOR", [
       menuCell(35, L.COMP[1], "m:RATIO"),
       menuCell(34, L.COMP[0], "m:THRESH", { toShown: (v) => v + 40, toStored: (v) => v - 40, def: L.COMP[0].def - 40, inert: ratioOff }),
@@ -577,12 +579,12 @@ function buildGlobalTab(wrap) {
     // REVERB (owner, 0b): the shimmer's PITCH and DRIFT inside the reverb card, drawn only with TYPE SHIM (layout.js ginert)
     wrap.append(h("div", { class: "tabbody" },
       gcard("CLOCK", [2, 0, 1], { tip: "Where the tempo comes from, the tempo and the swing of the whole instrument." }),   // (the clock source first, as the unit's TEMPO page)
-      gcard("CHORUS", pgs("CHORUS"), { bypass: "bus:chorus", tip: "Shared by both parts: each part's SENDS feed it." }),
+      gcard("CHORUS", pgs(CHORUS_TITLE).filter((i) => i < L.G_COUNT), { bypass: "bus:chorus", tip: "Shared by both parts: each part's SENDS feed it." }),
       // (TAILS: the COLOR LFO is a global; ECHO TO ROOM and KICK DUCK are the unit's own settings, MENU ids 47, 48)
       card("DELAY", [...[...pgs("DELAY 1/2"), ...pgs("DELAY 2/2"), ...pgs("TAILS")].filter((i) => i >= 0 && i < L.G_COUNT).map((id) => globalCell(id)), menuCell(47, L.ROOM[0], "m:ERTR"), menuCell(48, L.ROOM[1], "m:KDUCK")], { bypass: "bus:delay", tip: "Shared by both parts. In RANDOM and OCTAVE UP the MOD depth is the CHANCE of an event and MOD RATE is not used." }),
       gcard("REVERB", [...pgs("REVERB"), ...pgs("SHIMMER")], { bypass: "bus:reverb", tip: "Shared by both parts. PITCH and DRIFT belong to TYPE SHIMMER." }),
       stereo, comp));
-  } else if (tab === "midi") buildMidi(app, wrap, globalCell, card, sidechainCard());
+  } else if (tab === "midi") buildMidi(app, wrap, globalCell, card, sidechainCard(), menuCell(49, NOTES_DESC, "m:NOTES"));
   else if (tab === "midimap") buildMidiMap(app, wrap, card);
   else if (tab === "patches") buildPatches(app, wrap);
   else if (tab === "multis") buildMultis(app, wrap);
@@ -649,7 +651,7 @@ function buildColumn(p) {
     h("div", { class: "hgrid pgrid2" }, curPatch,
       btnCell(
         h("button", { class: "ghost small", text: "Browse...", title: u.numbered ? "Browse the unit's sounds and recall one into this part (the PATCHES tab of the GLOBAL column)" : "Browse the unit's patch slots (128; 192 with TIDE b12) and recall one into this part (the PATCHES tab of the GLOBAL column)", onclick: () => { app.target = p; setGlobalTab("patches", true); } }),
-        h("button", { class: "ghost small", text: "Init...", title: "Init patch: the engine's basic sound, every common setting at its default (on the unit: SAVE > TOOLS > INIT SOUND)", onclick: () => initPatch(p) })),
+        h("button", { class: "ghost small", text: "Init...", title: "Init patch: the engine's basic sound, every common setting at its default (on the unit: MENU > AUDIO > INITIALIZE SOUND)", onclick: () => initPatch(p) })),
       partCell(p, ID.P_TRIM).el));
   building = prev;
   const head = h("div", { class: "colhead" }, h("div", { class: "rowhead" }, h("b", { text: `PART ${p + 1}` }), sel, mixer, h("span", { class: "grow-u" }), undoBtn), patch);   // (T0229: PART n, the MIXER line and Undo share one row)

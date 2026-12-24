@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.23 WIDTH, a master stage (fx.c width_stage; params.c pages WIDTH, MASTER; core.h G_WD / song.ms; ui.c ms_sync; stored in the settings record's bytes [15][18..21]).
- * 0.2.25: the master saturator of 0.2.23 / 0.2.24 is removed (its tests with it); a stored DRIVE byte is ignored; the page MASTER holds BASS MONO alone.
+ * 0.2.25: the master saturator of 0.2.23 / 0.2.24 is removed (its tests with it); a stored DRIVE byte is ignored; the page MASTER held BASS MONO alone (b29: both are on CHORUS + STEREO).
  * On the firmware's sources (the DSP of hostsim.c and the UI of ui_test.c), against simulated NOR flash.
  *   build/host/master_test             (host_tests.sh master)
  * 1. neutral is bit for bit what it was: the busy two-part render (mode_scn.h, the process's first) hashes to MODE_STEREO_HASH; WIDTH 100 % is not run (zero cost).
  * 2. WIDTH: the mid (L + R) is never touched (exactly, any setting); 0 % = mono; the side's gain against frequency at 200 % (bass below the 125 Hz crossover barely moved, +6 dB above it)
  *    and at 50 % (the whole side, the bass too); no click (100 <-> 200 <-> 0 while a tone sounds); back at 100 % the stage rests and the mix is the never-ON mix bit for bit; BASS MONO after it
  *    keeps the low end mono; DUEL does nothing (and a change of the mode clears it); LAYER runs it.
- * 3. the control: the page (GLO > STEREO MASTER: K1 BASS MONO, K2 WIDTH, 0.2.25 layout round; then COMPRESSOR), the card, its values ("100" %), the knob, the DUEL hide rule and the panel's
+ * 3. the control: the page (GLO > CHORUS + STEREO: K3 BASS MONO, K4 WIDTH, b29), the card, its values ("100" %), the knob, the DUEL hide rule and the panel's
  *    note, the stored bytes (a tag, WIDTH, a byte that is ignored; saved ~2 s later, power-on, ERASE DATA, every byte value read safely, an older record = the defaults), not in the multis / project, the
  *    stages' place in mix_block.
  * 4. cost, host instructions per sample (one channel pair). */
@@ -472,22 +472,22 @@ static void test_control(void)
 {
     uint32_t v, ok, wp, sp;
     static char src[4000000];
-    printf("master: the control (the pages WIDTH and MASTER, song.ms, the settings bytes; no MENU row)\n");
+    printf("master: the control (the page CHORUS + STEREO, song.ms, the settings bytes; no MENU row)\n");
     memset(nor, 0xFF, sizeof nor);
     boot();
     duell_mode_force(DM_STEREO);
-    wp = sp = page_of(MASTER_PAGE_TITLE);
+    wp = sp = page_of(CHORUS_PAGE_TITLE);
     expect("a fresh unit: WIDTH 100 %; the audio side's gate shut; nothing written for it (the tag byte 0)", song.ms[0] == 100 && wd_sel == 100u && ui_ms_set[0] == 0u);
-    expect("the page STEREO MASTER (0.2.25 layout round): GLO, SC_GLOBAL, K1 BASS MONO (G_BM), K2 WIDTH (G_WD), K3 K4 empty, right after SHIMMER and before COMPRESSOR (where WIDTH and MASTER were)",
-           sp < NPAGES && PAGES[sp].fam == FAM_GLO && PAGES[sp].scope == SC_GLOBAL && str_eq(MASTER_PAGE_TITLE, "STEREO MASTER") &&
-           PAGES[sp].graph == GR_MSTG && PAGES[sp].id[0] == G_BM && PAGES[sp].id[1] == G_WD && PAGES[sp].id[2] == 0xFFu && PAGES[sp].id[3] == 0xFFu &&
-           str_eq(PAGES[sp - 1u].title, "SHIMMER") && str_eq(PAGES[sp + 1u].title, "COMPRESSOR") && page_of("WIDTH") == NPAGES && page_of("MASTER") == NPAGES);
+    expect("the page CHORUS + STEREO (b29): GLO, SC_GLOBAL, K1 RATE, K2 DEPTH, K3 BASS MONO (G_BM), K4 WIDTH (G_WD), right after TEMPO and before DELAY 1/2",
+           sp < NPAGES && PAGES[sp].fam == FAM_GLO && PAGES[sp].scope == SC_GLOBAL && str_eq(CHORUS_PAGE_TITLE, "CHORUS + STEREO") &&
+           PAGES[sp].graph == GR_NONE && PAGES[sp].id[0] == G_CRATE && PAGES[sp].id[1] == G_CDEPTH && PAGES[sp].id[2] == G_BM && PAGES[sp].id[3] == G_WD &&
+           str_eq(PAGES[sp - 1u].title, "TEMPO") && str_eq(PAGES[sp + 1u].title, "DELAY 1/2") && page_of("WIDTH") == NPAGES && page_of("MASTER") == NPAGES);
     {
         int16_t *vp;
-        const param_desc_t *a = page_desc(&PAGES[wp], 1, &vp);
+        const param_desc_t *a = page_desc(&PAGES[wp], 3, &vp);
         ok = a == &GP[G_WD] && vp == &song.ms[0] && str_eq(a->label, "WIDTH") && a->min == 0 && a->max == 200 && a->def == 100;
         ok &= G_WD == G_CL + 1 && sizeof song.ms == sizeof song.ms[0];
-        expect("the card K2: WIDTH 0..200 (default 100) on song.ms[0]; the master state is WIDTH only (no DRIVE)", ok);
+        expect("the card K4: WIDTH 0..200 (default 100) on song.ms[0]; the master state is WIDTH only (no DRIVE)", ok);
     }
     {
         char val[16];
@@ -502,34 +502,34 @@ static void test_control(void)
         }
         expect("the values as shown: WIDTH 0 .. 200 %", ok);
     }
-    go_title(MASTER_PAGE_TITLE);
-    expect("STEREO: the STEREO MASTER page shows the WIDTH card", page_visible(wp) && ui.page == wp && !card_hidden_vp(&song.ms[0]));
-    turn(EN_K2, 1);
+    go_title(CHORUS_PAGE_TITLE);
+    expect("STEREO: the CHORUS + STEREO page shows the WIDTH card", page_visible(wp) && ui.page == wp && !card_hidden_vp(&song.ms[0]));
+    turn(EN_K4, 1);
     frame();
-    expect("K2 right: WIDTH 101 %, the audio side follows after the next frame", song.ms[0] == 101 && wd_sel == 101u);
+    expect("K4 right: WIDTH 101 %, the audio side follows after the next frame", song.ms[0] == 101 && wd_sel == 101u);
     ok = 1;
     for (v = 0; v < 400u; v++)
-        turn(EN_K2, 1);
+        turn(EN_K4, 1);
     ok &= song.ms[0] == 200;
     for (v = 0; v < 400u; v++)
-        turn(EN_K2, -1);
+        turn(EN_K4, -1);
     ok &= song.ms[0] == 0;
     expect("the knob stops at 0 and 200 %", ok);
     ok = reset_desc(&GP[G_WD], &song.ms[0], 0, 0) == 1 && song.ms[0] == 100;
     expect("the quick reset (OCT- + the knob) puts WIDTH back to 100 %", ok);
-    turn(EN_K3, 1);
-    turn(EN_K4, 1);
+    turn(EN_K1, 1);
+    turn(EN_K2, 1);
     frame();
-    expect("STEREO MASTER has two knobs: K3 and K4 do nothing (WIDTH and BASS MONO stay as they were)", song.ms[0] == 100 && song.bm == BM_DEF);
+    expect("K1 and K2 are the chorus's: WIDTH and BASS MONO stay as they were", song.ms[0] == 100 && song.bm == BM_DEF);
     /* DUEL */
     song.ms[0] = 150;
     frame();
     duell_mode_force(DM_SPLIT);
     expect("DUEL: the card is hidden (not drawn, the knob does nothing)", card_hidden_vp(&song.ms[0]));
-    /* item 158 S3: every card of the page is hidden in DUEL, so the page is not in the round at all (no empty page); the stages do not run in DUEL */
-    expect("DUEL: the STEREO MASTER page is out of the round (no card to show, item 158 S3)", !page_visible(sp));
-    turn(EN_K1, 1);
-    turn(EN_K2, 1);
+    /* b29: the page stays in DUEL for its chorus cards; BASS MONO's and WIDTH's are hidden, and the stages do not run in DUEL */
+    expect("DUEL: the CHORUS + STEREO page stays in the round, BASS MONO's card hidden too", page_visible(sp) && card_hidden_vp(&song.bm));
+    turn(EN_K3, 1);
+    turn(EN_K4, 1);
     expect("  .. the knobs change nothing in DUEL (BASS MONO, WIDTH); the WIDTH value is kept for STEREO", song.ms[0] == 150 && song.bm == BM_DEF);
     duell_mode_force(DM_LAYER);
     expect("LAYER: the card is there again", !card_hidden_vp(&song.ms[0]));

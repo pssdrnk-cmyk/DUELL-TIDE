@@ -267,7 +267,7 @@ static void rec_row(void)
     jl_put(JL_REC, 0); tide_settings();
     CHECK("REC row: back to ADD, the STYLE is not touched", tide_rec_replace == 0u && tide_style == STY_CUSTOM);
     jl_put(JL_REC, 1); tide_settings();
-    CHECK("REC row: kept in TIDE's record (field count 16 since PATCHES > ENGINE, the REC byte 1)", tide_tail[4] == TS_N && tide_tail[5 + TS_REC] == 1u && TS_N == 16);
+    CHECK("REC row: kept in TIDE's record (field count 17 since MENU > MIDI > NOTES, the REC byte 1)", tide_tail[4] == TS_N && tide_tail[5 + TS_REC] == 1u && TS_N == 17);
     tide_rec_replace = 0; tide_seen_ok = 0;
     tide_settings();
     CHECK("REC row: survives a save and a load (power-on)", tide_rec_replace == 1u);

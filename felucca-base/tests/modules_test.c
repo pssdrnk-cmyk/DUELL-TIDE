@@ -699,10 +699,10 @@ static void test_perform(void)
 }
 
 /* ---- UI: what each module hides ----
- * DUELL 1.1 item 125: a page whose module is OFF is a notice page (ui.c off_module: ARP = the ARP pages; SEQ = STEP, PARAMETER LOCKS, PATTERNS; SENDS = CHORUS, DELAY 1/2, 2/2, REVERB, SHIMMER, SEND FX;
+ * DUELL 1.1 item 125: a page whose module is OFF is a notice page (ui.c off_module: ARP = the ARP pages; SEQ = STEP, PARAMETER LOCKS, PATTERNS; SENDS = CHORUS + STEREO (in DUEL only), DELAY 1/2, 2/2, REVERB, SHIMMER, SEND FX;
  * PART FX = FX, INSERT, EQ, DUCK) and has no cards at all; the notice's drawing and the jump of a knob to MODULES are tests/ui_render.c off_check's (152 walks), not repeated here: this part asks only
  * which pages are notice pages (off_module), that a notice page's knob changes no value, and that the cards of the pages that are not notice pages still hide (card_hid: the FX page's CHO DLY REV
- * with SENDS OFF, the SIDECHAIN page's SRC and NOTE with PART FX OFF, an arp in SEQUENCER with SEQ OFF, PERFORM's SPACE) */
+ * with SENDS OFF, DUCK 1/2's MIDI cards with PART FX OFF, an arp in SEQUENCER with SEQ OFF, PERFORM's SPACE) */
 static void test_ui(void)
 {
     int16_t v;
@@ -713,8 +713,17 @@ static void test_ui(void)
     show("FX");
     expect("SENDS OFF, the FX page (PART FX's page, not a notice): DST live, CHO DLY REV not drawn (no card, no footer line)",
            !off_module(cur_page()) && !card_hid(0) && card_hid(1) && card_hid(2) && card_hid(3));
-    show("CHORUS");
-    expect("  .. CHORUS: a SENDS notice page", off_module(cur_page()) == MODS_SENDS);
+    {   /* b29: the chorus shares its page with the master's BASS MONO and WIDTH */
+        uint32_t m = duell_mode;
+        duell_mode_force(DM_STEREO);
+        show("CHORUS + STEREO");
+        expect("  .. CHORUS + STEREO in STEREO: no notice (BASS MONO and WIDTH still act), RATE and DEPTH hidden",
+               !off_module(cur_page()) && card_hidden_vp(&song.g[G_CRATE]) && card_hidden_vp(&song.g[G_CDEPTH]) && !card_hidden_vp(&song.bm) && !card_hidden_vp(&song.ms[0]));
+        duell_mode_force(DM_SPLIT);
+        show("CHORUS + STEREO");
+        expect("  .. CHORUS + STEREO in DUEL (no BASS MONO, no WIDTH): a SENDS notice page", off_module(cur_page()) == MODS_SENDS);
+        duell_mode_force(m);
+    }
     show("DELAY 1/2");
     expect("  .. DELAY 1/2: a SENDS notice page", off_module(cur_page()) == MODS_SENDS);
     show("DELAY 2/2");
@@ -744,8 +753,13 @@ static void test_ui(void)
     expect("  .. DUCK 1/2", off_module(cur_page()) == MODS_PFX);
     show("DUCK 2/2");
     expect("  .. DUCK 2/2", off_module(cur_page()) == MODS_PFX);
-    show("SIDECHAIN");
-    expect("  .. GLO > SIDECHAIN (the DUCK's SRC and NOTE): a PART FX notice page too (b4 UI round 2: was a blank page)", off_module(cur_page()) == MODS_PFX);
+    {
+        int16_t src = TSEL->p[P_DKSRC];
+        TSEL->p[P_DKSRC] = 2;
+        show("DUCK 1/2");
+        expect("  .. DUCK 1/2 with SOURCE MIDI (its CHANNEL and NOTE cards): a PART FX notice page too", off_module(cur_page()) == MODS_PFX);
+        TSEL->p[P_DKSRC] = src;
+    }
     set(MODS_PFX, 0u);
     show("FX");
     expect("all ON: no notice page, every card drawn", !off_module(cur_page()) && !card_hid(0) && !card_hid(1));
