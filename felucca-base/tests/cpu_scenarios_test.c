@@ -290,8 +290,8 @@ static double cap_run(const scn_t *s, int capped, uint32_t *c, double *pred)
     c[1] = vcap_shown(1);
     *pred = vcap_worst / 10.0;
     h = k[1] > k[0];
-    ch = capped ? c[h] : vc_eng_cap(ENGINES[eng_idx(trk[h].eng_req)]);
-    cl = capped ? c[!h] : vc_eng_cap(ENGINES[eng_idx(trk[!h].eng_req)]);
+    ch = capped ? c[h] : vc_eng_cap(ENGINES[eng_idx(trk[h].eng_req)], trk[h].p);
+    cl = capped ? c[!h] : vc_eng_cap(ENGINES[eng_idx(trk[!h].eng_req)], trk[!h].p);
     for (nh = ch; ; nh--) {                            /* the dearer part from its cap down, the other part the rest */
         uint32_t nl = NVOICE - nh < cl ? NVOICE - nh : cl;
         cap_scene(s);
@@ -335,14 +335,14 @@ static void cap_tests(void)
             double al, al0;
             cap_scene(&s);
             kk[0] = vc_voice(&trk[0]); kk[1] = vc_voice(&trk[1]); h = kk[1] > kk[0];
-            nc = trk_nvoice(&trk[h]); ne = vc_eng_cap(ENGINES[eng_idx(trk[h].eng_req)]);
+            nc = trk_nvoice(&trk[h]); ne = vc_eng_cap(ENGINES[eng_idx(trk[h].eng_req)], trk[h].p);
             al = cap_alloc(&s, nc, 0, h);
             cap_scene(&s); vcap[0] = vcap[1] = 0;
             al0 = cap_alloc(&s, ne, 0, h);
             printf("; part %u alone: %u voices %5.1f %%, %u voices %5.1f %%\n", h + 1u, nc, al, ne, al0);
         }
-        ok &= c[0] >= VC_MIN || c[0] == vc_eng_cap(ENGINES[eng_idx(trk[0].eng_req)]);
-        ok &= c[1] >= VC_MIN || c[1] == vc_eng_cap(ENGINES[eng_idx(trk[1].eng_req)]);
+        ok &= c[0] >= VC_MIN || c[0] == vc_eng_cap(ENGINES[eng_idx(trk[0].eng_req)], trk[0].p);
+        ok &= c[1] >= VC_MIN || c[1] == vc_eng_cap(ENGINES[eng_idx(trk[1].eng_req)], trk[1].p);
     }
     {   /* the factory multis as loaded (0.2.23: all sixteen, with their MODE: MODE RECALL ON) */
         for (i = 0; i < MU_SHOWN; i++) {
@@ -354,7 +354,7 @@ static void cap_tests(void)
                    ENGINES[eng_idx(trk[1].eng_req)]->name, vcap_shown(0), vcap_shown(1), vcap_worst / 10.0);
             {   uint32_t q;                              /* (an engine's own cap under 4 stays: M05's PHYS plays 3) */
                 for (q = 0; q < 2u; q++)
-                    ok &= vcap_shown(q) >= VC_MIN || vcap_shown(q) == vc_eng_cap(ENGINES[eng_idx(trk[q].eng_req)]);
+                    ok &= vcap_shown(q) >= VC_MIN || vcap_shown(q) == vc_eng_cap(ENGINES[eng_idx(trk[q].eng_req)], trk[q].p);
             }
         }
     }
