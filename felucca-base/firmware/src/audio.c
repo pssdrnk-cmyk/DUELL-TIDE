@@ -479,6 +479,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
         uac_render_start();
 #endif
 #if DUELL_TWOCORE
+#if AUDIO_RING
+        tcr_ring_set(ring_debt);                        /* (how long the waits for core 1 may last: the ring gives them what guard_lim gives the notes) */
+#endif
         tc_half_begin(t0);                              /* (the half's clock for core 0's deadlines: twocore_run.c) */
 #endif
         for (b = 0; b < HALF_FRAMES; b += CTL) {
@@ -503,6 +506,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
 #endif
         audio_halves++;
         all = fm1_ticks() - t0;
+#if DUELL_MEASURE && DUELL_TWOCORE
+        sil_half(all);
+#endif
 #if AUDIO_RING
         (void)ease_step(ring_eff(all, ring_debt));      /* (the ladder reads the debt this half leaves) */
         us = (all - t5_nested_ticks) / FM1_TICKS_PER_US;

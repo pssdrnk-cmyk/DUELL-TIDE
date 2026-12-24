@@ -680,10 +680,8 @@ static void skip_block(int32_t *out, uint32_t n)
     blk_snap(&bs, sp_tap);
     for (i = 0; i < NLIVE; i++) {
         int mo;
-        if (i == 1u && ref_skip[b]) {
-            pacc_on[1] = 0;                             /* (a part that wrote nothing this block: what the skip in mix_gather must be equal to) */
-            continue;
-        }
+        if (i == 1u && ref_skip[b])
+            continue;                                   /* (part 2 is not played: mix_gather fades it out and in again, tcr.skip2 below) */
         if (i == 1u && b == ref_fade) {
             uint32_t k;
             for (k = 0; k < NVOICE; k++)
@@ -695,7 +693,9 @@ static void skip_block(int32_t *out, uint32_t n)
         if (mo)
             morph_end(&trk[i]);
     }
+    tcr.skip2 = ref_skip[b];
     mix_gather(n, &bs);
+    tcr.skip2 = 0;
     mix_sends(n);
     if (meter_on) {
         meter_on--;
@@ -1014,6 +1014,53 @@ static int trim_child(int how)
     return 1;
 }
 
+/* part 2 misses a block (b27): a steady part 2 goes to 0 over that block and comes back over the next, in the mix, the sends and the floors, with no step; a second missed
+ * block in a row is silent; a part 2 that was not playing leaves nothing behind; part 1 is as it was */
+static void fade_check(void)
+{
+    static const uint8_t SK[8] = {0, 1, 0, 0, 1, 1, 0, 0};
+    const int32_t v = 1 << 20, p1 = 12345;
+    blockstate_t bs;
+    int32_t was[8], step = 0, *d[8];
+    uint32_t b, i, k, at_v = 1, silent = 1;
+    d[0] = mix_l, d[1] = mix_r, d[2] = send_c, d[3] = send_d, d[4] = send_r, d[5] = sp_fc, d[6] = sp_fd, d[7] = sp_fr;
+    memset(&bs, 0, sizeof bs);
+    memset(&p2h, 0, sizeof p2h);
+    memset(far_v, 0, sizeof far_v), memset(far_d, 0, sizeof far_d);
+    bs.sp_tap = 1;
+    for (k = 0; k < 8u; k++)
+        was[k] = v + p1;
+    for (b = 0; b < 8u; b++) {
+        for (k = 0; k < 8u; k++)
+            for (i = 0; i < CTL; i++)
+                (&pacc[0].l[0])[k * CTL + i] = p1, (&pacc[1].l[0])[k * CTL + i] = v;
+        pacc_on[0] = pacc_on[1] = 31u;
+        tcr.skip2 = SK[b];
+        mix_gather(CTL, &bs);
+        for (k = 0; k < 8u; k++)
+            for (i = 0; i < CTL; i++) {
+                int32_t x = d[k][i] - was[k];
+                step = x > step ? x : -x > step ? -x : step;
+                was[k] = d[k][i];
+                at_v &= (b != 0u && b != 3u && b != 7u) || d[k][i] == v + p1;
+                silent &= b != 5u || d[k][i] == p1;
+            }
+    }
+    expect("a missed block: part 2 never steps by more than a block's ramp", step > 0 && step <= v / (int32_t)CTL + 1);
+    expect("a missed block: the blocks away from it are as they were, to the bit", at_v);
+    expect("a missed block: a second one in a row is part 1 alone", silent);
+    pacc_on[1] = 0, tcr.skip2 = 0;
+    mix_gather(CTL, &bs);
+    pacc_on[1] = 31u, tcr.skip2 = 1;
+    mix_gather(CTL, &bs);
+    for (k = 0, silent = 1; k < 8u; k++)
+        for (i = 0; i < CTL; i++)
+            silent &= d[k][i] == p1;
+    expect("a missed block after a part 2 that was not playing: nothing of it", silent);
+    tcr.skip2 = 0, pacc_on[0] = pacc_on[1] = 0;
+    memset(&p2h, 0, sizeof p2h);
+}
+
 int main(int argc, char **argv)
 {
     uint32_t s, s0 = 0, s1 = NSCENE, f;
@@ -1038,6 +1085,7 @@ int main(int argc, char **argv)
     strict = getenv("TC_STRICT") != NULL && getenv("TC_STRICT")[0] == '1';
     policy_checks();
     xreset_check();
+    fade_check();
     for (s = s0; s < s1; s++) {
         char what[240];
         uint64_t hr;

@@ -139,6 +139,24 @@ typedef struct {
 #endif
 } tcr_t;
 static tcr_t tcr TC_BSS;
+/* b27: how far past the half's end a wait may go (ticks): with the ring (audio.c) a half that ends late is made up by the next ones and only one a whole half late is missed, so
+ * part 2 (or the reverb) is not silenced for the few us core 1 is late at a chord's start. The audio interrupt sets it at every half from the lateness it came in with: at most a
+ * block, and never so much that the half leaves more than half the ring used (guard_lim's rule). 0 without the ring */
+static uint32_t tcr_ring;
+static inline void tcr_ring_set(uint32_t debt)
+{
+    uint32_t left = debt < TCR_HALF_TICKS / 2u ? TCR_HALF_TICKS / 2u - debt : 0u;
+    tcr_ring = left < TCR_BLOCK_TICKS ? left : TCR_BLOCK_TICKS;
+}
+#if DUELL_MEASURE
+/* measuring builds: the last 32 times part 2 stayed silent (editor_measure.c op 10, 124 and 10, 64 .. 95). Times in 8 ticks after the half's start:
+ * w = kind (1 the wait limit, 2 not started and no time left) | block << 4 | voices of part 1 << 8 | of part 2 << 12; ms since the last note on; the limit; the post;
+ * core 1's start; its end; the whole half as it took; blocks more that waited for it; part 1's true cost (1/100 %); the ms */
+#define SIL_N 32u
+static struct { uint32_t n, nb[TCR_BLOCKS], nott, waits, note_ms, post, blk, t0, h0, pend; uint16_t w[SIL_N][10]; } sil TC_BSS;
+static volatile uint32_t sil_ts TC_BSS, sil_te TC_BSS;      /* core 1's clock around the job */
+#define SIL16(x) ((uint16_t)((uint32_t)(x) >> 3 > 65535u ? 65535u : (uint32_t)(x) >> 3))
+#endif
 static uint32_t tcr_core1_holds(void) { return tcr.open != 0u; }   /* (morph_xfer.c morph_xreset: part 2's notes may be rendered by core 1 still) */
 
 #if TC_MEAS
@@ -394,6 +412,9 @@ static void tc_job_run(uint32_t arg)
 #if DUELL_PROBE_STAGES && DUELL_MEASURE
     prb_c1a = fm1_ticks();
 #endif
+#if DUELL_MEASURE
+    sil_ts = TC_TICKS();
+#endif
     mo = morph_begin(t, 1);
     if (part_voice(&m, t, CTL, &tc_ctx.bs)) {
         part_fx(&m);
@@ -404,6 +425,9 @@ static void tc_job_run(uint32_t arg)
     }
     if (mo)
         morph_end(t);
+#if DUELL_MEASURE
+    sil_te = TC_TICKS();
+#endif
     /* STAGE 2: bus B */
 #if DUELL_PROBE_STAGES && DUELL_MEASURE
     prb_c1b = fm1_ticks();
@@ -592,7 +616,8 @@ static uint32_t tcr_deadline(uint32_t now, int *nofit)
          * is useful until the half's end less exactly that (= cap + part 2's own cost). Never later than the half's end (the globals are >= 0).
          * the later of that (the 1.15 table) and the same rest at TRUE cost (the items brought back as tcr_deadline_true does, rounded up) less
          * TCR_SLACK: the cushion is a flat 0.2 block instead of 15 % of the rest. Measured on the unit (312 clean setups) the true rest covered core 0's real post-wait need
-         * at the half's peak in every case; core 1's block-0 job then fits the caps of BUDGET_LIMIT (72; tests/deadline_test.c CORE 1). Never after the half's end */
+         * at the half's peak in every case; core 1's block-0 job then fits the caps of BUDGET_LIMIT (72; tests/deadline_test.c CORE 1). Never after the half's end, but for what the
+         * ring gives (tcr_ring) */
         uint32_t rest = need > c2 ? need - c2 : 0u, rt, c1t = tcr.t1f + a1 * tcr.t1v;
         int32_t lo, lt;
         rt = tcr.tg + (TCR_BLOCKS - 1u - k) * (tcr.two ? c1t + tcr.tg : c1t + tcr.t2f + a2 * tcr.t2v + tcr.tg);
@@ -601,7 +626,7 @@ static uint32_t tcr_deadline(uint32_t now, int *nofit)
         lt = (int32_t)TCR_HALF_TICKS - (int32_t)(rt * TCR_BLOCK_TICKS / 10000u) - (int32_t)TCR_SLACK_NOW;
         lo = lt > lo ? lt : lo;
         lo = lo < (int32_t)TCR_HALF_TICKS ? lo : (int32_t)TCR_HALF_TICKS;
-        tcr.lim = tcr.t0 + (uint32_t)lo;
+        tcr.lim = tcr.t0 + (uint32_t)lo + tcr_ring;
     }
     *nofit = 0;
 #if TC_MEAS
@@ -762,6 +787,13 @@ static void tcr_settle(void)
             tcr.fade2 = 1;
         tcr.open = 0;
     } else if (tc_closed()) {
+#if DUELL_MEASURE
+        if (sil.pend) {
+            uint16_t *w = sil.w[(sil.n - 1u) % SIL_N];
+            w[4] = SIL16(sil_ts - sil.t0), w[5] = SIL16(sil_te - sil.t0);
+            sil.pend = 0;
+        }
+#endif
 #if TC_MEAS
         tcm_collect(tcr.open);                          /* (a very late job that finished after its half) */
 #endif
@@ -869,6 +901,9 @@ static void tcr_begin(const blockstate_t *bs, uint32_t n)
     tcj.vl = 0;
     tcm.posted++;
 #endif
+#if DUELL_MEASURE
+    sil.post = TC_TICKS(), sil.blk = tcr.blk;
+#endif
     tcr.job = tc_post(n | (uint32_t)tc_ctx_hash(&tc_ctx.bs) << 16);
     tcr.open = tcr.job;
 }
@@ -882,6 +917,22 @@ static void tcr_fault(uint32_t why, const blockstate_t *bs, uint32_t n)
     tcr_play2(bs, n);
 }
 
+#if DUELL_MEASURE
+static __attribute__((always_inline)) inline void sil_event(uint32_t kind)
+{
+    uint16_t *w = sil.w[sil.n % SIL_N];
+    sil.n++, sil.nb[sil.blk % TCR_BLOCKS]++, sil.nott += kind == 2u, sil.pend = kind == 1u, sil.t0 = tcr.t0;
+    w[0] = (uint16_t)(kind | sil.blk << 4 | tcr_active(&trk[0]) << 8 | tcr_active(&trk[1]) << 12);
+    w[1] = (uint16_t)(fm1_ms - sil.note_ms), w[2] = SIL16(tcr.lim - tcr.t0), w[3] = SIL16(sil.post - tcr.t0);
+    w[4] = w[5] = w[6] = w[7] = 0, w[8] = (uint16_t)(tcr.t1f + tcr_active(&trk[0]) * tcr.t1v), w[9] = (uint16_t)fm1_ms;
+}
+/* the half's end (audio.c): how long it took, into its events */
+static __attribute__((always_inline)) inline void sil_half(uint32_t all)
+{
+    for (; sil.h0 != sil.n; sil.h0++)
+        sil.w[sil.h0 % SIL_N][6] = SIL16(all);
+}
+#endif
 /* after part 1: part 2 of this block is on core 1 (wait for it, the late path), or core 0 plays it, or it stays silent */
 static void tcr_part2(const blockstate_t *bs, uint32_t n)
 {
@@ -894,6 +945,9 @@ static void tcr_part2(const blockstate_t *bs, uint32_t n)
         if (tcr.open) {                                 /* core 1 still holds an older job: part 2 is its until it is done */
             tcs.wait++;
             tcs.silent++;
+#if DUELL_MEASURE
+            sil.waits++, sil.w[(sil.n - 1u) % SIL_N][7]++;
+#endif
             tcr.skip2 = 1;
         } else {
             tcs.own++;
@@ -918,6 +972,9 @@ static void tcr_part2(const blockstate_t *bs, uint32_t n)
                                                          * core 1 answered (it is alive, only late); a pause would put both parts on core 0 for TCR_CALM_MS and trim the notes */
             tcs.late++;
             tcs.silent++;
+#if DUELL_MEASURE
+            sil_event(2u);
+#endif
             tcr.open = 0;
             tcr.skip2 = 1;
             return;
@@ -956,6 +1013,9 @@ static void tcr_part2(const blockstate_t *bs, uint32_t n)
                 if (noans) /* [silent b15] */
                     tcr_pause(TC_TICKS(), TCR_PW_FAULT);
                 tcs.silent++;
+#if DUELL_MEASURE
+                sil_event(1u);
+#endif
                 tcr.skip2 = 1;
                 return;
             }
@@ -1041,7 +1101,7 @@ static void tcb_post(const int32_t *rev_in, uint32_t n)
     for (i = 0; i < CTL; i++)
         tcb_wr[i] = 0;
     tcb.dl = cap - TCR_SLACK_NOW;
-    tcb.lim = cap;
+    tcb.lim = cap + tcr_ring;
     tcbs.posted++;
     tcb.job = tcb.open = tc_post(CTL | TCJ_REV);
 #ifdef TCB_TEST_POSTED

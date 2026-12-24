@@ -3356,6 +3356,38 @@ static void gather_general(uint32_t n, uint32_t st, uint32_t sp, uint32_t sends)
         acc_sum(sp_fr, fb, nfb, 7u, n);
     }
 }
+#if DUELL_TWOCORE
+/* part 2 around a block it misses (tcr.skip2: core 1 not done by the wait limit): its last samples fade to 0 over that block and it fades in when it is back, as the reverb
+ * does (twocore_run.c tcb_silent, tcb_fadein), so nothing steps. p2h: the last sample of its eight arrays (part_acc_t's order), which of them it
+ * wrote (pacc_on's bits), and that it was missed */
+#define P2_ON(on, k) ((on) >> ((k) < 2u ? 0u : (k) < 5u ? (k) - 1u : 4u) & 1u)
+static struct { int32_t v[8]; uint8_t on, fin; } p2h;
+static __attribute__((noinline)) void part2_out(uint32_t n, uint32_t sp)
+{
+    int32_t *d[8];
+    uint32_t i, k, dg = 65536u / n;
+    d[0] = mix_l, d[1] = mix_r, d[2] = send_c, d[3] = send_d, d[4] = send_r, d[5] = sp_fc, d[6] = sp_fd, d[7] = sp_fr;   /* (SPLIT too: part 2 is the bus of send_*) */
+    for (k = 0; k < (sp ? 8u : 5u); k++) {
+        int32_t v = p2h.v[k];
+        uint32_t g = 65536u;
+        for (i = 0; P2_ON(p2h.on, k) && i < n; i++) {
+            g -= dg;
+            d[k][i] += mulq16(v, g);
+        }
+    }
+    p2h.on = 0;                                         /* (a second missed block in a row is silent) */
+}
+static __attribute__((noinline)) void part2_in(uint32_t n)
+{
+    uint32_t i, k, dg = 65536u / n;
+    for (k = 0; k < 8u; k++) {
+        int32_t *a = &pacc[1].l[0] + k * CTL;
+        uint32_t g = dg;
+        for (i = 0; P2_ON(pacc_on[1], k) && i < n; i++, g += dg)
+            a[i] = mulq16(a[i], g);
+    }
+}
+#endif
 static __attribute__((noinline)) void mix_gather(uint32_t n, const blockstate_t *bs)
 {
     const part_acc_t *a = 0, *b = 0, *fl0 = 0, *fl1 = 0;   /* the first two parts that wrote l / r, and the floors */
@@ -3369,12 +3401,24 @@ static __attribute__((noinline)) void mix_gather(uint32_t n, const blockstate_t 
 #endif
         spread_post(p, n, bs);                          /* (hunt1: SPREAD's gains in a line while a route or the MORPH moves them; changes pacc_on) */
         on = pacc_on[p];
+#if DUELL_TWOCORE
+        if (p == 1u) {
+            if (p2h.fin && on)
+                part2_in(n);
+            p2h.on = (uint8_t)on, p2h.fin = 0;
+        }
+#endif
         if (!on) {
             far_d[p] = -1;
             continue;
         }
         if (far_v[p] | far_d[p])
             room_far(p, n);                             /* DISTANCE: the dry sound back, the sends as they are (0: this test only) */
+#if DUELL_TWOCORE
+        if (p == 1u)
+            for (i = 0; i < 8u; i++)
+                p2h.v[i] = (&pacc[1].l[0])[(i + 1u) * CTL - 1u];   /* (what part2_out fades from, should the next block be missed) */
+#endif
         am &= on;
         om |= on;
         if (!nl)
@@ -3446,6 +3490,13 @@ static __attribute__((noinline)) void mix_gather(uint32_t n, const blockstate_t 
             }
         }
     }
+#if DUELL_TWOCORE
+    if (tcr.skip2) {
+        if (p2h.on)
+            part2_out(n, sp);
+        p2h.fin = 1;
+    }
+#endif
 }
 
 /* Host-only capture for the metronome routing regression. No hardware page

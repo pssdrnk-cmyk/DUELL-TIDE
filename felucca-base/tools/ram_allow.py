@@ -353,6 +353,8 @@ ALLOW = {
     "audio_post": "per block, B15 MPJ (twocore_run.c / audio.c): the master job's core-0 side (post, claim, sync, the deferred DAC steps), beside mix_master and master_dac, which are flash code too; a few compares and waits a block",
     "tcb_own": "per block, TIDE K4 (twocore_run.c): the reverb job's core-0 side (post, wait, take-back, fades), beside mix_sends and rev_tail, which are flash code too; range Z has no room for its ~1 KB (16 B above the 8,192 B rule before K4)",
     "tcb_silent": "per block, TIDE K4 (twocore_run.c): the reverb job's core-0 side (post, wait, take-back, fades), beside mix_sends and rev_tail, which are flash code too; range Z has no room for its ~1 KB (16 B above the 8,192 B rule before K4)",
+    "part2_out": "a block part 2 misses (b27, fx.c mix_gather): rare, only when core 1 is past its wait limit; five to eight short loops; like tcb_silent",
+    "part2_in": "the first block after one part 2 missed (b27, fx.c mix_gather): rare; like tcb_fadein",
     "tcb_fadein": "per block, TIDE K4 (twocore_run.c): the reverb job's core-0 side (post, wait, take-back, fades), beside mix_sends and rev_tail, which are flash code too; range Z has no room for its ~1 KB (16 B above the 8,192 B rule before K4)",
     "ease_set": "event rate: the ease ladder changes level (K3, 1.0.0-b4: at most once a half, rarely; ~40 B), not per sample; reached from ease_step",
     "ease_tail": "event rate: a POLY note-on while the ease ladder is at level 2 or above (K3, 1.0.0-b4; ~70 B), not per sample; reached from voice_alloc",

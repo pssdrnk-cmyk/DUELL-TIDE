@@ -274,6 +274,33 @@ static void sweep(void)                                 /* every rule, block and
  * mode (LAYER, DUEL): the items are in the deadline's figures (part_dl: WASH adds exactly BD_UDL(BD_TIDE_WASH) to a part's fixed cost, FM6 pays BD_TIDE_FM6 a voice more than the dip alone);
  * the wait limit with WASH MID is not later than with WASH OFF, and the CORE 1 check of the caps (core 1's job posted 0.27 block + k periods, +6 points) still ends before the limit. The hashes
  * above are not touched by this scene (they are saved and put back); a failure here adds to c1_bad. */
+/* RING (b27): what the ring lets a wait run past the half's end (tcr_ring_set): a block with little debt, less as the debt nears half a half, nothing from there on, so a half that
+ * waits to the limit never leaves more than half the ring used; the wait limit of every block moves by exactly that and the 1.15 deadline does not move. 0 (no ring) everywhere above */
+static uint32_t ring_n, ring_bad;
+static void ring_scene(void)
+{
+    static const uint32_t D[7] = { 0u, 1u, TCR_BLOCK_TICKS, TCR_BLOCK_TICKS + 1u, TCR_HALF_TICKS / 2u - 100u, TCR_HALF_TICKS / 2u, TCR_HALF_TICKS - 1u };
+    static const uint32_t W[7] = { TCR_BLOCK_TICKS, TCR_BLOCK_TICKS, TCR_BLOCK_TICKS, TCR_BLOCK_TICKS - 1u, 100u, 0u, 0u };
+    uint32_t i, k;
+    int nofit;
+    ring_bad += tcr_ring != 0u;
+    boot();
+    tc.up = 1, tc.failed = 0, tcr.paused = 0, tcr.cost_ok = 0, tcr.t0 = 1000000u;
+    set_active(&trk[0], 4u);
+    set_active(&trk[1], 4u);
+    for (k = 0; k < TCR_BLOCKS; k++) {
+        uint32_t dl, lim;
+        tcr.blk = (uint8_t)k;
+        dl = tcr_deadline(tcr.t0, &nofit);
+        lim = tcr.lim;
+        for (i = 0; i < 7u; i++, ring_n++) {
+            tcr_ring_set(D[i]);
+            ring_bad += tcr_ring != W[i] || (D[i] < TCR_HALF_TICKS / 2u && D[i] + tcr_ring > TCR_HALF_TICKS / 2u);
+            ring_bad += tcr_deadline(tcr.t0, &nofit) != dl || tcr.lim - lim != W[i];
+        }
+        tcr_ring = 0;
+    }
+}
 static double tide_slack = 1e9;
 static uint32_t tide_scenes, tide_bad;
 static void tide_scene(void)
@@ -404,6 +431,7 @@ int main(void)
         sweep();
     }
     tide_scene();
+    ring_scene();
     {   /* b11: a load clears the hand-over (ui.c load_begin, project.c project_restore_runtime): the runner works the items out again until budget_poll's next publish.
          * And the host's time for the block-0 items, worked out (the old way, in the audio interrupt) against read from the copy (an equivalent of the unit's st_budget_us) */
         struct timespec t0, t1;
@@ -494,6 +522,7 @@ int main(void)
     printf("deadline: %s TIDE (A01, an estimate until the unit measures it): %u scenes (an FM6 factory sound on part 1, BEHIVE with a band-pass filter MODE on part 2, LAYER and DUEL) with FM6 (bridge), a live MORPH on both parts (valley, dip) and WASH MID: the TIDE items are in the figures, the dearer scene never gets a later deadline, and core 1's job at the two-core caps ends before the wait limit (least slack after 6 points %.1f)\n",
            tide_bad ? "FAIL" : "ok  ", tide_scenes, tide_slack);
     printf("deadline: %s CORE 0: BUDGET_LIMIT %u + BUDGET_PEAK %u points of peak = 90 %%\n", BUDGET_LIMIT + BUDGET_PEAK == 90u ? "ok  " : "FAIL", BUDGET_LIMIT, BUDGET_PEAK);
-    return tide_bad || bad_hand || !n_hand || n_lclear != 6u || h != DL_REF || bad_same || bad_later || bad_inside || bad_true || bad_kept || h2 != DL_REF2 || c1_bad || bad_wltrue || bad_wllater || bad_wlsafe || h3 != DL_REF3 ||
+    printf("deadline: %s RING: the wait limit moves by what the ring gives (at most a block, none from half a half of debt) and the deadline stays (%u cases, %u wrong)\n", ring_bad ? "FAIL" : "ok  ", ring_n, ring_bad);
+    return ring_bad || ring_n != 28u || tide_bad || bad_hand || !n_hand || n_lclear != 6u || h != DL_REF || bad_same || bad_later || bad_inside || bad_true || bad_kept || h2 != DL_REF2 || c1_bad || bad_wltrue || bad_wllater || bad_wlsafe || h3 != DL_REF3 ||
            BUDGET_LIMIT + BUDGET_PEAK != 90u || BUDGET_LIMIT < LMIN || BUDGET_LIMIT >= LMIN + NL;
 }

@@ -2084,7 +2084,9 @@ static void events_block(uint32_t n)
         while (mi_r != end) {
             if ((int32_t)(mi_r - all) >= 0 && midi_on_starts(midi_in_q[mi_r % MQ]) && ++on > MIDI_DRAIN_ON)
                 break;
-            midi_in_take(mi_r++ % MQ);
+            midi_in_take(mi_r % MQ);
+            RING_PUBLISH();
+            mi_r++;                                   /* (its slot is free only now: the USB side, which can interrupt this, must not write a new event over one not read yet) */
             EVL(3u, evz);
         }
         for (j = mi_r; j != w; j++)                   /* what waits: its real-time bytes (clock, start, stop) now, in their order; */

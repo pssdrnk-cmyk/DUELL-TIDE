@@ -731,6 +731,10 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
 {
     if (st == 0xB0u && midi_map_global(d1, d2))
         return;                                    /* (DUELL step 5: the MODE, the global lines, any channel) */
+#if DUELL_MEASURE && DUELL_TWOCORE
+    if (st == 0x90u && d2)
+        sil.note_ms = fm1_ms;
+#endif
     if (st == 0x90u && d2)
         ground_hear(ch, d1, d2);                          /* (GROUND's ears: before the routing, every channel) */
     if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
