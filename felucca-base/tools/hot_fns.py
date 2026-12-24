@@ -66,7 +66,7 @@ import struct
 import sys
 
 GROUPS = {
-    1: ["uf_run", "uf_voice", "fm6_op_run", "fm6_op_fb", "wave_render", "wv_lvl", "wv_warp"],
+    1: ["uf_run", "uf_stage", "uf_lp", "uf_lb", "uf_mix", "fm6_op_run", "fm6_op_fb", "wave_render", "wv_lvl", "wv_warp"],
     2: ["eq_run", "ins_swept", "track_dist", "duck_run", "mix_spread", "track_insert",
         "rev_shim", "dly_mod", "fx_buses_mod"],   # (B15 fx lane: rev_room, block-wise and 110 B larger, moved to range Z, tools/ram_fns_z.py "B15 FX")
     3: ["fm6_note_compute", "fm6_render", "fm6_carriers", "fm6_note_of", "wv_line", "sine_i", "osc_sine",
@@ -109,6 +109,9 @@ if os.environ.get("DUELL_TWOCORE") == "1":
 # (fx_buses_m is inlined into fx_buses, in the flash); the hot block is 12,500 B of 12,512 B (12 B free), elfcheck ok. Nothing went back to the flash.
 # 0.2.25 PART EQ IN 32-BIT MULTIPLIES (fx.c eq_run: 32 x 32 -> 64 multiply-accumulates instead of 64 x 64 products and a 64-bit clamp): the set is unchanged
 # (31 functions); eq_run 388 -> 208 B (its loop 85 -> 32 device instructions a sample a band), the hot block 12,492 -> 12,312 B of 12,512 B (200 B free), elfcheck ok.
+# b24 (filter 1's one loop is now three, voice.c uf_lp / uf_lb / uf_mix, picked by uf_stage): they take uf_voice's place in the hot block. uf_voice is in the flash, uf_edge with it (it was in range Z): with CHAIN_ALL
+# a note whose filter 1 runs goes through the voice chain, and the two run only in the fade of some engine switches away from ANALOG, at most 4 blocks (tools/ram_allow.py says which);
+# the knee's pass, uf_knee, is in range X (tools/ram_fns_x.py).
 # Bisection builds (2026-10-15, after the unit's R1..R3 bench: BASE 75.0 -> 89.5 with R2's functions in RAM, 88.7 with R3's): levels
 # 4..6 are R3's set (group 1..3) without the functions named here, to find which of R2's functions raise the idle load.
 # The host cannot tell (all of them run every block in the bench scene: eq_run 9 x, ins_swept 2 x, rev_room / rev_shim / dly_mod 1 x a block).

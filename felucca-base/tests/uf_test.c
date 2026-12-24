@@ -10,6 +10,7 @@
  *   BYPASS    the defaults (MODE LP, CUT open) are bit for bit the render without a filter whatever RES / SLOPE / a route that only opens
  *   RESPONSE  measured gains (sines through uf_run): LP / BP / HP, 12 / 24 dB, at the ends and between, RES; the kill zones silent at the ends
  *   EXACT     a low-pass of before (0.2.8's uf_run, kept here) and today's at the same cutoff: bit for bit; a high-pass within 0.01 octave
+ *   LOOPS     filter 1's loops against the one general loop of before 1.4.0-b14 (kept here): bit for bit on random blocks
  *   SWEEPS    MODE 0 .. 127 and back, CUT through both kill zones, SLOPE 12 <-> 24: no click (the largest step within the static renders')
  *   ROUTES    ENV 1 / ENV 2 / LFO 1 / LFO 2 FLT, the matrix's CUT (ENV, VEL, AT), CC74 move the filter (ufilt 1); on ufilt 2 they stay the engine's own filter's, FRES is the multimode RES
  *   STABLE    RES 127 at every CUT, MODE, SLOPE on loud chords: bounded
@@ -872,6 +873,116 @@ static void t_exact(void)
     expect("a low-pass of before through 0.2.8's uf_run and through today's (MODE LP, CUT 82 + old): bit for bit, RES 0 and 127", nsame == nblk);
     expect("a high-pass of before through today's (MODE HP, CUT = old: 0.16 of a table step higher): within 2 % of the signal (rms) at RES 0, 10 % at 127",
            dmax < 0.02 && dres < 0.10);
+}
+
+/* ------------------------------------------------------------------ LOOPS --- */
+/* voice.c uf_run up to 1.4.0-b13: one general loop, kept verbatim (without its comments) as the reference of the loops that replaced it (uf_lp, uf_lb, uf_mix) */
+static void loop_uf_run(voice_t *v, int32_t *buf, uint32_t n, int32_t uc, const int16_t *p)
+{
+    tsvf_t f, g;
+    uint32_t i, s24 = p[P_FREED] == 2, run2, lp;
+    int32_t md = clamp(p[P_FREEC], 0, UF_HP), res = clamp(p[P_FREEB], 0, 127), k1 = s24 ? UF_K24A : UF_KM(res, 1956u), k2 = UF_K24BM(res, 1486u);
+    int32_t bl = 0, blend = 0;
+    int32_t wb = md <= 64 ? md << 4 : ((UF_HP - md) * 65) >> 2, wl = md < 64 ? 1024 - wb : 0, wh = md > 64 ? 1024 - wb : 0;
+    int32_t gl = uc < UF_KZ ? uc : UF_KZ, gt = UF_TOP - uc < UF_KZ ? UF_TOP - uc : UF_KZ, idx = 40 + ((uc * 99) >> 6);
+    int32_t cx = (wh * gt) >> 10, cb = ((((wb * gl) >> 10) * gt) >> 10) - cx, cl = ((wl * gl) >> 10) - cx;
+    int32_t a1 = v->uf[0], a2 = v->uf[1], b1 = v->uf[2], b2 = v->uf[3], ax, ab, al, dx, db, dl, fd = 0, xg, rf, rg = 0;
+    if (v->msl) {
+        int32_t b24 = v->msl & 0x8000u ? 32 : 0;
+        bl = s24 ? 32 : 0;
+        bl += ((b24 - bl) * (int32_t)(v->msl & 0x7FFFu)) >> 15;
+        s24 = bl >= 32;
+        blend = bl > 0 && bl < 32;
+        if (blend)
+            k1 = UF_KM(res, 1956u) + (((UF_K24A - UF_KM(res, 1956u)) * bl) >> 5);
+    }
+    if (!v->uft) {
+        a1 = a2 = 0;
+        v->ufw[0] = (int16_t)cx; v->ufw[1] = (int16_t)cb; v->ufw[2] = (int16_t)cl;
+    } else if (!blend && !v->msl && v->uft != 1u + s24) {
+        fd = s24 ? 1 : -1;
+    }
+    if (!cx && !a1 && !a2 && (!v->uft || (uint32_t)(buf[0] + 32) <= 64u))
+        a2 = buf[0] >> 1;
+    if ((s24 || blend) && v->uft != 2u) {
+        b1 = 0;
+        b2 = a2;
+    }
+    v->uft = (uint8_t)(1u + (s24 || blend));
+    run2 = s24 || blend || fd;
+    xg = fd > 0 ? 0 : 32;
+    uf_coef(&f, idx, k1);
+    rf = 1 << (f.sh - 1);
+    if (run2)
+        uf_coef(&g, idx, k2), rg = 1 << (g.sh - 1);
+    ax = v->ufw[0] * 32; ab = v->ufw[1] * 32; al = v->ufw[2] * 32;
+    dx = cx - v->ufw[0]; db = cb - v->ufw[1]; dl = cl - v->ufw[2];
+    lp = !(dx | db | dl | cx | cb) && cl == 1024;
+    for (i = 0; i < n; i++) {
+        int32_t x = buf[i] >> 1, v3 = x - a2, v1 = a1 + ((f.b1 * a1 + f.a2 * v3 + rf) >> f.sh), v2 = a2 + ((f.a2 * a1 + f.a3 * v3 + rf) >> f.sh), y = v2;
+        a1 = clamp(2 * v1 - a1, -150000, 150000);
+        a2 = clamp(2 * v2 - a2, -150000, 150000);
+        if (!lp) {
+            ax += dx; ab += db; al += dl;
+            y = ((ax >> 5) * x + (ab >> 5) * ((k1 * v1) >> 12) + (al >> 5) * v2) >> 10;
+        }
+        if (run2) {
+            int32_t z = clamp(y, -65536, 65536), u3 = z - b2, u1 = b1 + ((g.b1 * b1 + g.a2 * u3 + rg) >> g.sh), u2 = b2 + ((g.a2 * b1 + g.a3 * u3 + rg) >> g.sh);
+            b1 = clamp(2 * u1 - b1, -150000, 150000);
+            b2 = clamp(2 * u2 - b2, -150000, 150000);
+            u2 = lp ? u2 : ((ax >> 5) * z + (ab >> 5) * ((k2 * u1) >> 12) + (al >> 5) * u2) >> 10;
+            if (fd) {
+                xg += fd;
+                u2 = y + (((u2 - y) * xg) >> 5);
+            } else if (blend) {
+                u2 = y + (((u2 - y) * bl) >> 5);
+            }
+            y = u2;
+        }
+        buf[i] = soft_knee(y * 2, UF_KNEE);
+    }
+    v->ufw[0] = (int16_t)cx; v->ufw[1] = (int16_t)cb; v->ufw[2] = (int16_t)cl;
+    v->uf[0] = a1; v->uf[1] = a2; v->uf[2] = b1; v->uf[3] = b2;
+}
+static uint32_t lp_s = 0x2545F491u;
+static uint32_t lp_r(uint32_t n) { return (xs32(&lp_s) >> 4) % n; }
+static void t_loops(void)
+{
+    static const int32_t AMP[8] = {40, 3000, 24000, 48000, 65535, 98302, 131071, 200000};
+    static const int16_t MD[8] = {0, 1, 63, 64, 65, UF_HP - 1, UF_HP, 40};
+    uint32_t r, j, i, nb = 0, bad_b = 0, knee = 0, n24 = 0, nms = 0;
+    for (r = 0; r < 30000u; r++) {
+        int16_t p[EXT_P_LEN] = {0};
+        voice_t a, b;
+        uint32_t ph = xs32(&lp_s), inc = xs32(&lp_s) >> lp_r(12), kind = lp_r(4), n = 1u + lp_r(20);
+        int32_t uc = (int32_t)lp_r(UF_TOP + 1), amp = AMP[lp_r(8)];
+        memset(&a, 0, sizeof a);
+        p[P_FREEB] = (int16_t)lp_r(128);
+        p[P_FREEC] = lp_r(2) ? 0 : lp_r(2) ? MD[lp_r(8)] : (int16_t)lp_r(UF_HP + 1);
+        p[P_FREED] = (int16_t)(1 + lp_r(2));
+        a.msl = lp_r(5) ? 0 : (uint16_t)xs32(&lp_s);
+        for (j = 0; j < n; j++) {
+            int32_t x[CTL], y[CTL];
+            for (i = 0; i < CTL; i++, ph += inc)
+                x[i] = y[i] = kind == 0 ? (int32_t)lp_r(2u * (uint32_t)amp + 1u) - amp : kind == 1 ? ((int32_t)ph < 0 ? -amp : amp) : (int32_t)(((int64_t)(int32_t)ph * amp) >> 31);
+            b = a;
+            loop_uf_run(&a, x, CTL, uc, p);
+            uf_run(&b, y, CTL, uc, p);
+            nb++;
+            n24 += a.uft == 2;
+            nms += a.msl != 0;
+            for (i = 0; i < CTL; i++)
+                knee += x[i] > UF_KNEE || x[i] < -UF_KNEE;
+            bad_b += memcmp(x, y, sizeof x) || memcmp(a.uf, b.uf, sizeof a.uf) || memcmp(a.ufw, b.ufw, sizeof a.ufw) || a.uft != b.uft;
+            uc = lp_r(6) ? clamp(uc + (int32_t)lp_r(1201) - 600, 0, UF_TOP) : (int32_t)lp_r(UF_TOP + 1);   /* the cut moves; the others now and then */
+            if (!lp_r(10)) p[P_FREEC] = (int16_t)lp_r(UF_HP + 1);
+            if (!lp_r(10)) p[P_FREED] ^= 3;
+            if (!lp_r(10)) p[P_FREEB] = (int16_t)lp_r(128);
+            if (!lp_r(10)) a.msl = lp_r(2) ? 0 : (uint16_t)xs32(&lp_s);
+        }
+    }
+    printf("uf:   %u random blocks (%u at 24 dB, %u in a SLOPE cross-fade of the MORPH, %u samples over the knee), %u differ\n", nb, n24, nms, knee, bad_b);
+    expect("filter 1's loops equal the one general loop they replace, every sample and state, over random CUT RES MODE SLOPE and levels", !bad_b && nb > 200000u && knee && n24 && nms);
 }
 
 /* ------------------------------------------------------------------ 6 SWEEPS --- */
@@ -1888,6 +1999,7 @@ int main(void)
     t_bass();
     t_lowcut();
     t_exact();
+    t_loops();
     t_sweeps();
     t_cutslew();
     t_routes();

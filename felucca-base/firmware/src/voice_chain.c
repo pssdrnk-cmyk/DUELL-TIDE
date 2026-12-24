@@ -56,33 +56,47 @@ static inline int32_t chain_amp(int32_t x, int32_t a)
     return x > 65535 || x < -65535 ? mulq16(x, (uint32_t)a << 1) : mulq15(x, a);
 }
 
+/* the block tmp (CTL samples) through the real amp ramp, added to dst: chain_amp(tmp[i], amp_at(m, i)) with the ramp as one running sum (dsp.c amp_at: towards zero, so a falling ramp starts
+ * CTL - 1 higher) */
+static inline __attribute__((always_inline)) void chain_out(int32_t *dst, const int32_t *tmp, const vmod_t *m)
+{
+    int32_t d = m->amp1 - m->amp0, a = m->amp0 * CTL + ((d >> 31) & (CTL - 1)), *e = dst + CTL;
+    do {
+        *dst++ += chain_amp(*tmp++, a >> CTL_LOG2);
+        UF_KEEP(dst);
+        UF_KEEP(tmp);
+        a += d;
+    } while (dst != e);
+}
+
 /* the stages of the chain on a raw (unity-level) block: tmp is changed, then added to dst through the real amp ramp */
 static __attribute__((noinline)) void chain_stages(const engine_t *e, track_t *t, voice_t *v, int32_t *tmp, int32_t *dst, uint32_t n, const vmod_t *m, int32_t uc)
 {
     int32_t dry[CTL];                                   /* (filter 2's unfiltered input: chain_f2_pre fills it when SERIES with BLEND, PARALLEL or a ROUTE switch need it) */
-    uint32_t i;
+    uint32_t f2 = f2_runs(t, v);
     chain_sub(t, v, tmp, n, m);
-    chain_f2_pre(t, v, tmp, dry, n);
+    if (f2)
+        chain_f2_pre(t, v, tmp, dry, n);
     chain_f1(e, t, v, tmp, n, uc);
-    chain_f2(t, v, tmp, dry, n, m, m->ucn);   /* (filter 1's cutoff without the accent: filter 2 adds the lift the way its own TYPE opens) */
-    for (i = 0; i < n; i++)
-        dst[i] += chain_amp(tmp[i], amp_at(m, i));       /* the real amp ramp */
+    if (f2)
+        chain_f2(t, v, tmp, dry, n, m, m->ucn);   /* (filter 1's cutoff without the accent: filter 2 adds the lift the way its own TYPE opens) */
+    chain_out(dst, tmp, m);                             /* the real amp ramp */
 }
 
 /* chain_voice and chain_block are static (one translation unit with voice.c): an external function's n is unknown to the compiler, and then uf_run, which has one more caller here, would no longer
  * be built for the constant block length CTL (+28 B of the hot block on the device: uf_run 1,048 -> 1,074 B, uf_voice +4; found by the merge of A and B with the device build) */
 /* the engine at full level into a cleared block */
-static __attribute__((noinline)) void chain_raw(const engine_t *e, track_t *t, voice_t *v, int32_t *raw, uint32_t n, const vmod_t *m)
+static __attribute__((noinline)) void chain_raw(const engine_t *e, track_t *t, voice_t *v, int32_t *raw, uint32_t n, vmod_t *m)
 {
-    vmod_t mu = *m;
-    uint32_t i;
-    for (i = 0; i < n; i++)
-        raw[i] = 0;
-    mu.amp0 = mu.amp1 = 32767;                          /* the engine at full level */
-    e->render(t, v, raw, n, &mu);
+    int32_t a0 = m->amp0, a1 = m->amp1;
+    spread_clear(raw);
+    m->amp0 = m->amp1 = 32767;                          /* the engine at full level (the ramp's ends are put back: a copy of the whole m cost more) */
+    e->render(t, v, raw, n, m);
+    m->amp0 = a0;
+    m->amp1 = a1;
 }
 
-static __attribute__((noinline)) void chain_voice(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, const vmod_t *m, int32_t uc)
+static __attribute__((noinline)) void chain_voice(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, vmod_t *m, int32_t uc)
 {
     int32_t tmp[CTL];
     if (n > CTL)
