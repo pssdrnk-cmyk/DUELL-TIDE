@@ -554,7 +554,7 @@ SOUNDS = [
     dict(engine='WAVE', idx=19, name='LICORICE', cat='LEAD', bseed=14800,  # #40
          p={
             'ATK': 50, 'SUS': 37, 'REL': 65, 'LRATE': 21, 'LWAVE': 1, 'LD_FLT': 4, 'DLY': 14, 'REV': 34, 'VOICE': 2, 'GLIDE': 51, 'GLMODE': 1,
-            'FREEA': 61, 'FREEB': 11, 'E2ATK': 0, 'E2DEC': 78, 'E2SUS': 0, 'E2REL': 59, 'TRIM': 122, 'E2FLT': 11, 'E1': 3, 'E2': 37,
+            'FREEA': 61, 'FREEB': 11, 'E2ATK': 0, 'E2DEC': 78, 'E2SUS': 0, 'E2REL': 59, 'TRIM': 121, 'E2FLT': 11, 'E1': 3, 'E2': 37,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'SHP', 11), 'MOD3': ('ENV2', 'E2', 45), 'LTRIG': 1, 'L2TRIG': 1, 'CYCLE RISE': 103,
             'CYCLE FALL': 103, 'ED_FLT': 54, 'WAVE SPECT': 14,
          },
@@ -581,11 +581,11 @@ SOUNDS = [
          }),
     # b13 PR 2 (2026-11-14, owner: replace any weak sound; "a real sound"): was SCREAMER. Felucca's own factory preset WAVE SAW PAD
     # (eng_wave.c PRESETS, Leo Kuroshita / Hugelton Instruments, GPL-3.0) as the engine loads it; added only TRIM, AT, LFO triggers. End B from the seed.
-    # b28: SPECTRAL DRIFT: every harmonic rises and falls on a way of its own while LFO 2 walks POSITION (7 s); the plain saw pad no longer stands still.
+    # b28: SPECTRAL DRIFT: every harmonic rises and falls on a way of its own while LFO 2 walks POSITION (4 bars); the plain saw pad no longer stands still.
     dict(engine='WAVE', idx=22, name='SAW PAD', cat='PAD', lcat='LEAD', bseed=63541,  # #42 (listed at its place: no number moves)
          p={
             'ATK': 40, 'DEC': 90, 'SUS': 100, 'REL': 70, 'KTRK': 0, 'DIST': 0, 'CHOR': 40, 'DLY': 20, 'REV': 50, 'E1': 0, 'E2': 64, 'E3': 0, 'E4': 0,
-            'E5': 0, 'E6': 9, 'E7': 0, 'E8': 0, 'TRIM': 111, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'L2RATE': 28, 'L2WAVE': 1,
+            'E5': 0, 'E6': 9, 'E7': 0, 'E8': 0, 'TRIM': 110, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'CUT', 12), 'L2RATE': 28, 'L2WAVE': 1, 'L2SYNC': 1,
             'MOD2': ('LFO2', 'E2', 63), 'WAVE SPECT': 10,
          }),
     dict(engine='WAVE', idx=7, name='SYNC LEAD', cat='LEAD', bseed=18235,  # #43
@@ -801,7 +801,7 @@ SOUNDS = [
     dict(engine='WAVE', idx=15, name='BREATH PAD', cat='PAD', bseed=60243,  # #59
          p={
             'ATK': 79, 'DEC': 101, 'SUS': 127, 'REL': 94, 'LRATE': 23, 'LWAVE': 1, 'DIST': 7, 'CHOR': 32, 'REV': 70, 'FREEA': 51, 'FREEB': 17,
-            'E2ATK': 84, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 89, 'L2FADE': 88, 'SPRD': 32, 'TRIM': 109, 'E2FLT': 14, 'L2FLT': 1,
+            'E2ATK': 84, 'E2DEC': 101, 'E2SUS': 89, 'E2REL': 94, 'L2RATE': 89, 'L2FADE': 88, 'SPRD': 32, 'TRIM': 104, 'E2FLT': 14, 'L2FLT': 1,
             'E1': 25, 'E2': 60, 'E6': 6, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 6), 'MOD3': ('LFO1', 'E2', 55), 'LTRIG': 1, 'L2TRIG': 1,
             'CYCLE RISE': 103, 'CYCLE FALL': 103, 'CYCLE SYNC': 1, 'LSYNC': 1, 'WAVE SPECT': 23,
          },
@@ -817,7 +817,7 @@ SOUNDS = [
             'ATK': 83, 'DEC': 105, 'SUS': 127, 'REL': 101, 'LRATE': 27, 'CHOR': 44, 'REV': 64, 'FREEA': 57, 'FREEB': 8, 'FREED': 2, 'E2ATK': 108,
             'E2DEC': 110, 'E2SUS': 64, 'E2REL': 105, 'L2RATE': 17, 'L2WAVE': 1, 'LPOL': 1, 'SPRD': 38, 'E2FLT': 17, 'E2SHP': 38, 'L2SHP': 36,
             'E1': 14, 'E2': 50, 'E6': 7, 'MOD1': ('AT', 'CUT', 12), 'MOD2': ('CYCLE', 'CUT', 7), 'MOD3': ('LFO1', 'E3', 13), 'LTRIG': 1, 'L2TRIG': 1,
-            'CYCLE RISE': 113, 'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 2, 'L2SYNC': 1, 'WAVE SPECT': 1, 'TRIM': 106,
+            'CYCLE RISE': 113, 'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 2, 'L2SYNC': 1, 'WAVE SPECT': 1, 'TRIM': 103,
          },
          bend={
             'ATK': 57, 'DEC': 114, 'SUS': 113, 'REL': 70, 'ED_SHP': 5, 'LRATE': 9, 'LPHASE': 11, 'LFADE': 28, 'LD_FLT': 5, 'LD_SHP': 28, 'LD_AMP': 6,
@@ -1536,7 +1536,7 @@ SOUNDS = [
     dict(engine='WAVE', idx=17, name='FROZEN AIR', cat='FX', text=True, bseed=26635, bamt=17,  # #116
          p={
             'ATK': 88, 'SUS': 127, 'REL': 113, 'EQLG': -3, 'LRATE': 18, 'LWAVE': 1, 'RES2': 41, 'DLY': 32, 'REV': 102, 'TWTYPE': 2, 'FREEA': 57,
-            'FREEB': 12, 'E2ATK': 114, 'E2DEC': 0, 'E2SUS': 127, 'E2REL': 86, 'L2RATE': 11, 'L2WAVE': 1, 'BLEND': -17, 'CUT2': 63, 'TRIM': 116,
+            'FREEB': 12, 'E2ATK': 114, 'E2DEC': 0, 'E2SUS': 127, 'E2REL': 86, 'L2RATE': 11, 'L2WAVE': 1, 'BLEND': -17, 'CUT2': 63, 'TRIM': 114,
             'E2SHP': 19, 'L2SHP': 50, 'E1': 25, 'E2': 60, 'E6': 7, 'MOD1': ('AT', 'E3', 8), 'MOD2': ('LFO1', 'CUT', 11), 'MOD3': ('LFO1', 'E6', 11),
             'MOD4': ('LFO2', 'CUT', 7), 'MOD5': ('CYCLE', 'CUT2', 11), 'LTRIG': 1, 'L2TRIG': 1, 'TWIN ROUTE': 1, 'TWIN LINK': 0, 'CYCLE RISE': 113,
             'CYCLE FALL': 113, 'CYCLE SYNC': 1, 'LSYNC': 1, 'L2SYNC': 1, 'WAVE SPECT': 7,
@@ -2160,8 +2160,8 @@ SOUNDS = [
          p={
             'ATK': 80, 'DEC': 100, 'SUS': 127, 'REL': 96, 'LRATE': 30, 'LWAVE': 4, 'L2RATE': 10, 'L2WAVE': 1, 'KTRK': 8, 'DIST': 30, 'CHOR': 24,
             'DLY': 44, 'REV': 70, 'SPRD': 30, 'FREEA': 40, 'FREEB': 40, 'FREED': 2, 'ITYPE': 4, 'IA': 40, 'IB': 100, 'IC': 100, 'IMIX': 70,
-            'TRIM': 109, 'MOD1': ('LFO1', 'CUT', 10), 'MOD2': ('CYCLE', 'FRES', 10), 'MOD4': ('AT', 'CUT', 12), 'SUB LEVEL': 56, 'SUB WAVE': 2,
-            'SUB OCTAVE': 1, 'CYCLE RISE': 118, 'CYCLE FALL': 118, 'LTRIG': 1, 'L2TRIG': 1, 'E1': 6, 'E2': 64, 'MOD3': ('LFO1', 'E2', 60),
+            'TRIM': 104, 'MOD1': ('LFO1', 'CUT', 10), 'MOD2': ('CYCLE', 'FRES', 10), 'MOD4': ('AT', 'CUT', 12), 'SUB LEVEL': 56, 'SUB WAVE': 2,
+            'SUB OCTAVE': 1, 'CYCLE RISE': 118, 'CYCLE FALL': 118, 'LTRIG': 1, 'L2TRIG': 1, 'E1': 6, 'E2': 64, 'MOD3': ('LFO1', 'E2', 40),
             'WAVE SPECT': 11,
          },
          bend={

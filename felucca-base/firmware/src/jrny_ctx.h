@@ -6,12 +6,12 @@
 #define JRNY_CTX_H
 static const uint8_t JRNY_CTX[188] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
-    155,   /* 0 1 SQUARE 303: -18.2 dB, 526 Hz */
+    155,   /* 0 1 SQUARE 303: -18.3 dB, 520 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
     154,   /* 0 3 RUBBER BAND: -18.2 dB, 197 Hz */
-    140,   /* 0 4 SAW 303: -20.3 dB, 1002 Hz */
+    140,   /* 0 4 SAW 303: -20.3 dB, 992 Hz */
     178,   /* 0 5 TORCH SONG: -14.9 dB, 187 Hz */
-    117,   /* 0 6 SCREAM 303: -22.7 dB, 1608 Hz */
+    117,   /* 0 6 SCREAM 303: -22.8 dB, 1495 Hz */
     211,   /* 0 7 FUNFARE: -11.4 dB, 657 Hz */
     147,   /* 0 8 WALL OF SAW: -19.0 dB, 619 Hz */
     203,   /* 0 9 SILK CHORUS: -11.7 dB, 485 Hz */
@@ -41,17 +41,17 @@ static const uint8_t JRNY_CTX[188] = {
     202,   /* 0 33 NIGHT DRONE: -12.4 dB, 338 Hz */
     227,   /* 0 34 NEON BRASS: -9.0 dB, 443 Hz */
     251,   /* 0 35 SOLAR WIND: -6.0 dB, 368 Hz */
-    148,   /* 0 36 DIRTY 303: -18.9 dB, 1165 Hz */
-    116,   /* 0 37 TALK 303: -22.8 dB, 1035 Hz */
-    130,   /* 0 38 DEEP 303: -21.4 dB, 303 Hz */
-    124,   /* 0 39 LIQUID 303: -21.7 dB, 766 Hz */
+    148,   /* 0 36 DIRTY 303: -18.9 dB, 1141 Hz */
+    116,   /* 0 37 TALK 303: -22.8 dB, 1033 Hz */
+    130,   /* 0 38 DEEP 303: -21.5 dB, 303 Hz */
+    124,   /* 0 39 LIQUID 303: -21.8 dB, 771 Hz */
     163,   /* 0 40 PULSE CHORD: -16.5 dB, 663 Hz */
     187,   /* 0 41 IRON WORKS: -14.5 dB, 481 Hz */
     139,   /* 0 42 SUNBLEACHED: -19.5 dB, 456 Hz */
     147,   /* 0 43 SPIN CYCLE: -18.8 dB, 666 Hz */
     163,   /* 0 44 MODULAR SEQ: -16.9 dB, 437 Hz */
     203,   /* 0 45 DUSTY DRONE: -11.9 dB, 414 Hz */
-    133,   /* 0 46 SUB 303: -20.6 dB, 1480 Hz */
+    133,   /* 0 46 SUB 303: -20.7 dB, 1457 Hz */
      84,   /* 0 47 MELODICA: -27.2 dB, 1087 Hz */
     220,   /* 0 48 VOX HUMANA: -9.9 dB, 1129 Hz */
     219,   /* 0 49 RAIN STRINGS: -9.6 dB, 650 Hz */
@@ -93,13 +93,13 @@ static const uint8_t JRNY_CTX[188] = {
     124,   /* 8 9 WHISTLERS: -22.3 dB, 1065 Hz */
     172,   /* 8 10 NOBODY: -15.6 dB, 1232 Hz */
      99,   /* 8 11 ENDLESS: -24.9 dB, 506 Hz */
-     60,   /* 9 0 PAN WHISTLE: -29.7 dB, 991 Hz */
+     60,   /* 9 0 PAN WHISTLE: -29.6 dB, 991 Hz */
     253,   /* 9 1 SINGING BOWL: -5.5 dB, 2020 Hz */
-    210,   /* 9 2 GHOST HARP: -10.8 dB, 352 Hz */
+    210,   /* 9 2 GHOST HARP: -10.8 dB, 353 Hz */
     100,   /* 9 3 NYLON GUT: -24.6 dB, 1146 Hz */
-    156,   /* 9 4 ROSEWOOD: -17.7 dB, 1004 Hz */
-    253,   /* 9 5 MOTOR VIBES: -0.9 dB, 2804 Hz */
-    118,   /* 9 6 RAIN CHIMES: -22.5 dB, 4618 Hz */
+    156,   /* 9 4 ROSEWOOD: -17.7 dB, 1005 Hz */
+    253,   /* 9 5 MOTOR VIBES: -0.9 dB, 2803 Hz */
+    118,   /* 9 6 RAIN CHIMES: -22.5 dB, 4615 Hz */
     188,   /* 9 7 MARIMBA: -14.2 dB, 1048 Hz */
     186,   /* 9 8 KALIMBA: -13.6 dB, 183 Hz */
     182,   /* 9 9 NURSERY KEYS: -15.0 dB, 4697 Hz */
@@ -157,22 +157,22 @@ static const uint8_t JRNY_CTX[188] = {
      56,   /* 14 11 GROWL BASS: -29.6 dB, 79 Hz */
      73,   /* 14 12 REESE BASS: -28.3 dB, 166 Hz */
     139,   /* 14 13 HOOVER: -19.9 dB, 684 Hz */
-    203,   /* 14 14 DIGITAL PAD: -12.5 dB, 407 Hz */
-    196,   /* 14 15 BREATH PAD: -13.2 dB, 921 Hz */
+    204,   /* 14 14 DIGITAL PAD: -12.5 dB, 856 Hz */
+    196,   /* 14 15 BREATH PAD: -13.1 dB, 935 Hz */
     220,   /* 14 16 PLATE BELL: -10.0 dB, 852 Hz */
-    219,   /* 14 17 FROZEN AIR: -10.3 dB, 697 Hz */
+    212,   /* 14 17 FROZEN AIR: -10.8 dB, 1030 Hz */
     130,   /* 14 18 PURPLE FLUTE: -20.6 dB, 358 Hz */
-    170,   /* 14 19 LICORICE: -15.7 dB, 307 Hz */
-    203,   /* 14 20 BRASS PAD: -11.9 dB, 498 Hz */
-    121,   /* 14 21 ODD BASS: -22.2 dB, 120 Hz */
-    156,   /* 14 22 SAW PAD: -18.4 dB, 1138 Hz */
+    172,   /* 14 19 LICORICE: -15.6 dB, 919 Hz */
+    188,   /* 14 20 BRASS PAD: -13.5 dB, 874 Hz */
+    121,   /* 14 21 ODD BASS: -22.4 dB, 157 Hz */
+    156,   /* 14 22 SAW PAD: -18.0 dB, 1224 Hz */
     196,   /* 14 23 COMB PLUCK: -12.6 dB, 755 Hz */
     205,   /* 14 24 AIR POP: -11.5 dB, 1956 Hz */
     212,   /* 14 25 BOTTLE TAP: -11.4 dB, 1346 Hz */
     212,   /* 14 26 SAND THROAT: -10.5 dB, 988 Hz */
     227,   /* 14 27 VOID SHIMMER: -9.1 dB, 712 Hz */
     147,   /* 14 28 GREY LINE: -19.4 dB, 663 Hz */
-    218,   /* 14 29 GRID HUM: -9.5 dB, 315 Hz */
+    195,   /* 14 29 GRID HUM: -12.7 dB, 414 Hz */
     147,   /* 14 30 PHASE STRING: -18.9 dB, 560 Hz */
     179,   /* 14 31 SOFT EP: -15.0 dB, 426 Hz */
     186,   /* 14 32 FAKE KOTO: -13.6 dB, 223 Hz */
