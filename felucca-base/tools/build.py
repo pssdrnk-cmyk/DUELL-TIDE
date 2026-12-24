@@ -193,7 +193,7 @@ def open_cmd(tool, rel):
         args = ["--mcpu=r3", *[a for a in args if not a.startswith("-mcpu=")]]
     if tool == "pi32v2/bin/ld":
         args += os.environ.get("FELUCCA_OPEN_LDFLAGS", "").split()
-    return [str(exe.resolve()), *args]
+    return [os.path.abspath(exe), *args]        # (never resolve(): on Linux ld.lld is a link to lld, which goes by the name it is called with)
 
 
 def open_dis(text, syms):
