@@ -34,7 +34,7 @@
  * a slot as large as the model needs: SYMP the string's 512 + 128 sample lines, Q20, and three 256-sample sympathetic lines, 16-bit
  * (4.3 KB), STRNG the string's (2.6 KB), the modal bank 124 B. The NOTES budget may give fewer. Voice amplitude: the track's ADSR as for every
  * engine; the presets hold SUS at 127 so the model's own decay is heard and REL damps it after the key.
- * Cost a voice: budget.c BD_ENG and BD_PHYS_STRING. */
+ * Cost a voice: budget.c BD_PHYS, by model. */
 #include "phys_dsp.c"
 #include "phys_symp.c"
 
@@ -48,6 +48,9 @@ static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 50600, 12000};
 /* .. and after the knee, 1/32 more each (b22: the four models within 7 dB of each other at the same knobs; they were 16 apart, STRING quiet, MEMB loud). After it, so a
  * plucked attack bends no more than it did; 40383, the knee's top, times 51/32 stays under voice_amp's 65536 */
 static const uint8_t PHYS_POST[PM_COUNT] = {0, 19, 0, 11};
+#define PK(g) (int32_t)((24000ull << 20) / (g))         /* the resonator's level (Q20) at which the soft knee starts */
+static const int32_t PHYS_KNEE[PM_COUNT] = {PK(28000), PK(12000), PK(50600), PK(12000)};
+#undef PK
 
 /* the part's region: this head, then the slots, PHYS_SZ[model] bytes each. The slots of two models overlap, so a MODEL change makes every voice's state void (live) */
 typedef struct {
@@ -177,7 +180,7 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     int32_t damp = p[P_E3] * 516, pos = p[P_E4], exc = Q15_FROM_127(p[P_E7]);   /* exc Q15 */
     int32_t bow = p[P_E6] * 206;                         /* BOW: Dust at up to 0.4 (DaisySP's sustain: 1) */
     int32_t acc = clamp(p[P_E5] * v->vel * 4 + m->cutoff * 2, 0, 65536);   /* + the accent (velocity over 110): the model's own accent, up to 0.19 */   /* ACC at full velocity, Q16 */
-    int32_t g = PHYS_GAIN[md], post = PHYS_POST[md];
+    int32_t g = PHYS_GAIN[md], post = PHYS_POST[md], knee = PHYS_KNEE[md], A, dA;
     if (!S)
         return;
     if (n > CTL)
@@ -188,13 +191,15 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     case PM_MODAL: {
         px_modal_blk_t B;
         px_modal_block(&B, &S->m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
-        px_modal_run(&B, &S->m, y, ax, n);
+        if (!px_modal_run(&B, &S->m, y, ax, n))
+            exc = 0;
         break;
     }
     case PM_MEMB: {
         px_modal_blk_t B;
         px_memb_block(&B, &S->m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
-        px_modal_run(&B, &S->m, y, ax, n);
+        if (!px_modal_run(&B, &S->m, y, ax, n))
+            exc = 0;
         break;
     }
     case PM_STRING: {
@@ -217,13 +222,24 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         break;
     }
     }
+    if (exc)
+        for (i = 0; i < n; i++)
+            y[i] += px_m(ax[i], exc, 15);
+    /* the level: g, post and the amplitude ramp in one factor (b27; 3 multiplications a sample before), y Q20 * A >> 32 = the voice's Q15 at VOICE_FS, twice; only a peak above 24000
+     * takes the soft knee, and that sample goes the long way */
+    A = (int32_t)(((int64_t)(g * (32 + post) >> 5) * VOICE_FS >> 14) * m->amp0 >> 3);
+    dA = ((int32_t)(((int64_t)(g * (32 + post) >> 5) * VOICE_FS >> 14) * m->amp1 >> 3) - A) >> CTL_LOG2;
     for (i = 0; i < n; i++) {
-        int32_t s = px_m(y[i] + px_m(ax[i], exc, 15), g, 20), a = s < 0 ? -s : s;
-        if (a > 24000) {                                 /* soft knee: only peaks saturate */
-            a = 24000 + (softclip(clamp(a - 24000, 0, 1 << 20) * 2) >> 1);
+        int32_t x = y[i];
+        if ((uint32_t)(x + knee) > 2u * (uint32_t)knee) {
+            int32_t s = px_m(x, g, 20), a = s < 0 ? -s : s;
+            a = a > 24000 ? 24000 + (softclip(clamp(a - 24000, 0, 1 << 20) * 2) >> 1) : a;
             s = s < 0 ? -a : a;
+            out[i] += voice_amp(s + ((s * post) >> 5), m, i) * 2;
+        } else {
+            out[i] += (int32_t)(((int64_t)x * A) >> 32);
         }
-        out[i] += voice_amp(s + ((s * post) >> 5), m, i) * 2;
+        A += dA;
     }
 }
 

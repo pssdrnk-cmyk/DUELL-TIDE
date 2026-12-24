@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* PHYS per model on the host (audit Q14): the NOTES budget charges every PHYS note as the dearest model (budget.c BD_ENG, 406, the unit's COST-CAL row for MODAL), but SYMP costs about 0.65 x MODAL and a
+/* PHYS per model on the host (audit Q14): the NOTES budget charges every PHYS note as the dearest model (until b27; now by model, budget.c BD_PHYS) (budget.c BD_ENG, 406, the unit's COST-CAL row for MODAL), but SYMP costs about 0.65 x MODAL and a
  * plain STRING 0.35 .. 0.5 x on the host. This prints the host ratios the unit's per-model rows (tools/bench_suites/PHYS-MODELS.txt, jam_dev.py measure) are expected to show, so the table of the unit's
  * numbers has its expected values next to it. The charges are NOT changed by this: the budget keeps 406 until the unit has measured a model (STRING, b23: 300).
  *   build/host/phys_cost_probe        (host_tests.sh physcost; report only: it fails only when the ratios are not in order MEMB/MODAL >= SYMP >= STRING)
@@ -16,7 +16,7 @@ static unsigned checks, failures;
 #define REQUIRE(msg,expr) do { checks++; if (!(expr)) { failures++; printf("FAIL: %s (%s:%d)\n",msg,__FILE__,__LINE__); } } while(0)
 
 #if defined(__x86_64__) || defined(__i386__)
-static double wall_ticks(void) { return (double)__builtin_readcyclecounter(); }
+static double wall_ticks(void) { return (double)__builtin_ia32_rdtsc(); }
 #else
 static double wall_ticks(void)
 {
@@ -86,17 +86,17 @@ int main(void)
         if (own == 0u && all[k] > best) { best = all[k]; dear = k; }
     }
     printf("physcost: %u factory PHYS sounds; the dearest MODAL sound is #%u %s (%.2f ticks a sample a note)\n", n, dear, ds_name(ENGI_PHYS, dear), best);
-    printf("physcost: table 2, factory sounds as they are, ratio to the dearest MODAL sound (the unit's model: budget.c BD_ENG PHYS %u):\n", 406u);
+    printf("physcost: table 2, factory sounds as they are, ratio to the dearest MODAL sound (the budget charges MODAL %u, budget.c BD_PHYS):\n", (unsigned)BD_PHYS[PM_MODAL]);
     for (unsigned m = 0; m < 4u; m++)
         if (mn[m])
             printf("physcost:   %-7s %2u sounds  dearest %.2f x  mean %.2f x  -> expected unit charge %.0f (dearest) / %.0f (mean)\n", MN[m], mn[m], mmax[m] / best, msum[m] / mn[m] / best,
-                   mmax[m] / best * 406.0, msum[m] / mn[m] / best * 406.0);
+                   mmax[m] / best * BD_PHYS[PM_MODAL], msum[m] / mn[m] / best * BD_PHYS[PM_MODAL]);
     /* table 1: the dearest MODAL sound with its MODEL forced: what `sound 1 PHYS DEAR` + `set 1 MODEL ..` measures */
     printf("physcost: table 1 (information), the dearest MODAL sound with its MODEL set, ratio to MODAL:\n");
     for (unsigned m = 0; m < 4u; m++)
         mc[m] = note_cost(dear, (int)m, 0);
     for (unsigned m = 0; m < 4u; m++)
-        printf("physcost:   %-7s %.2f ticks a note-sample  %.2f x MODAL  -> expected unit charge %.0f (the budget charges 406, STRING 300)\n", MN[m], mc[m], mc[m] / mc[0], mc[m] / mc[0] * 406.0);
+        printf("physcost:   %-7s %.2f ticks a note-sample  %.2f x MODAL  -> expected unit charge %.0f (the budget charges %u)\n", MN[m], mc[m], mc[m] / mc[0], mc[m] / mc[0] * BD_PHYS[PM_MODAL], (unsigned)BD_PHYS[m]);
     /* table 1 is information: the other sounds' parameters (BOW, EXC) apply to a forced model and blur the ratios; the rank is read from table 2, the factory sounds as they are */
     REQUIRE("every model costs less than MODAL's dearest on the host (factory sounds as they are)", mmax[1] < best && mmax[2] < best && mmax[3] < best);
     REQUIRE("a plain STRING costs less than SYMP on the host (factory sounds)", mmax[1] < mmax[3]);

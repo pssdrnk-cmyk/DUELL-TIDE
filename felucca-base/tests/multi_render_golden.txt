@@ -68,6 +68,7 @@
 # are unchanged. Proof of the cause: ROOM_OFF=1 (the setting at 0 for the multis too) gave all 108 hashes of before (WSL).
 # Joined with the engine cuts: M04 M07 M11 M14, the multis both changes touch, are made again (twelve); with ROOM_OFF=1 all 108 are the hashes of the cuts alone (0602c1af).
 # b25, on purpose, 9 renders: the factory 303s' accents snap (ENV 2 ATK 0, voice.c acid_accent), M09 M10 M11 hold them; every other line is unchanged
+# b27: PHYS renders with less arithmetic (tests/golden.txt): the 9 renders of the three scenes that play it (S07, X07, S17) re-made once; the others are unchanged.
 M01 f0 573b6f55408f58cf
 M01 f63 b9bdc6e2748d8bb2
 M01 f127 da33e6970fc5cee6
@@ -134,9 +135,9 @@ S05_DEAD_BUFFER f127 2bce166ff832fe43
 S06_ACID_ETHER f0 7772d77d40648121
 S06_ACID_ETHER f63 c8b9c3bc909c7ce8
 S06_ACID_ETHER f127 1983c93e56c211b1
-S07_COLD_CHAPEL f0 293f0cd4f9fe4d01
-S07_COLD_CHAPEL f63 4854879fba394c7d
-S07_COLD_CHAPEL f127 12eb1fc1b8cc9e7d
+S07_COLD_CHAPEL f0 5ec9b0c431e274d4
+S07_COLD_CHAPEL f63 c101505ec67cd103
+S07_COLD_CHAPEL f127 9ff74594b7c7bd06
 S08_GARGLE_ACID f0 a63ac8d3cb3ed01f
 S08_GARGLE_ACID f63 6fd0a5d2a1e80fa6
 S08_GARGLE_ACID f127 10123b875c37b814
@@ -161,9 +162,9 @@ S16_TEST_4_MIX f127 954b80b2b1405009
 X06_TINE_STRINGS f0 8d3eac7e82a61b7c
 X06_TINE_STRINGS f63 17db4c27b4f77f20
 X06_TINE_STRINGS f127 be269b0cd30405f7
-X07_BOWL_AND_WIND f0 9d895a974e1a53c3
-X07_BOWL_AND_WIND f63 189095c0c16ec57e
-X07_BOWL_AND_WIND f127 3946817e408d2135
+X07_BOWL_AND_WIND f0 aa4a089b17c0732e
+X07_BOWL_AND_WIND f63 0de6e824e8edff2e
+X07_BOWL_AND_WIND f127 136f4c3da787cb2a
 X14_SEVENOAKS f0 b546be8dc1fa6cfe
 X14_SEVENOAKS f63 1612bf328cc29355
 X14_SEVENOAKS f127 1383906a8f1046f2
@@ -173,6 +174,6 @@ X13_BASILDON f127 d140265d035c361b
 X08_MONO_DUEL f0 3e1b09a1e8edc96f
 X08_MONO_DUEL f63 b8962e61613f5713
 X08_MONO_DUEL f127 5e8a939f48f876de
-S17_STRESS_TEST f0 34fa2425118575d0
-S17_STRESS_TEST f63 3f252e21bd370d1c
-S17_STRESS_TEST f127 b85c469f9a353bd4
+S17_STRESS_TEST f0 c2ff6f6fe5c61b34
+S17_STRESS_TEST f63 264e2727eae288ee
+S17_STRESS_TEST f127 d28a2ff64b6c42ba

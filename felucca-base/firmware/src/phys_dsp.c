@@ -250,14 +250,16 @@ static __attribute__((noinline)) void px_modal_exciter(px_modal_blk_t *B, px_mod
     uint32_t cut;
     uint64_t fr;
     int32_t ex;
+    B->strike = 0;
+    B->dust_thr = 0;
+    if (!bow && !M->trig && !(M->e1 | M->e2))            /* at rest (a struck note once the strike has rung out): px_modal_run does not read the rest */
+        return;
     /* exciter low-pass: cutoff = min(f 2^((b (2 - b) - 0.5) range / 12), 0.499). from the key's BRIT, not from b (the velocity's accent): a resonant low-pass swept across the modes
      * (and the strike's 1 / cut) made the level fall as the velocity rose, by up to 4 dB and more (VELOCITY_AFTERTOUCH_V1.md 10) */
     ex = (int32_t)(((int64_t)px_m(brightness, 131072 - brightness, 16) - 32768) * (bow ? 36 : 60) / 12);   /* octaves, Q16 */
     fr = ((uint64_t)f0c * (bow ? 4u : 2u) * px_exp2(ex)) >> 16;
     cut = fr > 2143260078u ? 2143260078u : fr < 65536u ? 65536u : (uint32_t)fr;
     px_svf_coef(&B->ex, cut, bow ? 179u : 384u);         /* q 0.7 / 1.5 */
-    B->strike = 0;
-    B->dust_thr = 0;
     if (bow) {                                           /* Dust: density 0.3 (5e-5 + (1 - 5e-5) b^4) */
         int32_t dn = px_m(brightness, brightness, 16), df;
         dn = px_m(dn, dn, 16);
@@ -432,17 +434,17 @@ static __attribute__((noinline)) void px_memb_block(px_modal_blk_t *B, px_modal_
     px_modes_done(M, i);
 }
 
-/* n (<= 32) samples: out[i] = the resonator (Q20), aux[i] = the exciter (Q20). The exciter first (skipped
+/* n (<= 32) samples: out[i] = the resonator (Q20), aux[i] = the exciter (Q20). 0: the exciter is at rest and aux was not written. The exciter first (skipped
  * once a strike has rung out), then the modes, one after the other through the block: a mode's values stay in the registers (b27; before, sample by sample, every mode
  * loaded and stored six words a sample) */
-static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *restrict out, int32_t *restrict aux, uint32_t n)
+static uint32_t px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *restrict out, int32_t *restrict aux, uint32_t n)
 {
     uint32_t i, k, nm = M->n, hit = 0;
     int32_t x[32];
     if (n > 32u)
         n = 32u;
     for (i = 0; i < n; i++)
-        out[i] = aux[i] = x[i] = 0;
+        out[i] = 0;
     if (B->dust_thr || B->strike || M->e1 || M->e2) {    /* ResonatorSvf<1>, low-pass, in the form of px_mode_t's note: v = h e1 + gh (in - e2) */
         int32_t e1 = M->e1, e2 = M->e2, v, lp, big = 0, gh = B->ex.gh, g = B->ex.g, h = (1 << 30) - (int32_t)(((int64_t)gh * B->ex.rpg + (1 << 28) - 1) >> 28);
         uint32_t rs = M->rng, thr = B->dust_thr;
@@ -510,6 +512,7 @@ static void px_modal_run(const px_modal_blk_t *B, px_modal_t *M, int32_t *restri
         M->s[k][0] = s1;
         M->s[k][1] = z;
     }
+    return hit;
 }
 
 /* ------------------------------------------------------------ String --- */

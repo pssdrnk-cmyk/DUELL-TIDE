@@ -29,7 +29,7 @@ TICKS_PER_US = 24.0                                    # TC_TICKS: TIMER4 (twoco
 BLOCK_US = 32 / 44100 * 1e6                            # one block of 32 samples
 INSTR_PER_US = 3281.25 / BLOCK_US                      # a stage that takes 1 us a block costs this many host instructions a sample (3281.25 = 100 % of a half buffer)
 PCT_INSTR = 32.8125                                    # host instructions a sample per 1 % of a half buffer (the CPU column)
-PHYS_CHARGE = 406                                      # budget.c BD_ENG for PHYS (the unit's COST-CAL row for MODAL, 405.5)
+PHYS_CHARGE = "MODAL, MEMB and STRNG 210, SYMP 330"   # budget.c BD_PHYS (b27, by model; 406 for all before)
 PHYS_HOST = {"MODAL": 1.00, "STRING": 0.48, "MEMB": 0.72, "SYMP": 0.86}   # tests/phys_cost_probe.c, table 2 (the dearest sound of each model against the dearest MODAL sound), 2026-11-05;
 PHYS_AUDIT = {"SYMP": 0.65, "STRING": 0.45}            # .. and the audit's wall-clock ratios (lane Q): SYMP 0.65 x MODAL, a plain string 0.35 .. 0.5 x
 SAFETY = 1.15                                          # the margin the proposed figures carry over the unit's mean (the budget table's own are the unit's mean, margin 1.00 for the caps)
@@ -274,7 +274,7 @@ def report_text(rows, est=None, stamp="", build="", libcalls=None, velocity=None
     phys = analyse_phys(rows)
     if phys["models"]:
         L += ["## Q14  PHYS: the cost of one more note by model", "",
-              f"One more note (3 keys against 1, one core, both parts the same factory sound), host instructions a sample; the budget charges {PHYS_CHARGE} for every PHYS note (the dearest, MODAL). "
+              f"One more note (3 keys against 1, one core, both parts the same factory sound), host instructions a sample; the budget charges {PHYS_CHARGE}. "
               "'Host' is the ratio to MODAL's dearest sound on the host (tests/phys_cost_probe.c); the audit's own wall-clock ratios were SYMP 0.65 and STRING 0.35 to 0.5.", "",
               "| model | sounds | dearest | mean | ratio to MODAL's dearest (unit) | host expects | proposal (dearest x 1.15, up to 5) |", "|---|---|---|---|---|---|---|"]
         for model, m in phys["models"].items():
@@ -286,8 +286,8 @@ def report_text(rows, est=None, stamp="", build="", libcalls=None, velocity=None
         if any(m.get("silent") for m in phys["models"].values()):
             L += ["", "A pair whose notes did not sound (no voices, or not more with 3 keys than with 1) is not a measurement: the unit played nothing, so 3 keys cost what 1 key costs. "
                   "Nothing here is to be taken from a model with 'not measured'."]
-        L += ["", "The charges are NOT changed by this report. If the unit agrees with the host (STRING and SYMP clearly under MODAL), a per-model row in budget.c BD_ENG for PHYS is the change; "
-              "it gives STRING and SYMP a third note on one core.", ""]
+        L += ["", "The charges are NOT changed by this report. The rows are budget.c BD_PHYS."
+              "", ""]
     if libcalls:
         L += ["## R14  library calls in the device build", "", libcalls, ""]
     if velocity:
