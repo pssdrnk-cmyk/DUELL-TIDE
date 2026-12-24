@@ -238,6 +238,11 @@ int main(void)
     expect("8 armed, no answer at start: NOANSWER, a strike", !tc_boot(1u, 0, 0) && tc.failed == TCR_NOANSWER && tc.strike && tc_nv.last == TCR_NOANSWER && tc_nv.state == 0);
     tc_host_start_ok = 1;
     tc_arm();
+    tc_host_supply = 0;
+    i = tc_host_starts;
+    expect("8 armed, the supply setup failed: core 1 not started, a strike", !tc_boot(1u, 0, 0) && !tc.up && tc_host_starts == i && tc.failed == TCR_NOANSWER && tc.strike && tc_nv.state == 0);
+    tc_host_supply = 7u | 15u << 8;
+    tc_arm();
     tc_boot(1u, 0, 0);
     tc_hold_clean();
     expect("8 a clean hold: OK in the record, held", !tc.up && tc_nv.last == TCR_OK && tc_nv.state == 0);

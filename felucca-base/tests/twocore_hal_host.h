@@ -63,7 +63,8 @@ static inline void tc_host_halt(void) { __atomic_store_n(&tc_host_live, 0, __ATO
 #define TC_TICKS_PER_US 24u
 #define TC_C1_START() tc_host_start()
 #define TC_C1_HALT() tc_host_halt()
-#define TC_SUPPLY_STOCK() (7u | 15u << 8)
+static uint32_t tc_host_supply = 7u | 15u << 8;         /* what the supply setup reads back (0: a step failed) */
+#define TC_SUPPLY_STOCK() tc_host_supply
 #include "../firmware/src/twocore.h"
 static tc_nv_t tc_nv;                                   /* (the unit's is in .noinit: hal/fm1_core1.h) */
 static int tc_host_start(void)

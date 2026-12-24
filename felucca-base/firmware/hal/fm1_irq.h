@@ -103,6 +103,7 @@ void fm1_fault_c(uint32_t *f)
     static volatile uint32_t in_fault;
     uint32_t i, count = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0;
     uint32_t early = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.early : 0;
+    uint32_t dbg = FM1_DBG_MSG;               /* (first: holding core 1 below clears the bus-invalid bits, and the record then lost why) */
     fm1_irq_off();
 #if DUELL_TWOCORE
     FM1_RESET_PREP();                         /* (DUELL_TWOCORE only: core 1 held first, hal/fm1_sys.h; nothing in every other build) */
@@ -115,7 +116,7 @@ void fm1_fault_c(uint32_t *f)
     fm1_crash.pc = f[16];
     fm1_crash.rets = f[25];
     fm1_crash.emu = FM1_EMU_MSG;
-    fm1_crash.dbg = FM1_DBG_MSG;
+    fm1_crash.dbg = dbg;
     fm1_crash.sp = f[24];
     fm1_crash.psr = f[20];
     fm1_crash.icfg = f[21];
