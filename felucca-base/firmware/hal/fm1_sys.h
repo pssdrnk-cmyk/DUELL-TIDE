@@ -20,6 +20,9 @@
 #include <stdint.h>
 #include "fm1_cc.h"
 
+/* FM1_KEEP(x): an empty asm (no instruction) that makes x a register the compiler knows nothing about: a constant stays in its register through a loop
+ * instead of being loaded again in every sample (voice.c, filter 1's loops) */
+#define FM1_KEEP(x) __asm__("" : "+r"(x))
 #define FM1_P33_CON (*(volatile uint32_t *)0x13E08u)
 #define FM1_P33_DAT (*(volatile uint32_t *)0x13E0Cu)
 #define FM1_RST_SRC (*(volatile uint32_t *)0x100C0u)

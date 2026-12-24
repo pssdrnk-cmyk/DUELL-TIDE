@@ -1088,9 +1088,11 @@ static int32_t env_tick(track_t *t, voice_t *v)
  * part's own (core.h pscr[]): two parts' blocks share nothing here */
 static __attribute__((noinline)) void spread_clear(int32_t *sbuf)
 {
-    uint32_t i;
-    for (i = 0; i < CTL; i++)
-        sbuf[i] = 0;
+    int32_t *e = sbuf + CTL;
+    do {                                                /* (eight a turn: also every voice's scratch block in the chain, voice_chain.c chain_raw) */
+        sbuf[0] = sbuf[1] = sbuf[2] = sbuf[3] = sbuf[4] = sbuf[5] = sbuf[6] = sbuf[7] = 0;
+        sbuf += 8;
+    } while (sbuf != e);
 }
 static __attribute__((noinline)) void spread_sum(int32_t *out, const int32_t *sbuf)
 {
@@ -1257,19 +1259,135 @@ static __attribute__((noinline)) void acid_lad(voice_t *v, int32_t *buf, uint32_
     v->s[4] = hx; v->s[5] = hy; v->s[6] = fx1; v->s[7] = fy; v->s[0] = ox; v->s[1] = oy;
     v->ufw[0] = (int16_t)b0; v->ufw[1] = (int16_t)(kr >> 3); v->ufw[2] = (int16_t)(g2 >> 3);
 }
-/* one voice's block through the filter, in place: uc the effective cut (Q8 dial steps), p the part's values (RES MODE SLOPE); WAVE ACID / ACSQ take acid_lad instead (uf_filt) */
+/* Filter 1's loops (b24; the numbers of the one general loop they replace, bit for bit: tests/uf_test.c LOOPS keeps that loop as the reference). One call is ONE 12 dB stage over the block, in
+ * place: b holds twice the stage's output, so b / 2 is the next stage's input as it was. 24 dB is the same stage run twice: one stage fits the unit's registers, the two in one loop did not.
+ * A loop returns the block's peak; the soft knee is a pass of its own after the last stage, run only when the peak is above it. The block is always CTL samples */
+#ifdef FM1_KEEP                                         /* (hal/fm1_sys.h, the unit; the host has no hal: there the same code without it) */
+#define UF_KEEP(x) FM1_KEEP(x)
+#else
+#define UF_KEEP(x) (void)0
+#endif
+#define UF_LIM 150000                                   /* the integrators' clamp */
+static inline int32_t uf_lim(int32_t v, int32_t lo, int32_t hi) { v = v > hi ? hi : v; return v < lo ? lo : v; }   /* (clamp() as two instructions on the unit) */
+/* a steady low-pass: the output is the low-pass itself */
+static __attribute__((noinline)) int32_t uf_lp(int32_t *b, int32_t *s, const tsvf_t *f)
+{
+    int32_t s1 = s[0], s2 = s[1], b1 = f->b1, a2 = f->a2, a3 = f->a3, sh = f->sh, r = 1 << (sh - 1), hi = UF_LIM, lo = -UF_LIM, pk = 0, *e = b + CTL;
+    UF_KEEP(hi);
+    UF_KEEP(lo);
+    do {
+        int32_t v3 = (*b >> 1) - s2, d1 = (b1 * s1 + a2 * v3 + r) >> sh, d2 = (a2 * s1 + a3 * v3 + r) >> sh, y;
+        s1 = uf_lim(s1 + 2 * d1, lo, hi);
+        d2 = 2 * d2 + s2;                               /* 2 v2 - s2 */
+        y = d2 + s2;                                    /* 2 v2 */
+        s2 = uf_lim(d2, lo, hi);
+        *b++ = y;
+        UF_KEEP(b);
+        y = y < 0 ? -y : y;
+        pk = y > pk ? y : pk;
+    } while (b != e);
+    s[0] = s1;
+    s[1] = s2;
+    return pk;
+}
+/* MODE between LP and BP, not moving: cb the band-pass's weight, cl the low-pass's (Q10), k the stage's damping */
+static __attribute__((noinline)) int32_t uf_lb(int32_t *b, int32_t *s, const tsvf_t *f, int32_t k, int32_t cb, int32_t cl)
+{
+    int32_t s1 = s[0], s2 = s[1], b1 = f->b1, a2 = f->a2, a3 = f->a3, sh = f->sh, r = 1 << (sh - 1), hi = UF_LIM, lo = -UF_LIM, pk = 0, *e = b + CTL;
+    UF_KEEP(hi);
+    UF_KEEP(lo);
+    do {
+        int32_t v3 = (*b >> 1) - s2, d1 = (b1 * s1 + a2 * v3 + r) >> sh, v2 = (a2 * s1 + a3 * v3 + r) >> sh, v1 = s1 + d1, y;
+        s1 = uf_lim(v1 + d1, lo, hi);
+        d1 = v2;
+        v2 += s2;
+        s2 = uf_lim(v2 + d1, lo, hi);
+        y = ((cb * ((k * v1) >> 12) + cl * v2) >> 9) & ~1;   /* twice the Q10 sum */
+        *b++ = y;
+        UF_KEEP(b);
+        y = y < 0 ? -y : y;
+        pk = y > pk ? y : pk;
+    } while (b != e);
+    s[0] = s1;
+    s[1] = s2;
+    return pk;
+}
+/* any MODE, and while the weights move: w their ramp (input, band-pass, low-pass: Q15, and their steps a sample), k the stage's damping */
+static __attribute__((noinline)) int32_t uf_mix(int32_t *b, int32_t *s, const tsvf_t *f, int32_t k, const int32_t *w)
+{
+    int32_t s1 = s[0], s2 = s[1], b1 = f->b1, a2 = f->a2, a3 = f->a3, sh = f->sh, r = 1 << (sh - 1), hi = UF_LIM, lo = -UF_LIM, pk = 0, *e = b + CTL;
+    int32_t ax = w[0], ab = w[1], al = w[2], dx = w[3], db = w[4], dl = w[5];
+    UF_KEEP(hi);
+    UF_KEEP(lo);
+    do {
+        int32_t x = *b >> 1, v3 = x - s2, d1 = (b1 * s1 + a2 * v3 + r) >> sh, v2 = (a2 * s1 + a3 * v3 + r) >> sh, v1 = s1 + d1, y;
+        s1 = uf_lim(v1 + d1, lo, hi);
+        d1 = v2;
+        v2 += s2;
+        s2 = uf_lim(v2 + d1, lo, hi);
+        ax += dx;
+        ab += db;
+        al += dl;
+        y = (((ax >> 5) * x + (ab >> 5) * ((k * v1) >> 12) + (al >> 5) * v2) >> 9) & ~1;
+        *b++ = y;
+        UF_KEEP(b);
+        y = y < 0 ? -y : y;
+        pk = y > pk ? y : pk;
+    } while (b != e);
+    s[0] = s1;
+    s[1] = s2;
+    return pk;
+}
+static inline __attribute__((always_inline)) void uf_copy(int32_t *o, const int32_t *b)
+{
+    int32_t *e = o + CTL;
+    do {
+        *o++ = *b++;
+        UF_KEEP(o);
+        UF_KEEP(b);
+    } while (o != e);
+}
+/* the second stage's output b slid towards the first's, y: w the second's share (of 32), dw its step a sample; the peak, as the loops */
+static inline __attribute__((always_inline)) int32_t uf_share(int32_t *b, const int32_t *y, int32_t w, int32_t dw)
+{
+    int32_t pk = 0, *e = b + CTL;
+    do {
+        int32_t a = *y++ >> 1, c = *b >> 1;
+        w += dw;
+        c = (a + (((c - a) * w) >> 5)) * 2;
+        *b++ = c;
+        UF_KEEP(b);
+        UF_KEEP(y);
+        c = c < 0 ? -c : c;
+        pk = c > pk ? c : pk;
+    } while (b != e);
+    return pk;
+}
+/* one stage by the loop that fits: kind 2 a steady low-pass, 1 a steady LP .. BP, 0 any */
+static __attribute__((noinline)) int32_t uf_stage(int32_t *b, int32_t *s, const tsvf_t *f, int32_t k, const int32_t *w, uint32_t kind)
+{
+    return kind == 2u ? uf_lp(b, s, f) : kind ? uf_lb(b, s, f, k, w[1] >> 5, w[2] >> 5) : uf_mix(b, s, f, k, w);
+}
+/* the soft knee over the block (range X, tools/ram_fns_x.py) */
+static __attribute__((noinline)) void uf_knee(int32_t *b)
+{
+    uint32_t i;
+    for (i = 0; i < CTL; i++)
+        b[i] = soft_knee(b[i], UF_KNEE);
+}
+/* one voice's block through the filter, in place: uc the effective cut (Q8 dial steps), p the part's values (RES MODE SLOPE); WAVE ACID / ACSQ take acid_lad instead (uf_filt). n is always CTL (the loops do not read it) */
 static __attribute__((noinline)) void uf_run(voice_t *v, int32_t *buf, uint32_t n, int32_t uc, const int16_t *p)
 {
-    tsvf_t f, g;
-    uint32_t i, s24 = p[P_FREED] == 2, run2, lp;
-    int32_t md = clamp(p[P_FREEC], 0, UF_HP), res = clamp(p[P_FREEB], 0, 127), k1 = s24 ? UF_K24A : UF_KM(res, 1956u), k2 = UF_K24BM(res, 1486u);
+    tsvf_t f;
+    uint32_t i, s24 = p[P_FREED] == 2, two, kind, was = v->uft;
+    int32_t md = clamp(p[P_FREEC], 0, UF_HP), res = clamp(p[P_FREEB], 0, 127), k = s24 ? UF_K24A : UF_KM(res, 1956u);
     int32_t bl = 0, blend = 0;                           /* MORPH: the two ends' SLOPEs cross-faded, 0 (12 dB) .. 32 (24 dB) */
     int32_t wb = md <= 64 ? md << 4 : ((UF_HP - md) * 65) >> 2, wl = md < 64 ? 1024 - wb : 0, wh = md > 64 ? 1024 - wb : 0;   /* MODE: LP .. BP
                                                          * .. HP (Q10; 1024 / 63 a step above BP, no divide) */
     int32_t gl = uc < UF_KZ ? uc : UF_KZ, gt = UF_TOP - uc < UF_KZ ? UF_TOP - uc : UF_KZ, idx = 40 + ((uc * 99) >> 6);
     int32_t cx = (wh * gt) >> 10, cb = ((((wb * gl) >> 10) * gt) >> 10) - cx, cl = ((wl * gl) >> 10) - cx;   /* the output: cx x + cb band-pass
                                                          * + cl low-pass (Q10; the kill zones in them), this block's */
-    int32_t a1 = v->uf[0], a2 = v->uf[1], b1 = v->uf[2], b2 = v->uf[3], ax, ab, al, dx, db, dl, fd = 0, xg, rf, rg = 0;
+    int32_t w[6], y1[CTL], fd = 0, pk;
     if (v->msl) {                                        /* (v->msl: the part's MXF slope weight, bit 15 set when the other end is 24 dB; track_render sets it) */
         int32_t b24 = v->msl & 0x8000u ? 32 : 0;
         bl = s24 ? 32 : 0;
@@ -1277,56 +1395,43 @@ static __attribute__((noinline)) void uf_run(voice_t *v, int32_t *buf, uint32_t 
         s24 = bl >= 32;
         blend = bl > 0 && bl < 32;
         if (blend)
-            k1 = UF_KM(res, 1956u) + (((UF_K24A - UF_KM(res, 1956u)) * bl) >> 5);   /* (the first stage's damping between the two) */
+            k = UF_KM(res, 1956u) + (((UF_K24A - UF_KM(res, 1956u)) * bl) >> 5);   /* (the first stage's damping between the two) */
     }
-    if (!v->uft) {                                      /* from rest: no ramp */
-        a1 = a2 = 0;
+    if (!was) {                                         /* from rest: no ramp */
+        v->uf[0] = v->uf[1] = 0;
         v->ufw[0] = (int16_t)cx; v->ufw[1] = (int16_t)cb; v->ufw[2] = (int16_t)cl;
-    } else if (!blend && !v->msl && v->uft != 1u + s24) {   /* (a morph that already faded the second stage out: no second fade at its rounded end) */
+    } else if (!blend && !v->msl && was != 1u + s24) {   /* (a morph that already faded the second stage out: no second fade at its rounded end) */
         fd = s24 ? 1 : -1;                              /* SLOPE turned while sounding: the second stage fades in (out) over the block */
     }
-    if (!cx && !a1 && !a2 && (!v->uft || (uint32_t)(buf[0] + 32) <= 64u))
-        a2 = buf[0] >> 1;                               /* (no high-pass share: the low-pass charged with the signal, no step at the start. At the start only, or while there is next to no signal (a slow
+    if (!cx && !v->uf[0] && !v->uf[1] && (!was || (uint32_t)(buf[0] + 32) <= 64u))
+        v->uf[1] = buf[0] >> 1;                         /* (no high-pass share: the low-pass charged with the signal, no step at the start. At the start only, or while there is next to no signal (a slow
                                                          * attack): nearly shut, both states can pass 0 under a sounding note, and the charge was then a click, b22) */
-    if ((s24 || blend) && v->uft != 2u) {               /* the second stage starts: charged with the first's low-pass */
-        b1 = 0;
-        b2 = a2;
+    two = s24 || blend;
+    v->uft = (uint8_t)(1u + two);
+    if (two && was != 2u) {                             /* the second stage starts: charged with the first's low-pass */
+        v->uf[2] = 0;
+        v->uf[3] = v->uf[1];
     }
-    v->uft = (uint8_t)(1u + (s24 || blend));
-    run2 = s24 || blend || fd;
-    xg = fd > 0 ? 0 : 32;
-    uf_coef(&f, idx, k1);
-    rf = 1 << (f.sh - 1);
-    if (run2)
-        uf_coef(&g, idx, k2), rg = 1 << (g.sh - 1);
-    ax = v->ufw[0] * 32; ab = v->ufw[1] * 32; al = v->ufw[2] * 32;   /* (CTL 32: the weights ramp, Q15, exactly onto this block's) */
-    dx = cx - v->ufw[0]; db = cb - v->ufw[1]; dl = cl - v->ufw[2];
-    lp = !(dx | db | dl | cx | cb) && cl == 1024;      /* a steady low-pass: its output is the low-pass itself (the plain loop's cost) */
-    for (i = 0; i < n; i++) {
-        int32_t x = buf[i] >> 1, v3 = x - a2, v1 = a1 + ((f.b1 * a1 + f.a2 * v3 + rf) >> f.sh), v2 = a2 + ((f.a2 * a1 + f.a3 * v3 + rf) >> f.sh), y = v2;
-        a1 = clamp(2 * v1 - a1, -150000, 150000);
-        a2 = clamp(2 * v2 - a2, -150000, 150000);
-        if (!lp) {
-            ax += dx; ab += db; al += dl;
-            y = ((ax >> 5) * x + (ab >> 5) * ((k1 * v1) >> 12) + (al >> 5) * v2) >> 10;
-        }
-        if (run2) {                                     /* 24 dB: the same MODE again */
-            int32_t z = clamp(y, -65536, 65536), u3 = z - b2, u1 = b1 + ((g.b1 * b1 + g.a2 * u3 + rg) >> g.sh), u2 = b2 + ((g.a2 * b1 + g.a3 * u3 + rg) >> g.sh);
-            b1 = clamp(2 * u1 - b1, -150000, 150000);
-            b2 = clamp(2 * u2 - b2, -150000, 150000);
-            u2 = lp ? u2 : ((ax >> 5) * z + (ab >> 5) * ((k2 * u1) >> 12) + (al >> 5) * u2) >> 10;
-            if (fd) {
-                xg += fd;
-                u2 = y + (((u2 - y) * xg) >> 5);
-            } else if (blend) {
-                u2 = y + (((u2 - y) * bl) >> 5);
-            }
-            y = u2;
-        }
-        buf[i] = soft_knee(y * 2, UF_KNEE);
-    }
+    w[0] = v->ufw[0] * 32; w[1] = v->ufw[1] * 32; w[2] = v->ufw[2] * 32;   /* (CTL 32: the weights ramp, Q15, exactly onto this block's) */
+    w[3] = cx - v->ufw[0]; w[4] = cb - v->ufw[1]; w[5] = cl - v->ufw[2];
     v->ufw[0] = (int16_t)cx; v->ufw[1] = (int16_t)cb; v->ufw[2] = (int16_t)cl;
-    v->uf[0] = a1; v->uf[1] = a2; v->uf[2] = b1; v->uf[3] = b2;
+    kind = w[3] | w[4] | w[5] | cx ? 0 : cb || cl != 1024 ? 1 : 2;   /* (uf_stage) */
+    uf_coef(&f, idx, k);
+    pk = uf_stage(buf, v->uf, &f, k, w, kind);
+    if (two || fd) {                                    /* 24 dB: the same MODE again */
+        if (blend | fd)                                 /* (the first stage alone, for the mix below) */
+            uf_copy(y1, buf);
+        if (pk > 131072)                                /* (the second stage's input at +-65536) */
+            for (i = 0; i < CTL; i++)
+                buf[i] = clamp(buf[i], -131072, 131072);
+        k = UF_K24BM(res, 1486u);
+        uf_coef(&f, idx, k);
+        pk = uf_stage(buf, v->uf + 2, &f, k, w, kind);
+        if (blend | fd)                                 /* the second stage's share, of 32: the MORPH's, or a line over the block (in, out) */
+            pk = uf_share(buf, y1, blend ? bl : fd > 0 ? 0 : 32, fd);
+    }
+    if (pk > UF_KNEE)
+        uf_knee(buf);
 }
 /* filter 1 on a voice's block: ACID's diode ladder on WAVE ACID / ACSQ, else the multimode filter */
 static inline __attribute__((always_inline)) void uf_filt(voice_t *v, int32_t *buf, uint32_t n, int32_t uc, const int16_t *p, uint32_t acid)
@@ -1358,9 +1463,10 @@ static __attribute__((noinline)) void uf_voice(const engine_t *e, track_t *t, vo
  * bypass (MODE LP, the effective cut at the open end) is dry; the filter one step below is a low-pass near 16 kHz with its own phase and
  * soft knee, and it starts from rest: the step between the two would be ~4 x the music's sharpest. A voice that crosses the edge while it
  * sounds has one block cross-faded: in = the filter starts (from rest) and the block goes from the dry signal to the filter's;
- * out = the filter runs one more block at the open end and the block goes from it to the dry signal. Out of line, in the flash (uf_run and
- * uf_voice, hot, are untouched); a voice that never crosses, and a note's start, play bit for bit as without it. v->uft 3: bypassed while sounding
- * (the next filtered block fades in); 0: from rest (a new note) */
+ * out = the filter runs one more block at the open end and the block goes from it to the dry signal. Out of line, in the flash, as
+ * uf_voice: with CHAIN_ALL a voice's filter and its bypass edge run in the voice chain (voice_chain.c chain_f1), and these two only in the fade of an engine switch (at most 4 blocks) from an
+ * ANALOG sound with the filter bypassed to a sound whose P_E0 is ACID_WAVE or more: track_render's `acid` is read before the fade puts the old values back, chain_f1_on asks after.
+ * A voice that never crosses, and a note's start, play bit for bit as without it. v->uft 3: bypassed while sounding (the next filtered block fades in); 0: from rest (a new note) */
 #define UF_BYP 3u
 static __attribute__((noinline)) void uf_edge(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, const vmod_t *m, int32_t uc, int in)
 {
