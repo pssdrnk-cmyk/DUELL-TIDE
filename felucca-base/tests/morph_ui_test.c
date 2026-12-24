@@ -429,7 +429,7 @@ static void t_editb(void)
     pos = preset_pos(&total);
     preset_go(pos);
     frames(32);
-    sl = slot_of(&trk[0]);
+    sl = slot_home(&trk[0]);                            /* (b24: where SAVE writes a factory sound: the next free U place) */
     live_b();
     k = knob_of(P_ATK);
     turn(EN_K1 + k, 5);
@@ -450,7 +450,7 @@ static void t_editb(void)
     }
     memcpy(pa, trk[0].p, sizeof pa);
     ok = up_used(sl) && !strncmp(ui.msg, "SAVED", 5) && n == 2u && (pt_raw(sl)[4] & PTF_MB);   /* (PT_VER 4: End B and its marks in the record's MBV block) */
-    turn(EN_PRESET, -1);                                /* (back to the factory sound before it: the place after a saved sound is an empty USER slot, which loads nothing) */
+    turn(EN_PRESET, -1);                                /* (back to the factory sound before it) */
     frames(32);
     expect("(control) another sound: no hand-set values", morph_edits(0, ed) == 0u);
     turn(EN_PRESET, 1);                                 /* (on again: the saved slot) */
@@ -1193,7 +1193,7 @@ static void t_item154(void)
             break;
     }
     ok_load = n < tot && !trk[0].eng_req && trk[0].p[P_TWTYPE] != 0;
-    expect("item 154: #17 SYNC BASS (ANALOG, TWIN on) is on part 1", ok_load);
+    expect("item 154: SYNC BASS (ANALOG, TWIN on) is on part 1", ok_load);
     go_title("LFO 1 DEST");
     frames(64);
     turn(EN_K2, 17); frames(64); turn(EN_K3, 11); frames(64); turn(EN_K4, 11); frames(64);       /* the owner's page: MULTI CUTOFF 17 %, AMP 11 % */
@@ -1240,8 +1240,8 @@ static void t_item154(void)
 }
 
 /* ---------------------------------------------------------------- SAVE HELD --- */
-/* 0.2.17: ONE list of 128 slots (a slot is its saved record, else its factory sound). Hold SAVE: OVERWRITE #NN, the slot the part's sound came from,
- * K1 picks another; OCT+ writes it, End B and AMOUNT with it. There is no 'new' sound, no shadow copy and no NAME screen. */
+/* 0.2.17: ONE list. Hold SAVE: a factory sound is saved as the next free U place, a saved one over itself (b24; until then over the slot it came from),
+ * K1 picks another; OCT+ writes it, End B and AMOUNT with it. There is no shadow copy and no NAME screen. */
 static void t_save(void)
 {
     int ok_both;
@@ -1258,28 +1258,29 @@ static void t_save(void)
     pos = preset_pos(&total);
     preset_go(pos);                                     /* (a factory sound, as the browser loads it) */
     frames(32);
-    sl = slot_of(&trk[0]);
+    sl = slot_home(&trk[0]);
     e = trk[0].eng_req;
     memcpy(fac, trk[0].p, sizeof fac);
     trk[0].p[P_REL] = (int16_t)(trk[0].p[P_REL] > 60 ? 10 : 90);   /* (the user's edit) */
     turn(EN_K4, 20);
     turn(EN_K2, MORPH_DET); settle();                   /* ROLL B at AMOUNT 45 */
     turn(EN_K1, 70);
-    expect("a factory sound is in its slot (the browse position), the list is the 128 slots and the 4 displaced places", sl == pos && total == UP_VSLOTS && sl < UP_SLOTS);
+    expect("a factory sound is at its place in the list, the list is the 188 factory sounds; SAVE's place is U26, which no factory sound has",
+           preset_at(pos) == slot_place(&trk[0]) && preset_at(pos) >= PL_FAC && slot_of(&trk[0]) < UP_SLOTS && total == DS_N && sl == OWN_SLOT[25] && sl != slot_of(&trk[0]));
     hold(B_SAVE);
-    expect("SAVE held on MORPH: the OVERWRITE dialog for part 1, offering the slot the sound came from (nothing saved yet); OCT- cancels",
+    expect("SAVE held on MORPH: the dialog for part 1, offering U26 (nothing saved yet); OCT- cancels",
            ui.confirm == CF_SAVE_OVER && ui.confirm_trk == 0u && ui.svs == sl && !up_count() && (press(B_OCTDN), !ui.confirm && !up_count()));
     hold(B_SAVE);
     press(B_OCTUP);
     memcpy(b0, endp(0, 1), P_COUNT);
     sd = seed_now(0, 1);
     am = mph[0].amount;
-    expect("  OCT+: SAVED #NN, still on MORPH; one record, in that slot; the part plays that slot now",
+    expect("  OCT+: SAVED U26, still on MORPH; one record, in that slot; the part plays that slot now",
            up_count() == 1u && up_used(sl) && !strncmp(ui.msg, "SAVED", 5) && str_eq(cur_page()->title, "MORPH") && trk[0].user == sl + 1u &&
            up_rec(sl)->engine == e && up_value(up_rec(sl), P_REL) == trk[0].p[P_REL]);
-    expect("the browser: the saved slot follows the factory sounds now, the empty USER slots after it (same length, the slot's number and the part's place unchanged)", preset_pos(&t2) == t2 - 1u - UP_NUSER && t2 == UP_VSLOTS && preset_at(t2 - 1u - UP_NUSER) == sl);
+    expect("the browser: the saved sound follows the 188 factory sounds (one more than before), the part is on it", preset_pos(&t2) == t2 - 1u && t2 == DS_N + 1u && preset_at(t2 - 1u) == sl);
     turn(EN_K4, -30);                                   /* AMOUNT 15, another B, another sound */
-    turn(EN_PRESET, -1);                                /* (the factory sound before it: the place after a saved sound is an empty USER slot) */
+    turn(EN_PRESET, -1);                                /* (the factory sound before it) */
     frames(32);
     expect("(control) another sound: End B is another roll", memcmp(endp(0, 1), b0, P_COUNT) != 0);
     turn(EN_PRESET, 1);                                 /* (on again: the saved slot) */
@@ -1289,23 +1290,23 @@ static void t_save(void)
            endb_same(mph[0].eng, endp(0, 1), b0) && seed_now(0, 1) == 0u && sd != 0u && mph[0].amount == am);
     hold(B_SAVE);
     press(B_OCTUP);
-    expect("SAVE held over it again: the same slot (no second one)", up_count() == 1u && up_used(sl) && !strncmp(ui.msg, "SAVED", 5) && preset_pos(&t2) == t2 - 1u - UP_NUSER);
+    expect("SAVE held over it again: the same slot (no second one)", up_count() == 1u && up_used(sl) && !strncmp(ui.msg, "SAVED", 5) && preset_pos(&t2) == t2 - 1u && t2 == DS_N + 1u);
     up_ui(1u, sl);                                      /* RESTORE */
     preset_go(pos);
     frames(32);
-    expect("RESTORE: the factory sound back in the slot; loading it gives the factory sound",
-           !up_count() && preset_at(pos) == sl && trk[0].user == 0u && slot_of(&trk[0]) == sl && !memcmp(trk[0].p, fac, sizeof fac));
+    expect("RESTORE: the saved sound gone from the list; loading the factory sound it was made from gives that, unchanged",
+           !up_count() && preset_pos(&t2) == pos && t2 == DS_N && trk[0].user == 0u && slot_place(&trk[0]) == preset_at(pos) && !memcmp(trk[0].p, fac, sizeof fac));
     confirm_open(CF_INIT_SOUND, 0u);
     press(B_OCTUP);
     hold(B_SAVE);
-    press(B_OCTUP);                                     /* (INIT SOUND is the engine's first sound: SAVE offers the slot it belongs to; OCT+ writes) */
-    expect("after INIT SOUND: SAVE held offers the slot of the engine's first sound; OCT+ saves it there (no NAME screen)",
+    press(B_OCTUP);                                     /* (INIT SOUND is the engine's first sound: SAVE offers the next free U place; OCT+ writes) */
+    expect("after INIT SOUND: SAVE held offers the next free U place; OCT+ saves it there (no NAME screen)",
            up_count() == 1u && !name_on() && !strncmp(ui.msg, "SAVED", 5) && trk[0].user != 0u && up_used(trk[0].user - 1u));
     SEL_BOTH = 1;
     hold(B_SAVE);
     ok_both = ui.confirm == CF_SAVE_OVER && ui.confirm_trk == 2u;
     press(B_OCTUP);
-    expect("TARGET BOTH on MORPH: OVERWRITE BOTH PATCHES, OCT+: SAVED 1+2 (each part over its own slot)",
+    expect("TARGET BOTH on MORPH: SAVE BOTH SOUNDS, OCT+: SAVED 1+2 (each part in a place of its own)",
            ok_both && str_eq(ui.msg, "SAVED 1+2") && up_count() == 2u && trk[0].user != 0u && trk[1].user != 0u && trk[0].user != trk[1].user);
 }
 

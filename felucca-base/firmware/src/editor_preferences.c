@@ -85,6 +85,20 @@ static uint32_t ed_ui_set(const uint8_t *a, uint32_t n)
     ui_redraw();
     return ed_ui_save();
 }
+#ifdef FELUCCA_FAVORITES
+/* the flags the editor asks for by row and index -> how many the row has: an engine's factory sounds; NENGINES the saved sounds in the bank's 128 slots, FAV_OWN_HI those in the slots
+ * past them (index = slot - UP_BANK) */
+static uint32_t ed_fav_n(uint32_t row) { return row == NENGINES ? UP_BANK : row == FAV_OWN_HI ? UP_SLOTS - UP_BANK : row < NENGINES ? ds_count(row) : 0u; }
+/* .. slot k of row NENGINES that holds no saved sound: the flag is its factory sound's (an editor from before the U numbers stars a slot) */
+static void ed_fav_at(uint32_t *row, uint32_t *k)
+{
+    uint32_t e, fk;
+    if (*row == NENGINES && !up_used(*k) && sl_fac(*k, &e, &fk)) {
+        *row = e;
+        *k = fk;
+    }
+}
+#endif
 static int ed_ui_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
     switch (cmd) {
@@ -100,12 +114,15 @@ static int ed_ui_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         return 1;
     case ED_FAV_GET:
 #ifdef FELUCCA_FAVORITES
-        if (n == 4u && a[0] <= NENGINES) {
+        if (n == 4u) {
             int32_t start = ed_rv(a + 1);
-            uint32_t limit = a[0] == NENGINES ? UP_BANK : ds_count(a[0]);   /* (the slot bits: the bank's 128; a place past them has its factory sound's flag) */
-            if (start >= 0 && a[3] && a[3] <= 32u && (uint32_t)start + a[3] <= limit) {
+            if (start >= 0 && a[3] && a[3] <= 32u && (uint32_t)start + a[3] <= ed_fav_n(a[0])) {
                 ed_b(0); ed_b(a[0]); ed_v(start); ed_b(a[3]);
-                for (uint32_t i = 0; i < a[3]; i++) ed_b(favorite_has(a[0], (uint32_t)start + i));
+                for (uint32_t i = 0; i < a[3]; i++) {
+                    uint32_t row = a[0], k = (uint32_t)start + i;
+                    ed_fav_at(&row, &k);
+                    ed_b(favorite_has(row, k));
+                }
                 return 1;
             }
         }
@@ -116,11 +133,12 @@ static int ed_ui_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         return 1;
     case ED_FAV_SET:
 #ifdef FELUCCA_FAVORITES
-        if (n == 4u && a[0] <= NENGINES && a[3] <= 1u) {
+        if (n == 4u && a[3] <= 1u) {
             int32_t preset = ed_rv(a + 1);
-            uint32_t limit = a[0] == NENGINES ? UP_BANK : ds_count(a[0]);   /* (the slot bits: the bank's 128; a place past them has its factory sound's flag) */
-            if (preset >= 0 && (uint32_t)preset < limit) {
-                favorite_set(a[0], (uint32_t)preset, a[3]);
+            if (preset >= 0 && (uint32_t)preset < ed_fav_n(a[0])) {
+                uint32_t row = a[0], k = (uint32_t)preset;
+                ed_fav_at(&row, &k);
+                favorite_set(row, k, a[3]);
                 ui_redraw();
                 ed_b(ed_ui_save()); ed_b(a[0]); ed_v(preset); ed_b(a[3]);
                 return 1;

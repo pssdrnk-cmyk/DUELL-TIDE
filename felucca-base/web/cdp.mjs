@@ -26,7 +26,7 @@ async function stop(proc, dir, exited) {
 // One start. It stops waiting the moment Chrome has exited, else after 30 s; the error says why (exit code, the end of Chrome's stderr).
 async function start() {
   const dir = await mkdtemp(join(tmpdir(), "duell-chrome-"));
-  const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars=false"];
+  const args = ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-dev-shm-usage", "--mute-audio", "--hide-scrollbars=false"];
   if (process.env.CI) args.push("--no-sandbox");   // (a CI runner: the sandbox needs user namespaces, which the runner image may restrict)
   const proc = spawn(CHROME, [...args, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: process.platform !== "win32" });
   let err = "";

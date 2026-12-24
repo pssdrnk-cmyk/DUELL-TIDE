@@ -202,6 +202,16 @@ class InfoTests(Base):
         self.assertFalse(i.tide)
         j = jd.parse_info([*a, 0x5B, 1, 1, 0x4F, 1, 1, 0x44, 1, 1])      # the tags after 0x4B: BYPASS, the MORPH view, TIDE (this firmware sends them last)
         self.assertTrue(j.tide and j.tags[0x44] == [1] and j.tags[0x4F] == [1])
+        self.assertFalse(j.numbers)
+        own = [101, 13, 150]                                             # b24 (bit 3): U1, U2, U3 are these slots; the messages say so
+        v14 = lambda v: [(v + 8192) & 127, (v + 8192) >> 7]
+        class Unit:
+            def request(self, cmd, args, timeout):
+                return [*a, 0x44, 1, 15] if cmd == jd.CMD_INFO else [1, 25, *v14(150), 126, 24, *v14(len(own)), *[x for k in own for x in v14(k)]]
+        self.assertTrue(jd.read_info(Unit()).numbers)
+        self.assertEqual([jd.object_label(jd.PATCH_KEY0 + k) for k in own], ["patch U1", "patch U2", "patch U3"])
+        jd.OWN_ORDER[:] = []
+        self.assertEqual(jd.object_label(jd.PATCH_KEY0 + 13), "patch #14")
         for bad in ([], [0, 1], [*s("DUELL 1.0"), 3, 1, 1, 1, 1, *s("A")]):
             with self.assertRaises(jd.DuellError):
                 jd.parse_info(bad)

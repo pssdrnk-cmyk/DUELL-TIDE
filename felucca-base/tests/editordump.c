@@ -350,6 +350,14 @@ int main(void)
         fe = ds_list_at(k >= UP_BANK ? k - UP_NUSER : k, &fk);
         printf("%s[%u,%u]", k ? "," : "", (unsigned)fe, (unsigned)fk);
     }
+    /* b24: the numbers the unit shows (tools/sound_numbers.json): SHOW: sound #n + 1 as [engine, factory index]; OWN: the slot of Un + 1, the first OWN_SAVE of them can hold a saved sound at
+     * once, a new sound takes the first free one from OWN_FIRST on. (The editor asks the unit for both, cmd 92: these are the simulated unit's and the backup page's) */
+    printf("],\n\"SHOW\":[");
+    for (k = 0; k < DS_N; k++)
+        printf("%s[%u,%u]", k ? "," : "", (unsigned)DS_SOUNDS[DS_SHOW[k]].eng, (unsigned)(DS_SHOW[k] - DS_ENG_AT[DS_SOUNDS[DS_SHOW[k]].eng]));
+    printf("],\n\"OWN_FIRST\":%u,\"OWN_SAVE\":%u,\"OWN\":[", (unsigned)OWN_FIRST, (unsigned)OWN_SAVE);
+    for (k = 0; k < UP_SLOTS; k++)
+        printf("%s%u", k ? "," : "", (unsigned)OWN_SLOT[k]);
     printf("],\n\"INS\":[");                            /* the INSERT's A B C by TYPE 0..8 */
     for (i = 0; i < NELEM(N_ITYPE); i++) {
         printf("%s[", i ? "," : "");

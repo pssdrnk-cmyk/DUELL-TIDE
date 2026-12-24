@@ -2,13 +2,16 @@
 // DUELL editor: the unit as the editor sees it. Reads both parts and the globals, writes parameters (coalesced, one request at a time through
 // the link), follows the unit by WATCH pushes, loads and stores patches, loads and saves multis, reads and sets MENU settings.
 // No DOM: editor/test_editor.mjs runs it against the simulated unit.
-import { CMD, v14, rv14, cstr, parseInfo, parseTrackQuery, parseTrackDump, parseDump, parseNames, parseUpList, parseMenu, parseLearn, parseStep, stepBytes, xReadArgs, xWriteArgs, parseXReply, parseMotion, motionSetArgs, motionDeleteArgs, MOTION_ERR, slotLabel, SLOTS_OLD, SLOTS_WIDE } from "./proto.js";
+import { CMD, v14, rv14, cstr, parseInfo, parseTrackQuery, parseTrackDump, parseDump, parseNames, parseUpList, parseMenu, parseLearn, parseStep, stepBytes, xReadArgs, xWriteArgs, parseXReply, parseMotion, motionSetArgs, motionDeleteArgs, MOTION_ERR, slotLabel, SND, parseFactory, parseOwn, parsePlayed, parseValues, SLOTS_OLD, SLOTS_WIDE } from "./proto.js";
 import { lo7, hi7, join7 } from "./modbypass.js";
 import { L, ID, P_E0, NX, X, descOf, xdescOf, xDefaults, clampTo } from "./layout.js";
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "../fm1backup.js";
 import { multiObjId, multiSlotsOf } from "./duellbackup.js";
 
 export const UP_SLOTS = SLOTS_OLD;   // the patch slots of a unit WITHOUT INFO 44 01 bit 2, ids 0..127 (DUELL 0.2.17: one list; a slot is its saved record or else the factory sound at that place of the list); a b12 unit has 175 (unit.nslots)
+// b24 (INFO 44 01 bit 3, `numbered`): an entry of the patch list has an id. Below 192 it is a slot, as ever: here a sound the player saved, shown as U1, U2 .. FAC + n is factory sound #n + 1, which
+// has no slot of its own: it is loaded with PRESET and is there also when a saved sound has its slot. On a unit without the bit every id is a slot and shows its place in the list, as before
+export const FAC = 256;
 export class UnitError extends Error { constructor(msg, rc) { super(msg); this.rc = rc; } }
 // the filter cutoffs (fmt 23 FILT: the multimode filter's CUT, 0..82; fmt 5 CUTOFF: an engine's own) move in steps of at most this many per write (see queueWrite)
 const slewOf = (d) => (d && !d.names && (d.fmt === 23 || d.fmt === 5) ? Math.max(2, Math.round((d.max - d.min) / 24)) : 0);
@@ -29,7 +32,35 @@ export class Unit {
   // b12 (INFO 44 01 bit 2): 192 slots, ids 0..191; a slot k >= 128 is addressed by SLOT_HI [1] (cmd 90, no reply) right before the command and k - 128 in the slot byte
   get wide() { return !!this.info?.slots175; }
   get nslots() { return this.wide ? SLOTS_WIDE : SLOTS_OLD; }
-  label(slot) { return slotLabel(slot, this.wide); }                     // #1..#124, U1..U4, #125..#188 (a 128 slot unit: #1..#128 as before)
+  get numbered() { return !!this.info?.numbers && this.wide; }
+  label(id) {                                                            // #1..#124, U1..U4, #125..#188 (a 128 slot unit: #1..#128 as before)
+    if (!this.numbered) return slotLabel(id, this.wide);
+    return id >= FAC ? `#${id - FAC + 1}` : `U${(this.own?.slots.indexOf(id) ?? -1) + 1}`;   // (b24: the numbers of the unit's own screens)
+  }
+  // the list as the page shows it, and one entry of it (a slot without a saved sound is an empty place on a b24 unit: { empty })
+  rows() { return this.numbered ? [...(this.facts || []), ...(this.own?.slots || []).map((k) => this.slots?.[k]).filter((s) => s?.saved)] : this.slots || []; }
+  at(id) {
+    if (!this.numbered) return this.slots?.[id];
+    if (id >= FAC) return this.facts?.[id - FAC];
+    const s = this.slots?.[id];
+    return s && !s.saved ? { slot: id, name: "", saved: false, empty: true } : s;
+  }
+  // where a new sound goes (the unit's own rule, upreset.c own_free): the first free U number from U26 on, then U1 .. U25, passing over a slot whose room of the store is full. taken: slots spoken for. null: full
+  nextFree(taken = []) {
+    const { slots: o, first, save, low, high } = this.own, t = new Set(taken), used = (k) => t.has(k) || !!this.slots?.[k]?.saved, room = (k) => (k >= SLOTS_OLD ? 1 : 0), n = [0, 0];
+    for (const k of o) if (used(k)) n[room(k)]++;
+    for (let i = 0; i < save; i++) { const k = o[(i + first) % save]; if (!used(k) && n[room(k)] < [low, high][room(k)]) return k; }
+    return null;
+  }
+  // can a sound be saved there: a saved one's place, or one of the U numbers that can all be taken at once (U1 .. U150)
+  isTarget(id) { return this.numbered ? id < FAC && (!!this.slots?.[id]?.saved || this.own.slots.indexOf(id) < this.own.save) : id >= 0 && id < this.nslots; }
+  // "5", "#5": factory sound #5; "U3": the slot of U3. null: no such number
+  idOf(text) {
+    const m = /^\s*([#uU]?)\s*(\d{1,3})\s*$/.exec(String(text)); if (!m) return null;
+    const n = +m[2] - 1;
+    if (/u/i.test(m[1])) return this.own?.slots[n] ?? null;
+    return n >= 0 && n < (this.facts?.length ?? 0) ? FAC + n : null;
+  }
   // a request whose argument `at` is a slot: the link sends SLOT_HI first for k >= 128 (one turn, so nothing comes between), the byte is k & 127. The reply echoes the byte as sent.
   sreq(cmd, args, timeout, at = 0) {
     const k = args[at];
@@ -52,6 +83,7 @@ export class Unit {
     this.ntrk = Math.min(i.ntrk || 2, 4);
     await this.req(CMD.WATCH, [7]);                  // (bit 2, item 159: the other part's values are pushed too; a unit without it answers 3)
     this.link.keepAlive?.(1000);
+    if (this.numbered) this.own = parseOwn(await this.req(CMD.SOUNDS, [SND.OWN]));
     await this.readAll();
     this.startPoll();
     this.emit("connected", this);
@@ -65,14 +97,34 @@ export class Unit {
       this.parts.push({ eng: d.eng, preset: d.preset, p: d.p, x: await this.readX(k), name: null });
     }
     this.g = parseDump(await this.req(CMD.DUMP), L.P_COUNT, L.G_COUNT).g;
-    await this.readBypass();
+    await this.readBypass(); await this.readPlayed();
     this.emit("reload", { part: -1 });
   }
   async readPart(k) {
     const d = parseTrackDump(await this.req(CMD.TRACK_DUMP, [k]), L.P_COUNT);
-    this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x: await this.readX(k), name: this.parts[k]?.name ?? null, slot: this.parts[k]?.slot ?? null };   // (slot: the patch slot the editor loaded or stored, 0.2.25 layout round; null: not known)
-    await this.readBypass();
+    this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x: await this.readX(k), name: this.parts[k]?.name ?? null, slot: this.parts[k]?.slot ?? null, played: this.parts[k]?.played };   // (slot: the patch slot the editor loaded or stored, 0.2.25 layout round; null: not known; b24: the id the unit reports, readPlayed)
+    await this.readBypass(); await this.readPlayed();
     this.emit("reload", { part: k });
+  }
+  // b24: which sound each part plays, as the unit's own screens name it (SOUNDS op 2). It is taken over when the unit's answer changes, so a file's sound the editor loaded keeps its own name
+  async readPlayed() {
+    if (!this.numbered) return;
+    const r = parsePlayed(await this.req(CMD.SOUNDS, [SND.PARTS]));
+    let ch = false;
+    for (let k = 0; k < 2; k++) {
+      const q = this.parts[k], id = r[k]?.kind === 1 ? FAC + r[k].n : r[k]?.kind === 2 ? this.own.slots[r[k].n] ?? null : null;
+      if (!q || q.played === id) continue;
+      const s = id == null ? null : await this.soundAt(id);
+      q.played = id; q.slot = id; q.name = s?.name ?? null; q.fromUnit = false; ch = true;
+    }
+    if (ch) this.emit("played", {});
+  }
+  // the sound id has on the unit now; a saved one that is not as the list has it (saved on the unit): the list is read again. A sound saved over itself under a new name keeps its place, so the poll does not see it: Load from unit does
+  async soundAt(id) {
+    if (id >= FAC) return this.facts ? this.facts[id - FAC] : factoryRow(parseFactory(await this.req(CMD.SOUNDS, [SND.FACTORY, ...v14(id - FAC)])).sounds[0]);
+    const s = parseUpList(await this.sreq(CMD.UP_LIST, [id, 1]), id).slots[0], was = this.slots?.[id];
+    if (was && (!was.saved || was.name !== s.name || was.eng !== s.eng || was.cat !== s.cat)) await this.listSlots();
+    return s;
   }
   // the part's extension slots (protocol scope 2, INFO tag 59): NX values through TRACK_PARAM's scope byte; a unit without the tag has none, the slots are their defaults (the FILTER tab's cards say so)
   async readX(part) {
@@ -141,11 +193,11 @@ export class Unit {
           const x = await this.readX(k);
           const changed = !before || before.eng !== d.eng || before.preset !== d.preset || d.p.some((v, i) => i !== ID.P_LEVEL && i !== ID.P_PAN && i !== ID.P_MUTE && v !== before.p[i]) || x.some((v, i) => v !== before.x?.[i]);
           const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== before.p[i]).length + x.filter((v, i) => v !== before.x?.[i]).length > 6);
-          this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
+          this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, played: reloaded ? undefined : before?.played, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
           if (changed) this.emit("reload", { part: k });
         }
         this.g = parseDump(await this.req(CMD.DUMP), L.P_COUNT, L.G_COUNT).g; this.emit("globals", {});
-        await this.readBypass(); this.emit("bypass", { part: -1 });
+        await this.readBypass(); this.emit("bypass", { part: -1 }); await this.readPlayed();
       } while (this.readAgain);
     })();
     try { await this.reading; } finally { this.reading = null; }
@@ -159,7 +211,7 @@ export class Unit {
       try {
         const t = parseTrackQuery(await this.req(CMD.TRACK, [], 1500), this.ntrk);
         const sel = Math.min(t.selected, 1), diff = sel !== this.selected || [0, 1].some((k) => t.tracks[k] && this.parts[k] && (t.tracks[k].eng !== this.parts[k].eng || t.tracks[k].preset !== this.parts[k].preset));
-        if (diff) { const was = this.selected; this.selected = sel; this.emit("selected", { part: sel, was }); await this.readBoth(true); }
+        if (diff) { const was = this.selected; this.selected = sel; this.emit("selected", { part: sel, was }); await this.readBoth(true); } else await this.readPlayed();   // (b24: a sound saved or deleted on the unit)
         if (this.menu) await this.pollSettings();          // the MENU / device settings (WIDTH, BASS MONO, COMP ... the MODULES switches) and now and then the globals
       } catch { /* the next poll */ } finally { this.polling = false; }
     }, ms);
@@ -286,6 +338,7 @@ export class Unit {
     await this.req(CMD.PRESET, [eng, 0]);
     await this.req(CMD.TRACK_PARAM, [part, ID.P_KTRK, ...v14(L.TP[ID.P_KTRK].def)]);
     await this.readPart(part);
+    if (this.numbered) return;                       // (b24: the unit says which sound it is: the engine's first one)
     this.parts[part].name = null;
     this.parts[part].slot = null;
   }
@@ -327,40 +380,86 @@ export class Unit {
     await this.readPart(part);
   }
   // the 128 (b12: 175, b18: 178, b22: 192) slots: [{slot, eng, name, cat, saved}] (saved: it holds a saved record; false: it holds its factory sound)
-  async listSlots(onProgress) {
+  // b24: also the factory sounds in the order of their numbers (once; fresh: again, for the stars set on the unit) and the stars of the saved sounds; the page shows rows()
+  async listSlots(onProgress, fresh = false) {
     const all = [];
     const n = this.nslots;
+    if (this.numbered && (fresh || !this.facts)) {
+      const f = [];
+      for (let total = 1; f.length < total;) {
+        const r = parseFactory(await this.req(CMD.SOUNDS, [SND.FACTORY, ...v14(f.length)])); total = r.total;
+        if (!r.count) break;
+        f.push(...r.sounds.map(factoryRow)); onProgress?.(f.length, total + n);
+      }
+      this.facts = f;
+    }
     for (let s = 0; s < n; s += 16) {
       const r = parseUpList(await this.sreq(CMD.UP_LIST, [s, 16]), s);
       all.push(...r.slots); onProgress?.(Math.min(s + 16, n), n);
     }
+    if (this.numbered) {                              // (a star of a slot is asked for 32 slots at a time, where a sound is saved)
+      for (let s = 0; s < n; s += 32) {
+        if (!all.slice(s, s + 32).some((x) => x.saved)) continue;
+        const a = await this.req(CMD.FAV_GET, [...favAt(s), 32]);
+        if (a[0] === 0) for (let i = 0; i < 32; i++) all[s + i].star = !!a[5 + i];
+      }
+    }
     this.slots = all.slice(0, n); this.emit("patches", this.slots); return this.slots;
   }
+  // the star (the unit's FAVORITES) of a sound of the list: a factory sound's own, or a saved sound's
+  async setStar(id, on) {
+    this.guard();
+    const s = this.at(id); if (!s || s.empty) throw new UnitError("There is no sound there.");
+    const a = await this.req(CMD.FAV_SET, [...(id >= FAC ? [s.eng, ...v14(s.idx)] : favAt(id)), on ? 1 : 0], 4000);
+    if (a.length < 5) throw new UnitError("The unit did not take the star.", a[0]);
+    s.star = !!on; this.emit("patches", this.slots);
+  }
+  // a factory sound's values (UP_GET gives the saved sound where one has its slot)
+  async factoryValues(id) {
+    const v = parseValues(await this.req(CMD.SOUNDS, [SND.VALUES, ...v14(id - FAC)], 3000), L.P_COUNT);
+    if (!v) throw new UnitError("The unit did not give that sound.");
+    return v;
+  }
   async loadSlot(part, slot) {                        // the slot's record, else its factory sound, into the part
+    if (slot >= FAC) {                                // (b24: a factory sound of the list)
+      if (!this.facts) await this.listSlots();
+      const f = this.at(slot); if (!f) throw new UnitError("There is no such sound.");
+      await this.loadFactory(part, f.eng, f.idx);
+      Object.assign(this.parts[part], { slot, played: slot, name: f.name, fromUnit: false });
+      return;
+    }
     await this.select(part); await this.idle();
     const a = await this.sreq(CMD.UP_LOAD, [slot]);
     if (a[1] !== 0) throw new UnitError("That slot is not valid.", a[1]);
     await this.readPart(part);
     this.parts[part].slot = slot;
+    if (this.numbered) this.parts[part].played = slot;
   }
   // Saves the part's CURRENT sound over a slot (UP_STORE: the unit stores it itself, so End B and the arp block are kept; UP_PUT would drop them). What
   // the slot held is gone (a saved record, or nothing but its factory sound, which RESTORE brings back).
-  async saveSlot(part, slot, name) {
+  async saveSlot(part, slot, name) { await this.storePart(part, slot, name); await this.listSlots(); await this.readPlayed(); }
+  // b24: factory sound `id` as a sound of the player's own, whole: the unit loads it into the part and saves it there itself, as its own SAVE does. (SOUNDS op 3 and UP_PUT carry the P_COUNT
+  // values only: without the extension values, End B and the arp, 114 of the 188 came out as another sound.) The part plays the copy afterwards; the caller reads the list again
+  async keepFactory(part, id, slot, name) {
+    this.guard();
+    await this.loadSlot(part, id); await this.storePart(part, slot, name);
+    Object.assign(this.parts[part], { name, played: slot });
+  }
+  async storePart(part, slot, name) {
     await this.select(part); await this.idle();
     const a = await this.sreq(CMD.UP_STORE, [slot, ...cstr(name)], 6000);
     if (a[1] === 1) throw new UnitError("The unit refused the name or the slot.", 1);
     if (a[1] === 2) throw new UnitError("The unit could not write: it could not stop playback in time, or the flash failed. Stop playback on the unit and try again.", 2);
-    if (a[1] === 6) throw new UnitError("STORE FULL: the unit's patch store holds all the patches it can (150 with TIDE b12, 126 before). Save over a used slot, or restore a saved patch first.", 6);
+    if (a[1] === 6) throw new UnitError(`STORE FULL: the unit's patch store holds all the patches it can (150 with TIDE b12, 126 before). ${this.numbered ? "Save over one of your sounds, or delete one first." : "Save over a used slot, or restore a saved patch first."}`, 6);
     if (a[1] !== 0) throw new UnitError(`The unit answered error ${a[1]}.`, a[1]);
     if (this.parts[part]) this.parts[part].slot = slot;
-    await this.listSlots();
   }
   // RESTORE: the slot's saved record is removed and its factory sound is back (UP_ERASE; a slot that holds its factory sound already: rc 0, nothing written)
   async restoreSlot(slot) {
     this.guard();
     const a = await this.sreq(CMD.UP_ERASE, [slot], 6000);
-    if (a[1] !== 0) throw new UnitError("The unit could not restore the slot (playback could not be stopped, or a flash error).", a[1]);
-    await this.listSlots();
+    if (a[1] !== 0) throw new UnitError(`The unit could not ${this.numbered ? "delete the sound" : "restore the slot"} (playback could not be stopped, or a flash error).`, a[1]);
+    await this.listSlots(); await this.readPlayed();
   }
   // RESTORE ALL: every slot that holds a saved record, one after the other (the unit does a power cut safe write for each)
   async restoreAll(onProgress) {
@@ -368,10 +467,10 @@ export class Unit {
     const todo = (this.slots || await this.listSlots()).filter((s) => s.saved).map((s) => s.slot);
     for (const [i, s] of todo.entries()) {
       const a = await this.sreq(CMD.UP_ERASE, [s], 6000);
-      if (a[1] !== 0) { await this.listSlots(); throw new UnitError(`The unit could not restore slot ${this.label(s)} (playback could not be stopped, or a flash error). The slots before it are restored; run it again.`, a[1]); }
+      if (a[1] !== 0) { await this.listSlots(); throw new UnitError(this.numbered ? `The unit could not delete ${this.label(s)} (playback could not be stopped, or a flash error). ${i} of ${todo.length} are deleted; run it again.` : `The unit could not restore slot ${this.label(s)} (playback could not be stopped, or a flash error). The slots before it are restored; run it again.`, a[1]); }
       onProgress?.(i + 1, todo.length);
     }
-    await this.listSlots();
+    await this.listSlots(); await this.readPlayed();
     return todo.length;
   }
 
@@ -494,4 +593,6 @@ export class Unit {
     return parseStep(a, 1);
   }
 }
+const factoryRow = (s) => ({ slot: FAC + s.n, fac: true, eng: s.eng, idx: s.idx, place: s.place, name: s.name, cat: s.cat, saved: false, star: s.star });
+const favAt = (slot) => (slot < SLOTS_OLD ? [L.NENGINES, ...v14(slot)] : [13, ...v14(slot - SLOTS_OLD)]);   // a saved sound's star (favorites.c): row NENGINES for the slots 0..127, row 13 for those past them
 const text = (b, from, n) => { let s = ""; for (let i = 0; i < n && b[from + i]; i++) s += String.fromCharCode(b[from + i]); return s; };

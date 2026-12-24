@@ -103,6 +103,7 @@ static uint32_t request(uint32_t cmd, const uint8_t *a, uint32_t n)
     sysex_byte(0xF7); ed_service(); host_drain();
     return host_wire_n;
 }
+static void ed_test_v(uint8_t *a, int32_t v) { a[0] = (uint8_t)((v + 8192) & 127); a[1] = (uint8_t)((v + 8192) >> 7 & 127); }   /* a v14 of a request */
 static uint32_t pack7(const uint8_t *p, uint32_t n, uint8_t *a)
 {
     uint32_t o = 0, i;
@@ -222,8 +223,8 @@ static int preferences(void)
         host_wire[e - 7] == 0x4B && host_wire[e - 6] == 1 && host_wire[e - 5] == 1 &&
         host_wire[e - 10] == 0x5B && host_wire[e - 9] == 1 && host_wire[e - 8] == 1 &&   /* 1.1: BYPASS (cmd 89) */
         host_wire[e - 4] == 0x4F && host_wire[e - 3] == 1 && host_wire[e - 2] == 1);   /* DUELL: the MIDI MAP (cmds 85..88) */   /* DUELL 0.2.19: PATCH_RAW */   /* DUELL 0.2.15: the patch capacity, 128 as two 7-bit bytes */   /* 1.5: MIDI LEARN */
-    bad += check("INFO of a TIDE build ends with the TIDE tag 44 01 7 (bit 0 TIDE, bit 1 the voice bank object, b12 bit 2 the 192 slots); plain DUELL sends none",
-        host_wire[n - 4] == 0x44 && host_wire[n - 3] == 1 && host_wire[n - 2] == 7);
+    bad += check("INFO of a TIDE build ends with the TIDE tag 44 01 15 (bit 0 TIDE, bit 1 the voice bank object, b12 bit 2 the 192 slots, b24 bit 3 the sound numbers); plain DUELL sends none",
+        host_wire[n - 4] == 0x44 && host_wire[n - 3] == 1 && host_wire[n - 2] == 15);
     request(ED_UI_SET, a, 2);
     bad += check("UI_SET updates the actual palette and reports RAM-only saving",
         host_wire[5] == 3 && settings.palette == 3 && T_BG == UI_PALETTES[3].bg[ux.part]);
@@ -239,12 +240,37 @@ static int preferences(void)
     bad += check("FAV_SET marks FM6 as a normal engine (DUELL: DRUM is hidden: refused)", host_wire[5] == 3 && favorite_has(ENGI_FM6, 0));
     request(ED_FAV_GET, a, 4);
     bad += check("FAV_GET reads the bounded favorite range", host_wire[5] == 0 && host_wire[10] == 1);
-    a[0] = NENGINES; a[1] = 127; request(ED_FAV_SET, a, 4);          /* (DUELL 0.2.17: every slot of the 128 holds a sound, the factory one or a saved one) */
-    bad += check("a slot that holds its factory sound can be starred (FAV is the slot's)", host_wire[5] == 3 && favorite_has(NENGINES, 127));
+    a[0] = NENGINES; a[1] = 127; request(ED_FAV_SET, a, 4);          /* (DUELL 0.2.17: every slot of the 128 can be starred; 127 is an empty USER one: b24, the star goes at the next start unless a sound is saved there) */
+    bad += check("a slot can be starred", host_wire[5] == 3 && favorite_has(NENGINES, 127));
     up_store(127, "Saved"); request(ED_FAV_SET, a, 4);
     bad += check("  and a saved sound in it keeps the star without changing its sound", host_wire[5] == 3 && favorite_has(NENGINES, 127));
     a[1] = 0; a[2] = 1; request(ED_FAV_SET, a, 4);                   /* (the slot past the last: refused) */
     bad += check("  a slot past the 128 cannot be starred", host_wire[5] == 1);
+    {   /* b24: the saved sounds in the slots past 128 have a row of their own, 13 (FAV_OWN_HI), index = slot - 128; and a slot of row NENGINES that holds no saved sound is its factory sound's star */
+        uint32_t e = 0, k = 0;
+        int ok;
+        up_store(UP_BANK + 46u, "Far");
+        a[0] = FAV_OWN_HI; a[1] = 46; a[2] = 64; a[3] = 1; request(ED_FAV_SET, a, 4);   /* (the index on the wire: low 7 bits, then 64 + the high ones) */
+        ok = FAV_OWN_HI == 13u && host_wire[5] == 3 && favorite_has(FAV_OWN_HI, 46) && list_fav(UP_BANK + 46u) && !favorite_has(NENGINES, 46);
+        request(ED_FAV_GET, a, 4);
+        ok &= host_wire[5] == 0 && host_wire[6] == 13 && host_wire[10] == 1;
+        bad += check("b24: a star on a saved sound past slot 128 (row 13), set and read", ok);
+        a[1] = UP_SLOTS - UP_BANK - 1u; request(ED_FAV_SET, a, 4);
+        ok = host_wire[5] == 3;
+        a[3] = 0; request(ED_FAV_SET, a, 4);
+        a[3] = 1; a[1] = UP_SLOTS - UP_BANK; request(ED_FAV_SET, a, 4);
+        bad += check("  its last slot is taken, the one past it refused", ok && host_wire[5] == 1);
+        a[1] = 46; a[3] = 0; request(ED_FAV_SET, a, 4);
+        bad += check("  .. and off again", host_wire[5] == 3 && !favorite_has(FAV_OWN_HI, 46));
+        up_put(UP_BANK + 46u, 0);
+        a[0] = NENGINES; a[1] = 9; a[3] = 1; request(ED_FAV_SET, a, 4);
+        ok = !up_used(9) && sl_fac(9, &e, &k) && favorite_has(e, k) && !favorite_has(NENGINES, 9);
+        request(ED_FAV_GET, a, 4);
+        bad += check("  an earlier editor stars a slot that holds its factory sound: that sound has the star, and reads it back", ok && host_wire[10] == 1);
+        a[3] = 0; request(ED_FAV_SET, a, 4);
+        bad += check("  .. and off again", !favorite_has(e, k));
+        a[0] = NENGINES; a[3] = 1;
+    }
     a[1] = 127; a[2] = 0;
     a[3] = 32; request(ED_FAV_GET, a, 4);
     bad += check("favorite range cannot cross the end of user slots", host_wire[5] == 1);
@@ -1590,11 +1616,119 @@ static int item159(void)
     return bad;
 }
 
+/* b24: SOUNDS (cmd 92): the numbers the unit shows, for the web editor (editor_sounds.c) */
+static int sound_numbers(void)
+{
+    static uint8_t seen[DS_N];
+    const uint8_t *w = host_wire + 5;
+    uint8_t a[4] = {0};
+    uint32_t i, k, n, at, e, fk, room[2] = {0, 0};
+    int bad = 0, ok = 1, vals = 1;
+    reset();
+    favorite_set(DS_SOUNDS[DS_SHOW[20]].eng, DS_SHOW[20] - DS_ENG_AT[DS_SOUNDS[DS_SHOW[20]].eng], 1);
+    memset(seen, 0, sizeof seen);
+    for (k = 0; k < DS_N; k += 16u) {                    /* 0 FACTORY: every sound once, in number order, as the unit's own list names it */
+        a[0] = 0; ed_test_v(a + 1, (int32_t)k);
+        n = request(ED_SOUNDS, a, 3);
+        ok &= w[0] == 0u && ed_rv(w + 1) == (int32_t)k && w[3] == (DS_N - k < 16u ? DS_N - k : 16u) && ed_rv(w + 4) == (int32_t)DS_N && n <= sizeof ed_out;
+        for (at = 6, i = 0; i < w[3]; i++) {
+            char b[24];
+            const uint32_t p = pl_of_fac(w[at], w[at + 1]), s = (uint32_t)ed_rv(w + at + 2);
+            pl_label(b, p);
+            ok &= p == PL_FAC + DS_SHOW[k + i] && !seen[DS_SHOW[k + i]]++ && b[0] == '#' && (uint32_t)atoi(b + 1) == k + i + 1u;
+            ok &= s < UP_SLOTS && sl_fac(s, &e, &fk) && e == w[at] && fk == w[at + 1];   /* (its slot: the one that holds it while no sound is saved there) */
+            ok &= w[at + 4] == pl_cat(p) && w[at + 5] == (k + i == 20u);
+            ok &= !strncmp((const char *)w + at + 6, ds_name(e, fk), 12);
+            at += 6u + (uint32_t)strlen((const char *)w + at + 6) + 1u;
+        }
+        ok &= n == at + 6u;                              /* (the header's five bytes, the reply, F7) */
+    }
+    a[0] = 0; ed_test_v(a + 1, DS_N);
+    request(ED_SOUNDS, a, 3);
+    ok &= w[3] == 0u && ed_rv(w + 4) == (int32_t)DS_N;
+    bad += check("b24: SOUNDS op 0 gives every factory sound once, #1 first, with its engine, index, slot, category, star and name; none past the end", ok);
+    a[0] = 1;
+    n = request(ED_SOUNDS, a, 1);
+    ok = w[0] == 1u && w[1] == OWN_FIRST && ed_rv(w + 2) == (int32_t)OWN_SAVE && ed_rv(w + 6) == (int32_t)UP_SLOTS && n == 5u + 8u + 2u * UP_SLOTS + 1u;
+    for (i = 0; i < UP_SLOTS; i++) {
+        k = (uint32_t)ed_rv(w + 8 + 2u * i);
+        ok &= k == OWN_SLOT[i];
+        if (i < OWN_SAVE)
+            room[k >= UP_BANK]++;
+    }
+    ok &= w[4] == room[0] && w[5] == room[1] && (uint32_t)w[4] + w[5] == OWN_SAVE;
+    bad += check("  op 1: the slot of every U number, where a new sound goes first, and how many each room takes (the first OWN_SAVE fill both)", ok);
+    apply_preset_to(&trk[0], 0);
+    up_store(OWN_SLOT[27], "Mine");
+    song.sel = 1;
+    sl_load(OWN_SLOT[27]);
+    a[0] = 2;
+    n = request(ED_SOUNDS, a, 1);
+    k = slot_place(&trk[0]) - PL_FAC;
+    ok = n == 5u + 1u + 3u * NSHOWN + 1u && w[1] == 1u && k < DS_N && DS_SHOW[ed_rv(w + 2)] == k && w[4] == 2u && ed_rv(w + 5) == 27;
+    trk[1].user = 0; trk[1].preset = DS_NONE; fac_from[1] = 0;   /* (a sound that is in no list: a multi of an earlier build) */
+    request(ED_SOUNDS, a, 1);
+    ok &= w[1] == 1u && w[4] == 0u;
+    bad += check("  op 2: a part that plays a factory sound says its #, a saved one its U, any other none", ok);
+    for (k = 0; k < DS_N; k++) {                         /* 3 VALUES: what UP_GET gives for the slot while nothing is saved in it, also when a sound is */
+        int16_t v[EXT_P_LEN];
+        const uint32_t p = PL_FAC + DS_SHOW[k];
+        pl_fac(p, &e, &fk);
+        ds_values(e, fk, v);
+        a[0] = 3; ed_test_v(a + 1, (int32_t)k);
+        n = request(ED_SOUNDS, a, 3);
+        vals &= w[0] == 3u && ed_rv(w + 1) == (int32_t)k && n == 5u + 3u + 2u * P_COUNT + 1u;
+        for (i = 0; i < P_COUNT; i++)
+            vals &= ed_rv(w + 3 + 2u * i) == v[i];
+    }
+    ed_test_v(a + 1, DS_N);
+    n = request(ED_SOUNDS, a, 3);
+    vals &= n == 5u + 3u + 1u;
+    bad += check("  op 3: a factory sound's values (a sound saved in its slot does not hide them); past the last, none", vals);
+    a[0] = 9;
+    n = request(ED_SOUNDS, a, 1);
+    ok = n == 7u && w[0] == 9u;
+    a[0] = 0;
+    n = request(ED_SOUNDS, a, 1);
+    bad += check("  an unknown op, or one without its number, answers the op alone", ok && n == 7u);
+    {   /* the web editor's SAVE AS and Copy to... of a factory sound (unit.js keepFactory): PRESET, then UP_STORE. The copy is that sound, whole (UP_PUT of op 3's values is not: no extension values, End B or arp) */
+        static int16_t p[P_COUNT], x[NX];
+        static uint8_t fm[sizeof fm6_patch[0]], bv[MBV_MAX], bv2[MBV_MAX];
+        uint32_t bn, bp = 0, bx = 0, bf = 0, bb = 0, bs = 0;
+        uint8_t s[8] = {OWN_SLOT[25], 'C', 'O', 'P', 'Y', 0};
+        for (k = 0; k < DS_N; k++) {
+            track_t *t = &trk[0];
+            song.sel = 0;
+            pl_fac(PL_FAC + k, &e, &fk);
+            a[0] = (uint8_t)e; a[1] = (uint8_t)fk; request(ED_PRESET, a, 2);
+            memcpy(p, t->p, sizeof p); memcpy(fm, fm6_patch[0], sizeof fm);
+            for (i = 0; i < NX; i++) x[i] = XV(t, i);
+            memset(bv, 0, sizeof bv); memset(bv2, 0, sizeof bv2);
+            up_bv_take(0, bv); bn = up_bv_n; up_bv_in = 0; up_bv_n = 0;
+            request(ED_UP_STORE, s, 6);
+            bs += !up_used(s[0]) || up_engine(s[0]) != e || sl_cat(s[0]) != ds_cat_of(e, fk);   /* (this test has no patch flash: the record is in RAM and rc is 2) */
+            a[0] = (uint8_t)DS_SOUNDS[(k + 77u) % DS_N].eng; a[1] = 0; request(ED_PRESET, a, 2);
+            a[0] = s[0]; request(ED_UP_LOAD, a, 1);
+            bs += t->user != s[0] + 1u;
+            for (i = 0; i < P_COUNT; i++) bp += i != P_LEVEL && i != P_PAN && i != P_MUTE && t->p[i] != p[i];
+            for (i = 0; i < NX; i++) bx += XV(t, i) != x[i];
+            bf += e == ENGI_FM6 && memcmp(fm, fm6_patch[0], sizeof fm);
+            up_bv_take(0, bv2); bb += up_bv_n != bn || memcmp(bv, bv2, sizeof bv); up_bv_in = 0; up_bv_n = 0;
+        }
+        if (bp + bx + bf + bb + bs) printf("  differ: %u values, %u extension values, %u FM6 patches, %u End Bs, %u stores\n", bp, bx, bf, bb, bs);
+        bad += check("  each of the 188 loaded with PRESET, stored with UP_STORE and loaded again: values (arp too), extension values, FM6 patch, End B and category the same", !bp && !bx && !bf && !bb && !bs);
+        up_put(s[0], 0);
+    }
+    up_put(OWN_SLOT[27], 0);
+    song.sel = 0;
+    return bad;
+}
+
 int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + samples() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() +
-              learn_protocol() + editb_editor() + map_protocol() + item159();
+              learn_protocol() + editb_editor() + map_protocol() + item159() + sound_numbers();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

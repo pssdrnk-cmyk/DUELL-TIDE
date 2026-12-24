@@ -65,12 +65,13 @@ check("--soak 30 shortens a soak (events inside 30 s, released at 30 s)", dur ==
 m = [t for t in tests if t.name == "MATRIX-SH-CUT"][0]
 check("matrix: slot 8 LFO2 S&H to CUT +63 rate 100 becomes set words",
       [w for w, _ in br.setup_words(m)][-5:] == ["set 1 WAVE2 S&H", "set 1 RATE2 100", "set 1 SRC8 LFO2", "set 1 DST8 CUT", "set 1 AMT8 63"])
-# the patch names against the owner's list (docs/PATCH_NUMBERS.md, when the file is there)
+# the patch names against docs/PATCH_NUMBERS.md, when the file is there. A suite's number is the memory place (`pload N`, a MIDI program), not the number shown (b24): bank 3 program p is place p + 1,
+# bank 4 program p place p + 129
 pn = os.path.join(os.path.dirname(ROOT), "docs", "PATCH_NUMBERS.md")
 if os.path.exists(pn):
-    nums = {int(a): b.strip() for a, b in re.findall(r"^\| (\d+) \| ([^|]+?)(?: \(NEW\))? \|", open(pn).read(), re.M)}
+    nums = {int(p) + (1 if b == "3" else 129): a for a, b, p in re.findall(r"^\| #\d+ \| ([^|]+?) \| [^|]+ \| [^|]+ \| ([34]) \| (\d+) \|", open(pn).read(), re.M)}
     wrong = [(s[2], s[3]) for t in tests for s in t.setup if s[0] == "patch" and nums.get(s[2], "").upper() != s[3].upper()]
-    check("OWNER-1: every patch number and name matches docs/PATCH_NUMBERS.md (%d patches)" % sum(1 for t in tests for s in t.setup if s[0] == "patch"), not wrong)
+    check("OWNER-1: every patch place and name matches docs/PATCH_NUMBERS.md (%d patches)" % sum(1 for t in tests for s in t.setup if s[0] == "patch"), not wrong)
     if wrong:
         print("   ", wrong)
 else:

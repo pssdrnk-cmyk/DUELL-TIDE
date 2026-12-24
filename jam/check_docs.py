@@ -4,7 +4,7 @@
 
 1. The STYLE table of docs/TIDE_GUIDE.md equals STY[] in tide_ui.c (the new-unit default is STY[0]).
 2. No document that ships names a workspace path (`work/...`) or a local drive path.
-3. docs/PATCH_NUMBERS.md lists exactly the factory sounds the generator builds (DS_N): the count, and each number's name.
+3. docs/PATCH_NUMBERS.md has the tables tools/patch_numbers.py writes: each factory sound's number, name, engine, type, MIDI bank and program, and they are the firmware's.
 4. The printed cheat sheet's TIDE rows (the TIDE SETTINGS rows and the AUTO TIDE knobs) carry the same names as docs/TIDE_GUIDE.md and tide_ui.c.
 Exit 0 when all hold; each failure is one line."""
 import glob
@@ -76,39 +76,38 @@ for path in glob.glob(os.path.join(ROOT, "**", "*.md"), recursive=True):
 
 
 
-# 3. PATCH_NUMBERS = the generator's sound list (the same one that writes DS_N into sounds.c)
-def generated_sounds():
-    import importlib.util
-    tools = os.path.join(ROOT, "felucca-base", "tools")
-    sys.path.insert(0, tools)
-    spec = importlib.util.spec_from_file_location("gen_duell_sounds", os.path.join(tools, "gen_duell_sounds.py"))
-    gen = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(gen)
-    sounds, lst, _engines, _cats, _idname = gen.build(gen.load_data(os.path.join(tools, "duell_sounds.py")))
-    return [sounds[g]["name"] for g in lst]
+# 3. PATCH_NUMBERS = what tools/patch_numbers.py writes, and that is what the firmware has: each row again from web/editor/layout.json (tests/editordump.c writes it from the C tables;
+#    SHOW: the sounds by number, BROWSE: the factory sound of each slot, null at the four slots 124..127)
+def patch_numbers():
+    import importlib
+    import json
+    sys.path.insert(0, os.path.join(ROOT, "felucca-base", "tools"))
+    pn = importlib.import_module("patch_numbers")
+    doc = open(os.path.join(ROOT, "docs", "PATCH_NUMBERS.md"), encoding="utf-8").read()
+    if pn.split(doc)[1] != pn.tables():
+        bad.append("docs/PATCH_NUMBERS.md: the tables are not what felucca-base/tools/patch_numbers.py writes (run it)")
+    lay = json.load(open(os.path.join(ROOT, "felucca-base", "web", "editor", "layout.json"), encoding="utf-8"))
+    rows = re.findall(r"^\| #(\d+) \| (.+?) \| (.+?) \| (.+?) \| (\d+) \| (\d+) \|$", doc, re.M)
+    if [int(r[0]) for r in rows] != list(range(1, len(lay["SHOW"]) + 1)):
+        bad.append("docs/PATCH_NUMBERS.md: %d numbered rows, the firmware has %d factory sounds" % (len(rows), len(lay["SHOW"])))
+    for (n, name, eng, _typ, bank, prog), (e, i) in zip(rows, lay["SHOW"]):
+        slot = int(prog) + (132 if bank == "4" else 4 if int(prog) >= 124 else 0)
+        if (name, eng) != (lay["ENG"][e]["sounds"][i][0], lay["ENG"][e]["name"]) or bank not in "34" or lay["BROWSE"][slot] != [e, i]:
+            bad.append("docs/PATCH_NUMBERS.md: #%s %s is not what the firmware shows and plays there" % (n, name))
+            break
+    return len(lay["SHOW"])
 
 
 try:
-    names = generated_sounds()
-except Exception as e:  # the generator must run: it is the source of the count
-    names = []
-    bad.append("docs/PATCH_NUMBERS.md: the sound generator did not run (%s)" % e)
-if names:
-    rows = {}
-    for line in open(os.path.join(ROOT, "docs", "PATCH_NUMBERS.md"), encoding="utf-8"):
-        m = re.match(r"\|\s*(\d+)\s*\|\s*(.+?)\s*\|\s*$", line)
-        if m:
-            rows[int(m.group(1))] = m.group(2)
-    if len(rows) != len(names):
-        bad.append("docs/PATCH_NUMBERS.md: %d rows, the generator builds %d sounds (DS_N)" % (len(rows), len(names)))
-    for n, name in enumerate(names, 1):
-        if rows.get(n) != name:
-            bad.append("docs/PATCH_NUMBERS.md: #%d is %r, the generator says %r" % (n, rows.get(n), name))
-            break
-    for path, pat in (("docs/PATCH_NUMBERS.md", r"The (\d+) factory sounds"), ("docs/DOCS_INDEX.md", r"The (\d+) factory sounds")):
-        m = re.search(pat, open(os.path.join(ROOT, path), encoding="utf-8").read())
-        if not m or int(m.group(1)) != len(names):
-            bad.append("%s: says %s factory sounds, the generator builds %d" % (path, m.group(1) if m else "no count for the", len(names)))
+    count = patch_numbers()
+except (Exception, SystemExit) as e:  # the generator must run: it is the source of the tables
+    count = 0
+    bad.append("docs/PATCH_NUMBERS.md: not checked (%s)" % e)
+if count:
+    for path in ("docs/PATCH_NUMBERS.md", "docs/DOCS_INDEX.md"):
+        m = re.search(r"The (\d+) factory sounds", open(os.path.join(ROOT, path), encoding="utf-8").read())
+        if not m or int(m.group(1)) != count:
+            bad.append("%s: says %s factory sounds, the firmware has %d" % (path, m.group(1) if m else "no count for the", count))
 
 # 4. the cheat sheet's TIDE rows carry the guide's names
 def text_of(html):

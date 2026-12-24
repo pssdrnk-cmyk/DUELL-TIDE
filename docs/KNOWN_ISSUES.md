@@ -23,8 +23,8 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **Exporting or importing all 192 patches** is tested on the computer only. Don't import a whole bank while you play.
 - **Rare missed audio blocks:** switching to a very heavy multi can make a short click once in a while.
 - **CPU figures in the docs are a computer model;** the unit can read higher. Trust the CPU bar on your unit.
-- **Unsaved slots follow the firmware:** a slot you never saved shows the factory sound of the installed version, so a new version can show another sound there. Sounds you saved stay put. RESTORE brings a factory sound back.
-- **The patch store holds 150 patches** (192 slots): at most 126 among slots 1 to 128 and 24 among slots 129 to 192. A save over the limit shows STORE FULL and changes nothing; ERASE or RESTORE a slot to make room.
+- **Factory sounds follow the firmware:** a new version can have other factory sounds. The sounds you saved stay as they are.
+- **The unit holds 150 sounds of your own**, U1 to U150. One more shows STORE FULL and changes nothing; delete one in the web editor to make room.
 - **The second core is new:** part 2 runs on it with an automatic fallback to one core; there is no on-screen notice.
 - **MIDI** is untested with most controllers, sequencers and DAWs.
 - **User wavetables (USR1 to USR3)** are tested on the computer and one unit. A table is reduced to 19 frames x 64 harmonics, so sharp or noisy sources lose their top; ERASE DATA erases them.

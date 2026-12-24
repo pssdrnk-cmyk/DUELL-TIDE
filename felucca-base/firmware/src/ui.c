@@ -13,7 +13,22 @@ static int up_load(uint32_t k);
 static uint32_t up_count(void);
 static uint32_t up_engine(uint32_t k);
 static void up_name(uint32_t k, char *b);
-static void up_slot_label(char *b, uint32_t k);   /* "#7" */
+static void up_slot_label(char *b, uint32_t k);   /* the number of what slot k holds: "#7" its factory sound's, "U7" a saved sound's (b holds 5) */
+static void own_label(char *b, uint32_t k);       /* "U7": slot k as a place of the player's own, saved or free (b holds 5) */
+/* A PLACE of the PATCHES list (upreset.c pl_*): below UP_SLOTS the saved sound in that slot; PL_FAC + g factory sound g (sounds.c DS_SOUNDS); PL_NONE none */
+#define PL_FAC 256u
+#define PL_NONE 0xFFFFu
+static void pl_label(char *b, uint32_t p);        /* its number (b holds 5), name (b holds 13), category, engine; loaded into the selected part */
+static void pl_name(uint32_t p, char *b);
+static uint32_t pl_cat(uint32_t p);
+static uint32_t pl_eng(uint32_t p);
+static void pl_load(uint32_t p);
+static int pl_fac(uint32_t p, uint32_t *e, uint32_t *fk);   /* 1: a factory sound, engine *e, its index *fk */
+static int own_star(uint32_t k, int on);          /* the star of the saved sound in slot k; 1: it changed */
+static void settings_save(void);
+static void part_fac_name(const track_t *t, char *b);   /* the name of a part's sound: the saved one's, its factory sound's, INIT for none (b holds 13) */
+static uint8_t fac_from[NSHOWN];                  /* the factory sound a part's sound was made from with the ENGINE knob, + 1 (it counts while t->preset is DS_NONE and t->user 0). Never its slot in
+                                                   * t->user: that is a saved sound's alone, or the next sound saved in that slot would become the part's (b24) */
 static void ds_label(uint32_t e, uint32_t k, char *b);   /* factory sound (e, k) by name with its number, "#31 DEEP PAD" (b holds 20): upreset.c */
 static void up_ui(uint32_t op, uint32_t k);
 static int ps_changed(uint32_t k);               /* DUELL: the pattern slots P01..P32 (patslot.c) */
@@ -83,14 +98,11 @@ static void pv_rank(uint8_t *bar, const uint8_t *top, uint32_t n)   /* the ranks
         if ((bar[i] & 7u) >= 3u && top[i])
             bar[i] = (uint8_t)((bar[i] & 15u) | (hi > lo ? (top[i] - lo) * 15u / (hi - lo) : 8u) << 4);
 }
-/* The PATCH SLOTS (upreset.c, the slot layer): ONE list of UP_SLOTS (128), slot k = its saved record, else the factory sound at browse position k */
+/* The PATCH SLOTS (upreset.c, the slot layer): UP_SLOTS of them, slot k = its saved record, else the factory sound at memory place k. A slot is an address (records, MIDI, the editor), not the number shown */
 static uint32_t slot_of(const track_t *t);         /* the slot t's sound is in, UP_SLOTS = none */
-static uint32_t slot_home(const track_t *t);       /* .. where SAVE offers to write it */
+static uint32_t slot_home(const track_t *t);       /* .. where SAVE offers to write it: over the saved sound it is, else the next free U place; UP_SLOTS: the store is full */
 static uint32_t slot_both(uint32_t pi);                /* .. with BOTH, each part its own */
-static uint32_t slot_place(const track_t *t);      /* .. its browse place (a USER slot's displaced factory sound: UP_SLOTS..; UP_VSLOTS none) */
-#if UP_NUSER
-static int sl_empty_user(uint32_t k);              /* U1: slot k is an empty USER slot */
-#endif
+static uint32_t slot_place(const track_t *t);      /* .. its place in the PATCHES list (PL_NONE: it is in none) */
 static uint32_t sl_engine(uint32_t k);             /* slot k's engine, name, category: its record's, else its factory sound's */
 static void sl_name(uint32_t k, char *b);
 static uint32_t sl_cat(uint32_t k);
@@ -100,7 +112,7 @@ static uint32_t up_gen;                      /* bumped on every patch store chan
 static void patch_save_do(uint32_t both);    /* SAVE held, OCT+: the sound over its slot (upreset.c) */
 static char save_nm[13] __attribute__((section(".pool")));   /* the SAVE dialog's RENAME (ui_name.c NK_SAVE_NAME): the name the saved record gets; "" = the sound's own (cleared when SAVE is held, and after the save) */
 static void patch_restore_do(uint32_t k);
-static void patch_restore_all_do(void);      /* SAVE > TOOLS: RESTORE ALL */
+static void patch_restore_all_do(void);      /* SAVE > TOOLS: DELETE ALL MY SOUNDS */
 #include "favorites.c"
 #include "category.c"                   /* sound categories: PRESETS > LIST */
 /* MENU's two-valued settings (ui_menu.c MENU_FLAGS), a bit each in a byte no engine uses (as ui_layer.c layer_seen):
@@ -317,7 +329,7 @@ static __attribute__((noinline)) void ui_redraw(void) { ui.force = 1; }   /* the
 enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PAT,
        CF_INIT_SOUND, CF_CLEAR_MOTION, CF_RESTORE_ALL, CF_OVR_PSLOT,
        CF_SAVE_OVER, CF_ERASE_ALL, CF_HOLD_PSLOT, CF_HOLD_MULTI };   /* ui.confirm: TOOLS' clears; SAVE over a used slot (CF_OVR_PROJ: a MULTI); a
-                          * pattern over the user's steps; SAVE > TOOLS' RESTORE ALL (CF_RESTORE_ALL); PATTERNS: SAVE over a used slot;
+                          * pattern over the user's steps; SAVE > TOOLS' DELETE ALL MY SOUNDS (CF_RESTORE_ALL); PATTERNS: SAVE over a used slot;
                           * one; CF_ERASE_ALL: MENU > SYSTEM > ERASE DATA (opened in the menu, drawn over it; erase_data.c); SAVE held: the sound over a patch slot (CF_SAVE_OVER, confirm_trk the part, 2 both; ui.svs the slot, K1 picks it);
                                                    * SAVE held on PATTERNS / MULTIS: the slot picked over itself under its own name (CF_HOLD_PSLOT / CF_HOLD_MULTI) */
 
@@ -1043,6 +1055,7 @@ static struct {
     uint32_t pat;                /* pat_sig[] of the copy */
     uint32_t from_h;             /* pat_from_h[], pat_from[] of the copy (the header's slot letter) */
     uint8_t from;
+    uint8_t fac;                 /* fac_from[] of the copy */
     uint32_t t_ms;               /* time of the last load (the editor's SETs after it belong to it) */
 } undo __attribute__((section(".pool")));   /* (main loop only: off the audio code's .bss) */
 static uint8_t undo_depth;       /* loads nest (an engine jump loads its first preset): the outer one counts;
@@ -1134,6 +1147,7 @@ static void load_begin(track_t *t, uint32_t what)
     undo.eng = t->eng_req;
     undo.preset = t->preset;
     undo.user = t->user;
+    undo.fac = fac_from[i % NSHOWN];
     memcpy(undo.p, t->p, sizeof undo.p);
     memcpy(undo.step, t->step, sizeof undo.step);
     memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
@@ -1389,14 +1403,16 @@ static __attribute__((noinline)) void undo_swap(void)
     undo.motion_backup = current_motion;
     fm1_irq_off();                                /* the audio ISR must not see half a sound */
     if (undo.what & UNDO_SOUND) {
-        uint8_t e = t->eng_req, pr = t->preset, u = t->user;
+        uint8_t e = t->eng_req, pr = t->preset, u = t->user, *from = &fac_from[trk_index(t) % NSHOWN], ff = *from;
         panic_req |= (uint8_t)(1u << trk_index(t));
         t->eng_req = undo.eng;
         t->preset = undo.preset;
-        t->user = undo.user;
+        t->user = undo.user && up_used(undo.user - 1u) ? undo.user : 0;   /* (deleted since: the sound without its number, not the next one saved there) */
         undo.eng = e;
         undo.preset = pr;
         undo.user = u;
+        *from = undo.fac;
+        undo.fac = ff;
         for (i = 0; i < P_COUNT; i++)
             if (!param_kept_on(t, i)) {
                 int16_t v = t->p[i];
@@ -1703,6 +1719,7 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     n = ds_count(en);
     e = ENGINES[en];
     t->user = 0;
+    fac_from[trk_index(t) % NSHOWN] = 0;
     if (t == TSEL)
         sync_reload = 1;
     t->preset = (uint8_t)(n ? pi % n : 0u);
@@ -1762,11 +1779,9 @@ static void set_engine_of(track_t *t, uint32_t ei)
     e = ENGINES[ei];
     oe = ENGINES[old];
     load_begin(t, UNDO_SOUND | UNDO_ENG);
-    {                                                   /* the patch stays the one it came from: a factory sound's slot becomes the part's slot (t->user), so the
-                                                         * name and the slot shown (footer, PATCHES, SAVE's offer) do not turn into the new engine's first sound when preset goes to 0 */
-        uint32_t sl = slot_of(t);
-        if (!t->user && sl < UP_SLOTS)
-            t->user = (uint8_t)(sl + 1u);
+    if (!t->user) {                                     /* the patch stays the one it came from (a saved one is by t->user): the name and the number shown (footer, PATCHES) stay */
+        i = slot_place(t);
+        fac_from[k % NSHOWN] = (uint8_t)(i != PL_NONE ? i - PL_FAC + 1u : 0u);
     }
     fm1_irq_off();
     memcpy(was, &t->p[P_E0], sizeof was);
@@ -1788,7 +1803,7 @@ static void set_engine_of(track_t *t, uint32_t ei)
     eng_prev[k].ok = 1;
     memcpy(eng_prev[k].e, was, sizeof was);
     panic_req |= (uint8_t)(1u << trk_index(t));        /* (the voices: an engine's state is its own) */
-    t->preset = 0;
+    t->preset = DS_NONE;
     if (t == TSEL)
         sync_reload = 1;
     fm6_track_loaded(t);                                /* FM6: the patch its SLOT names (nothing on the others) */
@@ -1824,10 +1839,10 @@ static void select_engine(uint32_t e)
     ui_refresh();
 }
 
-/* PATCHES (SPEC 3.6): ONE list of the places: the 128 SLOTS in slot order #1..#128 (with TIDE the read-only factory sounds past the slots, #125..#NNN, come before the USER slots and the saved sounds: list_tier below). A slot is its saved record, else the factory sound at that
- * browse position (upreset.c, the slot layer sl_*): there is no other kind of entry, no empty place and no tail. The PRESETS knob, the
- * PATCHES page and MIDI program change all step this list. A part whose sound is in no slot (an engine
- * change, a multi, the editor; or its slot was overwritten) is at no place of it: total is returned (the browser shows "--", a step goes
+/* PATCHES (SPEC 3.6): ONE list: the factory sounds by their number, #1..#188 (sounds.c DS_SHOW), then the player's saved sounds by theirs, U1.. (OWN_SLOT). Its entries are
+ * PLACES (PL_FAC below): a saved sound is its slot, a factory sound is itself, by engine and index, so one is in the list also when a saved sound has its slot.
+ * The numbers are for the eye only: a record, the editor's slot id and a MIDI program (bank 0 / 1: slot n + 1; bank 2: slot 129 + n) go by the slot. The PRESETS knob and the
+ * PATCHES page step this list. A part whose sound is in neither (an INIT sound, the editor's) is at no place of it: total is returned (the browser shows "--", a step goes
  * to the first / last entry) */
 
 /* PATCHES > TYPE (KNOB 2): ALL, FAV (favorites.filter) or one category (category.c): the list mode 0 ALL, 1 FAV,
@@ -1855,22 +1870,39 @@ static const char *list_name(uint32_t m)
 {
     return m == 0u ? "ALL" : m == 1u ? "FAV" : CAT_NAME[m - 1u];
 }
-/* FAV is the slot's flag (favorites.c: the bits of the bank's 128 slots): it stays through a save and a restore. A place past them (the displaced
- * #125..#128 and the sounds past the 128) has no bit: its flag is its factory sound's own, (engine, factory index) in the settings record's
- * per-engine bytes (favorites.c fav_byte; the editor's ED_FAV_SET writes the same): no new field */
-static int list_fav(uint32_t k)
+#define LE_N (DS_N + UP_SLOTS)
+static uint32_t le_at(uint32_t i)                        /* entry i (< LE_N) of the whole list -> its place; PL_NONE: nothing saved there */
+{
+    if (i < DS_N)
+        return PL_FAC + DS_SHOW[i];
+    i = OWN_SLOT[i - DS_N];
+    return up_used(i) ? i : PL_NONE;
+}
+/* FAV: a factory sound's flag is its own, by engine and index (favorites.c fav_byte); a saved sound's is its slot's: the bits of the bank's 128 slots, the slots past them in the
+ * row of a retired engine (FAV_OWN_HI). Both stay through a save and a restore: no new field */
+static int own_star(uint32_t k, int on) { return k < UP_BANK ? favorite_set(NENGINES, k, on) : favorite_set(FAV_OWN_HI, k - UP_BANK, on); }
+static int list_fav(uint32_t p)
 {
     uint32_t e, fk;
-    return k < UP_BANK ? favorite_has(NENGINES, k) : sl_fac(k, &e, &fk) && favorite_has(e, fk);
+    return pl_fac(p, &e, &fk) ? favorite_has(e, fk) : p < UP_BANK ? favorite_has(NENGINES, p) : favorite_has(FAV_OWN_HI, p - UP_BANK);
 }
-static int list_type_keep(uint32_t k, uint32_t m) { return m == 1u ? list_fav(k) : !m || sl_cat(k) == m - 1u; }   /* (k holds a sound) */
-static int list_keep(uint32_t k)
+/* the flag of a slot that holds no saved sound (settings from before the U numbers): it was its factory sound's, and is now. 1: something changed */
+static int fav_norm(void)
 {
-    uint32_t m = list_mode(), e = list_engine();
-    if (UP_EMPTY_USER(k))                                /* U1: an empty USER slot is in ALL only (owner, 2026-12-08: in every TYPE it was in the way); ALL
-                                                         * (of both knobs) keeps it at hand for a SAVE */
-        return !(m | e);
-    return (!e || sl_engine(k) == e - 1u) && list_type_keep(k, m);
+    uint32_t k, e, fk, n = 0;
+    for (k = 0; k < UP_SLOTS; k++)
+        if (!up_used(k) && own_star(k, 0)) {
+            n = 1;
+            if (k < UP_BANK && sl_fac(k, &e, &fk))
+                (void)favorite_set(e, fk, 1);
+        }
+    return (int)n;
+}
+static int list_type_keep(uint32_t p, uint32_t m) { return m == 1u ? list_fav(p) : !m || pl_cat(p) == m - 1u; }   /* (p holds a sound) */
+static int list_keep(uint32_t p)
+{
+    uint32_t e = list_engine();
+    return p != PL_NONE && (!e || pl_eng(p) == e - 1u) && list_type_keep(p, list_mode());
 }
 /* what the two filter knobs show now, in order: v[0] KNOB 2's types that have a sound on the ENGINE picked, ALL first and FAV last always; v[1] KNOB 4's ALL and the engines that have a
  * sound of the TYPE picked; n[] how many, at[] the place of the one picked (always shown, also when its last sound has gone). One walk over the places for both */
@@ -1887,14 +1919,14 @@ static void list_kind(list_kinds_t *o, uint32_t j, uint32_t t, uint32_t sel, uin
 static void list_kinds(list_kinds_t *o)
 {
     uint32_t i, k, m = list_mode(), en = list_engine(), cats = 0, engs = 1;   /* (engs: bit 1 + engine; bit 0 ALL) */
-    for (k = 0; k < UP_VSLOTS; k++) {
-        uint32_t e;
-        if (UP_EMPTY_USER(k))
+    for (k = 0; k < LE_N; k++) {
+        uint32_t e, p = le_at(k);
+        if (p == PL_NONE)
             continue;
-        e = 1u + sl_engine(k);
+        e = 1u + pl_eng(p);
         if (!en || e == en)
-            cats |= 2u << sl_cat(k);                     /* (bit: the list mode) */
-        if (list_type_keep(k, m))
+            cats |= 2u << pl_cat(p);                     /* (bit: the list mode) */
+        if (list_type_keep(p, m))
             engs |= 1u << e;
     }
     memset(o->n, 0, 4);
@@ -1925,46 +1957,37 @@ static void list_turn(uint32_t j, int32_t steps)
 /* the category of the sound track t plays: its slot's, else its factory sound's (the editor's default) */
 static uint32_t track_cat(const track_t *t)
 {
-    uint32_t s = slot_of(t);
-    return s < UP_SLOTS ? sl_cat(s) : preset_cat(t->eng_req % NENGINES, t->preset);
+    uint32_t p = slot_place(t);
+    return p != PL_NONE ? pl_cat(p) : preset_cat(t->eng_req % NENGINES, t->preset);
 }
 
-/* THE ORDER of the list: the factory sounds first, in browse order (the slots
- * with no record #1..#124, then the read-only places the USER slots displaced and the sounds past the 128: #125.. #NNN, however many there are), then every SAVED sound (its record, in slot
- * order; also one saved over #12 or into U1), then the empty USER slots (U1.. USER EMPTY) last. Only the order of the places is this: the slot number, its "#NN" / "U1" label, its FAV flag, its record, the editor's slot id and
- * MIDI program change (bank 0 / 1: slot n + 1; bank 2: #129 + n) stay as they were. Nothing counts the factory sounds: the list is walked tier by tier. */
-#if UP_NUSER
-static uint32_t list_tier(uint32_t k) { return k >= UP_SLOTS ? 0u : up_used(k) ? 1u : UP_EMPTY_USER(k) ? 2u : 0u; }
-#define LIST_DECL uint32_t lt;
-#define LIST_EACH(k, lt) for (lt = 0; lt < 3u; lt++) for (k = 0; k < UP_VSLOTS; k++) if (list_tier(k) == lt)
-#else
-#define LIST_DECL
-#define LIST_EACH(k, lt) for (k = 0; k < UP_VSLOTS; k++)
-#endif
-
-/* place of the selected part's slot in the list shown (*total its length); total when its sound is in no slot or not in this TYPE */
+/* where the selected part's sound is in the list shown (*total its length); total when it is in none or not let through */
 static uint32_t preset_pos(uint32_t *total)
 {
-    uint32_t s = slot_place(TSEL), k, n = 0, pos = 0xFFFFFFFFu;
-    LIST_DECL
-    LIST_EACH(k, lt) {
-        if (!list_keep(k)) continue;
-        if (k == s) pos = n;
+    uint32_t s = slot_place(TSEL), i, p, n = 0, pos = PL_NONE;
+    for (i = 0; i < LE_N; i++) {
+        p = le_at(i);
+        if (!list_keep(p))
+            continue;
+        if (p == s)
+            pos = n;
         n++;
     }
     *total = n;
-    return pos == 0xFFFFFFFFu ? n : pos;
+    return pos == PL_NONE ? n : pos;
 }
-static uint32_t preset_at(uint32_t n)                    /* place n of the list shown -> its slot; UP_SLOTS past the end */
+static uint32_t preset_at(uint32_t n)                    /* entry n of the list shown -> its place; PL_NONE past the end */
 {
-    uint32_t k;
-    LIST_DECL
-    LIST_EACH(k, lt)
-        if (list_keep(k) && !n--) return k;
-    return UP_VSLOTS;
+    uint32_t i, p;
+    for (i = 0; i < LE_N; i++) {
+        p = le_at(i);
+        if (list_keep(p) && !n--)
+            return p;
+    }
+    return PL_NONE;
 }
 static void preset_go(uint32_t n);
-/* PATCHES (SPEC 3.6): the cursor is the place of the slot the selected part plays; K1 steps on and loads it. */
+/* PATCHES (SPEC 3.6): the cursor is on the sound the selected part plays; K1 steps on and loads it. */
 /* KNOB ACCEL ON: K1 on PATCHES steps the cursor by the turn speed (accel, ui_input.c: x2..x8 over this list of 128 places) and loads
  * ONLY THE SOUND IT ENDS ON: an accelerated step moves the cursor (pl_pend) and loads nothing; the load follows PL_SETTLE_MS after the last step
  * (pl_poll, every frame), so a fast turn never loads the sounds it passes. A single step (a slow turn, KNOB ACCEL OFF) loads at once. */
@@ -2033,20 +2056,20 @@ static void pl_step(uint32_t role, int32_t steps)
     pl_pend_t = fm1_ms + PL_SETTLE_MS;
     ui_refresh();
 }
-/* FAV of the selected part's place: its slot, or the read-only place of its factory sound, in the list shown or not (a sound in neither has no flag: NO SLOT) */
+/* FAV of the selected part's sound, saved or factory, in the list shown or not (a sound that is neither has no flag: NO SLOT) */
 static int preset_favorite(void)
 {
     uint32_t s = slot_place(TSEL);
-    return s < UP_VSLOTS && list_fav(s);
+    return s != PL_NONE && list_fav(s);
 }
 static void preset_mark(int on)
 {
     uint32_t s = slot_place(TSEL), e, fk;
-    if (s >= UP_VSLOTS) {
+    if (s == PL_NONE) {
         ui_message("NO SLOT");
         return;
     }
-    if (s < UP_BANK ? favorite_set(NENGINES, s, on) : sl_fac(s, &e, &fk) && favorite_set(e, fk, on)) {
+    if (pl_fac(s, &e, &fk) ? favorite_set(e, fk, on) : own_star(s, on)) {
         ui_refresh();
         settings_save();
     }
@@ -2070,18 +2093,18 @@ static void preset_hinted(void)                     /* after a sound load: SAVE 
 static void preset_go(uint32_t n)                    /* load place n of the list shown into the selected track (the sound only) */
 {
     uint32_t k = preset_at(n);
-    if (k < UP_VSLOTS)
-        sl_load(k);
+    if (k != PL_NONE)
+        pl_load(k);
     preset_hinted();
 }
 
 /* DUELL (SPEC 4.2a): a PROGRAM CHANGE midi_control.c midi_pc queued, run here in the main loop. A multi: the MULTI page's
  * LOAD (project_load: both parts, each MORPH at A with its End B, every note off, playing goes on), an empty slot nothing.
- * A sound for part pi: program n = patch slot n (#n + 1), bank 0 and bank 1 alike;
- * bank 2: program n = the place #129 + n (the factory sounds past the 128; none past the last); programs 124..127 = #125..#128, the places the
- * USER slots displaced (their bank 0 numbers); each loads its slot: the saved version, else the factory sound;
- * banks 3 and 4: the FACTORY sound whatever is saved on its place (a sequencer that must hear the same sound tomorrow): bank 3 program n = #n + 1
- * (all 128: 124..127 are #125..#128 here, never a USER slot), bank 4 program n = #129 + n (nothing past the last);
+ * A sound for part pi, by its memory PLACE (tools/sound_numbering.pin; docs/PATCH_NUMBERS.md), never by the number shown: bank 0 and bank 1 alike, program n = patch slot n;
+ * bank 2: program n = place 129 + n (the factory sounds past the bank's 128; none past the last); programs 124..127 = places 125..128, which the
+ * USER slots displaced (their bank 0 programs); each loads its slot: the saved version, else the factory sound; an empty USER slot nothing (the header: "U26 EMPTY");
+ * banks 3 and 4: the FACTORY sound whatever is saved in its slot (a sequencer that must hear the same sound tomorrow): bank 3 program n = place n + 1
+ * (all 128: 124..127 are places 125..128 here, never a USER slot), bank 4 program n = place 129 + n (nothing past the last);
  * whatever TYPE the PATCHES page shows (a program number must not move with a browsing filter); loaded as the PRESETS knob loads it
  * (load_begin / load_end: the part's notes off, an engine change fades, the MORPH at A from the new sound), the part's other settings kept,
  * the selection too (the load's functions work on the selected part: it is pointed at pi for the load only).
@@ -2104,17 +2127,15 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         }
         return;
     }
-    if (bank == 2u)                                  /* bank 2, program n = the place past the 128 (#129 + n; sl_load: 0 for none); 124..127 = #125..#128 */
+    if (bank == 2u)                                  /* bank 2, program n = the place past the 128 (129 + n; sl_load: 0 for none); 124..127 = places 125..128 */
         prog = prog >= UP_USER0 && prog < UP_BANK ? prog + UP_NUSER : prog + UP_BANK + UP_NUSER;
     else if (bank > 2u)
         prog += bank > 3u ? UP_BANK + UP_NUSER : prog >= UP_USER0 ? UP_NUSER : 0u;
     if (pi >= NSHOWN || bank > 4u || prog >= (bank >= 2u ? UP_VSLOTS : UP_BANK))
         return;
     fac = (bank > 2u || !up_used(prog)) && sl_fac(prog, &e, &fk);   /* (0: a saved sound, or an empty USER slot) */
-    if (fac) {                                       /* ("#12 FOLD BASS"; banks 3 and 4 say it too where a saved sound has the place) */
-        up_slot_label(b, prog);
-        str_cpy(b + str_len(b), " ", 2);
-        str_cpy(b + str_len(b), ds_name(e, fk), 13);
+    if (fac) {                                       /* ("#8 FOLD BASS"; banks 3 and 4 say it too where a saved sound has the slot) */
+        ds_label(e, fk, b);
         /* armed by CC119 (owner 2026-12-07, the Blipbrain box): a factory sound of the engine the part plays glides in (morph_glide.c glide_box); anything else loads as ever */
         if (glide && eng_safe(e) == trk[pi].eng_req && glide_box(pi, fk)) {
             ui_say(pi ? MSG_PC2 : MSG_PC1, b);
@@ -2144,8 +2165,11 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
             fm1_irq_on();
             if (!fac)
                 sound_label(TSEL, b);
-            ui_say(pi ? MSG_PC2 : MSG_PC1, b);
+        } else {                                     /* (an empty USER place: "U26 EMPTY", the sound stays) */
+            own_label(b, prog);
+            str_cpy(b + str_len(b), " EMPTY", 8);
         }
+        ui_say(pi ? MSG_PC2 : MSG_PC1, b);
         pc_far = 0;
     }
     song.sel = (uint8_t)was;

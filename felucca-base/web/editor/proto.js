@@ -5,6 +5,7 @@ export const CMD = {
   UP_LIST: 16, UP_GET: 17, UP_PUT: 18, UP_STORE: 19, UP_LOAD: 20, UP_ERASE: 21, WATCH: 22, CHANGED: 23, RELOAD: 24, PING: 25, STEP_CHANGED: 26,
   FM6_GET: 68, FM6_PUT: 69, PATCH_RAW: 84, BYPASS: 89, SLOT_HI: 90, MOTION: 64,   // BYPASS: built in 1.1.0-test1 (INFO tag 5B); MOTION: ops 9..11 for target ids past 127 (1.1.0-test2, INFO tag 4C bit 1)
   TRACK: 27, TRACK_MIX: 28, TRACK_DUMP: 29, TRACK_STEP: 30, TRACK_PARAM: 31, TRACK_CHANGED: 32, MENU_DESC: 72, MENU_SET: 73, LEARN_GET: 78, LEARN_SET: 79,
+  FAV_GET: 37, FAV_SET: 38, SOUNDS: 92,   // SOUNDS (b24, INFO tag 44 01 bit 3): the numbers the unit shows, #1.. and U1..
 };
 export const v14 = (v) => { const x = v + 8192; return [x & 127, x >> 7 & 127]; };
 export const rv14 = (a, o = 0) => ((a[o] | a[o + 1] << 7) - 8192);
@@ -38,6 +39,8 @@ export function parseInfo(a) {
            tide: !!((tags[0x44]?.[0] ?? 0) & 1),
            // slots175: tag 44 01 bit 2 (b12): the wide patch list (175 slots in b12, 178 since b18, 192 with GROUND and ATMOS (b22)), ids 0..191 (128..191 are addressed with SLOT_HI, cmd 90, before the command); a unit without the bit has 128 slots
            slots175: !!((tags[0x44]?.[0] ?? 0) & 4),
+           // numbers: tag 44 01 bit 3 (b24): a sound has a number of its own (the factory sounds #1.., the player's saved ones U1..) which is not its slot; SOUNDS (cmd 92) gives them. Without the bit a sound's number is its slot, as before
+           numbers: !!((tags[0x44]?.[0] ?? 0) & 8),
            // locks: tag 4C 01 caps (the sequencer's parameter locks, MOTION ops 5..7; bit 1 = targets past 127, ops 9..11); motionMax: tag 41 01 lo hi (the motion capacity, 128: op 8 lists them all), else 64
            locks: tags[0x4c] ? tags[0x4c][0] & 127 : null, lockWide: !!((tags[0x4c]?.[0] ?? 0) & 2), motionMax: tags[0x41] ? tags[0x41][0] | tags[0x41][1] << 7 : 64 };
 }
@@ -136,3 +139,17 @@ export function parseMotion(a, op8 = true, wide = true) {
 // b12: 175 slots, b18: 178, b22: 192. #1..#124 (ids 0..123), U1..U4 (124..127), #125..#188 (128..191). `wide`: the unit has the 192 (a unit with 128 shows #1..#128 as it always did).
 export const SLOTS_OLD = 128, SLOTS_WIDE = 192;
 export const slotLabel = (slot, wide = true) => (!wide || slot < 124 ? `#${slot + 1}` : slot < 128 ? `U${slot - 123}` : `#${slot - 3}`);
+
+// b24, SOUNDS (92): op 0, sixteen factory sounds from number `first` (0-based) on; op 1, the slot of every U number and the rule for a new sound; op 2, what each part plays; op 3, a factory sound's values
+export const SND = { FACTORY: 0, OWN: 1, PARTS: 2, VALUES: 3 };
+export function parseFactory(a) {
+  const first = rv14(a, 1), count = a[3], sounds = []; let pos = 6;
+  for (let i = 0; i < count; i++) { const [name, n] = rstr(a, pos + 6); sounds.push({ n: first + i, eng: a[pos], idx: a[pos + 1], place: rv14(a, pos + 2), cat: a[pos + 4], star: !!a[pos + 5], name }); pos = n; }
+  return { first, count, total: rv14(a, 4), sounds };
+}
+export function parseOwn(a) {
+  const n = rv14(a, 6), slots = []; for (let i = 0; i < n; i++) slots.push(rv14(a, 8 + 2 * i));
+  return { first: a[1], save: rv14(a, 2), low: a[4], high: a[5], slots };
+}
+export const parsePlayed = (a) => { const out = []; for (let i = 1; i + 2 < a.length; i += 3) out.push({ kind: a[i], n: rv14(a, i + 1) }); return out; };   // kind 0 no number, 1 "#", 2 "U"; n from 0
+export function parseValues(a, pcount) { const v = []; if (a.length < 3 + 2 * pcount) return null; for (let i = 0; i < pcount; i++) v.push(rv14(a, 3 + 2 * i)); return v; }

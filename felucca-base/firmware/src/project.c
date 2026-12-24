@@ -31,6 +31,7 @@ typedef struct {                               /* one track */
     int16_t p[P_COUNT];
     int16_t x[NX];                             /* the extension slots (ext.h XV), -64 .. +127 */
     uint8_t engine, preset;
+    uint8_t own;                               /* the saved sound it plays: its slot + 1, 0 none. Only for its name and number; the values are above (stored in step 1's reserved byte) */
     step_t step[NSTEP];
 } proj_trk_t;
 typedef struct {
@@ -152,7 +153,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
                                                          * velocity 0..127, accents */
             b[pos++] = (uint8_t)(s->n | s->time << 3 | (s->flags & 3u) << 5);   /* only on hits */
             b[pos++] = (uint8_t)((s->vel > 127u ? 127u : s->vel) | (r & 1u) << 7);
-            b[pos++] = 0; b[pos++] = 0;                 /* (two reserved bytes, written 0) */
+            b[pos++] = i ? 0 : q->t[t].own; b[pos++] = 0;   /* (two reserved bytes, written 0; step 1's first one is the part's own; an earlier build ignores it) */
             b[pos++] = (uint8_t)(s->probability | (r >> 1) << 7);
         }
     }
@@ -249,7 +250,8 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
             meta = b[pos++];
             s->n = meta & 7u; s->time = (meta >> 3) & 3u; s->flags = (meta >> 5) & 3u;
             s->vel = b[pos] & 127u; meta |= (b[pos++] & 128u) << 1;      /* (RATCH bit 0 at bit 8 of meta) */
-            pos += 2u;                                  /* (two reserved bytes, written 0: ignored) */
+            if (!i) q->t[t].own = b[pos];
+            pos += 2u;                                  /* (the reserved bytes) */
             s->probability = b[pos] & 127u; meta |= (b[pos++] & 128u) << 2;   /* (bit 1 at bit 9) */
             if ((meta & 255u) > 127u || s->n > 4u || s->time > ST_REST || s->probability > 101u) return 0;
             step_set_ratchet(s, (meta >> 8) + 1u);
@@ -345,6 +347,7 @@ static void project_capture(project_t *p)
         for (uint32_t j = 0; j < NX; j++) p->t[i].x[j] = (int16_t)(XV(&trk[i], j) < -64 ? -64 : XV(&trk[i], j) > 127 ? 127 : XV(&trk[i], j));   /* (the hand-set B edits, p->xe: none live yet, job G) */
         p->t[i].engine = trk[i].eng_req;
         p->t[i].preset = trk[i].preset;
+        p->t[i].own = trk[i].user && up_used((uint32_t)trk[i].user - 1u) ? trk[i].user : 0;
         memcpy(p->t[i].step, trk[i].step, sizeof trk[i].step);
         fm6_pack(fm6_patch[i], p->fm6[i]);
         if (i < NSHOWN) {                               /* the part's End B: as values for the project file (PROJ_REV 8, against the values above; the marks of the values set by hand in it),
@@ -414,7 +417,9 @@ static int project_restore_runtime(const project_t *input)
         const proj_trk_t *s = &p->t[k];
         uint32_t e = s->engine;
         t->eng_req = (uint8_t)e;
-        t->user = 0;                                    /* (no user preset slot is saved) */
+        t->user = s->own && s->own <= UP_SLOTS && up_used(s->own - 1u) && up_engine(s->own - 1u) == e ? s->own : 0;   /* (it may be gone since, or another one) */
+        if (k < NSHOWN)
+            fac_from[k] = 0;
         memcpy(t->p, fit[k], sizeof fit[k]);
         for (i = 0; i < NX; i++)                        /* the extension slots (already inside -64 .. 127: proj_bound) */
             XV(t, i) = s->x[i];
@@ -553,6 +558,8 @@ static void persist_boot(void)                    /* before settings_init / pane
     }
     multi_boot();                                  /* DUELL: the multis' names, so SAVE > MULTI's list is right */
     up_boot();                                     /* user presets */
+    if (fav_norm())                                /* (once: settings from before the U numbers) */
+        persist_pending = 1;                       /* (written when nothing sounds: settings_poll) */
 #else
     settings_defaults(favorites.factory[15]);      /* (no flash, as a new unit: the defaults) */
 #endif
@@ -647,6 +654,7 @@ static uint32_t autosave_sig(void)
             h = as_mix(h, &XV(t, j), 2u);
         h = as_mix(h, &t->eng_req, 1);
         h = as_mix(h, &t->preset, 1);
+        h = as_mix(h, &t->user, 1);                 /* (a SAVE changes nothing else: the name after the next power-on) */
         h = as_mix(h, t->step, sizeof t->step);
         h = as_mix(h, fm6_patch[i], sizeof fm6_patch[i]);
     }

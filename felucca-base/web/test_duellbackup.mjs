@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Backup page's logic (editor/duellbackup.js) against a simulated unit (editor/mockunit.js): INFO, the "duell-backup" file round trip,
 // every refusal before a write, the restore order and what is reported, the safety backup, the verify, older firmware and older files.
-import { OLD_PATCH_IDS, PATCH_ID, VERSION, GROUPS, DUELL_IDS, RESTORE_ORDER, patchKey, patchSlot, isPatchKey, objectLabel, parseInfo, parseList, parsePage, readArchive, objectsToFile, captureBackup, planRestore, strippedNote, runRestore,
+import { OLD_PATCH_IDS, PATCH_ID, VERSION, GROUPS, DUELL_IDS, RESTORE_ORDER, patchKey, patchSlot, isPatchKey, objectLabel, labelOwn, parseInfo, parseList, parsePage, readArchive, objectsToFile, captureBackup, planRestore, strippedNote, runRestore,
          verifyRestore, describe, FVB_ID, FVB_OBJ, bankVoices, unpackVoice, packVoice, checkObject, listUnit, fileName, rawLines, MULTI_VERSION } from "./editor/duellbackup.js";
 import { MockUnit as MockB12, buildBankObject, buildPatchRecord, buildLegacyPatchChunk, buildMultiObject, buildPatternObject, MOCK_ENGINES } from "./editor/mockunit.js";
+import { parseOwn } from "./editor/proto.js";
 import { buildRecord, buildEndB, stripEndBFmt, parseRecord, storeDefaults, engineIndex, PTF, XB_DEFS } from "./editor/patchrecord.js";
 import { CMD } from "./editor/proto.js";
 import { buildObject as wtObject, WT } from "./editor/wavetable.js";
@@ -702,6 +703,18 @@ const KEYS = [1000, 1001, 1005, 1064];
   const planFS = planRestore(a7, await listUnit(rqOf(FS), 63, true), 63, new Set(["patches"]), { tide: true, slots175: true });
   const runFS = await runRestore(rqOf(FS), planFS);
   ok(planFS.steps.slice(0, 2).every((s) => !s.size) && runFS.failures.length === 2 && runFS.failures.every((x) => x.rc === 6) && FS.patches.size === 2, "b12: STORE FULL (rc 6) answers the patches that do not fit; removals come first, the failures are reported by key");
+}
+// ---- b24 (INFO 44 01 bit 3): the messages of a unit with sound numbers name a saved patch U1, U2 .., the unit's own order of the slots; the file and the restore are as before
+{
+  const U = new MockB12({ seed: false, numbers: true }), inf = parseInfo(await U.request([1, []])), own = parseOwn(await U.request([92, [1]])).slots;
+  ok(inf.numbers === true && inf.slots175 === true && parseInfo(await new MockB12().request([1, []])).numbers === false, "b24: INFO 44 01 bit 3 is read (numbers)");
+  labelOwn(own);
+  ok(objectLabel(patchKey(own[0])) === "patch U1" && objectLabel(patchKey(own[30])) === "patch U31" && objectLabel(patchKey(own[191])) === "patch U192" && objectLabel(1) === "the settings", "b24: a patch is named by its U number");
+  U.setRecord(own[2], buildPatchRecord({ name: "HERE", engine: 0 })); U.rebuild();
+  const f = await captureBackup((r, o) => U.request(r, o), inf), a = readArchive(JSON.stringify(f));
+  ok(f.version === 7 && [...a.objects.keys()].filter(isPatchKey).join() === String(patchKey(own[2])) && objectLabel(patchKey(own[2]), a.objects.get(patchKey(own[2])).bytes) === "patch U3 HERE", "b24: the file holds the slot, as before; the message says U3");
+  labelOwn(null);
+  ok(objectLabel(patchKey(6)) === "patch #07", "b24: a unit of before: the place in its list, as before");
 }
 
 ok(/^TIDE-backup-\d{4}-\d\d-\d\d-\d{4}\.json$/.test(fileName("TIDE-backup")), "file name: TIDE-backup-YYYY-MM-DD-HHMM.json");

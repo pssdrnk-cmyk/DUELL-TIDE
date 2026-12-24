@@ -924,10 +924,9 @@ static void morph_settings(void)
         settings_save();
     }
 }
-/* SAVE held, from any page (SPEC 3.5): the OVERWRITE #NN NAME? dialog for the selected part's sound: the slot it came from is
- * offered and K1 picks another (the slot is written and what it held is gone); with ALGORITHM's BOTH on the MORPH page both parts', each over its own
- * (OCT+ saves: upreset.c patch_save_do; OCT- cancels). Every slot always holds something (a saved record or the
- * factory sound), so this is the only way to save: no 'new' sound, no NAME screen, no 'full'. The undo of
+/* SAVE held, from any page (SPEC 3.5): the dialog for the selected part's sound. A factory sound is saved as a new one of the player's, SAVE AS U26? (the next free
+ * place, upreset.c slot_home), a saved sound over itself, OVERWRITE U2 NAME?; K1 picks another place (what it held is gone). With ALGORITHM's BOTH on the MORPH page
+ * both parts' (OCT+ saves: upreset.c patch_save_do; OCT- cancels). No place free: STORE FULL. The undo of
  * the last load is OCT- held + a PRESETS turn (load_undo_gate, ui.c undo_swap) */
 static int mu_template_pick(uint32_t k)                 /* SAVE with M27 EMPTY picked: the pick moves to the multi that was loaded before it (else M01) and the normal save goes on from there; 1 = handled */
 {
@@ -969,14 +968,16 @@ static void patch_save_ask(void)
     {
         uint32_t trk2 = PART_BOTH() && cur_page()->graph == GR_MORPH ? 2u : song.sel;   /* (the MORPH page
                                                          * only, where the header shows both) */
-        if (trk2 >= 2u) {                               /* both parts, each over its own slot: the same slot twice would lose one */
-            if (slot_both(0) == slot_both(1)) {
-                ui_message("SAME SLOT");                 /* (every factory sound has its own slot, no USER slots are needed for two) */
-                return;
-            }
-        } else {
-            ui.svs = (uint8_t)slot_home(&trk[trk2 % NTRK]);   /* K1 in the dialog picks another */
+        uint32_t a = trk2 >= 2u ? slot_both(0) : slot_home(&trk[trk2 % NTRK]), b = trk2 >= 2u ? slot_both(1) : UP_SLOTS - 1u;
+        if (a >= UP_SLOTS || b >= UP_SLOTS) {           /* a new sound, and no U place is free */
+            ui_message("STORE FULL");
+            return;
         }
+        if (a == b && trk2 >= 2u) {                     /* both parts play one saved sound: the same slot twice would lose one */
+            ui_message("SAME SLOT");
+            return;
+        }
+        ui.svs = (uint8_t)a;                            /* (one part: K1 in the dialog picks another) */
         save_nm[0] = 0;
         confirm_open(CF_SAVE_OVER, trk2);
     }
@@ -2340,8 +2341,8 @@ static void in_confirm(uint32_t oct)
     if (ui.confirm == CF_SAVE_OVER && ui.confirm_trk < 2u) {   /* SAVE held: K1 picks the slot the sound goes to (round the ends) */
         int32_t st = panel_enc(EN_K1);
         if (st) {
-            int32_t d = (ui_prefs & PREF_ACCEL) ? accel(EN_K1, st, (int32_t)UP_SLOTS) : st > 0 ? 1 : -1;
-            ui.svs = (uint8_t)((((int32_t)ui.svs + d) % (int32_t)UP_SLOTS + (int32_t)UP_SLOTS) % (int32_t)UP_SLOTS);
+            int32_t d = (ui_prefs & PREF_ACCEL) ? accel(EN_K1, st, (int32_t)OWN_SAVE) : st > 0 ? 1 : -1;
+            ui.svs = OWN_SLOT[(uint32_t)((int32_t)tab_at(OWN_SLOT, OWN_SAVE - 1u, ui.svs) + d + 2 * (int32_t)OWN_SAVE) % OWN_SAVE];
             ui_redraw();
         }
         if (panel_enc(EN_K2)) {                     /* K2 RENAME - the NAME screen for the sound's name, back here after it */

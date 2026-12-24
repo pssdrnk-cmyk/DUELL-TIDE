@@ -3,44 +3,42 @@
 **TIDE**
 Built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments), GPL-3.0
 
-The editor's **PATCHES** tab (GLOBAL column) is a library for the patch slots on your unit (128 on DUELL, 192 on TIDE with GROUND and ATMOS (b22), 178 on TIDE 1.3.0, 175 on TIDE b12 to 1.2.0). You can keep patches in files, move them between units, copy and swap slots, and bring in DX7 voices. It needs DUELL 0.2.19 or newer on the unit (the editor tells you if yours is older). Try it without a unit: open the editor with `?mock=1` (a TIDE b12 unit; `?mock=128` is the older 128-slot bank).
+The editor's **PATCHES** tab (GLOBAL column) is a library for the sounds on your unit. You can keep them in files, move them between units, copy them and give them other numbers, and bring in DX7 voices. It needs DUELL 0.2.19 or newer on the unit (the editor tells you if yours is older). Try it without a unit: open the editor with `?mock=1`.
 
-A slot holds either a patch you saved or the factory sound of that place; saving over a slot replaces what it holds, and **Restore** brings the factory sound back.
+## The numbers (TIDE b24)
 
-## With TIDE: USER slots and 192 slots
+The list is the unit's own:
 
-On a TIDE unit the editor works on **192 slots** (178 on 1.3.0, 175 on b12 to 1.2.0). Every factory sound has a slot now, so every one of them can be edited, saved, exported and restored. The list reads:
+- **#1 to #188**, the factory sounds, sorted by type ([PATCH_NUMBERS](PATCH_NUMBERS.md)). They are always there and are never written over. You can recall one, download it, copy it, and save it under a name of your own.
+- **U1, U2 and so on**, the sounds you saved. A number without a sound is not listed. **Delete** takes one off the unit.
+- **A new sound gets the next free number** from U26 on, as on the unit. 150 fit, U1 to U150. Past that the editor says so and writes nothing.
+- **A number box** takes `5` or `#5` for a factory sound and `U3` for one of yours.
+- **★ is the star of the unit** (FAV). A factory sound and the sound you made from it have one each.
+- **A file keeps the place in memory of each sound**, not the number shown. So a file or a backup of before b24 goes back where it was.
+- **Backup** (the Backup page) saves all your sounds. A file of b12 or newer (version 7) needs a b12 unit to put the sounds of the last 64 places back; on an older unit the editor restores the rest and says how many it left out.
+- **The pattern slots P29 to P32 are USER slots.** They are on the unit's SAVE > PATTERNS page; this page is about sounds only.
 
-- **#1 to #124**, the first 124 factory sounds.
-- **U1 to U4**, the USER slots. Until you save into one it is listed as `USER EMPTY` and holds no factory sound: loading it into a part changes nothing, and the editor reads it as a blank default sound. **Restore** on a saved USER slot empties it again.
-- **#125 to #188**, the other 64 factory sounds. They behave like any other slot: save over one, and **Restore** brings its factory sound back.
-- **The store holds 150 saved patches at once, in two parts:** up to 126 of slots 1 to 128 (#1 to #124 and U1 to U4) and up to 24 of #125 to #188. Overwriting a saved slot always works. A new save past the limit of its part is refused by the unit (it shows STORE FULL), nothing is written, and the editor reports the error. **Restore** a saved slot to make room. An import that would need more room stops at that point; the patches before it are written.
-- **The slot boxes ask for the place in the list**, 1 to 192 (the U slots are 125 to 128, #125 is 129). The lines under the box show the name of the slot you picked.
-- **Backup** (the Backup page) saves all of them; a file made by b12 (version 7) needs a b12 unit to put the patches in slots 129 to 175 back. On an older unit the editor restores the rest and tells you how many patches it left out.
-- **The pattern slots P29 to P32 are USER slots too.** They are on the unit's SAVE > PATTERNS page; this page is about patches only.
-- **The mock unit** (`?mock=1`) models the b12 unit: 175 slots, a store of 126 + 24 (STORE FULL past either). `?mock=128` is the older 128-slot bank. Try the real thing on a unit or in the [emulator](https://pssdrnk-cmyk.github.io/DUELL-TIDE/emu/).
-
-An older TIDE unit (before b12) still shows **128 slots**, numbered 1 to 128, and holds 126 saved patches; the editor works with it as it always did.
+**A TIDE unit from before b24** has one list of places: a sound you saved hides the factory sound of its place, saving over a place replaces what it holds, and **Restore** brings its factory sound back. The editor shows and handles such a unit as before (192 places; 178 on 1.3.0, 175 on b12 to 1.2.0, 128 before that). `?mock=b12` is such a unit, `?mock=128` the oldest kind.
 
 ## What you can do
 
 - **Export** one patch, a selection, or the whole bank to a file.
-- **Import** from a patch file or a DX7 `.syx` file, with a preview and your choice of slots.
-- **Drag a patch** onto another slot to copy it, or swap two slots in the wide view.
+- **Import** from a patch file or a DX7 `.syx` file, with a preview and your choice of numbers.
+- **Drag a sound** onto one of yours to copy it there, or swap two of yours in the wide view.
 - **Drop a file or a patch on a part** to load it there without saving.
 - **Wavetables** (the WAVETABLES tab): drop a WAV or a wavetable file, and export a table as a small file to share.
 
 ## The list and the wide view
 
-The list shows all the slots of the unit (128, 175 with TIDE b12 to 1.2.0, 178 with TIDE 1.3.0, or 192 with GROUND and ATMOS): the number, the name, the engine and the type. Patches you saved are in bold. Click a slot to select it; Shift selects a range, Ctrl (or Cmd) adds one. The arrow keys move through the list, Space or Enter selects.
+The list shows the number, the name, the engine and the type of every sound. Yours are in bold and stand after the factory sounds; **My sounds** in the type box shows only them, **★ Starred** the ones with a star. Click a sound to select it; Shift selects a range, Ctrl (or Cmd) adds one. The arrow keys move through the list, Space or Enter selects.
 
-**Wide view** opens all the slots on the full width of the page, 16 to a row (11 rows for 175 slots). It is for dragging a patch from one slot to another. Esc closes it.
+**Wide view** opens all the sounds on the full width of the page. It is for dragging a sound onto another. Esc closes it.
 
 ## Export
 
-- **Export this patch** (slot selected): one file with the patch whole.
-- **Export selection**: the selected slots in one file.
-- **Export bank...**: every patch you saved, each with its slot number. A tick box adds the factory sounds too (as copies of their values).
+- **Download file** (one sound selected): one file with the sound whole.
+- **Download selection**: the selected sounds in one file.
+- **Download all...**: every sound you saved. A tick box adds the factory sounds too (as copies of their values).
 
 A patch you saved goes into the file **whole**, with everything the unit stores: End B, the arp, the pattern, the FM6 patch. A factory sound has no saved record, so only its **values** are copied (the arp block and the pattern are not). The file says which is which.
 
@@ -50,16 +48,17 @@ The file is plain JSON ("duell-patches"). Each patch has its name, engine, type,
 
 Drop a patch file (or a `.syx` file) anywhere on the PATCHES tab, or press **Import file...**. A preview lists the patches by name, engine and type. Then you choose where they go:
 
-- **The same slot numbers as in the file** (for a bank you exported), or
-- **One after the other, from the slot ...** that you type (it starts at the slot you had selected). The tick box "skip slots that hold a saved patch" keeps what you saved.
+- **The next free numbers of your own**: nothing you saved is touched,
+- **The same places as in the file** (to put back what you downloaded), or
+- **One after the other, from the number ...** that you type. The tick box beside it passes over the numbers that hold a sound of yours.
 
-You can also type a slot for any single patch. Two patches to one slot, or a patch with no slot, stop the import and say why.
+Copies of factory sounds in a file are not ticked; tick one to save it as a sound of yours. You can also type a number for any single sound. Two sounds to one number, or a sound with no number, stop the import and say why.
 
-The preview shows, slot by slot, what each target holds now ("#12 BELL (saved)") and how many saved patches will be replaced. Nothing is written until you press the button. When four or more slots are written and a saved patch would be lost, the editor first **downloads a safety copy** of those patches (you can untick it). Then it writes one patch at a time with a progress bar and **reads each one back** to check it. If the unit refuses (for example while it is playing) it stops and tells you how far it got. The unit stops playback to write, about a second a patch.
+The preview shows what each number holds now and how many of your sounds will be replaced. Nothing is written until you press the button. When four or more sounds are written and one of yours would be lost, the editor first **downloads a safety copy** of those patches (you can untick it). Then it writes one patch at a time with a progress bar and **reads each one back** to check it. If the unit refuses (for example while it is playing) it stops and tells you how far it got. The unit stops playback to write, about a second a patch.
 
 ## DX7 voices
 
-Drop a DX7 `.syx` file on the tab: a single voice (155 bytes, "VCED") or a bank of 32 (4104 bytes, "VMEM"). The preview lists the voices by name; pick the ones you want and the slots.
+Drop a DX7 `.syx` file on the tab: a single voice (155 bytes, "VCED") or a bank of 32 (4104 bytes, "VMEM"). The preview lists the voices by name; pick the ones you want and the numbers.
 
 Each voice becomes an **FM6 patch that carries the voice** (the FM6 engine plays the generic 6-operator voice, so the sound is the voice). Our own sections start neutral and gentle: the MULTI FILTER is a 12 dB low-pass at 6.8 kHz with a trace of resonance, the reverb send is 7 %, the other sends are 0, the EQ is flat, polyphonic with the usual level (a bass voice is mono). The patch name is the voice's name, cleaned: capital letters, 12 characters at most. A patch is never named "DX7"; "DX7 sysex import" is only the label of where it came from. The type is a **guess** from the name (BASS, PAD, KEYS ...); change it later if it is wrong.
 
@@ -69,13 +68,14 @@ The DX7 import was developed against public CC0 (public domain) DX7 banks. Those
 
 ## Copy, move and swap
 
-- **Drag** a slot onto another slot in the list to **copy** it (Shift: swap). In the wide view a drag **swaps** the two slots (Alt: copy). Every drag asks first and lists what it replaces.
-- Without the mouse: **Copy to...** and **Move to...** on the selected slot. Copy to... takes several selected slots and copies them one after the other from the slot you type.
-- A swap of a saved patch with a slot that holds a factory sound moves the patch; the place it left shows its own factory sound again. Moving or swapping never makes the unit forget a factory sound.
+- **Copy to...** makes a sound of your own from the selected one, at the next free number or the one you type. With several selected they go to the next free numbers.
+- **Move to...** gives one of your sounds another number.
+- **Drag** a sound onto one of yours in the list to **copy** it there (Shift: swap). In the wide view a drag **swaps** two of yours (Alt: copy). Every drag asks first and lists what it replaces.
+- A factory sound is never a target: it cannot be replaced, moved or swapped.
 
 ## Load into a part without saving
 
-Drop a patch file, a DX7 file, or a slot from the list **on a part's column** (PART 1 or PART 2). The patch is loaded into that part and **not saved** in any slot. A file with several patches asks which one. This sets the sound the way the unit loads a slot: the engine, the parameters (the part's PAN, MUTE and arp settings stay), and an FM6 sound's own patch. The pattern steps and End B of a saved patch are not loaded this way; use the slot (Load) for those.
+Drop a patch file, a DX7 file, or a sound from the list **on a part's column** (PART 1 or PART 2). The patch is loaded into that part and **not saved**. A file with several patches asks which one. This sets the sound the way the unit loads one: the engine, the parameters (the part's PAN, MUTE and arp settings stay), and an FM6 sound's own patch. The pattern steps and End B of a saved patch are not loaded this way; use **Recall** for those.
 
 ## Wavetables
 
@@ -89,4 +89,4 @@ The MULTIS tab lists M01 to M26. On a unit with the b10 firmware all of them are
 
 - Files from a unit with a newer record form may be refused by an older unit; the unit's own checks decide, and the editor shows the reason.
 - A unit older than 0.2.20 cannot take a patch whole; the editor hides the file buttons and says so.
-- The library is young: keep a backup (the Backup page) before you write many slots.
+- The library is young: keep a backup (the Backup page) before you write many sounds.

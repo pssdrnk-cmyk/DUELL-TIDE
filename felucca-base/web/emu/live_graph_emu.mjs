@@ -54,8 +54,8 @@ for (const pal of palettes) {
   d.render(800);
   d.ex.web_palette(pal);
   d.render(300);
-  const preset = (n) => { for (let i = 0; i < Math.abs(n); i++) { d.ex.web_enc(2, Math.sign(n)); d.render(40); } d.render(300); };   // the PRESETS knob: part 1 to #5 SAW 303 (ANALOG)
-  preset(-75);
+  const preset = (n) => { for (let i = 0; i < Math.abs(n); i++) { d.ex.web_enc(2, Math.sign(n)); d.render(40); } d.render(300); };   // the PRESETS knob: part 1 from #133 BIG STAB (M02) to #26 SAW 303 (ANALOG)
+  preset(-107);
   const p = `p${pal}`;
   // ---- AMP ENV: a held note (attack, decay, sustain), then its release
   d.tap(B.ENV); d.render(200);
@@ -91,9 +91,9 @@ for (const pal of palettes) {
   d.ex.web_keys(0);
   check(`palette ${pal} MATRIX 1-4 with a held note: a row's source bar moves (${mx.moved} of 5)`, mx.moved >= 1);
   for (let k = 0; k < 6; k++) { d.tap(B.EDIT); d.render(150); d.ex.web_keys(1 << 7); run(d, `${p}_edit${k}`, 2, 150); d.ex.web_keys(0); }   // the EDIT family's pages (MULTI FILTER among them), one frame pair each
-  // ---- FM6 (#80 BIG STAB): AMP ENV has no envelope of its own to follow, AMP DEST draws the operator envelope and follows it
-  preset(75);
-  d.tap(B.LFO); d.tap(B.ENV); d.tap(B.ENV); d.tap(B.ENV); d.render(200);   // ENV re-enters the matrix page; two more taps wrap round to AMP ENV
+  // ---- FM6 (#133 BIG STAB): AMP ENV has no envelope of its own to follow, AMP DEST draws the operator envelope and follows it
+  preset(107);
+  d.tap(B.LFO); d.tap(B.ENV); d.render(200);          // (from another family ENV opens AMP ENV, ENV 1/6)
   d.ex.web_keys(1 << 7);
   const fa = run(d, `${p}_fm6_amp_env`, 6, 70);
   d.ex.web_keys(0); d.render(2000);

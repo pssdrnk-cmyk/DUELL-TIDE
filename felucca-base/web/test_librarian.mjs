@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { synthBank, synthSingle, synthVoice } from "./test_dx7_synth.mjs";
 import { L, ID, P_E0 } from "./editor/layout.js";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
-import { Unit } from "./editor/unit.js";
+import { Unit, FAC } from "./editor/unit.js";
 import { CMD } from "./editor/proto.js";
 import { buildRecord, buildEndB, endBSize, parseRecord, describeRecord, packPatch, unpackPatch, storeDefaults, engineIndex, rangeOf, PTF, recordProblem, XB_DEFS, NX, WORST } from "./editor/patchrecord.js";
 import { itemFromRecord, itemApprox, buildFile, stringifyFile, parseFile, sniff, toBase64, fromBase64 } from "./editor/patchfile.js";
@@ -368,6 +368,72 @@ function storeDefault0() { const d = storeDefaults(0); return d[45] === 0 && d[4
   ok(parseRecord(await LIB.rawRead(u, 140)).cat === 6 && m.patches.get(140).cat === 6, "b12: a category change on slot 140 (read whole, written whole)");
   // a unit without PATCH_RAW cannot be asked about slots past 127: it never gets SLOT_HI
   ok(o.m.log.every((x) => x !== "cmd 90"), "b12: the unit with 128 slots never saw SLOT_HI in all this");
+}
+// ============================================================================ b24: a unit with sound numbers (INFO 44 01 bit 3): #1.. are the factory sounds, U1.. the player's own; an id past FAC is a factory sound
+{
+  const m = new MockB12({ numbers: true }), u = new Unit(new MockLink(m)); await u.connect();
+  const names = (ids) => ids.map((i) => u.label(i)).join(), NF = L.SHOW.length;
+  ok(u.numbered && m.log.filter((x) => x === "cmd 92").length >= 2 && u.parts.every((q) => q.slot >= FAC && u.label(q.slot)[0] === "#" && q.name === L.ENG[q.eng].sounds[q.preset][0]), "b24: on connect each part has the number and the name the unit gives it");
+  await u.listSlots();
+  const rows = u.rows();
+  ok(u.facts.length === NF && u.facts.every((f, i) => u.label(f.slot) === `#${i + 1}` && f.eng === L.SHOW[i][0] && f.idx === L.SHOW[i][1] && f.name === L.ENG[f.eng].sounds[f.idx][0]), "b24: the factory sounds come in the order of their numbers");
+  ok(rows.length === NF + 4 && names(rows.slice(NF).map((r) => r.slot)) === [0, 1, 64, 5].map((s) => `U${L.OWN.indexOf(s) + 1}`).join() && rows.slice(NF).every((r) => r.saved), "b24: then only the saved sounds, in the order of their U numbers");
+  ok(u.facts.some((f) => f.place === 0) && u.facts.some((f) => f.place === 5), "b24: a factory sound whose slot holds a saved sound is in the list");
+  ok(u.idOf("5") === FAC + 4 && u.idOf(" #5 ") === FAC + 4 && u.idOf("u3") === L.OWN[2] && u.idOf("0") === null && u.idOf(String(NF + 1)) === null && u.idOf("U0") === null && u.idOf("x") === null, "b24: a typed number: 5 and #5 a factory sound, U3 one of your own");
+  // where a new sound goes: U26 on, then U1..; the slots past 128 only while their room has space
+  ok(names([u.nextFree()]) === "U26" && names([u.nextFree([L.OWN[25]])]) === "U27" && u.nextFree(L.OWN.slice(25, 150)) === L.OWN[0], "b24: a new sound goes to U26 and on, then to U1 and on");
+  { const all = L.OWN.slice(0, 150), hi = all.filter((s) => s >= 128); ok(u.nextFree(all) === null && hi.length === 24 && u.nextFree(all.filter((s) => s !== 0 && s !== hi[0])) != null, "b24: with 150 sounds saved nothing is free"); }
+  // a factory sound: loaded with PRESET, read with SOUNDS op 3, saved as one of your own
+  m.log.length = 0; await u.loadSlot(0, FAC + 62);
+  ok(m.log.includes("cmd 8") && !m.log.includes("cmd 20") && u.parts[0].slot === FAC + 62 && m.parts[0].eng === L.SHOW[62][0] && m.parts[0].preset === L.SHOW[62][1] && u.parts[0].name === u.facts[62].name, "b24: a factory sound is loaded with PRESET");
+  await u.setEngine(0, FM6E); ok(u.parts[0].slot === FAC + 62, "b24: under another engine the part keeps its number");
+  const held = u.facts.find((f) => f.place === 0).slot, it = await LIB.readItem(u, held);
+  ok(it.kind === "approx" && it.number === 1 && it.name === u.at(held).name && same(it.values, defaultPart(u.at(held).eng).p), "b24: a factory sound whose slot has a saved sound is read as itself; its number in a file is the slot");
+  const to = u.nextFree(), sv = await LIB.saveAs(u, held, to, { name: "TESTONE", cat: 2 });
+  ok(sv.name === "TESTONE" && m.patches.get(to)?.name === "TESTONE" && u.at(to).saved && names([to]) === "U26" && u.rows().length === NF + 5 && names([u.nextFree()]) === "U27", "b24: saved as U26, which is then in the list; the next one is U27");
+  {   // the unit makes the copy itself, in the part asked for (PRESET, UP_STORE): UP_PUT would leave out the extension values, End B and the arp (editor_test.c: on the unit it is the same sound)
+    const f = u.facts[62], k = u.nextFree(), p0 = m.parts[0]; m.log.length = 0;
+    await LIB.saveAs(u, f.slot, k, { name: "WHOLE", part: 1 });
+    ok(m.log.includes(`store ${k}`) && !m.log.some((x) => /^put /.test(x)) && m.selected === 1 && m.parts[1].eng === f.eng && m.parts[1].preset === f.idx && m.parts[0] === p0 && u.parts[1].slot === k && u.parts[1].name === "WHOLE" && m.patches.get(k).cat === f.cat && same(m.patches.get(k).x, m.parts[1].x),
+      "b24: a factory sound is saved by the unit itself, from the part asked for; never as a copy of its values");
+    await u.restoreSlot(k); m.log.length = 0;
+    const r = await LIB.runPlan(u, await LIB.planCopy(u, f.slot, k), { part: 0 });
+    ok(!r.failed && !r.mismatched.length && m.log.includes(`store ${k}`) && !m.log.some((x) => /^put /.test(x)) && m.patches.get(k).name === f.name && u.parts[0].slot === k, "b24: Copy to... the same");
+    await u.restoreSlot(k);
+  }
+  // targets: a factory sound is never written; nor a place past U150 that holds nothing
+  const bad = LIB.makePlan(u, [it, it], [FAC + 3, L.OWN[160]]);
+  ok(bad.writes.length === 0 && /#4 is a factory sound/.test(bad.problems[0]) && /not U161/.test(bad.problems[1]), "b24: a plan refuses a factory sound and a place past U150 as a target");
+  ok(await rejects(() => LIB.moveSlot(u, to, FAC + 3), /cannot move to #4/) && await rejects(() => LIB.swapSlots(u, to, FAC + 3), /your own/) && await rejects(() => LIB.moveSlot(u, FAC + 3, to), /nothing to move/) && m.patches.get(to).name === "TESTONE", "b24: move and swap refuse a factory sound, both ways");
+  const pl = LIB.makePlan(u, [it, it], [u.nextFree(), 0]);
+  ok(pl.savedLost === 1 && LIB.confirmLines(pl).join(" | ") === `"${it.name}" becomes U27 (free now) | ${u.label(0)} "WARM PAD" (saved) becomes "${it.name}"`, "b24: the plan says what is free and what is replaced");
+  // an import: the next free places, past those picked by hand; the same places as in the file
+  const four = [it, it, it, it];
+  ok(names(LIB.chooseTargets(u, four, { mode: "free", picks: [L.OWN[27]] })) === "U27,U29,U30,U31", "b24: an import goes to the next free numbers, past one picked by hand");
+  ok(names(LIB.chooseTargets(u, four, { mode: "from", start: L.OWN[41], skipSaved: true })) === "U42,U45,U46,U47" && LIB.chooseTargets(u, four, { mode: "from", start: L.OWN[148] }).slice(2).every((x) => x === null), "b24: one after the other counts U numbers, passes the taken ones and stops at U150");
+  ok(same(LIB.chooseTargets(u, [it, sv], { mode: "same" }), [0, to]), "b24: the same places as in the file are the slots, so a file of before goes where it was");
+  await LIB.moveSlot(u, to, L.OWN[29]);
+  ok(!m.patches.has(to) && m.patches.get(L.OWN[29]).name === "TESTONE" && u.at(to).empty, "b24: moved to U30: U26 is free again");
+  // the star, a saved sound and a factory one
+  await u.setStar(L.OWN[29], true); await u.setStar(FAC + 9, true);
+  ok(m.stars.has(L.OWN[29] < 128 ? `${L.NENGINES}:${L.OWN[29]}` : `13:${L.OWN[29] - 128}`) && m.stars.has(L.SHOW[9].join(":")), "b24: a star goes to the sound's own row on the unit");
+  m.stars.delete(L.SHOW[9].join(":")); await u.listSlots(undefined, true); ok(u.at(L.OWN[29]).star && !u.at(FAC + 9).star, "b24: Load from unit reads the stars again");
+  await LIB.moveSlot(u, L.OWN[29], L.OWN[30]);
+  ok(u.at(L.OWN[30]).star && u.at(L.OWN[29]).empty, "b24: a moved sound takes its star along");
+  await LIB.swapSlots(u, L.OWN[30], 0);
+  ok(u.at(0).star && !u.at(L.OWN[30]).star && u.at(L.OWN[30]).saved, "b24: two sounds change places with their stars");
+  await LIB.swapSlots(u, L.OWN[30], 0); await LIB.moveSlot(u, L.OWN[30], L.OWN[29]);
+  ok(u.at(L.OWN[29]).star, "b24: and back");
+  // what the unit does by itself: a sound recalled there is known by its number and name; one saved there comes into the list
+  { const q = defaultPart(12, m.parts[0]); q.preset = 3; m.parts[0] = q; m.selected = 0; await u.readBoth(true); ok(u.parts[0].slot === FAC + L.SHOW.findIndex(([e, k]) => e === 12 && k === 3) && u.parts[0].name === L.ENG[12].sounds[3][0], "b24: a sound recalled on the unit shows its number and name"); }
+  { const k = u.nextFree(); m.edit(CMD.UP_STORE, [k, ...[..."FROM UNIT"].map((c) => c.charCodeAt(0)), 0]); await u.readPlayed(); ok(u.parts[m.selected].slot === k && u.parts[m.selected].name === "FROM UNIT" && u.at(k)?.saved, "b24: a sound saved on the unit is in the list and in the part"); await u.restoreSlot(k); ok(u.at(k).empty && u.parts[m.selected].slot !== k, "b24: deleted: the part no longer says it plays it"); }
+  // a file's sound loaded into a part keeps its own name while the unit plays on
+  await LIB.loadItemIntoPart(u, 0, itemApprox({ number: null, name: "OF A FILE", engine: 12, values: defaultPart(12).p })); await u.readPlayed();
+  ok(u.parts[0].name === "OF A FILE" && u.parts[0].slot === null, "b24: a file's sound in a part keeps its name and has no number");
+  await u.restoreAll(); ok(m.patches.size === 0 && u.rows().length === NF, "b24: all your own deleted: the factory sounds are left");
+  // the unit of before (INFO without bit 3) is asked none of it
+  const o = new MockB12(), v = new Unit(new MockLink(o)); await v.connect(); await v.listSlots(); await v.loadSlot(0, 4);
+  ok(!v.numbered && !o.log.some((x) => /cmd (92|37|38)$/.test(x)) && v.rows() === v.slots && v.label(4) === "#5" && v.label(124) === "U1" && v.at(4) === v.slots[4] && v.parts[0].slot === 4, "b24: a unit without the bit: no new command, a number is its slot, as before");
 }
 
 console.log(fails ? `\nLIBRARIAN TESTS FAILED (${fails})` : "\nlibrarian tests passed");

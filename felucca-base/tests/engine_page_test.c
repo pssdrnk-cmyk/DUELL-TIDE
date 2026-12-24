@@ -109,6 +109,7 @@ static void test_open_and_order(void)
 
 static void test_knob1(void)
 {
+    uint32_t pl0;
     uint32_t r, k, i;
     int ok, hidden;
     for (r = 0; r < NENG_SHOWN; r++) {              /* from every engine: one step right / left is the neighbour in the order */
@@ -145,8 +146,9 @@ static void test_knob1(void)
     /* the engine page of the engine KNOB 1 reached: its sound is that engine's first, the engine's page list follows it */
     fresh(0);
     tap_edit();
+    pl0 = slot_place(TSEL);
     turn(EN_K1, 1);
-    expect("KNOB 1: the new engine (T0227: the patch stays the slot it came from: t->user)", TSEL->eng_req == eng_vis(1) && TSEL->user);
+    expect("KNOB 1: the new engine (T0227: the patch stays the sound of the list it came from; b24: fac_from, no saved slot)", TSEL->eng_req == eng_vis(1) && pl0 != PL_NONE && slot_place(TSEL) == pl0 && !TSEL->user);
     turn(EN_K1, 1);                                  /* (the click-free swap is set_engine's own, select_engine; the audio fades) */
     expect("KNOB 1: eng_req moves at once, the voices follow through set_engine's fade", TSEL->eng_req == eng_vis(2));
 }
@@ -243,7 +245,7 @@ static void test_knob4(void)
         fresh(0);
         tap_edit();
         sound_label(TSEL, n0);
-        sl0 = slot_of(TSEL);
+        sl0 = slot_place(TSEL);
         memcpy(p0, TSEL->p, sizeof p0);
         turn(EN_K1, 1);
         frames(64);
@@ -252,7 +254,7 @@ static void test_knob4(void)
                 ok &= TSEL->p[i] == p0[i];
         sound_label(TSEL, n1);
         expect("K1 (ENGINE): only the engine and its own eight change; the patch name and its slot stay on the screen",
-               ok && TSEL->eng_req != 0u && str_eq(n0, n1) && slot_of(TSEL) == sl0 && sl0 < UP_SLOTS);
+               ok && TSEL->eng_req != 0u && str_eq(n0, n1) && slot_place(TSEL) == sl0 && sl0 != PL_NONE);
         turn(EN_K1, -1);
         frames(64);
         sound_label(TSEL, n1);

@@ -87,29 +87,28 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
    - STYLE DUB is the default.
 
    To hear it: on AUTO TIDE hold **OCT+** and turn knob 1 right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
-4. Press **SAVE**. The first page is **PATCHES**: a slot for every factory sound, #1 to #188, and four USER slots.
+4. Press **SAVE**. The first page is **PATCHES**: the 188 factory sounds, #1 to #188, then the sounds you saved, U1, U2 and so on.
 
-   - The factory sounds fill them. With TIDE four empty USER slots (U1 to U4, after #124) are for new sounds. Every slot can be saved over (up to 150 of your own versions at once).
-   - The list shows: factory sounds first, then your saved sounds, then the empty USER slots last (those only while TYPE and ENGINE are both ALL).
-   - **Hold SAVE** asks "OVERWRITE #12 \<name\>?" — the slot your sound came from.
-     - Turn **knob 1** in the dialog to pick another slot.
+   - The factory sounds are sorted by type: basses #1 to #24, acid #25 to #32, leads #33 to #54, pads #55 to #91, plucks #92 to #112, keys #113 to #151, effects #152 to #188. They always stay in the list. You can save up to 150 sounds of your own.
+   - **Hold SAVE** asks where the sound goes. On a factory sound it makes a new one of yours at the next free number, `SAVE AS U26?`. On one of yours it asks `OVERWRITE U2 NAME?`.
+     - Turn **knob 1** in the dialog to pick another number.
      - Turn **knob 2 (RENAME)** to give the sound a new name first: the NAME screen opens; OCT+ there brings you back to the dialog with the new name. OCT+ says yes.
-   - Whatever was in that slot is replaced.
+   - A sound of yours at that number is replaced. A factory sound never is.
    - With TIDE, if TRAVEL has moved the part to another sound, the dialog adds "SAVES THE LOADED SOUND / KEEP FIRST = AS HEARD": SAVE stores the sound as loaded, so do KEEP first to save what you hear (TIDE guide, KEEP).
-   - To get one factory sound back, use **Restore** on the slot in the web editor. SAVE > TOOLS has RESTORE ALL, for every slot at once.
+   - To delete one of your sounds, use **Delete** in the web editor. SAVE > TOOLS has DELETE ALL MY SOUNDS.
    **Tip:** a short press of SAVE opens the SAVE page you used last, with its list where you left it. From a sequencer page (STEP, PARAMETER LOCKS) it opens PATTERNS; the first press after power-on opens MULTIS in LAYER and PATCHES in DUEL and STEREO. SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Hold SAVE on PATTERNS or MULTIS saves over the slot you picked ("SAVE OVER <name>?", OCT+ yes); an empty multi slot asks for a name first.
 
 ## Saving things
-- **PATCHES**: one list of 192 slots. With TIDE four of them (U1 to U4, after #124) are USER slots, shown as USER EMPTY until you save into them; the four factory sounds they stand in for (#125 to #128) and 60 more (#129 to #188; #164 to #171 are drones: [PATCH_NUMBERS](PATCH_NUMBERS.md)) follow them. Since `1.0.0-b12` every slot loads and saves (up to 150 of your own versions at once: 126 among #1 to #128 and 24 among #125 to #188), and any can be marked FAV.
-  - **The list order:** all the factory sounds (#1 to #124, then #125 to #188), then every sound you saved (a sound saved over #12 is there too), then the empty USER slots; the numbers and MIDI program change stay the same.
-  - A slot holds the sound you saved there, or else its factory sound.
+- **PATCHES**: the 188 factory sounds, #1 to #188, then the sounds you saved, U1 and on ([every number, with its MIDI program](PATCH_NUMBERS.md)). Up to 150 sounds of your own fit; after that SAVE says STORE FULL. Every sound can have a star, yours and the factory one it began as each their own.
+  - **The list order:** the numbers. An empty place is not listed. After the last of yours comes #1 again.
+  - A new sound gets the next free number from U26 on, then from U1 on. A deleted number is free again; the others keep theirs.
   - **Knob 1 PATCH** steps the list you see and loads each sound.
   - **Knob 2 TYPE** filters by kind: ALL, BASS, ACID, LEAD, PAD, PLUCK, KEYS, FX, and FAV (your favourites) last.
   - **Knob 3**: a turn left puts the star on the sound or takes it off, a turn right opens the save window (the same as holding SAVE). One turn is one change; let the knob rest for a moment before the next. Both are for the sound that plays, also when the filters leave it out of the list.
   - **Knob 4 ENGINE** filters by engine: ALL, ANALOG, FM6, WHEEL, PHYSICAL, NOISE, WAVE, GROUND, ATMOS. TYPE and ENGINE work together (PAD with WAVE: the WAVE pads), and each only offers what has a sound under the other. Neither changes the sound that plays, and both are kept over a restart.
-  - **SAVE > TOOLS** has RESTORE ALL (every slot gets its factory sound).
-  - MIDI program change n loads sound #n+1 (bank 0 or 1; bank 2: program 0 is #129 and program 59 is #188, programs 124 to 127 are #125 to #128). Each loads what is on that place: your saved version, else the factory sound. Banks 3 and 4 always load the factory sound, even where you saved another: bank 3, program 0 to 127, is #1 to #128; bank 4, program n, is #129 + n. The bank is CC32, with CC0 at 0.
-  - CC119 (any value but 0) just before a program change on a part's channel (STEREO or DUEL) makes that program change glide: a factory sound of the engine the part plays goes on the other MORPH end, and one AUTO TIDE trip glides there with AUTO TIDE's TIME and the STYLE's wash, from the next downbeat, while PLAY runs, or on an external MIDI clock that arrives without a Start (then from the next beat); notes are not cut. In banks 3 and 4 it glides into the factory sound of a place you saved over, too. Another engine or a saved (USER) sound loads as before, and so does every program change while AUTO TIDE's own trip runs. CC119 0 cancels. Made for a sequencer that picks the FM-1's sounds (owner's Blipbrain box).
+  - **SAVE > TOOLS** has DELETE ALL MY SOUNDS. The factory sounds stay.
+  - **A number is not a MIDI program.** The programs are in [PATCH_NUMBERS](PATCH_NUMBERS.md), and they did not change when the numbers did (b24). Banks 3 and 4 always load a factory sound. Banks 0 to 2 load what is saved in a place, else its factory sound. The bank is CC32, with CC0 at 0. A program change to an empty place says so (`U26 EMPTY`) and leaves the sound as it is.
+  - CC119 (any value but 0) just before a program change on a part's channel (STEREO or DUEL) makes that program change glide: a factory sound of the engine the part plays goes on the other MORPH end, and one AUTO TIDE trip glides there with AUTO TIDE's TIME and the STYLE's wash, from the next downbeat, while PLAY runs, or on an external MIDI clock that arrives without a Start (then from the next beat); notes are not cut. In banks 3 and 4 it glides into the factory sound of a place you saved in, too. Another engine or a sound of your own loads as before, and so does every program change while AUTO TIDE's own trip runs. CC119 0 cancels. Made for a sequencer that picks the FM-1's sounds (owner's Blipbrain box).
   - Saving needs the transport stopped.
 - **PATTERNS**: 32 named, overwritable step patterns (P01 to P32). With TIDE P29 to P32 are USER slots (empty until saved); the default patterns they stand in for stay listed after them, read-only. The picked entry is opened with a preview of its 16 steps (or NO SEQUENCE). The page always opens with LOAD picked: knob 1 to the pattern, OCT+ loads it (knob 3 picks SAVE instead). **To save a pattern**, hold SAVE on the PATTERNS page: the picked slot is offered over itself ("SAVE OVER ... ?"), OCT+ writes it and OCT- cancels. Saving does not need STOP: the pattern is kept at once, and it goes to flash when nothing plays.
 - **MULTIS**: 27 slots (M01 to M26, and M27 EMPTY, a blank template) that hold both parts, effects, arps, patterns, mode and morph settings. The page always opens with LOAD picked.
@@ -126,13 +125,13 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
   - **A user table is reduced to 19 frames and 64 harmonics and the phases are not kept**, so it sounds like the file's spectrum, not exactly like the file.
   - A patch that uses **USR2** on a unit where **USR2** is empty plays a sine.
   - The editor's **WAVETABLES** tab does all of this; see [EDITOR_LIBRARIAN.md](EDITOR_LIBRARIAN.md).
-- **Patch library in the editor (new in 0.2.20):** the editor's PATCHES tab exports one patch, a selection or the whole bank to a file, imports patch files and **DX7 `.syx` files** (each voice becomes an FM6 patch) with a preview and your choice of slots, copies and swaps slots by dragging, and loads a dropped patch into a part without saving. The WAVETABLES tab takes dropped WAV files and shares tables as small files. See [EDITOR_LIBRARIAN.md](EDITOR_LIBRARIAN.md).
+- **Patch library in the editor (new in 0.2.20):** the editor's PATCHES tab exports one patch, a selection or the whole bank to a file, imports patch files and **DX7 `.syx` files** (each voice becomes an FM6 patch) with a preview and your choice of numbers, copies and swaps your sounds by dragging, and loads a dropped patch into a part without saving. The WAVETABLES tab takes dropped WAV files and shares tables as small files. See [EDITOR_LIBRARIAN.md](EDITOR_LIBRARIAN.md).
 - The device backup lives on the installer page, and the editor's **Backup** page. It holds:
   - Patches, MULTIs, PATTERNs, the user wavetables, settings, and the current music.
   - **Back up before you update, and before you switch between the stable and the beta build.**
 - The backup includes TIDE's own settings (the TIDE SETTINGS rows, since `1.0.0-b1`). A restore brings them back; a backup made by an older build holds none of them and leaves the unit's TIDE settings as they are.
 - The FM6 voice bank (SLOT B1 to B32) is in the backup, too. A backup made by an older build has none of it and leaves the unit's bank as it is.
-- A restore reports every object that failed and still restores the others. A full patch store (with TIDE 126 saved in #1 to #128, or 24 in #125 to #188) reads **STORE FULL**.
+- A restore reports every object that failed and still restores the others. A full patch store (150 sounds of your own) reads **STORE FULL**.
 
 ## Playing and modulation
 - **ARP**, **SEQ**, **PLAY/STOP**, **REC**:

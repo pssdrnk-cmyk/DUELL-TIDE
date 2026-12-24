@@ -79,7 +79,7 @@ static const uint8_t HM_SET[][HK_N][4] = {
 /* BOTH parts chosen: four knobs every sound has, always the same four in the same places; a turn moves both parts, each from its own value */
 static const uint8_t HM_BOTH[4] = {HC_CUT, HC_DRV, HC_ECHO, HC_REV};
 static int32_t tide_heard_to(uint32_t pi);              /* (tide_ui.c) */
-/* the sound part pi plays now: its name (nm holds 14), its number (no holds 6: "#131", "U1", empty in no slot) -> its category (CAT_*). The heard one, as the other pages' footers name it
+/* the sound part pi plays now: its name (nm holds 14), its number (no holds 6: "#57", "U1", empty for none) -> its category (CAT_*). The heard one, as the other pages' footers name it
  * (tide_ui.c tide_part_name) */
 static uint32_t home_sound(uint32_t pi, char *nm, char *no)
 {
@@ -89,14 +89,14 @@ static uint32_t home_sound(uint32_t pi, char *nm, char *no)
     uint32_t i = 0;
     tide_part_name(pi, b);
     no[0] = 0;
-    if (to >= 0 ? b[0] == '#' : slot_place(t) < UP_VSLOTS) {   /* (the label starts with the number: "#131 SLOW TIDE", "U1 MY BASS") */
+    if (to >= 0 ? b[0] == '#' : slot_place(t) != PL_NONE) {   /* (the label starts with the number: "#57 SLOW TIDE", "U1 MY BASS") */
         for (; b[i] && b[i] != ' ' && i < 5u; i++)
             no[i] = b[i];
         no[i] = 0;
         i += b[i] == ' ';
     }
     str_cpy(nm, b + i, 14);
-    return to >= 0 ? preset_cat(t->eng_req % NENGINES, (uint32_t)to) : UP_REC_USER(t) ? sl_cat((uint32_t)t->user - 1u) : preset_cat(t->eng_req % NENGINES, t->preset);
+    return to >= 0 ? preset_cat(t->eng_req % NENGINES, (uint32_t)to) : track_cat(t);
 }
 static const char *home_eng(uint32_t pi) { return ENGINES[trk[pi % NSHOWN].eng_req % NENGINES]->name; }   /* (its short name, PHYS: the long one leaves a large name no room) */
 /* part pi's set of controls (HM_SET's row), by its engine and its sound's category; the control (HC_*) of set s knob k (0 .. 3) turns. An FM6 algorithm of carriers only (32: DUB DRAWBAR's) has

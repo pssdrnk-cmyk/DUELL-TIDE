@@ -271,6 +271,7 @@ static uint32_t ed_bk_commit(void)
         persist_t *q = (persist_t *)(void *)&proj_scratch;   /* (only id 1 is left here; the record is checked and applied in proj_scratch, no copy of its own) */
         memcpy(q, raw, sizeof *q);
         settings_import(q, sizeof *q);
+        (void)fav_norm();                        /* (settings from before the U numbers; a restore writes the saved sounds before them, duellbackup.js planRestore) */
         panel_init(); settings_init(); palette_set(settings.palette);
 #if FELUCCA_FLASH
         persist_note(q); persist_pending = 1;   /* (TIDE: a backup without its fields keeps the unit's; the settings are saved again so the flash holds them too) */
