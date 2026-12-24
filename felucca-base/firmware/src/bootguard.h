@@ -13,7 +13,7 @@
 #define BG_START(bg, want_magic, enter)  \
     do {                                 \
         (enter) = 0;                     \
-        if ((bg).magic != (want_magic)) {\
+        if ((bg).magic != (want_magic) || (bg).failed >= 2u || (bg).pending > 1u) {  /* (not RAM this guard wrote) */ \
             (bg).magic = (want_magic);   \
             (bg).failed = 0;             \
             (bg).pending = 0;            \

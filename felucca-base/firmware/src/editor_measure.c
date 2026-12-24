@@ -113,6 +113,20 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         return 1;
     }
 #endif
+    if (n >= 1u && a[0] == 8u) {                        /* 8: standby (hal/fm1_standby.h). 8, 1, S: on, S ticks to settle; 8, 2: off; then (8 alone too) its state, looks and wakes
+                                                         * (14 bit), the pot, the battery (14 bit), the matrix as last read (11 columns), as standby began (11) */
+        if (n == 3u && a[1] == 1u)
+            fm1_sby_settle = a[2] ? a[2] : 1u, fm1_sby.n = fm1_sby.woke = 0, fm1_sby.hold = 0, fm1_standby(1);
+        else if (n == 2u)
+            fm1_standby(0);
+        ed_b(8);
+        ed_b(fm1_sby.st);
+        ed_b(fm1_sby.n), ed_b(fm1_sby.n >> 7), ed_b(fm1_sby.woke), ed_b(fm1_sby.woke >> 7);
+        ed_b((uint32_t)fm1_an.pot), ed_b((uint32_t)fm1_an.pot >> 7), ed_b((uint32_t)fm1_an.batt), ed_b((uint32_t)fm1_an.batt >> 7);
+        for (p = 0; p < 22u; p++)
+            ed_b(p < 11u ? fm1_in.raw[p] : fm1_sby.base[p - 11u]);
+        return 1;
+    }
     if (n == 1u && a[0] == 2u) {
         glide_stop();
         ed_b(2);

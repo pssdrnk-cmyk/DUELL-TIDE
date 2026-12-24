@@ -147,6 +147,7 @@ ALLOW = {
     "midi_out_event": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~82 B); reached from events_block",
     "midi_pc": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~126 B); reached from midi_event",
     "midi_pedal_up": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~64 B); reached from midi_event",
+    "midi_usb_gone": "event rate (once when the USB host goes away: cable, sleep, reset), not per sample; ~112 B; reached from events_block",
     "midi_release": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~300 B); reached from midi_route_block",
     "midi_route_block": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~134 B); reached from events_block",
     "midi_targets": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~40 B); reached from midi_event",

@@ -361,6 +361,7 @@ static void test_click(void)
 static void dsp_clean(uint32_t mode)                    /* the DSP as at power-on (silence everywhere), in mode (as mode_test.c) */
 {
     memset(trk, 0, sizeof trk);
+    memset(mx_ok, 0, sizeof mx_ok); memset(sp_ok, 0, sizeof sp_ok);   /* (b16: the mix ramps from any block before, a route or not) */
     memset(&trk[0].mdw, 0, sizeof trk[0].mdw);
     memset(mph, 0, sizeof mph);
     memset(&morph, 0, sizeof morph);

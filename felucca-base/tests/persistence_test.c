@@ -62,6 +62,8 @@ static void fl_plain_window_init(void) {}
 #define FL_FAR(fn) (fn)
 #include "../firmware/src/storage.c"
 #include "../firmware/src/upreset.c"
+static int tail_gone = 1;                                 /* (audio.c TAIL_QUIET: the reverb's tail) */
+#define TAIL_QUIET() tail_gone
 #include "../firmware/src/project.c"
 
 enum { ED_UI_STATE = 34, ED_UI_SET, ED_UI_PALETTES, ED_FAV_GET, ED_FAV_SET };
@@ -741,6 +743,22 @@ int main(void)
         bad += check("silent: written once, the seen bit saved", !persist_pending && erases == before + 1u &&
                       st_load(OBJ_SETTINGS, &p, sizeof p) == (int)sizeof p && (p.favorites.factory[15][31] & 0x10u));
         favorites.factory[15][31] = seen0; settings_save();   /* (put back, saved: later checks start clean) */
+        before = erases;
+        tail_gone = 0;                                        /* b16: the reverb rings on */
+        favorites.factory[15][31] = (uint8_t)(seen0 | 0x10u); settings_save();
+        fm1_ms += 30000u; settings_save(); settings_poll();
+        bad += check("the reverb rings: the settings wait, asked for again or not", persist_pending && erases == before);
+        trk[1].v[1].active = 1; fm1_ms += 30000u; settings_poll();
+        bad += check("a minute later a note sounds: still no erase", persist_pending && erases == before);
+        trk[1].v[1].active = 0; settings_poll();
+        bad += check(".. and the first moment without one takes them, whatever rings", !persist_pending && erases == before + 1u);
+        before = erases; trk[1].v[1].active = 1; if (!ps_booted) ps_boot();
+        ps_touch(0); settings_poll();
+        bad += check("a pattern SAVE waits for the notes", (ps_dirty & 1u) && erases == before);
+        trk[1].v[1].active = 0; ps_retry_ms = 0; for (uint32_t q = 0; q < 2u * PS_NOBJ; q++) settings_poll();   /* (one object a pass) */
+        bad += check(".. but not for the reverb: the screen has said SAVED", !(ps_dirty & 1u) && erases > before);
+        tail_gone = 1;
+        favorites.factory[15][31] = seen0; settings_save();
         before = erases;
     }
     /* (DUELL: the PROJECT slots and the user preset banks are gone; their failed-save flows are not tested here any more) */

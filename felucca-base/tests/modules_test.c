@@ -148,6 +148,7 @@ static void quiet_start(void)
     song.master_q12 = MASTER_USB_REF;                   /* (MASTER at its default) */
     snd_st = SND_ON, snd_x = 0, snd_clr = 0;           /* (the audio side as at power-on) */
     memset(pfx_x, 0, sizeof pfx_x);
+    memset(mx_ok, 0, sizeof mx_ok); memset(sp_ok, 0, sizeof sp_ok);   /* (b16: the mix ramps from any block before, the scene before it too) */
     memset(eqs, 0, sizeof eqs);                        /* (0.2.25: the EQ's states and bands from rest too; sound 3, RUBBER BAND, runs its HIGH band since the band fix) */
     trk[0].eqlv = trk[1].eqlv = 0;
 }

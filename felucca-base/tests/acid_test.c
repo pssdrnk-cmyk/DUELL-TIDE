@@ -78,7 +78,7 @@ static track_t *fresh(int wave, int e2dec, int res)
     t->p[P_FREEA] = UF_STEPS;                          /* the filter open: no filter in the way of the level */
     t->p[P_FREEB] = (int16_t)res;
     t->p[P_E2FLT] = 60;
-    t->p[P_E2ATK] = 0;
+    t->p[P_E2ATK] = ACID_SNAP;                         /* (the accent of before 1.4.0-b16; snap() below has the new one) */
     t->p[P_E2DEC] = (int16_t)e2dec;
     t->p[P_E2SUS] = 0;
     return t;
@@ -111,7 +111,7 @@ static uint32_t env2_half(track_t *t, uint32_t vel, uint32_t max)
     uint32_t n = 0;
     trk_note_on(t, 45, vel);
     blocks(1);
-    while (t->v[0].env2 > (1 << 23) && n < max) {
+    while ((t->v[0].stage2 == 1u || t->v[0].env2 > (1 << 23)) && n < max) {   /* (from the top: an ATK of a few ms first) */
         blocks(1);
         n++;
     }
@@ -249,6 +249,51 @@ static void decay(void)
     }
 }
 
+/* 1.4.0-b16: ENV 2's ATK under ACID_SNAP: the accent closes in ~62 ms (tau 89), its push is highest inside a short sixteenth, the accented note rings on after the key */
+static uint32_t ring_ms(uint32_t atk2, uint32_t vel)
+{
+    track_t *t = fresh(7, 98, 90);
+    uint32_t n = 0;
+    t->p[P_E2ATK] = (int16_t)atk2;
+    trk_note_on(t, 45, vel);
+    blocks(60);
+    trk_note_off(t, 45);
+    while (t->v[0].active && n < 3000u)
+        blocks(1), n++;
+    return (uint32_t)(ms_of(n) + 0.5);
+}
+static uint32_t push_ms(uint32_t atk2)
+{
+    track_t *t = fresh(7, 98, 90);
+    uint32_t n, at = 0;
+    int32_t top = 0;
+    t->p[P_E2ATK] = (int16_t)atk2;
+    trk_note_on(t, 45, 127);
+    for (n = 1; n < 400u; n++) {
+        blocks(1);
+        if (t->acid_y > top)
+            top = t->acid_y, at = n;
+    }
+    return (uint32_t)(ms_of(at) + 0.5);
+}
+static void snap(void)
+{
+    char s[200];
+    track_t *t = fresh(7, 98, 90);
+    uint32_t a, b, r0, r1, r2, p0, p1;
+    t->p[P_E2ATK] = 0;
+    a = env2_half(t, 127, 3000);
+    t = fresh(7, 98, 90);
+    b = env2_half(t, 127, 3000);
+    snprintf(s, sizeof s, "ACID, ENV 2 ATK 0: the accent closes in %.0f ms (half time, 55 .. 70), from ATK 8 up as before (%.0f)", ms_of(a), ms_of(b));
+    check(s, ms_of(a) > 55.0 && ms_of(a) < 70.0 && ms_of(b) > 125.0 && ms_of(b) < 155.0);
+    p0 = push_ms(ACID_SNAP), p1 = push_ms(0);
+    snprintf(s, sizeof s, "ACID, ENV 2 ATK 0: the accent's push is highest %u ms into the note (65 .. 80), it was %u", p1, p0);
+    check(s, p1 >= 65u && p1 <= 80u && p0 >= 125u);
+    r0 = ring_ms(0, 96), r1 = ring_ms(0, 127), r2 = ring_ms(ACID_SNAP, 127);
+    snprintf(s, sizeof s, "ACID, ENV 2 ATK 0: an accented note ends %u ms after its key (a plain one %u, an accent of before %u)", r1, r0, r2);
+    check(s, r1 > 100u && r1 < 200u && r0 < 20u && r2 < 20u);
+}
 static void level(void)
 {
     double e0, l0, e1, l1;
@@ -542,6 +587,7 @@ int main(void)
     open_end();
     nonacid();
     decay();
+    snap();
     level();
     accent_knob();
     accent_top();

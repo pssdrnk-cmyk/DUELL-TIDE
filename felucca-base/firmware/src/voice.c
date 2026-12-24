@@ -1536,6 +1536,29 @@ static __attribute__((noinline)) int32_t acid_level(voice_t *v, int32_t acg)
     b = ACID_BASE + mulq15(b, e2);
     return b < 32767 ? b : 32767;
 }
+/* ACID, once a block (after the envelopes' steps are made: it changes this block's): the 303's accent sweep capacitor y (Q15), charged from the accented note's ENV 2 and run down
+ * again; it keeps its charge across notes, so accents in a row climb (track_render blends it with the direct pulse by RES). An accented note's ENV 2 decays in ACID's own short time, or in the
+ * sound's Decay when that is shorter.
+ * With ENV 2's ATK under ACID_SNAP (1.4.0-b16, the factory 303s) the accent snaps: a decay of 89 ms, the capacitor's 60 / 115 ms, so that the push is at its highest ~70 ms into the note, inside a
+ * short sixteenth at 125 BPM (it was 138 ms), and an accented note rings on for ~17 ms after the key instead of 2. From ACID_SNAP up (every 303 saved before b16: ATK was 15) it is the accent of
+ * before, bit for bit: one knob is the comparison */
+static __attribute__((noinline)) void acid_accent(track_t *t)
+{
+    const voice_t *v0 = &t->v[0];
+    uint32_t acc = v0->vel > ACCENT_V0, snap = t->p[P_E2ATK] < ACID_SNAP, dec = ENV_EXP[snap ? ACID_ACCDEC_S : ACID_ACCDEC];
+    int32_t x = v0->gate && acc ? v0->env2 >> 9 : 0, y = t->acid_y;
+    if (x > y)
+        y += ((x - y) * (snap ? ACID_CHG_S : ACID_CHG)) >> 15;
+    else
+        y -= ((y * (snap ? ACID_DRN_S : ACID_DRN)) >> 15) + (y > 0);
+    t->acid_y = (int16_t)y;
+    if (!acc)
+        return;
+    if (dec > t->esk2[1])
+        t->esk2[1] = dec;
+    if (snap && !v0->gate && t->esk[2] > ENV_EXP[ACID_RING_S])
+        t->esk[2] = ENV_EXP[ACID_RING_S];
+}
 /* render one block of a part into out (cleared here); returns the voices rendered */
 /* Channel bend is live performance state, outside projects/presets. Q8 semitones. */
 static int32_t midi_bend_q8[NTRK], midi_bend_target[NTRK];
@@ -1592,18 +1615,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     esync_coef(t);                                      /* this block's envelope steps for env_tick (ENV SYNC) */
     if (e2on)                                           /* DUELL: ENV 2, read by the matrix or ENV 2 DEST */
         esync2_coef(t);
-    if (acid) {                                         /* ACID: the 303's accent sweep capacitor y (Q15): charged from the accented note's ENV 2 with a time constant of 100 ms, run down
-                                                         * in 150 ms; it keeps its charge across notes, so accents in a row climb (track_render blends it with the direct pulse by RES) */
-        const voice_t *v0 = &t->v[0];
-        int32_t x = v0->gate && v0->vel > ACCENT_V0 ? v0->env2 >> 9 : 0, y = t->acid_y;
-        if (x > y)
-            y += ((x - y) * ACID_CHG) >> 15;
-        else
-            y -= ((y * ACID_DRN) >> 15) + (y > 0);
-        t->acid_y = (int16_t)y;
-        if (v0->vel > ACCENT_V0 && ENV_EXP[ACID_ACCDEC] > t->esk2[1])   /* an accented note: ENV 2 decays in ACID's short fixed time (~200 ms), or in the sound's own Decay when that is shorter */
-            t->esk2[1] = ENV_EXP[ACID_ACCDEC];
-    }
+    if (acid)
+        acid_accent(t);                                 /* the accent's sweep, its decay and its ring */
     if (e->block)                                       /* the engine's per-part work (WHEEL: bars, rotor) */
         e->block(t);
     for (i = 0; i < NVOICE; i++) {

@@ -36,6 +36,7 @@ static void clean(void)
     trk[0].eqlv = trk[1].eqlv = 0;
     memset(pan_x, 0, sizeof pan_x);
     memset(pan_gv, 0, sizeof pan_gv);
+    memset(mx_ok, 0, sizeof mx_ok); memset(sp_ok, 0, sizeof sp_ok);
     vage = 0;
     mod_seed = 0x2545F491u;
     duell_mode_force(DM_SPLIT);

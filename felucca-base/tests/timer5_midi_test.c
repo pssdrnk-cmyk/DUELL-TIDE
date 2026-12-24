@@ -17,14 +17,15 @@ static void fm1_delay_ms(uint32_t ms) { (void)ms; }
 #pragma GCC diagnostic ignored "-Wint-to-pointer-cast"
 #include "../firmware/hal/fm1_uart.h"
 static uint32_t rx_pending, rx_write, rx_polls;
-static uint32_t host_rx_take(void) { uint32_t n = rx_pending; rx_pending = 0; rx_polls++; return n; }
+/* as the chip: a count only after 32 bytes (RXCNT; the line never idles here), one byte short every time (the fault the reader by content is for) */
+static uint32_t host_rx_take(void) { uint32_t n = rx_pending; rx_polls++; if (n < 32u) return 0; rx_pending = 0; return n - 1u; }
 #define fm1_uart1_rx_take() host_rx_take()
 #include "../firmware/src/usb.c"
 #include "../firmware/src/midi_uart.c"
 static uint32_t host_us, scans, acks, usb_polls, uac_polls;
 static uint32_t fm1_ticks(void) { return host_us; }
 static void fm1_timer5_ack(void) { acks++; }
-static void fm1_input_tick(void) { scans++; }
+static void fm1_scan_tick(void) { scans++; }
 static void host_usb_poll(void) { usb_polls++; }
 #define usb_poll() host_usb_poll()
 #undef FELUCCA_UAC
@@ -44,6 +45,9 @@ int main(void) {
     uint32_t next_byte = 320u, next_clock = 20833u, byte_phase = 0, value = 0;
     uint32_t clocks_sent = 0, clocks_seen = 0, cc_seen = 0, cc_sent = 0, bytes_sent = 0, clock_lag_max = 0;
     uint32_t clock_sent_ms[512];
+#if FELUCCA_UART
+    memset((void *)um_ring, UM_EMPTY, sizeof um_ring);
+#endif
     for (host_us = 100; host_us <= 10000000u; host_us += 100) {
         while (next_byte <= host_us) {
             if (next_byte >= next_clock) {

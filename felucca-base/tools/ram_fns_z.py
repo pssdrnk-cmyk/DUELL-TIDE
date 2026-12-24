@@ -30,7 +30,7 @@ GROUPS = {
     "WAVE": ["wv_speed", "wave_block", "wv_dmix", "wv_wmap", "wv_wset", "wv_wpost", "wv_wend", "wv_spread"],   # (b21: WARP MODE (the phase maps, the mode's figures, MIRROR / FOLD, the SYNC step) and POSITION SPREAD)
     "WHEEL": ["wheel_render", "wheel_block", "drw_tilt", "drw_level"],
     "VOICE LOOP": ["part_voice", "lfo_tick", "exp2_neg", "esync_one", "atg_voice", "lfo_wave_of", "esync_coefs", "atgt_bits",
-                   "lfo_sync_inc", "esync_coef", "esync2_coef", "spread_sum", "acid_lad", "acid_coef", "osc_acsq_n", "acid_edge", "an_inc2",
+                   "lfo_sync_inc", "esync_coef", "esync2_coef", "spread_sum", "acid_lad", "acid_coef", "acid_accent", "osc_acsq_n", "acid_edge", "an_inc2",
                    "lchaos_step"],   # (b21: the chaos LFO's Lorenz step, voice.c, reached from lfo_tick)
     "MOD": ["mod_begin", "mod_tsrc", "mod_depth", "mod_part_put", "mod_gain", "mod_end"],
     "MORPH": ["morph_apply", "morph_begin", "morph_dip"],
@@ -68,7 +68,7 @@ TWOCORE_GROUPS = {
     # cloud wave 1, job B: what core 1 now reaches in flash that did not exist before (tools/ram_reach.py on the merged base: 1,430 device bytes): the voice chain's sequence
     # (chain_block and what it calls: they run only once a feature job makes chain_on true, but part_voice calls them), the matrix's CYCLE routes (mod_cycle_voice) and mod_begin's
     # descriptor lookup for a per-block destination (mod_pd, track_desc, xdesc: this one is on an existing path: any matrix route to a per-block destination on part 2)
-    "VOICE CHAIN (job B)": ["chain_block", "chain_f1", "chain_stages", "chain_raw", "mod_cycle_voice", "mod_pd", "track_desc", "xdesc"],
+    "VOICE CHAIN (job B)": ["chain_block", "chain_edge", "chain_edge_mix", "chain_f1", "chain_stages", "chain_raw", "mod_cycle_voice", "mod_pd", "track_desc", "xdesc"],
     # cloud wave 2, jobs E and F (tools/ram_reach.py on the merged cloud/base3-wave3, 7,668 device bytes): TWIN's filter 2 (chain_f2 and the filter types, DRIVE, the plan, the cutoff sum, mod_f2_voice),
     # the SUB layer (chain_sub, sub_pass, chain_sub_on, fm6_sub_follow), the CYCLE envelope (cycle_tick, cycle_value) and WAVE STEPS (wave_steps), chain_voice (no longer folded into chain_block)
     "TWIN, SUB, CYCLE, STEPS (jobs E, F)": ["chain_f2", "chain_f2_pre", "chain_f2_on", "f2_lad", "f2_plan", "f2_cut", "mod_f2_voice",

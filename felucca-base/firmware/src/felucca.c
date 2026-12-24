@@ -73,6 +73,7 @@
 #include "fm1_adc.h"
 #define FM1_LCD_BL_LATE 1        /* the backlight on only after the panel's first black frame (lcd.c lcd_init); the loader keeps 0 */
 #include "fm1_lcd_hw.h"
+#include "fm1_standby.h"         /* the scan with the panel's supply off (MENU > SCREEN OFF) */
 #if DUELL_TWOCORE
 #include "fm1_core1.h"           /* the second core's start, entry and waiting loop; the hal of twocore.h */
 #endif
@@ -136,6 +137,7 @@
 #include "upreset.c"             /* user presets (RAM mirror; flash with FELUCCA_FLASH) */
 #include "project.c"
 #include "tide_store.c"          /* TIDE hook (H17): TIDE's own settings record */
+#include "bootguard.h"          /* the boot guard's rules (main.c, ota_hw.c; tests/bootguard_test.c runs the same lines) */
 #if FELUCCA_OTA
 #include "ota.c"
 #include "ota_hw.c"
@@ -148,7 +150,6 @@
 #endif
 #endif
 #include "master.c"              /* the MASTER pot (read before the audio starts) */
-#include "bootguard.h"          /* the boot guard's rules (main.c; tests/bootguard_test.c runs the same lines) */
 #include "main.c"
 
 /* ------------------------------------------------- DUELL BENCH (bench builds only) --- */

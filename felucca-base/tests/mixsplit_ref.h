@@ -164,7 +164,7 @@ static void ref_mix_part(track_t *t, uint32_t n)
         }
         int32_t xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
-        if ((((uint32_t)mod_mixmv[pp] | mx_was[pp]) & 1u) && mx_ok[pp] &&
+        if (mx_ok[pp] &&                                /* (1.4.0-b16: whatever moved them, as fx.c part_mix) */
             (mx_lv[pp] != lvl || mx_sd[pp][0] != c || mx_sd[pp][1] != d || mx_sd[pp][2] != r || (pan_gv[pp] && (pan_g[pp][0] != gl || pan_g[pp][1] != gr)))) {
             pk = ref_mix_ramp(b, n, pp, pk, gl, gr, lvl, c, d, r);
         } else if (ramp) {

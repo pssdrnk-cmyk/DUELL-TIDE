@@ -305,6 +305,32 @@ static void midi_pedal_up(uint32_t ch)
             midi_release(ch, note);
 }
 
+/* The USB host is gone (usb.c usb_midi_lost) and with it the note-offs it owes: every channel it has played gets its pedal up, its
+ * notes released as by note-offs, its bend back to the middle. Channels only the jack plays are left alone, and so are the keys */
+static uint16_t midi_usb_ch;                        /* the channels a note-on came on by USB, until nothing is held on them any more (midi_usb_look, after every event): what the
+                                                    * jack plays there later is the jack's */
+static inline __attribute__((always_inline)) void midi_usb_look(uint32_t ch)
+{
+    const midi_channel_t *c = &midi_ch[ch];
+    if (!c->targets && !c->pedal && !c->bend)
+        midi_usb_ch &= (uint16_t)~(1u << ch);
+}
+static void __attribute__((noinline)) midi_usb_gone(void)
+{
+    uint32_t ch, note;
+    for (ch = 0; ch < 16u; ch++) {
+        if (!((midi_usb_ch >> ch) & 1u))
+            continue;
+        midi_pedal_up(ch);
+        for (note = 0; note < 128u; note++)
+            if (midi_note_get(ch, note))
+                midi_note_event(ch, note, 0);
+        midi_channel(ch)->bend = 0;
+        midi_expression_channel(ch);
+    }
+    midi_usb_ch = 0;
+}
+
 /* Preset/project panic and CC120 must discard ownership so a later pedal-up
  * or note-off cannot release notes subsequently started on another patch. */
 static void __attribute__((noinline)) midi_forget_track(uint32_t track)
@@ -708,7 +734,7 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
     if (st == 0x90u && d2)
         ground_hear(ch, d1, d2);                          /* (GROUND's ears: before the routing, every channel) */
     if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
-        duck_note(ch, d1, st == 0x90u && d2, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
+        duck_note(ch, d1, st == 0x90u ? d2 : 0u, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
         return;
     if (song.g[G_ROUTE] != 1 && !midi_own(ch))
         return;                                    /* (LAYER: part 2's channel is not heard; part 1's plays both) */

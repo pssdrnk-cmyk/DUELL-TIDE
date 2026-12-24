@@ -295,7 +295,7 @@ static __attribute__((noinline)) void mod_part_put(track_t *t, const int32_t *of
  * 3 coming back, 4 following the PART key (SRC PART); cnt = the hold's samples left; SRC PART: key = this part's level
  * follower (Q: x of mix_part), tg = the reduction it asks of the part now (Q16), on = the other part's key is over THR;
  * SRC PUMP: pos = samples since the last pump, run = it has fired (0: fires at the next tick) */
-typedef struct { int32_t dn, key, tg; uint32_t cnt, pos; uint8_t ph, on, run; } duck_t;
+typedef struct { int32_t dn, key, tg; uint32_t cnt, pos; uint8_t ph, on, run; uint16_t sh; } duck_t;   /* sh: SRC MIDI, the last hit's share of DEPTH, 65,535 all (fx_room.c kick_share) */
 static duck_t duck_st[NTRK];
 static uint32_t mod_seed = 0x2545F491u;
 static int16_t mod_rand(void)    /* RAND of a note-on: xorshift32, bipolar */
@@ -313,6 +313,7 @@ static uint8_t mod_cc[2][NTRK];
 /* source s of the track: the per-track ones, the per-voice ones of the latest note-on */
 static int32_t mod_tsrc(const track_t *t, uint32_t s, int32_t lfo)
 {
+    uint32_t k;
     switch (s) {
     case MS_SH:
         return mod_sh(t);
@@ -337,7 +338,9 @@ static int32_t mod_tsrc(const track_t *t, uint32_t s, int32_t lfo)
     case MS_MODW:
         return Q15_FROM_127(t->mw);
     case MS_AT:
-        return Q15_FROM_127(t->at);
+        /* the larger of channel pressure and CC2: a controller without pressure (a knob, a sequencer's lane) opens the sounds that listen to it */
+        k = mod_cc[0][(uint32_t)(t - trk) % NTRK];
+        return Q15_FROM_127(k > t->at ? k : t->at);
     case MS_BREATH:                                     /* (CC2 and CC4, the part's, in mod_cc below) */
         return Q15_FROM_127(mod_cc[0][(uint32_t)(t - trk) % NTRK]);
     case MS_FOOT:

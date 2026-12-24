@@ -38,22 +38,33 @@ static __attribute__((noinline)) void room_feed(uint32_t n)
  * No kick, or 0: kd_run is 0 and nothing here runs, the mix bit for bit as without it */
 typedef struct {
     int32_t x, q0, q;                                   /* how far down the envelope is (Q15); the share taken off the return where this block starts and ends (Q15) */
-    uint32_t hit;                                       /* on its way down */
+    int32_t hit;                                        /* on its way down: how far x goes (Q15), 0 not */
 } kduck_t;
 static volatile uint8_t kd_sel;                         /* the depth now (ui_input copies it every frame), % */
 static volatile uint8_t kd_seen;                        /* a kick has come since the power-on: the NOTES budget charges the duck (budget.c BD_KDUCK) */
 static kduck_t kd[2];                                   /* bus A (STEREO, LAYER: the one bus), bus B */
 static int32_t kd_keep[CTL];
+/* how much of a duck a hit of velocity v asks for, 0..65,535: a ghost note between the beats dents the sound as deep as it is loud (half at 59), from 75 on it is a kick
+ * and gets all of it; between the two it takes on the rest. GROUND's rule (ground_run.c GR_SOFT, GR_FULL): one kick, one weight for everything that listens to it */
+static uint32_t kick_share(uint32_t v)
+{
+    return v >= 75u ? 65535u : v > 59u ? 32768u + (v - 59u) * 2048u : v * 555u;
+}
 #define KD_ATK 8192                                     /* a block: down in 4 */
 #define KD_REL 119                                      /* and back in 276, 200 ms */
 #define KD_STEP 12288                                   /* the share moves at most this a block (the depth turned while it is down) */
-static __attribute__((noinline)) void room_kick(uint32_t ch, uint32_t note)
+static __attribute__((noinline)) void room_kick(uint32_t ch, uint32_t note, uint32_t vel)
 {
     uint32_t i;
+    int32_t to = (int32_t)((kick_share(vel) + 1u) >> 1);
     for (i = 0; i < 2u && kd_sel; i++) {
         uint32_t k = sc_midi[2u * i + 1u];
-        if (sc_midi[2u * i] == ch && (!k || k == note))
-            kd_run = kd[dm_split ? i : 0u].hit = kd_seen = 1;
+        if (sc_midi[2u * i] == ch && (!k || k == note)) {
+            kduck_t *d = &kd[dm_split ? i : 0u];
+            if (to > d->hit && to > d->x)               /* (a soft one while the room is lower than it asks for changes nothing) */
+                d->hit = to;
+            kd_run = kd_seen = 1;
+        }
     }
 }
 static __attribute__((noinline)) uint32_t kd_step(kduck_t *k, int32_t depth)   /* a block on; 0: at rest */
@@ -61,13 +72,13 @@ static __attribute__((noinline)) uint32_t kd_step(kduck_t *k, int32_t depth)   /
     int32_t x = k->x, s;
     k->q0 = k->q;
     x += k->hit ? KD_ATK : -KD_REL;
-    if (x >= 32768)
-        x = 32768, k->hit = 0;
+    if (k->hit && x >= k->hit)
+        x = k->hit, k->hit = 0;
     k->x = x = x < 0 ? 0 : x;
     s = (int32_t)(((uint32_t)x * (uint32_t)x) >> 15);
     s = (int32_t)(((int64_t)s * (3 * 32768 - 2 * x)) >> 15);
     k->q += clamp((int32_t)(((int64_t)s * depth) >> 15) - k->q, -KD_STEP, KD_STEP);
-    return k->hit | (uint32_t)k->x | (uint32_t)k->q | (uint32_t)k->q0;
+    return (uint32_t)k->hit | (uint32_t)k->x | (uint32_t)k->q | (uint32_t)k->q0;
 }
 /* mix_sends, before the buses */
 static __attribute__((noinline)) void room_breathe(void)

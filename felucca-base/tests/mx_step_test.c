@@ -101,7 +101,7 @@ static void clean(void)
 }
 
 enum { O_MIX, O_L, O_WET, O_SC, O_SD, O_SIDE };   /* (O_SC, O_SD: the chorus and delay sends, as the plain mix hands them to the buses) */
-enum { S_JUMP, S_LFO8, S_BACK, S_CYC };
+enum { S_JUMP, S_LFO8, S_BACK, S_CYC, S_HAND };     /* (S_HAND, b16: no route at all, the stored value itself jumps from base to amt at JB: a knob, a MIDI CC) */
 static int sub_wv = -1;                                 /* (cloud job F: >= 0 plays the SUB LAYER of that WAVE, OCTAVE 0, from LEVEL 0 and the route's) */
 /* a held sine (ANALOG SIN) on part 1, one matrix route src -> dst at amt; base: the destination's stored value; S_JUMP: MODW 0 -> 127 at JB, S_LFO8 LFO 1
  * sine at ~8 Hz, S_BACK: MODW 127 all along and the route's SRC set to OFF at JB. send: the sends at 100 (else 0) */
@@ -157,6 +157,8 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
     t->p[P_M1SRC] = (int16_t)(src == S_LFO8 ? MS_LFO : src == S_CYC ? MS_CYCLE : MS_MODW);
     t->p[P_M1DST] = (int16_t)dst;
     t->p[P_M1AMT] = (int16_t)amt;
+    if (src == S_HAND)
+        t->p[P_M1SRC] = t->p[P_M1DST] = t->p[P_M1AMT] = 0;
     if (l2_ov) {
         uint32_t k, best = 0;
         int32_t bd = 1 << 30;
@@ -204,6 +206,8 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
         t->mw = (uint8_t)(src == S_JUMP ? (b >= JB ? 127 : 0) : src == S_BACK ? 127 : 0);
         if (src == S_BACK && b == JB)
             t->p[P_M1SRC] = 0;
+        if (src == S_HAND && b == JB)
+            t->p[mod_param((uint32_t)dst)] = (int16_t)amt;
         mix_block(ob, CTL);
         for (i = 0; i < CTL; i++)
             out[b * CTL + i] = o == O_WET ? wet[i] : o == O_SC ? send_c[i] : o == O_SD ? send_d[i] : o == O_SIDE ? mix_l[i] - mix_r[i] : o == O_L ? mix_l[i] : mix_l[i] + mix_r[i];
@@ -644,6 +648,20 @@ int main(void)
         v = d2max(rb, 20u, NB);
         snprintf(line, sizeof line, "CYCLE -> PAN +63 (LOOP, a rise of 2 blocks, a fall of 53): %d (<= 40: the mix ramp makes the per-block value a line)", v);
         expect(line, v <= 40);
+    }
+    {   /* b16: the same values moved by hand, with no route: PATCH LEVEL and PAN stepped at the block's edge before (the level's steps were heard as a zipper under a CC) */
+        static const struct { const char *n; int dst, to, base, send, o; } H[] = {
+            {"PATCH LEVEL 88 -> 100", MD_LEVEL, 100, 88, 0, O_MIX}, {"PATCH LEVEL 100 -> 40", MD_LEVEL, 40, 100, 0, O_MIX}, {"PAN 0 -> +63 (left)", MD_PAN, 63, 0, 0, O_L},
+            {"DELAY SEND 0 -> 127", MD_DLY, 127, 0, 0, O_SD}};
+        for (uint32_t k = 0; k < NELEM(H); k++) {
+            int32_t still;
+            render(ra, H[k].dst, H[k].to, S_HAND, H[k].to, H[k].send, H[k].o, 0);
+            still = d2max(ra, 20u, NB);
+            render(rb, H[k].dst, H[k].to, S_HAND, H[k].base, H[k].send, H[k].o, 0);
+            v = d2max(rb, 20u, NB);
+            snprintf(line, sizeof line, "BY HAND, no route: %s: %d, still %d (<= still + 40: a line over the block, no step)", H[k].n, v, still);
+            expect(line, v <= still + 40);
+        }
     }
     /* REST: a route that moves none of the six leaves the plain mix alone (mod_mixmv stays 0: the old loop, bit for bit; pan_test's and mrender's hashes) */
     render(rb, MD_PITCH, 63, S_LFO8, 0, 1, O_MIX, 0);
