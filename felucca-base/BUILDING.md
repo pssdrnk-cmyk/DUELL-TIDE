@@ -23,6 +23,13 @@ The build makes three files in `build/`:
   tools/get_toolchain.sh            # installs to ~/.jieli/toolchain
   ```
 
+- TIDE (since 1.4.0-b17): the open pi32v2-llvm 23.1.8-5, which builds the app. JieLi's compiler builds the update loader,
+  so both are needed (`FELUCCA_TOOLCHAIN=jieli` builds the app with JieLi's as well, as before b17):
+
+  ```
+  tools/get_open_toolchain.sh       # installs to ~/.jieli/open, one pinned version checked by its SHA-256
+  ```
+
 - The JieLi AC79 SDK (Apache-2.0). The package uses three of its files
   (`cpu/wl82/tools/uboot.boot`, `cfg_tool.bin`, `cfg/eq_cfg_hw.bin`); they are not part of this tree.
 
@@ -42,8 +49,8 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 ./build.sh
 ```
 
-`JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
-(`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
+`JIELI_TOOLCHAIN`, `FELUCCA_OPEN_TC` (the open compiler's `bin`) and `AC79_SDK` override the default locations
+(`~/.jieli/toolchain`, `~/.jieli/open/bin`, `~/fw-AC79_AIoT_SDK`).
 
 The version comes from the `VERSION` file at the repository root (1.1, shown as "DUELL 1.1"; a `0.x.y` test version
 is named `...-beta`); that is what the unit reports. The package is named from TIDE's own version (`TIDE_VERSION`): every build writes

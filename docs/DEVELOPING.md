@@ -6,14 +6,16 @@ How to build the generated files, run the tests and what CI runs. The hardware c
 
 | | Host tests (most of the work) | Device build (the `.fwsc` package) |
 |---|---|---|
-| Needs | a C compiler (`cc`: gcc or clang), `sh`, Python 3.12, Node 22 | the same, plus the JieLi pi32v2 toolchain and three files of the AC79 SDK |
+| Needs | a C compiler (`cc`: gcc or clang), `sh`, Python 3.12, Node 22 | the same, plus two compilers for the FM-1's chip (the open pi32v2-llvm for the app, JieLi's for the update loader) and three files of the AC79 SDK |
 | Linux | `sudo apt-get install build-essential libfribidi0 libraqm0 nodejs` | native; [../felucca-base/BUILDING.md](../felucca-base/BUILDING.md) |
 | macOS | Xcode command line tools, `brew install fribidi libraqm node` | Docker (BUILDING.md) |
-| Windows | Git Bash, llvm-mingw (the `cc`), the layout below | the JieLi Windows toolchain, same layout |
+| Windows | Git Bash, llvm-mingw (the `cc`), the layout below | both compilers' Windows builds, same layout |
 
-Python packages: `sh jam/bootstrap.sh` makes a `.venv` from [../requirements-dev.txt](../requirements-dev.txt) (Pillow 12.3.0 and fontTools 4.65.0 are pinned: with another version, or without Raqm, the generated fonts differ and some tests fail). The device toolchain is JieLi's and is not redistributed here; CI never builds the device image.
+Python packages: `sh jam/bootstrap.sh` makes a `.venv` from [../requirements-dev.txt](../requirements-dev.txt) (Pillow 12.3.0 and fontTools 4.65.0 are pinned: with another version, or without Raqm, the generated fonts differ and some tests fail). The two device compilers are not redistributed here ([../felucca-base/BUILDING.md](../felucca-base/BUILDING.md) says where they come from); CI builds the device image with both.
 
-**Windows layout.** `. jam/env.sh` expects one shared work folder next to the main checkout (`../work`, or two levels above a worktree kept in its `wt/<name>` subfolder) holding: `duell-win-venv` (the Python environment of requirements-dev.txt), `tools/llvm-mingw` (the host `cc`), `tools/fribidi` (the DLL Pillow's text layout needs), `jieli-target` (toolchain and SDK) and `shims` (a `cc` and `python3` wrapper). Nothing in the repository creates it; `jam/env.sh` says what each folder is for. On Windows 3 of the 173 default groups skip (`dx7compat`: no DX7 banks; `benchrun`: termios and `select()` on pipes; `benchaudio`: no numpy; the `fork()` groups run through the shim in `jam/wincompat`); `wsl.exe -d Ubuntu -- sh jam/wsl.sh <group>` runs them in WSL ([../jam/wsl.sh](../jam/wsl.sh)).
+**The app's compiler** is the open pi32v2-llvm since 1.4.0-b17, one pinned version. It reads and writes in another order than JieLi's where C allows it: a word that an interrupt or the other core writes, and whose ORDER against another word matters, has to be read as volatile (`TC_LD` in the two-core code; `tc_answer` was the one place that did not). Another version is a new trial on a unit: the sound sums of a measuring build (`firmware/src/editor_measure.c`, SOUND SUMS) against the build before, then the load and a long run.
+
+**Windows layout.** `. jam/env.sh` expects one shared work folder next to the main checkout (`../work`, or two levels above a worktree kept in its `wt/<name>` subfolder) holding: `duell-win-venv` (the Python environment of requirements-dev.txt), `tools/llvm-mingw` (the host `cc`), `tools/fribidi` (the DLL Pillow's text layout needs), `jieli-target` (JieLi's toolchain and the SDK), `tools/dl-pi32v2-llvm-23.1.8-5/x` (the open compiler, unpacked) and `shims` (a `cc` and `python3` wrapper). Nothing in the repository creates it; `jam/env.sh` says what each folder is for. On Windows 3 of the 173 default groups skip (`dx7compat`: no DX7 banks; `benchrun`: termios and `select()` on pipes; `benchaudio`: no numpy; the `fork()` groups run through the shim in `jam/wincompat`); `wsl.exe -d Ubuntu -- sh jam/wsl.sh <group>` runs them in WSL ([../jam/wsl.sh](../jam/wsl.sh)).
 
 ## Run tests
 

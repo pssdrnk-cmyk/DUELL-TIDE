@@ -141,7 +141,7 @@ jobs:
           python3 jam/test_check_groups.py
           python3 jam/check_docs.py
 
-  # "It builds and fits": the real device build (tools/build.py, JieLi's clang for pi32v2), whose own checks fail the job when the image does not fit the app slot, the loader or the RAM rules. The toolchain (26 MB) and the three SDK
+  # "It builds and fits": the real device build (tools/build.py: the open pi32v2-llvm for the app, JieLi's clang for the update loader), whose own checks fail the job when the image does not fit the app slot, the loader or the RAM rules. The toolchain (26 MB) and the three SDK
   # files the package uses are cached; build.py checks the SDK files' SHA-256.
   device-build:
     needs: scope
@@ -183,10 +183,21 @@ jobs:
           git -C "$HOME/fw-AC79_AIoT_SDK" sparse-checkout set --no-cone /cpu/wl82/tools/uboot.boot /cpu/wl82/tools/cfg_tool.bin /cpu/wl82/tools/cfg/eq_cfg_hw.bin || true
           ls -l "$HOME"/fw-AC79_AIoT_SDK/cpu/wl82/tools/uboot.boot "$HOME"/fw-AC79_AIoT_SDK/cpu/wl82/tools/cfg_tool.bin "$HOME"/fw-AC79_AIoT_SDK/cpu/wl82/tools/cfg/eq_cfg_hw.bin
 
+      - name: The open pi32v2-llvm, which builds the app (cached; one pinned version, checked by its SHA-256)
+        id: otc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+        with:
+          path: ~/.pi32v2-open
+          key: pi32v2-llvm-23.1.8-5-linux-x64
+
+      - name: Fetch the open pi32v2-llvm
+        if: steps.otc.outputs.cache-hit != 'true'
+        run: sh felucca-base/tools/get_open_toolchain.sh "$HOME/.pi32v2-open"
+
       - name: Device build (and its size checks)
         run: |
           cd felucca-base
-          JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" python3 tools/build.py 2>&1 | tee build.out
+          FELUCCA_OPEN_TC="$HOME/.pi32v2-open/open/bin" JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" AC79_SDK="$HOME/fw-AC79_AIoT_SDK" python3 tools/build.py 2>&1 | tee build.out
           ls -l build/*.fwsc
 
       - name: The build's last lines as annotations (readable without signing in)

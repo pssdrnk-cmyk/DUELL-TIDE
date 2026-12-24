@@ -156,18 +156,34 @@ def windows_toolchain():
     return platform.system() == "Windows" and (toolchain() / "bin" / "clang.exe").exists()
 
 
-# FELUCCA_TOOLCHAIN=open: the open pi32v2-llvm (clang, ld.lld, llvm-objcopy, llvm-objdump) of FELUCCA_OPEN_TC instead of
-# JieLi's, run natively. An experiment: PC build only, no image of it has run on a unit. Off: nothing below changes.
-OPEN = os.environ.get("FELUCCA_TOOLCHAIN") == "open"
+# The app is built with the open pi32v2-llvm (clang, ld.lld, llvm-objcopy, llvm-objdump; tools/get_open_toolchain.sh) since TIDE
+# 1.4.0-b17: 26 KB less flash, the same sound to the bit, less load on the unit (docs/DEVELOPING.md). The update loader stays with
+# JieLi's compiler, so both toolchains are needed. FELUCCA_TOOLCHAIN=jieli: the app with JieLi's too, as every build before b17.
+TOOLCHAIN = os.environ.get("FELUCCA_TOOLCHAIN", "open")
+if TOOLCHAIN not in ("open", "jieli"):
+    raise SystemExit(f"build: FELUCCA_TOOLCHAIN is open or jieli, found {TOOLCHAIN!r}")
+OPEN = TOOLCHAIN == "open"
+OPEN_REV = "3f7699382a22adfd05226322ca4dcc31869b5a3e"  # pi32v2-llvm 23.1.8-5, the one version tried on a unit: another one is a new trial
 OPEN_DROP = ("-mfprev1", "-integrated-as")          # JieLi's flags the open clang has no use for
 OPEN_TOOLS = {"pi32v2/bin/clang": "clang", "pi32v2/bin/ld": "ld.lld", "common/bin/objcopy": "llvm-objcopy", "common/bin/objdump": "llvm-objdump"}
 
 
+def open_exe(name):
+    exe = Path(os.environ.get("FELUCCA_OPEN_TC") or Path.home() / ".jieli" / "open" / "bin") / (name + (".exe" if platform.system() == "Windows" else ""))
+    if not exe.is_file():
+        raise SystemExit(f"build: no pi32v2-llvm at {exe} (tools/get_open_toolchain.sh fetches it; FELUCCA_OPEN_TC: its bin/)")
+    return exe
+
+
+def open_version():
+    """the open compiler is the pinned one, or the build stops"""
+    out = subprocess.run([str(open_exe("clang")), "--version"], capture_output=True, text=True).stdout
+    if OPEN_REV not in out:
+        raise SystemExit(f"build: another pi32v2-llvm than the pinned {OPEN_REV[:12]}:\n{out}")
+
+
 def open_cmd(tool, rel):
-    d = os.environ.get("FELUCCA_OPEN_TC")
-    exe = Path(d or "") / (OPEN_TOOLS[tool] + (".exe" if platform.system() == "Windows" else ""))
-    if not d or not exe.is_file():
-        raise SystemExit("build: FELUCCA_TOOLCHAIN=open needs FELUCCA_OPEN_TC, the bin/ of pi32v2-llvm")
+    exe = open_exe(OPEN_TOOLS[tool])
     args = [a for a in rel if a not in OPEN_DROP]
     if tool == "pi32v2/bin/clang":
         args += os.environ.get("FELUCCA_OPEN_CFLAGS", "").split()      # every unit, the size pass's IR too
@@ -249,8 +265,6 @@ def open_dis(text, syms):
 
 
 def use_docker():
-    if OPEN:
-        return False
     native = (platform.system() == "Linux" and platform.machine() in ("x86_64", "AMD64")) or windows_toolchain()
     return os.environ.get("JIELI_DOCKER", "0" if native else "1") == "1"
 
@@ -260,7 +274,7 @@ def tc(tool, *args):
     rel = [str(Path(a).resolve().relative_to(SRC)) if isinstance(a, Path) else a for a in args]
     if tool == "cc":                # the toolchain's cc wrapper needs python3; call clang directly
         tool, rel = "pi32v2/bin/clang", ["-target", "pi32v2", *rel]
-    if OPEN and not any(isinstance(a, Path) and LDR in a.parents for a in args):      # (the update loader stays JieLi's: it is what brings a unit back)
+    if OPEN and not any(isinstance(a, Path) and LDR in a.parents for a in args):      # (the update loader: JieLi's)
         cmd = open_cmd(tool, rel)
     elif use_docker():
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{SRC}:/work",
@@ -783,6 +797,8 @@ def main():
     if a.gen_only:
         generate()
         return
+    if OPEN:
+        open_version()
     ver = read_version()
     tv = tide_version()                                     # the package is named from TIDE's version (b12), DUELL's VERSION is what the unit reports
     chan = "beta" if "-b" in tv else "stable"               # (1.0.0-b12 = a beta, 1.0.0 = a release: web/releases.py reads tide-<channel>-<version>.fwsc)
@@ -849,6 +865,7 @@ def main():
         (OUT / "tide-latest.fwsc").write_bytes(pkg)                  # the newest package under one name
         (OUT / "tide-version.json").write_text(json.dumps({"version": tv, "duell": ver}) + "\n")
     opt, llvm = opt_flags()
+    print(f"compiler {'pi32v2-llvm 23.1.8-5' if OPEN else 'JieLi'} (the app), JieLi (the update loader)")
     print(f"flags    {' '.join(opt + llvm)}" + (f"  (bench {btag}: DUELL {ver} bench {btag})" if btag else ""))
     print(f"app      {OUT / 'felucca.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
