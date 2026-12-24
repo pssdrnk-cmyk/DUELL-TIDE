@@ -206,7 +206,8 @@ static __attribute__((noinline)) void atg_release(track_t *t)
 /* HOLD ALL (P_AHOLD 2) with the arp off: the keys' own voices are the latched chord (held[]) */
 static int hold_all_keys(const track_t *t) { return arp_hold(t) == 2 && !arp_mode(t); }   /* (as they act, MODULES' ARP / SEQ OFF: core.h) */
 
-static int in_held(const track_t *t, uint32_t note)
+__attribute__((always_inline))   /* (input_off, on the audio path: never a call into the flash) */
+static inline int in_held(const track_t *t, uint32_t note)
 {
     uint32_t i;
     for (i = 0; i < t->nheld; i++)
