@@ -33,13 +33,15 @@ def functions(dis):
             for r in p[1].split(","):
                 q = re.match(r"\s*r(\d+)-r(\d+)", r)
                 fn["frame"] += 4 * (abs(int(q[1]) - int(q[2])) + 1 if q else 1)
+        elif re.match(r"\[--sp\] = \w+", t):                  # one register, without braces: [--sp] = rets
+            fn["frame"] += 4
         p = re.match(r"sp \+= -(\d+)", t) or re.match(r"sp = sp - (\d+)", t)
         if p:
             fn["frame"] += int(p[1])
         p = re.search(r"\bcall -?\d+ <([\w.]+)(?:\+0x[0-9a-fA-F]+)? :", t)
         if p:
             fn["calls"].add(p[1])
-        elif re.search(r"\bcall (r\d+|\[)", t):
+        elif re.search(r"\bcall(?:ns)? (r\d+|\[)", t):
             fn["ptr"] = True
         else:
             p = re.search(r"goto -?\d+ <([\w.]+) :", t)      # a tail call to the start of another function

@@ -682,7 +682,7 @@ def check(img, syms, dis, rt):
     hm = re.search(r"^([0-9a-f]+) .*\s_hot_start$", syms, re.M)
     hot = int(hm.group(1), 16) if hm else None     # (DUELL_HOTRAM: the hot audio code follows the flash driver in .ram_text)
     drv = [ln for ln in rt.splitlines() if LINE.match(ln) and (hot is None or int(LINE.match(ln).group(1), 16) < hot)]
-    rt_calls = [ln for ln in drv if re.search(r"\bcall\b", ln)]
+    rt_calls = [ln for ln in drv if re.search(r"\bcall(?:ns)?\b", ln)]
     if rt_calls:                    # the flash driver runs with the flash off: no calls into XIP
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
     else:
