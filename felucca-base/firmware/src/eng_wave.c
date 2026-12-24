@@ -611,7 +611,12 @@ static void wv_frame(uint32_t tb, uint32_t f, int8_t *out)
         if (pk && (uint64_t)127 << 32 < g * pk)
             g = ((uint64_t)127 << 32) / pk;
     }
-    out[WV_FUND] = (int8_t)wv_q8((a[1] * 32767) >> 1, g);   /* the fundamental's amplitude / 2 (a square's is 1.27 x its peak) */
+    {
+        int32_t f1 = a[1], m1 = f1 < 0 ? -f1 : f1, m2 = a[2] < 0 ? -a[2] : a[2];
+        if (tb >> 8 && ((tb >> 8) - 1u) >> 2 == WS_RISE && m2 > m1)   /* (RISE hands the fundamental's level to its octave: above the levels, where this byte plays alone, the part stays there) */
+            f1 = f1 < 0 ? -m2 : m2;
+        out[WV_FUND] = (int8_t)wv_q8((f1 * 32767) >> 1, g);   /* the fundamental's amplitude / 2 (a square's is 1.27 x its peak) */
+    }
     for (l = 0, at = 0; l < WV_NL; l++) {                   /* f(n) = o + e, f(N/2 - n) = o - e, f(N/2 + n) = e - o, f(N - n) = -f(n) */
         uint32_t N = WV_N[l], q = N / 4u;
         int8_t *s = out + WV_LO[l];

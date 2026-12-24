@@ -6,7 +6,7 @@
 import { h, clear, ask } from "./ui_util.js";
 import { Cell } from "./controls.js";
 import { xdescOf, X, twinWhy, twinX, twinComb, twinTypeOffered, twinFlow } from "./layout.js";
-import { L, ID, P_E0, valueText, PART_TABS, GLOBAL_TABS, partTabs, SEQ_PARAMS, descOf, gdescOf, ginert, dmdAfterMode, inertReason, dstWhy, dstOffered, dlyMode, pageByTitle, pageVisible, pageControls, matrixSlots, engineLabel, pickable, unusedLabel } from "./layout.js";
+import { L, ID, P_E0, valueText, specFit, PART_TABS, GLOBAL_TABS, partTabs, SEQ_PARAMS, descOf, gdescOf, ginert, dmdAfterMode, inertReason, dstWhy, dstOffered, dlyMode, pageByTitle, pageVisible, pageControls, matrixSlots, engineLabel, pickable, unusedLabel } from "./layout.js";
 import { Unit } from "./unit.js";
 import { Link } from "./link.js";
 import { themeVars, look11Vars, isDark, paletteName } from "./theme.js";
@@ -71,7 +71,7 @@ function xCell(p, k, opt = {}) {
   const u = () => app.unit, key = `x${k}`;
   return reg(new Cell({
     desc: () => longDesc(xdescOf(u().parts[p], k), key, opt.label),
-    value: () => u().parts[p].x?.[k] ?? L.XTP[k].def,
+    value: () => specFit(xdescOf(u().parts[p], k), u().parts[p].x?.[k] ?? L.XTP[k].def),
     set: (v) => editX(p, k, v),
     inert: () => (!u().hasX ? "NOT IN THIS FIRMWARE" : opt.twin ? twinWhy(u().parts[p], twinX(k)) : opt.why ? opt.why(u().parts[p]) : null),   // (opt.own: driven by the AMP ENV, which FM6 does not have; opt.why: a slot's own hide rule, STRUM's)
     tip: (d) => tipOf(key, d), whyText,

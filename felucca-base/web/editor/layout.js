@@ -109,7 +109,9 @@ export function valueText(d, v) {
   return { val: String(v), unit: d.unit || "" };
 }
 export const isEnum = (d) => !!d.names;
-export const clampTo = (d, v) => Math.min(d.max, Math.max(d.min, v));
+export const clampTo = (d, v) => specFit(d, Math.min(d.max, Math.max(d.min, v)), v);
+// WAVE's SPECTRAL past its list (a value left from SUB HARMONICS) is OFF, shown and written, as on the unit (params.c desc_fit); any other value stays as it is
+export const specFit = (d, fit, v = fit) => (d === L.XSPEC && (v < d.min || v > d.max) ? 0 : fit);
 // enum values in the order the unit's knob steps them (aliases left out)
 export const enumOrder = (d) => d.order || Array.from({ length: d.max - d.min + 1 }, (_, i) => d.min + i);
 export const unusedLabel = (d) => !d.label || d.label[0] === "-";

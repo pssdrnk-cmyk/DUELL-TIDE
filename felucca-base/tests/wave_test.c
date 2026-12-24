@@ -2040,6 +2040,37 @@ static void t_spectral(void)
     for (sp = 0, pr = 1; sp < 128u; sp++)
         pr &= wv_spec_of((int32_t)sp) == (sp < WS_VALUES ? sp : 0u);
     expect("SPECTRAL: a stored value past the list (an old SUB HARMONICS) is OFF", okoff && pr);
+    expect("SPECTRAL: the knob turns such a value from OFF (right STRETCH 1, left OFF), and the editor's writes fit it to OFF",
+           param_turn(&WV_SPEC_D, 40, 1) == 1 && param_turn(&WV_SPEC_D, 40, -1) == 0 && param_turn(&WV_SPEC_D, 127, 3) == 3 &&
+           param_turn(&WV_SPEC_D, 24, 1) == 24 && param_turn(&WV_SPEC_D, 24, -1) == 23 && desc_fit(&WV_SPEC_D, 40) == 0 && desc_fit(&WV_SPEC_D, 24) == 24);
+    {                                                    /* RISE 4 at POSITION's end, read above the levels (a warp or a high note): the fundamental's byte alone plays there */
+        static const int16_t C[4][4] = { { WM_FOLD, 127, 0, 60 }, { WM_PWM, 100, 0, 72 }, { WM_BEND, 0, 127, 84 }, { WM_MIRROR, 64, 0, 96 } };   /* WARP MODE, WARP, SYNC, the note */
+        double lo = 1e9;
+        uint32_t i, j;
+        for (i = 0; i < 9u; i++)
+            for (j = 0; j < 4u; j++) {
+                double r[2];
+                for (n = 0; n < 2; n++) {
+                    double q = 0;
+                    fresh();
+                    setup_part(0, i < 8u ? i * 4u : 30u, 127, 0, 0);
+                    trk[0].p[P_E4] = C[j][0];
+                    trk[0].p[P_E2] = C[j][1];
+                    trk[0].p[P_E3] = C[j][2];
+                    XV(&trk[0], X_SPEC) = n ? 20 : 0;
+                    wave_build_now(&trk[0]);
+                    trk_note_on(&trk[0], (uint8_t)C[j][3], 100);
+                    render(40, 1);
+                    for (sp = 20u * CTL; sp < 40u * CTL; sp++)
+                        q += (double)rec[sp] * rec[sp];
+                    r[n] = sqrt(q);
+                }
+                if (r[0] > 0 && r[1] / r[0] < lo)
+                    lo = r[1] / r[0];
+            }
+        snprintf(m, sizeof m, "SPECTRAL RISE 4 at POSITION 127 under four warps and high notes: never quieter than %.1f dB below the plain table (at most 9)", -20 * log10(lo > 0 ? lo : 1e-9));
+        expect(m, lo > 0.355);
+    }
 }
 
 int main(void)

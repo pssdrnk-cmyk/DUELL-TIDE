@@ -2,7 +2,7 @@
 // The sound editor (web/editor/): layout from the firmware tables, descriptors that follow the sound, the honesty rule, and every unit operation
 // against the simulated unit (editor/mockunit.js): live GET / SET with WATCH both ways, patches, multis, MENU, MIDI learn, steps, refusals.
 //   node web/test_editor.mjs      (use the emsdk node: the Homebrew one is broken here)
-import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
+import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
 import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
@@ -361,6 +361,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
        "scope 2 layout: CYCLE RISE and FALL with SYNC on have the note-value descriptors (XSYNC)");
     const p = defaultPart(0); p.x[X.X_CYSYNC] = 1;
     ok(xdescOf(p, X.X_SPEC) === L.XSPEC && L.XSPEC.max === 24 && L.XSPEC.names[24] === "VOWEL 4" && longDesc(L.XSPEC, "x9").label === "SPECTRAL" && xdescOf(undefined, X.X_SPEC) === L.XTP[X.X_SPEC], "WAVE SPECTRAL (b28): a list of 25 on a part, the stored range without one");
+    ok(clampTo(L.XSPEC, 40) === 0 && clampTo(L.XSPEC, 24) === 24 && specFit(L.XSPEC, 40) === 0 && specFit(L.XSPEC, 7) === 7 && specFit(L.XTP[X.X_SPEC], 40) === 40 && clampTo(L.XTP[X.X_SPEC], 200) === 127, "WAVE SPECTRAL: an old value past the list is OFF, shown and written; other values as before");
     ok(xdescOf(p, X.X_CYRISE) === L.XSYNC[0] && xdescOf(p, X.X_CYFALL) === L.XSYNC[1] && xdescOf(p, X.X_SUBLVL) === L.XTP[X.X_SUBLVL] && xdescOf(defaultPart(0), X.X_CYRISE) === L.XTP[X.X_CYRISE], "scope 2 layout: xdescOf follows CYCLE SYNC for RISE and FALL only");
   }
   {   // the TWIN FILTER's one-value-two-meanings

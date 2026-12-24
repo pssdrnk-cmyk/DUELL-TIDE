@@ -295,6 +295,11 @@ static const param_desc_t SCALE_D = PE("SCALE", N_SCALE, 0);     /* the instrume
 static const param_desc_t ROOT_D = PD("ROOT", F_NOTE, 0, 11, 0);
 static const param_desc_t XFREE_D = PFREE;
 static const param_desc_t WV_SPEC_D = PE("SPECT", N_WV_SPEC, 0);   /* WAVE EDIT 2 K4: SPECTRAL as its list */
+/* v as descriptor d takes it: into its range; SPECTRAL past its list (a value left from SUB HARMONICS) is OFF, not the last movement */
+static int32_t desc_fit(const param_desc_t *d, int32_t v)
+{
+    return d == &WV_SPEC_D ? (int32_t)wv_spec_of(v) : clamp(v, d->min, d->max);
+}
 /* extension slot k's descriptor for part t (CYCLE's RISE / FALL by its SYNC switch); t 0: the stored range alone */
 static const param_desc_t *xdesc(const track_t *t, uint32_t k)
 {
@@ -582,6 +587,8 @@ static int32_t enum_rank(const param_desc_t *d, int32_t v)   /* v's place in the
 static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
 {
     const uint8_t *o = enum_order(d);
+    if (d == &WV_SPEC_D)
+        v = desc_fit(d, v);                           /* (the turn starts from what is shown and heard) */
     if (o)
         return o[clamp(enum_rank(d, v) - d->min + steps, 0, d->max - d->min)] + d->min;
     if (d->names == ESYNC_NAMES) {                    /* ENV SYNC: a note value a step (the first value showing it) */

@@ -190,6 +190,20 @@ static int scope2(void)
           ok &= request(ED_TRACK_PARAM, r4, 3) == 0u;
         }
         bad += check("TRACK_PARAM: an id past NX-1, a scope of 1 or 3 and a track past the last get no reply", ok);
+        {   /* b28: SPECTRAL on WAVE past its list (UNDO of an old SUB HARMONICS value): OFF, not VOWEL 4, by TRACK_PARAM and by its raw form (the slot's descriptor is SPECTRAL's on every engine) */
+            uint32_t k2;
+            int16_t x1 = XV(&trk[1], X_SPEC);
+            ok = 1;
+            for (k2 = 0; k2 < 2u; k2++) {
+                uint8_t q[5] = {1, X_SPEC, (uint8_t)((40 + 8192) & 127), (uint8_t)((40 + 8192) >> 7), (uint8_t)(k2 ? 6u : 2u)};
+                XV(&trk[1], X_SPEC) = 9;
+                ok &= request(ED_TRACK_PARAM, q, 5) != 0u && XV(&trk[1], X_SPEC) == 0;
+                q[2] = (uint8_t)((24 + 8192) & 127);
+                ok &= request(ED_TRACK_PARAM, q, 5) != 0u && XV(&trk[1], X_SPEC) == 24;
+            }
+            XV(&trk[1], X_SPEC) = x1;
+            bad += check("TRACK_PARAM, plain and raw: SPECTRAL past its list is OFF, not its last movement; 24 stays 24", ok);
+        }
         t[0] = 0; t[1] = P_PAN; t[2] = (uint8_t)((12 + 8192) & 127); t[3] = (uint8_t)((12 + 8192) >> 7);
         n = request(ED_TRACK_PARAM, t, 4);
         ok = n == 10u && trk[0].p[P_PAN] == 12 && host_wire_n == 5u + 2u + 2u + 1u;
