@@ -8,7 +8,8 @@
  * the whole matrix, the LEDs kept dark: settle, one frame, off. Anything that reads otherwise than when standby began (a key, a button,
  * a knob between two clicks) leaves the supply on and the ordinary scan running for FM1_SBY_HOLD, whose debounce then decides what it
  * was; the UI wakes the panel as before (ui.c scr_input) or, if it was nothing, standby goes on after the hold.
- * The MASTER pot is read once in every look (its converter slot is in the scan), the battery in every 64th.
+ * The MASTER pot is read once in every look (its converter slot is in the scan), the battery in every 64th. Turned, it wakes the panel (fm1_sby_knob, ui.c scr_input):
+ * it does not hang on the supply, so there is always one control that brings the screen back.
  *
  *   fm1_standby(want)     main loop: the panel sleeps (1), or must show (0: the supply is on again within one tick, the keys read
  *                         after the settle time)
@@ -20,17 +21,20 @@
 #include "fm1_lcd_hw.h"
 
 #ifndef FM1_SBY_SETTLE
-#define FM1_SBY_SETTLE 5u                /* ticks of 100 us from the supply on to the first column (measured on the unit: docs in CHANGELOG-TIDE) */
+#define FM1_SBY_SETTLE 10u               /* ticks of 100 us from the supply on to the first column (the pink unit, 24 December: no false contact from 100 us up, none in 765 looks at this;
+                                          * a key that is down could not be tried by wire, so ten times that, and the MASTER pot below, which reads without the supply) */
 #endif
-#define FM1_SBY_PERIOD 500u              /* off for 50 ms: a tap is longer; the backlight then has ~3 % of its light, behind a black panel */
+#define FM1_SBY_PERIOD 500u              /* off for 50 ms: a tap is longer; the backlight then has ~4 % of its light, behind a black panel */
 #define FM1_SBY_LOOK (FM1_NCOL + 1u)     /* one frame, and the tick that selects its first column */
 #define FM1_SBY_HOLD 20000u              /* 2 s */
+#define FM1_SBY_POT 40                   /* MASTER turned this far (of 1023; at rest it moves by 2 or 3) wakes the panel too */
 
 enum { FM1_SBY_RUN, FM1_SBY_OFF, FM1_SBY_UP, FM1_SBY_SCAN };
-static volatile uint8_t fm1_sby_want;
+static volatile uint8_t fm1_sby_want, fm1_sby_knob;   /* knob: MASTER was turned in standby (the UI clears it) */
 static struct {
     uint8_t st, looks, base[FM1_NCOL];
     uint16_t c, hold;
+    int16_t pot;
     uint32_t n, woke;                    /* looks taken, looks that saw something */
 } fm1_sby;
 static uint32_t fm1_sby_settle = FM1_SBY_SETTLE;
@@ -67,6 +71,9 @@ static __attribute__((noinline)) void fm1__sby_tick(void)
             return;
         for (i = 0; i < FM1_NCOL; i++)
             fm1_sby.base[i] = fm1_in.raw[i];
+#if DUELL_VELO
+        fm1_sby.pot = fm1_an.pot;
+#endif
         fm1_led_gate = 0;
         fm1__sby_off();
         return;
@@ -99,6 +106,10 @@ static __attribute__((noinline)) void fm1__sby_tick(void)
     fm1_sby.n++;
     for (i = 0; i < FM1_NCOL; i++)
         moved |= (uint32_t)(fm1_in.raw[i] ^ fm1_sby.base[i]);
+#if DUELL_VELO
+    if (fm1_an.pot - fm1_sby.pot > FM1_SBY_POT || fm1_sby.pot - fm1_an.pot > FM1_SBY_POT)
+        moved = fm1_sby_knob = 1;
+#endif
     if (!moved && fm1_sby_want) {
         fm1__sby_off();
         return;

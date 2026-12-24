@@ -3,7 +3,8 @@
 /* STANDBY (hal/fm1_standby.h, 1.4.0-b16): the real scan (fm1_input_tick) and the real standby on a model of the board:
  * PA2 low feeds the 595s, whose outputs are the columns; with it high every row reads open and the shift register loses its
  * state. A contact is a key of the map at (column, row). Checked:
- *   - awake, fm1_scan_tick is fm1_input_tick; asleep the supply is on for under 4 % of the time and no LED line is ever lit;
+ *   - awake, fm1_scan_tick is fm1_input_tick; asleep the supply is on for under 4.5 % of the time and no LED line is ever lit;
+ *   - MASTER turned wakes it, its tremble does not;
  *   - nothing touched for a minute: never awake, no key, button or knob step counted;
  *   - every key and button, a 60 ms tap at any moment: seen, counted as one press and one release;
  *   - a knob left between two clicks when standby began does not hold it off, one moved after does wake it;
@@ -38,7 +39,8 @@ static uint8_t fm1_led_gate;
 static uint32_t adc_t, adc_ch, adc_dark;
 static void fm1_adc_start(uint32_t ch, uint32_t con) { (void)con; adc_t = host_now, adc_ch = ch, adc_dark += !supply; }
 static uint32_t fm1_adc_done(void) { return host_now - adc_t >= 300u * 24u; }
-static uint32_t fm1_adc_take(void) { return adc_ch == FM1_ADC_MASTER ? 512u : 700u; }
+static uint32_t pot_at = 512u;
+static uint32_t fm1_adc_take(void) { return adc_ch == FM1_ADC_MASTER ? pot_at + (host_now >> 9) % 5u : 700u; }   /* (it trembles by 4) */
 static void fm1_adc_abort(void) { }
 #include "../firmware/hal/fm1_input.h"
 #include "../firmware/hal/fm1_lcd_hw.h"            /* (its registers are never touched: the switch is the board's here) */
@@ -97,7 +99,7 @@ int main(void)
     run(600000);
     printf("standby: a minute untouched: %u looks, the supply on for %.2f %% of it, woken %u times\n", fm1_sby.n, on_ticks * 100.0 / ticks, fm1_sby.woke);
     check("untouched: asleep all the time, no key, button or knob step", fm1_sby.st != FM1_SBY_RUN && !fm1_sby.woke && !presses && steps() == s0);
-    check("the supply is on for under 4 % of the time", on_ticks * 25u < ticks);
+    check("the supply is on for under 4.5 % of the time", on_ticks * 22u < ticks);
     check("no LED line is lit while it sleeps", led_lit_dark == 0u);
     pot = (uint32_t)fm1_an.pot_n - pot, batt = (uint32_t)fm1_an.batt_n - batt;
     printf("standby: the pot read %u times, the battery %u times\n", pot, batt);
@@ -127,6 +129,13 @@ int main(void)
     check("a knob moved after standby began: awake", fm1_sby.st == FM1_SBY_RUN && supply);
     run(40000);
     check(".. and it sleeps again in the knob's new place", fm1_sby.st != FM1_SBY_RUN);
+    check("the pot's tremble wakes nothing", !fm1_sby_knob);
+    pot_at = 580u;
+    run(700);
+    check("MASTER turned: the supply on, the UI told (it wakes the panel)", fm1_sby_knob && supply && fm1_sby.st == FM1_SBY_RUN);
+    fm1_sby_knob = 0;
+    run(40000);
+    check(".. and it sleeps again at the pot's new place", fm1_sby.st != FM1_SBY_RUN && !fm1_sby_knob);
     while (fm1_sby.st != FM1_SBY_OFF || fm1_sby.c != 100u)
         run(1);
     fm1_standby(0);

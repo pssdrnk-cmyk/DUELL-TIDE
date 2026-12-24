@@ -339,11 +339,11 @@ enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PA
  * stay as they are. NEVER (the default), 5, 15, 30, 60 minutes, kept in a byte no engine uses, saved
  * with the settings (SCR_CODE). A 0 saved by an older build (30 MIN there, stored value ^ 3) reads as NEVER (a panel dark for good
  * is a bug, see lcd.c lcd_power); the other codes are kept, 30 MIN is 4. Unknown codes read as NEVER.
- * Input is the panel's only: a button or key held or pressed, a knob turned (not MIDI, the editor or MASTER, an
- * analogue pot). The press, key or turn that wakes it is swallowed: no note (seq.c kb_asleep), no button, no
+ * Input is the panel's only: a button or key held or pressed, a knob turned (not MIDI or the editor; MASTER, an
+ * analogue pot, does not keep it on but wakes it). The press, key or turn that wakes it is swallowed: no note (seq.c kb_asleep), no button, no
  * value, until everything is let go and the knobs rest for SCR_EAT_MS. A dialog, the count-in and the UPDATE MODE
  * countdown keep it on (and wake it); the crash screen, UPDATE and UBOOT wake it at once (lcd_wake_now).
- * Off: lcd_power(0) (DISPOFF, SLPIN) and nothing is drawn. Waking, a frame at a time (never a wait in
+ * Off: lcd_power(0) (DISPOFF, SLPIN, the backlight and the LEDs off: hal/fm1_standby.h) and nothing is drawn. Waking, a frame at a time (never a wait in
  * the loop): 120 ms after the SLPIN, SLPOUT (lcd_power(1)); 120 ms after that one frame redraws everything
  * (ui.force), then DISPON (lcd_power(2)) */
 #define ui_scr (favorites.factory[15][27])
@@ -546,6 +546,16 @@ static void scr_wake_now(void)                         /* main.c: the crash scre
     scrn.st = SCR_ON;
     scrn.idle = fm1_ms;
 }
+static uint32_t scr_master(void)                       /* MASTER was turned in the dark (hal/fm1_standby.h) */
+{
+#ifdef FM1_SBY_PERIOD
+    uint32_t k = fm1_sby_knob;
+    fm1_sby_knob = 0;
+    return k;
+#else
+    return 0;
+#endif
+}
 /* ui_input, every pass: 1 = the pass is swallowed (the screen dark or waking, or the wake gesture going on) */
 static int scr_input(uint32_t pressed, uint32_t notes)
 {
@@ -561,7 +571,7 @@ static int scr_input(uint32_t pressed, uint32_t notes)
     panel_moved = 0;
     if (moved)
         scrn.eat_t = scrn.idle = fm1_ms;
-    if (pressed | notes | held | (uint32_t)moved)
+    if (pressed | notes | held | (uint32_t)moved | scr_master())
         scr_wake();
     if (scrn.st != SCR_ON || held || (int32_t)(fm1_ms - scrn.eat_t) < (int32_t)SCR_EAT_MS)
         return 1;

@@ -321,9 +321,9 @@ def ld_regions():
     return regs
 
 
-# variables used in one function only may share a base register too, and a shared block is as large as the short load reaches (31 words):
-# 2,212 B less flash on 1.4.0-b15, the hot ranges no fuller. 63 and 95 were tried: 63 takes range X to 20 B free, 95 is larger
-LLVM_DEFAULT = "-global-merge-ignore-single-use=false -pi32v2-merge-max-offset=31"
+# none. (b25 tried -global-merge-ignore-single-use=false -pi32v2-merge-max-offset=31: 2,212 B less flash, but 1 to 4 points more load on the
+# unit in every one of 21 sound pairs, 24 December; without it the load is that of 1.4.0-b15. Measure on the unit before using it again)
+LLVM_DEFAULT = ""
 
 
 def opt_flags():

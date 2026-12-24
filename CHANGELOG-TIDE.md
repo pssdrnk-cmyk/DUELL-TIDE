@@ -10,6 +10,18 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 ## Next (in progress)
 
 - (new lines for the next beta go here; TIDE_VERSION is set only when the beta is cut)
+- **Changed (b25, SCREEN OFF is a true standby):** when MENU > DISPLAY > SCREEN OFF lets the screen sleep, the light behind it and all key and button lights go out too; before, the panel kept a glow. Sound, MIDI and the clock go on. A key, a button, a knob or a clear turn of MASTER brings everything back, and that first press plays no note and changes nothing. MIDI does not wake it. With SCREEN OFF on NEVER the screen stays on, as before.
+- **Changed (b25, the eight factory 303s, #25 to #32):** an accent is a snap now. Its push reaches the top sooner and falls back in about half the time (63 ms, was 138), the filter opens before the volume, and a little of it rings on after the note. The knob for it is the attack of FILTER ENV (ENV 2): under 8 the accent snaps, from 8 up it is exactly the accent of before. A 303 you saved yourself keeps its value and so its sound.
+- **Changed (b25, playing from a box or a computer):**
+  - KICK DUCK and DUCK follow how hard the kick is played over MIDI: a full kick ducks as before, a soft one less.
+  - The breath controller (CC2) counts as pressure in the modulation matrix, so it opens the factory sounds that answer to aftertouch.
+  - LEVEL, PAN and the sends move in a straight line under any hand, CC or box; before, only the matrix moved them without steps. ATMOS scenes that pan slowly do so without steps too.
+- **Fixed (b25):**
+  - A note could hang when the last byte of a message on the MIDI jack was counted late.
+  - When the USB cable or the computer goes away while notes sound, the notes, the pedal and the bend it held are let go.
+  - Settings, patterns and the autosave wait until the tail of the reverb or delay is gone (20 seconds at most); a save could cut a hole into it.
+  - The guard that counts failed starts no longer believes numbers another firmware left behind, and the restart after an update does not count as a failed start.
+  - The second processor core has more room to spare in its stack, and every build checks it.
 - **More notes (b24):** 57 of the 188 factory sounds play one note more on a part, none plays fewer (counted with the sound on both parts and its own effects). In the factory multis 25 of the 52 parts gain a note; part 2 of M04 DUB ROOTS has one fewer. A WAVE sound with DTN (the second, detuned oscillator) is counted at what it costs now: beside it, or with other effects, it can have one note fewer than before.
 - **Fixed (b24, restarts under many notes):** the FM-1 no longer restarts by itself while two full parts play fast chords (seen with two ORGAN parts). Before its second processor core starts, TIDE now sets up the whole power supply as M-VAVE's own firmware does; it had set only two of the values. The fix is DUELL 1.5.2's (OSCILL/R), the values are Melodee's (Kerem Kilic).
 - **Changed (b24, the numbers of the sounds):** one clean numbering. The 188 factory sounds are #1 to #188 without a gap, sorted by type: basses #1 to #24, acid #25 to #32, leads #33 to #54, pads #55 to #91, plucks #92 to #112, keys #113 to #151, effects #152 to #188. Every factory number is new except the last eight, NIGHT STREET, FLYOVER, BLACK TIDE, WHALE CALL, SONAR ROOM, WHISTLERS, NOBODY and ENDLESS (#181 to #188). The sounds you saved come after them as U1, U2 and so on. Only the number on the screen changes: every sound, project and multi plays as before, and a MIDI program change calls the same sound as ever. The lines below for b22 and b23 still name the old numbers.
