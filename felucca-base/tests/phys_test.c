@@ -62,7 +62,7 @@ static void stab_render(uint32_t md, uint32_t note, const int32_t *q, uint32_t n
             else
                 px_memb_block(&B, &S.m, f0, q[0], q[1], q[2], q[4], q[3], q[5] ? 12 << 16 : 0);
             px_modal_run(&B, &S.m, y, ax, CTL);
-            for (k = 0; k < B.n; k++)
+            for (k = 0; k < S.m.n; k++)
                 r->clamp += S.m.s[k][0] == (1 << 28) || S.m.s[k][0] == -(1 << 28) ||
                             S.m.s[k][1] == (1 << 28) || S.m.s[k][1] == -(1 << 28);
         } else if (md == PM_STRING) {
