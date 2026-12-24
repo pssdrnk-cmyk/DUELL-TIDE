@@ -29,16 +29,19 @@
  *
  * There is no MODEL 4; MODEL 2 is MEMB (stores of before 1.0, with DRUM as 4 and DUST as 2, are not read).
  *
- * Polyphony 3 per part (engine_t.poly): each part's voices 0..2 own a state slot in the part's engine
- * memory (engines.c eng_mem; phys_slot_of: SYMP's, the largest: the string's 512 + 128 sample lines, Q20, and three
- * 256-sample sympathetic lines, 16-bit), 12 slots in all. Voice amplitude: the track's ADSR as for every
+ * Polyphony by MODEL (phys_cap; b27, before it 3 for all): MODAL and MEMB 8, STRNG 5, SYMP 3, UNISON 3 on every model (as its
+ * sounds were made). A part's voices 0 .. n - 1 own a state slot each in the part's engine memory (engines.c eng_mem; phys_slot_of),
+ * a slot as large as the model needs: SYMP the string's 512 + 128 sample lines, Q20, and three 256-sample sympathetic lines, 16-bit
+ * (4.3 KB), STRNG the string's (2.6 KB), the modal bank 124 B. The NOTES budget may give fewer. Voice amplitude: the track's ADSR as for every
  * engine; the presets hold SUS at 127 so the model's own decay is heard and REL damps it after the key.
- * Cost (host, 8 notes asked = 3 voices): see the README and cpu_baseline.txt. */
+ * Cost a voice: budget.c BD_ENG and BD_PHYS_STRING. */
 #include "phys_dsp.c"
 #include "phys_symp.c"
 
 enum { PM_MODAL, PM_STRING, PM_MEMB, PM_SYMP, PM_COUNT };
-#define PHYS_POLY 3
+#define PHYS_POLY 8                                      /* engine_t.poly: the most any model gives */
+#define PHYS_UNI 3u                                      /* .. and UNISON's voices */
+static const uint8_t PHYS_N[PM_COUNT] = {8, 5, 8, 3};
 /* output: model 1.0 -> this (VOICE_FS scale), then a soft knee; per model (a strike of all the modes in
  * phase peaks high but is short) */
 static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 50600, 12000};
@@ -46,16 +49,26 @@ static const int32_t PHYS_GAIN[PM_COUNT] = {28000, 12000, 50600, 12000};
  * plucked attack bends no more than it did; 40383, the knee's top, times 51/32 stays under voice_amp's 65536 */
 static const uint8_t PHYS_POST[PM_COUNT] = {0, 19, 0, 11};
 
+/* the part's region: this head, then the slots, PHYS_SZ[model] bytes each. The slots of two models overlap, so a MODEL change makes every voice's state void (live) */
 typedef struct {
-    uint8_t model;               /* PM_* the state belongs to */
-    union {
-        px_modal_t m;            /* MODAL, MEMB */
-        px_string_t s;
-        px_symp_t y;
-    } u;
+    uint32_t lay;                /* the model the slots are laid out for + 1 (0: none yet, the region as eng_mem_claim leaves it) */
+    uint8_t live[NVOICE];        /* voice i's slot holds that model's state */
+} phys_head_t;
+typedef union {
+    px_modal_t m;                /* MODAL, MEMB */
+    px_string_t s;
+    px_symp_t y;
 } phys_slot_t;
+static const uint16_t PHYS_SZ[PM_COUNT] = {sizeof(px_modal_t), sizeof(px_string_t), sizeof(px_modal_t), sizeof(px_symp_t)};
+#define PHYS_MEM (sizeof(phys_head_t) + sizeof(px_string_t) * 5u)   /* (the largest of the three; it sets ENG_MEM_PART) */
+ENG_MEM_FITS("PHYS", PHYS_MEM);
+_Static_assert(sizeof(px_modal_t) * 8u + sizeof(phys_head_t) <= PHYS_MEM && sizeof(px_symp_t) * 3u + sizeof(phys_head_t) <= PHYS_MEM, "PHYS_MEM is not the largest");
 
-ENG_MEM_FITS("PHYS", sizeof(phys_slot_t) * PHYS_POLY);   /* (it sets ENG_MEM_PART) */
+/* the notes a part can play with the values p (voice.c trk_nvoice_eng, budget.c) */
+static uint32_t phys_cap(const int16_t *p)
+{
+    return p[P_VOICE] == V_UNISON ? PHYS_UNI : PHYS_N[(uint32_t)p[P_E0] % PM_COUNT];
+}
 
 static const char *const N_PHYS_MODEL[] = {"MODAL", "STRING", "MEMB", "SYMP"};
 static const char *const N_PHYS_CHORD[] = {"OCT", "5TH", "4TH", "MAJ", "MIN", "SUS", "7TH", "ROOT", 0};
@@ -82,48 +95,60 @@ static const int16_t PHYS_CHORDS[7][PX_NSYMP] = {
 };
 static const int8_t PHYS_DETUNE[PX_NSYMP] = {1, -1, 0};   /* 1/16 semitone (6 cents): the strings beat a little */
 
-static phys_slot_t *phys_slot_of(track_t *t, voice_t *v)
+/* voice v's slot for model md, 0: it has none (a voice past the model's number: silent). *live: where the voice's flag is, 0 there = the slot holds no state of this model */
+static phys_slot_t *phys_slot_of(track_t *t, voice_t *v, uint32_t md, uint8_t **live)
 {
+    phys_head_t *h;
     uint32_t i;
     if (t < &trk[0] || t >= &trk[NLIVE])
         return 0;
+    h = (phys_head_t *)ENG_MEM(t - trk);
+    if (h->lay != md + 1u) {                             /* another model's slots: no voice's state is good any more */
+        h->lay = md + 1u;
+        for (i = 0; i < NVOICE; i++)
+            h->live[i] = 0;
+    }
     i = (uint32_t)(v - t->v);
-    return i < PHYS_POLY ? (phys_slot_t *)ENG_MEM(t - trk) + i : 0;
+    if (i >= PHYS_N[md])
+        return 0;
+    *live = &h->live[i];
+    return (phys_slot_t *)((uint8_t *)(h + 1) + i * PHYS_SZ[md]);
 }
 
 /* a clean state for model md */
-static void phys_reset(phys_slot_t *S, uint32_t md, uint32_t seed)
+static void phys_reset(phys_slot_t *S, uint8_t *live, uint32_t md, uint32_t seed)
 {
-    memset(&S->u, 0, sizeof S->u);                       /* (libc.c: a word at a time) */
-    S->model = (uint8_t)md;
+    memset(S, 0, PHYS_SZ[md]);                           /* (libc.c: a word at a time; no more than the slot: the next voice's lies behind it) */
+    *live = 1u;
     seed |= 1u;
     switch (md) {
     case PM_STRING:
     case PM_SYMP:                                        /* (the main string is the union's px_string_t) */
-        S->u.s.rng = seed;
-        S->u.s.src = 1u << 30;
+        S->s.rng = seed;
+        S->s.src = 1u << 30;
         break;
     default:
-        S->u.m.rng = seed;
+        S->m.rng = seed;
         break;
     }
 }
 
 static void phys_note_on(track_t *t, voice_t *v)
 {
-    phys_slot_t *S = phys_slot_of(t, v);
     uint32_t md = (uint32_t)t->p[P_E0] % PM_COUNT;
+    uint8_t *live;
+    phys_slot_t *S = phys_slot_of(t, v, md, &live);
     if (!S)
         return;
-    if ((!v->env && !v->env_out) || S->model != md)     /* a fresh voice (not a retrigger): from rest */
-        phys_reset(S, md, rng());
+    if ((!v->env && !v->env_out) || !*live)             /* a fresh voice (not a retrigger): from rest */
+        phys_reset(S, live, md, rng());
     switch (md) {
     case PM_MODAL:
     case PM_MEMB:
-        S->u.m.trig = 1;                                 /* a retrigger strikes the ringing body again */
+        S->m.trig = 1;                                 /* a retrigger strikes the ringing body again */
         break;
     default:                                             /* STRNG, SYMP */
-        S->u.s.trig = 1;
+        S->s.trig = 1;
         break;
     }
 }
@@ -143,8 +168,9 @@ static __attribute__((noinline)) void phys_symp_pitches(const track_t *t, const 
 static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
-    phys_slot_t *S = phys_slot_of(t, v);
     uint32_t md = (uint32_t)p[P_E0] % PM_COUNT, i, f0 = m->inc;
+    uint8_t *live;
+    phys_slot_t *S = phys_slot_of(t, v, md, &live);
     int32_t y[CTL], ax[CTL];
     int32_t sh = m->shape - (64 << 8);                    /* SHP (DUELL): STRC, SYMP's BUZZ */
     int32_t strc = (clamp((p[P_E1] << 8) + sh, 0, 127 << 8) * 516) >> 8, brit = clamp(p[P_E2] * 516, 0, 65536);   /* Q16 0..1 */
@@ -156,38 +182,38 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         return;
     if (n > CTL)
         n = CTL;
-    if (S->model != md)                                  /* MODEL changed under a sounding note */
-        phys_reset(S, md, part_rand(t, &t->rngs));      /* (job 3: part 1 the shared generator, the others their own: voice.c part_rand) */
+    if (!*live)                                          /* MODEL changed under a sounding note */
+        phys_reset(S, live, md, part_rand(t, &t->rngs));      /* (job 3: part 1 the shared generator, the others their own: voice.c part_rand) */
     switch (md) {
     case PM_MODAL: {
         px_modal_blk_t B;
-        px_modal_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        px_modal_block(&B, &S->m, f0, strc, brit, damp, acc, pos * 129, bow);   /* pos 0..1/4 */
+        px_modal_run(&B, &S->m, y, ax, n);
         break;
     }
     case PM_MEMB: {
         px_modal_blk_t B;
-        px_memb_block(&B, &S->u.m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
-        px_modal_run(&B, &S->u.m, y, ax, n);
+        px_memb_block(&B, &S->m, f0, strc, brit, damp, acc, pos * 516, p[P_E6] * 6192);   /* BEND 0..12 st */
+        px_modal_run(&B, &S->m, y, ax, n);
         break;
     }
     case PM_STRING: {
         px_string_blk_t B;
-        px_string_block(&B, &S->u.s, f0, strc, brit, damp, acc, bow, pos * 516);   /* 0..1/2 period */
-        px_string_excite(&B, &S->u.s, ax, n);
-        px_string_run(&B, &S->u.s, ax, y, n);
+        px_string_block(&B, &S->s, f0, strc, brit, damp, acc, bow, pos * 516);   /* 0..1/2 period */
+        px_string_excite(&B, &S->s, ax, n);
+        px_string_run(&B, &S->s, ax, y, n);
         break;
     }
     default: {                                           /* SYMP */
         px_string_blk_t B;
         uint32_t f[PX_NSYMP];
         phys_symp_pitches(t, m, f);
-        px_string_block(&B, &S->u.y.s, f0, 16384 - ((clamp((p[P_E6] << 8) + sh, 0, 127 << 8) * 129) >> 8), brit, damp, acc,
+        px_string_block(&B, &S->y.s, f0, 16384 - ((clamp((p[P_E6] << 8) + sh, 0, 127 << 8) * 129) >> 8), brit, damp, acc,
                         0, 0);                           /* BUZZ: STRC 0.25 .. 0 */
-        px_string_excite(&B, &S->u.y.s, ax, n);
-        px_string_run(&B, &S->u.y.s, ax, y, n);
-        px_symp_block(&S->u.y, f, brit, damp, pos * 516);
-        px_symp_run(&S->u.y, y, y, n);
+        px_string_excite(&B, &S->y.s, ax, n);
+        px_string_run(&B, &S->y.s, ax, y, n);
+        px_symp_block(&S->y, f, brit, damp, pos * 516);
+        px_symp_run(&S->y, y, y, n);
         break;
     }
     }
@@ -242,6 +268,6 @@ static const engine_t ENG_PHYS = {
     .knob = {P_E1, P_E2, P_E3, P_E4},
     .poly = PHYS_POLY,
     .desc = phys_desc,
-    .mem = sizeof(phys_slot_t) * PHYS_POLY,
+    .mem = PHYS_MEM,
     .ufilt = 1,                 /* no filter of its own: the multimode filter (voice.c uf_run: CUT RES MODE SLOPE, P_FREEA..D) */
 };

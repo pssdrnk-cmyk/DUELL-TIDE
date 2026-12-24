@@ -182,7 +182,7 @@ static void bd_part(const track_t *t, bd_part_t *r)
     uint32_t sat = p[P_DIST] != 0;                      /* SAT on in the live values or at either morph end as it sounds */
     bd_tw_t w = {0, 0, 0, 0, 0, 0, 0, 0, 0};            /* the TWIN FILTER of the morph's two ends as they sound (budget_feat.c adds the live one) */
     memset(r, 0, sizeof *r);
-    r->cap = vc_eng_cap(e);
+    r->cap = vc_eng_cap(e, p);                          /* (PHYS: by its MODEL, the fewer of the morph's two ends below) */
     r->cap = r->cap < NOTES_MAX ? r->cap : NOTES_MAX;
     r->cap = r->cap < NVOICE ? r->cap : NVOICE;
     if (p[P_MUTE])
@@ -207,6 +207,8 @@ static void bd_part(const track_t *t, bd_part_t *r)
                 bd_end(t, mp, k, q);
             s1 = bd_slope(e, v);
             string &= v[P_E0] == PM_STRING;
+            if (e == &ENG_PHYS && phys_cap(v) < r->cap)
+                r->cap = phys_cap(v);
             sat |= v[P_DIST] != 0;                      /* (SAT is charged from the played ends like the filters and the TWIN) */
             if (v != p)
                 bd_tw_of(&w, e, v);                     /* (the live TWIN: bd_feat) */

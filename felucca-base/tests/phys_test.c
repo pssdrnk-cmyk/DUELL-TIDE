@@ -42,9 +42,9 @@ static void stab_render(uint32_t md, uint32_t note, const int32_t *q, uint32_t n
     memset(r, 0, sizeof *r);
     phys_reset(&S, md, 0x2468ACEu + note);
     if (md == PM_STRING || md == PM_SYMP) {
-        S.u.s.trig = 1;
+        S.s.trig = 1;
     } else {
-        S.u.m.trig = 1;
+        S.m.trig = 1;
     }
     for (k = 0; k < PX_NSYMP; k++) {                    /* SYMP's strings, as phys_render (ROOT: C) */
         uint32_t c = (uint32_t)q[0] * 8u >> 16;
@@ -58,25 +58,25 @@ static void stab_render(uint32_t md, uint32_t note, const int32_t *q, uint32_t n
         if (md == PM_MODAL || md == PM_MEMB) {
             px_modal_blk_t B;
             if (md == PM_MODAL)
-                px_modal_block(&B, &S.u.m, f0, q[0], q[1], q[2], q[4], q[3] >> 2, q[5]);
+                px_modal_block(&B, &S.m, f0, q[0], q[1], q[2], q[4], q[3] >> 2, q[5]);
             else
-                px_memb_block(&B, &S.u.m, f0, q[0], q[1], q[2], q[4], q[3], q[5] ? 12 << 16 : 0);
-            px_modal_run(&B, &S.u.m, y, ax, CTL);
+                px_memb_block(&B, &S.m, f0, q[0], q[1], q[2], q[4], q[3], q[5] ? 12 << 16 : 0);
+            px_modal_run(&B, &S.m, y, ax, CTL);
             for (k = 0; k < B.n; k++)
-                r->clamp += S.u.m.s[k][0] == (1 << 28) || S.u.m.s[k][0] == -(1 << 28) ||
-                            S.u.m.s[k][1] == (1 << 28) || S.u.m.s[k][1] == -(1 << 28);
+                r->clamp += S.m.s[k][0] == (1 << 28) || S.m.s[k][0] == -(1 << 28) ||
+                            S.m.s[k][1] == (1 << 28) || S.m.s[k][1] == -(1 << 28);
         } else if (md == PM_STRING) {
             px_string_blk_t B;
-            px_string_block(&B, &S.u.s, f0, q[0], q[1], q[2], q[4], q[5], q[3]);
-            px_string_excite(&B, &S.u.s, ax, CTL);
-            px_string_run(&B, &S.u.s, ax, y, CTL);
+            px_string_block(&B, &S.s, f0, q[0], q[1], q[2], q[4], q[5], q[3]);
+            px_string_excite(&B, &S.s, ax, CTL);
+            px_string_run(&B, &S.s, ax, y, CTL);
         } else {
             px_string_blk_t B;
-            px_string_block(&B, &S.u.y.s, f0, q[5] ? 0 : 16384, q[1], q[2], q[4], 0, 0);
-            px_string_excite(&B, &S.u.y.s, ax, CTL);
-            px_string_run(&B, &S.u.y.s, ax, y, CTL);
-            px_symp_block(&S.u.y, fs, q[1], q[2], q[3]);
-            px_symp_run(&S.u.y, y, y, CTL);
+            px_string_block(&B, &S.y.s, f0, q[5] ? 0 : 16384, q[1], q[2], q[4], 0, 0);
+            px_string_excite(&B, &S.y.s, ax, CTL);
+            px_string_run(&B, &S.y.s, ax, y, CTL);
+            px_symp_block(&S.y, fs, q[1], q[2], q[3]);
+            px_symp_run(&S.y, y, y, CTL);
         }
         for (k = 0; k < CTL; k++) {
             int32_t s = y[k] + px_m(ax[k], q[6] >> 1, 15), a = s < 0 ? -s : s;
