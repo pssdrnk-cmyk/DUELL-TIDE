@@ -1334,7 +1334,7 @@ static void t_room(void)
         bd_build(&b);
         off &= b.fx == b0.fx;                           /* on, but no kick has come: not charged */
         kd_sel = 65;
-        room_kick(sc_midi[0], sc_midi[1]);
+        room_kick(sc_midi[0], sc_midi[1], 100);
         bd_build(&b);
         ok &= b.fx == b0.fx + BD_KDUCK[MD[k] == DM_SPLIT];
         mods_off = MODS_SENDS;

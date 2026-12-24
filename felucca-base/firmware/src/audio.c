@@ -211,6 +211,35 @@ static void audio_duck(void)                           /* main loop: fade out, w
 }
 static void audio_unduck(void) { duck_on = 0; }       /* the next half fades back in */
 
+/* (after DUELL, 2026-12-19) Is the delay's / reverb's tail gone too? Settings, pattern slots and the autosave are written when nothing sounds (project.c autosave_quiet), and
+ * that looked at the voices only: a save after the last note made a ~50 ms hole in the ringing reverb. The main loop looks at what goes to the DAC every TAIL_LOOK_MS; quiet = all of
+ * it under TAIL_LSB (16 bit) for TAIL_HOLD_MS (longer than the gap between two echoes). A tail that never ends (a delay at full feedback) holds a write back TAIL_MAX_MS after
+ * the last voice at most: then the duck's soft dip */
+#define TAIL_LOOK_MS 20u
+#define TAIL_HOLD_MS 2000u
+#define TAIL_MAX_MS 20000u
+#define TAIL_LSB 8
+static uint32_t tail_look, tail_loud = 0u - TAIL_HOLD_MS, tail_voice;   /* fm1_ms: the last look, the last one that heard something (quiet at the start), the last one with a voice on */
+static __attribute__((noinline)) void tail_watch(void)   /* main loop, before settings_poll */
+{
+    uint32_t i, k;
+    if (fm1_ms - tail_look < TAIL_LOOK_MS)
+        return;
+    tail_look = fm1_ms;
+    for (k = 0; k < NTRK; k++)
+        for (i = 0; i < NVOICE; i++)
+            if (trk[k].v[i].active) {
+                tail_voice = tail_loud = fm1_ms;
+                return;
+            }
+    for (i = 0; i < 2u * HALF_WORDS; i++)
+        if ((uint32_t)(abuf[i] + (TAIL_LSB << OUT_SHIFT)) > 2u * (TAIL_LSB << OUT_SHIFT)) {
+            tail_loud = fm1_ms;
+            return;
+        }
+}
+#define TAIL_QUIET() (fm1_ms - tail_loud >= TAIL_HOLD_MS || fm1_ms - tail_voice >= TAIL_MAX_MS)
+
 /* Overload: two halves in a row above 85 % (the render plus TIMER5 nested in it), fade one voice over the
  * next block, and one more each half while it lasts. Keep each part's
  * lowest POLY note and MONO / LEGATO / UNISON lead, as the shared budget does.

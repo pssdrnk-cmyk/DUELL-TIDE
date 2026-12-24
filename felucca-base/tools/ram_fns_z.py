@@ -68,7 +68,7 @@ TWOCORE_GROUPS = {
     # cloud wave 1, job B: what core 1 now reaches in flash that did not exist before (tools/ram_reach.py on the merged base: 1,430 device bytes): the voice chain's sequence
     # (chain_block and what it calls: they run only once a feature job makes chain_on true, but part_voice calls them), the matrix's CYCLE routes (mod_cycle_voice) and mod_begin's
     # descriptor lookup for a per-block destination (mod_pd, track_desc, xdesc: this one is on an existing path: any matrix route to a per-block destination on part 2)
-    "VOICE CHAIN (job B)": ["chain_block", "chain_f1", "chain_stages", "chain_raw", "mod_cycle_voice", "mod_pd", "track_desc", "xdesc"],
+    "VOICE CHAIN (job B)": ["chain_block", "chain_edge", "chain_edge_mix", "chain_f1", "chain_stages", "chain_raw", "mod_cycle_voice", "mod_pd", "track_desc", "xdesc"],
     # cloud wave 2, jobs E and F (tools/ram_reach.py on the merged cloud/base3-wave3, 7,668 device bytes): TWIN's filter 2 (chain_f2 and the filter types, DRIVE, the plan, the cutoff sum, mod_f2_voice),
     # the SUB layer (chain_sub, sub_pass, chain_sub_on, fm6_sub_follow), the CYCLE envelope (cycle_tick, cycle_value) and WAVE STEPS (wave_steps), chain_voice (no longer folded into chain_block)
     "TWIN, SUB, CYCLE, STEPS (jobs E, F)": ["chain_f2", "chain_f2_pre", "chain_f2_on", "f2_lad", "f2_plan", "f2_cut", "mod_f2_voice",

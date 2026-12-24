@@ -666,6 +666,9 @@ static uint32_t autosave_sig(void)
     return as_mix(h, proj_name, sizeof proj_name);
 }
 
+#ifndef TAIL_QUIET                                      /* (audio.c; a host test without it) */
+#define TAIL_QUIET() 1
+#endif
 /* nothing going on that an erase (the audio stopped ~40 ms) would be heard in, or would race */
 static int autosave_quiet(void)
 {
@@ -676,7 +679,7 @@ static int autosave_quiet(void)
         for (i = 0; i < NVOICE; i++)
             if (trk[k].v[i].active)
                 return 0;
-    return 1;
+    return TAIL_QUIET();                                /* (audio.c: the delay's and the reverb's tail gone too) */
 }
 
 static void autosave_hold(void) { as.t = fm1_ms; }   /* the editor's transfers: their staging RAM is proj_wire */

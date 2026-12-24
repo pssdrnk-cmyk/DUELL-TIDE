@@ -3,6 +3,7 @@
  * DMA-event backend. Only register I/O is substituted. WL82's published driver
  * drains pending RX/timeout events; HRXCNT outside an event is unspecified.
  * This backend deliberately retains the last latch, a permitted no-event value.
+ * Since 1.4.0-b16 the parser reads the ring by content (midi_uart.c UM_EMPTY) and the count only tells an overrun.
  * It is NOT a claim about the chip's undocumented latch/ack race timing.
  * LEGACY_CONTROL is the previous five-operation poll as a negative control.
  */
@@ -69,7 +70,7 @@ static uint32_t count_read(void)
 static void reset(void)
 {
     memset(&hw, 0, sizeof hw); memset(&um, 0, sizeof um);
-    memset((void *)um_ring, 0, sizeof um_ring);
+    memset((void *)um_ring, UM_EMPTY, sizeof um_ring);      /* as uart_midi_init leaves it */
     mi_w = mi_r = 0; midi_in_overflow = 0;
 }
 static void arrive(const uint8_t *bytes, uint32_t n, uint32_t event)
@@ -104,30 +105,39 @@ int main(void)
     reset(); hw.latched = 37;
     poll();
     check("no pending: stale count37 never advances cursor or emits MIDI",
-          um.rd == 0 && um.bytes == 0 && mi_w == 0 && hw.writes == 0 && hw.count_reads == 0);
+          um.rd == 0 && um.bytes == 0 && mi_w == 0 && hw.count_reads == 0);
     reset(); arrive(pair, sizeof pair, 0x0800u); poll();
     check("timeout pending with UART IRQ off: exact note-on and note-off",
           um.bytes == 6 && um.rd == hw.producer && mi_w == 2 &&
           midi_in_q[0] == packet(0x90,48,80) && midi_in_q[1] == packet(0x80,48,0));
     check("wl82 latch, barrier, combined acknowledge, count order",
           hw.ns == 4 && hw.sequence[0] == 1 && hw.sequence[1] == 2 && hw.sequence[2] == 3 && hw.sequence[3] == 4);
-    /* Poison the unwritten suffix with plausible MIDI: old bytes must not replay. */
-    for (uint32_t i = 6; i < UM_RING; i += 3) {
-        um_ring[i] = 0xb0; if (i+1 < UM_RING) um_ring[i+1] = 72;
-        if (i+2 < UM_RING) um_ring[i+2] = 99;
+    {
+        uint32_t left = 0;
+        for (uint32_t i = 0; i < UM_RING; i++) left += um_ring[i] != UM_EMPTY;
+        check("every slot read is marked empty again", !left);
     }
     for (uint32_t i = 0; i < 1000; i++) poll();
     check("1000 empty polls never replay stale bytes as CC72=99",
-          um.bytes == 6 && um.rd == 6 && mi_w == 2 && hw.writes == 2 && hw.count_reads == 1);
+          um.bytes == 6 && um.rd == 6 && mi_w == 2 && hw.count_reads == 1);
     reset(); arrive(cc, 3, 0x4000u); poll();
     check("RX full pending without IRQ enable consumes exactly one batch",
           um.bytes == 3 && mi_w == 1 && midi_in_q[0] == packet(0xb0,6,54));
     reset(); arrive(pair, 6, 0x4800u); poll(); poll();
     check("simultaneous RX+timeout flags consume batch once", um.bytes == 6 && mi_w == 2 && um.rd == 6);
     reset(); arrive(pair, 2, 0); poll();
-    check("partial DMA without event stays untouched", um.bytes == 0 && mi_w == 0 && hw.available == 2);
-    arrive(pair+2, 4, 0x0800u); poll();
-    check("later timeout completes partial messages in order", um.bytes == 6 && mi_w == 2 && um.rd == 6);
+    check("bytes without an event are taken at the next poll, the message waits for its rest", um.bytes == 2 && mi_w == 0);
+    arrive(pair+2, 1, 0); poll();
+    check("  .. and the note sounds with its last byte, no event needed", um.bytes == 3 && mi_w == 1 && midi_in_q[0] == packet(0x90,48,80));
+    arrive(pair+3, 3, 0x0800u); poll();
+    check("  .. a later timeout replays nothing", um.bytes == 6 && mi_w == 2 && um.rd == 6 && midi_in_q[1] == packet(0x80,48,0));
+    /* the fault this reader is for: the count one short while the byte is in the ring (Tessera, fm1-base, InfeKt) */
+    reset(); arrive(pair, 6, 0x0800u); hw.available = 5; poll();
+    check("a count one byte short: the note-off is not held back", um.bytes == 6 && mi_w == 2 && midi_in_q[1] == packet(0x80,48,0));
+    reset(); { static const uint8_t noise[] = {0x90,48,UM_EMPTY,80}; arrive(noise, 4, 0x0800u); poll(); }
+    check("a received 0xFD (line noise) is passed over", um.bytes == 4 && um.rd == 4 && mi_w == 1 && midi_in_q[0] == packet(0x90,48,80));
+    reset(); hw.producer = 0; { static uint8_t many[UM_RING + 5u]; for (uint32_t i = 0; i < sizeof many; i++) many[i] = 0xFEu; arrive(many, sizeof many, 0x4000u); poll(); }
+    check("more than the ring between two polls: the loss is counted, held notes are let go", um.drops == 5u && midi_in_overflow && um.bytes == UM_RING && um.rd == 5u);
     /* Many real packet boundaries, both events, wraparound, and no-event polls.
      * Compare against independently assembled wire packets, not parser internals. */
     reset(); uint32_t ok = 1, expect_bytes = 0;

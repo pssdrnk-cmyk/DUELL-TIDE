@@ -527,6 +527,24 @@ static void flash_duck(void)
     host_isr();
     check("flash duck: the half after is at the full level again (gain 1, no duck left)", duck_g == 32768u && half_peak(host_last, 0, HALF_FRAMES) > steady / 2);
     host_alt = 0;
+    {   /* b16: a save waits for the delay's / the reverb's tail, not for the voices alone (tail_watch, TAIL_QUIET) */
+        uint32_t ms0 = fm1_ms, k, waited, never;
+        memset(abuf, 0, sizeof abuf);
+        for (k = 0; k < NTRK; k++) for (i = 0; i < NVOICE; i++) trk[k].v[i].active = 0;
+        check("tail: at the start, nothing heard yet: a save may go", TAIL_QUIET());
+        trk[0].v[0].active = 1; fm1_ms = ms0 + 5000u; tail_watch();
+        check("tail: a voice sounds: no save", !TAIL_QUIET());
+        trk[0].v[0].active = 0;
+        for (k = 0; k < 3000u; k += 20u) { abuf[7] = 40 << OUT_SHIFT; fm1_ms += 20u; tail_watch(); }
+        check("tail: 3 s after the last note its echo is still heard: no save", !TAIL_QUIET());
+        abuf[7] = 4 << OUT_SHIFT;
+        for (waited = 0; !TAIL_QUIET() && waited < 60000u; waited += 20u) { fm1_ms += 20u; tail_watch(); }
+        check("tail: under 8 steps for 2 s: a save may go", waited >= 1980u && waited <= 2040u);
+        trk[0].v[0].active = 1; fm1_ms += 20u; tail_watch(); trk[0].v[0].active = 0;
+        for (never = 0; !TAIL_QUIET() && never < 60000u; never += 20u) { abuf[7] = -(40 << OUT_SHIFT); fm1_ms += 20u; tail_watch(); }
+        check("tail: one that never ends holds it back 20 s at most", never >= 19900u && never <= 20100u);
+        memset(abuf, 0, sizeof abuf);
+    }
 }
 
 int main(void)

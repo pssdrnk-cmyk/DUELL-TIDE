@@ -55,6 +55,16 @@ int main(void)
     expect("a start after a died start: one core (the guard still works)", !start(0u, &ub));
     expect("... SKIPBOOT recorded", tc.boot_last == TCR_SKIPBOOT);
     expect("two died starts: update mode", (start(0u, &ub), ub));
+    /* RAM that kept the magic but not the counts (a short power dip): not this guard's own values, the start is a clean one */
+    memset(&tc_nv, 0, sizeof tc_nv);
+    bootguard.magic = BOOTGUARD_MAGIC; bootguard.failed = 0x80000001u; bootguard.pending = 0;
+    expect("a count no start can have written: a clean start on two cores, no update mode", start(1u, &ub) && !ub && !bootguard.failed);
+    bootguard.magic = BOOTGUARD_MAGIC; bootguard.failed = 1; bootguard.pending = 0x4001u;
+    expect("  .. the same for the pending word", start(1u, &ub) && !ub && !bootguard.failed);
+    /* an update after a failed start: the new firmware begins with both cores */
+    bootguard.magic = BOOTGUARD_MAGIC; bootguard.failed = 1; bootguard.pending = 1;
+    BG_MEANT_RESET(bootguard);
+    expect("an update after a failed start: both cores at once", start(0u, &ub) && !ub);
     /* a session that lived 30 s clears pending (main.c): the next start runs two cores again */
     memset(&bootguard, 0, sizeof bootguard);
     start(1u, &ub);

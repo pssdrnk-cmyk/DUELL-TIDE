@@ -1877,8 +1877,11 @@ static void midi_in_take(uint32_t at)                 /* one event of the ring (
             else
                 midi_clock_transport(status, ms);
         }
-    } else
+    } else {
+        if (source == 1u && (status & 0xF0u) == 0x90u)
+            midi_usb_ch |= (uint16_t)(1u << (status & 0x0Fu));
         midi_event(status & 0xF0u, status & 0x0Fu, (pkt >> 16) & 0x7Fu, (pkt >> 24) & 0x7Fu);
+    }
 }
 
 /* STRUM (chord.c): once a block, before the keys and MIDI of the block (so a tone due now starts before a release of this block ends it: never a
@@ -2085,6 +2088,10 @@ static void events_block(uint32_t n)
                 midi_in_take(j % MQ);
                 midi_in_q[j % MQ] = MIDI_TAKEN;
             }
+        if (usb_midi_lost && mi_r == w) {             /* the USB host gone, and what it sent before that is all played */
+            usb_midi_lost = 0;
+            midi_usb_gone();
+        }
     }
     if (song.g[G_CLOCK] == CLK_AUTO && midi_clock.lock && (int32_t)(fm1_ms - midi_clock.last_ms) >= (int32_t)AUTO_DROP_MS)
         clock_unlock();                             /* AUTO: the locked port went silent: the internal clock goes on, nothing stops */

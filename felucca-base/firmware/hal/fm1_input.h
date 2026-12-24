@@ -246,8 +246,10 @@ static volatile struct {
     uint32_t dim_n, dim_sum;     /* the dim pulses and their widths (TIMER4 ticks) */
 } fm1_in_stat;
 
+static uint8_t fm1_led_gate = 0xFFu;               /* 0: every LED dark whatever the UI lights (hal/fm1_standby.h) */
 static void fm1__led_lines(uint32_t rowmask)       /* row bit 1 PA9, 2 PA10, 3 PH6, 4 PH9 */
 {
+    rowmask &= fm1_led_gate;
     FM1_LED_TRACE(rowmask);
     uint32_t a = FM1_PR(FM1_PA, FM1_OUT) & ~((1u << 9) | (1u << 10));
     uint32_t h = FM1_PR(FM1_PH, FM1_OUT) & ~((1u << 6) | (1u << 9));

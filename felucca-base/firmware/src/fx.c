@@ -707,7 +707,8 @@ static uint8_t dm_split;                /* (below: the mix runs SPLIT; RESO read
 static int32_t dly_ret[CTL], dly_ret_b[CTL];
 static uint32_t kd_run;                 /* KICK DUCK's envelope is on its way (fx_room.c); 0: the buses and the mix as without it */
 static void room_rev(const int32_t *rev_in, int32_t *wet, uint32_t n), room_rev_b(const int32_t *rev_in, int32_t *wet, uint32_t n);   /* the reverb at the end of the bus paths, with KICK DUCK round it */
-static void room_kick(uint32_t ch, uint32_t note);
+static void room_kick(uint32_t ch, uint32_t note, uint32_t vel);
+static uint32_t kick_share(uint32_t v);
 #define BUS_FX fx
 #define BUS_EV dlyev
 #define BUS_SHIM shim
@@ -2472,7 +2473,8 @@ static __attribute__((noinline)) void acc_prep(const mixpart_t *m)
 }
 
 /* PAN, PATCH LEVEL and the sends moved by the MATRIX without a step: mod_begin writes the modulated values once a block, so the plain mix's gains (left / right, the level, the three sends)
- * would step at the block boundary, a click on a jump and a 1.4 kHz zipper under an LFO. While a matrix route moves one of them (mod.c mod_mixmv[pp]), and one block
+ * would step at the block boundary, a click on a jump and a 1.4 kHz zipper under an LFO. Since 1.4.0-b16 whatever moves them (a route, a knob, a MIDI CC, the box) gets the
+ * line below, not the matrix alone: a value that differs from the block before's is enough. While a matrix route moves one of them (mod.c mod_mixmv[pp]), and one block
  * after it stops (the step back to the stored value), the plain mix takes all six in a straight line from the values the block before ended at to this
  * block's. A part with no such route mixes as ever (bit for bit); the stored pan's own follower (pan_follow) is unchanged. Not the SPREAD mix (mix_spread is
  * hot code: its gains still step a block, as before). 1 .. 15 host instructions a sample while the values move; flash code */
@@ -2642,7 +2644,7 @@ static __attribute__((noinline)) void spread_run(mixpart_t *m, uint32_t fxm, int
         q[0] = t->p[P_TRIM], q[1] = t->p[P_LEVEL], q[2] = t->p[P_CHOR], q[3] = t->p[P_DLY], q[4] = t->p[P_REV], q[5] = t->p[P_SPRD];
         q[6] = pan, q[7] = m->bs->snd_st == SND_OFF || (byp_m[pp] & BY_SEND) != 0u;
     }
-    sp_go[pp] = (uint8_t)(1u | ((mod_mixmv[pp] | mx_was[pp]) & 1u) << 1);
+    sp_go[pp] = 1;
     pan_gv[pp] = 0;
     mx_ok[pp] = 0;                                      /* (the plain mix starts again from its own block's values) */
 }
@@ -2670,7 +2672,7 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
     sp_go[pp] = 0;
     for (k = 0; k < SPG_N; k++)
         mv |= (uint32_t)(q[k] != pq[k]);
-    if (mv && sp_ok[pp] && (go & 2u)) {
+    if (mv && sp_ok[pp]) {
         int32_t cur[8], prv[8];
         spread_gains(pp, q, cur);
         spread_gains(pp, pq, prv);
@@ -2741,17 +2743,17 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
  * setup, so one channel can duck both parts, or two channels one part each. */
 /* The sidechain's MIDI setup (core.h SC_CH_DEF): per part its channel (0..15) and its note (0 ANY, 1..127), the device's, read from the settings bytes by ui_input.c sc_sync */
 static uint8_t sc_midi[4] = {SC_CH_DEF, SC_NOTE_DEF, SC_CH_DEF, SC_NOTE_DEF};   /* P1 channel, P1 note, P2 channel, P2 note */
-static uint32_t duck_note(uint32_t ch, uint32_t note, uint32_t on, uint32_t plays)
+static uint32_t duck_note(uint32_t ch, uint32_t note, uint32_t vel, uint32_t plays)   /* (vel 0: a note-off) */
 {
-    uint32_t i, swallow = 0;
+    uint32_t i, swallow = 0, on = vel;
     if (on)
-        room_kick(ch, note);                            /* KICK DUCK (fx_room.c): whatever the parts' SRC, and it takes no note away */
+        room_kick(ch, note, vel);                            /* KICK DUCK (fx_room.c): whatever the parts' SRC, and it takes no note away */
     for (i = 0; i < NSHOWN; i++) {
         uint32_t n = sc_midi[2u * i + 1u];
         if (trk[i].p[P_DKSRC] != 2 || sc_midi[2u * i] != ch || (n && note != n))   /* (SRC 2 = MIDI) */
             continue;
         if (on && (trk[i].p[P_DKDEP] > 0 || trk[i].mdk))   /* (or the matrix moves DEPTH) */
-            duck_st[i].ph = 1;
+            duck_st[i].ph = 1, duck_st[i].sh = (uint16_t)kick_share(vel);
         swallow |= (uint32_t)(n != 0) | (plays ^ 1u);
     }
     return swallow;
@@ -2848,6 +2850,7 @@ static __attribute__((noinline)) void duck_run(track_t *t, int32_t *b, int32_t *
     int32_t top = (int32_t)((uint32_t)clamp(t->p[P_DKDEP], 0, 100) << 16) / 100;
     int32_t as = top / (clamp(t->p[P_DKATK], 1, 100) * 441 / 10), rs = top / (int32_t)(duck_rls_ms(t->p[P_DKRLS]) * 441u / 10u);
     int32_t ek = t->p[P_DKCRV] ? (int32_t)(31457280u / (duck_rls_ms(t->p[P_DKRLS]) * 441u)) : 0;   /* CURVE EXP: dn x ek / 2^20 a sample */
+    int32_t kt = t->p[P_DKSRC] == 2 ? (top >> 8) * k->sh >> 8 : top;   /* (MIDI: a soft hit's share; PUMP: all of it) */
     uint32_t i;
     if (as < 1)
         as = 1;
@@ -2869,11 +2872,13 @@ static __attribute__((noinline)) void duck_run(track_t *t, int32_t *b, int32_t *
             if (!k->dn && !k->tg && !k->on)
                 k->ph = 0;
         } else if (k->ph == 1) {
-            k->dn += as;
-            if (k->dn >= top) {
-                k->dn = top;
-                k->ph = 3;                              /* (no HOLD: the release follows the attack) */
+            if (k->dn < kt) {
+                k->dn += as;
+                if (k->dn > kt)
+                    k->dn = kt;
             }
+            if (k->dn >= kt)                            /* (a soft hit while the gain is lower than it asks for: the way back goes on) */
+                k->ph = 3;                              /* (no HOLD: the release follows the attack) */
         } else if (k->ph == 3) {
             k->dn -= ek ? (((k->dn * ek) >> 20) | 1) : rs;   /* (CURVE EXP: a share of what is left, 3 time constants in RLS) */
             if (k->dn <= 0) {
@@ -3104,7 +3109,7 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
         int32_t xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
         acc_prep(m);
-        if ((((uint32_t)mod_mixmv[pp] | mx_was[pp]) & 1u) && mx_ok[pp] &&   /* (the matrix moves PAN, PATCH LEVEL or a send: all six in a line inside the block) */
+        if (mx_ok[pp] &&                                /* (PAN, PATCH LEVEL or a send has moved since the block before: all six in a line inside the block) */
             (mx_lv[pp] != lvl || mx_sd[pp][0] != c || mx_sd[pp][1] != d || mx_sd[pp][2] != r || (pan_gv[pp] && (pan_g[pp][0] != gl || pan_g[pp][1] != gr)))) {
             pacc_on[pp] |= (uint8_t)((mx_sd[pp][0] ? 2u : 0u) | (mx_sd[pp][1] ? 4u : 0u) | (mx_sd[pp][2] ? 8u : 0u));   /* (a send ramping down to 0 still has samples to write) */
             pk = mix_ramp(m, pk, gl, gr, lvl, c, d, r);

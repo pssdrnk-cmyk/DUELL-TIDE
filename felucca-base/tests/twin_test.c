@@ -665,6 +665,7 @@ static void fw_clean(void)
     memset(midi_bend_target, 0, sizeof midi_bend_target);
     memset(pan_x, 0, sizeof pan_x);
     memset(pan_gv, 0, sizeof pan_gv);
+    memset(mx_ok, 0, sizeof mx_ok); memset(sp_ok, 0, sizeof sp_ok);
     memset(dist_x, 0, sizeof dist_x);
     memset(dist_live, 0, sizeof dist_live);
     memset(duck_st, 0, sizeof duck_st);

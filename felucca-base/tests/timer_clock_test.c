@@ -10,7 +10,7 @@ static struct { uint32_t timer_irqs, nested, in_audio; } felucca_dbg;
 static uint32_t fm1_ms,t5_nested_ticks,ticks,scans,uart_calls,uart_nested,usb_calls,usb_nested,uac_calls;
 static uint32_t fm1_ticks(void){return ticks;}
 static void fm1_timer5_ack(void){}
-static void fm1_input_tick(void){scans++;}
+static void fm1_scan_tick(void){scans++;}
 static void uart_midi_poll(void){uart_calls++;uart_nested+=felucca_dbg.in_audio!=0;}
 static void usb_poll(void){usb_calls++;usb_nested+=felucca_dbg.in_audio!=0;}
 static void uac_service(void){uac_calls++;}

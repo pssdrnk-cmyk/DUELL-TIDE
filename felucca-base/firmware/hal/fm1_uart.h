@@ -53,8 +53,9 @@ FM1_INLINE void fm1_uart1_midi_init(volatile uint8_t *ring, uint32_t len)
     FM1_UT1_CON0 |= 1u;                                /* UTEN last */
 }
 
-/* Felucca #264 / WL82 SDK: no receive event means no new DMA batch.
- * A retained HRXCNT must never be replayed. Tests substitute register I/O only. */
+/* The count is latched (RDC) and the pendings are cleared at every poll, event or not; the count itself is handed on only after a
+ * receive event (Felucca #264: without one HRXCNT keeps its old value). The bytes are not taken by this count, which can miss one:
+ * src/midi_uart.c reads the ring by its content and uses the count to see an overrun. Tests substitute register I/O only. */
 #ifndef FM1_UART1_CON_READ
 #define FM1_UART1_CON_READ() (FM1_UT1_CON0)
 #define FM1_UART1_CON_WRITE(v) (FM1_UT1_CON0 = (uint16_t)(v))
@@ -63,9 +64,9 @@ FM1_INLINE void fm1_uart1_midi_init(volatile uint8_t *ring, uint32_t len)
 #endif
 FM1_INLINE uint32_t fm1_uart1_rx_take(void)
 {
-    if (!(FM1_UART1_CON_READ() & 0x4800u)) return 0;
+    uint32_t ev = FM1_UART1_CON_READ() & 0x4800u;
     FM1_UART1_CON_WRITE(FM1_UART1_CON_READ() | 0x80u);
     FM1_UART1_SYNC();
     FM1_UART1_CON_WRITE(FM1_UART1_CON_READ() | 0x1400u);
-    return FM1_UART1_COUNT_READ();
+    return ev ? FM1_UART1_COUNT_READ() : 0u;
 }

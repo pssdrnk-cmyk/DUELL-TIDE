@@ -158,13 +158,49 @@ static inline uint32_t chain_f1_on(const engine_t *e, const track_t *t, const vo
     return uc_eff(t, v, m, ucut0, 0) < UF_TOP;          /* (TIDE: the crossing dip runs the filter) */
 }
 
+/* the edge's two paths, made from the engine's block raw (on: the voice enters the chain; else it leaves it). Apart from chain_edge, so
+ * their blocks are not on the stack while the engine renders */
+static __attribute__((noinline)) void chain_edge_mix(const engine_t *e, track_t *t, voice_t *v, int32_t *raw, int32_t *dst, uint32_t n, const vmod_t *m, int32_t uc, uint32_t on)
+{
+    int32_t pb[CTL], cb[CTL];
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        pb[i] = chain_amp(raw[i], amp_at(m, i));
+        cb[i] = 0;
+    }
+    if (on) {                                           /* in: the plain filter first (its state), then the chain from rest */
+        chain_f1(e, t, v, pb, n, uc);
+        v->uft = 0;
+        v->chn = VCH_NEW;
+        chain_stages(e, t, v, raw, cb, n, m, uc);
+        v->chn = VCH_RUN;
+        for (i = 0; i < n; i++)
+            dst[i] += pb[i] + (cb[i] - pb[i]) * (int32_t)(i + 1u) / (int32_t)n;
+    } else {                                            /* out: the chain's last block, then the plain filter from rest */
+        chain_stages(e, t, v, raw, cb, n, m, uc);
+        v->uft = 0;
+        chain_f1(e, t, v, pb, n, uc);
+        v->chn = VCH_OFF;
+        for (i = 0; i < n; i++)
+            dst[i] += cb[i] + (pb[i] - cb[i]) * (int32_t)(i + 1u) / (int32_t)n;
+    }
+}
+static __attribute__((noinline)) void chain_edge(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, vmod_t *m, int32_t uc, uint32_t on)
+{
+    int32_t raw[CTL];
+    chain_raw(e, t, v, raw, n, m);
+    chain_edge_mix(e, t, v, raw, dst, n, m, uc, on);
+}
+
+/* CORE 1's STACK is 2,816 B, shared with everything above the engine's render: nothing there may hold a block it does not need while the
+ * engine runs (DUELL's edge, its three blocks under PHYSICAL, once ran past the end and core 1 stopped for good; tools/stack_depth.py) */
 /* voice v this block: in the chain (it was last block, or it enters now). On the one block where it enters or leaves, the engine renders ONCE (at unity: the engine's own state moves once, whatever
  * it keeps outside the voice) and two paths are made from that block: the plain one (the amp, then filter 1 by the bypass rules) and the chain (its stages, then the amp), and the output goes
  * from one to the other over the block. A note that starts in the chain (v->chn VCH_FRESH) has no plain path to come from; the chain's stages start from rest (VCH_NEW). Leaves v->chn VCH_RUN,
  * or VCH_OFF after a block on the plain path. m is track_render's vmod_t for the voice (this function changes it as the plain path does) */
 static __attribute__((noinline)) void chain_block(const engine_t *e, track_t *t, voice_t *v, int32_t *dst, uint32_t n, vmod_t *m, int32_t ucut0, uint32_t msl, uint32_t on)
 {
-    uint32_t was = v->chn, i;
+    uint32_t was = v->chn;
     int32_t uc;
     if (n > CTL)
         n = CTL;
@@ -175,28 +211,5 @@ static __attribute__((noinline)) void chain_block(const engine_t *e, track_t *t,
         v->chn = VCH_RUN;
         return;
     }
-    {   /* the edge */
-        int32_t raw[CTL], pb[CTL], cb[CTL];
-        chain_raw(e, t, v, raw, n, m);
-        for (i = 0; i < n; i++) {
-            pb[i] = chain_amp(raw[i], amp_at(m, i));
-            cb[i] = 0;
-        }
-        if (on) {                                       /* in: the plain filter first (its state), then the chain from rest */
-            chain_f1(e, t, v, pb, n, uc);
-            v->uft = 0;
-            v->chn = VCH_NEW;
-            chain_stages(e, t, v, raw, cb, n, m, uc);
-            v->chn = VCH_RUN;
-            for (i = 0; i < n; i++)
-                dst[i] += pb[i] + (cb[i] - pb[i]) * (int32_t)(i + 1u) / (int32_t)n;
-        } else {                                        /* out: the chain's last block, then the plain filter from rest */
-            chain_stages(e, t, v, raw, cb, n, m, uc);
-            v->uft = 0;
-            chain_f1(e, t, v, pb, n, uc);
-            v->chn = VCH_OFF;
-            for (i = 0; i < n; i++)
-                dst[i] += cb[i] + (pb[i] - cb[i]) * (int32_t)(i + 1u) / (int32_t)n;
-        }
-    }
+    chain_edge(e, t, v, dst, n, m, uc, on);             /* the edge */
 }

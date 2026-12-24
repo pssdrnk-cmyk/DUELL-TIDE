@@ -69,6 +69,7 @@ LDR = OUT / "loader"
 sys.path.insert(0, str(SRC / "tools"))
 import bootpack  # noqa: E402
 import elfcheck  # noqa: E402
+import stack_depth  # noqa: E402
 import hot_reach  # noqa: E402
 import hot_fns  # noqa: E402
 import ram_place  # noqa: E402
@@ -320,10 +321,15 @@ def ld_regions():
     return regs
 
 
+# variables used in one function only may share a base register too, and a shared block is as large as the short load reaches (31 words):
+# 2,212 B less flash on 1.4.0-b15, the hot ranges no fuller. 63 and 95 were tried: 63 takes range X to 20 B free, 95 is larger
+LLVM_DEFAULT = "-global-merge-ignore-single-use=false -pi32v2-merge-max-offset=31"
+
+
 def opt_flags():
     """the app's optimisation flags: FELUCCA_OPT (default -Os) and FELUCCA_LLVM (-mllvm options)"""
     opt = os.environ.get("FELUCCA_OPT", "").split() or ["-Os"]
-    llvm = os.environ.get("FELUCCA_LLVM", "").split()
+    llvm = os.environ.get("FELUCCA_LLVM", LLVM_DEFAULT).split()
     return opt, llvm
 
 
@@ -715,6 +721,9 @@ def main():
         hp_err, hp_notes = hot_reach.check(dis, elf=elf)   # the audio path runs from RAM, not the flash, unless tools/ram_allow.py says why (CPU audit K6)
         lay_err += hp_err
         notes += hp_notes
+    st_err, st_notes = stack_depth.check(dis)          # core 1's stack at its deepest (tools/stack_depth.py)
+    lay_err += st_err
+    notes += st_notes
     if exact:                       # every call / goto relocation of the link at its address (tools/ram_place.py, elfcheck.py check_calls)
         sites, s_err = ram_place.call_sites([(o.name, o.read_bytes()) for o in app_objs()], elf)
         c_err, c_note = elfcheck.check_calls(elf, sites, dis, APP_SLOT - len(img))

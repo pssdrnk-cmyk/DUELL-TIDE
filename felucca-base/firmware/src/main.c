@@ -276,6 +276,7 @@ static void fm1_main(void)
         tc_watch(fm1_ms);                             /* the second core's safety net (twocore.c) */
         tc_trim_poll();                               /* (the jobs paused or core 1 stopped: notes above a part's number fade at once: twocore_run.c) */
 #endif
+        tail_watch();                                 /* (is the delay's / reverb's tail still heard? audio.c) */
         settings_poll();                              /* queued settings save: only while stopped */
         autosave_poll();                              /* (1.2) the music, stopped and idle: project.c */
         felucca_dbg.stage = 2;

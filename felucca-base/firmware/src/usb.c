@@ -179,6 +179,7 @@ static uint32_t midi_in_ms[MQ];
 static uint8_t midi_in_source[MQ];                    /* 1 USB, 2 TRS */
 static volatile uint32_t fm1_ms;                    /* also declared by core.h; parser-only host tests */
 static volatile uint32_t mi_w, mi_r, mo_w, mo_r;
+static volatile uint8_t usb_midi_lost;                  /* the USB host went away (cable, sleep, reset): the audio ISR lets go of what it held (midi_control.c midi_usb_gone) */
 static volatile uint8_t midi_in_overflow;               /* audio ISR discards a broken stream and releases notes */
 
 static int midi_enqueue(uint32_t pkt, uint32_t source)
@@ -1288,6 +1289,7 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
                 usb.suspended = 0;
             } else if (++usb.frame_same >= 10u && !usb.suspended) {   /* 100 ms frozen: unplugged / host asleep */
                 usb.suspended = 1;
+                usb_midi_lost = 1;
                 usb.frame_stalls++;
             }
         }
@@ -1303,11 +1305,13 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
     if (iu & 0x01u) {                                   /* suspend: the bus went idle */
         usb.suspends++;
         usb.suspended = 1;
+        usb_midi_lost = 1;
     }
     if (iu & 0x02u)                                     /* resume */
         usb.suspended = 0;
     if (iu & 0x04u) {                                   /* bus reset */
         usb.resets++;
+        usb_midi_lost = 1;
         sie_wr(S_FADDR, 0);
         usb.config = 0;
         usb.suspended = 0;

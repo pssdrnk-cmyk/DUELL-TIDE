@@ -276,7 +276,7 @@ static void t_kd_way(void)
     int32_t mx = 0, top = 0, last = 0, jump = 0;
     dsp_clean(DM_STEREO);
     kd_rest(65);
-    room_kick(SC_CH_DEF, SC_NOTE_DEF);
+    room_kick(SC_CH_DEF, SC_NOTE_DEF, 100);
     for (b = 1; b < 2000u && kd_run; b++) {
         room_breathe();
         jump |= kd[0].q0 != last;
@@ -297,7 +297,7 @@ static void t_kd_way(void)
     last = 0, jump = 0, mx = 0;
     for (b = 0; b < 1200u; b++) {
         if (b % 97u == 0u)
-            room_kick(SC_CH_DEF, SC_NOTE_DEF);
+            room_kick(SC_CH_DEF, SC_NOTE_DEF, 100);
         kd_sel = b % 31u < 9u ? 0 : b % 31u < 20u ? 100 : 40;
         room_breathe();
         jump |= kd[0].q0 != last || kd[0].q < 0 || kd[0].q > 32768;
@@ -305,6 +305,43 @@ static void t_kd_way(void)
         mx = abs(kd[0].q - kd[0].q0) > mx ? abs(kd[0].q - kd[0].q0) : mx;
     }
     rx("  .. kicks on the way back and the depth turned 0 / 100 / 40 % all the time: no jump, at most 3/8 of the range in a block (0.7 ms)", !jump && mx <= KD_STEP);
+}
+/* a soft kick dents the room as deep as it is loud, a full one after or before it stays a full one */
+static int32_t kd_deep(uint32_t v0, uint32_t gap, uint32_t v1)
+{
+    int32_t top = 0;
+    uint32_t b;
+    kd_rest(65);
+    room_kick(SC_CH_DEF, SC_NOTE_DEF, v0);
+    for (b = 1; b < 600u; b++) {
+        if (v1 && b == gap)
+            room_kick(SC_CH_DEF, SC_NOTE_DEF, v1);
+        room_breathe();
+        top = kd[0].q > top ? kd[0].q : top;
+    }
+    return top;
+}
+static void t_kd_soft(void)
+{
+    int32_t full = kd_deep(100, 0, 0), g40 = kd_deep(40, 0, 0), g59 = kd_deep(59, 0, 0), last = -1, up = 1, way = 1;
+    uint32_t v, b;
+    for (v = 1; v <= 127u; v++) {
+        int32_t d = kd_deep(v, 0, 0);
+        up &= d >= last && d <= full;
+        last = d;
+    }
+    printf("room:   a kick at 100 takes %.1f dB off, a ghost at 59 %.1f, at 40 %.1f\n", 20.0 * log10(1.0 - full / 32768.0), 20.0 * log10(1.0 - g59 / 32768.0), 20.0 * log10(1.0 - g40 / 32768.0));
+    rx("KICK DUCK: a ghost note at 40 ducks under a third of a full kick's depth, at 59 half, the way up is steady, from 75 on all of it", g40 * 3 < full && abs(g59 * 2 - full) < full / 20 && up && kd_deep(75, 0, 0) == full);
+    rx("  .. a full kick 2 blocks after a ghost, or a ghost 2 blocks after a full kick: the full depth", kd_deep(40, 2, 100) == full && kd_deep(100, 2, 40) == full);
+    kd_rest(65);
+    room_kick(SC_CH_DEF, SC_NOTE_DEF, 100);
+    for (b = 0; b < 40u; b++)
+        room_breathe();
+    v = (uint32_t)kd[0].x;
+    room_kick(SC_CH_DEF, SC_NOTE_DEF, 40);
+    room_breathe();
+    way = kd[0].x < (int32_t)v;
+    rx("  .. a ghost while the room is still lower than it asks for: the way back goes on, no jump", way && !kd[0].hit);
 }
 static void t_kd_what(void)
 {
@@ -332,7 +369,7 @@ static void t_kd_what(void)
                         hit(0, 1), hit(1, 1);
                         for (b = 0; b < FS / CTL; b++) {
                             if (w)
-                                kd[0].x = kd[1].x = kd[0].q = kd[1].q = 32768, kd[0].hit = kd[1].hit = kd_run = 1;
+                                kd[0].x = kd[1].x = kd[0].q = kd[1].q = 32768, kd[0].hit = kd[1].hit = 32768, kd_run = 1;
                             mblk(1);
                         }
                         n0 = rec_n;
@@ -617,6 +654,7 @@ int main(void)
     t_step();
     t_kd_off();
     t_kd_way();
+    t_kd_soft();
     t_kd_what();
     t_kd_duel();
     t_kd_once();

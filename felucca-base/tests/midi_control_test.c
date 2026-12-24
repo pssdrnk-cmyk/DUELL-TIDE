@@ -1134,9 +1134,30 @@ static int fr8_test(void)
     song.g[G_ROUTE] = 0; song.sel = 0; events_block(CTL);
     return bad;
 }
+/* b16: the USB host goes away (cable, sleep, reset) while it holds notes; CC2 plays what listens to pressure */
+static int usb_gone_test(void)
+{
+    int bad = 0; midi_test_reset(); duell_mode_req = DM_STEREO; trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = V_POLY; events_block(CTL);
+    queued(0x90, 60, 100, 1); queued(0xB0, 64, 127, 1); queued(0x90, 64, 100, 1); queued(0x80, 64, 0, 1); queued(0xE0, 127, 127, 1);
+    queued(0x91, 67, 100, 2);
+    bad += check("USB GONE: notes by USB on channel 1 (one on the pedal), one by the jack on channel 2", gate_note(&trk[0], 60) && gate_note(&trk[0], 64) && gate_note(&trk[1], 67));
+    usb_midi_lost = 1; midi_enqueue(0x9u | 0x90u << 8 | 62u << 16 | 100u << 24, 1); events_block(CTL); events_block(CTL);
+    bad += check("USB GONE: every note it held is released, one still waiting in the queue too, the bend back in the middle", !gate_note(&trk[0], 60) && !gate_note(&trk[0], 64) && !gate_note(&trk[0], 62) && !midi_owners[0] && !midi_bend_target[0]);
+    bad += check("USB GONE: the jack's note plays on", gate_note(&trk[1], 67) && midi_owners[1] == 1u && !usb_midi_lost);
+    queued(0x90, 60, 100, 2); usb_midi_lost = 1; events_block(CTL);
+    bad += check("USB GONE: a unit played by the jack alone never notices the USB side", gate_note(&trk[0], 60));
+    midi_test_reset();
+    queued(0xB0, 2, 90, 1);
+    bad += check("CC2: a route from pressure hears it", mod_tsrc(&trk[0], MS_AT, 0) == Q15_FROM_127(90) && !trk[0].at);
+    queued(0xD0, 110, 0, 1);
+    bad += check("  .. the larger of the two counts", mod_tsrc(&trk[0], MS_AT, 0) == Q15_FROM_127(110) && mod_tsrc(&trk[0], MS_BREATH, 0) == Q15_FROM_127(90));
+    queued(0xB0, 121, 0, 1);
+    bad += check("  .. CC121 clears both", !mod_tsrc(&trk[0], MS_AT, 0));
+    return bad;
+}
 int main(void)
 {
-    int bad = controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
+    int bad = usb_gone_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
               arp_ext_stop_test() + arp_ext_clock_test() + auto_clock_test() + usb_burst_test() + drain_test() + route_test() + cc_map_test() + learn_test() + editb_midi_test() + stop_all_test() + fr8_test();
     printf("%s\n", bad ? "MIDI CONTROL/CLOCK TEST FAILED" : "MIDI control/clock integration tests passed"); return bad != 0;
 }

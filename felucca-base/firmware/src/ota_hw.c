@@ -57,7 +57,7 @@ static void ota_show(uint32_t step, int32_t code)
 }
 static void ota_commit(const uint8_t *parm)
 {
-    bootguard.pending = 0;                              /* intentional reset */
+    BG_MEANT_RESET(bootguard);                          /* the new firmware starts with a clean count (a failed start of the old one kept core 1 off) */
     usb_detach();
     fm1_delay_ms(30);
     fm1_enter_update(parm);                             /* record into RAM, core reset (fm1_sys.h) */
