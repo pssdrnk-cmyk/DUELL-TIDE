@@ -698,7 +698,7 @@ int PATCH_TEST_MAIN(void)
         /* all 29 slots off default and End B with values set by hand: SAVE, a power cycle, up_rec, the record's End B and a LOAD */
         for (i = 0; i < NX; i++)
             XV(t, i) = (int16_t)(i * 9u % 120u) - 60;
-        XV(t, X_SUBHARM) = 127; XV(t, X_CYCURVE) = -64;
+        XV(t, X_SPEC) = 127; XV(t, X_CYCURVE) = -64;
         ed[0] = (xb_edit_t){P_REL, 99}; ed[1] = (xb_edit_t){P_ATK, 20}; ed[2] = (xb_edit_t){XWID(X_SUBLVL), 100}; ed[3] = (xb_edit_t){P_E1, 0};
         ok = store_with_b(t, 42u, "XB ALL", ed, 4) == 0 && eb_n;
         memcpy(keep, eb_blk, eb_n);
@@ -708,7 +708,7 @@ int PATCH_TEST_MAIN(void)
         t = &trk[0];
         r = *up_rec(42u);
         for (i = 0; i < NX; i++)
-            ok &= xfit_eq(0, i, up_xval(&r, i), i == X_SUBHARM ? 127 : i == X_CYCURVE ? -64 : (int)(i * 9u % 120u) - 60);
+            ok &= xfit_eq(0, i, up_xval(&r, i), i == X_SPEC ? 127 : i == X_CYCURVE ? -64 : (int)(i * 9u % 120u) - 60);
         eb = rec_endb(42u, &ebn);
         ck("  all 29 slots off default and End B with values set by hand: after SAVE and a power cycle up_rec has every slot, the record the same End B block",
            ok && nmine >= 3u && eb && ebn == nkeep && !memcmp(eb, keep, nkeep) && (eb[0] & MBV_PINS));
@@ -735,7 +735,7 @@ int PATCH_TEST_MAIN(void)
         ok = up_rename_cat(43u, "XB RENAMED", 0) == 0;
         r = *up_rec(43u);
         eb = rec_endb(43u, &ebn);
-        ck("  a rename writes it again: its slots and its End B block stay", ok && up_xval(&r, X_LINK) == up_xval(up_rec(42u), X_LINK) && xfit_eq(0, X_SUBHARM, up_xval(&r, X_SUBHARM), 127) &&
+        ck("  a rename writes it again: its slots and its End B block stay", ok && up_xval(&r, X_LINK) == up_xval(up_rec(42u), X_LINK) && xfit_eq(0, X_SPEC, up_xval(&r, X_SPEC), 127) &&
            eb && ebn == nkeep && !memcmp(eb, keep, nkeep));
         /* a damaged End B block refuses the record (PATCH_RAW rc 1) */
         {
@@ -2168,9 +2168,9 @@ int PATCH_TEST_MAIN(void)
             int16_t *vp, *vp2;
             const param_desc_t *d1 = page_desc(&PAGES[e2], 1u, &vp), *d2 = page_desc(&PAGES[e2], 2u, &vp2);
             ok = e2 < NPAGES && nw == 0u && np == 0u && d1 && d2 && str_eq(d1->label, "E2WRP") && str_eq(d2->label, "E2POS") && vp && *vp == 0 && vp2 && *vp2 == 0 &&
-                 pg_id(&PAGES[e2], 0) == P_E0 + 7u && pg_id(&PAGES[e2], 3) == 0xFFu;
+                 pg_id(&PAGES[e2], 0) == P_E0 + 7u && pg_id(&PAGES[e2], 3) == XWID(X_SPEC);
         }
-        ck("WAVE EDIT 2: PSPRD, then E2WRP and E2POS (FILTER ENV TO WARP / TO POSITION), both 0 on a sound with no such matrix slot", ok);
+        ck("WAVE EDIT 2: PSPRD, then E2WRP and E2POS (FILTER ENV TO WARP / TO POSITION), then SPECTRAL, both 0 on a sound with no such matrix slot", ok);
         for (i = 0; i < 6u; i++)
             turn(EN_K1 + 1u, 1);
         for (i = 0; i < 4u; i++)

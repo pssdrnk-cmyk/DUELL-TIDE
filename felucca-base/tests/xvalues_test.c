@@ -89,7 +89,7 @@ static void t_tables(void)
 {
     static const struct { int16_t mn, mx, df; } X[15] = {
         [X_ROUTE] = {0, 1, 0}, [X_LINK] = {0, 1, 1}, [X_KTRK2] = {-63, 63, 0}, [X_ENV2] = {-64, 63, 0}, [X_LFO1] = {-64, 63, 0}, [X_LFO2] = {-64, 63, 0},
-        [X_SUBLVL] = {0, 127, 0}, [X_SUBOCT] = {0, 2, 1}, [X_SUBWAVE] = {0, 3, 0}, [X_SUBHARM] = {0, 127, 0},
+        [X_SUBLVL] = {0, 127, 0}, [X_SUBOCT] = {0, 2, 1}, [X_SUBWAVE] = {0, 3, 0}, [X_SPEC] = {0, 127, 0},
         [X_CYMODE] = {0, 1, 0}, [X_CYRISE] = {0, 127, 10}, [X_CYFALL] = {0, 127, 70}, [X_CYCURVE] = {-64, 63, 0}, [X_CYSYNC] = {0, 1, 0},
     };
     uint32_t k, ok = 1, okl = 1, okv = 1, okt = 1, oki = 1, okx = 1, j;
@@ -106,9 +106,9 @@ static void t_tables(void)
         okl &= text_w(&AF_S, d->label) <= LBL_FIT;
         for (j = 0; d->fmt == F_ENUM && j <= (uint32_t)d->max; j++)
             okv &= text_w(&AF_S, d->names[j]) <= VAL_FIT;
-        okt &= g.kind == MK_CONT || g.kind == MK_HARD || (k == X_SUBHARM && g.kind == MK_EX);   /* (SUB HARMONICS: no card since 0.2.31, never rolled) */
+        okt &= g.kind == MK_CONT || g.kind == MK_HARD || (k == X_SPEC && g.kind == MK_EX);   /* (WAVE's SPECTRAL: never rolled) */
         oki &= d->min >= -128 && d->max <= 127;
-        okx &= param_desc_of(0, XW_BASE + k) == d && track_desc(&trk[0], XW_BASE + k) == d;
+        okx &= param_desc_of(0, XW_BASE + k) == d && (track_desc(&trk[0], XW_BASE + k) == d || (k == X_SPEC && track_desc(&trk[0], XW_BASE + k) == &WV_SPEC_D && WV_SPEC_D.max == 24));   /* (SPECTRAL shows its list, stored 0..127) */
     }
     ck("15 extension slots: a descriptor each (label, ranges and defaults of EXTENSION_BLOCK_PLAN 2A: CYCLE MODE LOOP, RISE 10, FALL 70, SUB OCTAVE -1, LINK ON)", ok);
     ck("  .. every label fits a 50 px card (small font), every value name 49 px", okl && okv);
@@ -258,7 +258,7 @@ static void twin_part(uint32_t pi, const char *eng, uint32_t type)
     t->p[P_TWTYPE] = (int16_t)type;
     t->p[P_RES2] = 50; t->p[P_DRV2] = 40; t->p[P_BLEND] = 10; t->p[P_CUT2] = -8;
     XV(t, X_ROUTE) = 0; XV(t, X_LINK) = 1; XV(t, X_KTRK2) = 20; XV(t, X_ENV2) = 30; XV(t, X_LFO1) = 15; XV(t, X_LFO2) = -10;
-    XV(t, X_SUBLVL) = 60; XV(t, X_SUBHARM) = 40; XV(t, X_CYRISE) = 50; XV(t, X_CYFALL) = 60; XV(t, X_CYCURVE) = 10;
+    XV(t, X_SUBLVL) = 60; XV(t, X_SPEC) = 40; XV(t, X_CYRISE) = 50; XV(t, X_CYFALL) = 60; XV(t, X_CYCURVE) = 10;
     mph[pi].n[0] = 1;
     morph_rebase_part(pi);
 }
@@ -404,7 +404,7 @@ static void t_morph_rules(void)
             o[P_RES2] = (int8_t)(seed % 120u); o[P_DRV2] = (int8_t)(seed * 3u % 100u); o[P_BLEND] = (int8_t)(seed % 100u - 40); o[P_CUT2] = (int8_t)(seed % 60u - 30);
             o[P_FREEA] = (int8_t)(seed % 83u);
             o[XW_BASE + X_KTRK2] = 20; o[XW_BASE + X_ENV2] = 30; o[XW_BASE + X_LFO1] = 15; o[XW_BASE + X_LFO2] = -12;
-            o[XW_BASE + X_SUBLVL] = 50; o[XW_BASE + X_SUBHARM] = 30; o[XW_BASE + X_CYRISE] = 40; o[XW_BASE + X_CYFALL] = 60; o[XW_BASE + X_CYCURVE] = 8;
+            o[XW_BASE + X_SUBLVL] = 50; o[XW_BASE + X_SPEC] = 30; o[XW_BASE + X_CYRISE] = 40; o[XW_BASE + X_CYFALL] = 60; o[XW_BASE + X_CYCURVE] = 8;
             {
                 uint8_t sv = mrc;
                 mrc = (uint8_t)(cfg ? MC_WILD : 0u);
@@ -459,7 +459,7 @@ static void t_morph_rules(void)
                 mrc = (uint8_t)(cfg ? MC_WILD : 0u);
                 morph_roll_full(o2, e2, en, amount, seed, 0, 1);
                 mrc = sv;
-                ok_sub &= e2[XW_BASE + X_SUBHARM] == o2[XW_BASE + X_SUBHARM] &&   /* (HARMONICS never rolls; SMART keeps the sub's switches, WILD may flip them: morph.c) */
+                ok_sub &= e2[XW_BASE + X_SPEC] == o2[XW_BASE + X_SPEC] &&   /* (SPECTRAL never rolls; SMART keeps the sub's switches, WILD may flip them: morph.c) */
                           (cfg || (e2[XW_BASE + X_SUBOCT] == o2[XW_BASE + X_SUBOCT] && e2[XW_BASE + X_SUBWAVE] == o2[XW_BASE + X_SUBWAVE]));
             }
             {   /* the stream does not depend on the Original (the draws of the five ids and the slots are made whether or not a value rolls) */

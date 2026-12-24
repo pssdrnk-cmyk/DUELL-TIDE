@@ -426,7 +426,7 @@ static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
 }
 /* the extension slots' ranges (ext.h), the same scaling; End A only (XV is the part's current value, never End B) */
 static const int8_t MAP_XRANGE[NX][2] = {
-    {0, 1}, {0, 1}, {-63, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {0, 127}, {0, 2}, {0, 3}, {0, 127}, {0, 1}, {0, 127}, {0, 127}, {-64, 63}, {0, 1},
+    {0, 1}, {0, 1}, {-63, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {0, 127}, {0, 2}, {0, 3}, {0, WS_VALUES - 1}, {0, 1}, {0, 127}, {0, 127}, {-64, 63}, {0, 1},
     {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {-64, 63}, {0, 127}, {0, 127}, {0, 100}, {0, 127},   /* (X15 .. X26; X27 STRUM 0..100 ms; X28 DISTANCE) */
 };
 static void midi_xv_set(track_t *t, uint32_t slot, uint32_t value)

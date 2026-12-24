@@ -1534,7 +1534,7 @@ static void graph_sub(const track_t *t, uint16_t c)
 {
     int32_t cy = graph_ht / 2, lv = clamp(XV(t, X_SUBLVL), 0, 127), oct = clamp(XV(t, X_SUBOCT), 0, 2), amp = 4 + lv * 36 / 127;
     uint32_t wave = (uint32_t)XV(t, X_SUBWAVE), cyc = 1u << (uint32_t)oct, i, k;      /* cycles of the sub over four of the note: 1, 2, 4 */
-    int32_t a1 = 0, a2 = 0 /* SUB HARMONICS disabled no harmonic terms */, px[3] = {0, 0, 0}, py[3] = {0, 0, 0};
+    int32_t a1 = 0, a2 = 0 /* no harmonic terms */, px[3] = {0, 0, 0}, py[3] = {0, 0, 0};
     cv_rect(PANEL_X0, cy, PANEL_W, 1, T_RAISE);
     for (i = 0; i <= 110u; i++) {
         int32_t x = PANEL_X0 + 2 * (int32_t)i, y[3], sum;
@@ -1818,7 +1818,7 @@ static uint32_t graph_signature(void)
     if (pg->graph == GR_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_WAVE) {   /* the WAVE picture reads the table the main loop builds a frame at a time: it is drawn again when the build is done (have), */
         const wv_mem_t *wm = (const wv_mem_t *)ENG_MEM(t - trk);                    /* not only when a knob moved: without this a TABLE change left the picture blank (test3) */
         if (wm)
-            h = (h ^ ((uint32_t)wm->h.have | (uint32_t)wm->h.want << 8 | (uint32_t)wm->h.fade << 16 | ((uint32_t)wv_uver[0] << 20 ^ (uint32_t)wv_uver[1] << 24 ^ (uint32_t)wv_uver[2] << 28))) * 16777619u;
+            h = (h ^ ((uint32_t)wm->h.have * 16777619u ^ (uint32_t)wm->h.want << 8 ^ (uint32_t)wm->h.fade << 16 ^ ((uint32_t)wv_uver[0] << 20 ^ (uint32_t)wv_uver[1] << 24 ^ (uint32_t)wv_uver[2] << 28))) * 16777619u;
     }
     if (pg->graph == GR_ENGINE)                      /* (the list while K1 turns replaces the picture) */
         h = (h ^ (ui.hot_t && ui.hot_col == 0u ? 0x51ED27u : 0u)) * 16777619u;

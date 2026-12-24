@@ -24,6 +24,7 @@ export const xDefaults = () => (L.XTP ?? []).map((d) => d.def);
 // the descriptor of slot k of this part: the stored range, CYCLE's RISE and FALL as note values while its own SYNC switch is on
 export function xdescOf(part, k) {
   if (part?.x?.[X.X_CYSYNC] && (k === X.X_CYRISE || k === X.X_CYFALL)) return L.XSYNC[k - X.X_CYRISE];
+  if (part && k === X.X_SPEC && L.XSPEC) return L.XSPEC;    // WAVE's SPECTRAL (b28): its list; stored as 0..127
   return L.XTP[k];
 }
 // the TWIN FILTER's CUTOFF 2 and RES 2 are one stored value each with two or three meanings (params.c tw_desc): CUTOFF 2 is OFFSET while LINK is on, CUTOFF with LINK off, TUNE on COMB;

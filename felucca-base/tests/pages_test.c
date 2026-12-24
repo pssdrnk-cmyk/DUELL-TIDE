@@ -448,7 +448,18 @@ static void test_cards(void)
     expect("(c) WAVE EDIT 1 (b21): HARD SYNC, DETUNE, WARP AMOUNT, WARP MODE (BEND)", cards_are("HARD SYNC|", "DETUNE|", "WARP AMOUNT|", "WARP MODE|BEND"));
     goto_page("EDIT 2");
     frames(64);
-    expect("(c) WAVE EDIT 2 (b21-wenv): POSITION SPREAD, FILTER ENV TO WARP, FILTER ENV TO POSITION", cards_are("POSITION SPREAD|", "FILTER ENV TO WARP|", "FILTER ENV TO POSITION|", ""));
+    expect("(c) WAVE EDIT 2 (b21-wenv, b28): POSITION SPREAD, FILTER ENV TO WARP, FILTER ENV TO POSITION, SPECTRAL", cards_are("POSITION SPREAD|", "FILTER ENV TO WARP|", "FILTER ENV TO POSITION|", "SPECTRAL|OFF"));
+    turn(EN_K4, 7);
+    frames(64);
+    expect("(c) .. knob 4: a detent a step through the list, the names in full", XV(TSEL, X_SPEC) == 7 && card_is(3, "SPECTRAL|COMB 3"));
+    turn(EN_K4, 100);
+    frames(64);
+    expect("(c) .. it stops at the last, VOWEL 4", XV(TSEL, X_SPEC) == 24 && card_is(3, "SPECTRAL|VOWEL 4"));
+    XV(TSEL, X_SPEC) = 40;
+    frames(64);
+    expect("(c) .. a stored value past the list says OFF, as it sounds", card_is(3, "SPECTRAL|OFF"));
+    XV(TSEL, X_SPEC) = 0;
+    frames(64);
     goto_page("ENGINE");
     frames(64);
     expect("(c) WAVE EDIT 2: WAVE, TABLE, POSITION, STEPS (OFF)", card_is(3, "STEPS|OFF"));
@@ -632,23 +643,23 @@ static void test_graphs(void)
 
     goto_page("SUB OSC");
     XV(TSEL, X_SUBLVL) = 0;
-    XV(TSEL, X_SUBHARM) = 0;
+    XV(TSEL, X_SPEC) = 0;
     frames(64);
     h0 = graph_hash();
     expect("(f) SUB OSC at LEVEL 0: the flat line and 'OFF AT LEVEL 0' (b10 ui-b I13)", ink_rows(Y_GRAPH + 108, Y_GRAPH + 120) > 20);
     XV(TSEL, X_SUBLVL) = 100;
     frames(64);
     h1 = graph_hash();
-    XV(TSEL, X_SUBHARM) = 100;
+    XV(TSEL, X_SPEC) = 100;
     frames(64);
     h2 = graph_hash();
-    ok = h0 != h1 && h1 == h2;                  /* (HARM is disabled since 0.2.31: a stored value draws no octave copies) */
+    ok = h0 != h1 && h1 == h2;                  /* (X_SPEC is WAVE's SPECTRAL since b28, HARM before: nothing of the sub's) */
     XV(TSEL, X_SUBWAVE) = 2;
     frames(64);
     ok &= graph_hash() != h2;
     XV(TSEL, X_SUBOCT) = 0;
     frames(64);
-    expect("(f) SUB OSC: LEVEL, WAVE and OCTAVE each change the picture; a stored HARM changes nothing (disabled, 0.2.31)", ok);
+    expect("(f) SUB OSC: LEVEL, WAVE and OCTAVE each change the picture; WAVE's SPECTRAL, the slot HARM had, changes nothing", ok);
 
     goto_page("CYCLE ENV 1/2");
     XV(TSEL, X_CYMODE) = 0;
@@ -682,7 +693,7 @@ static void test_sub_cycle_cards(void)
     goto_page("SUB OSC");
     XV(TSEL, X_SUBWAVE) = 0;
     XV(TSEL, X_SUBOCT) = 1;
-    XV(TSEL, X_SUBHARM) = 0;
+    XV(TSEL, X_SPEC) = 0;
     XV(TSEL, X_SUBLVL) = 0;
     frames(64);
     expect("(g) SUB OSC: WAVE SINE, OCTAVE -1, LEVEL, no fourth card (HARM is disabled since 0.2.31; none hides: a value of 0 is a value)", card_is(0, "WAVE|SINE") && card_is(1, "OCTAVE|-1") && card_is(2, "LEVEL|0") && blank_col(3));
@@ -690,7 +701,7 @@ static void test_sub_cycle_cards(void)
     turn(EN_K2, -1);
     turn(EN_K3, 5);
     frames(64);
-    expect("(g) .. the knobs turn the extension values", XV(TSEL, X_SUBWAVE) == 2 && XV(TSEL, X_SUBOCT) == 0 && XV(TSEL, X_SUBHARM) == 0 && XV(TSEL, X_SUBLVL) > 0);
+    expect("(g) .. the knobs turn the extension values", XV(TSEL, X_SUBWAVE) == 2 && XV(TSEL, X_SUBOCT) == 0 && XV(TSEL, X_SPEC) == 0 && XV(TSEL, X_SUBLVL) > 0);
     goto_page("CYCLE ENV 1/2");
     XV(TSEL, X_CYMODE) = 0;
     XV(TSEL, X_CYSYNC) = 0;

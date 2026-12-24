@@ -8,7 +8,6 @@
  *   OCTAVE  -2 -1 0 (stored 0..2): one phase accumulator at m->inc >> 2 (the pitch the engine gets once a block: glide, bend, vibrato, master tune, every PITCH route); the octave's phase is the
  *           accumulator << 0 / 1 / 2, so every octave is locked to the others (a switch of OCTAVE keeps the phase)
  *   WAVE    SINE sine_i, TRI osc_tri (a quarter cycle on: its zero crossing where the sine's is), SQUARE osc_pulse (polyBLEP at the sub's own increment), PULSE the same at width 1/4 (x 4/3: its high level is a full-scale pulse)
- *   HARM    (X_SUBHARM: the id is kept for the stored format; nothing reads or shows it)
  *   LEVEL   0..127, 0 = not run. A curve (SUB_CURVE: set by ear) to a gain in the engine's own units, 127 = a full-scale engine oscillator (VOICE_FS); the gain glides per sample
  *           from the block before's (no zipper); a sub that is silent and stays silent is not run
  *   UNISON  only voice 0 plays it, undetuned (its step is made from the pitch without the voice's detune v->fine), at the velocity of the key, not of the unison share: one centred sub a key

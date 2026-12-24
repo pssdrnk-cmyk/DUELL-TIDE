@@ -255,7 +255,8 @@ static const param_desc_t XTP[NX] = {
     [X_SUBLVL] = PD("LEVEL", F_PCT, 0, 127, 0),    /* SUB LEVEL: 0 = not run */
     [X_SUBOCT] = PE("OCTAVE", N_SUBOCT, 1),        /* -2, -1, 0 stored 0..2; -1 */
     [X_SUBWAVE] = PE("WAVE", N_SUBWAVE, 0),
-    [X_SUBHARM] = PD("HARM", F_PCT, 0, 127, 0),    /* SUB HARMONICS (the word is 9 letters: more than a card holds), 0 = not run */
+    [X_SPEC] = PD("SPECT", F_PCT, 0, 127, 0),      /* WAVE's SPECTRAL (eng_wave.c wv_spectral; b28): 0 OFF, 1.. the list N_WV_SPEC. The stored range stays the 0..127 this slot had before (as SUB HARMONICS, which
+                                                    * nothing read): the bits of a stored value are its range's, so older and newer firmwares read each other's sounds. Cards show WV_SPEC_D */
     [X_CYMODE] = PE("MODE", N_CYMODE, 0),          /* LOOP (the cycling one) / ONCE */
     [X_CYRISE] = PD("RISE", F_TIME, 0, 127, 10),   /* the ATK time table; note values with SYNC on (xdesc) */
     [X_CYFALL] = PD("FALL", F_TIME, 0, 127, 70),   /* the DEC time table */
@@ -293,6 +294,7 @@ static const param_desc_t TWD_FDBK = {"FDBK", F_BIPCT, 0, -64, 63, 0, 0};
 static const param_desc_t SCALE_D = PE("SCALE", N_SCALE, 0);     /* the instrument's SCALE and ROOT (core.h scale_g, root_g: the SCALE page, ui_input.c scale_knob): not parameters of a part, so no P_ id (25 and 26 are the TWIN FILTER's now) */
 static const param_desc_t ROOT_D = PD("ROOT", F_NOTE, 0, 11, 0);
 static const param_desc_t XFREE_D = PFREE;
+static const param_desc_t WV_SPEC_D = PE("SPECT", N_WV_SPEC, 0);   /* WAVE EDIT 2 K4: SPECTRAL as its list */
 /* extension slot k's descriptor for part t (CYCLE's RISE / FALL by its SYNC switch); t 0: the stored range alone */
 static const param_desc_t *xdesc(const track_t *t, uint32_t k)
 {
@@ -300,6 +302,8 @@ static const param_desc_t *xdesc(const track_t *t, uint32_t k)
         return &XFREE_D;
     if (t && XV(t, X_CYSYNC) && (k == X_CYRISE || k == X_CYFALL))
         return &XTP_SYNC[k - X_CYRISE];
+    if (t && k == X_SPEC)
+        return &WV_SPEC_D;
     return &XTP[k];
 }
 static const param_desc_t *tw_desc(const track_t *t, uint32_t id)
@@ -973,7 +977,7 @@ static const page_t PAGES[] = {
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E3, P_E4, P_E5, P_E6}},
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E7, 0xFF, 0xFF, 0xFF}, VIS_E7},
     /* the filters in signal order: the SUB OSC, then the MULTIMODE filter (voice.c uf_run), on every engine (engine_t.ufilt); ANALOG's VCF and NOISE's filter are the MULTI FILTER */
-    {"SUB OSC", FAM_EDIT, SC_TRACK, GR_SUB, {XW_BASE + X_SUBWAVE, XW_BASE + X_SUBOCT, XW_BASE + X_SUBLVL, 0xFF}},   /* SUB HARMONICS is disabled: no HARM card, the page is WAVE, OCTAVE, LEVEL (X_SUBHARM stays reserved, its stored value is never played); the SUB LAYER, after the engine's own pages and before filter 1 (the voice chain's order: engine, SUB, filter 1, filter 2):
+    {"SUB OSC", FAM_EDIT, SC_TRACK, GR_SUB, {XW_BASE + X_SUBWAVE, XW_BASE + X_SUBOCT, XW_BASE + X_SUBLVL, 0xFF}},   /* the page is WAVE, OCTAVE, LEVEL; the SUB LAYER, after the engine's own pages and before filter 1 (the voice chain's order: engine, SUB, filter 1, filter 2):
                                                                              * K1 WAVE (the type first), K2 OCTAVE, K3 HARM, K4 LEVEL (the mix last). Values in the extension slots (ext.h XV): no MIDI LEARN or parameter lock on these cards (their wide ids are not 7-bit) */
     {"MULTI FILTER 1/2", FAM_EDIT, SC_TRACK, GR_FILT, {P_FREEA, P_FREEB, P_FREEC, P_FREED}, VIS_UFILT},   /* the MULTIMODE filter: K1 CUT K2 RES K3 MODE K4 SLOPE;
                                                                              * the generic cutoff routes (on the engines with no filter of their own), CC74 / CC71 and the matrix's CUT / FRES drive it */
@@ -1120,7 +1124,8 @@ static int duck_forced(const track_t *t)
     return p < 2u && trk[p ^ 1u].p[P_DKSRC] == 1 && (t->p[P_DKSRC] != 1 || p > 0u);
 }
 
-/* WAVE EDIT 2 (b21-wenv, owner 2026-12-08): K2 FILTER ENV TO WARP and K3 FILTER ENV TO POSITION, next to POSITION SPREAD. Each is the AMOUNT of the part's matrix slot
+/* WAVE EDIT 2 K4 (b28): SPECTRAL, an extension slot (X_SPEC); on other engines EDIT 2 has no such card.
+ * WAVE EDIT 2 (b21-wenv, owner 2026-12-08): K2 FILTER ENV TO WARP and K3 FILTER ENV TO POSITION, next to POSITION SPREAD. Each is the AMOUNT of the part's matrix slot
  * FILTER ENV (ENV 2) to E3 (WARP AMOUNT) / to TIMBRE (POS on WAVE): the matrix's own route, so the sound is a matrix slot's by construction, and it is stored, morphed,
  * rolled and edited as the matrix is (no stored value of its own). mod.c mod_wv_slot finds the slot; a turn with none takes a free one (an empty slot, else one of the
  * preselected pairs at amount 0, the last first); a full matrix: the card stays 0 and says MATRIX FULL. Not on any other engine (EDIT 2 shows its eighth card alone) */
@@ -1139,6 +1144,8 @@ static uint32_t pg_id(const page_t *pg, uint32_t slot)
     uint32_t id = pg->id[slot & 3u];
     if (wv_e2_card(pg, slot))                               /* WAVE EDIT 2 K2 / K3: the matrix slot's AMOUNT (mod.c mod_wv_slot), WV_E2_NONE while the part has none */
         return mod_wv_slot(TSEL, slot - 1u, 0);
+    if (pg->scope == SC_ENGINE && pg->id[0] == P_E7 && slot == 3u && id == 0xFFu && eng_idx(TSEL->eng_req) == ENGI_WAVE)
+        return XWID(X_SPEC);
     if (pg->scope == SC_ENGINE && id >= P_E0 && id < P_E0 + 8u) {
         const uint8_t *o = ENGINES[TSEL->eng_req % NENGINES]->uiord;
         uint32_t k = id - P_E0;
@@ -1228,7 +1235,7 @@ static const char *const LBL_SHOWN[][2] = {
     {"QNTZ", "QUANTIZE"}, {"ARP", "ARPEGGIO"}, {"PW", "PULSE WIDTH"}, {"POS", "POSITION"}, {"PERC", "PERCUSSION"}, {"CLICK", "KEY\nCLICK"}, {"Q", "RESONANCE"},   /* (WHEEL, PHYSICAL) */ {"DAMP", "DAMPING"}, {"HARM", "HARMONICS"},
     {"SYMP", "STRINGS"}, {"INS A", "INSERT A"}, {"INS B", "INSERT B"}, {"INS C", "INSERT C"}, {"ROUT", "ROUTING"},
     {"CRS", "COARSE"}, {"STG", "STAGE"},                                 /* FM6's operator pages (ui_fm6op.c) */
-    {"WMODE", "WARP\nMODE"}, {"PSPRD", "POSITION\nSPREAD"},             /* WAVE (b21) */
+    {"WMODE", "WARP\nMODE"}, {"PSPRD", "POSITION\nSPREAD"}, {"SPECT", "SPECTRAL"},             /* WAVE (b21) */
     {"E2WRP", "FILTER ENV\nTO WARP"}, {"E2POS", "FILTER ENV\nTO POSITION"},   /* WAVE EDIT 2 (b21-wenv): ENV 2 is shown as FILTER ENV (its page's title) */
 };
 /* The option texts a card shows where the stored name is a code. Keyed by the card's stored label and the stored name (the stored names stay the

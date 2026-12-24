@@ -83,6 +83,8 @@ int main(void)
     js_descs(XTP, NX);
     printf(",\n\"XSYNC\":");
     js_descs(XTP_SYNC, 2);
+    printf(",\n\"XSPEC\":");
+    js_descs(&WV_SPEC_D, 1);
     printf(",\n\"ENG\":[");
     for (e = 0; e < NENGINES; e++) {
         const engine_t *en = ENGINES[e];

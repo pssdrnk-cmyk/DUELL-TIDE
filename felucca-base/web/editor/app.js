@@ -375,7 +375,7 @@ function buildPartTab(p, tab) {
       const t = e.titles[0];
       const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
       const cells = cellsOf(p, ids, {}, kn);
-      if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv)
+      if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1), xCell(p, X.X_SPEC, { knob: 4 }));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv, SPECTRAL, b28)
       add(card(ENGINE_CARD[e.name] ?? ENGINE_TITLES[t] ?? t ?? "ENGINE", cells));
     }
     if (e?.name === "WAVE") readTables();                 // (the TABLE list marks an empty USER table)
