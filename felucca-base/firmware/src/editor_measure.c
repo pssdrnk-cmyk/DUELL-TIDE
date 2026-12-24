@@ -204,6 +204,17 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
                 ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
             return 1;
         }
+        if (a[1] >= 64u && a[1] < 64u + SIL_N) {        /* 10, 64 + K: silent block K of the log (twocore_run.c sil), 10 words of 3 bytes */
+            for (p = 0; p < 30u; p++)
+                ed_b((uint32_t)sil.w[a[1] - 64u][p / 3u] >> (7u * (p % 3u)) & 127u);
+            return 1;
+        }
+        if (a[1] == 124u) {                             /* 10, 124: silent blocks logged, by block of the half (4), of them not started, more that waited */
+            const uint32_t w[7] = {sil.n, sil.nb[0], sil.nb[1], sil.nb[2], sil.nb[3], sil.nott, sil.waits};
+            for (p = 0; p < 35u; p++)
+                ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
+            return 1;
+        }
         if (a[1] == 126u) {                             /* 10, 126: ms since the start, starts, missed periods; core 1: blocks, in time, late, very late, silent, refused, no answer, pauses */
             const uint32_t w[11] = {fm1_ms, felucca_dbg.boots, cpu_snap.miss, tcs.blocks, tcs.in_time, tcs.late, tcs.vlate, tcs.silent, tcs.refused, tcs.noanswer, tcs.pauses};
             for (p = 0; p < 55u; p++)
