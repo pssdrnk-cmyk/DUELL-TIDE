@@ -198,7 +198,7 @@ enum {                          /* per-track parameters */
                                                 * a record): P_COUNT and every format keep their size; the multi version and the project revision moved so no HOLD is read as a trim (a patch record: PTF_TR).
                                                 * 0..127 as P_LEVEL (F_DB, 112 = 0 dB), default 104. Not morphed (morph.c pins End B to A) */
     P_DKRLS,                                   /* DUELL DUCK (SPEC 5c.4; fx.c duck_*): the sidechain (P_COUNT 119, P_E0 111). P_DKCRV: the RELEASE's CURVE (LIN, EXP) */
-    P_DKSRC, P_DKRATE, P_DKTHR,                /* the trigger SOURCE (0 PUMP, 1 PART, 2 MIDI; the channel is the SIDECHAIN page's), then KNOB 2 by SRC: PUMP's RATE, PART's THRESHOLD (MIDI: none) (P_COUNT 122, P_E0 114) */
+    P_DKSRC, P_DKRATE, P_DKTHR,                /* the trigger SOURCE (0 PUMP, 1 PART, 2 MIDI; the channel and the note are the unit's: DUCK 1/2, MENU > MIDI), then KNOB 2 by SRC: PUMP's RATE, PART's THRESHOLD (MIDI: none) (P_COUNT 122, P_E0 114) */
     P_E2FLT, P_E2SHP,                          /* DUELL: ENV 2 DEST (the classic arrangement, SPEC 2.4): ENV 2's direct cutoff and shape depths, */
     P_L2PIT, P_L2FLT, P_L2SHP,                 /* LFO 2 DEST: LFO 2's pitch, cutoff, shape depths (as P_ED_* / P_LD_*; voice.c track_render) (P_COUNT 127, P_E0 119: the last ids
                                                 * MIDI LEARN's codes (ML_E0 120) and the 7-bit stores allow) */
@@ -216,7 +216,7 @@ enum {                          /* global parameters */
     G_BPM, G_SWING, G_CLOCK, G_TUNE,
     G_DTIME, G_DFDBK, G_DCOLOR, G_DMIX,
     G_RSIZE, G_RDAMP, G_CRATE, G_CDEPTH,
-    G_DMRATE, G_DMDEP, G_ROUTE, G_DMODE,   /* G_DMRATE / G_DMDEP / G_DMODE: the delay's modulation RATE and DEPTH and its MODE, on the ids of G_MIDI, G_SYNC and G_INFO (the stored ids do not move). G_ROUTE: MIDI IN, 0 PARTS (the parts' MIDI channels, GLO > MIDI; seq.c midi_pch), 1 SEL;
+    G_DMRATE, G_DMDEP, G_ROUTE, G_DMODE,   /* G_DMRATE / G_DMDEP / G_DMODE: the delay's modulation RATE and DEPTH and its MODE, on the ids of G_MIDI, G_SYNC and G_INFO (the stored ids do not move). G_ROUTE: MIDI IN, 0 PARTS (the parts' MIDI channels, MENU > MIDI; seq.c midi_pch), 1 SEL;
                                         * 2..4 (older: CH5-8 CH9-12 CH13-16) read as PARTS */
     G_SLOT, G_SHMOD, G_LOAD, G_SAVE,   /* G_SHMOD: SHIM's MOD, on the id of G_NAME */
     G_ENGSEL, G_RLOCUT,         /* G_ENGSEL: no page, the editor switches the engine with a SET of G_ENGSEL. G_RLOCUT (on the id of the unused
@@ -255,7 +255,7 @@ static const uint16_t BM_HZ[BM_N] = {40, 50, 63, 80, 100, 125, 160, 200, 250, 31
 /* the MASTER COMPRESSOR, the page COMP (GLO, after BASS MONO). Four more pseudo ids past the stored globals, like G_BM: G_CT THRESH (0..40 = -40 .. 0 dB),
  * G_CR RATIO (0 = 1:1, the stage is not run; 1.5 2 3 4 6 8 12 INF), G_CA ATTACK (0.1 .. 100 ms), G_CL RELEASE (20 ms .. 2 s). They live in song.cp[0..3] and are a DEVICE setting (not in a multi, not in the
  * project): packed in the settings record's `rsv` word (settings_persist.c; cmp_set). The tables below are the nominal times; fx.c holds the shift triples that realise them (comp_stage) */
-/* the sidechain's MIDI SETUP is a DEVICE setting, not part of a sound. GLO > SIDECHAIN: per part (K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE) the MIDI channel and the note
+/* the sidechain's MIDI SETUP is a DEVICE setting, not part of a sound. MENU > MIDI: per part (K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE) the MIDI channel and the note
  * that start the DUCK of a part whose DUCK SRC is MIDI (fx.c duck_note, sc_midi[]). Kept in the settings record (favorites.factory[15][14..17], 0 = the default; ui.c ui_sc_set), never in a patch, a multi or the
  * project, so a load leaves them alone; editable whatever the SRC is. Defaults: channel 10, note 36 (C2, the GM kick). The note 0 is ANY (every note of the channel) */
 #define SC_CH_DEF 9u
@@ -862,6 +862,12 @@ static __attribute__((noinline)) track_t *trk_sel(void) { return &trk[song.sel];
 #define MODS_PFX 8u              /* PART FX OFF: each part's DIST, INSERT, EQ and DUCK skipped after a ~22 ms crossfade (fx.c pfx_*) */
 #define MODS_ALL 15u
 static volatile uint8_t mods_off;
+/* MENU > MIDI > NOTES (UNIT / BOX): where the notes come from, a DEVICE setting (TIDE's own record: tide_ui.c TS_NOTES). 0 UNIT, the default: the unit is an instrument with an arp, steps, a
+ * scale and chord keys. 1 BOX: a sequencer outside plays it and the unit is the sound alone: a key or a MIDI note plays that one note, for as long as it is held. The arp and the steps are off as with
+ * MODULES' switches (ui.c mods_apply sets both bits), nothing latches (arp_hold), the scale reads CHROMATIC (seq.c scale_mask), no chord and no strum (chord.c chord_mode); their pages, their
+ * buttons and REC are gone from the panel (ui.c page_notes, ui_input.c). Nothing stored is touched: a sound, a multi and the pattern keep their arp, scale and chord, and with UNIT they play again.
+ * The RESO reverb keeps the global SCALE and ROOT it is tuned to (it is a sound, not a note) */
+static volatile uint8_t notes_box;
 /* BYPASS (web/EDITOR_PROTOCOL.md "BYPASS", command 89): TEMPORARY switches for sound design, never stored (not in a patch, a multi, a project, a backup or the morph), RAM only, all 0 at power on.
  * byp_m[part]: 6 module bits and 5 part-effect bits (BY_*); byp_sh: the shared effects (BYS_*). A part's bits clear when a sound loads into it (mod.c mod_legacy_move); byp_sh does not. A flag check per module, nothing more */
 #define BY_MULTI (1u << 0)       /* MULTI FILTER: the multimode filter stage passes the sound (voice.c, voice_chain.c) */
@@ -876,7 +882,7 @@ static volatile uint8_t mods_off;
 #define BY_DUCK  (1u << 9)       /* DUCKING */
 #define BY_SEND  (1u << 10)      /* the part's SENDS */
 #define BY_ALL   0x7FFu
-#define BYS_CHO  1u              /* the shared effects: CHORUS, DELAY, REVERB, STEREO MASTER (BASS MONO and WIDTH), COMPRESSOR */
+#define BYS_CHO  1u              /* the shared effects: CHORUS, DELAY, REVERB, the master stereo stage (BASS MONO and WIDTH), COMPRESSOR */
 #define BYS_DLY  2u
 #define BYS_REV  4u
 #define BYS_MST  8u
@@ -904,10 +910,13 @@ static inline int32_t arp_mode(const track_t *t)
  * keep, so no latch (0). HOLD ALL (2) latches the keys whatever the arp does. An arp whose own MODE is OFF: HOLD as stored (as ever) */
 static inline int32_t arp_hold(const track_t *t)
 {
-    int32_t h = t->p[P_AHOLD];
+    int32_t h = notes_box ? 0 : t->p[P_AHOLD];      /* (NOTES BOX: the box's note-off ends the note, whatever the sound's HOLD) */
     return h == 1 && t->p[P_AMODE] && !arp_mode(t) ? 0 : h;
 }
 
+/* the chord keys' TYPE as it acts now: the stored P_CHRD, or 0 (OFF) with NOTES on BOX */
+__attribute__((always_inline))   /* (on the audio path: never a call into the flash) */
+static inline int32_t chord_mode(const track_t *t) { return notes_box ? 0 : t->p[P_CHRD]; }
 /* ONE GLOBAL SCALE: SCALE and ROOT are settings of the instrument, not of a patch,
  * a part, a MULTI or a factory sound: scale_g (0 = CHROMATIC, the default; an unknown value reads as it) and root_g (0 = C), and the
  * OFF-SCALE KEYS setting offscale_g: OS_SNAP (the default) moves a key or MIDI note outside the scale to the NEAREST scale note (a tie

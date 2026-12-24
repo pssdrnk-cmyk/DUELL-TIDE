@@ -48,12 +48,7 @@ static int transition_ok(uint32_t page, uint32_t knob)
 int main(void)
 {
     int bad = 0;
-    uint32_t sidechain = glo_page(UINT32_MAX, GR_SCHAIN, UINT32_MAX);
     uint32_t modules = glo_page(SC_MODS, UINT32_MAX, UINT32_MAX);
-
-    prepare_jump(knob_test_page("DUCK 1/2"));
-    schain_jump(3u, 1);
-    bad += check("MIDI DUCK setup link commits SIDECHAIN and masks knob index", transition_ok(sidechain, 3u));
 
     prepare_jump(knob_test_page("FX"));
     off_knob(2u, 1);

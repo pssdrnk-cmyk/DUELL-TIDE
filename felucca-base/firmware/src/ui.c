@@ -112,7 +112,7 @@ static uint32_t up_gen;                      /* bumped on every patch store chan
 static void patch_save_do(uint32_t both);    /* SAVE held, OCT+: the sound over its slot (upreset.c) */
 static char save_nm[13] __attribute__((section(".pool")));   /* the SAVE dialog's RENAME (ui_name.c NK_SAVE_NAME): the name the saved record gets; "" = the sound's own (cleared when SAVE is held, and after the save) */
 static void patch_restore_do(uint32_t k);
-static void patch_restore_all_do(void);      /* SAVE > TOOLS: DELETE ALL MY SOUNDS */
+static void patch_restore_all_do(void);      /* MENU > SYSTEM > DELETE ALL MY SOUNDS */
 #include "favorites.c"
 #include "category.c"                   /* sound categories: PRESETS > LIST */
 /* MENU's two-valued settings (ui_menu.c MENU_FLAGS), a bit each in a byte no engine uses (as ui_layer.c layer_seen):
@@ -147,7 +147,7 @@ static void patch_restore_all_do(void);      /* SAVE > TOOLS: DELETE ALL MY SOUN
  * bit 1 CONTROL > STEP PREVIEW ON (ui_input.c cursor_move), bit 2 CONTROL > CHORD ENTRY ADD
  * (ui_input.c seq_entry). Bit 3: unused, ignored, never reused. Bit 4: CPU METER OFF.
  * Bit 5: the first-start GUIDE seen (ui_guide.c; no MENU row, no editor id). Bit 6: MODE RECALL ON (multi.c project_load;
- * MENU > CONTROL > MULTI LOAD SETS MODE). Bit 7: the one-time defaults applied (PREF_DEFAULTS, settings_persist.c settings_defaults).
+ * MENU > PANEL > MULTI LOAD SETS MODE). Bit 7: the one-time defaults applied (PREF_DEFAULTS, settings_persist.c settings_defaults).
  * Bit 0 (SCOPE MIX) is unused (the scope always draws OUT, after MASTER): ignored, kept as stored, never reused */
 #define ui_prefs2 (favorites.factory[15][24])
 #define PREF_X 0xFF0000u                       /* (menu_items.c MENU_FLAGS: a bit of ui_prefs2, << 16) */
@@ -160,7 +160,7 @@ static void patch_restore_all_do(void);      /* SAVE > TOOLS: DELETE ALL MY SOUN
 #define PREF_GUIDE_SEEN (0x20u << 16)          /* the first-start GUIDE was left (ui_guide.c); clear on a new unit and in every older setting (never
                                                 * written by older builds): the guide shows once after the splash. Not a MENU_FLAGS row: MENU > SYSTEM > GUIDE only replays it */
 #define GUIDE_N 5u                             /* .. its pages: SETUP 1/5, GUIDE 2/5 to 4/5, SETUP 5/5 (ui_guide.c) */
-/* MENU > CONTROL > HOME OPENS, the page the HOME button opens from another page and leaving the menu (go_main):
+/* MENU > PANEL > HOME OPENS, the page the HOME button opens from another page and leaving the menu (go_main):
  * 0 LAST (the default, every older setting: B16, owner 2026-11-22), the HOME page shown last (MORPH at power-on), 1 MODE, 2 MORPH
  * (a stored 2, the old MIXER, read as MORPH before too); [15][2], a byte no engine uses, saved with the settings;
  * an unknown code (3, the old OVERVIEW) reads as LAST, kept as stored until HOME OPENS is changed. HOME tapped on HOME's
@@ -217,12 +217,12 @@ static void rp_put(uint32_t f, uint32_t v)
  * an out-of-range byte reads as 0 / OFF and is kept as saved until the value is changed (ui_input.c mode_settings) */
 #define ui_mix_xf (favorites.factory[15][6])
 #define ui_mix_split (favorites.factory[15][7])
-/* GLO > MIDI's parts' MIDI channels (seq.c midi_pch), kept with the settings in two more bytes no engine uses: [15][0] part 1,
+/* MENU > MIDI: the parts' MIDI channels (seq.c midi_pch), kept with the settings in two more bytes no engine uses: [15][0] part 1,
  * [15][1] part 2; 0 (every older setting) = the default, channel 1 for part 1 and 2 for part 2, else the channel 1..16 (an unknown code
- * reads as the default and is kept as saved until changed: ui_input.c midi_ch_get). Not in the MULTIs (the device's, like the clock) */
+ * reads as the default and is kept as saved until changed: midi_ch_get). Not in the MULTIs (the device's, like the clock) */
 #define ui_midi_p1 (favorites.factory[15][0])
 #define ui_midi_p2 (favorites.factory[15][1])
-/* GLO > SIDECHAIN's MIDI setup (fx.c sc_midi, core.h SC_CH_DEF), the device's like the channels above: [15][14] part 1's channel, [15][15] its note, [15][16] part 2's channel, [15][17] its note
+/* The ducker's MIDI setup (MENU > MIDI, DUCK 1/2; fx.c sc_midi, core.h SC_CH_DEF), the device's like the channels above: [15][14] part 1's channel, [15][15] its note, [15][16] part 2's channel, [15][17] its note
  * (bytes no engine uses; a value out of range reads as the default). 0 = the default (every older setting); a channel is stored 1 + 0..15, a note 1 + 0..127 (0 = ANY).
  * Not in a patch, a multi or the project: a load never touches them (ui_input.c sc_get / sc_put / sc_sync) */
 #define ui_sc_set (&favorites.factory[15][14])
@@ -244,10 +244,10 @@ static uint8_t sync_reload;                  /* engine / preset / project / user
 #define CARD_X(c) (3 + 59 * (int32_t)(c))
 /* GRID layout (PAGES_V1_filter.png, env-lfo, engine; grid_on, ui_draw.c): the picture on top (rows 28..105), the four cards as a 2 x 2 grid of big values under it (rows 108..213),
  * the footer's second row only below them. The pages without the grid keep the four small cards and the tall panel. */
-static uint8_t grid_on;                       /* 1 template 1 (part pages), 2 MODULES / MIDI, 3 MODE, 4 MATRIX, 5 template 2 (ENGINE), 6 MIDI LEARN, 7 template 4 (MIXER), 8 unused (the list pages are template 9 area pages), 9 template 5 (SENDS), 10 template 7 (STEP: the big roll and four compact cards), 11 unused, 12 MODULES, 13 a module switched OFF, 14 template 8 (the CELL pages), 15 the ENGINE page of NOISE / GROUND: template 2's K1 row and template 8's cells, 16 template 9 (the AREA page: the knob-1 line, the big area rows 48 .. 149, one card row; ui_tokens.h UT_A_*, ui_draw.c area_rect; PERFORM through perf_pg, the QUICK SEQ layer, ARP 1/3 and 2/3, PARAMETER LOCKS, SEQUENCER, GLOBAL SCALE, CHORD, PATCHES, MULTIS, PATTERNS), 17 TOOLS (no cards, three rows drawn whole by ui_graph.c graph_tools in their own strips in screen rows) */
+static uint8_t grid_on;                       /* 1 template 1 (part pages), 2 unused, 3 MODE, 4 MATRIX, 5 template 2 (ENGINE), 6 unused, 7 template 4 (MIXER), 8 unused (the list pages are template 9 area pages), 9 template 5 (SENDS), 10 template 7 (STEP: the big roll and four compact cards), 11 unused, 12 MODULES, 13 a module switched OFF, 14 template 8 (the CELL pages), 15 the ENGINE page of NOISE / GROUND: template 2's K1 row and template 8's cells, 16 template 9 (the AREA page: the knob-1 line, the big area rows 48 .. 149, one card row; ui_tokens.h UT_A_*, ui_draw.c area_rect; PERFORM through perf_pg, the QUICK SEQ layer, ARP 1/3 and 2/3, PARAMETER LOCKS, SEQUENCER, GLOBAL SCALE, CHORD, PATCHES, MULTIS, PATTERNS) */
 static uint8_t perf_pg;                       /* the PERFORM page is on screen (set by ui_draw_page): its map starts at row 74 and is 112 rows tall, the footer's two hint lines take the rows under it */
-#define Y_GRAPH (grid_on == 16 ? UT_A_GR_Y : perf_pg ? 74 : grid_on == 6 ? 86 : grid_on == 5 || grid_on == 15 ? UT_T2_GR_Y : grid_on ? 27 : 76)   /* the panel (15: the engine list in the top cell's place; 16: the area page's big area, tested before perf_pg: PERFORM is an area page now) */
-#define H_GRAPH (grid_on == 16 ? UT_A_GR_H : perf_pg ? 112 : grid_on == 7 ? UT_T4_MUTE_Y + UT_T4_MUTE_H - 27 : grid_on == 6 ? 112 : grid_on == 5 ? UT_T2_GR_H : grid_on == 15 ? UT_T8E_H : TIDE_GRID3 ? 120 : grid_on ? 76 : 122)
+#define Y_GRAPH (grid_on == 16 ? UT_A_GR_Y : perf_pg ? 74 : grid_on == 5 || grid_on == 15 ? UT_T2_GR_Y : grid_on ? 27 : 76)   /* the panel (15: the engine list in the top cell's place; 16: the area page's big area, tested before perf_pg: PERFORM is an area page now) */
+#define H_GRAPH (grid_on == 16 ? UT_A_GR_H : perf_pg ? 112 : grid_on == 7 ? UT_T4_MUTE_Y + UT_T4_MUTE_H - 27 : grid_on == 5 ? UT_T2_GR_H : grid_on == 15 ? UT_T8E_H : TIDE_GRID3 ? 120 : grid_on ? 76 : 122)
 #define Y_FOOT 202
 #define H_FOOT 38
 
@@ -328,8 +328,8 @@ static __attribute__((noinline)) void ui_redraw(void) { ui.force = 1; }   /* the
 
 enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PAT,
        CF_INIT_SOUND, CF_CLEAR_MOTION, CF_RESTORE_ALL, CF_OVR_PSLOT,
-       CF_SAVE_OVER, CF_ERASE_ALL, CF_HOLD_PSLOT, CF_HOLD_MULTI };   /* ui.confirm: TOOLS' clears; SAVE over a used slot (CF_OVR_PROJ: a MULTI); a
-                          * pattern over the user's steps; SAVE > TOOLS' DELETE ALL MY SOUNDS (CF_RESTORE_ALL); PATTERNS: SAVE over a used slot;
+       CF_SAVE_OVER, CF_ERASE_ALL, CF_HOLD_PSLOT, CF_HOLD_MULTI, CF_CLEAR_LEARN };   /* ui.confirm: the clears; SAVE over a used slot (CF_OVR_PROJ: a MULTI); a
+                          * pattern over the user's steps; MENU > SYSTEM > DELETE ALL MY SOUNDS (CF_RESTORE_ALL), MENU > AUDIO > INITIALIZE SOUND, MENU > MIDI > CLEAR LEARNED; PATTERNS: SAVE over a used slot;
                           * one; CF_ERASE_ALL: MENU > SYSTEM > ERASE DATA (opened in the menu, drawn over it; erase_data.c); SAVE held: the sound over a patch slot (CF_SAVE_OVER, confirm_trk the part, 2 both; ui.svs the slot, K1 picks it);
                                                    * SAVE held on PATTERNS / MULTIS: the slot picked over itself under its own name (CF_HOLD_PSLOT / CF_HOLD_MULTI) */
 
@@ -356,7 +356,7 @@ enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PA
  * mods_apply copies them to the audio side every frame (ui_input; an import or an editor restore takes effect there too); a change made
  * on the page is saved ~2 s later (morph_settings' timer, ui.mset_dirty) */
 #define MODS_SHIFT 1u
-/* MENU > CONTROL > PERF LEAVE (FADE / KEEP): bit 5 of the same byte, set = KEEP. FADE (the default, a clear bit: a new unit, ERASE DATA and every
+/* MENU > PANEL > PERF LEAVE (FADE / KEEP): bit 5 of the same byte, set = KEEP. FADE (the default, a clear bit: a new unit, ERASE DATA and every
  * older record, settings_defaults clears bits 1..7 once): leaving PERFORM, and a sound / multi load, glide PERFORM's live SPACE and KILL back to neutral
  * (ui_perform.c perf_fade_*); KEEP: they stay as they are. A device setting, never in a patch or multi */
 #define PERF_KEEP_BIT 0x20u
@@ -366,8 +366,8 @@ enum { CF_NONE, CF_CLEAR_SEQ, CF_CLEAR_TRK, CF_OVR_PROJ, CF_OVR_USER, CF_LOAD_PA
 #define NOTES_OFF_BIT 0x01u
 static uint32_t notes_show_on(void) { return (ui_notes_off & NOTES_OFF_BIT) == 0u; }
 #if DUELL_VELO
-#define KEYVEL_ON_BIT 0x40u         /* MENU > CONTROL > KEY VELOCITY ON (sense.c sense_enable); bit 6 of the same byte, set = ON: a clear bit (a new unit, ERASE DATA, every older record) = OFF, the default */
-/* MENU > CONTROL > AFTERTOUCH ON / OFF, on its own line (sense.c sense_at_enable): bit 7 of the same byte, set = OFF; a clear bit (a new unit, ERASE DATA,
+#define KEYVEL_ON_BIT 0x40u         /* MENU > PANEL > KEY VELOCITY ON (sense.c sense_enable); bit 6 of the same byte, set = ON: a clear bit (a new unit, ERASE DATA, every older record) = OFF, the default */
+/* MENU > PANEL > AFTERTOUCH ON / OFF, on its own line (sense.c sense_at_enable): bit 7 of the same byte, set = OFF; a clear bit (a new unit, ERASE DATA,
  * every older record) = ON, the default (KEY VELOCITY is OFF by default). Aftertouch is the matrix source AT; with the line OFF the keys send no channel pressure, KEY VELOCITY is unaffected */
 #define AFTERT_OFF_BIT 0x80u
 static uint32_t keyvel_on(void) { return (ui_idle & KEYVEL_ON_BIT) != 0u; }
@@ -397,7 +397,15 @@ static uint32_t usb_audio_get(void) { return (ui_runkeep & 0xF8u) == (UAUD_TAG |
 static uint32_t mods_keep_get(void) { return ((uint32_t)ui_runkeep >> RUNKEEP_SHIFT) & 3u; }
 static void mods_apply(void)
 {
-    mods_off = (uint8_t)mods_get();
+    static uint8_t seen;                               /* (NOTES as this saw it last: a change by the MENU, the editor or a restored backup) */
+    if (seen != notes_box) {
+        seen = notes_box;
+        scale_gen++;                                   /* (the scale acts, or reads CHROMATIC: seq.c rebuilds what the arp holds) */
+        if (seen)
+            song.rec = rec_wait = 0;                   /* (nothing records: REC is not there to end it) */
+        ui_redraw();
+    }
+    mods_off = (uint8_t)(mods_get() | (notes_box ? MODS_ARP | MODS_SEQ : 0u));   /* (NOTES BOX: the arp and the steps rest, whatever their switches say; the switches are kept) */
     mods_keep = (uint8_t)(mods_keep_get() & ~(mods_get() & 3u));   /* (OFF wins: a module that is OFF keeps nothing) */
 }
 /* the card k's value (0 ARP, 1 SEQ): 0 OFF, 1 FOLLOWS PATCH, 2 KEEPS RUNNING */
@@ -435,7 +443,7 @@ static void mods_run_put(uint32_t k, uint32_t v)       /* k 0 ARP, 1 SEQ; v as m
 static const char *const MODS_NAME[4] = {"ARP", "SEQ", "SENDS", "PART FX"};
 static const char *const MODS_FULL[4] = {"MODULES: ARP OFF", "MODULES: SEQ OFF", "MODULES: SENDS OFF", "MODULES: PART FX OFF"};
 /* the module a parameter belongs to (MODS_*; 0: none): glob a song.g id, else a part's. SENDS: the three sends and the CHORUS, DELAY 1/2,
- * 2/2 and REVERB pages' globals; PART FX: DIST, INSERT, EQ, DUCK (its MIDI channel and note are the device's: GLO > SIDECHAIN); ARP: the arp's nine; SEQ: the
+ * 2/2 and REVERB pages' globals; PART FX: DIST, INSERT, EQ, DUCK (its MIDI channel and note are the device's: MENU > MIDI); ARP: the arp's nine; SEQ: the
  * steps' DIV and SWING (they only time the playback; LEN and GATE also serve the editing and STEP PREVIEW) */
 static uint32_t mods_of(uint32_t glob, uint32_t id)
 {
@@ -492,16 +500,16 @@ static uint32_t mods_fade_vp(const int16_t *vp)
     return 0;
 }
 /* The module (MODS_*) whose switch in GLO > MODULES is OFF and whose function page pg is: such a page shows only a notice (ui_graph.c graph_off) and every knob of it jumps to MODULES
- * (ui_input.c off_knob); 0 for every other page and while the module is on. ARP: the ARP pages; SEQ: STEP, PARAMETER LOCKS, PATTERNS; SENDS: CHORUS, DELAY 1/2, 2/2, REVERB, SHIMMER,
- * the part's SEND FX; PART FX: the part's FX, INSERT, EQ, DUCK pages and GLO's SIDECHAIN (the quick layers ARP and SEQ: off_layer, ui_draw.c) */
+ * (ui_input.c off_knob); 0 for every other page and while the module is on. ARP: the ARP pages; SEQ: STEP, PARAMETER LOCKS, PATTERNS; SENDS: CHORUS + STEREO in DUEL (else its BASS MONO and WIDTH stay), DELAY 1/2, 2/2, REVERB, SHIMMER,
+ * the part's SEND FX; PART FX: the part's FX, INSERT, EQ, DUCK pages (the quick layers ARP and SEQ: off_layer, ui_draw.c) */
 static uint32_t off_module(const page_t *pg)
 {
     uint32_t b = 0;
     if (pg->scope == SC_PERF)
         return 0;
     if (pg->fam == FAM_GLO && pg->scope == SC_GLOBAL)
-        b = mods_of(1, pg->id[0]) == MODS_SENDS ? MODS_SENDS : 0u;
-    else if ((pg->fam == FAM_FX && pg->scope == SC_TRACK) || pg->graph == GR_SCHAIN)
+        b = mods_of(1, pg->id[0]) == MODS_SENDS && !(pg->id[2] == G_BM && duell_mode != DM_SPLIT) ? MODS_SENDS : 0u;
+    else if (pg->fam == FAM_FX && pg->scope == SC_TRACK)
         b = MODS_PFX;
     else if (pg->fam == FAM_ARP)
         b = MODS_ARP;
@@ -633,7 +641,7 @@ static const page_t *page_over;   /* a quick layer's own four knobs (ui_layer.c)
 static const page_t *cur_page(void) { return page_over ? page_over : ui.perf ? &PERF_PAGE : &PAGES[ui.page]; }
 /* PERFORM (ui_perform.c) ends: every way off its page (another page, HOME, the menu's HOME) comes here; FILTER back to its
  * neutral place (SPACE and DEPTH stay) */
-/* PERF LEAVE (MENU > CONTROL; ui.c perf_keep): FADE (default) glides PERFORM's two live values, SPACE (perf_space) and KILL (perf_filt),
+/* PERF LEAVE (MENU > PANEL; ui.c perf_keep): FADE (default) glides PERFORM's two live values, SPACE (perf_space) and KILL (perf_filt),
  * to 0 when PERFORM is left and when a sound or multi is loaded: one step (1 of 200) every 4 ms, so at most 0.4 s from the ends, in a smooth
  * line (SPACE's own glide in fx.c and KILL's ramps in perform.c follow it: no click). SPACE is also the MIXER's third card: it is faded only
  * if PERFORM moved it (perf_sp_live: turned while PERFORM was on; a multi load always), so a SPACE set on the MIXER alone stays when PERFORM
@@ -708,13 +716,15 @@ enum { LAYER_NONE, LAYER_RES, LAYER_GLO, LAYER_EDIT, LAYER_SEQ, LAYER_REC,
 static uint32_t off_layer(uint32_t l) { return l == LAYER_ARP ? (mods_off & MODS_ARP) : l == LAYER_SEQ ? (mods_off & MODS_SEQ) : 0u; }
 static void draw_layer(void);
 static int glo_pg(void);                              /* (ui_layer.c: GLO's main page shown) */
-static uint32_t midi_ch_get(uint32_t k);              /* (ui_input.c: part k's MIDI channel, 0..15) */
+static uint32_t midi_ch_get(uint32_t k);              /* (below: part k's MIDI channel, 0..15) */
 static const char *layer_head(void);
 static int layer_locked(void);
 static void layer_foot_title(char *nm, char *ct);   /* the footer's page name and number for a layer (ui_layer.c) */
 static uint32_t layer_leds(uint32_t *br);
 static uint32_t layer_btn(void);
 
+/* a page about the notes the unit plays by itself (ARP, STEP, PARAMETER LOCKS, SCALE, CHORD, PATTERNS): with MENU > MIDI > NOTES on BOX it is not in the page order */
+static int page_notes(const page_t *pg) { return pg->fam == FAM_ARP || pg->fam == FAM_SEQ || pg->fam == FAM_SCL || pg->graph == GR_PATS; }
 static int page_twin_sub(uint32_t i) { return PAGES[i].vis == VIS_TWIN; }   /* TWIN MOD, TWIN CHAIN: the pages that exist only while filter 2's TYPE is not OFF */
 static int page_empty(const page_t *pg);              /* (ui_draw.c: a CELL page with no card to show) */
 /* Whether PAGES[i] is in the page order: a page that would show no card at all is not (DUCK 2/2 with SOURCE OFF; DUCK 1/2 and 2/2 of the part the other part ducks), and
@@ -722,7 +732,7 @@ static int page_empty(const page_t *pg);              /* (ui_draw.c: a CELL page
 static int page_visible(uint32_t i)
 {
     const page_t *pg = &PAGES[i];
-    if (page_empty(pg))
+    if (page_empty(pg) || (notes_box && page_notes(pg)))
         return 0;
     switch (pg->vis) {
     case VIS_SHIM:
@@ -779,7 +789,6 @@ static const scope_ops_t SCOPE_OPS[] = {
     {SC_PERF, 0x0Fu, 0, perf_knob, reset_perf},
     {SC_TEST, 0x0Fu, 0, TEST_KNOB, 0},
     {SC_SCALE, 0x07u, 1, scale_knob, reset_scale},     /* K1 SCALE, K2 ROOT, K3 OFF-SCALE; K4 is an empty column */
-    {SC_MIDI, 0x0Fu, 0, 0, reset_midi},                /* (its knobs: the page's id slots decide, edit_param) */
     {SC_MODS, 0x0Fu, 12, mods_knob, reset_mods},
     {SC_GMIX, 0x0Fu, 0, glo_knob, reset_glo},          /* GLO's MIXER: LEVEL 1, LEVEL 2, PAN 1, PAN 2 */
     {SC_STEP, 0x0Fu, 0, step_edit, 0},
@@ -963,7 +972,7 @@ static void open_family(uint32_t fam)
 }
 
 /* The main page. HOME's round is MORPH, MORPH SET, MODE (FAM_TRK's pages, in PAGES order; the MIXER is GLO's); a tap of HOME from another page and leaving the menu open the page
- * MENU > CONTROL > HOME OPENS says (ui_home_pg: LAST, the HOME page shown last, unless changed); power-on MORPH (none shown yet) */
+ * MENU > PANEL > HOME OPENS says (ui_home_pg: LAST, the HOME page shown last, unless changed); power-on MORPH (none shown yet) */
 static void go_main_to(uint32_t want)
 {
     uint32_t i = ui.fam_last[FAM_TRK];
@@ -1276,7 +1285,7 @@ static void scale_sync(void)
     }
     scale_last = scale_pack();
 }
-/* GLO > SIDECHAIN: the MIDI setup of the ducker (fx.c sc_midi) <-> its settings bytes (ui.c ui_sc_set): i = 0 part 1's channel (0..15), 1 its note (0 ANY .. 127), 2 part 2's channel, 3 its note */
+/* The MIDI setup of the ducker (MENU > MIDI, DUCK 1/2; fx.c sc_midi) <-> its settings bytes (ui.c ui_sc_set): i = 0 part 1's channel (0..15), 1 its note (0 ANY .. 127), 2 part 2's channel, 3 its note */
 static uint32_t sc_get(uint32_t i)
 {
     uint32_t b = ui_sc_set[i & 3u];
@@ -1292,6 +1301,45 @@ static void sc_put(uint32_t i, uint32_t v)
     sc_midi[i & 3u] = (uint8_t)v;
     ui.mset_dirty = 1;
     ui.mset_t = fm1_ms;
+}
+/* MENU > MIDI: the parts' MIDI channels (seq.c midi_pch) <-> their settings bytes (ui.c ui_midi_p1 / ui_midi_p2: 0 = the default, part 1
+ * channel 1, part 2 channel 2; else the channel 1..16). A byte changed from outside (power-on, a settings import) is read here; a change
+ * made on the page is written and saved ~2 s after the last one (morph_settings' timer) */
+static uint32_t midi_ch_get(uint32_t k)
+{
+    uint32_t b = k ? ui_midi_p2 : ui_midi_p1;
+    return b >= 1u && b <= 16u ? b - 1u : k;
+}
+static void midi_ch_sync(void)
+{
+    uint32_t k;
+    for (k = 0; k < 2u; k++)
+        if (midi_pch[k] != midi_ch_get(k))
+            midi_pch[k] = (uint8_t)midi_ch_get(k);
+    for (k = 0; k < 4u; k++)
+        if (sc_midi[k] != sc_get(k))
+            sc_midi[k] = (uint8_t)sc_get(k);
+}
+static void midi_ch_put(uint32_t k, uint32_t ch)
+{
+    uint8_t *b = k ? &ui_midi_p2 : &ui_midi_p1;
+    if (ch > 15u || *b == (uint8_t)(ch + 1u))
+        return;
+    *b = (uint8_t)(ch + 1u);
+    midi_pch[k] = (uint8_t)ch;
+    ui.mset_dirty = 1;
+    ui.mset_t = fm1_ms;
+}
+/* DUCK 1/2's CHANNEL and NOTE cards (params.c sc_ed: vp points there): the value v as the card shows it -> the setting; 1: it was one of them */
+static int sc_ed_put(const int16_t *vp, int32_t v)
+{
+    uint32_t i;
+    for (i = 0; i < 4u; i++)
+        if (vp == &sc_ed[i]) {
+            sc_put(i, (uint32_t)((i & 1u) ? v : v - 1));
+            return 1;
+        }
+    return 0;
 }
 /* COMP (the master compressor; fx.c comp_stage): song.cp[] (THRESH, RATIO, ATTACK, RELEASE; core.h G_CT .. G_CL) <-> the settings record's word cmp_set (settings_persist.c:
  * the `rsv` field), a DEVICE setting: no multi, no project, no patch holds it, and a load never touches it. The word is 0xC8 << 24 | thr | ratio << 6 | atk << 10 (7 bits) | rel << 17 (7 bits) (the older tag 0xC7 reads as the defaults);
@@ -2238,20 +2286,19 @@ static void track_select(uint32_t i)
 }
 
 #include "ui_events.c"                            /* SEQ > PARAMETER LOCKS: locks, events, CHANCE, RATCH as a list (an action page) */
-#include "midi_learn.c"                           /* MIDI LEARN: GLO + D4, a knob, a CC */
+#include "midi_learn.c"                           /* MIDI LEARN (MENU > MIDI): a knob, a CC */
 
 /* ---------------------------------------------------- action pages --- */
-/* Pages whose purpose is an action (SAVE > USER, PATTERNS, PROJECT, TOOLS, SEQ > PARAMETER LOCKS): the knobs pick,
+/* Pages whose purpose is an action (PATTERNS, MULTIS, SEQ > PARAMETER LOCKS): the knobs pick,
  * OCT+ does it, OCT- cancels the picked action or goes HOME (ui_input.c). There OCT- / OCT+ do not
  * shift the octave */
-static int go_id(uint32_t id) { return id == G_LOAD || id == G_SAVE || id == G_INITSND; }
+static int go_id(uint32_t id) { return id == G_LOAD || id == G_SAVE; }
 
 static uint32_t act_cols(void)                   /* the columns that are actions, a bit each; 0 = not such a page */
 {
     const page_t *pg = cur_page();
     uint32_t c, m = 0;
     if (pg->graph == GR_EVENTS) return 16u;     /* PARAMETER LOCKS: no knob is an action; OCT+ by the row (ev_oct) */
-    if (pg->graph == GR_TOOLS) return up_count() ? 3u : 1u;   /* INIT (the sound), RESTORE (all slots; none when none holds a saved sound) */
     if (pg->graph == GR_PATS)
         return 6u;                               /* LOAD SAVE (K2, K3: a pattern slot P1..P16) */
     if (pg->graph == GR_SLOTS)
@@ -2274,13 +2321,9 @@ static const char *act_name(uint32_t c)          /* column c's action (the foote
 {
     uint32_t id = cur_page()->id[c & 3u];
     if (cur_page()->graph == GR_EVENTS) return ev_act_name();
-    if (cur_page()->graph == GR_TOOLS) {
-        static const char *const actions[] = {"INIT", "RESTORE", "", ""};
-        return actions[c & 3u];
-    }
     if (cur_page()->graph == GR_PATS || cur_page()->graph == GR_SLOTS)
         return c == 2u ? "SAVE" : "ON";   /* K2 LOAD, K3 SAVE */
-    return id == G_INITSND ? "INIT" : id == G_LOAD ? "ON" : "SAVE";
+    return id == G_LOAD ? "ON" : "SAVE";
 }
 
 /* the picked action would do something now (OCT+ breathes): another pattern, a saved slot, stopped for
@@ -2291,8 +2334,6 @@ static int act_ready(void)
     if (!c--)
         return 0;
     if (cur_page()->graph == GR_EVENTS) return ev_act_ready();
-    if (cur_page()->graph == GR_TOOLS)                  /* one case per column: INIT, RESTORE ALL */
-        return c == 0u ? 1 : up_count() > 0u;
     if (cur_page()->graph == GR_PATS) {                 /* LOAD: another pattern; SAVE: any slot */
         if (c == 2u) return 1;
         return pat_last[s] != pat_pick() + 1u || steps_sig(TSEL) != pat_sig[s];

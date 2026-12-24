@@ -486,7 +486,7 @@ static int global_scale(void)
         scale_sync();
         ok &= scale_g == 7 && root_g == 5 && offscale_g == OS_PLAY; }
     bad += check("settings: SCALE, ROOT and OFF-SCALE round trip", ok);
-    bad += check("MENU > CONTROL has no SCALE LINK row", menu_n(MI_HOMEPG) == (uint32_t)HP_COUNT && MI_TAB[MI_CLICK] == MTAB_AUDIO);
+    bad += check("MENU > PANEL has no SCALE LINK row", menu_n(MI_HOMEPG) == (uint32_t)HP_COUNT && MI_TAB[MI_CLICK] == MTAB_AUDIO);
     reset();
     scale_g = 0; root_g = 0; offscale_g = OS_SNAP;
     /* SNAP: the nearest scale note, a tie goes down; PLAY passes; CHROMATIC has nothing to snap */

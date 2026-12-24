@@ -1920,7 +1920,7 @@ def measure_velocity(a, out, ask, source=None) -> tuple[int, str]:
     k = kit()
     vm = k["velo_midi"]
     plan = vm.build_plan()
-    print("KEY VELOCITY session: the unit must run the normal firmware with MENU > CONTROL > KEY VELOCITY ON and the play screen showing; OCT at its middle.\n"
+    print("KEY VELOCITY session: the unit must run the normal firmware with MENU > PANEL > KEY VELOCITY ON and the play screen showing; OCT at its middle.\n"
           f"{len(plan)} steps, about {sum(s['n'] for s in plan)} presses. For each step press the key as asked; the next step begins by itself.", file=out)
     if not a.yes and not ask("Start? [y/N] "):
         print("cancelled", file=out)

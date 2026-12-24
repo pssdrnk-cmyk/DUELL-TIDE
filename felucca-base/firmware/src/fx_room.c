@@ -28,7 +28,7 @@ static __attribute__((noinline)) void room_feed(uint32_t n)
 }
 
 /* KICK DUCK: the kick pushes the tails down and lets them come back, so the room breathes with it. What ducks: the delay's return and the reverb's (with their sides), not the
- * dry parts and not the chorus. What starts it: every note-on a part's SIDECHAIN channel and note names (GLO > SIDECHAIN, sc_midi: channel 10, note 36 on a new unit), whatever
+ * dry parts and not the chorus. What starts it: every note-on a part's SIDECHAIN channel and note names (MENU > MIDI, sc_midi: channel 10, note 36 on a new unit), whatever
  * the part's own DUCK SRC is; in STEREO and LAYER either part's, in DUEL part 1's for bus A, part 2's for bus B. One depth for the unit (core.h G_KD, song.rm[1], a device
  * setting; kd_sel): 0..100 %, 65 % = -9 dB at the kick. The way: down in 4 blocks (3 ms), back in 200 ms on a smoothstep (it lingers, then swells: no gate). A second kick on
  * the way goes down again from where it is.

@@ -167,7 +167,7 @@ _Static_assert(sizeof rev_comb / 2u >= SP_LEN && sizeof rev_u.sp / 4u >= 4u * (S
 #define SH_OGATE 2                       /* the output's */
 #define RS_LEN 1024u                     /* each comb's line, in rev_comb: down to ~43 Hz */
 _Static_assert(sizeof rev_comb / 2u >= 4u * RS_LEN, "RESO in ROOM's buffers");
-static uint32_t scale_mask(const track_t *t);           /* seq.c */
+static inline uint32_t scale_set_mask(void);                   /* seq.c */
 
 /* HALL (G_RTYPE 2, 1.2): a smooth, dense, stereo reverb, again in ROOM's buffers (its few states and one block
  * of work in the pool, no .bss). ROOM's 4 combs each ring on their own (the metallic tone); here every echo
@@ -2741,7 +2741,7 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
 
 /* DUELL DUCK (SPEC 5c.4): the part's sidechain; the trigger is ONE setting, SRC (P_DKSRC: 0 PUMP, 1 PART, 2 MIDI; two pages,
  * DUCK 1: SRC, the context knob RATE / THR of the SRC (params.c duck_ctx_id; MIDI has none), DEPTH, ATK; DUCK 2: RLS, CURVE EXP / LIN).
- * With SRC MIDI: a note-on on the part's SIDECHAIN channel (sc_midi, GLO > SIDECHAIN: a device setting, not part of the sound) whose note is the
+ * With SRC MIDI: a note-on on the part's SIDECHAIN channel (sc_midi, MENU > MIDI: a device setting, not part of the sound) whose note is the
  * part's SIDECHAIN NOTE (0 ANY, n the note n: 1..127) starts the envelope (duck_st, mod.c): the gain goes down by DEPTH % in ATK ms (a
  * ramp), then comes back to full in RLS ms: CURVE EXP (the default, a pump's release: a share of what is left of the reduction
  * every sample, fast at first and settling smoothly, 3 time constants in RLS) or LIN (a straight line in the gain, the earlier
@@ -3699,7 +3699,7 @@ static __attribute__((noinline)) void mix_master(int32_t *out, uint32_t n, int p
         mg = PERF_MG;
     }
     uint32_t wds = wd_sel, bms = bm_sel, ccf = cmp_cfg;
-    if (byp_sh & BYS_MST) {                             /* BYPASS of STEREO MASTER (WIDTH and BASS MONO) and of the COMPRESSOR: the stage's setting reads as neutral for this block, so its own fade takes it out and back in (no click) */
+    if (byp_sh & BYS_MST) {                             /* BYPASS of the master stereo stage (WIDTH and BASS MONO) and of the COMPRESSOR: the stage's setting reads as neutral for this block, so its own fade takes it out and back in (no click) */
         wd_sel = 100;
         bm_sel = 0;
     }

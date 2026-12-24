@@ -1574,7 +1574,7 @@ int main(void)
     }
 
 
-    /* 0.2.11: MENU > CONTROL > MODE RECALL (KEEP by default): a multi load leaves the unit's MODE; LOAD sets the one saved in the multi */
+    /* 0.2.11: MENU > PANEL > MODE RECALL (KEEP by default): a multi load leaves the unit's MODE; LOAD sets the one saved in the multi */
     {
         static const uint8_t MODES[3] = {DM_LAYER, DM_SPLIT, DM_STEREO};
         static persist_t pb;
@@ -1582,8 +1582,8 @@ int main(void)
         memset(nor, 0xFF, sizeof nor);
         power_cycle();
         ok = !(ui_prefs2 & (PREF_MODE_RECALL >> 16)) && menu_get(MI_MODERECALL) == 0u && str_eq(menu_vname(MI_MODERECALL, 0), "KEEPS PLAY MODE") &&
-             str_eq(menu_vname(MI_MODERECALL, 1), "SETS PLAY MODE") && str_eq(MI_NAME[MI_MODERECALL], "MULTI LOAD") && MI_TAB[MI_MODERECALL] == MTAB_CONTROL;
-        ck("MODE RECALL (0.2.14: MULTI LOAD KEEPS MODE / SETS MODE): KEEP by default (CONTROL tab)", ok);
+             str_eq(menu_vname(MI_MODERECALL, 1), "SETS PLAY MODE") && str_eq(MI_NAME[MI_MODERECALL], "MULTI LOAD") && MI_TAB[MI_MODERECALL] == MTAB_PANEL;
+        ck("MODE RECALL (0.2.14: MULTI LOAD KEEPS MODE / SETS MODE): KEEP by default (PANEL tab)", ok);
         ok = 1;
         for (m = 0; m < 3u; m++)                      /* KEEP: M01, M02, M04 (all LAYER): the mode stays */
             for (k = 0; k < 3u; k++) {

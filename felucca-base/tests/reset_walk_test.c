@@ -62,7 +62,7 @@ static int walkable(uint32_t i)
 {
     const page_t *pg = &PAGES[i];
     if (pg->scope == SC_STEP || pg->scope == SC_TEST || pg->graph == GR_EVENTS || pg->graph == GR_ENGINE || pg->graph == GR_BROWSE || pg->graph == GR_PATS ||
-        pg->graph == GR_SLOTS || pg->graph == GR_TOOLS || pg->graph == GR_FMOP || pg->graph == GR_FMOP2 || pg->graph == GR_FMENV)
+        pg->graph == GR_SLOTS || pg->graph == GR_FMOP || pg->graph == GR_FMOP2 || pg->graph == GR_FMENV)
         return 0;
     return 1;
 }

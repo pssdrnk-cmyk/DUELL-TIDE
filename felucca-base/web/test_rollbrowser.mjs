@@ -207,7 +207,7 @@ for (const [W, H] of [[1920, 1080], [1280, 720]]) {
       return JSON.stringify([...col.querySelectorAll('.colbody section.card')].map((x) => ({ t: x.querySelector('h3 .ttl')?.textContent ?? '', labs: [...x.querySelectorAll('.cell:not(.gone) .lab')].map((l) => l.textContent) }))); })()`));
     const eng = await tabs("filter"), eng0 = await tabs("engine"), env = await tabs("envelope"), lfo = await tabs("lfo"), mod = [...env, ...lfo], own2 = false;   /* (cloud job J: no engine keeps a filter of its own) */
     // DUELL 1.1 (owner items 12, 23): no MULTI CUTOFF MOD box any more: its four amounts are inside MULTI FILTER (web/editor/app.js tab "filter")
-    // (its knob numbers lead the labels: "1CUTOFF"; 1.1 dropped the LFO 2 cutoff depth: params.c MULTI FILTER 2/2 K4)
+    // (its knob numbers lead the labels: "1CUTOFF"; 1.1 dropped the LFO 2 cutoff depth: no unit page has it)
     const mf = eng.find((x) => x.t === "MULTI FILTER"), ml = (mf?.labs ?? []).map((l) => l.replace(/^\d/, ""));
     ok(!!mf && ml.join() === "CUTOFF,RESONANCE,MODE,SLOPE,KEY TRACK,FILTER ENV DEPTH,LFO 1 DEPTH" && !eng.some((x) => x.t === "MULTI CUTOFF MOD") && !own2,
        `FILTER tab (cloud job I: the ENGINE tab's filter section moved here), part ${p + 1}: ${eng.map((x) => x.t).join(" > ")}; MULTI FILTER ${mf?.labs.join(" ")}`);

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Felucca menu (HOME held): its rows in tabs (DISPLAY CONTROL AUDIO MIDI SYSTEM; SELECT
  * walks the rows across the tabs, SPEC 1.1a; no scrolling), the rows in menu_items.c (the settings, shared with the editor's
- * MENU_DESC / MENU_SET; TUNE and MIDI IN, the project's). No BACK row: HOME closes it (ui_input.c). The two-valued
+ * MENU_DESC / MENU_SET; TUNE and MIDI IN, the project's). A message shows in the header, in the title's place. No BACK row: HOME closes it (ui_input.c). The two-valued
  * rows are bits of ui_prefs (MENU_FLAGS). In ABOUT KNOB 1 scrolls through all credits and SELECT jumps between its sections (
  * OCT- back to the tabs).
  * ui.menu: 1 the tabs, 2 ABOUT (information and credits: the firmware, the USB link and the CPU readings),
@@ -465,7 +465,7 @@ static int32_t about_section(int32_t cur, int32_t s)
 static void menu_head(void)
 {
     cv_begin(240, H_HEAD, T_BG);
-    head_title_draw(ui.menu == 2 ? "ABOUT" : "MENU", 1);
+    head_title_draw(ui.msg_t ? ui.msg : ui.menu == 2 ? "ABOUT" : "MENU", 1);
     cv_blit(0, Y_HEAD);
 }
 
@@ -477,9 +477,9 @@ static void menu_head(void)
  *                   (mt_follow), the gaps kept
  *   rows    59..    one SURF panel, a row a label and its value, 1 px rules
  *                   between them; the selected row THEME with INK, as the browser's. A value THEME (M) at the right,
- *                   ON / OFF as a switch, COLOR its palette's five colours, BUTTON MAP, TEST, GUIDE, ABOUT and ERASE DATA a
+ *                   ON / OFF as a switch, COLOR its palette's five colours, BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA and the rows that ask first (what they act on before it) a
  *                   chevron (OCT+ opens them); the labels in M too (a list's rows). rows of one or two units
- *                   (a two-line label), at most MPAGE_UNITS a page; a tab with more has pages ("CONTROL 1/2" in its pill)
+ *                   (a two-line label), at most MPAGE_UNITS a page; a tab with more has pages (their number at the bottom right)
  *   keys   224      SELECT ROW and, on a row with a value, KNOB 1 VALUE (SPEC 1.1a: no OCT / HOME keycap; OCT+ still opens
  *                   BUTTON MAP / TEST / ABOUT, OCT- goes back, HOME closes, unadvertised)
  * Drawn in two bands (the canvas holds 124 rows) split in a gap between two rows; while the tabs slide only their
@@ -491,7 +491,7 @@ static void menu_head(void)
 #define MT_NX 24                                       /* the name's pen in the one shown; 10 px after it */
 #define MT_X0 4                                        /* the tab bar: the panel's own width (x 4 .. 235) */
 #define MT_X1 236
-#define MT_PAD 4                                       /* a tab's air each side of its name (S 15: the four names are 196 px, with 8 px of air each 228 of the 232) */
+#define MT_PAD 3                                       /* a tab's air each side of its name (S 15: the five names are 201 px, with 6 px of air each 231 of the 232) */
 #define MT_GAP 5                                       /* between two tabs, always (the bar centred in MT_X0..MT_X1; five
                                                         * tabs: 5) */
 #define MT_ONE 64                                      /* mt.pos per tab */
@@ -528,7 +528,7 @@ static void mt_follow(void)
     mt.frame = ui.frame;
 }
 #define M_SEL ux_mix(T_BASE, T_TEXT, 22)                /* the picked row / tab: a neutral lift of the card */
-/* PAGES_V2_menu.png: four text tabs, no icons, the shown one lifted; x, width of each (a[k]: always whole) */
+/* PAGES_V2_menu.png: text tabs, no icons, the shown one lifted; x, width of each (a[k]: always whole) */
 static void mt_layout(int32_t *a, int32_t *x, int32_t *w)
 {
     uint32_t k;
@@ -608,7 +608,15 @@ static void menu_row(uint32_t row)
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
         cv_text_on(MR_LX, vy, &AF_M, l1, fg, bg);
     }
-    if (!menu_valued(row)) {                           /* BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA: OCT+ opens them */
+    if (!menu_valued(row)) {                           /* BUTTON MAP, TEST, GUIDE, ABOUT, ERASE DATA, the rows that ask first: OCT+ opens them */
+        if (MI_ASK(row)) {                             /* (what it acts on; nothing: NONE, no chevron) */
+            char b[12];
+            uint32_t can = menu_note(row, b);
+            GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row value centred up/down");
+            cv_text_r(can ? MR_VR - 18 : MR_VR, vy, &AF_M, b, can ? T_MID : T_DIM, bg);
+            if (!can)
+                return;
+        }
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row chevron centred up/down");
         cv_icon_in(MR_VR - 12, y, 0, h, 12, ICON_X_RIGHT, T_MID, bg);
         return;
@@ -850,6 +858,7 @@ static void draw_menu(void)
           ui_prefs2 * 524287u + ui_idle * 1048573u +      /* (1.2: ANIM IDLE's value redraws its row) */
           SENSE_SIG + (uint32_t)ui_notes_off * 40503u +   /* (KEY VELOCITY and AFTERTOUCH keep their curve here, NOTES LEFT its bit: so the card is never stale) */
           (uint32_t)(song.g[G_TUNE] + 64) * 8191u + ui_home_pg * 27449u +   /* (1.2: the project's row; DUELL: HOME OPENS) */
+          (ui.msg_t ? str_hash(5381u, ui.msg) : 0u) + ml_count() * 24593u + up_count() * 12289u +   /* (a message in the header; CLEAR LEARNED's and DELETE ALL MY SOUNDS' counts) */
           (ui.menu == 2 ? ui.menu_scroll * 48611u + about_sig() * 40507u + about_step() * 6007u : 0u);
     if (!ui.force && sig == ui.menu_sig) {
         if (ui.menu == 1 && mt.pos != pos0) {          /* only the tabs slid: their strip */
@@ -910,7 +919,7 @@ static void draw_menu(void)
             if (pass) {
                 {
                     int32_t xe = mtab_pages(menu_tab()) > 1u ? 196 : 232;
-                    if (MI_READONLY(ui.menu_sel))                 /* TEST, ABOUT: SELECT picks the row, KNOB 1 right opens it */
+                    if (MI_READONLY(ui.menu_sel) || MI_ASK(ui.menu_sel))   /* TEST, ABOUT, the rows that ask: SELECT picks the row, KNOB 1 right opens it */
                         cv_key_row(8, xe, MK_Y, (const khint_t[2]){KEYS[0], KEYS[2]}, 2u, 3u, T_BG);
                     else
                         cv_key_row(8, xe, MK_Y, KEYS, menu_valued(ui.menu_sel) ? 2u : 1u, 3u, T_BG);
@@ -934,13 +943,17 @@ static void enc_drop(void)                             /* knob turns nobody take
         panel_enc(k);
 }
 
-static void menu_close(void)
+static void menu_leave(void)                           /* the menu closed, the page it was opened from is shown again */
 {
-    if (ui.confirm == CF_ERASE_ALL)                    /* (HOME in the ERASE DATA dialog: cancelled, nothing erased) */
-        ui.confirm = 0;
+    ui.confirm = 0;                                    /* (HOME or a page button in a row's dialog: cancelled, nothing done) */
     settings_save();                                   /* palette / panel table, if changed */
     ui.menu = 0;
+    song.seq_mode = !ui.perf && cur_page()->fam == FAM_SEQ;   /* (HOME held took STEP's key entry away, ui_input.c; MIDI LEARN goes back to the page without page_entered) */
     ui_redraw();
+}
+static void menu_close(void)
+{
+    menu_leave();
     go_main();
 }
 
@@ -1015,7 +1028,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
         menu_move(s);
     for (s = 0, k = 0; k < 4u; k++) {                  /* KNOB 1..4, any of them */
         int32_t e = panel_enc(EN_K1 + k);
-        s += ui.menu_sel == MI_TUNE ? accel(EN_K1 + k, e, (int32_t)TUNE_N) : e;   /* (TUNE has 510 steps: with KNOB ACCEL ON a fast turn goes x2 .. x8, ui_input.c accel; the other rows as ever) */
+        s += MI_NUMBER(ui.menu_sel) ? accel(EN_K1 + k, e, (int32_t)menu_n(ui.menu_sel) - 1) : e;   /* (TUNE has 510 steps, the DUCK notes 128: with KNOB ACCEL ON a fast turn goes x2 .. x8, ui_input.c accel; the other rows as ever) */
     }
     if (menu_valued(ui.menu_sel)) {
         /* a step (OCT+ the next value, OCT- the previous); COLOR previews the palette */
@@ -1023,7 +1036,9 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
         if (s) {
             uint32_t was = menu_get(ui.menu_sel);
             menu_put(ui.menu_sel, menu_step(ui.menu_sel, s));
-            if (menu_get(ui.menu_sel) != was && !MI_PROJECT(ui.menu_sel)) {   /* a changed setting is saved now, not when the */
+            if (ui.menu_sel == MI_LEARN && ui.ml.on && !was)              /* MIDI LEARN ON: back to the page the player came from; the next knob turned is the one that learns */
+                menu_leave();
+            if (menu_get(ui.menu_sel) != was && !MI_PROJECT(ui.menu_sel) && !MI_SELF(ui.menu_sel)) {   /* a changed setting is saved now, not when the */
                 if (menu_n(ui.menu_sel) == 2u)                                /* menu is left: a two-value switch at once, any other once the */
                     settings_save();                                          /* knob has rested ~2 s (the AMOUNT knob's debounce, ui_input.c */
                 else {                                                        /* morph_settings); while playing the write waits (settings_poll) */
@@ -1032,7 +1047,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
                 }
             }
         }
-    } else if (up || (s > 0 && MI_READONLY(ui.menu_sel))) {   /* OCT+ opens BUTTON MAP, ERASE DATA and the three; a knob right too TEST, GUIDE and ABOUT */
+    } else if (up || (s > 0 && (MI_READONLY(ui.menu_sel) || MI_ASK(ui.menu_sel)))) {   /* OCT+ opens BUTTON MAP, ERASE DATA and the others; a knob right too TEST, GUIDE, ABOUT and the rows that ask */
         if (ui.menu_sel == MI_PANEL) {
             panel_setup();
             scrn.idle = fm1_ms;                         /* (SCREEN OFF: its own loop had the input) */
@@ -1041,6 +1056,17 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
             ui.confirm = CF_ERASE_ALL;
             ui.confirm_trk = 0;
             ui_redraw();
+        } else if (MI_ASK(ui.menu_sel)) {               /* the same way: INITIALIZE SOUND, CLEAR LEARNED, DELETE ALL MY SOUNDS */
+            char b[12];
+            if (!menu_note(ui.menu_sel, b))
+                ui_message(ui.menu_sel == MI_LEARNCLR ? "NOTHING LEARNED" : "NO SAVED SOUNDS");
+            else if (ui.menu_sel == MI_DELSND && transport_busy())   /* (it writes the flash) */
+                ui_message("STOP TO DELETE");
+            else {
+                ui.confirm = ui.menu_sel == MI_INITSND ? CF_INIT_SOUND : ui.menu_sel == MI_LEARNCLR ? CF_CLEAR_LEARN : CF_RESTORE_ALL;
+                ui.confirm_trk = song.sel;
+                ui_redraw();
+            }
 #if DUELL_TEST_MODE
         } else if (ui.menu_sel == MI_TEST) {
             ui.menu = 3;

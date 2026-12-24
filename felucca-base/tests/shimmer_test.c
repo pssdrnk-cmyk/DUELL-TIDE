@@ -599,10 +599,10 @@ int main(int argc, char **argv)
             prv = page_next(-1);
             ui.page = (uint8_t)(k == 3u ? ps : pr);
             if (k == 3u) {
-                expect("UI: TYPE SHIM: REVERB's next page is SHIMMER, and SHIMMER's next is the master page that follows it in GLO (0.2.25: STEREO MASTER)", nxt == ps && page_next(1) == ps + 1u && str_eq(PAGES[ps + 1u].title, MASTER_PAGE_TITLE) && page_visible(ps));
+                expect("UI: TYPE SHIM: REVERB's next page is SHIMMER, and SHIMMER's next is the page that follows it in GLO (b29: COMPRESSOR)", nxt == ps && page_next(1) == ps + 1u && str_eq(PAGES[ps + 1u].title, "COMPRESSOR") && page_visible(ps));
             } else {
                 ok = nxt != ps && !page_visible(ps) && prv != ps;
-                expect(k == 0u ? "UI: TYPE ROOM: the page cycle skips SHIMMER (REVERB's next is the master page, the previous of it is REVERB)" :
+                expect(k == 0u ? "UI: TYPE ROOM: the page cycle skips SHIMMER (REVERB's next is COMPRESSOR, the previous of it is REVERB)" :
                        "UI: the same for SPRING, HALL, RESO, PLATE: SHIMMER is not in the page cycle", ok && nxt == ps + 1u);
             }
         }

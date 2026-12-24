@@ -168,7 +168,7 @@ export const GLOBAL = {
   11: ["DEPTH", "Depth of the chorus."],
   12: ["MOD RATE", "Speed of the delay's own MOD."],
   13: ["MOD DEPTH", "Depth of the delay's own MOD. In RANDOM and OCTAVE UP this control is CHANCE: the chance of an event."],
-  14: ["MIDI IN", "PART CHANNEL: each part listens on its own channel (PART 1 CHANNEL, PART 2 CHANNEL: set on the unit, GLO > MIDI). ANY CHANNEL: every channel plays the selected part."],
+  14: ["MIDI IN", "PART CHANNEL: each part listens on its own channel (PART 1 CHANNEL, PART 2 CHANNEL: set on the unit, MENU > MIDI). ANY CHANNEL: every channel plays the selected part."],
   15: ["MODE", "DIGITAL, PING-PONG, RANDOM or OCTAVE UP repeats."],
   17: ["DRIFT", "Slow drift of the shimmer's pitch."],
   21: ["LOW CUT", "Removes the low end from the reverb's input."],
@@ -185,8 +185,9 @@ export const MASTER = {
   ATTACK: ["ATTACK", "How fast the compressor reacts."],
   RELEASE: ["RELEASE", "How fast the compressor lets go."],
   WIDTH: ["WIDTH", "100 % is the mix as it is; less narrows it towards mono, more widens it (only above 125 Hz)."],
-  KDUCK: ["KICK DUCK", "How far each kick (GLOBAL > SIDECHAIN's channel and note) pushes the echoes and the reverb down. They come back in 200 ms. 0 is off. A setting of the unit, in no patch or multi."],
+  KDUCK: ["KICK DUCK", "How far each kick (the channel and note of the MIDI tab's SIDECHAIN) pushes the echoes and the reverb down. They come back in 200 ms. 0 is off. A setting of the unit, in no patch or multi."],
   ERTR: ["ECHO TO ROOM", "How much of the echoes goes into the reverb, so the repeats melt into a room. 0 keeps the echoes dry. A setting of the unit, in no patch or multi."],
+  NOTES: ["NOTES", "Who plays the notes. UNIT: the unit's arpeggiator, steps, scale and chords work. BOX: a sequencer outside plays, the unit is the sound alone; the arpeggiator, the steps, the scale and the chords rest and their pages leave the unit. Nothing stored is changed."],
   CH: ["CHANNEL", "MIDI channel that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
   NOTE: ["NOTE", "MIDI note that starts this part's ducking when its DUCK SOURCE is MIDI NOTE."],
 };
@@ -362,6 +363,7 @@ export const WHY = {
   "GLIDE 0": "only when GLIDE is above 0", "VOICE ONE VOICE": "only with POLY or UNISON",
   "MODULES ARP": "ARP is OFF in SETTINGS > MODULES", "MODULES SEQ": "SEQ is OFF in SETTINGS > MODULES", "MODULES SENDS": "SENDS is OFF in SETTINGS > MODULES",
   "MODULES PART FX": "PART FX is OFF in SETTINGS > MODULES",
+  "NOTES BOX": "NOTES is BOX on the MIDI tab: the notes come from outside",
   "TWIN OFF": "the TWIN FILTER's TYPE is OFF", "TWIN COMB": "the comb follows the played note by itself",
   "CHORD OFF": "CHORD TYPE is OFF", "ARP ON": "the arpeggiator plays the chord's notes itself",
 };

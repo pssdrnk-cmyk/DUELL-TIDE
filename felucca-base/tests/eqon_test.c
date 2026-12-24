@@ -132,7 +132,7 @@ int main(void)
         TSEL->p[P_DKSRC] = 2;
         go_title("DUCK 1/2");
         frames(48);
-        expect("DUCK 1/2 with SRC MIDI: no RATE / THRESH card, DEPTH and SETUP move left (T0227), K4 empty", card_is(1, "DEPTH|") && card_is(2, "SETUP|") && card_hidden(3) && duck_ctx_id(TSEL) == 0xFFu);
+        expect("DUCK 1/2 with SRC MIDI: no RATE / THRESH card, K2 CHANNEL and K4 NOTE of the part around DEPTH (b21; a link to SETUP before)", card_is(1, "CHANNEL|") && card_is(2, "DEPTH|") && card_is(3, "NOTE|") && duck_ctx_id(TSEL) == 0xFFu);
         TSEL->p[P_DKSRC] = 3;
         frames(48);
         expect("  .. SRC OFF: the same", str_eq(ui.col[1], "\x7f"));

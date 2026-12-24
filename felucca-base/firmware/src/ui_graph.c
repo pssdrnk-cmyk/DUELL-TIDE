@@ -1194,7 +1194,7 @@ static int page_parts(char *nm, char *ct)
             if (i == ui.page)
                 k = n;
         }
-    str_cpy(nm, title_shown(pt ? pt : pg->title), 28);   /* (the shown title, params.c title_shown) */               /* (20, "MULTI FILTER 1/2" is 16) */
+    str_cpy(nm, title_shown(pt ? pt : pg->title), 28);   /* (the shown title, params.c title_shown) */
     if (!pt && pg->scope == SC_TRACK) {             /* a numbered page ("DUCK 1/2") whose sibling pages are all out of the page order (page_visible: no card to show) is alone: its title has no number, as a page alone in its family has none */
         uint32_t L = str_len(pg->title), m = 0, j;
         if (L > 4u && pg->title[L - 4u] == ' ' && pg->title[L - 2u] == '/') {
@@ -1341,7 +1341,7 @@ static void graph_eq(const track_t *t, uint16_t c)
     }
 }
 
-/* MULTI FILTER 1/2, 2/2 and ANALOG's VCF: the response of the state-variable filter (voice.c uf_run, eng_analog.c analog_tap) at its CUT and RES, from the
+/* MULTI FILTER and ANALOG's VCF: the response of the state-variable filter (voice.c uf_run, eng_analog.c analog_tap) at its CUT and RES, from the
  * analog prototype the trapezoidal SVF follows: H(s) = (wl + wb kb s + wh s^2) / (s^2 + k s + 1), s = j f / fc; the MULTI FILTER's MODE as uf_run's weights (LP .. BP .. HP),
  * its band-pass normalised (kb = k), SLOPE 24 dB a second stage of the same MODE with the Butterworth pair's dampings; ANALOG's BP is the SVF's plain band output (kb = 1:
  * its peak rises with RES). +18 .. -42 dB over the panel (0 dB RAISE), a tick at the cutoff. The MULTI FILTER at its open end with MODE LP is not run: a flat line */
@@ -1367,7 +1367,7 @@ static void graph_filt(const track_t *t, uint16_t c)
 {
     const page_t *pg = cur_page();
     int s24 = 0, flat = 0;
-    {   /* the TWIN FILTER's three pages, and MULTI FILTER 1/2, 2/2 while filter 2 runs, draw both filters (graph_twin); with filter 2 OFF the MULTI FILTER pages are drawn as ever */
+    {   /* the TWIN FILTER's three pages, and MULTI FILTER while filter 2 runs, draw both filters (graph_twin); with filter 2 OFF the MULTI FILTER page is drawn as ever */
         uint32_t id0 = pg->id[0], kind = id0 == P_TWTYPE ? 1u : id0 == XW_BASE + X_KTRK2 ? 2u : id0 == XW_BASE + X_ROUTE ? 3u : (id0 == P_FREEA || id0 == P_KTRK) && twin_on(t) ? 4u : 0u;
         if (kind) {
             graph_twin(t, c, kind);
@@ -1407,7 +1407,7 @@ static void graph_filt(const track_t *t, uint16_t c)
 }
 
 /* The TWIN FILTER's pictures: ONE graph for both filters, the same axes as graph_filt. kind 1 TWIN FILTER, 2 TWIN MOD (filter 2's curve bright, filter 1's dim; filter 2 OFF: filter 1 bright
- * alone), 4 MULTI FILTER 1/2, 2/2 with filter 2 on (filter 1 bright, filter 2 dim), 3 TWIN CHAIN (the whole chain bright, both single curves dim, no ticks, the flow strip under it). A tick for each cutoff (the numeral 1 or 2
+ * alone), 4 MULTI FILTER with filter 2 on (filter 1 bright, filter 2 dim), 3 TWIN CHAIN (the whole chain bright, both single curves dim, no ticks, the flow strip under it). A tick for each cutoff (the numeral 1 or 2
  * beside it while both run), the caption row under the curves. The curves are twin_graph_db's (twin_graph.c, 1/16 dB: DRIVE is in none of them). COMB has no cutoff: no tick 2 */
 static void graph_twin(const track_t *t, uint16_t c, uint32_t kind)
 {
@@ -1609,9 +1609,6 @@ static void graph_cycle(const track_t *t, uint16_t c)
     }
 }
 
-/* STEREO MASTER (WIDTH and BASS MONO, fx.c width_stage then bass_mono): frequency across (20 Hz .. 20 kHz), the width of the stereo picture up and down from the middle:
- * below the BASS MONO corner one line (mono), above it a band as wide as WIDTH (100 %: the normal width, 0 %: a line, 200 %: twice; wider only above the width stage's
- * 125 Hz crossover, narrower everywhere). Captions MONO and STEREO only (the numbers are on the cards). In DUEL the stages do not run: the note says why */
 /* "NOT IN DUEL MODE" (PAGES_V2_glo-a.png): the heading Bold 23, two lines under it; the first gap is the widest, the text sits as low as the panel allows */
 static void duel_note(void)
 {
@@ -1622,36 +1619,6 @@ static void duel_note(void)
     cv_text_on(12, 58, &AF_M, "No stereo mix to process", T_MID, T_BG);
     cv_oy = o;
 }
-static void graph_mstg(uint16_t c)
-{
-    int32_t cy = 30, base = 12, wd = clamp(song.ms[0], 0, 200), xb = 0, x, i, w, pw = -1, px = 0;   /* (the band over rows 5 .. 55 of the 76 px card, MONO and STEREO on the caption row) */
-    uint32_t bm = (uint32_t)song.bm, f = GF_F0;
-    if (duell_mode == DM_SPLIT) {
-        duel_note();
-        return;
-    }
-    if (bm >= 1u && bm <= BM_N)
-        xb = PANEL_X0 + gf_x((uint32_t)BM_HZ[bm - 1u] << 8);
-    cv_rect(PANEL_X0, cy, PANEL_W, 1, T_RAISE);
-    for (i = 0; i < (int32_t)GF_N; i++, f = (uint32_t)(((uint64_t)f * GF_STEP) >> 16)) {
-        x = PANEL_X0 + 4 * i;
-        w = x < xb ? 0 : wd <= 100 || f >= (125u << 8) ? base * wd / 100 : base;   /* the side's width there */
-        if (i && pw >= 0) {
-            cv_line_t(px, cy - pw, x, cy - w, c, 2);
-            cv_line_t(px, cy + pw, x, cy + w, c, 2);
-        }
-        px = x;
-        pw = w;
-    }
-    if (xb) {                                        /* the mono region: its corner, the caption under the line */
-        cv_rect(xb, cy - 27, 1, 54, T_RAISE);
-        if (xb - PANEL_X0 >= text_w(&AF_S, "MONO") + 4)
-            graph_cap_at(PANEL_X0 + 2, "MONO", T_MID, 0);
-    }
-    if (PANEL_X0 + PANEL_W - (xb > PANEL_X0 ? xb : PANEL_X0) >= text_w(&AF_S, "STEREO") + 8)
-        graph_cap_at(PANEL_X0 + PANEL_W - 2 - text_w(&AF_S, "STEREO"), "STEREO", T_MID, 0);
-}
-
 /* COMPRESSOR (fx.c comp_stage): the transfer curve, input -48 .. 0 dB across, output up on the same scale, with the soft knee and the automatic makeup (cmp_gr, cmp_mk: the
  * stage's own gain computer); the 1:1 line RAISE. RATIO OFF: the 1:1 line alone, DIM. At the right a bar of the gain reduction now (0 .. 12 dB down, live: comp_meter,
  * its own strip, redrawn only when it moved). In DUEL the stage does not run: the note says why */
@@ -1806,9 +1773,9 @@ static uint32_t graph_signature(void)
         return (h ^ tide_list_sig()) * 16777619u;
     if (TIDE_PAGE(pg))                               /* TIDE hook: TIDE, the faders, the glide, the steps, the MODE (tide_ui.c) */
         h = tide_page_sig(h);
-    if (pg->graph == GR_NONE || pg->graph == GR_TEMPO || 0) h ^= ui.frame / 2u;   /* (the scope; ARP's pattern and STEREO MASTER's picture are static; TEMPLATE 9: ARP without a pattern shows the calm flat baseline, static too) */
-    if (pg->graph == GR_MSTG || pg->graph == GR_COMP)   /* (DUEL's note; STEREO MASTER's picture, COMPRESSOR's curve: the settings, the mode) */
-        h = (h ^ ((duell_mode == DM_SPLIT) * 0x2545F491u + (uint32_t)song.bm * 977u + (uint32_t)song.ms[0] * 7919u + (uint32_t)song.cp[0] * 31u + (uint32_t)song.cp[1] * 104729u)) * 16777619u;
+    if (pg->graph == GR_NONE || pg->graph == GR_TEMPO || 0) h ^= ui.frame / 2u;   /* (the scope; ARP's pattern is static; TEMPLATE 9: ARP without a pattern shows the calm flat baseline, static too) */
+    if (pg->graph == GR_COMP)                        /* (DUEL's note; COMPRESSOR's curve: the settings, the mode) */
+        h = (h ^ ((duell_mode == DM_SPLIT) * 0x2545F491u + (uint32_t)song.cp[0] * 31u + (uint32_t)song.cp[1] * 104729u)) * 16777619u;
     if (pg->graph == GR_EQ)                          /* (the band of the knob just turned is drawn in the accent) */
         h = (h ^ (ui.hot_t ? ui.hot_col + 1u : 0u) * 2654435761u) * 16777619u;
     if (pg->graph == GR_ARP)                         /* (the pattern of the keys held) */
@@ -1850,21 +1817,16 @@ static uint32_t graph_signature(void)
         for (mk = 0; mk < 4u; mk++)                  /* the rows show the amounts as the fader sounds them (graph_mod_new) */
             h = (h ^ (uint32_t)(morph_view(song.sel, MSLOT_ID(mb + mk) + 2u) + 128)) * 16777619u;
     }
-    if (pg->scope == SC_MIDI)                        /* step 6: the channels, the route, the mode, MIDI LEARN's state */
-        h = (h ^ ((uint32_t)sc_midi[0] * 31u + sc_midi[1] * 977u + sc_midi[2] * 15485863u + sc_midi[3] * 7919u) * 0x85EBCA6Bu ^ ((uint32_t)midi_pch[0] | (uint32_t)midi_pch[1] << 4 | (uint32_t)(song.g[G_ROUTE] == 1) << 8 | (uint32_t)duell_mode_req << 9 |
-                  (uint32_t)ui.ml.on << 11 | (uint32_t)ui.ml.pick << 12 | ml_count() << 13 | (uint32_t)ui.ml.id << 19 | (uint32_t)ui.ml.trk << 27) * 0x9E3779B1u) * 16777619u;
-    if (pg->graph == GR_SCHAIN)                      /* (both parts' DUCK SRC are in the panel's words) */
-        h = (h ^ ((uint32_t)trk[0].p[P_DKSRC] + 1u + 7u * ((uint32_t)trk[1].p[P_DKSRC] + 1u)) * 2654435761u) * 16777619u;
     if (pg->graph == GR_MODS)                        /* (the knob just turned has the accent dot; the states are in mods_get / mods_keep_get below) */
         h = (h ^ (ui.hot_t ? ui.hot_col + 1u : 0u) * 2654435761u) * 16777619u;
-    h = (h ^ (clock_state() + 1u + clock_src() * 4u) * 3266489917u) * 16777619u;   /* (CLK: EXT / NO CLOCK, AUTO's source, on the TEMPO and MIDI pages) */
+    h = (h ^ (clock_state() + 1u + clock_src() * 4u) * 3266489917u) * 16777619u;   /* (CLK: EXT / NO CLOCK, AUTO's source, on the TEMPO page) */
     if (pg->graph == GR_TEMPO)                       /* TEMPO's TAP card: the taps counted, over for good after 2 s */
         h = (h ^ (tempo_tapping() + 1u + (uint32_t)song.g[G_BPM] * 7u) * 2246822519u) * 16777619u;
 #if DUELL_TEST_MODE
     if (pg->graph == GR_TEST)                        /* the CPU test: multi, engines, patches, the meter (it polls the counters here) */
         h = (h ^ test_sig()) * 16777619u;
 #endif
-    h = (h ^ (mods_get() + 1u + mods_keep_get() * 64u) * 0x85EBCA6Bu) * 16777619u;   /* (GLO > MODULES: the switches; the cards they fade elsewhere) */
+    h = (h ^ (mods_get() + 1u + mods_keep_get() * 64u + notes_box * 256u) * 0x85EBCA6Bu) * 16777619u;   /* (GLO > MODULES: the switches; the cards they fade elsewhere) */
     if (pg->scope == SC_PERF)                        /* PERFORM: the keys held and running, what can run, the knobs, the part(s) */
         h = (h ^ perf_sig()) * 16777619u;
     if (pg->scope == SC_MORPH) {                     /* 4b: the faders, AMOUNT, TARGET; MORPH: the animation step */
@@ -1890,8 +1852,6 @@ static uint32_t graph_signature(void)
     }
     if (pg->graph == GR_PATS)                        /* (U3: the preview's slot record, the pattern loaded now) */
         h = (h ^ (ps_gen() + 1u) * 0x9E3779B1u ^ (uint32_t)pat_last[song.sel % NTRK] << 16) * 16777619u;
-    if (pg->graph == GR_TOOLS)                       /* TOOLS: the third row (DELETE ALL MY SOUNDS) is dimmed while no sound is saved */
-        h = (h ^ (up_count() != 0u) * 0x27D4EB2Fu) * 16777619u;
     if (pg->graph == GR_EVENTS)                      /* PARAMETER LOCKS: the rows, the one selected, + ADD's place, PLAY,
                                                       * QUANTIZE */
         h = (h ^ ev_sig()) * 16777619u;
@@ -2028,58 +1988,6 @@ static void graph_browse(void)
                     continue;
             }
             list_row5(r, preset_at(index), index == cur);
-        }
-    }
-}
-/* SAVE > TOOLS: three rows on the background, no card, no box, no knob-1 line (this is NOT an area page,
- * template 9). Each row, screen rows, the rows TOOLS_PITCH apart: the numbered knob dot (11 px, white, its digit dark) at x TOOLS_DOT_X, its top on the name's capitals' first row; the action's
- * NAME in the names face (AF_NAME: Bold 20, capitals 14 rows), left aligned at x TOOLS_NAME_X; under it the sub line (M, the 11-row face, the selected part's colour) at the same x, and the OCT+ key
- * pill (the accent: OCT+ does it) in one common column at x TOOLS_PILL_X, centred on the sub line's capitals (the pill is 13 rows, the capitals 11). Rows: CLEAR PATTERN / PART n, INITIALIZE SOUND /
- * PART n (both act on the selected part), DELETE ALL MY SOUNDS / FACTORY STAYS; with no saved sound the third row is dimmed whole (dot, name, sub line, pill) and its sub line
- * reads NOTHING SAVED. Two strips (the canvas holds 124 rows, the body 190): rows TOOLS_Y0 .. TOOLS_Y1 - 1 and TOOLS_Y1 .. TOOLS_END - 1; every part of a row lies inside one strip.
- * The page draws its strips itself (as graph_mods): it must be called before draw_graph's shared canvas, with no cards on the page (interface request: ui_draw.c, ui.c, draw_graph) */
-#define TOOLS_Y0 27             /* strip 1: rows 27 .. 119 (row 1 whole, row 2's dot and name) */
-#define TOOLS_Y1 120            /* strip 2: rows 120 .. 216 (row 2's sub line and pill, row 3 whole) */
-#define TOOLS_END 217           /* the body ends here; the shared footer's rows start (UT_T6_END) */
-#define TOOLS_TOP0 43           /* row 1: the dot's top and the name's capitals' first row (the picture: rows 43 .. 53 the dot) */
-#define TOOLS_PITCH 58          /* row to row (the picture: 43, 101, 159) */
-#define TOOLS_DOT_X 9
-#define TOOLS_DOT 11            /* the dot's diameter (the knob dots of every page) */
-#define TOOLS_NAME_X 24
-#define TOOLS_SUB_BASE 34       /* the name's capitals' first row -> the sub line's capitals' last row (the picture: 43 -> 77, 101 -> 135, 159 -> 193) */
-#define TOOLS_PILL_X 164        /* the OCT+ pill's left edge, the same on every row (the picture: x 164 .. 196, rows 66 .. 78 under the sub line's capitals 67 .. 77) */
-/* row k (0, 1, 2) into the strip whose first screen row is y0 and which ends before y1 (cv_oy = -y0: drawn in screen rows); only the parts that lie inside the strip */
-static void tools_block(uint32_t k, int32_t y0, int32_t y1, const char *name, const char *sub, int on)
-{
-    int32_t top = TOOLS_TOP0 + TOOLS_PITCH * (int32_t)k, sb = top + TOOLS_SUB_BASE, pt = sb - AF_M_CAP_H - HALF_UP(KC_H - AF_M_CAP_H) + 1;
-    uint16_t dc = on ? T_TEXT : T_DIM, nc = on ? T_TEXT : T_DIM, sc = on ? vt(T_THEME, T_BG) : T_DIM;
-    if (top >= y0 && top + AF_NAME_CAP_H <= y1) {       /* the dot and the name */
-        char d[2] = {(char)('1' + k), 0};
-        cv_rrect(TOOLS_DOT_X, top, TOOLS_DOT, TOOLS_DOT, TOOLS_DOT / 2, dc, T_BG);
-        cv_text_in(TOOLS_DOT_X, top + HALF_UP(TOOLS_DOT - AF_D_CAP_H) - AF_D_CAP_Y, TOOLS_DOT, &AF_DOT, d, T_BG, dc);
-        cv_text_on(TOOLS_NAME_X, top - AF_NAME_CAP_Y, &AF_NAME, name, nc, T_BG);
-    }
-    if (pt >= y0 && pt + KC_H <= y1) {                  /* the sub line and the OCT+ pill */
-        cv_text_on(TOOLS_NAME_X, UT_TY(M, sb), &AF_M, sub, sc, T_BG);
-        cv_keycap(TOOLS_PILL_X, pt, KC_OCTUP, on ? T_ACCENT : T_DIM, T_KINK, T_BG);
-    }
-}
-static void graph_tools(void)
-{
-    char part[16] = "PART 1";
-    uint32_t s;
-    int restore = up_count() != 0u;                     /* a sound is saved: DELETE ALL MY SOUNDS would act */
-    part[5] = (char)('1' + song.sel % NTRK);
-    for (s = 0; s < 2u; s++) {
-        int32_t y0 = s ? TOOLS_Y1 : TOOLS_Y0, y1 = s ? TOOLS_END : TOOLS_Y1;
-        CV_BANDS(y1 - y0) {
-            cv_begin(240, (uint32_t)(y1 - y0), T_BG);
-            cv_bg = T_BG;
-            cv_oy = -y0;
-            tools_block(0u, y0, y1, "INITIALIZE SOUND", part, 1);
-            tools_block(1u, y0, y1, "DELETE ALL MY SOUNDS", restore ? "FACTORY STAYS" : "NOTHING SAVED", restore);
-            cv_oy = 0;
-            cv_blit(0, (uint32_t)y0);
         }
     }
 }
@@ -2551,34 +2459,6 @@ static void graph_morph(void)
 {
     wl_card(MV_BY0, MV_BY1);                         /* (the other layouts, a layer or the menu over the page: the picture alone in the box; the page itself is template 9, ui_draw.c; the A..B track, thumb, ROLL A|B / AMT and HOLD SAVE lines are not compiled into TIDE) */
 }
-/* a GLO page's line in M: the name left, the value right, in the primary text colour; dim: both dim */
-static void big_line(int32_t y, const char *name, const char *val, uint32_t on)
-{
-    cv_text_on(12, y, &AF_M, name, on ? T_TEXT : T_DIM, T_BG);
-    if (val)
-        cv_text_r(228, y, &AF_M, val, on ? vt(T_THEME, T_BG) : T_DIM, T_BG);
-}
-/* GLO > MIDI: each part's channel (M) with where it is heard (S) under it, MIDI IN (PART CHANNEL / ANY CHANNEL)
- * with one line of what that means; a warning when both parts share a channel */
-static void graph_midi(void)
-{
-    uint32_t m = duell_mode_req < DM_N ? duell_mode_req : DM_SPLIT, sel = song.g[G_ROUTE] == 1, same = midi_pch[0] == midi_pch[1], k;
-    char v[12];
-    static const char *const WHERE[3][2] = {{"DUEL: LEFT OUTPUT", "DUEL: RIGHT OUTPUT"}, {"STEREO OUTPUT", "STEREO OUTPUT"},
-                                             {"LAYER: PLAYS BOTH PARTS", "LAYER: NOT HEARD, USE P1 CH"}};
-    for (k = 0; k < 2u; k++) {
-        uint32_t on = 1;   /* (the two channels always work, never faded) */
-        str_cpy(v, "CH ", sizeof v);
-        fmt_int(v + 3, (int32_t)midi_ch_get(k) + 1);
-        big_line(6 + 34 * (int32_t)k, k ? "PART 2" : "PART 1", v, on);
-        cv_text_on(12, 24 + 34 * (int32_t)k, &AF_S, WHERE[m][k], on ? T_MID : T_DIM, T_BG);
-    }
-    big_line(74, "MIDI IN", sel ? "ANY CHANNEL" : "PART CHANNEL", 1);
-    if (m == DM_LAYER && !sel)                    /* 1.1: both channels stay editable in LAYER; the note says which one counts */
-        cv_text_on(12, 92, &AF_S, "LAYER: PART 1 CHANNEL COUNTS", T_ACCENT, T_BG);
-    else
-        cv_text_on(12, 92, &AF_S, sel ? "ANY CHANNEL PLAYS THE SELECTED PART" : same ? "SAME CHANNEL: ONLY PART 1 PLAYS" : "EACH PART ON ITS OWN CHANNEL", same && !sel ? T_ACCENT : T_MID, T_BG);
-}
 /* GLO > MODULES: the title is MODULES (the header's), the page is four plain lines on the background, no cards and
  * no boxes: the numbered knob dot (white; the accent while that knob was just turned), the module's name (S, grey) and its state (M, the selected part's colour): ARP, SEQ: OFF, ON (follows the patch) or
  * KEEPS RUNNING (through patch changes: the third value those two knobs have), SENDS, PART FX: ON or OFF. Two strips (the canvas holds 124 rows, the page 189): rows 27 .. 121 and 122 .. 216 */
@@ -2598,10 +2478,11 @@ static void graph_mods(void)
             cv_oy = 0;
             for (k = 2u * s; k < 2u * s + 2u; k++) {
                 int32_t base = UT_MODS_BASE0 + UT_MODS_PITCH * (int32_t)k - y0;
-                uint32_t rv = k < 2u ? mods_run_get(k) : ((m >> k) & 1u) ? 0u : 1u;
+                const int box = notes_box && k < 2u;     /* (NOTES BOX: OFF and grey, as cols_mods) */
+                uint32_t rv = box ? 0u : k < 2u ? mods_run_get(k) : ((m >> k) & 1u) ? 0u : 1u;
                 int hot = k == ui.hot_col && ui.hot_t;
                 dot_label(k, UT_MODS_DOT_X, UT_MODS_LBL_X, base, MODS_NAME[k], hot ? T_ACCENT : T_TEXT, hot ? T_ACCENT : grey, UT_MODS_VAL_X - UT_MODS_LBL_X - 4, T_BG);
-                cv_text_on(UT_MODS_VAL_X, UT_TY(M, base), &AF_M, rv == 0u ? "OFF" : rv == 1u ? "ON" : "KEEPS RUNNING", vc, T_BG);
+                cv_text_on(UT_MODS_VAL_X, UT_TY(M, base), &AF_M, rv == 0u ? "OFF" : rv == 1u ? "ON" : "KEEPS RUNNING", box ? grey : vc, T_BG);
             }
             cv_blit(0, (uint32_t)y0);
         }
@@ -2659,49 +2540,6 @@ static void graph_off(uint32_t bit)
         cv_blit(0, UT_OFF_Y0);
     }
 }
-/* GLO > SIDECHAIN: the note on top (when the setup counts), then each part's DUCK SRC as it is now
- * ("PART 1  PUMP", "PART 2  MIDI", "PART 2  OFF": the part the setup applies to is the one on MIDI); the cards above hold the channels and notes themselves */
-static void graph_schain(void)
-{
-    uint32_t k;   /* (PART FX OFF: ui.c off_module gives the page the notice, this is not drawn) */
-    cv_text_on(12, 4, &AF_M, "MIDI SETTINGS", T_TEXT, T_BG);
-    cv_text_on(12, 22, &AF_S, "USED ONLY WHEN A PATCH USES MIDI", T_MID, T_BG);
-    for (k = 0; k < NSHOWN; k++) {
-        char sn[16];
-        one_line(sn, sizeof sn, val_shown(&TP[P_DKSRC], N_DKSRC[(uint32_t)clamp(trk[k].p[P_DKSRC], 0, 3)]));   /* (TEMPO PUMP, OTHER PART, MIDI NOTE) */
-        big_line(46 + 26 * (int32_t)k, k ? "PART 2" : "PART 1", sn, trk[k].p[P_DKSRC] == 2);
-    }
-}
-/* MIDI LEARN (step 6, midi_learn.c): its state in words: OFF, ON (turn a knob), a parameter picked (move a CC) */
-/* MIDI LEARN (PAGES_V2_glo-b.png): the two cards above (grid_on 6), the steps under them as plain lines with the knob marks; panel rows from y 86 */
-static void knob_mark(int32_t x, int32_t y, uint32_t n)
-{
-    char d[2] = {(char)('0' + n), 0};
-    cv_rrect(x, y, 11, 11, 5, T_TEXT, T_BG);
-    cv_text_in(x, y + HALF_UP(11 - AF_D_CAP_H) - AF_D_CAP_Y, 11, &AF_DOT, d, T_BG, T_TEXT);
-}
-static void graph_mlearn(void)
-{
-    char a[56], b[32];
-    if (!ui.ml.on) {
-        knob_mark(12, 12, 1);
-        cv_text(30, 10, &AF_M, "TURN RIGHT TO START", T_TEXT);
-        knob_mark(12, 34, 2);
-        cv_text(30, 32, &AF_M, "TURN RIGHT TO CLEAR ALL", T_TEXT);
-        fmt_int(b, (int32_t)ml_count());
-        str_cpy(b + str_len(b), " CC LEARNED", 14);
-        cv_text(12, 62, &AF_M, b, T_MID);
-    } else if (!ui.ml.pick) {
-        cv_text(12, 10, &AF_M, "1. TURN ANY KNOB TO PICK IT", T_TEXT);
-        cv_text(12, 32, &AF_M, "2. SEND A CC FROM YOUR GEAR", T_TEXT);
-    } else {
-        ml_name(a);
-        cv_text_grad(12, 8, &AF_L, a, 12);
-        cv_text(12, 38, &AF_M, "SEND A CC", T_TEXT);
-        cv_free_hint(12, 60, "[OCT+] DONE", T_TEXT, T_BG, 200);
-        cv_free_hint(12, 80, "[OCT-] CLEARS ITS CC", T_TEXT, T_BG, 200);
-    }
-}
 /* MORPH SET: what TARGET means now (in words), and SMART, ARP and PITCH */
 static void graph_morphset(void)
 {   /* MORPH SET (TEXT_STRUCTURE_V1_A.png): the four facts as a table, the cards SMART, ARP, PITCH under it */
@@ -2743,8 +2581,6 @@ static void draw_graph(void)
         return;
     }
     ui.graph_sig = sig;
-    if (grid_on == 2)                                /* the cards carry the text, no panel */
-        return;
     if (grid_on == 14)                               /* TEMPLATE 8: the CELL pages have no picture (no calm curve), their cells fill the body */
         return;
     if (grid_on == 15) {                             /* the ENGINE page of NOISE / GROUND has no picture; while K1 turns, the engine list in the top cell's place (ui_draw.c leaves that cell undrawn) */
@@ -2765,10 +2601,6 @@ static void draw_graph(void)
     }
     if (grid_on == 12) {                             /* MODULES: four lines on the background, two strips */
         graph_mods();
-        return;
-    }
-    if (grid_on == 17) {                             /* TOOLS: three rows on the background, in their own strips in screen rows (graph_tools) */
-        graph_tools();
         return;
     }
     if (grid_on == 4) {                              /* the MATRIX rows (graph_mod_new) */
@@ -2865,25 +2697,9 @@ static void draw_graph(void)
             graph_perf();
             break;
         TIDE_GRAPH_CASES                                 /* TIDE hook */
-        case GR_MIDI:
-            cv_oy = 0;
-            graph_midi();
-            break;
-        case GR_MLEARN:
-            cv_oy = 0;
-            graph_mlearn();
-            break;
-        case GR_SCHAIN:
-            cv_oy = 0;
-            graph_schain();
-            break;
         case GR_MODS:
             cv_oy = 0;
             graph_mods();
-            break;
-        case GR_MSTG:
-            cv_oy = 0;
-            graph_mstg(c);
             break;
         case GR_EQ:
             graph_eq(t, c);

@@ -8,7 +8,7 @@
     python3 tools/velo_capture.py --port /dev/cu.usbmodemXXXX     if the unit's port is not found by itself
 
 Needs no extra package (it talks to the serial port like tools/bench_run.py does). On the unit: KEY VELOCITY must be ON
-(MENU > CONTROL) and the play screen showing. The recording lands in velo_captures/velo_YYYYmmdd_HHMMSS.csv (next to tools/).
+(MENU > PANEL) and the play screen showing. The recording lands in velo_captures/velo_YYYYmmdd_HHMMSS.csv (next to tools/).
 Stop early with Ctrl-C: what was recorded so far is kept. Then run tools/velo_fit.py on the file."""
 import argparse, datetime, glob, os, re, select, sys, termios, time
 
@@ -151,7 +151,7 @@ def main(argv=None):
         os.remove(path)
         port.close()
         return 1
-    print("Capture is on. Make sure KEY VELOCITY is ON (MENU > CONTROL) and the play screen is showing. Ctrl-C stops early.\n")
+    print("Capture is on. Make sure KEY VELOCITY is ON (MENU > PANEL) and the play screen is showing. Ctrl-C stops early.\n")
     t0 = time.monotonic()
     steps = []
     if not a.free:
@@ -209,7 +209,7 @@ def main(argv=None):
                 extra = f"now {key_name(steps[cur][0])} {steps[cur][2]} {step_count}/{PRESSES}"
             counter(sess, t0, extra)
             if not warned_nokv and sess.notes and sess.rows == 0 and time.monotonic() - t0 > 3:
-                print("\n  Notes arrive but no readings: switch KEY VELOCITY ON (MENU > CONTROL).")
+                print("\n  Notes arrive but no readings: switch KEY VELOCITY ON (MENU > PANEL).")
                 warned_nokv = True
             if not warned_nodata and time.monotonic() - t0 > 8 and sess.notes == 0 and sess.rows == 0 and not a.free and cur >= 0:
                 print("\n  Nothing has come in yet. Is the play screen showing and KEY VELOCITY ON? Is a key being pressed?")

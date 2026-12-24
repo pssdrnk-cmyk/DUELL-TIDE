@@ -263,7 +263,7 @@ function paramNames() {
   // the named filter parameters say what the unit and the editor call them (DUELL 1.1 naming rule), not the page title + stored code
   const nm = { P_FREEA: "MULTI CUTOFF", P_FREEB: "MULTI RES", P_FREEC: "MULTI MODE", P_FREED: "MULTI SLOPE", P_KTRK: "KEY TRACK", P_E2FLT: "FILTER ENV DEPTH",
     P_LD_FLT: "LFO 1 DEPTH", P_L2FLT: "LFO 2 DEPTH", P_CUT2: "TWIN CUTOFF", P_RES2: "TWIN RES" };
-  const fix = { P_FREEA: 45, P_FREEB: 46, P_FREEC: 47, P_FREED: 48 };   // (the MULTI FILTER 1/2 ids, as dx7import.js; layout.json's ID table lists only some)
+  const fix = { P_FREEA: 45, P_FREEB: 46, P_FREEC: 47, P_FREED: 48 };   // (the MULTI FILTER ids, as dx7import.js; layout.json's ID table lists only some)
   for (const [k, v] of Object.entries(nm)) { const i = L.ID[k] ?? fix[k]; if (i != null && i < L.P_COUNT) NAMES[i] = v; }
   return NAMES;
 }

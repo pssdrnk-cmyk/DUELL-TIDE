@@ -869,7 +869,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_MORPH_BOTH, S_MORPH_TWIST, S_MORPH_SET, S_MORPH_SET_BOTH, S_MORPH_SET_WILD, S_MORPH_SAVE, S_MORPH_MID, S_MORPH_B,
        S_MORPH_BOTH_MID, S_MODE, S_MODE_STEREO, S_MODE_LAYER, S_MIXER_SPLIT, S_MIXER_SPLIT_TURNED, S_PATCH_FACTORY, S_PATCH_ENGINE,
        S_PATCH_RESTORE, S_PATCH_SAVE, S_GLO_METERS, S_GLO_CLIP, S_MIDI, S_MIDI_DUCK, S_MIDI_LAYER, S_MIDI_SEL, S_MIDI_LEARN_OFF,
-       S_MIDI_LEARN_ON, S_MIDI_LEARN_PICK, S_MIDI_LEARN_CC, S_ABOUT_SCROLL, S_TEST, S_TEST_ALARM, S_SCL_CHROM, S_SCL_CHROM_PLAY,
+       S_MIDI_LEARN_CC, S_ABOUT_SCROLL, S_TEST, S_TEST_ALARM, S_SCL_CHROM, S_SCL_CHROM_PLAY,
        S_CHORD_NOSCALE, S_CHORD_NOSCALE7, S_PERFORM, S_PERFORM_HELD, S_PERFORM_SLOW, S_PERFORM_NOCLK, S_PERFORM_LAYER, S_MOD_WAVE,
        S_MOD_WAVE_SYNC, S_MOD_WAVE_E7, S_MOD_BUS, S_MOD_BUS_STEREO, S_MOD_INS_OFF, S_MOD_INS_FUZZ, S_MOD_PAN_DUEL, S_MOD_RETIRED,
        S_GUIDE1, S_GUIDE2, S_GUIDE3, S_GUIDE4, S_GUIDE5, S_GUIDE_MSG, S_GUIDE_KNOB, S_GUIDE_OCT, S_GUIDE_ROW,
@@ -900,7 +900,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "morph_both", "morph_twist", "morph_set", "morph_set_both", "morph_set_wild", "morph_save", "morph_mid", "morph_b",
     "morph_both_mid", "mode_from_home", "mode_stereo", "mode_layer", "mixer_split", "mixer_split_turned", "patches_factory",
     "patches_engine", "patches_restore", "patches_save", "glo_meters", "glo_clip", "midi", "midi_duck", "midi_layer", "midi_sel",
-    "midi_learn_off", "midi_learn_on", "midi_learn_pick", "midi_learn_cc", "about_scroll", "test", "test_alarm", "scl_chromatic",
+    "midi_learn_off", "midi_learn_cc", "about_scroll", "test", "test_alarm", "scl_chromatic",
     "scl_chromatic_play", "chord_noscale", "chord_noscale7", "perform", "perform_held", "perform_slow", "perform_noclock",
     "perform_layer", "mod_wave", "mod_wave_sync", "mod_wave_e7", "mod_bus", "mod_bus_stereo", "mod_ins_off", "mod_ins_fuzz",
     "mod_pan_duel", "mod_retired", "guide_1", "guide_2", "guide_3", "guide_4", "guide_5", "guide_message", "guide_knob",
@@ -1041,11 +1041,11 @@ static void setup(int s)
     case S_PATCH_SAVE_NAMED: song.playing = 0; up_store(5, "A VERY LONG SOUND NAME"); sl_load(2); go_page(GR_BROWSE); ui.svs = 5; str_cpy(save_nm, "A VERY LONG NEW NAME", sizeof save_nm); confirm_open(CF_SAVE_OVER, 0); break;   /* 0.2.21: after RENAME */
     case S_NAME_SAVE_PATCH: song.playing = 0; up_store(5, "A VERY LONG SOUND NAME"); sl_load(2); go_page(GR_BROWSE); ui.svs = 5; name_open(NK_SAVE_NAME, 0); break;   /* 0.2.21: the dialog's RENAME */
     case S_PATCH_SAVE_BOTH: song.playing = 0; sl_load(2); go_page(GR_MORPH); SEL_BOTH = 1; confirm_open(CF_SAVE_OVER, 2); break;   /* MORPH TARGET BOTH: each part over its own slot */
-    case S_TOOLS_RESTORE: song.playing = 0; up_store(3, "MY LONG BASS NAME"); go_page(GR_TOOLS); ui.act = 3; break;   /* RESTORE ALL picked (a saved slot exists) */
-    case S_CONFIRM_RESTORE_ALL: song.playing = 0; up_store(6, "A VERY LONG SOUND NAME"); ui.confirm = CF_RESTORE_ALL; ui.confirm_trk = 0; break;
+    case S_TOOLS_RESTORE: song.playing = 0; up_store(3, "MY LONG BASS NAME"); ui.menu = 1; ui.menu_sel = MI_DELSND; break;   /* DELETE ALL MY SOUNDS picked (a saved slot exists) */
+    case S_CONFIRM_RESTORE_ALL: song.playing = 0; up_store(6, "A VERY LONG SOUND NAME"); ui.menu = 1; ui.menu_sel = MI_DELSND; ui.confirm = CF_RESTORE_ALL; ui.confirm_trk = 0; break;
     case S_PHRASES: go_page(GR_PATS); break;
     case S_PROJECT: song.playing = 0; project_save(1); song.g[G_SLOT] = 2; go_page(GR_SLOTS); ui.act = 4; break;
-    case S_TOOLS: go_page(GR_TOOLS); ui.act = 1; break;
+    case S_TOOLS: ui.menu = 1; ui.menu_sel = MI_INITSND; break;
     case S_SONG_EMPTY: pslot_scene(0); break;
     case S_SONG: pslot_scene(1); break;
     case S_STEP: song.rec = 1; go_page(GR_ROLL); ui.cursor = 6; break;
@@ -1079,7 +1079,7 @@ static void setup(int s)
     case S_HEAD_REC_OTHER: song.rec = 1u << ((song.sel + 1u) % NTRK); go_home(); break;
     case S_HEAD_BPM_TURN: song.rec = 1u << song.sel; song.octave = -8; go_title("PARAMETER LOCKS"); break;   /* (item 138: the page AUTOMATION is PARAMETER LOCKS, the longest title) */
     case S_HEAD_GLO_TURN: go_title("TEMPO"); break;   /* (0.2.21: GLO has no page of its own; GLO's first page is TEMPO) */
-    case S_HEAD_DOWNBEAT: song.rec = 1u << song.sel; song.octave = -8; pat_from[song.sel] = 16; pat_from_h[song.sel] ^= 1u; go_title("MIDI LEARN"); break;
+    case S_HEAD_DOWNBEAT: song.rec = 1u << song.sel; song.octave = -8; pat_from[song.sel] = 16; pat_from_h[song.sel] ^= 1u; go_title(CHORUS_PAGE_TITLE); break;
     case S_HEAD_BEAT_2: song.octave = 2; go_title("MATRIX 5-8"); break;
     case S_SONG_LANES: pslot_scene(2); break;
     case S_SONG_LANES_PLAYING: pslot_scene(5); break;
@@ -1114,10 +1114,10 @@ static void setup(int s)
         TSEL->p[P_ESYNC] = 1; TSEL->p[P_ATK] = 52; TSEL->p[P_DEC] = 16; TSEL->p[P_REL] = 127;
         go_title("AMP ENV"); ui.hot_col = 0; ui.hot_t = 30; break;
     case S_ENV_DEST_SYNC: TSEL->p[P_ESYNC] = 1; go_title("AMP DEST"); break;
-    case S_FILTER: set_engine_of(TSEL, 0); TSEL->p[P_FREEA] = 64; TSEL->p[P_FREEB] = 30; TSEL->p[P_KTRK] = 13; go_title("MULTI FILTER 1/2"); break;   /* cloud job J: ANALOG's VCF is filter 1 now (the VCF page is gone) */
-    case S_FILTER_UF: set_engine_of(TSEL, 7); TSEL->p[P_FREEA] = 52; TSEL->p[P_FREEB] = 70; TSEL->p[P_FREEC] = 32; go_title("MULTI FILTER 1/2"); break;   /* 0.2.9: WHEEL's multimode filter, 1.4 kHz, LP>BP */
-    case S_FILTER_UF2: set_engine_of(TSEL, 7); TSEL->p[P_FREEA] = 52; TSEL->p[P_KTRK] = 32; TSEL->p[P_E2FLT] = 20; TSEL->p[P_LD_FLT] = -12; TSEL->p[P_ED_FLT] = 17; go_title("MULTI FILTER 2/2"); break;   /* 0.2.21: KTRK, ENV 2, LFO 1 (WHEEL: all three live) */
-    case S_FILTER_UF_OFF: set_engine_of(TSEL, 7); TSEL->p[P_FREEB] = 70; go_title("MULTI FILTER 1/2"); break;   /* CUT OFF: RES and the FLT depths are live (0.2.5: a zero is not faded) */
+    case S_FILTER: set_engine_of(TSEL, 0); TSEL->p[P_FREEA] = 64; TSEL->p[P_FREEB] = 30; TSEL->p[P_KTRK] = 13; go_title("MULTI FILTER"); break;   /* cloud job J: ANALOG's VCF is filter 1 now (the VCF page is gone) */
+    case S_FILTER_UF: set_engine_of(TSEL, 7); TSEL->p[P_FREEA] = 52; TSEL->p[P_FREEB] = 70; TSEL->p[P_FREEC] = 32; go_title("MULTI FILTER"); break;   /* 0.2.9: WHEEL's multimode filter, 1.4 kHz, LP>BP */
+    case S_FILTER_UF2: set_engine_of(TSEL, 7); TSEL->p[P_FREEA] = 52; TSEL->p[P_KTRK] = 32; TSEL->p[P_E2FLT] = 20; TSEL->p[P_LD_FLT] = -12; TSEL->p[P_ED_FLT] = 17; go_title("SUB OSC"); break;   /* b29: the filter's KEY TRACK is SUB OSC's K4 */
+    case S_FILTER_UF_OFF: set_engine_of(TSEL, 7); TSEL->p[P_FREEB] = 70; go_title("MULTI FILTER"); break;   /* CUT OFF: RES and the FLT depths are live (0.2.5: a zero is not faded) */
     case S_LFO: go_title("LFO 1"); break;
     case S_MOD:                                   /* 0.2.10 deck: WAVE "PWM PAD", four slots, four sources, four destinations (none MIX), slot 1 selected */
         eng(ENGI_WAVE); apply_preset_to(TSEL, 0);
@@ -1149,19 +1149,19 @@ static void setup(int s)
         go_title("MATRIX 5-8"); break;
     case S_FX: go_title("FX"); break;
     case S_DLY: go_title("DELAY 1/2"); break;
-    /* 0.2.25 layout round: the pictures (EQ curve, compressor, STEREO MASTER, the filters, the arp pattern), the two-line labels */
+    /* 0.2.25 layout round: the pictures (EQ curve, compressor, CHORUS + STEREO, the filters, the arp pattern), the two-line labels */
     case S_EQ_CURVE: TSEL->p[P_EQLG] = 6; TSEL->p[P_EQLF] = -6; TSEL->p[P_EQMG] = -5; TSEL->p[P_EQMF] = 4; TSEL->p[P_EQHG] = 3; go_title("EQ 1/2"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_EQ_CURVE2: TSEL->p[P_EQLG] = -12; TSEL->p[P_EQMG] = 12; TSEL->p[P_EQMQ] = 12; TSEL->p[P_EQHG] = 12; TSEL->p[P_EQHF] = 12; TSEL->p[P_EQLF] = -24; go_title("EQ 2/2"); break;
     case S_COMP_CURVE: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.cp[1] = 4; song.cp[0] = 20; go_title("COMPRESSOR"); break;
     case S_COMP_OFF: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.cp[1] = 0; go_title("COMPRESSOR"); break;
-    case S_SMASTER: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.bm = 8; song.ms[0] = 100; go_title("STEREO MASTER"); break;
-    case S_SMASTER_WIDE: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.bm = 0; song.ms[0] = 200; go_title("STEREO MASTER"); ui.hot_col = 0; ui.hot_t = 30; break;
-    case S_FILT_MULTI: eng(E_FM); TSEL->p[P_FREEA] = 50; TSEL->p[P_FREEB] = 100; TSEL->p[P_FREEC] = 20; TSEL->p[P_FREED] = 1; go_title("MULTI FILTER 1/2"); break;
-    case S_FILT_MULTI24: eng(E_FM); TSEL->p[P_FREEA] = 40; TSEL->p[P_FREEB] = 60; TSEL->p[P_FREEC] = 127; TSEL->p[P_FREED] = 2; go_title("MULTI FILTER 2/2"); break;
-    case S_FILT_VCF: eng(0); TSEL->p[P_FREEA] = 45; TSEL->p[P_FREEB] = 110; go_title("MULTI FILTER 1/2"); break;   /* (was ANALOG's own VCF page; cloud job J: filter 1 on ANALOG) */
+    case S_SMASTER: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.bm = 8; song.ms[0] = 100; go_title(CHORUS_PAGE_TITLE); break;
+    case S_SMASTER_WIDE: ui_mode_set = DM_STEREO; duell_mode_req = DM_STEREO; duell_mode = DM_STEREO; song.bm = 0; song.ms[0] = 200; go_title(CHORUS_PAGE_TITLE); ui.hot_col = 2; ui.hot_t = 30; break;
+    case S_FILT_MULTI: eng(E_FM); TSEL->p[P_FREEA] = 50; TSEL->p[P_FREEB] = 100; TSEL->p[P_FREEC] = 20; TSEL->p[P_FREED] = 1; go_title("MULTI FILTER"); break;
+    case S_FILT_MULTI24: eng(E_FM); TSEL->p[P_FREEA] = 40; TSEL->p[P_FREEB] = 60; TSEL->p[P_FREEC] = 127; TSEL->p[P_FREED] = 2; go_title("MULTI FILTER"); break;
+    case S_FILT_VCF: eng(0); TSEL->p[P_FREEA] = 45; TSEL->p[P_FREEB] = 110; go_title("MULTI FILTER"); break;   /* (was ANALOG's own VCF page; cloud job J: filter 1 on ANALOG) */
     case S_ARP_PATTERN: TSEL->p[P_AMODE] = 3; TSEL->p[P_AOCT] = 2; TSEL->p[P_AGATE] = 100; TSEL->p[P_ASWING] = 50; go_title("ARP 2/3"); break;
     case S_ARP_CHORD: TSEL->p[P_AMODE] = 14; TSEL->p[P_AOCT] = 3; TSEL->p[P_APROB] = 90; go_title("ARP 1/3"); break;
-    case S_SIDECHAIN_PARTS: go_title("SIDECHAIN"); ui.hot_col = 2; ui.hot_t = 30; break;
+    case S_SIDECHAIN_PARTS: TSEL->p[P_DKSRC] = 2; go_title("DUCK 1/2"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_OCTAVE: go_title("ENGINE"); song.octave = 1; oct_show_t0 = fm1_ms ? fm1_ms : 1u; break;
     case S_SPLASH_FIRST: break;
     case S_GUIDE_MENU: go_home(); ui.menu = 1; guide_open(1); break;
@@ -1331,14 +1331,14 @@ static void setup(int s)
     case S_MODS_ARP_SEQ: mods_put(MODS_SEQ, 1u); TSEL->p[P_AMODE] = AM_SEQ; go_title("ARP 1/3"); break;
     case S_MODS_MIXER: mods_put(MODS_SENDS, 1u); perf_space = 40; go_page(GR_GLO); break;
     case S_MODS_PERFORM: mods_put(MODS_SENDS, 1u); go_title("AMP ENV"); perf_enter(); perf_space = -30; break;
-    case S_MODS_SCHAIN: mods_put(MODS_PFX, 1u); go_title("SIDECHAIN"); TSEL->p[P_DKSRC] = 2; break;
+    case S_MODS_SCHAIN: mods_put(MODS_PFX, 1u); go_title("DUCK 1/2"); TSEL->p[P_DKSRC] = 2; break;
     case S_MODS_AUTO: mods_put(MODS_SEQ, 1u); go_page(GR_EVENTS); break;
     case S_MODS_QUICK_ARP: mods_put(MODS_ARP, 1u); go_home(); TSEL->p[P_AMODE] = 1; ui.layer = LAYER_ARP; break;
     case S_MODS_MSG: mods_put(MODS_PFX, 1u); go_title("EQ 1/2"); ui_message(MODS_FULL[3]); break;
     /* item 125: the pages of a function GLO > MODULES has switched OFF show only the notice (one scene per module; QUICK ARP / QUICK SEQ over them) */
     case S_OFF_ARP: mods_put(MODS_ARP, 1u); go_title("ARP 1/3"); break;
     case S_OFF_SEQ: mods_put(MODS_SEQ, 1u); go_page(GR_ROLL); break;
-    case S_OFF_SENDS: mods_put(MODS_SENDS, 1u); go_title("CHORUS"); break;
+    case S_OFF_SENDS: mods_put(MODS_SENDS, 1u); go_title(CHORUS_PAGE_TITLE); break;
     case S_OFF_PFX: mods_put(MODS_PFX, 1u); go_title("EQ 1/2"); break;
     case S_OFF_QARP: mods_put(MODS_ARP, 1u); go_home(); ui.layer = LAYER_ARP; break;
     case S_OFF_QSEQ: mods_put(MODS_SEQ, 1u); go_home(); ui.layer = LAYER_SEQ; break;
@@ -1391,21 +1391,19 @@ static void setup(int s)
         break;
     case S_GLO_EXT: go_title("TEMPO"); ui.layer = LAYER_GLO; song.g[G_CLOCK] = 1; trk[0].p[P_MUTE] = 1; break;
     /* DUELL step 6: the level meters (a part near its top, another past -1 dBFS: the CLIP lamp and the red zone; a peak of each frame, so the
-     * first frame shows the level and the hold tick), the MIDI pages (the defaults; the sidechain on channel 10, note C2 and part 2 selected;
-     * LAYER: part 2's channel not heard; MIDI IN = SEL), MIDI LEARN off, on, a parameter picked */
+     * first frame shows the level and the hold tick), the MENU's MIDI rows (the defaults; the sidechain on channel 10, note C2 and part 2 selected;
+     * LAYER: part 2's channel not heard; MIDI IN = SEL), MIDI LEARN off, three CCs learned (on, a parameter picked: S_LEARN_WAIT, S_LEARN_PICK) */
     case S_GLO_METERS: go_title("TEMPO"); ui.layer = LAYER_GLO; trk[0].peak = 11000; trk[1].peak = 4000; break;
     case S_GLO_CLIP: go_title("TEMPO"); ui.layer = LAYER_GLO; trk[0].peak = 21000; trk[1].peak = 33000; break;
-    case S_MIDI: go_title("MIDI"); break;
-    case S_MIDI_DUCK: go_title("SIDECHAIN"); song.sel = 1; midi_pch[0] = 0; midi_pch[1] = 4; ui_midi_p2 = 5; TSEL->p[P_DKSRC] = 2; sc_put(0, 15); sc_put(1, 36); sc_put(2, 4); sc_put(3, 0); break;
-    case S_MIDI_LAYER: go_title("MIDI"); duell_mode_req = DM_LAYER; break;
-    case S_MIDI_SEL: go_title("MIDI"); song.g[G_ROUTE] = 1; break;
-    case S_MIDI_LEARN_OFF: go_title("MIDI LEARN"); break;
-    case S_MIDI_LEARN_ON: go_title("MIDI LEARN"); ml_toggle(); ui.msg_t = 0; break;
-    case S_MIDI_LEARN_PICK: go_title("MIDI LEARN"); ml_toggle(); ml_knob(TSEL, P_E4); ui.msg_t = 0; break;   /* (ANALOG's P_E5 has no label: "PART 1 -"; E4 is PWM) */
-    case S_MIDI_LEARN_CC: {                            /* DUELL 0.1: LEARN off, three CCs learned: KNOB 2 CLEAR says how many, the panel names it */
+    case S_MIDI: ui.menu = 1; ui.menu_sel = MI_MIDIIN; break;
+    case S_MIDI_DUCK: song.sel = 1; midi_pch[0] = 0; midi_pch[1] = 4; ui_midi_p2 = 5; TSEL->p[P_DKSRC] = 2; sc_put(0, 15); sc_put(1, 36); sc_put(2, 4); sc_put(3, 0); ui.menu = 1; ui.menu_sel = MI_DCH2; break;
+    case S_MIDI_LAYER: ui.menu = 1; ui.menu_sel = MI_CH2; duell_mode_req = DM_LAYER; break;
+    case S_MIDI_SEL: ui.menu = 1; ui.menu_sel = MI_MIDIIN; song.g[G_ROUTE] = 1; break;
+    case S_MIDI_LEARN_OFF: ui.menu = 1; ui.menu_sel = MI_LEARN; break;
+    case S_MIDI_LEARN_CC: {                            /* DUELL 0.1: LEARN off, three CCs learned: MENU > MIDI > CLEAR LEARNED says how many */
         uint32_t k;
-        go_title("MIDI LEARN");
         for (k = 0; k < 3u; k++) ml_learn(40u + k, k & 3u, P_ATK + k);
+        ui.menu = 1; ui.menu_sel = MI_LEARNCLR;
         break;
     }
     case S_SCL_PEEK: go_title("SCALE"); break;   /* (DUELL 1.1: the SCALE quick layer is retired, its button opens the SCALE page) */
@@ -1417,7 +1415,7 @@ static void setup(int s)
     case S_ENGINE_FAV: eng(ENGI_FM6); apply_preset_to(TSEL, 2); favorite_set(ENGI_FM6, 2, 1); go_title("ENGINE"); break;
     case S_ENGINE_USER: song.playing = 0; eng(7); up_store(6, "MY LONG WHEEL NAME"); up_load(6); favorite_set(NENGINES, 6, 1);
         go_title("ENGINE"); break;
-    case S_ENGINE_INIT: go_title("ENGINE"); confirm_open(CF_INIT_SOUND, song.sel); break;
+    case S_ENGINE_INIT: ui.menu = 1; ui.menu_sel = MI_INITSND; ui.confirm = CF_INIT_SOUND; ui.confirm_trk = song.sel; break;
     /* DUELL 4b: HOME's MORPH (HOME tapped twice: nothing rolled, fader A, AMOUNT's default); both ends rolled (seeds,
      * UNDO counts), the fader between them, KNOB 1 hot; TARGET BOTH on part 2, the fader at B (far end A); the twists of
      * KNOB 3 / 4 building up; MORPH SET (SELECTED, BOTH) */
@@ -2239,7 +2237,7 @@ static int target_main(const char *out)
         case 0: song.rec = 1; go_home(); break;
         case 1: go_title("ENGINE"); break;
         case 2: favorite_set(NENGINES, 2, 1); go_page(GR_BROWSE); break;
-        case 3: go_title("CHORUS"); TSEL->p[P_CHOR] = TSEL->p[P_DLY] = TSEL->p[P_REV] = 40; song.g[G_DMODE] = DMD_DIGITAL; song.g[G_DTIME] = 1; song.g[G_RTYPE] = 0; song.g[G_RSIZE] = 64;   /* (64 of 127 = 50 %, the picture's) */ break;
+        case 3: go_title(CHORUS_PAGE_TITLE); TSEL->p[P_CHOR] = TSEL->p[P_DLY] = TSEL->p[P_REV] = 40; song.g[G_DMODE] = DMD_DIGITAL; song.g[G_DTIME] = 1; song.g[G_RTYPE] = 0; song.g[G_RSIZE] = 64;   /* (64 of 127 = 50 %, the picture's) */ break;
         case 4: go_title("AMP ENV"); break;
         case 5: go_title("LFO 1"); break;
         case 6: {
@@ -2337,8 +2335,8 @@ static void off_check(void)
     static const struct { uint32_t bit; const char *name; const char *pages[12]; } M[4] = {
         {MODS_ARP, "ARP", {"ARP 1/3", "ARP 2/3", "ARP 3/3", 0}},
         {MODS_SEQ, "SEQ", {"STEP", "PARAMETER LOCKS", "PATTERNS", 0}},
-        {MODS_SENDS, "SENDS", {"CHORUS", "DELAY 1/2", "DELAY 2/2", "REVERB", 0}},
-        {MODS_PFX, "PART FX", {"FX", "INSERT 1/2", "INSERT 2/2", "EQ 1/2", "EQ 2/2", "DUCK 1/2", "DUCK 2/2", "SIDECHAIN", 0}},
+        {MODS_SENDS, "SENDS", {CHORUS_PAGE_TITLE, "DELAY 1/2", "DELAY 2/2", "REVERB", 0}},
+        {MODS_PFX, "PART FX", {"FX", "INSERT 1/2", "INSERT 2/2", "EQ 1/2", "EQ 2/2", "DUCK 1/2", "DUCK 2/2", 0}},
     };
     uint32_t m, i, k, on, walks = 0, bad = 0;
     for (m = 0; m < 4u; m++)
@@ -2838,7 +2836,7 @@ int main(int argc, char **argv)
     }
     if (getenv("UI_RENDER_STALE")) {   /* DUELL 1.1 general rule check: a stored value changed, NO forced redraw: the screen must change (the card or panel shows the new value at once) */
         static const struct { int scene; const char *what; } C[] = {
-            {S_LFO, "LFO page: WAVE"}, {S_FILTER, "MULTI FILTER: CUTOFF"}, {S_MOD, "MATRIX: AMOUNT"}, {S_DLY, "DELAY page (global): TIME"}, {S_MIDI, "MIDI page: MIDI IN"},
+            {S_LFO, "LFO page: WAVE"}, {S_FILTER, "MULTI FILTER: CUTOFF"}, {S_MOD, "MATRIX: AMOUNT"}, {S_DLY, "DELAY page (global): TIME"}, {S_MIDI, "MENU MIDI: MIDI IN"},
             {S_MODULES, "MODULES: ARP"}, {S_MENU_CONTROL, "MENU: NOTES LEFT"}, {S_MENU_CONTROL, "MENU: KEY VELOCITY (step 3)"}, {S_ENGINE_WAVE, "ENGINE WAVE page: TABLE"},
             {S_CLOCK, "TEMPO page: BPM"}, {S_ENV, "AMP ENV: DECAY"}};
         uint32_t c, bad = 0;
@@ -3037,9 +3035,9 @@ int main(int argc, char **argv)
             keycap_table(S_NAME[s], !strcmp(UI_PALETTES[p].name, "VIOLET"));
             for (k = 0; k < sizeof SHOW / sizeof SHOW[0]; k++)
                 if (!strcmp(UI_PALETTES[p].name, SHOW[k])) write_ppm(out, SHOW[k], S_NAME[s]);
-            if (!strcmp(UI_PALETTES[p].name, "VIOLET")) {   /* DUELL 0.1: the changed MENU rows and GLO's MIDI pages, for the owner (VIOLET, the default theme) */
+            if (!strcmp(UI_PALETTES[p].name, "VIOLET")) {   /* DUELL 0.1: the changed MENU rows, the MIDI ones too, for the owner (VIOLET, the default theme) */
                 static const char *const V01[] = {"menu", "menu_home", "menu_control", "menu_audio", "menu_system", "menu_info_row", "menu_about_row",
-                                                  "midi", "midi_sel", "midi_layer", "midi_duck", "midi_learn_off", "midi_learn_cc", "midi_learn_on", "clock", "info", "about", "about_scroll", "test", "test_alarm",
+                                                  "midi", "midi_sel", "midi_layer", "midi_duck", "midi_learn_off", "midi_learn_cc", "clock", "info", "about", "about_scroll", "test", "test_alarm",
     "scl_chromatic", "scl_chromatic_play", "chord_noscale", "chord_noscale7"};
                 for (k = 0; k < sizeof V01 / sizeof V01[0]; k++)
                     if (!strcmp(S_NAME[s], V01[k])) write_ppm(out, "VIOLET", S_NAME[s]);
@@ -3129,7 +3127,7 @@ int main(int argc, char **argv)
     }
     if (getenv("UI_PREVIEW")) {   /* DUELL design preview (SPEC 5a): the MORPH, MORPH BOTH, MIXER, MODE, EDIT and GLO pages of every palette with
                                    * part 1 and part 2 selected, as <PAL>.<part>_<screen>.ppm under $UI_PREVIEW/ppm (the sheet: DUELL/design_preview.py) */
-        static const int PV[] = {S_MORPH, S_MORPH_BOTH, S_MIXER, S_MODE, S_EDIT_ANALOG, S_GLO_ACTIVE, S_SONG_LANES, S_GLO_METERS, S_GLO_CLIP, S_MIDI_DUCK, S_MIDI_LEARN_PICK};
+        static const int PV[] = {S_MORPH, S_MORPH_BOTH, S_MIXER, S_MODE, S_EDIT_ANALOG, S_GLO_ACTIVE, S_SONG_LANES, S_GLO_METERS, S_GLO_CLIP, S_MIDI_DUCK, S_LEARN_PICK};
         const char *pd = getenv("UI_PREVIEW");
         char tag[24], pp[600];
         uint32_t part, k;

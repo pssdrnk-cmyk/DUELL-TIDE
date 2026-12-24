@@ -1830,7 +1830,7 @@ static void patch_save_do(uint32_t both)
     ui_redraw();
 }
 
-/* ---- RESTORE (SAVE > TOOLS: DELETE ALL MY SOUNDS; patch_restore_do is called by the host tests) ---- */
+/* ---- RESTORE (MENU > SYSTEM: DELETE ALL MY SOUNDS; patch_restore_do is called by the host tests) ---- */
 /* RESTORE: the selected part loads the SAVED version of the slot it plays again, its unsaved edits gone (one undo:
  * load_begin in up_load / apply_preset). The saved record is never touched or deleted, the factory sound only comes for a slot that holds none */
 static void patch_restore_do(uint32_t k)

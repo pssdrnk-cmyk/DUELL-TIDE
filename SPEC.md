@@ -27,6 +27,8 @@ Every control does what its printed label says, on every page, in every mode.
 
 ### 1.2 Fixed panel map (hardware, from Felucca's control chart)
 
+**TIDE b21 (page clean-up, owner: "Having 40 pages is quite confusing"): where the table and the sections below name these pages, this holds.** MULTI FILTER is one page (its KEY TRACK is SUB OSC K4, the two depths are on the DEST pages). SIDECHAIN is DUCK 1/2 K2 CHANNEL and K4 NOTE while SOURCE is MIDI, the selected part's. STEREO MASTER is CHORUS + STEREO K3, K4. MIDI, MIDI LEARN and TOOLS are rows of the MENU, whose tabs are DISPLAY, PANEL (CONTROL before), MIDI, AUDIO, SYSTEM. MENU > MIDI > NOTES on BOX takes ARP, STEP, PARAMETER LOCKS, PATTERNS, SCALE and CHORD out of the round and puts what they set to rest (core.h `notes_box`); nothing stored changes.
+
 | Control | DUELL function (label = job) |
 | --- | --- |
 | MASTER | Output volume. Always. |

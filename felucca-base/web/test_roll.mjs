@@ -152,7 +152,8 @@ async function connect() { const m = new MockUnit(), u = new Unit(new MockLink(m
 // ---- the hide-rule state
 {
   const u = { parts: [{ p: Array(L.P_COUNT).fill(0) }, { p: Array(L.P_COUNT).fill(0) }], menu: [{ id: 28, names: ["OFF", "ON"], value: 1, min: 0 }, { id: 29, names: ["OFF", "ON"], value: 1, min: 0 }] };
-  ok(JSON.stringify(R.seqState(u, 0)) === '{"arpSeq":false,"arpOff":false,"seqOff":false}', "state: ARP and SEQ ON, arp MODE OFF: the steps play by themselves");
+  ok(JSON.stringify(R.seqState(u, 0)) === '{"arpSeq":false,"arpOff":false,"seqOff":false,"box":false}', "state: ARP and SEQ ON, arp MODE OFF: the steps play by themselves");
+  u.menu.push({ id: 49, min: 0, value: 1, names: ["UNIT", "BOX"] }); ok(R.seqState(u, 0).box === true, "state: NOTES BOX: the arp and the steps rest (editing still works)"); u.menu.pop();
   u.menu[1].value = 0; ok(R.seqState(u, 0).seqOff === true, "state: MODULES SEQ OFF: no step plays (editing still works)");
   u.parts[1].p[ID.P_AMODE] = R.AM_SEQ; u.menu[0].value = 0;
   ok(R.seqState(u, 1).arpSeq && R.seqState(u, 1).arpOff && !R.seqState(u, 0).arpSeq, "state: arp MODE SEQ: the steps are the arp's offsets; MODULES ARP OFF: they play nothing");

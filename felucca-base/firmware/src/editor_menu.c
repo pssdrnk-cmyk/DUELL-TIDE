@@ -10,17 +10,17 @@
  * (append-only), wherever its row goes; ids 0..126 (127: none). Id 8 is unused, never reused (SELECT is
  * no tempo), so the index of every setting after it is its id - 1.
  * TUNE (22) is the project's G_TUNE (menu_items.c MI_PROJECT; MIDI IN (21), the project's G_ROUTE, is on
- * GLO > MIDI: its id is unused, MIDI IN is no MENU setting), the same value as a SET of global 3: MENU_SET applies them to the music in RAM, kept with the project (the autosave, PROJECT SAVE),
+ * MENU > MIDI: its id is unused, MIDI IN is no MENU setting), the same value as a SET of global 3: MENU_SET applies them to the music in RAM, kept with the project (the autosave, PROJECT SAVE),
  * not in the settings record: rc 0, nothing for settings_save to write. TUNE is a number (EDM_TENTHS: the frequency of A4
  * in 0.1 Hz, 4153..4662 = 415.3 .. 466.2 Hz, unit "Hz", a value out of range reads 440.0; v14 holds it as it is, no coarse / fine pair) */
 enum { ED_MENU_DESC = 72, ED_MENU_SET };
 /* GLO > MODULES' four switches (core.h MODS_*, ui.c mods_put) are device settings but no MENU rows (they live on the GLO page):
  * here they are the rows ED_MODS + 0..3 (ARP, SEQ, SENDS, PART FX; no MI_ row has such a number), ids 28..31, values 0 OFF / 1 ON (the
- * knob's order: left OFF, right ON; ON the default), their tab index MTAB_COUNT (4) named "MODULES" (no MENU tab: the device shows them
+ * knob's order: left OFF, right ON; ON the default), their tab index MTAB_COUNT (5) named "MODULES" (no MENU tab: the device shows them
  * on GLO > MODULES). A SET switches as the page's knob does and saves the settings record */
 #define ED_MODS 0x60u
 #define ED_MODS_TAB "MODULES"
-/* BASS MONO is a SOUND setting, not a MENU one: id 33, BASS MONO, is the page GLO > MASTER's K1 (core.h G_BM, song.bm: kept with the music, the
+/* BASS MONO is a SOUND setting, not a MENU one: id 33, BASS MONO, is a card of the page CHORUS + STEREO (core.h G_BM, song.bm: kept with the music, the
  * multis and the autosave). Like TUNE it is described here as a setting, but its row ED_BM is no MI_ row (the MENU has none) and its tab index MTAB_COUNT + 1 is named
  * "MASTER" (no MENU tab): the editor shows it on the GLOBAL tab. A SET changes the value as the knob does; rc 0 (the music holds it, no settings to save). The unit
  * shows no page in DUEL; the value is kept and a SET is still applied */
@@ -31,7 +31,7 @@ enum { ED_MENU_DESC = 72, ED_MENU_SET };
  * (RATIO "1:1" is the stage off). A SET changes the value as the knob does, cmp_sync (ui.c) takes it into the settings word and the record is saved (rc as the MENU's: 0 saved, 3 RAM only, 4 queued). The unit
  * draws no card in DUEL; the values are kept and a SET is still applied */
 #define ED_CP 0x68u
-/* The sidechain's MIDI setup is a DEVICE setting, page GLO > SIDECHAIN: ids 38..41, P1 CH, P1 NOTE, P2 CH, P2 NOTE (fx.c sc_midi, the settings bytes [15][14..17]; ui_input.c sc_get / sc_put), rows
+/* The sidechain's MIDI setup is a DEVICE setting (MENU > MIDI, DUCK 1/2): ids 38..41, P1 CH, P1 NOTE, P2 CH, P2 NOTE (fx.c sc_midi, the settings bytes [15][14..17]; ui_input.c sc_get / sc_put), rows
  * ED_SC + 0..3 (no MI_ rows), tab MTAB_COUNT + 2 named "SIDECHAIN" (the editor shows them on the GLOBAL tab). All four are numbers (EDM_INT): a channel 1..16, a note 0..127 (0 = ANY; the editor names it as the unit does,
  * F_DKNOTE). A SET changes the value as the knob does and saves the settings record (rc as the MENU's); no patch, multi or project holds them. Editable whatever the parts' DUCK SRC is */
 #define ED_SC 0x6Cu
@@ -60,35 +60,36 @@ static const uint8_t ED_MENU[][2] = {
 #endif
     {MI_CLICK, 12}, {MI_CLKLVL, 13}, {MI_COUNTIN, 14},
     {MI_RESTORE, 15},                                  /* a row of SYSTEM */
-    {MI_SCLLED, 16},                                   /* a row of CONTROL */
+    {MI_SCLLED, 16},                                   /* a row of PANEL */
     {MI_SCROFF, 17},                                   /* a row of DISPLAY */
                                                        /* (id 18 is unused: the scope always draws OUT; never reused) */
-    {MI_PREVIEW, 19},                                  /* a row of CONTROL */
-    {MI_CHADD, 20},                                    /* a row of CONTROL */
+    {MI_PREVIEW, 19},                                  /* a row of PANEL */
+    {MI_CHADD, 20},                                    /* a row of PANEL */
                                                        /* (ids 1 and 2 are unused: the look is FLAT only; never reused) */
-                                                       /* (id 21 is unused: MIDI IN is on GLO > MIDI; never reused) */
+                                                       /* (id 21 is unused: the editor has MIDI IN as a global of the project; never reused) */
     {MI_TUNE, 22},                                     /* the project's G_TUNE, AUDIO */
                                                        /* (id 23 is unused; never reused) */
                                                        /* (id 24 is unused; never reused) */
-    {MI_HOMEPG, 25},                                   /* HOME OPENS MORPH / MODE / MIXER (max 2), CONTROL */
+    {MI_HOMEPG, 25},                                   /* HOME OPENS MORPH / MODE / MIXER (max 2), PANEL */
     /* id 26 (CPU METER): no row, the id stays reserved and is never reused */
-    {MI_MODERECALL, 27},                                /* MODE RECALL OFF / ON, CONTROL (does a multi load set its saved MODE): MULTI LOAD KEEPS MODE / SETS MODE */
+    {MI_MODERECALL, 27},                                /* MODE RECALL OFF / ON, PANEL (does a multi load set its saved MODE): MULTI LOAD KEEPS MODE / SETS MODE */
     {ED_MODS + 0u, 28}, {ED_MODS + 1u, 29},             /* GLO > MODULES ARP, SEQ, SENDS, PART FX (OFF / ON; no MENU row: ED_MODS) */
     {ED_MODS + 2u, 30}, {ED_MODS + 3u, 31},
 #if DUELL_VELO
-    {MI_AFTERT, 45},                                    /* AFTERTOUCH OFF / SOFTER / SOFT / NORMAL / HARD / HARDER (values 0..5), CONTROL, its own line (the keys' channel pressure; KEY VELOCITY is id 44) */
-    {MI_KEYVEL, 44},                                    /* KEY VELOCITY OFF / SOFTER / SOFT / NORMAL / HARD / HARDER (values 0..5), CONTROL (developer builds with KEY SENSE only; the id is free in every other build) */
+    {MI_AFTERT, 45},                                    /* AFTERTOUCH OFF / SOFTER / SOFT / NORMAL / HARD / HARDER (values 0..5), PANEL, its own line (the keys' channel pressure; KEY VELOCITY is id 44) */
+    {MI_KEYVEL, 44},                                    /* KEY VELOCITY OFF / SOFTER / SOFT / NORMAL / HARD / HARDER (values 0..5), PANEL (developer builds with KEY SENSE only; the id is free in every other build) */
 #endif
-    {MI_PERFLEAVE, 32},                                 /* PERF LEAVE FADE / KEEP, CONTROL (leaving PERFORM / a sound load: SPACE and KILL to neutral, or stay) */
+    {MI_PERFLEAVE, 32},                                 /* PERF LEAVE FADE / KEEP, PANEL (leaving PERFORM / a sound load: SPACE and KILL to neutral, or stay) */
     {ED_BM, 33},                                        /* BASS MONO OFF / 40 .. 400 Hz, the MASTER page (the master mono below the corner; not in DUEL); no MENU row (ED_BM) */
     {ED_CP + 0u, 34}, {ED_CP + 1u, 35},                 /* COMP THRESH, RATIO, ATTACK, RELEASE, the page GLO > COMP (a device setting; not in DUEL); no MENU rows (ED_CP) */
     {ED_CP + 2u, 36}, {ED_CP + 3u, 37},
-    {ED_SC + 0u, 38}, {ED_SC + 1u, 39},                 /* SIDECHAIN P1 CH, P1 NOTE, P2 CH, P2 NOTE, the page GLO > SIDECHAIN (a device setting); no MENU rows (ED_SC) */
+    {ED_SC + 0u, 38}, {ED_SC + 1u, 39},                 /* SIDECHAIN P1 CH, P1 NOTE, P2 CH, P2 NOTE (a device setting); rows of their own here, not the MENU's MI_DCH1.. (ED_SC) */
     {ED_SC + 2u, 40}, {ED_SC + 3u, 41},
     {ED_MS + 0u, 42},                                   /* WIDTH (GLO > WIDTH), a device setting; not in DUEL; no MENU row (ED_MS); id 43 is never reused */
     {MI_USBAUDIO, 46},                                 /* USB AUDIO OFF / ON, a row of SYSTEM (the audio input over USB; OFF by default; applied 200 ms after the reply) */
     {ED_RM + 0u, 47},                                   /* ECHO TO ROOM (GLO > TAILS), a device setting; no MENU row (ED_RM) */
     {ED_RM + 1u, 48},                                   /* KICK DUCK (as ECHO TO ROOM) */
+    {MI_NOTES, 49},                                     /* NOTES UNIT / BOX, a row of MIDI: where the notes come from (BOX: the unit's arp, steps, scale and chord are off and hidden; core.h notes_box) */
 };
 _Static_assert(MI_COUNT < ED_MODS && ED_MODS + 4u <= ED_BM && ED_BM < ED_CP && ED_CP + 4u <= ED_SC && ED_SC + 4u <= ED_MS && ED_MS < ED_RM, "editor_menu.c: the MODULES rows, BASS MONO, COMP, SIDECHAIN and WIDTH are no MI_ row");
 #define ED_MENU_N NELEM(ED_MENU)
@@ -340,7 +341,7 @@ static int ed_menu_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         usb.set_at = (uint16_t)(fm1_ms | 1u);          /* (the same: the reply leaves before the device drops off the bus) */
 #endif
     ui_redraw();                                      /* (the MENU page, if shown, redraws) */
-    ed_b(MI_PROJECT(row) ? 0u : menu_n(row) == 2u || ED_ROW_SERIAL(row) ? ed_menu_save() : ed_menu_defer());   /* (the project's: in the music, no settings to save;
+    ed_b(MI_PROJECT(row) || MI_SELF(row) ? 0u : menu_n(row) == 2u || ED_ROW_SERIAL(row) ? ed_menu_save() : ed_menu_defer());   /* (the project's: in the music, NOTES: TIDE's own record saves it; no settings to save;
                                                          * T0227: as the menu's knob, a two-value switch saved at once, the others once they rest) */
     ed_b(a[0]);
     ed_v((int32_t)menu_get(row) + lo);

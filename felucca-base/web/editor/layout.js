@@ -169,6 +169,7 @@ export function twinFlow(part) {
 // The arp plays unless its MODE is OFF, or MODULES switches it off (ARP OFF; SEQ OFF for its SEQUENCE mode, 15): then the keys play the chord again and STRUM acts. null: it applies
 export function strumWhy(part, menu) {
   const p = part.p;
+  if (notesBox(menu)) return "NOTES BOX";
   if (!p[ID.P_CHRD ?? 81]) return "CHORD OFF";                    // (CHRD is id 81, core.h P_CHRD: layout.json's ID does not list it; labels.js keys it 81 too)
   if ((p[ID.P_VOICE] | 0) !== V.POLY) return "VOICE ONE NOTE";
   const am = p[ID.P_AMODE] | 0, arpOff = !am || modOff(menu, 28) || (am === 15 && modOff(menu, 29));
@@ -178,8 +179,12 @@ export function strumWhy(part, menu) {
 const MOD_IDS = { 28: [17, 18, 19, 20, 21, 22, 23, 24, 86], 29: [30, 31], 30: [34, 35, 36], 31: [33, 96, 97, 98, 99, 100, 87, 8, 89, 90, 88, 104, 103, 111, 112, 113, 107, 108, 110, 105] };
 const MOD_GLOBAL_SENDS = [10, 11, 4, 5, 6, 7, 25, 12, 13, 15, 24, 8, 9, 21, 26, 17];
 const modOff = (menu, mid) => { const m = menu?.find((x) => x.id === mid); return !!m && m.names?.[m.value - m.min] === "OFF"; };
+// TIDE b21: MENU > MIDI > NOTES (id 49) on BOX: the notes come from a sequencer outside, the unit's arp, steps, scale and chord rest (whatever MODULES says)
+const CHORD_IDS = [81, 82];
+export const notesBox = (menu) => (menu?.find((x) => x.id === 49)?.value | 0) === 1;
 export function modulesWhy(menu, id, part = null) {
   if (!menu) return null;
+  if (part != null && notesBox(menu) && (MOD_IDS[28].includes(id) || MOD_IDS[29].includes(id) || CHORD_IDS.includes(id))) return "NOTES BOX";
   if (part == null) return MOD_GLOBAL_SENDS.includes(id) && modOff(menu, 30) ? "MODULES SENDS" : null;
   if (MOD_IDS[28].includes(id)) {
     if (id === 23 && part.p[23] !== 1) return null;                               // (HOLD: only its ARP latch needs the arpeggiator)
@@ -254,7 +259,7 @@ export const pageVisible = (pg, eng) => pg.engines.includes(eng);
 export const PART_TABS = [
   { key: "engine", label: "ENGINE", pages: ["ENGINE", "EDIT 1", "EDIT 2", "VOICE 1/2", "VOICE 2/2"] },   // 0.2.21: the signal order; the multimode filter moved to FILTER (cloud job I); no engine has a filter of its own since cloud job J
   // cloud job I (FILTER_PAGES_PROPOSAL 3): filter 1 (MULTI FILTER, CUTOFF MOD) and filter 2 (TWIN FILTER, TWIN MOD, TWIN CHAIN: extension slots and ids 25, 26, 43, 101, 106 that have no unit page in this base) on one tab, in the order the sound flows
-  { key: "filter", label: "FILTER", pages: ["MULTI FILTER 1/2", "MULTI FILTER 2/2"] },
+  { key: "filter", label: "FILTER", pages: ["MULTI FILTER"] },
   { key: "envelope", label: "ENV", pages: ["AMP ENV", "AMP DEST", "ENV 2", "ENV 2 DEST"] },
   { key: "lfo", label: "LFO", pages: ["LFO 1", "LFO 1 TRIG", "LFO 1 DEST", "LFO 2", "LFO 2 TRIG", "LFO 2 DEST"] },
   { key: "matrix", label: "MATRIX", pages: ["MATRIX 1-4", "MATRIX 5-8"] },
@@ -263,16 +268,16 @@ export const PART_TABS = [
   // 0.2.19: the pattern piano roll (roll.js / rollview.js). Its LEN DIV SWG GATE are the SEQUENCER card's ids (SEQ_PARAMS); the firmware page STEP stays listed under ARP
   { key: "roll", label: "SEQ", pages: [] },
 ];
-// the title of the unit's master-stage page (a GLO page, after SHIMMER): "STEREO MASTER" since the 0.2.25 layout round (K1 BASS MONO, K2 WIDTH: it replaced WIDTH and MASTER;
-// firmware params.c MASTER_PAGE_TITLE; this one place here); then COMPRESSOR (K1 RATIO, K2 THRESH, K3 ATTACK, K4 RELEASE)
-export const MASTER_TITLE = "STEREO MASTER";
+// the unit's page of the chorus and the master stereo stage (TIDE b21: CHORUS and STEREO MASTER are one page; firmware params.c CHORUS_PAGE_TITLE; this one place here). Its BASS MONO and WIDTH are MENU
+// settings (ids 33, 42), so the editor draws them on a card of their own; then COMPRESSOR (K1 RATIO, K2 THRESH, K3 ATTACK, K4 RELEASE)
+export const CHORUS_TITLE = "CHORUS + STEREO";
 export const GLOBAL_TABS = [
-  { key: "global", label: "GLOBAL", pages: ["TEMPO", "CHORUS", "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "SHIMMER", MASTER_TITLE, "COMPRESSOR"] },
+  { key: "global", label: "GLOBAL", pages: ["TEMPO", CHORUS_TITLE, "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "SHIMMER", "COMPRESSOR"] },
   { key: "patches", label: "PATCHES", pages: ["PATCHES"] },
   { key: "multis", label: "MULTIS", pages: ["MULTIS"] },
   { key: "patterns", label: "PATTERNS", pages: ["PATTERNS"] },   // 0.2.25: the pattern slots P01..P16 through the backup objects 21..23 (stored.js)
-  { key: "midi", label: "MIDI", pages: ["SIDECHAIN"] },
-  { key: "midimap", label: "MIDI MAP", pages: ["MIDI LEARN"] },   // DUELL 1.1 (owner item 15): the assignments shown and changed on the computer (the unit has no MIDI MAP page)
+  { key: "midi", label: "MIDI", pages: [] },              // (the unit's MENU > MIDI: NOTES, MIDI IN and the ducker's channels and notes)
+  { key: "midimap", label: "MIDI MAP", pages: [] },   // DUELL 1.1 (owner item 15): the assignments shown and changed on the computer (the unit has no MIDI MAP page)
   { key: "tables", label: "WAVETABLES", pages: [] },
   { key: "settings", label: "SETTINGS", pages: ["MODULES"] },
 ];
@@ -282,7 +287,7 @@ export const DUPLICATE = {
   "TWIN FILTER": "the FILTER tab's TWIN FILTER card (TYPE, LINK, OFFSET / CUTOFF / TUNE, RESONANCE / FEEDBACK)",
   "TWIN MOD": "the FILTER tab's TWIN CUTOFF MOD card",
   "TWIN CHAIN": "the FILTER tab's TWIN CHAIN card",
-  "SUB OSC": "the ENGINE tab's SUB OSC card beside the engine's card",
+  "SUB OSC": "the ENGINE tab's SUB OSC card beside the engine's card; its K4, MULTI KEY TRACK, is on the FILTER tab's MULTI FILTER card",
   "OP TUNE": "the ENGINE tab's OPERATORS editor (FM6): OPERATOR 1 to 6",
   "OP ENV": "the ENGINE tab's OPERATORS editor (FM6): OPERATOR 1 to 6",
   "OP MODE": "the ENGINE tab's OPERATORS editor (FM6): OPERATOR 1 to 6",
@@ -292,8 +297,6 @@ export const DUPLICATE = {
 };
 export const NOT_EDITABLE = [
   ["SCALE", "SCALE, ROOT and OFF-SCALE are the instrument's, not parameters: the editor protocol has no command for them"],
-  ["MIDI", "the parts' MIDI channels (PART 1 CHANNEL, PART 2 CHANNEL) are not reachable by the protocol; MIDI IN is on the MIDI tab"],
-  ["TOOLS", "CLEAR SEQ is the SEQ tab's Clear; INITIALIZE SOUND is the Init patch... button of each part; RESTORE ALL is on the PATCHES tab"],
   ["PARAMETER LOCKS", "recorded motion and locks: not in this version (the protocol has MOTION; 1.1.0-test2: a lock can name every matrix destination, see lockTarget)"],
   ["MORPH", "the MORPH fader and ROLL have no protocol command; a saved patch or multi keeps End B as exact values, and PATCH_RAW and the backup carry it (see below)"],
   ["MORPH SET", "SMART, ARP and PITCH of the morph have no protocol command"],
@@ -319,7 +322,7 @@ export function pageControls(pg, part) {
   for (const id of pg.ids) {
     if (id < 0) continue;
     let rid = id;
-    if (id === ID.P_DKRATE) {   // DUCK's second knob follows SRC: RATE for PUMP, THR for PART, none for MIDI (0.2.22: the channel and the note are the device's SIDECHAIN setup, GLO > SIDECHAIN)
+    if (id === ID.P_DKRATE) {   // DUCK's second knob follows SRC: RATE for PUMP, THR for PART, none for MIDI (the channel and the note are the device's: the MIDI tab's SIDECHAIN card)
       if (part.p[ID.P_DKSRC] >= 2) continue;
       rid = part.p[ID.P_DKSRC] === 1 ? ID.P_DKTHR : ID.P_DKRATE;
     }

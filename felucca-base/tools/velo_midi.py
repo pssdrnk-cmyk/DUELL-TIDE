@@ -3,7 +3,7 @@
 # Copyright (C) 2026 OSCILL/R (DUELL). Part of DUELL, a modified version of Felucca.
 """Key velocity on the unit, read from its USB MIDI output (audit T17): a guided session in which the owner presses keys hard, normally and softly, the velocity each press sent, and the report.
 
-The unit plays every key it sends as a note-on over USB MIDI (like any played key), so no developer build is needed: the NORMAL firmware, MENU > CONTROL > KEY VELOCITY ON. Notes 0 .. 19 (F3 .. C5)
+The unit plays every key it sends as a note-on over USB MIDI (like any played key), so no developer build is needed: the NORMAL firmware, MENU > PANEL > KEY VELOCITY ON. Notes 0 .. 19 (F3 .. C5)
 have a converter under the key (sense.c): their velocity comes from the press. Notes 20 .. 26 (C#5 .. G5) have none and send a fixed 100 (sense_cal.h SC_TOP_VEL) even when KEY VELOCITY is ON:
 the session confirms that too. `jam_dev.py measure velocity` is the owner's command; this file is the plan and the analysis (no MIDI in it: a source object gives the notes, so the tests need no unit).
 
@@ -111,7 +111,7 @@ def report(an, stray=()):
     if an["n_analog"] == 0:
         return "No press of an analog key was recorded: nothing to report (KEY VELOCITY ON? the unit's USB MIDI port free?)."
     if an["looks_off"]:
-        L.append("EVERY analog key sent velocity 100: KEY VELOCITY looks OFF (MENU > CONTROL > KEY VELOCITY), or the unit measured nothing. Switch it ON and run the session again.")
+        L.append("EVERY analog key sent velocity 100: KEY VELOCITY looks OFF (MENU > PANEL > KEY VELOCITY), or the unit measured nothing. Switch it ON and run the session again.")
     L += [f"{an['n_analog']} presses of {an['n_keys']} analog keys; velocities {an['vel_min']} .. {an['vel_max']}; in the right order (soft < normal < hard by the median) on {an['ordered']} of {an['n_keys']} keys; "
           f"the usable range, hard minus soft median: {an['span_min']} .. {an['span_max']}.", "",
           "| key | hard (median, range) | normal | soft | order | span |", "|---|---|---|---|---|---|"]

@@ -99,7 +99,7 @@ These are the sound's own settings: they record into the pattern with REC armed,
   - the older ones fainter behind it;
   - at rest the lines lie flat.
 - ALGORITHM picks whose: PART 1 or PART 2 bright with the other part dim, or both alike (the middle).
-- A tap of **SAVE** opens the SAVE page you used last (PATCHES, PATTERNS, MULTIS or TOOLS), with its list where you left it.
+- A tap of **SAVE** opens the SAVE page you used last (PATCHES, PATTERNS or MULTIS), with its list where you left it.
 - **Hold SAVE** saves the sound: a factory sound as a new one of yours (`SAVE AS U26?`), one of yours over itself (`OVERWRITE U2 NAME?`). With both parts selected each part is saved, and the dialog names the two numbers. Knob 1 picks another number.
 
 ## 2. AUTO TIDE (the page you live on)
@@ -139,7 +139,7 @@ STYLE DUB, DEEP, MINIMAL and DRONE use EVOLVE; AMBIENT and PEAK use TRAVEL. A sa
 
 **The status line, in full.** `EVOLVING TO B   BAR 3/16` (with an ARC running, knob 1's line names its phase first, for example `RISE  TO B 2/16`; the arc runs without a picture of its own: its phase is the word on knob 1's line); `TRAVEL TO #76 VOID SHIMMER  2/16` in TRAVEL; `WAITING  1/2` while the trip is held; `GLIDE ON THE NEXT BAR` or `GLIDE STARTS WITH PLAY` before the first trip; `PAUSED: PLAY GOES ON`; `HAND  BACK IN n BARS` after your hand on the fader. At rest knob 1's line says how to start: `OCT+ + K1: GLIDE`.
 
-**TAILS.** GLO's page 6 of 13 is TAILS (once COLR LFO), what happens to the echoes. ECHO TO ROOM (KNOB 2, 0 to 100 %, 50 % on a new unit) sends the delay's repeats into the reverb: a stab's echoes melt into a room. KICK DUCK (KNOB 3, 0 to 100 %, 65 % on a new unit) lets each kick on GLO > SIDECHAIN's note push the echoes and the reverb down; they swell back in 200 ms. Both belong to the unit, no multi changes them. COLOR LFO (KNOB 1, 0 to 15) is a slow 0.25 Hz wave that swings the delay's colour, so the repeats breathe. 0 is off; DUB BASIC uses 5, DUB CHORD 2, and a multi stores the value.
+**TAILS.** GLO's page 6 is TAILS (once COLR LFO), what happens to the echoes. ECHO TO ROOM (KNOB 2, 0 to 100 %, 50 % on a new unit) sends the delay's repeats into the reverb: a stab's echoes melt into a room. KICK DUCK (KNOB 3, 0 to 100 %, 65 % on a new unit) lets each kick (the duck note of MENU > MIDI) push the echoes and the reverb down; they swell back in 200 ms. Both belong to the unit, no multi changes them. COLOR LFO (KNOB 1, 0 to 15) is a slow 0.25 Hz wave that swings the delay's colour, so the repeats breathe. 0 is off; DUB BASIC uses 5, DUB CHORD 2, and a multi stores the value.
 
 **DISTANCE.** The FX page's KNOB 1, for each part: how far back in the room it stands. Turning it up fades the part's own sound (about 3 dB half way, 24 dB at the end) and leaves its sends, so a pad with some reverb steps behind the 303 instead of getting quieter all over. 0 is near. It is saved with the patch and the multi, CC 108 moves it, and an End B you set by hand can stand further away than the Original: then the trip walks the part back into the room. No roll touches it. SATURATION, which had this knob, is on EQ 2/2, KNOB 4.
 
@@ -244,11 +244,19 @@ DUEL (part 1 left, part 2 right, effects separate), STEREO, LAYER. This is stock
 - SPLIT (**OFF**, **MIDDLE**, then a note) acts in ALGORITHM's middle in any PLAY MODE. With one part selected XFADE and SPLIT say **2 PARTS ONLY**.
 - PLAY MODE is what ALGORITHM's middle plays (section 1).
 - They are not part of STYLE (changing them does not turn it into **CUSTOM**). They are kept as before (settings and multis).
-- **MENU > CONTROL > HOME OPENS** = **LAST** (the default) opens the HOME page you were last on (the first page after power-on); **SOUND** always opens the first page.
-- **MENU > CONTROL > HOME OPENS = SETTINGS** opens TIDE SETTINGS with the PLAY MODE row picked.
+- **MENU > PANEL > HOME OPENS** = **LAST** (the default) opens the HOME page you were last on (the first page after power-on); **SOUND** always opens the first page.
+- **MENU > PANEL > HOME OPENS = SETTINGS** opens TIDE SETTINGS with the PLAY MODE row picked.
 - **MULTI LOAD KEEPS PLAY MODE** (or **SETS PLAY MODE**) says whether a multi load changes these three rows.
 - The MODE row near the top of TIDE SETTINGS and the AUTO TIDE page's K2 (**EVOLVE**, **TRAVEL**) are the tide's mode, a different setting.
 - Dub chords on two parts: **DUEL** if you mix outside, **STEREO** for a single stereo out.
+
+## Notes from a box (MENU > MIDI > NOTES)
+
+With a sequencer or a computer playing TIDE, set **NOTES** to **BOX** (hold HOME, the MIDI tab, the first row). The FM-1 is the sound alone then:
+
+- It plays the notes you send, for as long as they are held. Its own arp, steps, scale, chords and HOLD rest, and their pages leave the round (8 fewer).
+- PLAY and the box's clock still run AUTO TIDE, the synced LFOs and the delay.
+- Nothing is deleted. On **UNIT**, the default, all of it is back as you left it.
 
 ## First start
 

@@ -154,7 +154,7 @@ static uint32_t layer_bits(void)
     for (l = LAYER_GLO; l < LAYER_N; l++)
         if (ly_keys(l))                                 /* (the QUICK EDIT layers', GLO's and EDIT's keys stay notes) */
             m |= ly_bit(l);
-    return m;
+    return m & ~box_btns();                             /* (NOTES BOX: SEQ and REC open no layer, the keys under them stay notes) */
 }
 static uint32_t layer_btn(void) { return LAYERS[ui.layer % LAYER_N].btn; }
 /* the layer's header; QUICK SEQ names the part its tools act on (TSEL: with ALGORITHM in the middle, the last single part picked): "QUICK SEQ  PART 1" */

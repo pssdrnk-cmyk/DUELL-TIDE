@@ -50,7 +50,7 @@
 /* ---- velocity from the driven reading ---- */
 #define SC_VEL_MIN 1u               /* [V] velocity = VEL_MIN + (VEL_MAX - VEL_MIN) x u^EXP, u = 1 at the floor (hardest) */
 #define SC_VEL_MAX 127u
-/* The curve TYPES (MENU > CONTROL > KEY VELOCITY and AFTERTOUCH; the numbers here can be changed, nothing else). ONE table for both lines, in the order
+/* The curve TYPES (MENU > PANEL > KEY VELOCITY and AFTERTOUCH; the numbers here can be changed, nothing else). ONE table for both lines, in the order
  * the menu shows them: SOFTER, SOFT, NORMAL, HARD, HARDER. Each is the exponent x 256 of  out = in ^ exponent  (in 0 .. 1: 1 = the hardest press for the velocity, the
  * strongest squeeze for the aftertouch). Below 1.0 a light touch already gives a high value (softer); above 1.0 it takes a firmer press (harder). Every one rises
  * with the pressure and never falls. NORMAL (256 = 1.00) is the identity curve (no rounding). 0.70 is Velo's value [V], 1.00 a guess

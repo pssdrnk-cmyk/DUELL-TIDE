@@ -1444,9 +1444,9 @@ int PATCH_TEST_MAIN(void)
     apply_preset_to(&trk[0], 0u);
     go_title("PATCHES");
     frame();
-    ck("SAVE's first page is PATCHES; the SAVE family: PATCHES PATTERNS MULTIS TOOLS", cur_page()->graph == GR_BROWSE &&
+    ck("SAVE's first page is PATCHES; the SAVE family: PATCHES PATTERNS MULTIS, and no more", cur_page()->graph == GR_BROWSE &&
        cur_page()->fam == FAM_SAVE && str_eq(PAGES[ui.page + 1u].title, "PATTERNS") && str_eq(PAGES[ui.page + 2u].title, "MULTIS") &&
-       str_eq(PAGES[ui.page + 3u].title, "TOOLS"));
+       PAGES[ui.page + 3u].fam != FAM_SAVE);
     (void)pl_cursor(&total);
     (void)preset_pos(&occ);
     ck("ONE list of the 188 factory sounds: no empty place, no tail, the cursor on the sound the part plays", total == DS_N && DS_N == 188u && occ == DS_N &&
@@ -1557,7 +1557,7 @@ int PATCH_TEST_MAIN(void)
     kk = S28;
     frames(500);
     turn(EN_K3, -1);
-    ck("K3 left on a saved slot: the star too, no dialog; the record, the part and the cursor stay (1.1: RESTORE ALL in SAVE > TOOLS is the only restore)",
+    ck("K3 left on a saved slot: the star too, no dialog; the record, the part and the cursor stay (1.1: DELETE ALL MY SOUNDS in MENU > SYSTEM is the only restore)",
        !ui.confirm && favorite_has(NENGINES, S28) && up_used(S28) && up_count() == 1u && trk[0].user == S28 + 1u && pl_cursor(&total) == total - 1u && preset_at(pl_cursor(&total)) == S28);
     frames(500);
     turn(EN_K3, -1);
@@ -1838,7 +1838,7 @@ int PATCH_TEST_MAIN(void)
                 else
                     printf("   state %u button %u: dialog/name %d left %d fam %d\n", (unsigned)s, (unsigned)LV[j].b, where_ok, left, (int)cur_page()->fam);
             }
-        ck("SAVE pages (PATCHES, another slot, PATTERNS, MULTIS, TOOLS), a dialog, NAME: EDIT FX ENV LFO ARP SEQ SCL GLO HOME all leave, flash unchanged",
+        ck("SAVE pages (PATCHES, another slot, PATTERNS, MULTIS, the round back to PATCHES), a dialog, NAME: EDIT FX ENV LFO ARP SEQ SCL GLO HOME all leave, flash unchanged",
            good == tried);
     }
 

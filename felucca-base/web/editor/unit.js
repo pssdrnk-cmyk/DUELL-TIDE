@@ -218,13 +218,13 @@ export class Unit {
     this.pollTimer.unref?.();                          // (node: the tests end without a disconnect)
   }
   // 0.2.25 (owner: a WIDTH or BASS MONO changed on the unit did not show in the editor): the unit pushes song.g[] changes (CHANGED) but the MENU / device settings (WIDTH, BASS MONO,
-  // COMP, SIDECHAIN, the MODULES switches and the MENU rows) only answer MENU_DESC. Every poll reads the ids 28..42, 47 and 48 (the panel's own settings: one small request each) and a turn of
+  // COMP, SIDECHAIN, the MODULES switches and the MENU rows) only answer MENU_DESC. Every poll reads the ids 28..42 and 47..49 (the panel's own settings: one small request each) and a turn of
   // the others (POLL_REST of the MENU rows), and every POLL_G polls the global dump (a push lost, a value changed by a load). A setting the user is writing now (a write queued or in flight),
   // or any poll while a pointer is held down in the editor (isBusy, set by app.js: a slider being dragged), is left alone: the next poll reads it.
   async pollSettings() {
     if (this.isBusy?.()) return;
     const mine = (key) => this.sending.get(key) || this.latest.has(key);
-    const own = (m) => (m.id >= 28 && m.id <= 42) || m.id === 47 || m.id === 48, hot = this.menu.filter(own), rest = this.menu.filter((m) => !own(m));
+    const own = (m) => (m.id >= 28 && m.id <= 42) || m.id === 47 || m.id === 48 || m.id === 49, hot = this.menu.filter(own), rest = this.menu.filter((m) => !own(m));
     const n = Math.min(Unit.POLL_REST, rest.length), turn = [];
     for (let i = 0; i < n; i++) turn.push(rest[((this.pollRest ?? 0) + i) % rest.length]);
     this.pollRest = rest.length ? ((this.pollRest ?? 0) + n) % rest.length : 0;
@@ -330,7 +330,7 @@ export class Unit {
     await this.readPart(part);
   }
 
-  // INIT (the unit's SAVE > TOOLS > INIT SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
+  // INIT (the unit's MENU > AUDIO > INITIALIZE SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
   // its new-sound default. PRESET (engine, 0) is exactly the first half (ui.c apply_preset_to); the steps, the mixer and the arp stay
   async initSound(part) {
     this.guard(); await this.select(part); await this.idle();

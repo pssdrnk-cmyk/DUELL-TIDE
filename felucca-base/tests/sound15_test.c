@@ -196,12 +196,12 @@ static void test_filter(void)
     {
         uint32_t i, k = 0, gone = 1;
         for (i = 0; i < NPAGES; i++) {
-            if (str_eq(PAGES[i].title, "MULTI FILTER 1/2"))
+            if (str_eq(PAGES[i].title, "MULTI FILTER"))
                 k = i + 1u;
             gone &= !str_eq(PAGES[i].title, "VCF") && !str_eq(PAGES[i].title, "TRIO FILTER") && !str_eq(PAGES[i].title, "NOISE FILT");
         }
-        check("cloud job J: the engines' own filter pages (VCF, TRIO FILTER, NOISE FILT) are gone; MULTI FILTER 1/2, 2/2 follow SUB OSC",
-              gone && k && str_eq(PAGES[k - 2u].title, "SUB OSC") && str_eq(PAGES[k].title, "MULTI FILTER 2/2"));
+        check("cloud job J: the engines' own filter pages (VCF, TRIO FILTER, NOISE FILT) are gone; MULTI FILTER follows SUB OSC, the TWIN FILTER follows it",
+              gone && k && str_eq(PAGES[k - 2u].title, "SUB OSC") && str_eq(PAGES[k].title, "TWIN FILTER"));
     }
     /* no engine reads id 101 (ANALOG's low-pass is the golden renders': regress.c) */
     for (e = 0; e < NENGINES; e++) {

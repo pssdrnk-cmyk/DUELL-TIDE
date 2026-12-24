@@ -28,7 +28,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok([...PART_TABS, ...GLOBAL_TABS].every((t) => t.pages.every((p) => titles.has(p))), "layout: every tab page exists in the firmware's PAGES[]");
   ok(L.P_COUNT === 127 && L.P_E0 === 119 && L.G_COUNT === 27 && L.ENG.length === 16 && L.ORDER.length === 8, "layout: 127 parameters, engine parameters from 119, 27 globals, 16 engines, 8 pickable");
   ok(L.ENG[E("WAVE")].edit[0].names.length >= 26, "layout: WAVE's TABLE lists its table names (26 and more) from the firmware");
-  ok(pageByTitle("MULTI FILTER 1/2").engines.length === 8 && pageByTitle("MULTI FILTER 2/2").engines.length === 8 && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER pages (1/2, 2/2) are on all eight engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
+  ok(pageByTitle("MULTI FILTER").engines.length === 8 && !L.PAGES.some((p) => p.title.startsWith("MULTI FILTER ")) && !L.PAGES.some((p) => p.title === "VCF" || p.title === "TRIO FILTER" || p.title === "NOISE FILT"), "layout: the MULTI FILTER page (one since TIDE b21) is on all eight engines, VCF / TRIO FILTER / NOISE FILT are gone (cloud job J)");
   ok(L.PAGES.filter((p) => p.title === "OP TUNE").every((p) => p.engines.join() === String(E("FM6"))), "layout: the FM6 operator pages belong to FM6 alone");
 }
 // ---- descriptors that follow the sound
@@ -93,17 +93,15 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     const T = (t) => pageByTitle(t).ids;
     ok(L.ENG[E("FM6")].uiord.join() === "7,0,1,2,3,4,5,6" && L.ENG[E("ANALOG")].uiord.join() === "0,1,2,3,6,4,5,7", "page order: FM6 EDIT 1 is SLOT ALG FB MLVL, EDIT 2 MRAT MEG VMOD DTUN (uiord); the other engines in order");
     const lab = (t) => T(t).filter((i) => i >= 0 && i < 255).map((i) => L.TP[i].label).join(" ");
-    ok(lab("MULTI FILTER 1/2") === "CUT RES MODE SLOPE", "page order: MULTI FILTER 1/2 is CUT RES MODE SLOPE (0.2.20, owner)");
-    ok(lab("MULTI FILTER 2/2") === "KTRK FLT FLT" && T("MULTI FILTER 2/2")[1] === ID.P_E2FLT && T("MULTI FILTER 2/2")[2] === ID.P_LD_FLT && T("MULTI FILTER 2/2")[0] === ID.P_KTRK && T("MULTI FILTER 2/2")[3] === -1,   // (1.1: LFO 2 has no cutoff card, its route is a matrix slot)
-
-       "page order: MULTI FILTER 2/2 (0.2.22) is KTRK, ENV 2's, LFO 1's and LFO 2's cutoff amounts (no AMP ENV card, owner) (the ids of the DEST pages' FLT cards, one stored value each, on both pages; the unit labels them ENV 2 / LFO 1 / LFO 2)");
+    ok(lab("MULTI FILTER") === "CUT RES MODE SLOPE", "page order: MULTI FILTER is CUT RES MODE SLOPE (0.2.20, owner)");
+    ok(T("SUB OSC")[3] === ID.P_KTRK && T("ENV 2 DEST")[0] === ID.P_E2FLT && T("LFO 1 DEST")[1] === ID.P_LD_FLT, "page order: what moves the multimode filter's cutoff sits at its sources (TIDE b21: MULTI FILTER 2/2 is gone): KEY TRACK is SUB OSC K4, ENV 2's amount ENV 2 DEST K1, LFO 1's LFO 1 DEST K2");
     ok(ID.P_KTRK === 27 && L.TP[27].label === "KTRK" && L.TP[27].min === -63 && L.TP[27].max === 63 && L.TP[27].def === 32 && L.TP[27].fmt === 27, "KEY TRK: id 27, KTRK -63..+63, default 32 (0.2.22: +51 %), format 27 (0.2.21)");
     ok(valueText(L.TP[27], 63).val === "+100" && valueText(L.TP[27], -63).val === "-100" && valueText(L.TP[27], 0).val === "0" && valueText(L.TP[27], 32).val === "+51", "KEY TRK: shown -100 .. 0 .. +100 % as the firmware formats it");
-    {   const ix = (t) => L.PAGES.findIndex((p) => p.title === t), edit = ["EDIT 2", "MULTI FILTER 1/2", "MULTI FILTER 2/2"].map(ix);
-      ok(edit.every((i, k) => i >= 0 && (k === 0 || i > edit[k - 1])), "page order: EDIT 2, then MULTI FILTER 1/2, 2/2 (signal order, 0.2.21; the engines' own filters are gone, cloud job J)");
+    {   const ix = (t) => L.PAGES.findIndex((p) => p.title === t), edit = ["EDIT 2", "MULTI FILTER"].map(ix);
+      ok(edit.every((i, k) => i >= 0 && (k === 0 || i > edit[k - 1])), "page order: EDIT 2, then MULTI FILTER (signal order, 0.2.21; the engines' own filters are gone, cloud job J)");
       const tab = PART_TABS.find((t) => t.key === "engine").pages, ft = PART_TABS.find((t) => t.key === "filter").pages;
-      ok(!tab.includes("VCF") && !tab.includes("TRIO FILTER") && !tab.includes("NOISE FILT") && !tab.some((t) => t.startsWith("MULTI FILTER")) && ft.join() === "MULTI FILTER 1/2,MULTI FILTER 2/2",
-         "layout: the ENGINE tab has no engine filter pages, the multimode pages are on the FILTER tab (cloud job I), in order"); }
+      ok(!tab.includes("VCF") && !tab.includes("TRIO FILTER") && !tab.includes("NOISE FILT") && !tab.some((t) => t.startsWith("MULTI FILTER")) && ft.join() === "MULTI FILTER",
+         "layout: the ENGINE tab has no engine filter pages, the multimode page is on the FILTER tab (cloud job I)"); }
     ok(lab("ARP 1/3") === "MODE HOLD ORD OCT" && lab("ARP 2/3") === "RATE GATE SWG PROB" && lab("DUCK 2/2") === "CURVE ATK RLS", "page order: ARP 1/3 MODE HOLD ORD OCT, ARP 2/3 RATE GATE SWG PROB, DUCK 2/2 CURVE ATK RLS");
     ok(lab("VOICE 1/2") === "VCE PRIO DTUNE TRN" && lab("VOICE 2/2") === "GLMOD GLD SPRD TRIM", "page order: VOICE 1/2 VCE PRIO DTUNE TRN (T0227: no ALLOC; DUELL 1.1: TRANSPOSE, the patch's, is K4), VOICE 2/2 GLMOD GLD SPRD TRIM (0.2.19: the patch trim; the mixer level is the part header's LVL)");
   }
@@ -123,13 +121,13 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(pageControls(duck, dp).length === 2 && inertReason(dp, ID.P_DKDEP) === "DUCK OFF" && inertReason(dp, ID.P_DKATK) === "DUCK OFF" && inertReason(dp, ID.P_DKRLS) === "DUCK OFF" && inertReason(dp, ID.P_DKCRV) === "DUCK OFF"
      && inertReason(dp, ID.P_DKSRC) === null && (dp.p[ID.P_DKSRC] = 0, inertReason(dp, ID.P_DKDEP) === null),
      "page: DUCK SRC OFF (0.2.24): no second knob, DEPTH ATK RLS CURVE hidden (DUCK OFF), SRC itself shown; PUMP shows them again");
-  ok(L.TP[ID.P_DKSRC].names.join() === "PUMP,PART,MIDI,OFF" && L.TP[ID.P_DKSRC].def === 3 && L.TP[ID.P_CUT2].label === "CUTOFF" && pageByTitle("SIDECHAIN").scope === "MIDI" && pageByTitle("SIDECHAIN").global === 1 && pageByTitle("SIDECHAIN").ids.every((i) => i < 0)
-     && !L.PAGES.some((p) => p.title === "SEND FX" || p.title === "GLOBAL FX"), "pages: DUCK SRC is PUMP, PART, MIDI, OFF (0.2.24: OFF the new-sound default; the retired NOTE id, 0.2.24's EQ switch, is free again: 0.2.25 layout round); SIDECHAIN is the device's MIDI setup (global, no parameter ids); SEND FX is the part's (not global)");
+  ok(L.TP[ID.P_DKSRC].names.join() === "PUMP,PART,MIDI,OFF" && L.TP[ID.P_DKSRC].def === 3 && L.TP[ID.P_CUT2].label === "CUTOFF" && !["SIDECHAIN", "MIDI", "MIDI LEARN", "TOOLS", "STEREO MASTER"].some((t) => pageByTitle(t))
+     && !L.PAGES.some((p) => p.title === "SEND FX" || p.title === "GLOBAL FX"), "pages: DUCK SRC is PUMP, PART, MIDI, OFF (0.2.24: OFF the new-sound default; the retired NOTE id, 0.2.24's EQ switch, is free again: 0.2.25 layout round); the ducker's MIDI setup, MIDI, MIDI LEARN and TOOLS are no pages (TIDE b21: MENU rows; DUCK 1/2 shows the channel and the note); SEND FX is the part's (not global)");
 }
 // ---- connect, read, live edit with WATCH
 {
   const { m, u } = await connect();
-  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 34, "connect: INFO checked against the firmware tables, both parts and the globals read");
+  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 35, "connect: INFO checked against the firmware tables, both parts and the globals read");
   const seen = []; u.on("param", (d) => seen.push(d));
   u.writeParam(1, ID.P_FREEA, 40); await u.idle();
   ok(m.parts[1].p[ID.P_FREEA] === 40 && u.parts[1].p[ID.P_FREEA] === 40, "edit: a slider moves part 2's CUT on the unit without selecting it (TRACK_PARAM)");
@@ -215,7 +213,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- MENU and MIDI learn
 {
   const { m, u } = await connect();
-  const items = await u.readMenu(); ok(items.length === 34 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 34 items (ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
+  const items = await u.readMenu(); ok(items.length === 35 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 35 items (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
   {   // DUELL 0.2.22: TUNE (id 22) is a number in tenths (kind 2): A4 in 0.1 Hz, v14 as it is (no coarse / fine pair); the page shows it with one decimal
     const t = items.find((i) => i.id === 22);
     ok(t.kind === 2 && t.value === 4400 && t.tabName === "AUDIO" && await u.setMenu(22, 4320) === 4320 && await u.setMenu(22, 8000) === 4662 && await u.setMenu(22, 0) === 4153 && await u.setMenu(22, 4400) === 4400 && (4320 / 10).toFixed(1) === "432.0",
@@ -223,17 +221,19 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     const g3 = L.GP[3], f = L.FMTS[g3.fk];
     ok(g3.label === "TUNE" && g3.min === 4153 && g3.max === 4662 && g3.def === 4400 && f[4400 - 4153][0] === "440.0" && f[4400 - 4153][1] === "Hz" && f[0][0] === "415.3" && f[509][0] === "466.2", "layout: the global TUNE shows 440.0 Hz (415.3 .. 466.2)");
   }
-  {   // DUELL 0.2.14: GLO > MODULES (ids 28..31, tab 4 "MODULES") and PERF LEAVE (id 32, CONTROL) are offered like any MENU setting
+  {   // DUELL 0.2.14: GLO > MODULES (ids 28..31, tab 5 "MODULES") and PERF LEAVE (id 32, PANEL) are offered like any MENU setting
     const mods = items.filter((i) => i.id >= 28 && i.id <= 31), pl = items.find((i) => i.id === 32);
-    ok(mods.length === 4 && mods.map((i) => i.name).join() === "ARP,SEQ,SENDS,PART FX" && mods.every((i) => i.tabName === "MODULES" && i.tab === 4 && i.names.join() === (i.id < 30 ? "OFF,FOLLOWS PATCH,KEEPS RUNNING" : "OFF,ON") && i.value === 1)
-       && pl && pl.name === "PERF LEAVE" && pl.tabName === "CONTROL" && pl.names.join() === "FADE,KEEP", "menu: the MODULES switches (28..31, tab MODULES, ON) and PERF LEAVE (32, CONTROL, FADE / KEEP)");
+    ok(mods.length === 4 && mods.map((i) => i.name).join() === "ARP,SEQ,SENDS,PART FX" && mods.every((i) => i.tabName === "MODULES" && i.tab === 5 && i.names.join() === (i.id < 30 ? "OFF,FOLLOWS PATCH,KEEPS RUNNING" : "OFF,ON") && i.value === 1)
+       && pl && pl.name === "PERF LEAVE" && pl.tabName === "PANEL" && pl.names.join() === "FADE,KEEP", "menu: the MODULES switches (28..31, tab MODULES, ON) and PERF LEAVE (32, PANEL, FADE / KEEP)");
+    const nt = items.find((i) => i.id === 49);
+    ok(nt && nt.name === "NOTES" && nt.tabName === "MIDI" && nt.tab === 2 && nt.names.join() === "UNIT,BOX" && nt.value === 0 && await u.setMenu(49, 1) === 1 && await u.setMenu(49, 9) === 1 && await u.setMenu(49, 0) === 0, "menu: NOTES (49, tab MIDI, UNIT / BOX, UNIT the default), set and clamped");
     const bmn = items.find((i) => i.id === 33);
     ok(bmn && bmn.name === "BASS MONO" && bmn.tabName === "MASTER" && bmn.value === 0 && bmn.names.length === 12 && bmn.names[0] === "OFF" && bmn.names[5] === "100Hz" && bmn.names[11] === "400Hz" && await u.setMenu(33, 5) === 5 && await u.setMenu(33, 99) === 11 && await u.setMenu(33, 0) === 0, "menu: BASS MONO (33, tab MASTER, OFF + 40 .. 400 Hz) is offered and set");
     const sc = [38, 39, 40, 41].map((id) => items.find((i) => i.id === id));   // 0.2.22 SIDECHAIN: P1 CH, P1 NOTE, P2 CH, P2 NOTE (numbers; tab SIDECHAIN; the device's, whatever the DUCK SRC is)
     ok(sc.every((i) => i && i.tabName === "SIDECHAIN" && i.kind === 1) && sc.map((i) => i.name).join() === "P1 CH,P1 NOTE,P2 CH,P2 NOTE" && sc.map((i) => i.value).join() === "10,36,10,36" && sc.map((i) => i.min + "-" + i.max).join() === "1-16,0-127,1-16,0-127"
        && await u.setMenu(38, 5) === 5 && await u.setMenu(39, 0) === 0 && await u.setMenu(40, 99) === 16 && await u.setMenu(41, 127) === 127 && await u.setMenu(38, 10) === 10 && await u.setMenu(39, 36) === 36 && await u.setMenu(40, 10) === 10 && await u.setMenu(41, 36) === 36
        && L.SIDECH.length === 2 && L.SIDECH[0].min === 1 && L.SIDECH[0].max === 16 && L.SIDECH[1].max === 127 && valueText(L.SIDECH[1], 0).val === "ANY" && valueText(L.SIDECH[1], 36).val === "C2" && uncoveredPages().length === 0,
-       "menu: the SIDECHAIN setup (38..41, tab SIDECHAIN): channels 1..16, notes ANY .. 127 (36 = C2), set and clamped as the unit does; the page SIDECHAIN is in the GLOBAL tab, no page is uncovered");
+       "menu: the SIDECHAIN setup (38..41, tab SIDECHAIN): channels 1..16, notes ANY .. 127 (36 = C2), set and clamped as the unit does; no page is uncovered");
     const cmp = [34, 35, 36, 37].map((id) => items.find((i) => i.id === id));   // 0.2.21 COMP: THRESH (a number in dB), RATIO, ATTACK, RELEASE (tab MASTER)
     ok(cmp.every((i) => i && i.tabName === "MASTER") && cmp.map((i) => i.name).join() === "THRESH,RATIO,ATTACK,RELEASE" && cmp[0].kind === 1 && cmp[0].unit === "dB" && cmp[0].min === -40 && cmp[0].max === 0 && cmp[0].value === -17
        && cmp[1].value === 0 && cmp[1].names.join() === "OFF,1.5:1,2:1,3:1,4:1,6:1,8:1,12:1,INF" && cmp[2].kind === 1 && cmp[2].max === 120 && cmp[2].value === 80   // (0.2.24 firmware, editor_menu.c: ATTACK and RELEASE are numbers, the index;
@@ -296,7 +296,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(keys === "engine,filter,envelope,lfo,matrix,fx,arpseq,roll" && PART_TABS.map((t) => t.label).join() === "ENGINE,FILTER,ENV,LFO,MATRIX,FX,ARP,SEQ", `layout: each part column has the tabs ENGINE FILTER ENV LFO MATRIX FX ARP SEQ (${keys})`);
   ok(gk === "global,patches,multis,patterns,midi,midimap,tables,settings", `layout: the global column has the tabs GLOBAL PATCHES MULTIS PATTERNS MIDI MIDI MAP WAVETABLES SETTINGS (${gk})`);
   const part = new Set(PART_TABS.flatMap((t) => t.pages)), glob = new Set(GLOBAL_TABS.flatMap((t) => t.pages));
-  ok(["MULTI FILTER 1/2", "MULTI FILTER 2/2", "FX", "INSERT 1/2", "DUCK 2/2", "ARP 1/3", "STEP", "LFO 2 DEST", "MATRIX 5-8"].every((t) => part.has(t)) && ["CHORUS", "DELAY 1/2", "DELAY 2/2", "REVERB", "TEMPO", "MODULES"].every((t) => glob.has(t)), "layout: filter, FX, arp and step pages are in the part tabs, buses and tempo in the global column");
+  ok(["MULTI FILTER", "FX", "INSERT 1/2", "DUCK 2/2", "ARP 1/3", "STEP", "LFO 2 DEST", "MATRIX 5-8"].every((t) => part.has(t)) && ["CHORUS + STEREO", "DELAY 1/2", "DELAY 2/2", "REVERB", "TEMPO", "MODULES"].every((t) => glob.has(t)), "layout: filter, FX, arp and step pages are in the part tabs, buses and tempo in the global column");
   ok([...part].every((t) => !glob.has(t)), "layout: no page is in both a part tab and the global column");
   const P = L.PALETTES;
   ok(P.LIST.length === 7 && P.LIST[P.DEFAULT].name === "PINK MINT" && P.LIST.map((p) => p.name).join() === "TIDE,PAPER,GREY,MONO,PINK MINT,PINK GOLD,PINK ICE" && P.LIST.every((p) => /^#[0-9a-f]{6}$/.test(p.text) && p.c.length === 4 && p.bg.length === 2), "theme: the firmware's 7 palettes (UI_PALETTES) are in layout.json, PINK MINT is the default, saved ids keep theirs");

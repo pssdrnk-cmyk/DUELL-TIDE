@@ -5,7 +5,7 @@
  *                pages go round in PAGES order (ENGINE first) and back to ENGINE; SELECT turns the same round
  *   KNOB 1       ENGINE: the next / previous engine in PRESETS order (engines.c ENGINE_ORDER), only the ones shown
  *                (NENG_SHOWN: never DRUM, never hidden DIGITAL); wraps at both ends
- *   KNOB 2..4    T0227 (owner): the engine's first three controls (no SOUND list, no FAV, no INIT here: SAVE > TOOLS keeps INIT SOUND);
+ *   KNOB 2..4    T0227 (owner): the engine's first three controls (no SOUND list, no FAV, no INIT here: MENU > AUDIO has INITIALIZE SOUND);
  *                EDIT 1 holds the next four, EDIT 2 the eighth (only on an engine that has one); an engine change keeps the patch's name
  *   ALGORITHM    the other part keeps its own engine, the page stays ENGINE and shows that part's engine
  * Built and run by DUELL/host_tests.sh (name: engine): the UI sources against ui_test.c's stub display and knobs. */
@@ -84,23 +84,23 @@ static void test_open_and_order(void)
         expect("SELECT right: ENGINE again", on_engine_page());
     }
     {   /* the order spelled out for two engines (ANALOG: FILTER; FM6: OPERATOR pages) */
-        static const char *const A[] = {"ENGINE", "EDIT 1", "SUB OSC", "MULTI FILTER 1/2", "MULTI FILTER 2/2", "TWIN FILTER", "VOICE 1/2", "VOICE 2/2"};   /* (cloud job H: SUB OSC, TWIN FILTER; TWIN MOD and CHAIN while filter 2 runs; cloud job J: no EDIT 2 and no VCF on ANALOG) */
-        static const char *const F[] = {"ENGINE", "EDIT 1", "EDIT 2", "SUB OSC", "MULTI FILTER 1/2", "MULTI FILTER 2/2", "TWIN FILTER", "OP TUNE", "OP ENV", "OP MODE", "VOICE 1/2", "VOICE 2/2"};
+        static const char *const A[] = {"ENGINE", "EDIT 1", "SUB OSC", "MULTI FILTER", "TWIN FILTER", "VOICE 1/2", "VOICE 2/2"};   /* (cloud job H: SUB OSC, TWIN FILTER; TWIN MOD and CHAIN while filter 2 runs; cloud job J: no EDIT 2 and no VCF on ANALOG) */
+        static const char *const F[] = {"ENGINE", "EDIT 1", "EDIT 2", "SUB OSC", "MULTI FILTER", "TWIN FILTER", "OP TUNE", "OP ENV", "OP MODE", "VOICE 1/2", "VOICE 2/2"};
         const char *got[16];
         uint32_t n, k, ok = 1;
         fresh(0);
         TSEL->p[P_TWTYPE] = 0;                              /* (0.2.31: ANALOG's first factory sound runs filter 2, which adds TWIN MOD and TWIN CHAIN; the order is tested with filter 2 off) */
         n = edit_pages(got, 16);
         for (k = 0; k < n && k < NELEM(A); k++) ok &= str_eq(got[k], A[k]);
-        expect("ANALOG: ENGINE EDIT 1 SUB OSC MULTI FILTER 1/2 2/2 TWIN FILTER VOICE 1/2 VOICE 2/2 (EDIT 2 is not shown: ANALOG has no eighth card)", ok && n == NELEM(A));
+        expect("ANALOG: ENGINE EDIT 1 SUB OSC MULTI FILTER TWIN FILTER VOICE 1/2 VOICE 2/2 (EDIT 2 is not shown: ANALOG has no eighth card)", ok && n == NELEM(A));
         fresh(ENGI_FM6);
         n = edit_pages(got, 16);
         for (k = 0, ok = 1; k < n && k < NELEM(F); k++) ok &= str_eq(got[k], F[k]);
-        expect("FM6: ENGINE EDIT 1 EDIT 2 SUB OSC MULTI FILTER 1/2 2/2 TWIN FILTER OP TUNE OP ENV OP MODE VOICE 1/2 VOICE 2/2", ok && n == NELEM(F));
+        expect("FM6: ENGINE EDIT 1 EDIT 2 SUB OSC MULTI FILTER TWIN FILTER OP TUNE OP ENV OP MODE VOICE 1/2 VOICE 2/2", ok && n == NELEM(F));
     }
     /* the engine changes on the ENGINE page: it stays there; on a parameter page that the new engine lacks: ENGINE */
     fresh(ENGI_FM6);
-    tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit();   /* ENGINE, EDIT 1, EDIT 2, SUB OSC, MULTI FILTER 1/2, 2/2, TWIN FILTER, OP TUNE (FM6's) */
+    tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit(); tap_edit();   /* ENGINE, EDIT 1, EDIT 2, SUB OSC, MULTI FILTER, TWIN FILTER, OP TUNE (FM6's) */
     expect("on OP TUNE", str_eq(cur_page()->title, "OP TUNE"));
     set_engine_of(TSEL, 0);
     frames(64);
@@ -236,7 +236,7 @@ static void test_knob4(void)
     tap_edit();
     TSEL->p[P_E2] = 77;                                 /* (ANALOG: K4 is MIX, E2) */
     turn(EN_K4, 1);
-    expect("ENGINE K4 right: no INIT dialog any more (SAVE > TOOLS has INIT SOUND); it turns the third control", !ui.confirm && TSEL->p[P_E2] == 78);
+    expect("ENGINE K4 right: no INIT dialog any more (MENU > AUDIO has INITIALIZE SOUND); it turns the third control", !ui.confirm && TSEL->p[P_E2] == 78);
     /* (B) an engine change changes the engine and its own eight only; the patch's name and slot shown stay */
     {
         int16_t p0[P_COUNT];
@@ -260,15 +260,16 @@ static void test_knob4(void)
         sound_label(TSEL, n1);
         expect("  .. and back: the same", TSEL->eng_req == 0u && str_eq(n0, n1));
     }
-    /* SAVE > TOOLS keeps INIT SOUND */
+    /* MENU > AUDIO > INITIALIZE SOUND (b29; it was SAVE > TOOLS) */
     fresh(0);
-    go_title("TOOLS");
+    hold(B_HOME);
+    ui.menu_sel = MI_INITSND; frame();
     TSEL->p[P_E0] = 5;
     turn(EN_K1, 1);
-    press(B_OCTUP);
-    expect("SAVE > TOOLS: K1 INIT, OCT+ asks INITIALIZE SOUND?", ui.confirm == CF_INIT_SOUND);
+    expect("MENU > AUDIO > INITIALIZE SOUND: a knob right asks", ui.confirm == CF_INIT_SOUND);
     press(B_OCTUP);
     expect("  .. OCT+ does it", !ui.confirm && TSEL->p[P_E0] != 5);
+    menu_close();
     /* (the song chain and its 'STOP TO EDIT' lock were removed with the song mode) */
     /* the hold-EDIT layer (0.2.9: QUICK FILTER, 0.2.20: K1..K4 CUT RES MODE REL; the engine is the ENGINE page's alone) */
     fresh(0);

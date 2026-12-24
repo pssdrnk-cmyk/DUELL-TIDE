@@ -398,16 +398,15 @@ static void test_cards(void)
     fresh(ENGI_WAVE);                                    /* (an engine with the multimode filter and its three amount cards; ANALOG, NOISE are job J's) */
     for (ty = 0, ok = 1; ty <= TT_LADDER; ty++) {
         set_twin((int)ty, (int)(ty & 1u));
-        goto_page("MULTI FILTER 1/2");
+        goto_page("MULTI FILTER");
         frames(64);
         for (k = 0; k < 4u; k++)
             ok &= !hidden_col(k);
-        goto_page("MULTI FILTER 2/2");
+        goto_page("SUB OSC");                             /* (b21: its KEY TRACK is SUB OSC's K4; its depths are on FILTER ENV DEST and LFO 1 DEST) */
         frames(64);
-        for (k = 0; k < 3u; k++)                          /* (1.1: its three amount cards, FILTER ENV, LFO 1, LFO 2: no K4) */
-            ok &= !hidden_col(k);
+        ok &= !hidden_col(3);
     }
-    expect("(c) filter 1's pages show all four cards for every filter 2 state", ok);
+    expect("(c) MULTI FILTER shows all four cards, SUB OSC its MULTI KEY TRACK, for every filter 2 state", ok);
 
     /* the centre-filled gauge */
     goto_page("TWIN FILTER");
@@ -632,14 +631,14 @@ static void test_graphs(void)
     frames(64);
     h2 = graph_hash();
     expect("(f) TWIN CHAIN: SERIES and PARAL differ (the one-line strip and the two branches), the word DRIVE is dim while DRIVE is OFF", h0 != h1 && h1 != h2);
-    goto_page("MULTI FILTER 1/2");
+    goto_page("MULTI FILTER");
     set_twin(0, 1);
     frames(64);
     h0 = graph_hash();
     set_twin(TT_LP, 1);
     frames(64);
     h1 = graph_hash();
-    expect("(f) MULTI FILTER 1/2 draws filter 2 dim and the caption FILTER 2 FOLLOWS FILTER 1 only while filter 2 runs", h0 != h1);
+    expect("(f) MULTI FILTER draws filter 2 dim and the caption FILTER 2 FOLLOWS FILTER 1 only while filter 2 runs", h0 != h1);
 
     goto_page("SUB OSC");
     XV(TSEL, X_SUBLVL) = 0;
@@ -696,7 +695,7 @@ static void test_sub_cycle_cards(void)
     XV(TSEL, X_SPEC) = 0;
     XV(TSEL, X_SUBLVL) = 0;
     frames(64);
-    expect("(g) SUB OSC: WAVE SINE, OCTAVE -1, LEVEL, no fourth card (HARM is disabled since 0.2.31; none hides: a value of 0 is a value)", card_is(0, "WAVE|SINE") && card_is(1, "OCTAVE|-1") && card_is(2, "LEVEL|0") && blank_col(3));
+    expect("(g) SUB OSC: WAVE SINE, OCTAVE -1, LEVEL, MULTI KEY TRACK (HARM is disabled since 0.2.31; none hides: a value of 0 is a value)", cards_are("WAVE|SINE", "OCTAVE|-1", "LEVEL|0", "MULTI KEY TRACK|"));
     turn(EN_K1, 2);
     turn(EN_K2, -1);
     turn(EN_K3, 5);

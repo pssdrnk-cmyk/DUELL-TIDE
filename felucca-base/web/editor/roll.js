@@ -7,7 +7,7 @@
 //   - pure edit functions: each takes the steps (an array of 64, never changed in place) and returns a Map step index -> new step (only the steps that change)
 //   - PatternStore: one part's 64 steps as the editor holds them, the undo / redo history, the write queue to the unit ("send live"), copy / paste.
 import { stepBytes } from "./proto.js";
-import { ID } from "./layout.js";
+import { ID, notesBox } from "./layout.js";
 
 export const NSTEP = 64, MAXN = 4, DEF_VEL = 100;
 export const NOTE = 0, TIE = 1, REST = 2;
@@ -170,10 +170,11 @@ export const clipboard = { steps: null };
 //   arpSeq: P_AMODE is SEQ: the steps are the arp's offsets on the held keys (note 0 - 60 semitones; a rest / tie / empty step is a rest; accent = 127, else 100); they do
 //           not play by themselves, the arp's own RATE / GATE time them, and TIE, SLIDE, chance, ratchet, velocity and notes 2..4 do nothing
 //   seqOff: MODULES > SEQ OFF: no step plays (editing still works)   arpOff: MODULES > ARP OFF: with MODE SEQ the pattern does not play either
+//   box: MENU > MIDI > NOTES is BOX: the arp and the steps both rest
 export function seqState(unit, part) {
   const p = unit.parts[part]?.p ?? [], menu = unit.menu ?? [];
   const off = (id) => { const m = menu.find((x) => x.id === id); return !!m && m.names ? m.names[m.value - m.min] === "OFF" : false; };
-  return { arpSeq: p[ID.P_AMODE] === AM_SEQ, arpOff: off(28), seqOff: off(29) };
+  return { arpSeq: p[ID.P_AMODE] === AM_SEQ, arpOff: off(28), seqOff: off(29), box: notesBox(menu) };
 }
 
 // ---- the pattern store of one part

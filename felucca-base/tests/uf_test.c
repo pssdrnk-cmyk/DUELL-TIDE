@@ -327,9 +327,9 @@ static void t_page(void)
     uint32_t pv = page_named("VCF"), pt = page_named("TRIO FILTER"), pn = page_named("NOISE FILT"), nf = 0;
     int16_t e0[8];
     for (r = 0; r < NPAGES; r++)
-        nf += PAGES[r].fam == FAM_EDIT && str_eq(PAGES[r].title, "MULTI FILTER 1/2");
-    expect("one page called MULTI FILTER 1/2, the multimode filter's, on every engine: K1 CUT, K2 RES, K3 MODE, K4 SLOPE (0.2.21: 2/2 follows it; no other page is called FILTER)",
-           nf == 1u && k < NPAGES && PAGES[k].fam == FAM_EDIT && str_eq(PAGES[k].title, "MULTI FILTER 1/2") && PAGES[k].scope == SC_TRACK &&
+        nf += PAGES[r].fam == FAM_EDIT && str_eq(PAGES[r].title, "MULTI FILTER");
+    expect("one page called MULTI FILTER, the multimode filter's, on every engine: K1 CUT, K2 RES, K3 MODE, K4 SLOPE (b29: one page; no other page is called FILTER)",
+           nf == 1u && k < NPAGES && PAGES[k].fam == FAM_EDIT && str_eq(PAGES[k].title, "MULTI FILTER") && PAGES[k].scope == SC_TRACK &&
            PAGES[k].id[0] == P_FREEA && PAGES[k].id[1] == P_FREEB && PAGES[k].id[2] == P_FREEC && PAGES[k].id[3] == P_FREED);
     expect("the engines' own filter pages (VCF, TRIO FILTER, NOISE FILT) are gone (cloud job J): no page has those titles; SUB OSC sits right before filter 1",
            pv == NPAGES && pt == NPAGES && pn == NPAGES && k > 0u && str_eq(PAGES[k - 1u].title, "SUB OSC"));
@@ -369,7 +369,7 @@ static void t_page(void)
     page_entered();
     frame();
     memcpy(e0, TSEL->p + P_E0, sizeof e0);
-    ok = TSEL->p[P_FREEA] == UF_STEPS && TSEL->p[P_FREEC] == 0 && TSEL->p[P_FREED] == 1 && str_eq(cur_page()->title, "MULTI FILTER 1/2");
+    ok = TSEL->p[P_FREEA] == UF_STEPS && TSEL->p[P_FREEC] == 0 && TSEL->p[P_FREED] == 1 && str_eq(cur_page()->title, "MULTI FILTER");
     turn(EN_K1, -7);
     ok &= TSEL->p[P_FREEA] == UF_STEPS - 7;
     turn(EN_K2, 5);
@@ -1672,16 +1672,13 @@ static void t_ktrk_ui(void)
     int16_t b;
     ui_power_on();
     init_engine_of(TSEL, eng_named("WHEEL")); plain_filter(TSEL);
-    go_title("MULTI FILTER 2/2"); frame();
-    ok = str_eq(cur_page()->title, "MULTI FILTER 2/2");
-    ok &= str_eq(card_lbl(0, &vp), "KTRK") && vp == &TSEL->p[P_KTRK] && str_eq(card_lbl(1, &vp), "ENV 2") && vp == &TSEL->p[P_E2FLT] &&
-          str_eq(card_lbl(2, &vp), "LFO 1") && vp == &TSEL->p[P_LD_FLT];
+    go_title("SUB OSC"); frame();
+    ok = str_eq(cur_page()->title, "SUB OSC");
+    ok &= str_eq(card_lbl(3, &vp), "MKTRK") && vp == &TSEL->p[P_KTRK] && str_eq(desc_shown(page_desc(cur_page(), 3, &vp)), "MULTI\nKEY TRACK");
 
-    ok &= !hid(P_KTRK) && !hid(P_E2FLT) && !hid(P_LD_FLT);
-    turn(EN_K1, 5); ok &= TSEL->p[P_KTRK] == 5;
-    turn(EN_K2, 3); ok &= TSEL->p[P_E2FLT] == 3;
-    turn(EN_K3, -4); ok &= TSEL->p[P_LD_FLT] == -4;
-    expect("WHEEL (ufilt 1): MULTI FILTER 2/2 is K1 KTRK, K2 ENV 2 (the id P_E2FLT of the DEST page: ONE stored value), K3 LFO 1 (P_LD_FLT); K4 empty (1.1: the LFO 2 and AMP ENV cutoff depths are gone); all three live", ok);
+    ok &= !hid(P_KTRK);
+    turn(EN_K4, 5); ok &= TSEL->p[P_KTRK] == 5;
+    expect("WHEEL (ufilt 1): the MULTI FILTER's KEY TRACK is SUB OSC's K4 (the stored P_KTRK; the card says MULTI KEY TRACK), live", ok);
     go_title("ENV 2 DEST"); frame();
     ok2 = !hid(P_E2FLT);
     b = TSEL->p[P_E2FLT];
@@ -1692,32 +1689,29 @@ static void t_ktrk_ui(void)
     ok2 &= !hid(P_LD_FLT) && !hid(P_LD_PIT) && !hid(P_LD_SHP) && !hid(P_LD_AMP);
     b = TSEL->p[P_LD_FLT];
     turn(EN_K2, 2); ok2 &= TSEL->p[P_LD_FLT] == b + 2;
-    go_title("MULTI FILTER 2/2"); frame();
-    ok2 &= card_lbl(1, &vp)[0] == 'E' && vp == &TSEL->p[P_E2FLT] && TSEL->p[P_E2FLT] == 3 + 2 && TSEL->p[P_LD_FLT] == -4 + 2;
-    expect("  .. the same stored values on the DEST pages: ENV 2 DEST and LFO 1 DEST draw their FLT cards too (ufilt 1), the knobs move the value MULTI FILTER 2/2 shows (AMP DEST and LFO 2 DEST have no FLT card in 1.1)", ok2);
+    expect("  .. the filter's ENV 2 and LFO 1 depths: ENV 2 DEST and LFO 1 DEST draw their FLT cards (ufilt 1), the knobs move the stored values (AMP DEST and LFO 2 DEST have no FLT card in 1.1)", ok2);
     ui_power_on();
     init_engine_of(TSEL, eng_named("ANALOG"));
-    go_title("MULTI FILTER 2/2"); frame();
-    ok3 = !hid(P_KTRK) && !hid(P_E2FLT) && !hid(P_LD_FLT);
-    b = TSEL->p[P_KTRK]; turn(EN_K1, 7); ok3 &= TSEL->p[P_KTRK] == b + 7;
-    b = TSEL->p[P_E2FLT]; turn(EN_K2, 3); ok3 &= TSEL->p[P_E2FLT] == b + 3;
-    b = TSEL->p[P_LD_FLT]; turn(EN_K3, 3); ok3 &= TSEL->p[P_LD_FLT] == b + 3;
+    go_title("SUB OSC"); frame();
+    ok3 = !hid(P_KTRK);
+    b = TSEL->p[P_KTRK]; turn(EN_K4, 7); ok3 &= TSEL->p[P_KTRK] == b + 7;
     go_title("ENV 2 DEST"); frame();
     ok3 &= !hid(P_E2FLT);
     b = TSEL->p[P_E2FLT]; turn(EN_K1, 3); ok3 &= TSEL->p[P_E2FLT] == b + 3;
     go_title("LFO 1 DEST"); frame();
     ok3 &= !hid(P_LD_FLT);
     b = TSEL->p[P_LD_FLT]; turn(EN_K2, 3); ok3 &= TSEL->p[P_LD_FLT] == b + 3;
-    expect("ANALOG (ufilt 1 since cloud job J): MULTI FILTER 2/2 shows KTRK, ENV 2, LFO 1, all live; ENV 2 DEST and LFO 1 DEST keep their FLT cards", ok3);
+    expect("ANALOG (ufilt 1 since cloud job J): SUB OSC K4 is the filter's KEY TRACK, live; ENV 2 DEST and LFO 1 DEST keep their FLT cards", ok3);
     for (k = 0, ok = 1; k < NENG_SHOWN; k++) {
-        const engine_t *e = ENGINES[eng_vis(k)];
         init_engine_of(TSEL, eng_vis(k));
         go_title("ENV 2 DEST"); frame();
         ok &= !hid(P_E2FLT);
-        go_title("MULTI FILTER 2/2"); frame();
-        ok &= hid(P_E2FLT) == (e->ufilt != 1u) && hid(P_LD_FLT) == (e->ufilt != 1u) && !hid(P_KTRK);
+        go_title("LFO 1 DEST"); frame();
+        ok &= !hid(P_LD_FLT);
+        go_title("SUB OSC"); frame();
+        ok &= !hid(P_KTRK);
     }
-    expect("  .. every engine shown: the DEST pages always draw their FLT cards; MULTI FILTER 2/2 draws ENV 2 and LFO 1 on the engines where they drive the multimode filter (ufilt 1) only", ok);
+    expect("  .. every engine shown: the DEST pages always draw their FLT cards, SUB OSC its KEY TRACK card", ok);
 }
 static void t_ktrk_roll(void)
 {

@@ -737,7 +737,7 @@ static void project_load(uint32_t slot)
         ui_message("DAMAGED");
         return;
     }
-    /* the MODE saved in the multi is applied only when MENU > CONTROL > MODE RECALL is ON (default OFF: the unit stays in its
+    /* the MODE saved in the multi is applied only when MENU > PANEL > MODE RECALL is ON (default OFF: the unit stays in its
      * mode, and XFADE and SPLIT stay as set; a PC recall too). (Every slot follows MODE RECALL; the CPU TEST multis of developer builds
      * are test scenes, tests/scenes.h.) */
     if (ui_prefs2 & (PREF_MODE_RECALL >> 16)) {

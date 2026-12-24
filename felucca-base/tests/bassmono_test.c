@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.19 BASS MONO (fx.c bass_mono; params.c master-stage page, core.h G_BM / song.bm; stored in project.c byte 65; NOT in a multi since 0.2.21, multi.c byte 5 bits 1..4 are written 0 and ignored): the master mono below a chosen
+/* DUELL 0.2.19 BASS MONO (fx.c bass_mono; params.c page CHORUS + STEREO, core.h G_BM / song.bm; stored in project.c byte 65; NOT in a multi since 0.2.21, multi.c byte 5 bits 1..4 are written 0 and ignored): the master mono below a chosen
  * frequency, stereo above it. On the firmware's sources (the DSP of hostsim.c and the UI of ui_test.c), against simulated NOR flash.
  *   build/host/bassmono_test         (host_tests.sh bassmono)
  * 1. OFF is bit for bit what it was: a busy two-part render (mode_scn.h, the process's first render) hashes to MODE_STEREO_HASH, the hash the sources
@@ -11,7 +11,7 @@
  *    signal's own slope; exact silence after the sound stops (and after the fade-out the state is dropped).
  * 4. DUEL (SPLIT): the stage does not run (the render with BASS MONO set is bit for bit the render without), STEREO and LAYER run it; a change of
  *    the mode clears its state.
- * 5. the control: the master-stage page (GLO family, after REVERB / SHIMMER and before MODULES (0.2.21), title BASS MONO; K1 BASS MONO, OFF the default, OFF + 11 corners 40 .. 400 Hz), no MENU row (AUDIO back to its six
+ * 5. the control: the master-stage page (GLO family, after TEMPO and before DELAY 1/2, title CHORUS + STEREO since b29; K3 BASS MONO, OFF the default, OFF + 11 corners 40 .. 400 Hz), no MENU row (AUDIO back to its six
  *    rows), not in DUEL (the page is skipped, the card hidden), the knob; not in the settings record ([15][29] ignored, any byte); the multis carry it (a multi saved
  *    with 100 Hz restores it, a factory multi loads OFF, a code past 11 reads OFF), the project (byte 65); the editor's id 33 is editor_test's.
  * 6. cost, host instructions per sample (steady, gliding), and the mix_block gate when OFF. */
@@ -557,7 +557,7 @@ static void test_mix(void)
 static uint32_t master_page(void)
 {
     uint32_t i;
-    for (i = 0; i < NPAGES && !str_eq(PAGES[i].title, MASTER_PAGE_TITLE); i++)
+    for (i = 0; i < NPAGES && !str_eq(PAGES[i].title, CHORUS_PAGE_TITLE); i++)
         ;
     return i;
 }
@@ -570,16 +570,16 @@ static void test_control(void)
     duell_mode_force(DM_STEREO);
     mp = master_page();
     expect("a fresh unit: BASS MONO ON at 200 Hz (0.2.24: song.bm 8 = BM_HZ[7], bm_sel 8 on the audio side; nothing written for it until it is touched)", song.bm == 8 && BM_HZ[7] == 200u && BM_DEF == 8 && bm_sel == 8u && ui_ms_set[3] == 0u);
-    expect("the master page STEREO MASTER exists (0.2.25 layout round): GLO family, after SHIMMER and before COMPRESSOR, SC_GLOBAL only (no part's control), K1 BASS MONO, K2 WIDTH, K3 K4 empty", mp < NPAGES && PAGES[mp].fam == FAM_GLO &&
-           PAGES[mp].scope == SC_GLOBAL && PAGES[mp].graph == GR_MSTG && PAGES[mp].id[0] == G_BM && PAGES[mp].id[1] == G_WD && PAGES[mp].id[2] == 0xFFu && PAGES[mp].id[3] == 0xFFu &&
-           str_eq(PAGES[mp].title, "STEREO MASTER") && str_eq(PAGES[mp - 1u].title, "SHIMMER") && str_eq(PAGES[mp + 1u].title, "COMPRESSOR") && page_global(&PAGES[mp]));
+    expect("the page CHORUS + STEREO exists (b29): GLO family, after TEMPO and before DELAY 1/2, SC_GLOBAL only (no part's control), K1 RATE, K2 DEPTH, K3 BASS MONO, K4 WIDTH", mp < NPAGES && PAGES[mp].fam == FAM_GLO &&
+           PAGES[mp].scope == SC_GLOBAL && PAGES[mp].graph == GR_NONE && PAGES[mp].id[0] == G_CRATE && PAGES[mp].id[1] == G_CDEPTH && PAGES[mp].id[2] == G_BM && PAGES[mp].id[3] == G_WD &&
+           str_eq(PAGES[mp].title, "CHORUS + STEREO") && str_eq(PAGES[mp - 1u].title, "TEMPO") && str_eq(PAGES[mp + 1u].title, "DELAY 1/2") && page_global(&PAGES[mp]));
     {
         const param_desc_t *d = glob_desc(G_BM);
         int16_t *vp;
         char val[16];
         const char *unit;
         ok = d == &GP[G_BM] && str_eq(d->label, "BMONO") && d->fmt == F_BMONO && d->min == 0 && d->max == (int16_t)BM_N && d->def == BM_DEF &&
-             page_desc(&PAGES[mp], 0, &vp) == d && vp == &song.bm;
+             page_desc(&PAGES[mp], 2, &vp) == d && vp == &song.bm;
         unit = "";
         param_format(d, 0, val, &unit);
         ok &= !strcmp(val, "OFF") && !unit[0];
@@ -596,55 +596,56 @@ static void test_control(void)
     ok = 1;
     for (r = 0; r < MI_COUNT; r++)
         ok &= strcmp(MI_NAME[r], "BASS MONO") != 0 && strcmp(MI_NAME[r], "OUTPUT EQ") != 0;
-    expect("no MENU row is called BASS MONO or OUTPUT EQ; the AUDIO tab: CLICK, CLICK LEVEL, COUNT-IN, TUNE (4 rows, one page; 0.2.25: USB LEVEL removed)",
-           ok && mtab_rows(MTAB_AUDIO) == 4u && mtab_pages(MTAB_AUDIO) == 1u && mtab_first(MTAB_AUDIO) == MI_CLICK && menu_place(MI_TUNE, &r) == 0u && r == 3u);
+    expect("no MENU row is called BASS MONO or OUTPUT EQ; the AUDIO tab: CLICK, CLICK LEVEL, COUNT-IN, TUNE, INITIALIZE SOUND (5 rows, one page)",
+           ok && mtab_rows(MTAB_AUDIO) == 5u && mtab_pages(MTAB_AUDIO) == 1u && mtab_first(MTAB_AUDIO) == MI_CLICK && menu_place(MI_TUNE, &r) == 0u && r == 3u);
 
     /* the knob */
-    go_title(MASTER_PAGE_TITLE);
+    go_title(CHORUS_PAGE_TITLE);
     expect("STEREO: the page is visible and the card is drawn", page_visible(mp) && !card_hidden_vp(&song.bm) && ui.page == mp);
     song.bm = 0;
     frame();
-    turn(EN_K1, 1);
+    turn(EN_K3, 1);
     frame();
-    expect("K1 right: 40 Hz (one corner a detent), the audio side after the next frame (the card's label is BMONO)", song.bm == 1 && bm_sel == 1u);
+    expect("K3 right: 40 Hz (one corner a detent), the audio side after the next frame (the card's label is BMONO)", song.bm == 1 && bm_sel == 1u);
     song.bm = 6;
     frame();
     ok = bm_sel == 6u;
-    turn(EN_K1, 1);
+    turn(EN_K3, 1);
     ok &= song.bm == 7;
-    turn(EN_K1, -1);
-    turn(EN_K1, -1);
+    turn(EN_K3, -1);
+    turn(EN_K3, -1);
     ok &= song.bm == 5;
     for (v = 0; v < 30u; v++)
-        turn(EN_K1, -1);
+        turn(EN_K3, -1);
     ok &= song.bm == 0;
     for (v = 0; v < 30u; v++)
-        turn(EN_K1, 1);
+        turn(EN_K3, 1);
     ok &= song.bm == (int16_t)BM_N;
     expect("the knob steps one corner a detent and stops at both ends (OFF .. 400 Hz)", ok);
     song.bm = 0;
 
-    /* DUEL: the card is not there (the page stays: it is the master-stage page, BASS MONO is its only card for now) */
+    /* DUEL: the card is not there (the page stays: its chorus cards are still there) */
     song.bm = 5;
     duell_mode_force(DM_SPLIT);
     expect("DUEL: the card is hidden (not drawn, its knob does nothing)", card_hidden_vp(&song.bm));
-    go_title(MASTER_PAGE_TITLE);
-    turn(EN_K1, 1);
-    expect("  .. K1 changes nothing in DUEL; the value is kept for STEREO and the stage does not run (fx.c, test 4)", song.bm == 5);
+    go_title(CHORUS_PAGE_TITLE);
+    turn(EN_K3, 1);
+    expect("  .. K3 changes nothing in DUEL; the value is kept for STEREO and the stage does not run (fx.c, test 4)", song.bm == 5);
     duell_mode_force(DM_LAYER);
     expect("LAYER: the card is there again", !card_hidden_vp(&song.bm));
     duell_mode_force(DM_STEREO);
     ok = 0;
-    {   /* SELECT in the GLO round reaches it from REVERB (SHIMMER is skipped unless TYPE is SHIM) */
+    {   /* SELECT in the GLO round reaches it from TEMPO; COMPRESSOR follows REVERB (SHIMMER is skipped unless TYPE is SHIM) */
+        go_title("TEMPO");
+        turn(EN_SELECT, 1);
+        ok = ui.page == mp;                             /* (b29: BASS MONO and WIDTH share the chorus's page) */
         go_title("REVERB");
         turn(EN_SELECT, 1);
-        ok = ui.page == mp;                             /* (0.2.25 layout round: STEREO MASTER (BASS MONO, WIDTH) where WIDTH and MASTER were, then COMPRESSOR) */
-        turn(EN_SELECT, 1);
-        ok &= str_eq(cur_page()->title, "COMPRESSOR");  /* (0.2.21: the master compressor's page follows) */
+        ok &= str_eq(cur_page()->title, "COMPRESSOR");  /* (0.2.21: the master compressor's page) */
         turn(EN_SELECT, 1);
         ok &= str_eq(cur_page()->title, "MODULES");
     }
-    expect("STEREO: the GLO round (SELECT) goes REVERB, STEREO MASTER, COMPRESSOR, MODULES", ok);
+    expect("STEREO: the GLO round (SELECT) goes TEMPO, CHORUS + STEREO, and REVERB, COMPRESSOR, MODULES", ok);
 
     /* a DEVICE setting (0.2.24): the settings record's byte [15][21], stored + 1 (0 = the default, ON at 200 Hz) */
     boot();

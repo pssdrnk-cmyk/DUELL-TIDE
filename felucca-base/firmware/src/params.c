@@ -7,7 +7,7 @@ static const char *const N_LWAVE[] = {"SIN", "TRI", "SAW", "SQR", "S&H", "CHAOS"
 static const char *const N_LSYNC[] = {"OFF", "4BAR", "2BAR", "1/1", "1/2", "1/4", "1/8", "8T", "1/16", "16T", "1/32",
                                        "4T", "2T", "32T", "2D", "4D", "8D", "16D"};   /* (append-only; the knob order: LSYNC_ORDER) */
 static const uint8_t LSYNC_DIV[18] = {0, 9, 8, 7, 6, 0, 1, 4, 2, 5, 3, 10, 11, 12, 13, 14, 15, 16};
-static const char *const N_DKSRC[] = {"PUMP", "PART", "MIDI", "OFF"};   /* DUCK SRC: MIDI is the SIDECHAIN page's device setting (a channel and a note per part: GLO > SIDECHAIN, core.h sc_midi).
+static const char *const N_DKSRC[] = {"PUMP", "PART", "MIDI", "OFF"};   /* DUCK SRC: MIDI is a device setting (a channel and a note per part: K2 and K4 of DUCK 1/2, MENU > MIDI; fx.c sc_midi).
                                                                   * OFF (stored 3, the default of a new / INIT sound: the ducker does nothing, its other cards are hidden; the knob shows it first: DKSRC_ORDER). PUMP / PART / MIDI keep 0 / 1 / 2;
                                                                   * the sparse patch store keeps PUMP as its own default (upreset.c up_def), so a record that leaves SRC out reads PUMP */
 static const char *const N_DKCRV[] = {"LIN", "EXP"};
@@ -71,7 +71,7 @@ static const char *const N_GLMODE[] = {"RATE", "TIME"};
 static const char *const N_PRIO[] = {"LAST", "LOW", "HIGH"};
 static const char *const N_ORDER[] = {"NOTE", "PLAY"};
 static const char *const N_CLOCK[] = {"INT", "USB", "TRS", "AUTO"};   /* (stored 0..2; 3 AUTO: core.h CLK_AUTO) */
-/* MIDI IN (seq.c midi_pch), GLO > MIDI K3: OWN CH (stored 0) = each part listens on its own channel (P1 CH, P2 CH; default 1 and 2), the others
+/* MIDI IN (seq.c midi_pch), MENU > MIDI K3: OWN CH (stored 0) = each part listens on its own channel (P1 CH, P2 CH; default 1 and 2), the others
  * are ignored / SELECTED (1) = every channel plays the part chosen with ALGORITHM (values 2..4, stored by older builds, read as OWN CH) */
 static const char *const N_ROUTE[] = {"OWN CH", "SELECTED"};
 static const char *const N_NOTE[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -228,7 +228,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_DKATK] = {"ATK", F_INT, U_MS, 1, 100, 5, 0},
     [P_TRIM] = PD("TRIM", F_DB, 0, 127, 104),      /* the PATCH TRIM (core.h) */
     [P_DKRLS] = PD("RLS", F_DKRLS, 0, 67, 36),
-    [P_DKSRC] = PE("SRC", N_DKSRC, 3),             /* OFF (stored 3: the default), PUMP (stored 0: every beat of RATE), PART (the other part's level), MIDI (the notes of the SIDECHAIN page's channel and note for this part) */
+    [P_DKSRC] = PE("SRC", N_DKSRC, 3),             /* OFF (stored 3: the default), PUMP (stored 0: every beat of RATE), PART (the other part's level), MIDI (the notes of the part's DUCK channel and note: fx.c sc_midi) */
     [P_DKRATE] = PE("RATE", N_DIV, 0),             /* PUMP's division (N_DIV: 1/4 = four on the floor) */
     [P_DKTHR] = PD("THR", F_PCT, 0, 100, 30),      /* PART: the key level above which the duck starts */
     /* DUELL: ENV 2 DEST and LFO 2 DEST (the classic arrangement, SPEC 2.4): ENV 2 / LFO 2's own depths, ENV 1 DEST's and LFO 1
@@ -363,7 +363,7 @@ static const param_desc_t GP[G_COUNT + 8u] = {
      * bit), 100 = the time swings +- 4.6 ms, +- 25 cents from 0.51 Hz up (fx_bus.c fx_swing), never more than a quarter of the delay time; RATE as the chorus's, 0.05 .. 3.4 Hz, 0.51 Hz at power-on */
     [G_DMRATE] = PD("MRATE", F_LFOHZ, 0, 80, 44),
     [G_DMDEP] = PD("MDEPTH", F_PCT, 0, 100, 0),
-    /* MIDI IN's routing, edited on GLO > MIDI K3,
+    /* MIDI IN's routing, edited on MENU > MIDI K3,
      * stored with the project. */
     [G_ROUTE] = PE("ROUT", N_ROUTE, 0),
     [G_DMODE] = PE("MODE", N_DMODE, DMD_DIGITAL),   /* the delay's mode, DIGI(TAL) (the plain delay) / PING(-PONG) / RAND(OM) / OCT+ (UP) */
@@ -894,9 +894,6 @@ enum { SC_TRACK, SC_GLOBAL, SC_ENGINE, SC_STEP, SC_TRK,   /* SC_TRK: unused (no 
        SC_TEST,          /* GLO's TEST page (CPU test): no parameter, ui_input.c test_knob */
        SC_SCALE,         /* DUELL: the SCL button's first page, GLOBAL (core.h scale_g, root_g, offscale_g): K1 SCALE, K2 ROOT, K3 OFF-SCALE; no parameter id
                           * (ui_input.c scale_knob); page_global() below: the header lights both parts */
-       SC_MIDI,          /* DUELL step 6: GLO's MIDI pages (all MIDI settings live here): MIDI (KNOB 1, 2 the parts' channels, KNOB 3 MIDI IN),
-                          * SIDECHAIN (KNOB 1, 2 the selected part's DUCK SRC and NOTE: the track's own parameters), MIDI LEARN (KNOB 1 LEARN, KNOB 2 CLEAR):
-                          * ui_input.c midi_knob */
        SC_PERF,          /* the PERFORM mode's page (PERF_PAGE below; ui_perform.c perf_knob): no parameter id */
        SC_MODS,          /* GLO's MODULES page (core.h MODS_*: four device switches, ui.c mods_put; ui_input.c mods_knob): no parameter id */
        SC_FXSUM,
@@ -905,22 +902,20 @@ enum { SC_TRACK, SC_GLOBAL, SC_ENGINE, SC_STEP, SC_TRK,   /* SC_TRK: unused (no 
        };        /* GLO's MIXER page (both parts' LEVEL and PAN, the MUTE cells, the meters: ui_layer.c, as the hold-GLO layer): no parameter id */       /* FX's second page, SEND FX (the SELECTED part's three send levels with the global effect they feed under them: K1 CHORUS, K2 DELAY,
                           * K3 REVERB; a twist jumps to that effect's page in GLO; ui_draw.c): no parameter id, nothing stored (the levels are P_CHOR, P_DLY, P_REV) */
 enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_BROWSE, GR_SLOTS, GR_USER /* (no page) */, GR_TRK,
-       GR_SLCR /* (no page, no graph; kept so the ids after it hold) */, GR_MOD, GR_PATS, GR_TOOLS, GR_CHORD, GR_SLICES /* (no page) */, GR_EVENTS,
+       GR_SLCR /* (no page, no graph; kept so the ids after it hold) */, GR_MOD, GR_PATS, GR_CHORD, GR_SLICES /* (no page) */, GR_EVENTS,
        GR_FMOP, GR_FMOP2, GR_FMENV, GR_INS,
        GR_ENGINE,        /* GR_ENGINE: EDIT's first page: ENGINE, SOUND, FAV, INIT (SPEC 1.2) */   /* (GR_STEPS: SEQ TOOLS' knobs; GR_FMOP..: FM6's operator pages, ui_fm6op.c) */
        GR_MORPH, GR_MORPHSET,     /* DUELL 4b: HOME's MORPH (fader, ROLL, AMOUNT; no UNDO) and MORPH SET (SMART ARP PITCH; TARGET is ALGORITHM's BOTH) */
        GR_MODE,                   /* DUELL step 5: HOME's MODE (SPLIT / STEREO / LAYER, SPEC 5b.1) */
-       GR_GLO, GR_MIDI, GR_MLEARN,   /* DUELL step 6: GLO (MUTE 1, MUTE 2, the parts' LEVELs and the level meters), MIDI (GR_MIDI: channels, MIDI IN), MIDI LEARN */
-       GR_SCHAIN,                    /* SIDECHAIN (the selected part's DUCK SRC / NOTE) */
+       GR_GLO,                    /* GLO's MIXER (MUTE 1, MUTE 2, the parts' LEVELs and the level meters). MIDI, MIDI LEARN and the sidechain's channels and notes are rows of the MENU (menu_items.c, tab MIDI) */
        GR_TEST,                      /* GLO's TEST page (the CPU test: multi, engines, patches, CPU load; ui_menu.c graph_test) */
        GR_TEMPO,                     /* GLO's TEMPO page (KNOB 1 TEMPO, 2 TAP, 3 SWG, 4 CLK: ui_input.c tempo_tap) */
        GR_PERF,                      /* PERFORM's key map (ui_perform.c graph_perf) */
        GR_MODS,                      /* GLO's MODULES (ARP SEQ SENDS PART FX ON / OFF; ui_graph.c graph_mods: a line each) */
-       GR_MSTG,                      /* GLO's WIDTH and MASTER (the scope; in DUEL a line that says why the cards are not there: ui_graph.c graph_mstg) */
        GR_FXSUM,
        GR_EQ,                        /* the part EQ's curve (EQ 1/2, 2/2; ui_graph.c graph_eq) */
        GR_COMP,                      /* .. COMPRESSOR's transfer curve and gain reduction (graph_comp) */
-       GR_FILT,                      /* .. the filter's response: MULTI FILTER 1/2, 2/2 and the TWIN FILTER's three pages: both filters in one picture (graph_filt, twin_graph.c) */
+       GR_FILT,                      /* .. the filter's response: MULTI FILTER and the TWIN FILTER's three pages: both filters in one picture (graph_filt, twin_graph.c) */
        GR_SUB,                       /* .. SUB OSC: the sub's wave small, with its octave copies when HARM is up (ui_graph.c graph_sub) */
        GR_CYCLE                      /* .. CYCLE ENV 1/2, 2/2: the cycle's shapes, the curve (ui_graph.c graph_cycle) */
        , GR_TIDE, GR_TIDELIST            /* TIDE hook (H10): HOME's TIDE and TIDE LIST (tide_ui.c) */
@@ -943,8 +938,8 @@ enum { VIS_ALWAYS, VIS_SHIM,        /* SHIMMER: the reverb TYPE is SHIM */
 
 #define TEMPO_TAP_SLOT 2u        /* TEMPO's TAP card: the knob that is no parameter (ui_input.c edit_param, tempo_tap; ui_draw.c) */
 
-/* The title of GLO's master-stage page (header, tests, help); the editor has MASTER_TITLE in web/editor/layout.js */
-#define MASTER_PAGE_TITLE "STEREO MASTER"   /* BASS MONO and WIDTH on one page, this exact title */
+/* The title of the page that holds the chorus and the master's two stereo stages (header, tests, help) */
+#define CHORUS_PAGE_TITLE "CHORUS + STEREO"   /* K1 RATE, K2 DEPTH, K3 BASS MONO, K4 WIDTH: this exact title */
 static const page_t PAGES[] = {
     {"AMP ENV", FAM_ENV, SC_TRACK, GR_ADSR, {P_ATK, P_DEC, P_SUS, P_REL}},   /* ENV 1, the amp's (titles: 11 characters at
                                                                              * most, ui_graph.c page_parts: so not "AMP ENV DEST") */
@@ -978,21 +973,18 @@ static const page_t PAGES[] = {
                                                                              * VOICE 1/2 K4 (it is the patch's: a setting sits on the page it belongs to) */
     /* SPEC 1.2: EDIT's first sub-page is the ENGINE page (the engine is never hidden behind a hold), then the engine's */
     /* the ENGINE page changes the engine and starts its controls: K1 ENGINE, K2..K4 the engine's first three (card positions 0..2: engine_t.uiord);
-     * no sound list, no FAV, no INIT here (the patches are PATCHES' and SAVE's, INIT SOUND is SAVE > TOOLS). EDIT 1 holds positions 3..6, EDIT 2 position 7, and only
+     * no sound list, no FAV, no INIT here (the patches are PATCHES' and SAVE's, INITIALIZE SOUND is a row of the MENU, tab AUDIO). EDIT 1 holds positions 3..6, EDIT 2 position 7, and only
      * on an engine that has one (ui.c page_visible) */
     {"ENGINE", FAM_EDIT, SC_ENGINE, GR_ENGINE, {0xFF, P_E0, P_E1, P_E2}},
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E3, P_E4, P_E5, P_E6}},
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E7, 0xFF, 0xFF, 0xFF}, VIS_E7},
     /* the filters in signal order: the SUB OSC, then the MULTIMODE filter (voice.c uf_run), on every engine (engine_t.ufilt); ANALOG's VCF and NOISE's filter are the MULTI FILTER */
-    {"SUB OSC", FAM_EDIT, SC_TRACK, GR_SUB, {XW_BASE + X_SUBWAVE, XW_BASE + X_SUBOCT, XW_BASE + X_SUBLVL, 0xFF}},   /* the page is WAVE, OCTAVE, LEVEL; the SUB LAYER, after the engine's own pages and before filter 1 (the voice chain's order: engine, SUB, filter 1, filter 2):
+    {"SUB OSC", FAM_EDIT, SC_TRACK, GR_SUB, {XW_BASE + X_SUBWAVE, XW_BASE + X_SUBOCT, XW_BASE + X_SUBLVL, P_KTRK}},   /* the page is WAVE, OCTAVE, LEVEL, and on K4 the MULTI FILTER's KEY TRACK (b21: that filter's page is the next one and its four knobs are taken; the card says MULTI KEY TRACK: KT_SUB); the SUB LAYER, after the engine's own pages and before filter 1 (the voice chain's order: engine, SUB, filter 1, filter 2):
                                                                              * K1 WAVE (the type first), K2 OCTAVE, K3 HARM, K4 LEVEL (the mix last). Values in the extension slots (ext.h XV): no MIDI LEARN or parameter lock on these cards (their wide ids are not 7-bit) */
-    {"MULTI FILTER 1/2", FAM_EDIT, SC_TRACK, GR_FILT, {P_FREEA, P_FREEB, P_FREEC, P_FREED}, VIS_UFILT},   /* the MULTIMODE filter: K1 CUT K2 RES K3 MODE K4 SLOPE;
+    {"MULTI FILTER", FAM_EDIT, SC_TRACK, GR_FILT, {P_FREEA, P_FREEB, P_FREEC, P_FREED}, VIS_UFILT},   /* the MULTIMODE filter: K1 CUT K2 RES K3 MODE K4 SLOPE;
                                                                              * the generic cutoff routes (on the engines with no filter of their own), CC74 / CC71 and the matrix's CUT / FRES drive it */
-    {"MULTI FILTER 2/2", FAM_EDIT, SC_TRACK, GR_FILT, {P_KTRK, P_E2FLT, P_LD_FLT, 0xFF}, VIS_UFILT},   /* K1 KEY TRK (voice.c: the cutoff follows the note); K2 ENV 2, K3 LFO 1 -> the cutoff (no K4):
-                                                                             * the SAME stored values as the DEST pages' FLT cards (P_E2FLT, P_LD_FLT, P_L2FLT; page_desc gives them their names here). A depth connects two modules, so it is
-                                                                             * reachable at both: on the multimode filter's page and on its source's DEST page. All cards show on every engine */
     /* filter 2, the TWIN FILTER, after filter 1 in the order the sound flows. TWIN FILTER: K1 TYPE, K2 LINK, K3 OFFSET / CUTOFF / TUNE (tw_desc), K4 RES / FDBK;
-     * TWIN MOD (skipped while TYPE is OFF: ui.c page_visible): KEY TRACK FILTER ENV LFO 1 LFO 2 as MULTI FILTER 2/2; TWIN CHAIN (skipped while TYPE is OFF): ROUTE, DRIVE, BLEND, K4 empty. What hides: ui_draw.c card_hidden_vp */
+     * TWIN MOD (skipped while TYPE is OFF: ui.c page_visible): KEY TRACK FILTER ENV LFO 1 LFO 2; TWIN CHAIN (skipped while TYPE is OFF): ROUTE, DRIVE, BLEND, K4 empty. What hides: ui_draw.c card_hidden_vp */
     {"TWIN FILTER", FAM_EDIT, SC_TRACK, GR_FILT, {P_TWTYPE, XW_BASE + X_LINK, P_CUT2, P_RES2}},
     {"TWIN MOD", FAM_EDIT, SC_TRACK, GR_FILT, {XW_BASE + X_KTRK2, XW_BASE + X_ENV2, XW_BASE + X_LFO1, XW_BASE + X_LFO2}, VIS_TWIN},
     {"TWIN CHAIN", FAM_EDIT, SC_TRACK, GR_FILT, {XW_BASE + X_ROUTE, P_DRV2, P_BLEND, 0xFF}, VIS_TWIN},
@@ -1008,38 +1000,33 @@ static const page_t PAGES[] = {
     /* DUELL (SPEC 1.3, step 6): GLO's pages, in this order (the CPU TEST is not one of them: MENU > SYSTEM > TEST): TEMPO (graph GR_TEMPO): KNOB 1 CLK,
      * KNOB 2 TEMPO (inert, EXT, with an external MIDI clock), KNOB 3 TAP (TEMPO_TAP_SLOT: a detent either way is one tap), KNOB 4 SWG (the tempo is edited nowhere else: SELECT is the page knob);
      * (MIXER first, GLO's first page: item 117 order K1 LEVEL 1, K2 LEVEL 2, K3 PAN 1, K4 PAN 2, the MUTE cells and the meters, as the hold-GLO layer)
-     * then the GLOBAL effects: CHORUS, DELAY 1/2, DELAY 2/2, REVERB, SHIMMER (only while the reverb TYPE is SHIM), STEREO MASTER (BASS MONO, WIDTH), COMPRESSOR;
-     * then MODULES, then the MIDI-related pages together: SIDECHAIN (the ducker's MIDI setup, a device setting: KNOB 1 P1 CH, 2 P1 NOTE, 3 P2 CH, 4 P2 NOTE), MIDI (KNOB 1 P1 CH, 2 P2 CH, 3 MIDI IN: OWN CH / SELECTED, 4 none), MIDI LEARN (KNOB 1 LEARN, 2 CLEAR).
+     * then the GLOBAL effects: CHORUS + STEREO (RATE, DEPTH, BASS MONO, WIDTH), DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER (only while the reverb TYPE is SHIM), COMPRESSOR;
+     * then MODULES. The MIDI settings are rows of the MENU (tab MIDI: menu_items.c); the ducker's channel and note also show on DUCK 1/2 while the part's SOURCE is MIDI.
      * MIXER (graph GR_GLO) is GLO's first page; HOME has no MIXER page */
     {"MIXER", FAM_GLO, SC_GMIX, GR_GLO, {0xFF, 0xFF, 0xFF, 0xFF}},   /* the MIXER is GLO's FIRST page: K1 LEVEL 1, K2 LEVEL 2, K3 PAN 1, K4 PAN 2 (item 117; no parameter ids here, the order lives in ui_layer.c glo_knob, glo_cards and ui_input.c reset_desc: part = knob & 1, LEVEL for K1 K2, PAN for K3 K4), the parts' MUTE cells and the
                                                                              * level meters (ui_layer.c layer_glo, drawn by draw_layer like the hold-GLO QUICK layer, the same layout); the mutes stay on OCT- / OCT+ with GLO held */
     {"TEMPO", FAM_GLO, SC_GLOBAL, GR_TEMPO, {G_CLOCK, G_BPM, 0xFF, G_SWING}},   /* K1 CLK (the source decides whether the tempo is live), K2 TEMPO, K3 TAP (TEMPO_TAP_SLOT), K4 SWG */
-    {"CHORUS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, 0xFF, 0xFF}},
+    {CHORUS_PAGE_TITLE, FAM_GLO, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, G_BM, G_WD}},   /* the chorus (a send effect: MODULES' SENDS) and the master's two stereo stages: K3 BASS MONO (where the low end goes mono), K4 WIDTH
+                                                                             * (0..200 %, 100 = as it is; fx.c width_stage runs first, BASS MONO has the last word below its corner). In DUEL K3 and K4 have no card (ui_draw.c card_hidden_vp);
+                                                                             * with SENDS OFF the page keeps BASS MONO and WIDTH, as K1 and K2 then (ui.c off_module) */
     {"DELAY 1/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DMODE, G_DTIME, G_DFDBK, G_DCOLOR}},   /* MODE first (DIGITAL, PING-PONG, RANDOM, OCT UP: fx_bus.c; in DUEL all mono, PING-PONG as DIGITAL), then the loop: TIME, FDBK, COLR */
     {"DELAY 2/2", FAM_GLO, SC_GLOBAL, GR_NONE, {G_PINGSPREAD, G_DMRATE, G_DMDEP, G_DMIX}},   /* SPREAD (PING-PONG, RANDOM, OCT UP), the delay's MODULATION RATE, DEPTH (CHANCE in RANDOM / OCT UP), MIX last */
     {"TAILS", FAM_GLO, SC_GLOBAL, GR_NONE, {G_DCLFO, G_ER, G_KD, 0xFF}},   /* what happens to the echoes (once the page COLR LFO): K1 the delay colour's slow LFO (CLFO: 0 off, 1..15 = +-8 .. +-120 COLR units
                                                                              * at 0.25 Hz; DUB BASIC and DUB CHORD use 5), K2 ECHO TO ROOM (the repeats into the reverb), K3 KICK DUCK (the kick pushes the tails down): device settings (fx_room.c) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_NONE, {G_RTYPE, G_RSIZE, G_RDAMP, G_RLOCUT}},   /* K4 LOCUT; TYPE: ROOM / SPRING / HALL / SHIM / RESO / PLATE */
     {"SHIMMER", FAM_GLO, SC_GLOBAL, GR_NONE, {G_SHPITCH, G_SHMOD, 0xFF, 0xFF}, VIS_SHIM},   /* SHIM's own page (ui.c page_visible: skipped by the page buttons and SELECT unless TYPE is SHIM): PITCH (UP, DOWN, BOTH), MOD */
-    {MASTER_PAGE_TITLE, FAM_GLO, SC_GLOBAL, GR_MSTG, {G_BM, G_WD, 0xFF, 0xFF}},   /* STEREO MASTER, one page for the master stereo stages: K1 BASS MONO (where the low end goes mono:
-                                                                             * BASS / MONO, two lines), K2 WIDTH (0..200 %, 100 = as it is; fx.c width_stage runs first, BASS MONO has the last word below its corner); the panel pictures the mono
-                                                                             * region and the widening (ui_graph.c graph_mstg); not in DUEL (no cards, the panel says why) */
     {"COMPRESSOR", FAM_GLO, SC_GLOBAL, GR_COMP, {G_CR, G_CT, G_CA, G_CL}},   /* the master compressor (fx.c comp_stage): K1 RATIO (OFF its lowest value: the stored 1:1, the stage not run;
                                                                              * turning it up switches it on), K2 THRESH, K3 ATTACK, K4 RELEASE; at OFF the other three have nothing to act on: their cards are not drawn; not in DUEL either
                                                                              * (ui_draw.c card_hidden_vp); the panel: the transfer curve and the gain reduction (ui_graph.c graph_comp) */
     {"MODULES", FAM_GLO, SC_MODS, GR_MODS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* K1 ARP, K2 SEQ, K3 SENDS, K4 PART FX, each ON / OFF (core.h MODS_*) */
-    {"SIDECHAIN", FAM_GLO, SC_MIDI, GR_SCHAIN, {0xFF, 0xFF, 0xFF, 0xFF}},   /* the sidechain's MIDI SETUP, a device setting (not in a patch or a multi): K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE (ui_input.c midi_knob, sc_*); DUCK 1/2, 2/2 keep SRC, RATE, DEPTH, ATK, RLS, CURVE */
-    {"MIDI", FAM_GLO, SC_MIDI, GR_MIDI, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"MIDI LEARN", FAM_GLO, SC_MIDI, GR_MLEARN, {0xFF, 0xFF, 0xFF, 0xFF}},
     /* SAVE's taps (#173): PATCHES (one list of the sounds; SAVE's first tap), PATTERNS (Felucca's PHRASES, with DUELL's slots P1..P16), MULTI
-     * (DUELL: Felucca's PROJECT, sixteen multis M01..M16: SLOT, LOAD SAVE; project.c multi.c), TOOLS.
+     * (DUELL: Felucca's PROJECT, sixteen multis M01..M16: SLOT, LOAD SAVE; project.c multi.c). INITIALIZE SOUND and DELETE ALL MY SOUNDS are rows of the MENU.
      * DUELL has no song mode: GLO keeps the TEMPO page */
     {"PATCHES", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},  /* DUELL: ONE list, factory sounds, user patches, empty places: K1 PATCH, K2 TYPE, K3 left the star, right SAVE (opens the save window), K4 ENGINE
                                                                              * (ui.c pl_*, ui_input.c) */
     {"PATTERNS", FAM_SAVE, SC_GLOBAL, GR_PATS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* SLOT, LOAD SAVE (ui.c pat_load; the 16 slots
                                                                              * patslot.c) */
     {"MULTIS", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, G_LOAD, G_SAVE, 0xFF}},   /* KNOB 1 the multi, K2 LOAD, K3 SAVE */
-    {"TOOLS", FAM_SAVE, SC_GLOBAL, GR_TOOLS, {G_INITSND, 0xFF, 0xFF, 0xFF}},   /* K1 INIT, K2 RESTORE ALL (QUICK SEQ and QUICK REC clear a pattern); G_CLRSEQ stays an id */
     {"ARP 1/3", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_AHOLD, P_AORDER, P_AOCT}},   /* what it plays: MODE, HOLD (also REC outside the sequencer), ORD, OCT */
     {"ARP 2/3", FAM_ARP, SC_TRACK, GR_ARP, {P_ARATE, P_AGATE, P_ASWING, P_APROB}},   /* ARP 1/3 and 2/3 draw the MODE's pattern (ui_graph.c graph_arp) */   /* .. then when: RATE, GATE, SWG, PROB */
     {"ARP 3/3", FAM_ARP, SC_TRACK, GR_NONE, {P_ATGT, 0xFF, 0xFF, 0xFF}, VIS_ATGT},   /* DUELL: ARP TARGET (SPEC 2.3) */
@@ -1062,7 +1049,7 @@ static const page_t PAGES[] = {
     {"CYCLE ENV 2/2", FAM_ENV, SC_TRACK, GR_CYCLE, {XW_BASE + X_CYCURVE, XW_BASE + X_CYCUT2, XW_BASE + X_CYPAN, XW_BASE + X_CYPIT}},   /* CURVE, TWIN CUTOFF, PAN, PITCH */
 };
 #define NPAGES (sizeof(PAGES) / sizeof(PAGES[0]))
-/* The CPU TEST screen: on no button and in no family's round (not in PAGES: the GLO group is MIXER, TEMPO, CHORUS, DELAY 1/2, 2/2, REVERB, SHIMMER, STEREO MASTER, COMPRESSOR, MODULES, SIDECHAIN, MIDI, MIDI LEARN).
+/* The CPU TEST screen: on no button and in no family's round (not in PAGES: the GLO group is MIXER, TEMPO, CHORUS + STEREO, DELAY 1/2, 2/2, TAILS, REVERB, SHIMMER, COMPRESSOR, MODULES).
  * MENU > SYSTEM > TEST (ui.menu 3, ui_menu.c) shows it by making this the current page (ui.c page_over) while it draws and takes the knobs: the multi, each
  * part's engine and patch, the CPU meter; K1 MORPH, K2 ROLL, K3 LOAD MULTI, K4 RESET (ui_input.c test_knob) */
 #if DUELL_TEST_MODE                                      /* developer builds only (DUELL_TEST_MODE); SC_TEST / GR_TEST stay in the enums so no id moves */
@@ -1074,7 +1061,7 @@ static const page_t TEST_PAGE = {"TEST", FAM_GLO, SC_TEST, GR_TEST, {0xFF, 0xFF,
  * K3 FILTER, K4 DEPTH (ui_perform.c perf_knob) */
 static const page_t PERF_PAGE = {"PERFORM", FAM_FX, SC_PERF, GR_PERF, {0xFF, 0xFF, 0xFF, 0xFF}};
 /* GLOBAL pages: they edit the instrument, not the selected part, so the header's part badges light BOTH parts equally (ui_draw.c badge_lit) and
- * the page says it. One flag for the header: the SCALE page and GLO's pages (SIDECHAIN too: both parts' MIDI setup) except TEST (the selected part's MORPH). A page
+ * the page says it. One flag for the header: the SCALE page and GLO's pages except TEST (the selected part's MORPH). A page
  * never mixes global and per-part controls. (Other global pages: MODE, MULTIS: see the audit) */
 static int page_global(const page_t *pg)
 {
@@ -1084,18 +1071,21 @@ static uint8_t mod_ui_slot;      /* the MOD pages: the matrix slot of the page (
 /* a MOD page's first slot (0: MOD, 4: MOD 2) */
 static uint32_t mod_page_base(const page_t *pg) { return (uint32_t)(pg->id[1] - P_M1SRC) / 3u; }
 
-/* GLO > SIDECHAIN's NOTE card: the note that ducks the part, 0 = ANY, else the note (F_DKNOTE names it); the default is the GM kick */
-static const param_desc_t SC_NOTE_D = PD("NOTE", F_DKNOTE, 0, 127, SC_NOTE_DEF);
+/* The MIDI channel and note that duck a part whose DUCK SRC is MIDI (fx.c sc_midi: a device setting, ui.c sc_get / sc_put): K2 and K4 of DUCK 1/2 while the
+ * selected part's SRC is MIDI, and four rows of MENU > MIDI. NOTE: 0 = ANY, else the note (F_DKNOTE names it); the default is the GM kick */
+static const param_desc_t SC_CH_D = PD("CHANNEL", F_INT, 1, 16, SC_CH_DEF + 1), SC_NOTE_D = PD("NOTE", F_DKNOTE, 0, 127, SC_NOTE_DEF);
+static uint8_t sc_midi[4];                             /* (fx.c) */
+static int16_t sc_ed[4];                               /* the cards' values (the channel as shown, 1..16), filled from sc_midi by page_desc; a change goes to sc_put (ui_input.c) */
 
-/* 1 on FX > DUCK 1/2 while the SELECTED part's DUCK SRC is MIDI: K4 is the link card to GLO > SIDECHAIN, where the channel and note are set */
+/* 1 on FX > DUCK 1/2 while the SELECTED part's DUCK SRC is MIDI: K2 is the CHANNEL and K4 the NOTE that duck it */
 static uint32_t duck_midi_page(const page_t *pg)
 {
     return pg->scope == SC_TRACK && pg->fam == FAM_FX && pg->id[0] == P_DKSRC && TSEL->p[P_DKSRC] == 2;
 }
-/* DUCK 1's KNOB 2 (the page lists P_DKRATE): the stored value of the SRC's own: PUMP RATE, PART THR; MIDI and OFF have none (P_DKNOTE: a blank card); each keeps its value */
+/* DUCK 1's KNOB 2 (the page lists P_DKRATE): the stored value of the SRC's own: PUMP RATE, PART THR; OFF has none, MIDI the device's CHANNEL (page_desc); each keeps its value */
 static uint32_t duck_ctx_id(const track_t *t)
 {
-    return t->p[P_DKSRC] == 0 ? P_DKRATE : t->p[P_DKSRC] == 1 ? P_DKTHR : 0xFFu;   /* (no card at all for MIDI / OFF) */
+    return t->p[P_DKSRC] == 0 ? P_DKRATE : t->p[P_DKSRC] == 1 ? P_DKTHR : 0xFFu;   /* (MIDI, OFF: no parameter of the part) */
 }
 /* DUCK SRC OFF: the ducker does nothing and its other cards (RATE / THR, DEPTH, ATK, RLS, CURVE) are hidden (ui_draw.c card_hidden_vp) */
 static int duck_off(const track_t *t) { return t->p[P_DKSRC] == 3; }
@@ -1166,13 +1156,18 @@ static uint32_t pg_id(const page_t *pg, uint32_t slot)
     }
     return id;
 }
-/* MULTI FILTER 2/2: ENV 2's, LFO 1's and LFO 2's cutoff amounts are the DEST pages' P_E2FLT, P_LD_FLT, P_L2FLT (one stored value each, TP's "FLT"); here a card
- * names its source, so the page reads KTRK, ENV 2, LFO 1, LFO 2. Same range, format and default as TP's */
+/* SUB OSC K4: the MULTI FILTER's KEY TRACK (the same stored value as TP's, its range and default too): the card names the filter (key MKTRK: LBL_SHOWN) */
+static const param_desc_t KT_SUB = PD("MKTRK", F_KTRK, -63, 63, 32);
 static const param_desc_t DST_TCUT = {"TCUT", F_BIPCT, 0, -64, 63, 0, 0};   /* LFO 2 DEST K1: TWIN CUTOFF (key TCUT: LBL_SHOWN) */
-static const param_desc_t KT_FLT[3] = {{"ENV 2", F_BIPCT, 0, -64, 63, 0, 0}, {"LFO 1", F_BIPCT, 0, -64, 63, 0, 0}, {"LFO 2", F_BIPCT, 0, -64, 63, 0, 0}};
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
 {
     uint32_t id = pg_id(pg, slot);
+    if ((slot & 1u) && duck_midi_page(pg)) {           /* DUCK 1/2, SRC MIDI: K2 CHANNEL, K4 NOTE */
+        uint32_t i = 2u * (song.sel & 1u) + (slot >> 1);
+        sc_ed[i] = (int16_t)(sc_midi[i] + (slot == 1u));
+        *valp = &sc_ed[i];
+        return slot == 1u ? &SC_CH_D : &SC_NOTE_D;
+    }
     if (id == 0xFFu) {
         *valp = 0;
         return 0;
@@ -1193,7 +1188,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     }
     if (id == P_DKRATE) {
         id = duck_ctx_id(TSEL);
-        if (id == 0xFFu) {                            /* (SRC MIDI / OFF: no second card) */
+        if (id == 0xFFu) {                            /* (SRC OFF: no second card) */
             *valp = 0;
             return 0;
         }
@@ -1201,8 +1196,8 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     if (pg->graph == GR_MOD)                          /* SRC DST AMT of the slot shown */
         id += 3u * mod_ui_slot;
     *valp = &TSEL->p[id];
-    if (pg->scope == SC_TRACK && pg->id[0] == P_KTRK && (id == P_E2FLT || id == P_LD_FLT || id == P_L2FLT))
-        return &KT_FLT[id == P_L2FLT ? 2u : id == P_LD_FLT ? 1u : 0u];
+    if (id == P_KTRK && pg->graph == GR_SUB)
+        return &KT_SUB;
     if (id == XW_BASE + X_LFO2 && pg->id[0] == XW_BASE + X_LFO2)   /* LFO 2 DEST: the page names the source, the card the destination: TWIN CUTOFF (the same stored value as TWIN MOD's LFO 2 DEPTH) */
         return &DST_TCUT;
     return track_desc(TSEL, id);
@@ -1224,8 +1219,8 @@ static const char *const LBL_SHOWN[][2] = {
     {"INSRT", "TYPE"}, {"LPF", "LOW-PASS"},
     {"SRC", "SOURCE"}, {"THR", "THRESHOLD"}, {"THRESH", "THRESHOLD"}, {"RLS", "RELEASE"},
     {"VOIC", "VOICING"}, {"TRN", "TRANSPOSE"}, {"TRANSP", "TRANSPOSE"}, {"TRGT", "TARGET"}, {"ORD", "ORDER"},
-    {"KTRK", "KEY TRACK"}, {"KTR", "KEY TRACK"}, {"TRK", "KEY TRACK"},
-    {"KTRK2", "KEY TRACK"}, {"ENV2", "FILTER ENV\nDEPTH"}, {"LFO1", "LFO 1\nDEPTH"}, {"LFO2", "LFO 2\nDEPTH"},   /* the TWIN MOD page (XTP's stored labels are the keys): the same names as MULTI FILTER 2/2 */
+    {"KTRK", "KEY TRACK"}, {"MKTRK", "MULTI\nKEY TRACK"}, {"KTR", "KEY TRACK"}, {"TRK", "KEY TRACK"},
+    {"KTRK2", "KEY TRACK"}, {"ENV2", "FILTER ENV\nDEPTH"}, {"LFO1", "LFO 1\nDEPTH"}, {"LFO2", "LFO 2\nDEPTH"},   /* the TWIN MOD page (XTP's stored labels are the keys) */
     {"CUT", "CUTOFF"}, {"VCE", "MODE"}, {"PRIO", "PRIORITY"}, {"GLMOD", "GLIDE MODE"}, {"GLD", "GLIDE"}, {"SPRD", "SPREAD"},
     {"DTUNE", "DETUNE"}, {"DTN", "DETUNE"}, {"DTUN", "DETUNE"},
     {"SWG", "SWING"}, {"CLK", "CLOCK"}, {"COLR", "COLOR"}, {"CRT", "RATE"}, {"CDP", "DEPTH"},
@@ -1339,12 +1334,6 @@ static const char *desc_shown(const param_desc_t *d)
         return "DRIFT";
     if (d == &GP[G_BM])
         return "BASS\nMONO";
-    if (d == &KT_FLT[0])                              /* MULTI FILTER 2/2: the page names the destination, so a card names the SOURCE and its amount */
-        return "FILTER ENV\nDEPTH";
-    if (d == &KT_FLT[1])
-        return "LFO 1\nDEPTH";
-    if (d == &KT_FLT[2])
-        return "LFO 2\nDEPTH";
     if (d->names == N_FM6_PATCH)                      /* FM6's SLOT: where the voice comes from (the MULTIS page's SLOT stays) */
         return "SOURCE";
     return label_shown(d->label);

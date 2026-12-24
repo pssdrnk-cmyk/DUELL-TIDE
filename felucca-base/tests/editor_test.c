@@ -210,7 +210,7 @@ static int preferences(void)
         host_wire[e - 49] == 0 &&                        /* (no bank since 1.0.3) */
         host_wire[e - 48] == 0x53 && host_wire[e - 47] == 1 && host_wire[e - 46] == 3 &&
         host_wire[e - 45] == 0x50 && host_wire[e - 44] == 1 && host_wire[e - 43] == 3 &&   /* FM6 v2: no bank, preset patches */
-        host_wire[e - 42] == 0x4E && host_wire[e - 41] == 1 && host_wire[e - 40] == 35 &&   /* MENU settings: 35 items (ECHO TO ROOM and KICK DUCK, ids 47, 48, added; b9: USB AUDIO, id 46, added; 0.2.25 hunt4: USB LEVEL, id 10, removed); was 34 items (0.2.25: DRIVE, id 43, removed; 0.2.23: + WIDTH, DRIVE, ids 42, 43; 0.2.22: + SIDECHAIN P1 CH, P1 NOTE, P2 CH, P2 NOTE, ids 38..41; 0.2.21: + COMP's THRESH, RATIO, ATTACK, RELEASE, ids 34..37; 0.2.19: OUTPUT EQ, id 9, retired; + BASS MONO, id 33; 0.2.14: + PERF LEAVE, id 32); (DUELL 0.2.2: STYLE, LARGE, FX LATCH, HELP retired too; 0.2.9: CPU METER, id 26; 0.2.11: MODE RECALL, id 27; 0.2.14: SCOPE, OVERVIEW retired, GLO > MODULES' four, ids 28..31) */
+        host_wire[e - 42] == 0x4E && host_wire[e - 41] == 1 && host_wire[e - 40] == 36 &&   /* MENU settings: 36 items (TIDE b21: NOTES, id 49, added; ECHO TO ROOM and KICK DUCK, ids 47, 48, added; b9: USB AUDIO, id 46, added; 0.2.25 hunt4: USB LEVEL, id 10, removed); was 34 items (0.2.25: DRIVE, id 43, removed; 0.2.23: + WIDTH, DRIVE, ids 42, 43; 0.2.22: + SIDECHAIN P1 CH, P1 NOTE, P2 CH, P2 NOTE, ids 38..41; 0.2.21: + COMP's THRESH, RATIO, ATTACK, RELEASE, ids 34..37; 0.2.19: OUTPUT EQ, id 9, retired; + BASS MONO, id 33; 0.2.14: + PERF LEAVE, id 32); (DUELL 0.2.2: STYLE, LARGE, FX LATCH, HELP retired too; 0.2.9: CPU METER, id 26; 0.2.11: MODE RECALL, id 27; 0.2.14: SCOPE, OVERVIEW retired, GLO > MODULES' four, ids 28..31) */
         host_wire[e - 39] == 0x52 && host_wire[e - 38] == 1 && host_wire[e - 37] == 4 &&   /* RATCH */
         host_wire[e - 36] == 0x4C && host_wire[e - 35] == 1 && host_wire[e - 34] == 3 &&   /* 1.1 parameter locks */
         host_wire[e - 33] == 0x41 && host_wire[e - 32] == 1 && host_wire[e - 31] == 0 && host_wire[e - 30] == 1 &&   /* 1.2: 128 */
@@ -942,7 +942,7 @@ static int menu_protocol(void)
     /* DUELL 0.2.14: the new names (ANIMATION, BUTTON HOLD, OUTPUT EQ, STEP KEYS WRITE / ADD, MULTI LOAD KEEPS MODE / SETS MODE), SCALE LEDS in
      * DISPLAY, SCOPE (18) and OVERVIEW (23) retired, HOME OPENS without OVERVIEW; a fresh unit's defaults: KNOB ACCEL ON, USB SERIAL OFF,
      * CLICK REC (settings_persist.c settings_defaults, as persist_boot runs it on a unit with no settings) */
-#define MDN 35u
+#define MDN 36u
     static const char *const WANT[MDN][2] = {
         {"COLOR", 0}, {"ANIMATION", "ON,OFF,IDLE"}, {"LEDS", "OFF,LOW,MEDIUM,MAX"},
         {"BUTTON HOLD", "0.3 s,0.4 s,0.5 s,0.6 s"}, {"KNOB ACCEL", "OFF,ON"},
@@ -962,18 +962,19 @@ static int menu_protocol(void)
         {"THRESH", 0}, {"RATIO", "OFF,1.5:1,2:1,3:1,4:1,6:1,8:1,12:1,INF"},                              /* (DUELL 0.2.21: ids 34..37, GLO > COMP, tab MASTER; THRESH a number in dB) */
         {"ATTACK", "0.1 ms,0.15 ms,0.2 ms,0.3 ms,0.5 ms,0.7 ms,1 ms,1.5 ms,2 ms,3 ms,5 ms,7 ms,10 ms,15 ms,20 ms,30 ms,50 ms,70 ms,100 ms"},
         {"RELEASE", "20 ms,30 ms,50 ms,70 ms,100 ms,150 ms,200 ms,300 ms,500 ms,700 ms,1 s,1.5 s,2 s"},
-        {"P1 CH", 0}, {"P1 NOTE", 0}, {"P2 CH", 0}, {"P2 NOTE", 0},   /* (DUELL 0.2.22: ids 38..41, GLO > SIDECHAIN, tab SIDECHAIN; numbers) */
+        {"P1 CH", 0}, {"P1 NOTE", 0}, {"P2 CH", 0}, {"P2 NOTE", 0},   /* (DUELL 0.2.22: ids 38..41, DUCK 1/2 and MENU > MIDI, tab SIDECHAIN; numbers) */
         {"WIDTH", 0},
         {"USB AUDIO", "OFF,ON"},
-        {"ECHO TO ROOM", 0}, {"KICK DUCK", 0}};                                         /* (ids 47, 48, GLO > TAILS, tab MASTER; numbers 0..127, 0..100) */                                     /* (b9: id 46, SYSTEM, the last item; OFF by default) */                                                /* (DUELL 0.2.23: id 42, GLO > WIDTH, tab MASTER; a number; 0.2.25: id 43, DRIVE, is gone) */
+        {"ECHO TO ROOM", 0}, {"KICK DUCK", 0},
+        {"NOTES", "UNIT,BOX"}};                                                                       /* (TIDE b21: id 49, MIDI, the last item) */                                         /* (ids 47, 48, GLO > TAILS, tab MASTER; numbers 0..127, 0..100) */                                     /* (b9: id 46, SYSTEM, the last item; OFF by default) */                                                /* (DUELL 0.2.23: id 42, GLO > WIDTH, tab MASTER; a number; 0.2.25: id 43, DRIVE, is gone) */
         /* (DUELL 0.2.14: GLO > MODULES, ids 28..31, tab MODULES) */
-    static const uint8_t ID[MDN] = {0, 3, 4, 5, 6, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48};   /* (1 STYLE, 2 LARGE, 7 FX LATCH, 8 BPM LOCK, 18 SCOPE,
+    static const uint8_t ID[MDN] = {0, 3, 4, 5, 6, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49};   /* (1 STYLE, 2 LARGE, 7 FX LATCH, 8 BPM LOCK, 18 SCOPE,
                                                                                                          * 21 MIDI IN, 23 OVERVIEW, 24 HELP: retired) */
-    static const int32_t DEF[MDN] = {-1, 0, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4400, 0, 0, 1, 1, 1, 1, 0, 8, -17, 0, 80, 40, 10, 36, 10, 36, 100, 0, ER_DEF, KD_DEF};   /* (0.2.23 WIDTH 100 %; 0.2.14 MODULES: ON; PERF LEAVE: FADE; 0.2.19 BASS MONO: OFF; 0.2.21 COMP: THRESH -17 dB, RATIO 1:1, ATTACK 10 ms, RELEASE 200 ms) */   /* (COLOR: the default palette; 0.2.14: ACCEL ON,
+    static const int32_t DEF[MDN] = {-1, 0, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 4400, 0, 0, 1, 1, 1, 1, 0, 8, -17, 0, 80, 40, 10, 36, 10, 36, 100, 0, ER_DEF, KD_DEF, 0};   /* (0.2.23 WIDTH 100 %; 0.2.14 MODULES: ON; PERF LEAVE: FADE; 0.2.19 BASS MONO: OFF; 0.2.21 COMP: THRESH -17 dB, RATIO 1:1, ATTACK 10 ms, RELEASE 200 ms) */   /* (COLOR: the default palette; 0.2.14: ACCEL ON,
                                                                                                     * USB SERIAL OFF, CLICK REC) */
-    static const uint8_t TAB[MDN] = {0, 0, 0, 1, 1, 3, 2, 2, 2, 3, 0, 0, 1, 1, 2, 1, 1, 4, 4, 4, 4, 1, 5, 5, 5, 5, 5, 6, 6, 6, 6, 5, 3, 5, 5};   /* DISPLAY CONTROL AUDIO
-                                                                                                     * SYSTEM (DUELL 0.1: no MIDI tab) */
-    static const char *const TABN[7] = {"DISPLAY", "CONTROL", "AUDIO", "SYSTEM", "MODULES", "MASTER", "SIDECHAIN"};   /* (0.2.14: MODULES, no MENU tab: GLO > MODULES; 0.2.19: MASTER, the GLO > MASTER page) */
+    static const uint8_t TAB[MDN] = {0, 0, 0, 1, 1, 4, 3, 3, 3, 4, 0, 0, 1, 1, 3, 1, 1, 5, 5, 5, 5, 1, 6, 6, 6, 6, 6, 7, 7, 7, 7, 6, 4, 6, 6, 2};   /* DISPLAY PANEL MIDI AUDIO
+                                                                                                     * SYSTEM (TIDE b21: MIDI is a tab again, CONTROL is PANEL) */
+    static const char *const TABN[8] = {"DISPLAY", "PANEL", "MIDI", "AUDIO", "SYSTEM", "MODULES", "MASTER", "SIDECHAIN"};   /* (0.2.14: MODULES, no MENU tab: GLO > MODULES; 0.2.19: MASTER, the GLO > MASTER page) */
     int bad = 0, ok = 1;
     uint32_t i, k, n;
     menu_item_t it;
@@ -1019,7 +1020,7 @@ static int menu_protocol(void)
     }
     if (jf) { fprintf(jf, "]\n"); fclose(jf); }
     bad += check("MENU_DESC: 24 items (0.2.14: GLO > MODULES ARP SEQ SENDS PART FX, ids 28..31, OFF / ON, tab 4 MODULES; SCOPE (18) and OVERVIEW (23) retired, new names, the new defaults; 0.2.11: MODE RECALL, id 27; was 20 (STYLE (1), LARGE (2), FX LATCH (7) and HELP (24) retired in DUELL 0.2.2; was 24: 1.0.4's 11 in the menu's order, BPM LOCK (id 8) retired in DUELL, then 1.1's CLICK, CLICK LEVEL, COUNT-IN, 1.2's RESTORE LAST, SCALE LEDS, SCREEN OFF, 1.2's SCOPE, STEP PREVIEW, CHORD ENTRY, MIDI IN, TUNE, 1.3's HOME, 1.5's HELP), ids 0..25 but 1 2 7 8 21 24, names, defaults; TUNE a number in tenths 4153..4662 Hz/10 (0.2.22; was -50..50 ct)", ok);
-    bad += check("MENU_DESC (1.0.5): after the names (TUNE: the unit) each item's tab, index and name (DISPLAY CONTROL AUDIO SYSTEM)", ok);
+    bad += check("MENU_DESC (1.0.5): after the names (TUNE: the unit) each item's tab, index and name (DISPLAY PANEL MIDI AUDIO SYSTEM)", ok);
     {   /* an older editor reads the names and stops: the tab is past them, nothing it reads moved */
         uint32_t m = menu_desc(2, &it), p = 14, q;   /* (LEDS, a DISPLAY row) */
         for (q = 0; q < 1u + it.nnames; q++) { while (host_wire[p]) p++; p++; }   /* name, the names */
@@ -1146,8 +1147,17 @@ static int menu_protocol(void)
         bad += check("MENU_SET 46 (USB AUDIO): OFF by default, set ON / OFF (clamped), the byte's other bits kept, a byte without the tag reads OFF (older records)", ok);
         menu_set(46, 1);
     }
+    {   /* TIDE b21 NOTES: id 49, UNIT / BOX, in TIDE's own record (tide_ui.c TS_NOTES), not in the settings bytes: BOX puts the unit's arp and steps to rest, the MODULES switches stay as set */
+        uint8_t fav0[sizeof favorites.factory[15]];
+        uint32_t mo = mods_off;
+        memcpy(fav0, favorites.factory[15], sizeof fav0);
+        ok = !notes_box && menu_set(49, 1) == 0 && ed_rv(host_wire + 7) == 1 && notes_box == 1u && menu_set(49, 9) == 0 && ed_rv(host_wire + 7) == 1 && notes_box == 1u &&
+             menu_set(49, -3) == 0 && ed_rv(host_wire + 7) == 0 && !notes_box && mods_off == mo && !memcmp(fav0, favorites.factory[15], sizeof fav0);
+        bad += check("MENU_SET 49 (NOTES): UNIT / BOX set, clamped, rc 0 (TIDE's own record keeps it), the settings bytes and MODULES untouched", ok);
+        menu_set(49, 1);
+    }
     for (i = 0; i < MDN; i++) {                         /* MENU_DESC reads them back */
-        static const int32_t SET[MDN] = {2, 1, 1, 3, 1, 1, 2, 0, 2, 1, 1, 2, 1, 1, 4387, 1, 1, 0, 0, 1, 1, 1, 5, -10, 5, 7, 9, 10, 36, 10, 36, 100, 1, ER_DEF, KD_DEF};   /* (b9 USB AUDIO ON; 0.2.25: HOME OPENS MODE, 1: MIXER is gone) */
+        static const int32_t SET[MDN] = {2, 1, 1, 3, 1, 1, 2, 0, 2, 1, 1, 2, 1, 1, 4387, 1, 1, 0, 0, 1, 1, 1, 5, -10, 5, 7, 9, 10, 36, 10, 36, 100, 1, ER_DEF, KD_DEF, 1};   /* (b9 USB AUDIO ON; 0.2.25: HOME OPENS MODE, 1: MIXER is gone) */
         menu_desc(i, &it);
         ok &= it.value == SET[i];
     }

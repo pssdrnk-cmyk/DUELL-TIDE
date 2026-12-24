@@ -1259,7 +1259,7 @@ static void t_mode_rows(void)
     sig = tide_list_sig();
     mix_split ^= 1u;
     expect("  .. SPLIT", tide_list_sig() != sig);
-    /* MENU > CONTROL > HOME OPENS = MODE */
+    /* MENU > PANEL > HOME OPENS = MODE */
     ui_home_pg = HP_MODE;
     jl_sel = JL_STYLE;
     go_main();
@@ -1536,7 +1536,7 @@ static void t_leakmap(void)
 }
 
 #ifndef MODE_TEST_NO_MAIN
-/* DUELL step 6: the parts' MIDI channels (GLO > MIDI) and the level meters' data (GLO's page) */
+/* DUELL step 6: the parts' MIDI channels (MENU > MIDI, b29) and the level meters' data (GLO's page) */
 static void t_midi_ch(void)
 {
     persist_t p;
@@ -1545,7 +1545,8 @@ static void t_midi_ch(void)
     frames(2500);
     dsp_clean(DM_STEREO);
     song.g[G_ROUTE] = 0;
-    go_title("MIDI");
+    hold(B_HOME);
+    ui.menu_sel = MI_CH1;                                /* (MENU > MIDI: PART 1 CHANNEL; KNOB 1 edits the row) */
     frames(32);
     expect("MIDI: defaults, PART 1 CH 1 and PART 2 CH 2, nothing written to the settings",
            midi_pch[0] == 0u && midi_pch[1] == 1u && !ui_midi_p1 && !ui_midi_p2);
@@ -1554,9 +1555,10 @@ static void t_midi_ch(void)
     expect("  .. channel 2 plays part 2 alone", vgated(&trk[1], 62) == 1u && !gated_any(&trk[0]));
     midi(0x80, 1, 62, 0);
     mblk(1);
-    turn(EN_K2, 3);                                      /* 2 -> 5 */
+    ui.menu_sel = MI_CH2; frame();
+    turn(EN_K1, 3);                                      /* 2 -> 5 */
     frame();
-    expect("KNOB 2 right x3: PART 2 CH 5 (the settings byte 5, a save queued)", midi_pch[1] == 4u && ui_midi_p2 == 5u && ui.mset_dirty);
+    expect("PART 2 CHANNEL, KNOB 1 right x3: PART 2 CH 5 (the settings byte 5, a save queued)", midi_pch[1] == 4u && ui_midi_p2 == 5u && ui.mset_dirty);
     midi(0x90, 4, 64, 99);
     midi(0x90, 1, 65, 99);
     midi(0x90, 0, 67, 99);
@@ -1564,10 +1566,11 @@ static void t_midi_ch(void)
     expect("  .. channel 5 plays part 2 and part 1 ignores it", vgated(&trk[1], 64) == 1u && !vgated(&trk[0], 64));
     expect("  .. channel 2 (the old one) plays nothing", !vgated(&trk[0], 65) && !vgated(&trk[1], 65));
     expect("  .. channel 1 still plays part 1 alone", vgated(&trk[0], 67) == 1u && !vgated(&trk[1], 67));
+    ui.menu_sel = MI_CH1; frame();
     turn(EN_K1, 9);                                      /* part 1: 1 -> 10 */
     frame();
     mblk(1);
-    expect("KNOB 1 right x9: PART 1 CH 10; notes held on channels no part hears any more are let go",
+    expect("PART 1 CHANNEL, KNOB 1 right x9: PART 1 CH 10; notes held on channels no part hears any more are let go",
            midi_pch[0] == 9u && ui_midi_p1 == 10u && !vgated(&trk[0], 67));
     midi(0x90, 9, 69, 99);
     midi(0x90, 0, 71, 99);
@@ -1590,14 +1593,15 @@ static void t_midi_ch(void)
     midi(0x80, 9, 69, 0);
     midi(0x80, 4, 64, 0);
     mblk(1);
-    turn(EN_K2, 5);                                      /* part 2 onto part 1's channel: part 1 takes it */
+    ui.menu_sel = MI_CH2; frame();
+    turn(EN_K1, 5);                                      /* part 2 onto part 1's channel: part 1 takes it */
     frame();
     midi(0x90, 9, 72, 99);
     mblk(1);
     expect("both parts on one channel: part 1 plays it, part 2 gets nothing", midi_pch[1] == 9u && vgated(&trk[0], 72) == 1u && !vgated(&trk[1], 72));
     midi(0x80, 9, 72, 0);
     mblk(1);
-    turn(EN_K2, -5);
+    turn(EN_K1, -5);
     frame();
     duell_mode_force(DM_LAYER);
     midi(0x90, 9, 74, 99);
@@ -1607,18 +1611,17 @@ static void t_midi_ch(void)
            vgated(&trk[0], 74) == 1u && vgated(&trk[1], 74) == 1u && !vgated(&trk[0], 76) && !vgated(&trk[1], 76));
     midi(0x80, 9, 74, 0);
     mblk(1);
-    frames(32);                                          /* 1.1: LAYER keeps both channel cards, both editable (part 1's counts; GLO > MIDI says so) */
-    {   /* (the page is drawn by ui_graph.c graph_midi, not by cards: ui.col holds a hash; the three always-there cards of ui_draw.c midi_cards are the table) */
-        uint8_t vis[4];
-        expect("LAYER, GLO > MIDI: the PART 2 CH card is shown (K2): the page is GLO > MIDI and its cards are PART 1 CH, PART 2 CH, MIDI IN, never hidden",
-               cur_page()->graph == GR_MIDI && midi_cards(vis) == 3u && vis[0] == 0u && vis[1] == 1u && vis[2] == 2u);
-    }
-    turn(EN_K2, 1);
+    frames(32);                                          /* 1.1: LAYER keeps both channel rows, both editable (part 1's counts) */
+    ui.menu_sel = MI_CH2; frame();
+    expect("LAYER, MENU > MIDI: PART 1 and PART 2 CHANNEL are both rows with their values (10 and 5), in the MIDI tab",
+           ui.menu == 1 && menu_tab() == MTAB_MIDI && menu_valued(MI_CH1) && menu_valued(MI_CH2) && menu_get(MI_CH1) == 9 && menu_get(MI_CH2) == 4);
+    turn(EN_K1, 1);
     frame();
-    expect("  .. KNOB 2 right: PART 2 CH 6, part 1's channel unchanged", midi_pch[1] == 5u && midi_pch[0] == 9u);
-    turn(EN_K2, -1);
+    expect("  .. KNOB 1 right on PART 2 CHANNEL: CH 6, part 1's channel unchanged", midi_pch[1] == 5u && midi_pch[0] == 9u);
+    turn(EN_K1, -1);
     frame();
-    expect("  .. KNOB 2 left: PART 2 CH 5 again", midi_pch[1] == 4u);
+    expect("  .. KNOB 1 left: PART 2 CH 5 again", midi_pch[1] == 4u);
+    menu_close();
     duell_mode_force(DM_STEREO);
     song.g[G_ROUTE] = 1;
     song.sel = 1;

@@ -5,7 +5,7 @@
  * ends in trk_note_on / trk_note_off: engines never see where a note came from.
  * Four tracks, one transport: every track's pattern loops on its own LEN / DIV /
  * SWING / GATE (polymeter). The keys play the selected track; MIDI IN by MENU > MIDI > MIDI IN (G_ROUTE):
- * PARTS (0) the parts' own MIDI channels (GLO > MIDI: default 1 and 2; midi_pch) play parts 1 and 2, the other channels are ignored (midi_control.c midi_event); SEL (1)
+ * PARTS (0) the parts' own MIDI channels (MENU > MIDI: default 1 and 2; midi_pch) play parts 1 and 2, the other channels are ignored (midi_control.c midi_event); SEL (1)
  * every channel the selected track. Their CC1 (mod wheel), CC2 (breath controller), CC4 (foot controller), CC11 (expression) and channel aftertouch go to
  * the same track's modulation matrix (mod.c; the selected track: the one selected then).
  * A note into an armed track (song.rec) while
@@ -64,7 +64,7 @@ static volatile uint8_t midi_hint;       /* MIDI IN played track n - 1, which is
 
 static uint32_t trk_index(const track_t *t) { return (uint32_t)(t - trk); }
 
-/* The parts' MIDI channels (0..15): GLO > MIDI (PART 1 CH, PART 2 CH), kept with the settings (ui.c ui_midi_p1 / ui_midi_p2, synced
+/* The parts' MIDI channels (0..15): MENU > MIDI (PART 1 CH, PART 2 CH), kept with the settings (ui.c ui_midi_p1 / ui_midi_p2, synced
  * by ui_input.c midi_ch_sync); the defaults are part 1 = channel 1, part 2 = channel 2. They are what each part RECEIVES (notes,
  * bend, CCs, PROGRAM CHANGE) and what the keys SEND (MIDI out). MENU > MIDI > MIDI IN (G_ROUTE): 0 PARTS (these channels), 1 SEL (every
  * channel plays the selected part); 2..4 (CH5-8 .. CH13-16 up to DUELL step 6) now read as PARTS. If both parts are on one channel part 1
@@ -137,10 +137,16 @@ static uint32_t key_place(uint32_t k)
  * pattern, P_SLEN steps, until STOP) */
 static const step_t *seq_steps(const track_t *t) { return t->step; }
 
+__attribute__((always_inline))                          /* (rev_reso reads it on the audio path: never a call into the flash) */
+static inline uint32_t scale_set_mask(void)             /* the global SCALE as it is set (the RESO reverb is tuned to it, fx_bus.c) */
+{
+    return SCALE_MASK[clamp(scale_g, 0, sizeof SCALE_MASK / sizeof SCALE_MASK[0] - 1)];
+}
+/* .. as the keys, the notes and the chords read it: CHROMATIC with NOTES on BOX (core.h) */
 static uint32_t scale_mask(const track_t *t)
 {
     (void)t;
-    return SCALE_MASK[clamp(scale_g, 0, sizeof SCALE_MASK / sizeof SCALE_MASK[0] - 1)];
+    return notes_box ? 0xFFFu : scale_set_mask();
 }
 
 /* note n moved DOWN onto the global scale (ROOT, SCALE): the SEQUENCER arp's offset notes and the diatonic chords' root rule */
@@ -200,7 +206,8 @@ static __attribute__((noinline)) void atg_release(track_t *t)
 /* HOLD ALL (P_AHOLD 2) with the arp off: the keys' own voices are the latched chord (held[]) */
 static int hold_all_keys(const track_t *t) { return arp_hold(t) == 2 && !arp_mode(t); }   /* (as they act, MODULES' ARP / SEQ OFF: core.h) */
 
-static int in_held(const track_t *t, uint32_t note)
+__attribute__((always_inline))   /* (input_off, on the audio path: never a call into the flash) */
+static inline int in_held(const track_t *t, uint32_t note)
 {
     uint32_t i;
     for (i = 0; i < t->nheld; i++)
@@ -1052,7 +1059,7 @@ static void input_off(track_t *t, uint32_t note)
     arp_remove(t, note);                            /* both: the note may have started in the */
     if (hold_all_keys(t) && in_held(t, note))
         return;                                     /* HOLD ALL: the latched chord keeps sounding */
-    if (arp_hold(t) && atgt_bits(t))                /* ARP TARGET, HOLD: the root voice stays with the latched key */
+    if (arp_hold(t) && atgt_bits(t) && in_held(t, note))   /* ARP TARGET, HOLD: the root voice stays with the latched key (a note struck while the arp was off, NOTES on BOX, is no latched one: it ends) */
         t->atg_lat = 1;                             /* (atg_release ends it) */
     else
         trk_note_off(t, note);                      /* other mode (ARP switched while held) */
@@ -1465,7 +1472,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     t->seq_hold = hits == 1u && ((s->flags & SF_SLIDE) != 0 || next_tie);   /* next step a TIE: keep the notes to it */
 }
 
-/* MENU > CONTROL > STEP PREVIEW (1.2, Discussion #169): the UI asks for a step of a track to sound once (aud_req: step
+/* MENU > PANEL > STEP PREVIEW (1.2, Discussion #169): the UI asks for a step of a track to sound once (aud_req: step
  * << 8 | track + 1; ui_input.c cursor_move); with the transport stopped it plays here as the sequencer would play it,
  * through the track's sound: its notes or hits, accent (not its chance, ratchet repeats or locks), for a 1/16
  * at the track's GATE (seq_tick lets it go, stopped too). A SLIDE or TIE after it does not hold it. Nothing is recorded:

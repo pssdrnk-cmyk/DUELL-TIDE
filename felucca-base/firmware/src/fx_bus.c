@@ -422,7 +422,7 @@ static __attribute__((noinline)) void BUS_FN(rev_reso)(const int32_t *rev_in, in
     const track_t *t = &trk[k0];
     int32_t rt, sz = SV_RSIZE, dk = 32767 - song.g[G_RDAMP] * 200, note[4], deg = 0, nn;
     int32_t fb = sz <= 100 ? 26000 + sz * 52 : clamp(31200 + (sz - 100) * 58, 0, 32740);   /* 0.79 .. 0.9992 */
-    mask = scale_mask(t) & 0xFFFu;
+    mask = scale_set_mask() & 0xFFFu;                   /* (the scale as it is set, with NOTES on BOX too: the reverb's own tuning) */
     rt = root_of(t);                                    /* (the global ROOT, core.h) */
     if (!mask) mask = 0xFFFu;
     for (nn = 48 + rt, k = 0, s = 0; k < 4u && s < 48u; s++, nn++)   /* the I, III, V, VII from C3 up */

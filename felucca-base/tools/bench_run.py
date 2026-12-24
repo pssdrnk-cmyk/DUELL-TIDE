@@ -48,7 +48,7 @@ A suite is a plain text file (tools/bench_suites/*.txt), one test after another,
                                      recorded clicks and gaps of NAME with this one's: only those above the reference count against NAME (BENCH_JOIN1.md)
   repeat N                           (inside a test) run this test N times back to back (--repeat N on the command line overrides it); each repeat does its own bench reset
   diag                               (a line of its own, before the first test) a diagnosis suite: very late blocks and pauses are WARN, not FAIL; inside a test: that test only (BENCHT4)
-Notes: C4 = 60. Channel 1 is part 1, channel 2 part 2 (GLO > MIDI). `curve` is accepted; the ramps are linear.
+Notes: C4 = 60. Channel 1 is part 1, channel 2 part 2 (MENU > MIDI). `curve` is accepted; the ramps are linear.
 """
 import argparse
 import csv

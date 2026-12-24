@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// DUELL 0.2.24 (owner: the ENV 2 / LFO 1 / LFO 2 -> CUTOFF depth sliders of MULTI FILTER 2/2 could not be dragged). Headless Chrome drives /editor/?mock=1 and DRAGS EVERY
+// DUELL 0.2.24 (owner: the ENV 2 / LFO 1 / LFO 2 -> CUTOFF depth sliders of MULTI FILTER could not be dragged). Headless Chrome drives /editor/?mock=1 and DRAGS EVERY
 // slider of the editor with real mouse events: every tab of part 1 and of the global column, every visible <input type=range> (the relabelled depth cards included). A drag
 // must land near its target (a control rebuilt mid-drag loses the pointer after the first move) and the simulated unit must receive exactly that parameter. Also: a bipolar
 // slider (PAN, a depth, WIDTH) draws its fill from its zero point, a plain one from the left. Skipped (exit 0) when no Chrome is installed (CHROME=/path overrides).
@@ -51,7 +51,7 @@ const clickTab = (col, name) => E(`(() => { const b = [...document.querySelector
 await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 1080);
 await c.until("!!window.__app && !!window.__app.unit && !!window.__app.mock", 15000);
 await idle();
-// part 1 on WHEEL: an engine with the multimode filter (ufilt 1), so MULTI FILTER 2/2 shows the ENV 2 / LFO 1 / LFO 2 depth sliders (on ANALOG the routes drive its own filter: hidden there, as on the unit)
+// part 1 on WHEEL: an engine with the multimode filter (ufilt 1), so MULTI FILTER shows the ENV 2 / LFO 1 / LFO 2 depth sliders (on ANALOG the routes drive its own filter: hidden there, as on the unit)
 await E("(async () => { const u = window.__app.unit; const list = u.info.engines || []; const e = list.indexOf('WHEEL'); if (e >= 0 && u.parts[0].eng !== e) await u.setEngine(0, e); return true; })()");
 await idle(); await c.sleep(100);
 await E("(async () => { window.__app.unit.writeParam(0, 43, 1); await window.__app.unit.idle(); return true; })()");   // (cloud job I: the second filter on (LP), so TWIN FILTER, TWIN CUTOFF MOD and TWIN CHAIN are drawn and their sliders dragged)
@@ -109,11 +109,11 @@ for (const b of broken) console.log("  broken: " + b);
 ok(total > 60, `sliders: ${total} sliders found over the tabs of part 1 and the global column`);
 ok(broken.length === 0, `sliders: every slider can be dragged with the mouse and reaches its target; the simulated unit receives the parameter (${dragged} of ${total} fine)`);
 ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value: ${bipolarSeen} bipolar ones from their zero point, ${plainSeen} plain ones from the left`);
-{   // the depth cards of MULTI FILTER 2/2 (the owner's broken ones) are among the dragged, under their own labels (cloud job I: on the FILTER tab)
+{   // the depth cards of MULTI FILTER (the owner's broken ones) are among the dragged, under their own labels (cloud job I: on the FILTER tab)
   await clickTab(0, "FILTER"); await idle(); await c.sleep(100);
   const list = await sliders(0), labs = list.map((s) => s.lab);
   // (T0229: the cutoff amounts, owner 0b; DUELL 1.1, owner items 12, 23: inside the MULTI FILTER box, no MULTI CUTOFF MOD card)
-  // (1.1 dropped the LFO 2 cutoff depth: params.c MULTI FILTER 2/2 K4; the knob number leads a label)
+  // (1.1 dropped the LFO 2 cutoff depth: no unit page has it; the knob number leads a label)
   const want = ["KEY TRACK", "FILTER ENV DEPTH", "LFO 1 DEPTH"], cm = list.map((s) => ({ ...s, lab: s.lab.replace(/^\d/, "") })).filter((s) => s.card === "MULTI FILTER" && want.includes(s.lab)).map((s) => s.lab);
   ok(want.join() === cm.join() && !list.some((s) => s.card === "MULTI CUTOFF MOD"), `sliders: MULTI FILTER (part 1 on PHASE) holds KEY TRACK, FILTER ENV DEPTH, LFO 1 DEPTH, all dragged above (${cm.join(", ")})`);
 }

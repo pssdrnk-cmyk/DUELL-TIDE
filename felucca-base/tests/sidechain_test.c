@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.22: the sidechain's MIDI setup is a DEVICE setting (GLO > SIDECHAIN; fx.c sc_midi, ui.c sc_get / sc_put, the settings record's bytes favorites.factory[15][14..17]), on the
+/* DUELL 0.2.22: the sidechain's MIDI setup is a DEVICE setting (DUCK 1/2 and MENU > MIDI; fx.c sc_midi, ui.c sc_get / sc_put, the settings record's bytes favorites.factory[15][14..17]), on the
  * firmware's sources (the UI of ui_test.c) against simulated NOR flash.
  *   build/host/sidechain_test         (host_tests.sh sidechain)
  * 1. the defaults (channel 10, note 36 = C2 for both parts); a change is saved ~2 s later in the settings record's bytes 14..17 (a channel 1 + 0..15, a note 1 + 0..127), the same record and
@@ -7,7 +7,7 @@
  *    (no settings) = the defaults.
  * 2. a device setting: a patch load (factory, saved), a multi load (the factory multis, a saved one), the project capture / restore and a morph leave them alone, and the stored forms (a multi
  *    record, a project) are bit for bit the same whatever the setup is.
- * 3. DUCK SRC is PUMP, PART, MIDI or OFF (stored 0..3; 0.2.24: OFF, the new-sound default): a stored value past that is clamped on load (a record of the old CH1..16 form reads as OFF), the knob order, the setup is editable with every SRC. */
+ * 3. DUCK SRC is PUMP, PART, MIDI or OFF (stored 0..3; 0.2.24: OFF, the new-sound default): a stored value past that is clamped on load (a record of the old CH1..16 form reads as OFF), the knob order, the setup is editable (MENU > MIDI) with every SRC. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
 #include "ui_test.c"
@@ -190,12 +190,14 @@ int main(void)
     expect("a stored SRC past OFF (a record of the old CH1..CH16 form) is clamped on load: OFF (0.2.24; it read MIDI up to 0.2.23)", ok);
     for (k = 0; k < 3u; k++) {
         trk[0].p[P_DKSRC] = (int16_t)k;
-        go_title("SIDECHAIN");
-        frame();
         sc_put(0, 8);
+        hold(B_HOME);
+        ui.menu_sel = MI_DCH1; frame();
         turn(EN_K1, 2);
-        ok = sc_midi[0] == 10u;
-        expect("  .. the setup is editable whatever the SRC is (K1 with SRC PUMP / PART / MIDI)", ok);
+        ok = ui.menu == 1 && sc_midi[0] == 10u;
+        press(B_HOME);
+        ok &= ui.menu == 0;
+        expect("  .. the setup is editable whatever the SRC is (MENU > MIDI, PART 1 DUCK CHANNEL with SRC PUMP / PART / MIDI)", ok);
         sc_put(0, 9);
     }
     printf("sidechain: %d checks, %d failed\n", ncheck, bad);

@@ -7,7 +7,7 @@
  *                    up, until the transport stops, all notes off / a panic / a sound load (trk_all_off), or that key pressed once more. A note that came by MIDI ENDS: after its
  *                    note-off it runs on to the end of the next beat, so a player who leaves a gap before the next note (or a rest of a beat) hears none, and a track muted there
  *                    falls silent here. Both at once: who still holds a note, else the latched one, has the root; the latched key again ends its latch under a MIDI note too. A chord
- *                    let go ends on its lowest note. Without a transport it sounds while the note is held and ends with the sound's RELEASE, as every sound
+ *                    let go ends on its lowest note. With NOTES on BOX (core.h notes_box) a key ends like a MIDI note. Without a transport it sounds while the note is held and ends with the sound's RELEASE, as every sound
  *   MUTE             silences it and forgets nothing: the ears, the root and the notes go on unheard (a note played meanwhile is its start or its new root), and with the transport running it
  *                    comes back on the first beat after the unmute. What ends it, ends it muted too
  *   ROOT             the lowest note held on the part, folded into C1..B1 (32.7 .. 61.7 Hz). With none held: on a bar's first beat the pitch class played most below C4 in the bar before
@@ -95,7 +95,7 @@ static __attribute__((noinline)) int ground_on(track_t *t, uint32_t note, uint32
             S->kroot = S->root;                         /* (a latched key's root comes back after it: ground_off) */
         S->mid = 1;
     } else {
-        S->latch = 1;
+        S->latch = !notes_box;                          /* (NOTES on BOX: nothing latches, a key ends as a MIDI note does) */
         S->last = (uint8_t)note;
         S->kroot = (uint8_t)(24u + note % 12u);
     }
@@ -230,6 +230,11 @@ static __attribute__((noinline)) void ground_tick(void)
         }
         if (S->rel)
             S->rel--;
+        if (notes_box && S->latch) {                    /* (NOTES turned to BOX: what was latched ends with the next beat) */
+            S->latch = 0;
+            if (S->run && ground_low(S) > 127u)
+                S->off = 3;
+        }
         if (t->p[P_MUTE] && v->active && !S->stop)
             ground_hush(t, S);
         if (song.playing && (v->gate || (S->held[0] | S->held[1] | S->held[2] | S->held[3])))
