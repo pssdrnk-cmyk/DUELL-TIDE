@@ -566,7 +566,10 @@ static void persist_boot(void)                    /* before settings_init / pane
 }
 
 static int erase_busy(void);                      /* erase_data.c (included below): ERASE DATA done, the restart pending */
-static int autosave_quiet(void);                  /* below: transport stopped, no key / button down, no voice sounding */
+static int autosave_quiet(void);                  /* below: transport stopped, no key / button down, no voice sounding, the tail gone */
+static int notes_quiet(void);                     /* .. without the tail */
+#define SET_WAIT_MS 60000u                        /* a changed setting waits this long at most for the tail; then the first moment without a note does (notes that never pause for 2 s) */
+static uint32_t persist_ms;                       /* when it was changed */
 static void settings_poll(void)
 {
 #if FELUCCA_FLASH
@@ -577,7 +580,7 @@ static void settings_poll(void)
     /* a flash erase stops the audio ~40 ms, so the write waits until nothing sounds (autosave_quiet: transport
      * stopped, no key or button down, no voice, release tails included), not only for the transport: the one-time "layer seen"
      * bit, set on the first open of a layer while a multi is played by hand, would click and spike the CPU bar */
-    if (!persist_pending || !flash_ok || !autosave_quiet() ||
+    if (!persist_pending || !flash_ok || !(fm1_ms - persist_ms >= SET_WAIT_MS ? notes_quiet() : autosave_quiet()) ||
         (persist_pending == 2u && (uint32_t)(fm1_ms - persist_retry_ms) < 1000u))
         return;
     persist_base(&p);
@@ -599,6 +602,8 @@ static void settings_poll(void)
 static void settings_save(void)
 {
 #if FELUCCA_FLASH
+    if (!persist_pending)
+        persist_ms = fm1_ms;
     persist_pending = 1;
 #endif
     settings_poll();
@@ -670,7 +675,7 @@ static uint32_t autosave_sig(void)
 #define TAIL_QUIET() 1
 #endif
 /* nothing going on that an erase (the audio stopped ~40 ms) would be heard in, or would race */
-static int autosave_quiet(void)
+static int notes_quiet(void)
 {
     uint32_t k, i;
     if (transport_busy() || fm1_in.notes || fm1_in.buttons)
@@ -679,8 +684,9 @@ static int autosave_quiet(void)
         for (i = 0; i < NVOICE; i++)
             if (trk[k].v[i].active)
                 return 0;
-    return TAIL_QUIET();                                /* (audio.c: the delay's and the reverb's tail gone too) */
+    return 1;
 }
+static int autosave_quiet(void) { return TAIL_QUIET() && notes_quiet(); }   /* (audio.c: the delay's and the reverb's tail gone too) */
 
 static void autosave_hold(void) { as.t = fm1_ms; }   /* the editor's transfers: their staging RAM is proj_wire */
 

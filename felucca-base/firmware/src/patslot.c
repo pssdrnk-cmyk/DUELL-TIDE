@@ -607,15 +607,16 @@ static void ps_label(char *b, uint32_t k)       /* "P01" .. "P32" (b: 4 bytes) *
     b[3] = 0;
 }
 
-/* main loop (settings_poll): a changed object to flash once nothing plays (quiet: an erase stops the audio ~40 ms).
+/* main loop (settings_poll): a changed object to flash once nothing plays (quiet: an erase stops the audio ~40 ms). The player asked for it and the
+ * screen has said SAVED, so it does not wait for the reverb's tail (project.c notes_quiet): switched off a moment later, the slot is there.
  * One object a pass; a failed write is tried again at the next quiet pass */
 #if FELUCCA_FLASH
-static int autosave_quiet(void);
+static int notes_quiet(void);
 static uint32_t ps_retry_ms;
 static void ps_poll(void)
 {
     uint32_t o;
-    if (!ps_dirty || !flash_ok || (ps_retry_ms && (uint32_t)(fm1_ms - ps_retry_ms) < 1000u) || !autosave_quiet())
+    if (!ps_dirty || !flash_ok || (ps_retry_ms && (uint32_t)(fm1_ms - ps_retry_ms) < 1000u) || !notes_quiet())
         return;
     if (ps_buf_o < PS_NOBJ && (ps_dirty >> ps_buf_o & 1u))
         o = ps_buf_o;                           /* the object in RAM first (a waiting SAVE); then the defaults, built again */

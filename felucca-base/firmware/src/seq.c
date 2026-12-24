@@ -1881,6 +1881,7 @@ static void midi_in_take(uint32_t at)                 /* one event of the ring (
         if (source == 1u && (status & 0xF0u) == 0x90u)
             midi_usb_ch |= (uint16_t)(1u << (status & 0x0Fu));
         midi_event(status & 0xF0u, status & 0x0Fu, (pkt >> 16) & 0x7Fu, (pkt >> 24) & 0x7Fu);
+        midi_usb_look(status & 0x0Fu);
     }
 }
 

@@ -19,7 +19,7 @@ Not an OSCILL/R release: pssdrnk's fork of DUELL 1.1 (<https://github.com/pssdrn
 - **Fixed (b25):**
   - A note could hang when the last byte of a message on the MIDI jack was counted late.
   - When the USB cable or the computer goes away while notes sound, the notes, the pedal and the bend it held are let go.
-  - Settings, patterns and the autosave wait until the tail of the reverb or delay is gone (20 seconds at most); a save could cut a hole into it.
+  - Settings and the autosave wait until the tail of the reverb or delay is gone (20 seconds after the last note at most); a save could cut a hole into it. A pattern you save yourself is still written as soon as no note sounds.
   - The guard that counts failed starts no longer believes numbers another firmware left behind, and the restart after an update does not count as a failed start.
   - The second processor core has more room to spare in its stack, and every build checks it.
 - **More notes (b24):** 57 of the 188 factory sounds play one note more on a part, none plays fewer (counted with the sound on both parts and its own effects). In the factory multis 25 of the 52 parts gain a note; part 2 of M04 DUB ROOTS has one fewer. A WAVE sound with DTN (the second, detuned oscillator) is counted at what it costs now: beside it, or with other effects, it can have one note fewer than before.

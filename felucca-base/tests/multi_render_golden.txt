@@ -67,6 +67,7 @@
 # b22 ECHO TO ROOM (fx_room.c), on purpose, 48 renders: the factory multis (M01..M16) render as a new unit plays, with the delay's repeats into the reverb at 50 % (ER_DEF 64). The scenes set it to 0: their 60 renders
 # are unchanged. Proof of the cause: ROOM_OFF=1 (the setting at 0 for the multis too) gave all 108 hashes of before (WSL).
 # Joined with the engine cuts: M04 M07 M11 M14, the multis both changes touch, are made again (twelve); with ROOM_OFF=1 all 108 are the hashes of the cuts alone (0602c1af).
+# b25, on purpose, 9 renders: the factory 303s' accents snap (ENV 2 ATK 0, voice.c acid_accent), M09 M10 M11 hold them; every other line is unchanged
 M01 f0 573b6f55408f58cf
 M01 f63 b9bdc6e2748d8bb2
 M01 f127 da33e6970fc5cee6
@@ -91,15 +92,15 @@ M07 f127 649a8d9156b82985
 M08 f0 223a7da79e0e41ea
 M08 f63 8c495282008a312d
 M08 f127 f41d920a4909d0e4
-M09 f0 eed9bef7492fe6ed
-M09 f63 f22dcc7dd313ef01
-M09 f127 f76fcfb353ff0388
-M10 f0 161821b74503c6cf
-M10 f63 e6d49b00007b5cae
-M10 f127 65f414e7559eb680
-M11 f0 ff1ede727ba41e17
-M11 f63 2195f8b29e670641
-M11 f127 55943ecf79486886
+M09 f0 34b1d7e6644fab0b
+M09 f63 e0fe295b5079c362
+M09 f127 4ebbb5cdfdf9e854
+M10 f0 491195930551e151
+M10 f63 7d5ebf9e34884cce
+M10 f127 57bccb33306964eb
+M11 f0 87f94deeca417c3a
+M11 f63 8b22281c1f5f58cd
+M11 f127 db95e50986c4a167
 M12 f0 206ab48d218e3a0c
 M12 f63 4f2ff5a0f2ad889d
 M12 f127 f1307eb791fe605b
