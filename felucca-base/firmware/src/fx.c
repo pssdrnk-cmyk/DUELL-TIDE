@@ -2850,7 +2850,7 @@ static __attribute__((noinline)) void duck_run(track_t *t, int32_t *b, int32_t *
     int32_t top = (int32_t)((uint32_t)clamp(t->p[P_DKDEP], 0, 100) << 16) / 100;
     int32_t as = top / (clamp(t->p[P_DKATK], 1, 100) * 441 / 10), rs = top / (int32_t)(duck_rls_ms(t->p[P_DKRLS]) * 441u / 10u);
     int32_t ek = t->p[P_DKCRV] ? (int32_t)(31457280u / (duck_rls_ms(t->p[P_DKRLS]) * 441u)) : 0;   /* CURVE EXP: dn x ek / 2^20 a sample */
-    int32_t kt = t->p[P_DKSRC] == 2 ? (top >> 8) * k->sh >> 8 : top;   /* (MIDI: a soft hit's share; PUMP: all of it) */
+    int32_t kt = t->p[P_DKSRC] == 2 && k->sh < 65535u ? (top >> 8) * k->sh >> 8 : top;   /* (MIDI: a soft hit's share; PUMP: all of it) */
     uint32_t i;
     if (as < 1)
         as = 1;

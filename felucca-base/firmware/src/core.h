@@ -88,6 +88,11 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define ACID_CHG 237             /* the accent capacitor's charge per control tick (0.726 ms), Q15: a time constant of 100 ms */
 #define ACID_DRN 158             /* .. its run-down: 150 ms */
 #define ACID_ACCDEC 94           /* ENV_EXP index of the accent's forced ENV 2 decay: 10000^(94/127) = 916 ms to 99 %, a time constant of 199 ms: Open303's accent decay (tau 200 ms, the 303's shortest decay) */
+#define ACID_SNAP 8             /* ENV 2's ATK under this: the accent that snaps (voice.c acid_accent): */
+#define ACID_ACCDEC_S 83        /* .. ENV 2's decay under an accent: a time constant of 89 ms (the Roland service notes' 200 ms as the time to 10 %, as HV-303 reads them; Open303 takes them as the constant) */
+#define ACID_CHG_S 394          /* .. the capacitor's charge, 60 ms */
+#define ACID_DRN_S 206          /* .. its run-down, 115 ms */
+#define ACID_RING_S 60          /* .. an accented note's release, a time constant of 17 ms (a 303's accent holds the VCA open past the gate; Open303 measured 24 ms to -20 dB) */
 /* The upper half of the ACCENT knob (b23), v->acx: (the knob above the middle, 0..63) x the accented note's ENV 2 x 2, smoothed over 3 ms; 0 on a plain note and at the middle or below. At its full 122, all of it fading with ENV 2:
  *   RES goes most of the way to 127 (acid_coef: 61 % of it from 90, 41 % from 60, nothing at 0, where a resonance would only take the note's body), never past it: 127 is the edge of the whistle
  *   the ladder's level x 1.48 (+3.4 dB) into the voice's knee (UF_KNEE)

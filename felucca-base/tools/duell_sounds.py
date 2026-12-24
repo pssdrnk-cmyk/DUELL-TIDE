@@ -88,8 +88,8 @@ SOUNDS = [
     # End B is the hand on the knobs: cutoff, resonance, env mod and decay up (the "Acid Tracks" ride).
     dict(engine='ANALOG', idx=4, name='SAW 303', cat='ACID', lcat='BASS', bseed=57877,  # #5 (b13-acid: was SQUELCH; the name keeps every browse number)
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 37, 'FREEB': 90, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'TRIM': 104, 'E2FLT': 26,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 37, 'FREEB': 90, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'TRIM': 104, 'E2FLT': 26,
             'E1': 7, 'E2': 0, 'E3': 0, 'E7': 0, 'MOD1': ('AT', 'SAT', 14), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 51, 'FREEB': 104, 'E2FLT': 32, 'E2DEC': 108}),
@@ -98,8 +98,8 @@ SOUNDS = [
     # End B: cutoff, env mod and decay up (MORPH); TIDE rolls it from seed 19222 (x1.6 brighter, +1.2 dB, inside the audit's window).
     dict(engine='ANALOG', idx=1, name='SQUARE 303', cat='ACID', lcat='BASS', bseed=19222,  # #6 (b13-acid: was TIDAL SUB; the name keeps every browse number)
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 25, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 34, 'FREEB': 84, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 94, 'E2SUS': 0, 'E2REL': 94, 'TRIM': 103, 'E2FLT': 20,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 25, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 34, 'FREEB': 84, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 94, 'E2SUS': 0, 'E2REL': 94, 'TRIM': 103, 'E2FLT': 20,
             'E1': 8, 'E2': 0, 'E3': 0, 'E7': 0, 'MOD1': ('AT', 'SAT', 14), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 44, 'FREEB': 96, 'E2FLT': 26, 'E2DEC': 104}),
@@ -174,8 +174,8 @@ SOUNDS = [
     # End B: much more open, a little room.
     dict(engine='ANALOG', idx=46, place=(2, 'FUZZ BASS'), name='SUB 303', cat='ACID', lcat='BASS', bseed=4431, bamt=20,  # #11
          p={
-            'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0,
-            'DLY': 20, 'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 108, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 102, 'E2SUS': 0, 'E2REL': 102,
+            'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0,
+            'DLY': 20, 'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 108, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 102, 'E2SUS': 0, 'E2REL': 102,
             'E2FLT': 30, 'E1': 7, 'E2': 0, 'E3': 0, 'TRIM': 101, 'SUB LEVEL': 127,
          },
          bend={'FREEA': 43, 'FREEB': 114, 'E2FLT': 40, 'E2DEC': 110}),
@@ -191,8 +191,8 @@ SOUNDS = [
     # End B: more open, moves further.
     dict(engine='ANALOG', idx=39, place=(3, 'CARTRIDGE'), name='LIQUID 303', cat='ACID', lcat='BASS', bseed=15773, bamt=20,  # #13
          p={
-            'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 40, 'KTRK': 0,
-            'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 104, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'E2FLT': 18, 'E1': 8,
+            'TRANS': 0, 'VOICE': 2, 'LTRIG': 1, 'L2TRIG': 1, 'MOD1': ('AT', 'SAT', 14), 'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 40, 'KTRK': 0,
+            'GLIDE': 61, 'GLMODE': 1, 'FREEA': 42, 'FREEB': 104, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 98, 'E2SUS': 0, 'E2REL': 98, 'E2FLT': 18, 'E1': 8,
             'E2': 0, 'E3': 0, 'LWAVE': 5, 'LRATE': 34, 'LD_FLT': 11, 'ITYPE': 6, 'IA': 26, 'IB': 70, 'IC': 60, 'IMIX': 90, 'DLY': 50, 'REV': 16,
             'TRIM': 100,
          },
@@ -373,8 +373,8 @@ SOUNDS = [
     # flat amp, LEGATO + glide. Played where it sounds (TRANS 0): a 303 line an octave over the bass. Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking; work/b13/acid/NOTES.md. End B (TIDE rolls it from the seed): seed 45205, the one that opens it (x1.3 brighter, -1.2 dB) inside the audit's window.
     dict(engine='ANALOG', idx=6, name='SCREAM 303', cat='ACID', lcat='LEAD', bseed=45205,  # #27 (b13-acid: was RAZORWIRE; the name keeps every browse number)
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'DIST': 45, 'DLY': 35, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 34, 'FREEB': 118, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 100, 'E2SUS': 0, 'E2REL': 100, 'TRIM': 88, 'E2FLT': 40,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'DIST': 45, 'DLY': 35, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 34, 'FREEB': 118, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 100, 'E2SUS': 0, 'E2REL': 100, 'TRIM': 88, 'E2FLT': 40,
             'E1': 7, 'E2': 0, 'E3': 0, 'E7': 24, 'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 46, 'E2FLT': 44, 'E2DEC': 110, 'DIST': 60}),
@@ -2176,8 +2176,8 @@ SOUNDS = [
     # a little past half, then a hard overdrive (DIST 62). End B: cutoff and resonance up, the drive harder.
     dict(engine='ANALOG', idx=36, name='DIRTY 303', cat='ACID', lcat='BASS', bseed=20637,  # #172
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 62, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 36, 'FREEB': 100, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 100, 'E2SUS': 0, 'E2REL': 100, 'TRIM': 96, 'E2FLT': 30,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 62, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 36, 'FREEB': 100, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 100, 'E2SUS': 0, 'E2REL': 100, 'TRIM': 96, 'E2FLT': 30,
             'E1': 7, 'E2': 0, 'E3': 0, 'E7': 30, 'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 46, 'FREEB': 112, 'E2FLT': 36, 'DIST': 76}),
@@ -2185,8 +2185,8 @@ SOUNDS = [
     # the cutoff in the vowel range (CUT 44): each note says "ow", the accents "yow". A touch of drive (DRV 8). End B: the cutoff opens and the decay grows.
     dict(engine='ANALOG', idx=37, name='TALK 303', cat='ACID', lcat='BASS', bseed=41926,  # #173
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 44, 'FREEB': 112, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 112, 'E2SUS': 0, 'E2REL': 112, 'TRIM': 100, 'E2FLT': 14,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 30, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 44, 'FREEB': 112, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 112, 'E2SUS': 0, 'E2REL': 112, 'TRIM': 100, 'E2FLT': 14,
             'E1': 7, 'E2': 0, 'E3': 0, 'E7': 8, 'MOD1': ('AT', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 50, 'FREEB': 116, 'E2FLT': 17, 'E2DEC': 118}),
@@ -2194,8 +2194,8 @@ SOUNDS = [
     # the body of the bass line with the 303's accent bump and slide. A touch of drive (DRV 8). End B: opens to a mild squelch.
     dict(engine='ANALOG', idx=38, name='DEEP 303', cat='ACID', lcat='BASS', bseed=46856,  # #174
          p={
-            'ATK': 0, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 25, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
-            'FREEA': 26, 'FREEB': 60, 'FREED': 2, 'E2ATK': 15, 'E2DEC': 104, 'E2SUS': 0, 'E2REL': 104, 'TRIM': 100, 'E2FLT': 18,
+            'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'TRANS': -12, 'DIST': 0, 'DLY': 25, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
+            'FREEA': 26, 'FREEB': 60, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 104, 'E2SUS': 0, 'E2REL': 104, 'TRIM': 100, 'E2FLT': 18,
             'E1': 8, 'E2': 0, 'E3': 0, 'E7': 8, 'MOD1': ('AT', 'SAT', 14), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 30, 'FREEB': 70, 'E2FLT': 20}),
