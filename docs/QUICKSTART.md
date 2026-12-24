@@ -250,6 +250,7 @@ It works in STEREO and LAYER, and in DUEL its card is not shown.
 
 - **UNIT** (the default): everything works as this manual says.
 - **BOX**: a sequencer outside plays and the FM-1 is the sound alone. Each note plays for as long as it is held, as it was sent: no arp, no steps, no scale, no chords and no HOLD, also with a sound that was saved with them. Their pages (ARP, STEP, PARAMETER LOCKS, SCALE, CHORD, PATTERNS) leave the round, the ARP, SEQ, SCL and REC buttons only say where the switch is, and MODULES shows ARP and SEQ as OFF.
+- GROUND, which plays by itself on UNIT once a key started it, ends with the beat after its note.
 - PLAY still runs the clock, so AUTO TIDE, the LFOs in sync and the delay go on as before, and the RESO reverb keeps the scale it is tuned to.
 - Nothing is deleted. Back on UNIT every sound, pattern and scale is as you left it.
 

@@ -4,6 +4,7 @@
  *            chord and the scale act as before
  *   SWITCH   a chord latched by HOLD and an arp that runs end when NOTES goes to BOX, nothing hangs; back on UNIT the arp, the chord and the scale play again and no stored
  *            value of either part, no pattern step and no MODULES switch has moved
+ *            also: ARP TARGET with HOLD keeps only what the arp latched, GROUND latches nothing on BOX
  *   STEPS    PLAY runs on BOX (the clock), no stored step sounds; REC cannot be armed and a recording ends with the switch
  *   PANEL    ARP, SEQ, SCL and REC open nothing and say where the switch is; the pages are out of the page order and back on UNIT; a page that goes takes the screen to HOME
  *   RESO     the RESO reverb is tuned to the SCALE as it is set
@@ -143,6 +144,41 @@ static void switching(void)
     expect("  .. the arp steps again", nheard() >= 2u && ngate(0) <= 1u);
     midi(on & 0x8Fu, 48, 0); midi(on & 0x8Fu, 55, 0); run(300);
     expect("  .. and ends with its keys", ngate(0) == 0u && kept());
+
+    /* ARP TARGET (the key sounds, the arp moves its units) with HOLD: only a note the arp latched is held; one struck while the arp was off (BOX, MODULES) ends with its key */
+    start();
+    on = ch0();
+    trk[0].p[P_CHRD] = CH_OFF; trk[0].p[P_AMODE] = 1; trk[0].p[P_AHOLD] = 1; trk[0].p[P_ATGT] = 1;
+    run(100);
+    midi(on, 60, 100); midi(on & 0x8Fu, 60, 0); run(600);
+    expect("ARP TARGET and HOLD on UNIT: the latched key's voice stays", atgt_bits(&trk[0]) && ngate(0) == 1u);
+    trk[0].p[P_AHOLD] = 0; run(300);
+    n = ngate(0);
+    trk[0].p[P_AHOLD] = 1;
+    notes_put(1); midi(on, 62, 100); run(200); notes_put(0); run(100); midi(on & 0x8Fu, 62, 0); run(1000);
+    expect("  .. a note held from BOX to UNIT and let go there: nothing hangs", !n && ngate(0) == 0u);
+    mods_put(MODS_ARP, 1); run(100); midi(on, 62, 100); run(200); mods_put(MODS_ARP, 0); run(100); midi(on & 0x8Fu, 62, 0); run(1000);
+    expect("  .. nor with MODULES' ARP switched under it", ngate(0) == 0u);
+}
+
+/* GROUND plays by itself while the transport runs: a key latches it on UNIT; on BOX it ends as a MIDI note does, with the next beat */
+static void ground(void)
+{
+    start();
+    trk[0].p[P_CHRD] = CH_OFF; trk[0].p[P_AMODE] = 0; trk[0].p[P_AHOLD] = 0;
+    trk[0].eng_req = ENGI_GROUND; run(500);
+    press(B_PLAY); run(300);
+    fm1_in.notes = host_notes = 1u << 7; run(300); fm1_in.notes = 0; run(3000);
+    expect("GROUND on UNIT: a key latches it", ngate(0) == 1u);
+    notes_put(1); run(2000);
+    expect("  .. NOTES to BOX: the latched one ends", ngate(0) == 0u);
+    fm1_in.notes = host_notes = 1u << 7; run(1500);
+    expect("  .. a key on BOX plays while it is held", ngate(0) == 1u);
+    fm1_in.notes = 0; run(2000);
+    expect("  .. and ends with the beat after it", ngate(0) == 0u);
+    notes_put(0); fm1_in.notes = host_notes = 1u << 7; run(300); fm1_in.notes = 0; run(3000);
+    expect("  .. back on UNIT a key latches it again", ngate(0) == 1u);
+    press(B_PLAY); run(300);
 }
 
 static void steps(void)
@@ -225,10 +261,35 @@ static void stored(void)
     expect("a record of an earlier build (no such field) reads UNIT", notes_box == 0u);
 }
 
+static void menu_row_to(uint32_t row)                  /* HOME held, SELECT to the row */
+{
+    uint32_t i;
+    hold(B_HOME); run(64);
+    for (i = 0; i < 80u && ui.menu_sel != row; i++) { turn(EN_SELECT, ui.menu_sel < row ? 1 : -1); frame(); }
+}
+/* MENU > MIDI > MIDI LEARN goes back to the page the menu was opened from: STEP is as it was, and OCT+ there is LEARN's "done", on MULTIS too */
+static void learn_back(void)
+{
+    start();
+    go_title("STEP"); page_entered(); run(100);
+    menu_row_to(MI_LEARN); press(B_OCTUP); run(64);
+    expect("MIDI LEARN over STEP: back on STEP, learning, the keys still enter steps", !ui.menu && ui.ml.on && roll_on() && song.seq_mode);
+    press(B_OCTUP); run(64);
+    expect("  .. OCT+ ends LEARN", !ui.ml.on && roll_on() && song.seq_mode);
+    go_title("MULTIS"); page_entered(); run(100);
+    turn(EN_K1, 1); run(64);
+    menu_row_to(MI_LEARN); press(B_OCTUP); run(64);
+    expect("MIDI LEARN over MULTIS: back on MULTIS, learning", !ui.menu && ui.ml.on && cur_page()->graph == GR_SLOTS);
+    press(B_OCTUP); run(200);
+    expect("  .. OCT+ ends LEARN and loads no multi", !ui.ml.on && !strcmp(ui.msg, "LEARN DONE"));
+}
+
 int main(void)
 {
     plays();
     switching();
+    ground();
+    learn_back();
     steps();
     panel_keys();
     reso();

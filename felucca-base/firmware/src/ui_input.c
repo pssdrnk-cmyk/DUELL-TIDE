@@ -2326,15 +2326,15 @@ static void in_buttons(uint32_t pressed, uint32_t now, uint32_t lay)
 /* an OCT tap on the action pages (OCT+ does the picked action, OCT- drops it or goes HOME), MIDI LEARN, TIDE LIST */
 static void in_oct(uint32_t oct)
 {
-    if (act_cols() && (oct & 2u)) {                     /* action pages: OCT+ does the picked action, */
+    if (ui.ml.on && oct) {                              /* MIDI LEARN, on any page (the footer says so): OCT- clears the picked CC, OCT+ done */
+        ml_oct(oct);
+    } else if (act_cols() && (oct & 2u)) {              /* action pages: OCT+ does the picked action, */
         act_do();
     } else if (act_cols() && (oct & 1u)) {              /* OCT- drops it, or (none picked) goes HOME */
         if (cur_page()->graph != GR_PATS && cur_page()->graph != GR_SLOTS && ui.act)   /* (PATTERNS, MULTIS: LOAD is always picked: OCT- goes HOME) */
             ui.act = 0;
         else
             go_main();
-    } else if (ui.ml.on && oct) {                          /* MIDI LEARN: OCT- clears the picked CC, OCT+ done */
-        ml_oct(oct);
     } else if (oct && TIDE_LIST_ON()) {                    /* TIDE hook (TIDE LIST: the row's value one on / back) */
         TIDE_LIST_OCT(oct);
     }

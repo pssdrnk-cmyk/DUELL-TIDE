@@ -250,6 +250,14 @@ DUEL (part 1 left, part 2 right, effects separate), STEREO, LAYER. This is stock
 - The MODE row near the top of TIDE SETTINGS and the AUTO TIDE page's K2 (**EVOLVE**, **TRAVEL**) are the tide's mode, a different setting.
 - Dub chords on two parts: **DUEL** if you mix outside, **STEREO** for a single stereo out.
 
+## Notes from a box (MENU > MIDI > NOTES)
+
+With a sequencer or a computer playing TIDE, set **NOTES** to **BOX** (hold HOME, the MIDI tab, the first row). The FM-1 is the sound alone then:
+
+- It plays the notes you send, for as long as they are held. Its own arp, steps, scale, chords and HOLD rest, and their pages leave the round (8 fewer).
+- PLAY and the box's clock still run AUTO TIDE, the synced LFOs and the delay.
+- Nothing is deleted. On **UNIT**, the default, all of it is back as you left it.
+
 ## First start
 
 A new unit (or after ERASE DATA) comes up as multi **M02 DUB CHORD** with STYLE DUB (AUTO TIDE on EVOLVE).

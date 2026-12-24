@@ -426,7 +426,7 @@ static void ml_poll(void)
     ml_conflict_cc = 0;
     settings_save();                             /* (deferred while playing) */
 }
-/* OCT- / OCT+ while learning (not on an action page): OCT- clears the picked parameter's CC, OCT+ is done */
+/* OCT- / OCT+ while learning (on every page, MULTIS too): OCT- clears the picked parameter's CC, OCT+ is done */
 static void ml_oct(uint32_t oct)
 {
     char b[40];

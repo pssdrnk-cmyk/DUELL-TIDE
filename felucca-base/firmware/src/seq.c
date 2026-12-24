@@ -1058,7 +1058,7 @@ static void input_off(track_t *t, uint32_t note)
     arp_remove(t, note);                            /* both: the note may have started in the */
     if (hold_all_keys(t) && in_held(t, note))
         return;                                     /* HOLD ALL: the latched chord keeps sounding */
-    if (arp_hold(t) && atgt_bits(t))                /* ARP TARGET, HOLD: the root voice stays with the latched key */
+    if (arp_hold(t) && atgt_bits(t) && in_held(t, note))   /* ARP TARGET, HOLD: the root voice stays with the latched key (a note struck while the arp was off, NOTES on BOX, is no latched one: it ends) */
         t->atg_lat = 1;                             /* (atg_release ends it) */
     else
         trk_note_off(t, note);                      /* other mode (ARP switched while held) */

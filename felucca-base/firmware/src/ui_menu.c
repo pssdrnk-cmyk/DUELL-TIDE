@@ -948,6 +948,7 @@ static void menu_leave(void)                           /* the menu closed, the p
     ui.confirm = 0;                                    /* (HOME or a page button in a row's dialog: cancelled, nothing done) */
     settings_save();                                   /* palette / panel table, if changed */
     ui.menu = 0;
+    song.seq_mode = !ui.perf && cur_page()->fam == FAM_SEQ;   /* (HOME held took STEP's key entry away, ui_input.c; MIDI LEARN goes back to the page without page_entered) */
     ui_redraw();
 }
 static void menu_close(void)
