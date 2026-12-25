@@ -312,7 +312,6 @@ export function uncoveredPages() {
 
 // the sequencer parameters that are on no firmware page (the SEQ tab's card)
 export const SEQ_PARAMS = [ID.P_SLEN, ID.P_SDIV, ID.P_SSWING, ID.P_SGATE, ID.P_SQNT];
-// the parameters of each part column's MIXER block: the mixer LEVEL, PAN, MUTE (0.2.19: a sound load keeps all three; the sound's loudness is P_TRIM, PATCH LEVEL, in the PATCH block)
 
 // the controls of one page for a part: [{id, scope}] (an empty slot is left out); DUCK's second knob follows SRC, a matrix page is the slot grid
 export function pageControls(pg, part) {

@@ -75,4 +75,3 @@ export function parseDx7File(bytes) {
   if (r.skipped) notes.push(`${r.skipped} other message${r.skipped > 1 ? "s" : ""} in the file ${r.skipped > 1 ? "are" : "is"} not DX7 voices and left out.`);
   return { kind: !voices.length ? "none" : voices.length === 1 ? "single" : "bank", voices, notes };
 }
-// is it a DX7 sysex at all (cheap test for a dropped file)
