@@ -372,7 +372,7 @@ export function buildPatches(app, wrap) {
     } catch (e) { app.fail(e); load(); }
   }
 
-  const partChanged = () => { app.undo?.forget(app.target); app.refresh(); };   // (b24: a factory sound was copied by way of the part)
+  const partChanged = () => app.refresh();   // (b24: a factory sound was copied by way of the part)
 
   // ---- actions on the selection
   async function exportSlots(slots, kind) {
@@ -538,7 +538,7 @@ export function buildPatches(app, wrap) {
     try { await u.setStar(it.slot, !it.star); app.say(`${label(it.slot)} ${it.name} ${it.star ? "has no star now" : "is starred"}.`, "good"); } catch (e) { app.fail(e); }
   }
   async function doLoad(it, p) {
-    try { app.say(`Recalling ${it.name} into PART ${p + 1} ...`); await u.loadSlot(p, it.slot); u.parts[p].name = it.name; app.undo?.forget(p); app.refresh(); app.say(`${it.name} is recalled in PART ${p + 1}. It replaced that part's sound.`, "good"); } catch (e) { app.fail(e); }
+    try { app.say(`Recalling ${it.name} into PART ${p + 1} ...`); await u.loadSlot(p, it.slot); u.parts[p].name = it.name; app.refresh(); app.say(`${it.name} is recalled in PART ${p + 1}. It replaced that part's sound.`, "good"); } catch (e) { app.fail(e); }
   }
   async function setCategory(it, cat, sel) {
     try {

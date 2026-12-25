@@ -23,6 +23,7 @@ import { voiceWhy, modulesWhy, strumWhy, CHORUS_TITLE } from "./layout.js";
 import { UndoStack } from "./undo.js";
 import { MODULES, GLOBALS, PART_EFFECT_BITS, GLOBAL_ALL, MASK_PART, MASK_GLOBAL, hasBit, flip } from "./modbypass.js";
 import { createFm6Editor } from "./fm6edit.js";
+import { FM6 } from "./fm6voice.js";
 import * as WTM from "./wavetable.js";
 import { seedDemo, enableDemoSources } from "./demo11.js";
 
@@ -161,9 +162,27 @@ async function undoWrite(where, id, v) {
   else if (where === 0 || where === 1) u.writeParam(where, id, v);
   else if (where === "g") u.writeGlobal(id, v);
   else if (where === "m") await u.setMenu(id, v);
-  else if (where === "f0" || where === "f1") app.fm6[+where[1]]?.setByte(id, v);
+  else if (where === "f0" || where === "f1") await undoFm6Byte(+where[1], id, v);
 }
-async function doUndo(where = null) {
+// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does)
+async function undoFm6Byte(p, i, v) {
+  const u = app.unit, ed = app.fm6[p];
+  if (ed?.voice) ed.setByte(i, v);
+  else {
+    const key = `fm6undo:${p}`;
+    await u.hold(key, async () => {                      // (a sound loaded meanwhile waits: this voice must not land on top of it)
+      await u.idle(key);                                 // the other writes first, inside the hold: a load must not wake before this
+      const voice = FM6.unpack(await u.readFm6(p)); voice[i] = v;
+      await u.putFm6(p, FM6.pack(voice));
+    });
+  }
+  await u.idle();
+}
+// One UNDO after the other (a held Ctrl+Z): a later step (the FM6 SOURCE) must not go out ahead of voice bytes still waiting, which would put the other voice back over it, and two bytes
+// read at once would each write the voice back without the other's. An entry leaves the history only when its turn comes, so a sound loaded meanwhile drops the ones still waiting
+let undoing = Promise.resolve();
+const doUndo = (where = null) => (undoing = undoing.then(() => undoOne(where)));
+async function undoOne(where) {
   try {
     const e = await app.undo.undo(undoWrite, where);
     say(e ? `Undone: ${e.label ?? describeUndo(e.items[0])}.` : "Nothing to undo.", e ? "good" : "warn"); app.refresh();
@@ -294,7 +313,6 @@ function eqCard(p, seen) {
   return c;
 }
 const P_DIST = 33;       // SATURATION's part id (bypass.js, layout.js MOD_IDS; the unit's list of names, layout.json ID, does not carry it)
-const OWN_FILTERS = [];   // cloud job J: no engine has a filter of its own any more (no VCF / NOISE FILT page)
 // CYCLE ENV (cloud job F, B4 of SUB_AND_CYCLE_DESIGN: "in the envelopes group"): since the MOD tab was split (owner, 2026-10-21) the card sits on the ENVELOPE tab, after FILTER ENVELOPE.
 // CYCLE_TAB names the tab that holds it (test_editor_0225.mjs and test_layout.mjs follow it).
 export const CYCLE_TAB = "envelope";
@@ -351,27 +369,22 @@ function twinCards(p) {
   addRef(p, () => { flow.textContent = twinFlow(part()); });
   return [filter, chain];
 }
-// MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2). On the engines whose own filter
-// the depths move (ufilt 2) KEY TRACK stays with the multimode filter and is not in this row.
+// MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2).
 function multiFilterCard(p) {
-  const e = L.ENG[app.unit.parts[p].eng], own2 = e?.ufilt === 2;
   return boxCard("MULTI FILTER", [
     [kp(p, ID.P_FREEA, 1), kp(p, 46, 2), kp(p, ID.P_FREEC, 3), kp(p, 48, 4)],
-    [own2 ? null : kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
-    { bypass: `p${p}:mfilter`, tip: own2 ? `The multimode filter, in series after ${e.name}'s own filter.` : "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
+    [kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
+    { bypass: `p${p}:mfilter`, tip: "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
 }
 function buildPartTab(p, tab) {
   const u = app.unit, part = u.parts[p], e = L.ENG[part.eng], out = h("div", { class: "tabbody" + (tab === "matrix" ? " matrix" : "") });
   const add = (el) => el && out.append(el), seen = new Set();
-  const own2 = e?.ufilt === 2;                            // ANALOG, NOISE (until cloud job J): the depths move the engine's own filter; the multimode filter follows it
   if (tab === "engine") {
     out.append(app.cols[p].engLine);                      // (the ENGINE selector: first, above the engine's own card)
     if (e && e.name !== "-") {   // T0227 (owner): all eight of the engine's own controls in ONE card, in the unit's order (FM6: SLOT first; the ids are the stored E slots)
       const ids = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => P_E0 + (e.uiord ? e.uiord[j] : j));
       if (e.name === "WAVE") { const st = ids.indexOf(P_E0 + 6); ids.splice(st, 1); ids.splice(ids.indexOf(P_E0 + 1) + 1, 0, P_E0 + 6); }   // STEPS (E7) beside POS (cloud job F, C3 of SUB_AND_CYCLE_DESIGN: the editor groups by function)
       ids.forEach((id) => seen.add(id));
-      const own = OWN_FILTERS.find((t) => pageCard(p, t));
-      if (own) ids.push(...pageIds(p, [own], seen));      // (ANALOG's FILTER TYPE: its own filter's, in the engine's card; T0229, the list 4.3)
       const t = e.titles[0];
       const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
       const cells = cellsOf(p, ids, {}, kn);
@@ -393,7 +406,7 @@ function buildPartTab(p, tab) {
         onclick: () => { app.opsOpen[p] = !open; fill(p); refreshAll(); } })));
       if (open) {
         out.classList.add("opsopen");
-        const ed = app.fm6[p] = createFm6Editor(app, p, { say, onEdit: (i, was, v) => app.undo.record(`f${p}`, i, was, v) });
+        const ed = app.fm6[p] = createFm6Editor(app, p, { say, onEdit: (i, was, v) => app.undo.record(`f${p}`, i, was, v), onVoice: () => app.undo.forget(`f${p}`) });
         addRef(p, ed.refresh); add(ed.el);
       }
     }
@@ -686,7 +699,7 @@ function buildGlobalColumn() {
 async function initPatch(p) {
   const u = app.unit; if (!u) return;
   if (!(await ask(`Init patch: PART ${p + 1}`, [`PART ${p + 1} gets ${engineLabel(u.parts[p].eng)}'s basic sound: every sound setting at its default. The mixer, the arpeggiator and the pattern stay. Nothing is saved; this is not undoable.`], "Init patch"))) return;
-  await app.run(`Init PART ${p + 1}`, async () => { await u.initSound(p); app.undo.forget(p); });
+  await app.run(`Init PART ${p + 1}`, async () => { await u.initSound(p); });
   app.refresh();
 }
 // ---- the current patch box (DUELL 1.1): step with the arrows, type the number
@@ -989,6 +1002,7 @@ function wire(u) {
   u.on("menu", (items) => { const c = items?.find((m) => m.id === 0); if (c) setPalette(c.value); app.refresh(); })
     .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => app.refresh())
     .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("played", () => app.refresh()).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
+  u.on("sound", (d) => app.undo.forget(d.part));       // (another sound came into a part: its UNDO history no longer fits. Not on "reload": an engine change reads the part again too and keeps its step)
   u.on("reload", (d) => { for (const st of app.stores) if (st && (d.part < 0 || d.part === st.part)) st.invalidate(); });
 }
 

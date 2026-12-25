@@ -65,7 +65,6 @@ export function descOf(part, id) {
   }
   return L.TP[id];
 }
-export const gdesc = (id) => L.GP[id];
 // the globals the delay MODE changes (core.h G_DMODE: 0 DIGITAL, 1 PING-PONG, 2 RANDOM, 3 OCT UP; a value past OCT UP plays as DIGITAL). g: the unit's globals.
 // In RANDOM / OCT UP the card DEPTH (G_DMDEP) is CHANCE and MRATE does nothing; in DIGITAL SPREAD does nothing: those cards are hidden. (The unit also hides
 // MODE and SPREAD in DUEL; the editor cannot read the output mode.) The editor's MODE list has the full names.
@@ -275,7 +274,7 @@ export const GLOBAL_TABS = [
   { key: "global", label: "GLOBAL", pages: ["TEMPO", CHORUS_TITLE, "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "SHIMMER", "COMPRESSOR"] },
   { key: "patches", label: "PATCHES", pages: ["PATCHES"] },
   { key: "multis", label: "MULTIS", pages: ["MULTIS"] },
-  { key: "patterns", label: "PATTERNS", pages: ["PATTERNS"] },   // 0.2.25: the pattern slots P01..P16 through the backup objects 21..23 (stored.js)
+  { key: "patterns", label: "PATTERNS", pages: ["PATTERNS"] },   // 0.2.25: the pattern slots P01..P32 through the backup objects 21..23 (stored.js)
   { key: "midi", label: "MIDI", pages: [] },              // (the unit's MENU > MIDI: NOTES, MIDI IN and the ducker's channels and notes)
   { key: "midimap", label: "MIDI MAP", pages: [] },   // DUELL 1.1 (owner item 15): the assignments shown and changed on the computer (the unit has no MIDI MAP page)
   { key: "tables", label: "WAVETABLES", pages: [] },
@@ -313,8 +312,6 @@ export function uncoveredPages() {
 
 // the sequencer parameters that are on no firmware page (the SEQ tab's card)
 export const SEQ_PARAMS = [ID.P_SLEN, ID.P_SDIV, ID.P_SSWING, ID.P_SGATE, ID.P_SQNT];
-// the parameters of each part column's MIXER block: the mixer LEVEL, PAN, MUTE (0.2.19: a sound load keeps all three; the sound's loudness is P_TRIM, PATCH LEVEL, in the PATCH block)
-export const HEAD_PARAMS = [ID.P_LEVEL, ID.P_PAN, ID.P_MUTE];
 
 // the controls of one page for a part: [{id, scope}] (an empty slot is left out); DUCK's second knob follows SRC, a matrix page is the slot grid
 export function pageControls(pg, part) {

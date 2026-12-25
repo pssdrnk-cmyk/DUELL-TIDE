@@ -291,6 +291,14 @@ class Build(unittest.TestCase):
         self.assertEqual(self.manifest(), {"stable": None, "beta": None})
         self.assertTrue((self.out / "install" / "index.html").is_file() and (self.out / "index.html").is_file() and (self.out / "assets" / "site.css").is_file())
 
+    def test_the_site_offers_no_try_out_page_and_promises_nothing_that_is_gone(self):
+        self.run_site()
+        self.assertFalse((self.out / "editor" / "wavetable_demo.html").exists())
+        front = (self.out / "index.html").read_text(encoding="utf-8")
+        for gone in ("ANSWER", "BASS LINE", "pattern can glide", "live assist"):
+            self.assertNotIn(gone, front)
+        self.assertIn("RIPPLE", front)
+
     def test_every_local_css_js_json_link_is_versioned(self):
         # b13: the owner's browser kept the old site.css / installer_state.js under the new install page (the module failed, the buttons stayed off).
         # Every link to the site's own CSS, JS or JSON carries ?v=<hash>, the same everywhere, and points at a file that exists (emu/ is its own build).

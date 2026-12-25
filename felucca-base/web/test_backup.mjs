@@ -143,5 +143,11 @@ ok(await athrows(() => restoreBackup(failing.request, file)) && failing.log.incl
   ok(await athrows(() => captureUnitBackup(playing.req, playing.info)), "installer backup: a unit that plays refuses it (the install must not go on)");
 }
 
+{   // INFO's tag table is one for the three readers: a tag one of them does not know (0x57, older firmware) ends its parse and loses every later tag
+  const editor = await import("./editor/proto.js"), page = await import("./editor/duellbackup.js");
+  const info = [65, 0, 0, 0, 0, 0, 0, 2, 0, 0x57, 1, 4, 0x44, 1, 1];
+  ok([editor.parseInfo, page.parseInfo, parseInfo].every((f) => f(info).tide === true), "backup: every INFO reader reads the tags after 57");
+}
+
 console.log(fails ? `BACKUP WEB TESTS FAILED (${fails})` : "backup web tests passed");
 process.exit(fails ? 1 : 0);
