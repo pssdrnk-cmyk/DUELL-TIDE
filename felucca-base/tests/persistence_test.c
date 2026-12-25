@@ -568,6 +568,32 @@ static int editb_power_test(void)
     return bad;
 }
 
+/* the autosave while a lock on SUB LEVEL sounds (stopped, the part armed, a knob turned): the lock is written, the value comes back as the sound's own */
+static int lock_autosave_test(void)
+{
+    int bad = 0, ok;
+    track_t *t = &trk[0];
+    memset(nor + 0xE5000u, 0xFF, 0x2000u);
+    as_power_on();
+    motion_base_valid = 0;
+    song.sel = 0;
+    XV(t, X_SUBLVL) = 37;
+    autosave_boot(1);
+    song.rec = 1;
+    motion_knob_begin(2u, 0);
+    XV(t, X_SUBLVL) = 46;
+    (void)motion_capture(t, XWID(X_SUBLVL), 46);
+    ok = motion_knob_end() && motion_lock_count(t) == 1u && motion_base_value(t, XWID(X_SUBLVL)) == 37;
+    as_run(70000u);
+    ok &= as.writes == 1u && XV(t, X_SUBLVL) == 46;
+    song.rec = 0;
+    as_power_on();
+    motion_base_valid = 0;
+    ok &= autosave_boot(1) == 1 && motion_lock_count(t) == 1u;
+    bad += check("autosave: a lock on SUB LEVEL sounds while it is written: restored, the slot has its own value (37)", ok && XV(t, X_SUBLVL) == 37);
+    motion_clear(t);
+    return bad;
+}
 int main(void)
 {
     int bad = 0, ok;
@@ -769,6 +795,7 @@ int main(void)
     bad += check("PLAY consumed before the settings snapshot defers the write",
                   irq_races == 1u && song.playing && !transport_req && persist_pending && erases == before);
     bad += autosave_test();
+    bad += lock_autosave_test();
     bad += editb_power_test();
     bad += defaults_0214_test();
     printf("%s\n", bad ? "PERSISTENCE TEST FAILED" : "persistence test passed");

@@ -310,6 +310,53 @@ static void pc_check(void)
     sl_load(20u);
 }
 
+/* A lock sounds while the transport stands: the part armed, a knob turned (motion.c motion_knob_lock). Its value is not the sound's own: SAVE writes the flash as without the turn, End B's block too */
+static void lock_save(void)
+{
+    static const struct { uint32_t id, knob; const char *page, *n; } L[2] = {{P_REV, 3, "FX", "REVERB SEND"}, {XWID(X_SUBLVL), 2, "SUB OSC", "SUB LEVEL"}};
+    static uint8_t plain[sizeof nor];
+    track_t *t = &trk[0];
+    uint32_t k, w, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++) {
+        int a[2], b[2], own = 0, on = 0, rc = 0, same = 0;
+        for (w = 0; w < 2u; w++) {
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            own = t->p[L[k].id];
+            go_title(L[k].page);
+            frames(32);
+            if (w) {
+                song.rec = 1;
+                turn(EN_K1 + L[k].knob, 9);
+                on = t->p[L[k].id];
+                rc |= motion_lock_count(t) != 1u || on == own || motion_base_value(t, L[k].id) != own;
+            }
+            rc |= up_patch_save_part(0, sl);
+            rc |= w && t->p[L[k].id] != on;             /* (the lock sounds on) */
+            if (!w)
+                memcpy(plain, nor, sizeof nor);
+            else
+                same = !memcmp(plain, nor, sizeof nor);
+            song.rec = 0;
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            a[w] = t->p[L[k].id];
+            b[w] = *morph_bval(&mph[0], L[k].id);
+        }
+        snprintf(s, sizeof s, "SAVE while a lock on %s sounds (stopped, armed: %d, own %d): loaded again its own (%d)", L[k].n, on, own, a[1]);
+        ck(s, !rc && a[0] == own && a[1] == own);
+        snprintf(s, sizeof s, "  .. End B as without the lock (%d, with it %d), the flash byte for byte", b[0], b[1]);
+        ck(s, b[0] == b[1] && same);
+    }
+}
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -2230,6 +2277,7 @@ int PATCH_TEST_MAIN(void)
         set_engine_of(t, ENGI_WAVE);
     }
 
+    lock_save();
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }

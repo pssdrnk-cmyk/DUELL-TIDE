@@ -149,6 +149,18 @@ static int16_t motion_base_value(const track_t *t, uint32_t id)
     slot = id;
     return (motion_active[k][slot / 32u] >> (slot % 32u)) & 1u ? motion_base[k][slot] : t->p[id];
 }
+/* the values of part t that a lock or an automation event holds now change places with the sound's own ones (again: back). A store reads the sound between
+ * two calls, under the audio lock: End B is worked out from t->p too (morph.c morph_bv_make) */
+static void motion_swap_own(track_t *t)
+{
+    uint32_t k = trk_index(t), id;
+    for (id = 0; k < NLIVE && id < EXT_P_LEN; id++)
+        if ((motion_active[k][id / 32u] >> (id % 32u)) & 1u) {
+            int16_t v = t->p[id];
+            t->p[id] = motion_base[k][id];
+            motion_base[k][id] = v;
+        }
+}
 static void motion_restore(track_t *t)
 {
     uint32_t k = trk_index(t), id, f;
