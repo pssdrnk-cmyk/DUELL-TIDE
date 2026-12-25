@@ -134,6 +134,37 @@ static int32_t d2_of(uint32_t i, uint32_t e)
     }
     return m;
 }
+static void click_start(int mode, int colr, int dep, int spread)   /* everything at rest, part 1 the sine */
+{
+    track_t *t = &trk[0];
+    uint32_t i;
+    dsp_clean(DM_STEREO);
+    CLR_EV();
+    t->eng_req = t->engine = 0;
+    eng_mem_claim(t);
+    for (i = 0; i < 8u; i++)
+        t->p[P_E0 + i] = ENGINES[0]->edit[i].def;
+    t->p[P_E0] = 3;                                     /* SINE */
+    t->p[P_FREEA] = 70;
+    t->p[P_AMODE] = 0;
+    t->p[P_SUS] = 127;
+    t->p[P_LEVEL] = 100;
+    t->p[P_TRIM] = 90;
+    t->p[P_CHOR] = t->p[P_REV] = 0;
+    t->p[P_DLY] = 127;
+    song.g[G_BPM] = 120;
+    song.g[G_CLOCK] = 0;
+    song.g[G_DTIME] = 1;
+    song.g[G_DFDBK] = 60;
+    song.g[G_DMIX] = 127;
+    song.g[G_DCOLOR] = (int16_t)colr;
+    song.g[G_DMDEP] = (int16_t)dep;
+    song.g[G_DMRATE] = 44;
+    song.g[G_PINGSPREAD] = (int16_t)spread;
+    song.g[G_DMODE] = (int16_t)mode;
+    dly_plain_pp = mode == DMD_PING;
+    rec_n = 0;
+}
 static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_t off, int t0, uint32_t gap, int32_t *own)
 {
     track_t *t = &trk[0];
@@ -141,32 +172,10 @@ static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_
     uint32_t k, i;
     *own = 0;
     for (k = 0; k < 8u; k++) {
-        dsp_clean(DM_STEREO);
-        CLR_EV();
-        t->eng_req = t->engine = 0;
-        eng_mem_claim(t);
-        for (i = 0; i < 8u; i++)
-            t->p[P_E0 + i] = ENGINES[0]->edit[i].def;
-        t->p[P_E0] = 3;                                 /* SINE */
-        t->p[P_FREEA] = 70;
-        t->p[P_AMODE] = 0;
-        t->p[P_SUS] = 127;
-        t->p[P_LEVEL] = 100;
-        t->p[P_TRIM] = 90;
-        t->p[P_CHOR] = t->p[P_REV] = 0;
-        t->p[P_DLY] = 127;
-        song.g[G_BPM] = 120;
+        click_start(m0, colr, dep, spread);
         song.g[G_CLOCK] = gap && t0 == T0_CLK;
-        song.g[G_DTIME] = (int16_t)(gap && t0 != T0_CLK ? t0 : 1);
-        song.g[G_DFDBK] = 60;
-        song.g[G_DMIX] = 127;
-        song.g[G_DCOLOR] = (int16_t)colr;
-        song.g[G_DMDEP] = (int16_t)dep;
-        song.g[G_DMRATE] = 44;
-        song.g[G_PINGSPREAD] = (int16_t)spread;
-        song.g[G_DMODE] = (int16_t)m0;
-        dly_plain_pp = m0 == DMD_PING;
-        rec_n = 0;
+        if (gap && t0 != T0_CLK)
+            song.g[G_DTIME] = (int16_t)t0;
         mblk(2);
         trk_note_on(t, 57, 100);
         mblk(1200u + k - off);
@@ -190,6 +199,33 @@ static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_
     song.g[G_CLOCK] = 0;
     midi_beat_samples = 0;
     return w;
+}
+/* the MODE m0 to m1 while the repeats of one short note sound (len blocks, after wait blocks; ends 0 hard .. 127 soft: ATTACK and RELEASE), gap .. gap + 7 blocks after its end, where the TIME
+ * was turned from t0 to t1. *own: the same scenes without the change */
+static int32_t note_click(int m0, int m1, int dep, uint32_t wait, uint32_t len, int ends, int t0, int t1, uint32_t gap, int32_t *own)
+{
+    int32_t w[2] = {0, 0}, d;
+    uint32_t k, at;
+    for (k = 0; k < 16u; k++) {
+        click_start(m0, 70, dep, 100);
+        song.g[G_DFDBK] = 40;
+        song.g[G_DTIME] = (int16_t)t0;
+        trk[0].p[P_ATK] = trk[0].p[P_REL] = (int16_t)ends;
+        mblk(wait);
+        trk_note_on(&trk[0], 57, 100);
+        mblk(len);
+        trk_note_off(&trk[0], 57);
+        song.g[G_DTIME] = (int16_t)t1;
+        mblk(gap + (k >> 1));
+        at = rec_n;
+        if (k & 1u)
+            song.g[G_DMODE] = (int16_t)m1;
+        mblk(60);
+        d = d2_of(at - 2u, rec_n);
+        w[k & 1u] = d > w[k & 1u] ? d : w[k & 1u];
+    }
+    *own = w[0];
+    return w[1];
 }
 static double cost(uint32_t mode, int dm, int pp, int dep)
 {
@@ -603,6 +639,20 @@ int main(void)
                 char w[160];
                 snprintf(w, sizeof w, "CLICK: %s, a sine: second difference %d (its own %d), at most 80", M[k].nm, (int)d, (int)own);
                 expect(w, d <= 80 && own > 1 && own < 60);
+            }
+            {                                               /* one short note: its repeat sounds where the plain path reads, not at the TIME (a slide on its way, the modulation's 203 samples) */
+                static const struct { const char *nm; int m0, m1, dep; uint32_t wait, len; int ends, t0, t1; uint32_t gap; } N[] = {
+                    {"PING-PONG to DIGITAL, 300 blocks after a short note's end and TIME 1/8 to 1/4", DMD_PING, DMD_DIGITAL, 0, 300, 200, 60, 1, 0, 300},
+                    {"the same with DEPTH 20", DMD_PING, DMD_DIGITAL, 20, 300, 200, 60, 1, 0, 300},
+                    {"PING-PONG to DIGITAL, DEPTH 100, a short note's first repeat about to end", DMD_PING, DMD_DIGITAL, 100, 1500, 60, 0, 1, 1, 344},
+                    {"PING-PONG to DIGITAL, DEPTH 100, a short note's first repeat just come", DMD_PING, DMD_DIGITAL, 100, 2900, 60, 0, 1, 1, 280},
+                };
+                for (k = 0; k < sizeof N / sizeof N[0]; k++) {
+                    int32_t own, d = note_click(N[k].m0, N[k].m1, N[k].dep, N[k].wait, N[k].len, N[k].ends, N[k].t0, N[k].t1, N[k].gap, &own);
+                    char w[200];
+                    snprintf(w, sizeof w, "CLICK: %s: second difference %d (without the change %d)", N[k].nm, (int)d, (int)own);
+                    expect(w, d <= own + 60);
+                }
             }
             /* a delay at rest (a load) takes the other mode at once: the first block runs it, no fade */
             for (k = 0; k < 2u; k++) {

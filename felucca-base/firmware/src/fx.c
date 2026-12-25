@@ -800,8 +800,11 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     cho_zrun(cho_in, n);                                /* (the chorus line's zero run, before any path writes it) */
     uint32_t sw = 0;
     if (!evm && pp != dly_plain_pp) {                   /* DIGITAL <-> PING-PONG: while the delay sounds the old one fades to the events' plain voice (no event starts in that time), then that to the new one */
-        uint32_t d = delay_split(), q = fx.dly_w - d;
-        sw = dlyev.x < 32768 && (fx.dly_lp | dly_buf[q & (DLY_LEN - 1u)] | dly_buf[(q - d) & (DLY_LEN - 1u)]);
+        /* (it does: the loop's low-pass, or what one of the two reads, is not 0. They read at dly_g, which is not the TIME while that slides (0: the line is clear), and the modulation holds
+         * the taps up to 203 samples off it) */
+        uint32_t d = fx.dly_g >> 15, q = fx.dly_w - d, r = q - (uint32_t)(fx.dm_xr >> 16);
+        q -= (uint32_t)(fx.dm_xl >> 16);
+        sw = dlyev.x < 32768 && (fx.dly_lp | dly_buf[q & (DLY_LEN - 1u)] | dly_buf[r & (DLY_LEN - 1u)] | dly_buf[(r - d) & (DLY_LEN - 1u)]);
     }
     if (evm || sw)
         pp = dly_plain_pp;
