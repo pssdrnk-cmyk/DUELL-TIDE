@@ -249,7 +249,7 @@ static int oct_show_on(void)
  *   right   the octave (ending at 208) and the battery (ink 216..236; its bolt says USB power: no separate USB icon)
  * A message or a layer's label replaces the centre and the octave, centred on x 120, up to 150 px (a layer's label is "QUICK <PAGE>"
  * after a 12 px bolt, ICON_X_QUICK, in the accent: head_msg). Every element's ink centred on row 12
- * (H_HEAD / 2; ui_test.c test_head_centres): icons by cv_icon_mid, text by its capitals' band (CAP_IN; the odd row left over above it, as
+ * (H_HEAD / 2): icons by cv_icon_mid, text by its capitals' band (CAP_IN; the odd row left over above it, as
  * everywhere): M (the page name, the octave, a message: capitals rows 6..16) from y 2, S (OCT, a key hint: rows 7..15) from y 4 */
 #define HEAD_SY CAP_IN(S, H_HEAD)
 #define HEAD_MY CAP_IN(M, H_HEAD)                   /* (the capitals on the header's middle, as the title's Bold 15: PALETTES_V3_1.png's rows 4 .. 14) */
@@ -403,7 +403,7 @@ static int head_ab_on(void)
 {
     const page_t *pg = cur_page();
 #ifdef DUELL_TEST_NO_AB
-    return 0;                                          /* (tests/pages_fp.c's check: the same renders with the letter off, to tell its change from any other in the header) */
+    return 0;                                          /* (for a check that renders the pages with the letter off, to tell its change from any other in the header; no test sets it today) */
 #endif
     if (ui.menu || ui.confirm || ui.uboot || ui.guide || name_on() || seq_counting())
         return 0;
