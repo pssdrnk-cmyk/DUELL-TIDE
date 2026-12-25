@@ -537,6 +537,16 @@ async function follow() {
   await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 940);
   await c.until("window.__app && window.__app.unit && window.__app.mock"); await c.sleep(500);
   const U = async (x) => { await E(`(async () => { const u = window.__app.unit; ${x}; await u.idle(); window.__app.refresh(); return true; })()`); await c.sleep(250); };
+  // before the first press in the page the header's marker shows the unit's selected part; PATTERNS and PATCHES act on the same one, at a connect and when the unit selects the other
+  const marker = () => E(`document.querySelector('#markers .pm.act')?.dataset.part ?? ''`);
+  const recall = () => E(`[...document.querySelectorAll('.col.glob button')].find((b) => b.textContent === 'Recall into part' && !b.disabled)?.title ?? ''`);
+  await E(`window.__app.setView('global'); window.__app.setGlobalTab('patterns'); true`); await c.sleep(1200);
+  await E(`window.__app.mock.deviceSelect(1); true`); await c.sleep(700);
+  ok(await marker() === "1" && /PART 2/.test(await recall()), `PATTERNS: no press yet, the unit selects PART 2: Recall acts on the marker's part (marker PART ${+(await marker()) + 1}, ${await recall()})`);
+  await E(`(async () => { const P = (await import('./mockunit.js')).MockUnit.prototype, req = P.request; P.request = function (...a) { if (!this.sel2) { this.sel2 = true; this.selected = 1; } return req.apply(this, a); }; window.__app.target = 0; document.getElementById('disconnect').click(); document.getElementById('connect').click(); window.__req = () => { P.request = req; }; return true; })()`);
+  await c.until("window.__app.unit && window.__app.mock.sel2"); await c.sleep(800);
+  ok(await marker() === "1" && await E("window.__app.target") === 1, `connect: a unit with PART 2 selected, the target is the marker's part (marker PART ${+(await marker()) + 1}, target PART ${await E("window.__app.target") + 1})`);
+  await E(`window.__req(); window.__app.mock.deviceSelect(0); window.__app.setView('edit'); true`); await c.sleep(700);
   // "label=mark" of every shown control of a card ("-": no mark drawn)
   const read = async (tab, card) => { await E(`window.__app.setPartTab(0, '${tab}'); true`); await c.sleep(250); return E(`(() => { const s = [...window.__app.cols[0].body.querySelectorAll('section.card')].find((x) => !x.hidden && x.querySelector('h3 .ttl')?.textContent === '${card}'); return !s ? '' : [...s.querySelectorAll('.cell:not([hidden])')].map((cl) => { const l = cl.querySelector('.lab'), k = l.querySelector('.km'); return [...l.childNodes].filter((q) => q !== k).map((q) => q.textContent).join('') + '=' + (k && !k.hidden && k.offsetParent ? k.textContent : '-'); }).join(); })()`); };
   const eq = async (tab, card, want, what) => { const got = await read(tab, card); ok(got === want, `knob marks / ${what}: ${card} ${got === want ? "" : `(${got}, want ${want})`}`); };
@@ -566,7 +576,6 @@ async function follow() {
   const press = async (p) => { await E(`document.querySelectorAll('.col')[${p}].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), true`); await c.sleep(200); };
   await press(0);
   await E(`window.__app.setView('global'); window.__app.setGlobalTab('patterns'); true`); await c.sleep(1200);
-  const recall = () => E(`[...document.querySelectorAll('.col.glob button')].find((b) => b.textContent === 'Recall into part' && !b.disabled)?.title ?? ''`);
   await press(1);
   ok(/PART 2/.test(await recall()), `PATTERNS: after a press in PART 2, Recall acts on PART 2 (${await recall()})`);
   await E(`window.__app.setGlobalTab('patches'); true`); await c.sleep(900);
@@ -575,11 +584,28 @@ async function follow() {
   await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '0'; s.dispatchEvent(new Event('change')); return true; })()`);
   await press(1);
   ok(await E("window.__app.target") === 1 && await sel() === "1", `PATCHES: a press in the column that is active already takes the target back from the Target part list (target ${await E("window.__app.target")}, the list says PART ${+(await sel()) + 1})`);
+  // the keyboard works in a part as a press does: a tab changed with the arrows, Browse, a key in a control
+  const worked = async () => `marker PART ${+(await marker()) + 1}, target PART ${await E("window.__app.target") + 1}`;
+  const on = async (p) => await marker() === String(p) && await E("window.__app.target") === p;
+  const key = async (k, vk) => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: vk, ...(k === "Enter" && type === "keyDown" ? { text: "\r" } : {}) }); await c.sleep(300); };
+  await E(`window.__app.setView('edit'); true`); await press(0);
+  await E(`window.__app.cols[1].strip.querySelector('[role=tab][aria-selected=true]').focus(), true`); await key("ArrowRight", 39);
+  ok(await on(1), `keyboard: a tab of PART 2 changed with the arrow keys makes PART 2 the part (${await worked()})`);
+  await press(0);
+  await E(`window.__app.cols[1].col.querySelector('.patchblock input[type=range]').focus(), true`); await key("ArrowRight", 39);
+  ok(await on(1), `keyboard: a key in a control of PART 2 makes PART 2 the part (${await worked()})`);
+  await press(0);
+  await E(`[...window.__app.cols[1].col.querySelectorAll('.patchblock button')].find((b) => b.textContent === 'Browse...').click(), true`); await c.sleep(900);
+  ok(await on(1), `Browse... of PART 2, activated without a press, makes PART 2 the part (${await worked()})`);
   // every setting of the SETTINGS tab says what it does; a renamed one says the unit's name too
   await E(`window.__app.setGlobalTab('settings'); true`); await c.sleep(1200);
   const set = JSON.parse(await E(`JSON.stringify([...document.querySelectorAll('.col.glob .menu .cell')].map((x) => [x.querySelector('.lab').textContent, x.title]))`));
   const bare = set.filter(([, t]) => !t || /^On the unit: [^\n]*$/.test(t)).map(([l]) => l);
   ok(set.length >= 20 && !bare.length, `SETTINGS: all ${set.length} settings have a tooltip${bare.length ? ` (${bare.length} without: ${bare.join(", ")})` : ""}`);
-  ok(set.find(([l]) => l === "KNOB ACCELERATION")?.[1].includes("On the unit: KNOB ACCEL"), "SETTINGS: a renamed setting still names the unit's row");
+  // the unit's MENU shows the editor's words for its renamed rows (menu_items.c MI_LABEL); only GLO > MODULES shows the short name
+  const unitRow = (l) => (set.find(([x]) => x === l)?.[1].match(/On the unit: [^\n]*/) ?? [""])[0];
+  const wrong = ["LIGHTS", "SCALE LIGHTS", "KNOB ACCELERATION", "LEAVING PERFORM"].filter((l) => !set.some(([x]) => x === l) || unitRow(l));
+  ok(!wrong.length, `SETTINGS: no second name where the unit shows the editor's${wrong.length ? ` (${wrong.map((l) => `${l}: ${unitRow(l)}`).join("; ")})` : ""}`);
+  ok(unitRow("PART EFFECTS") === "On the unit: PART FX", `SETTINGS: a MODULES row names what the unit shows (PART EFFECTS: ${unitRow("PART EFFECTS")})`);
   await c.close(); server.close();
 }

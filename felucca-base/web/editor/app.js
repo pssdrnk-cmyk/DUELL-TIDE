@@ -667,7 +667,7 @@ function buildColumn(p) {
   const patch = h("section", { class: "block patchblock", "aria-label": `Part ${p + 1} patch` }, h("h3", {}, h("span", { class: "ttl", text: "PATCH" }), h("span", { class: "grow" }), cat),
     h("div", { class: "hgrid pgrid2" }, curPatch,
       btnCell(
-        h("button", { class: "ghost small", text: "Browse...", title: u.numbered ? "Browse the unit's sounds and recall one into this part (the PATCHES tab of the GLOBAL column)" : "Browse the unit's patch slots (128; 192 with TIDE b12) and recall one into this part (the PATCHES tab of the GLOBAL column)", onclick: () => { app.target = p; setGlobalTab("patches", true); } }),
+        h("button", { class: "ghost small", text: "Browse...", title: u.numbered ? "Browse the unit's sounds and recall one into this part (the PATCHES tab of the GLOBAL column)" : "Browse the unit's patch slots (128; 192 with TIDE b12) and recall one into this part (the PATCHES tab of the GLOBAL column)", onclick: () => { setActive(p); setGlobalTab("patches", true); } }),
         h("button", { class: "ghost small", text: "Init...", title: "Init patch: the engine's basic sound, every common setting at its default (on the unit: MENU > AUDIO > INITIALIZE SOUND)", onclick: () => initPatch(p) })),
       partCell(p, ID.P_TRIM).el));
   building = prev;
@@ -678,6 +678,7 @@ function buildColumn(p) {
   col.append(head, strip, body);
   app.cols[p] = { col, body, strip, engSel, engLine, sel, snd, cat, num };
   col.addEventListener("pointerdown", () => setActive(p), true);
+  col.addEventListener("keydown", (ev) => { if (!["Tab", "Shift", "Control", "Alt", "Meta"].includes(ev.key) && !ev.ctrlKey && !ev.metaKey) setActive(p); }, true);   // (the keyboard works in a part too; moving the focus and shortcuts do not)
   // a patch file, a DX7 .syx or a slot dropped on the part: it is loaded into this part, live, and not saved anywhere
   dropZone(col, { accept: (e) => hasFiles(e) || hasSlot(e), onDrop: async (e) => {
     if (hasFiles(e)) { for (const f of filesOf(e)) await handleFile(app, f, { part: p }); return; }
@@ -807,7 +808,8 @@ document.addEventListener("keydown", (ev) => {
 });
 export function setPartTab(p, key) {
   if (!app.cols[p]) return;
-  app.tabs[p] = key; app.target = p; renderStrip(p); fill(p);
+  app.tabs[p] = key; renderStrip(p); fill(p);
+  setActive(p);
   refreshAll();
 }
 export function setGlobalTab(key, showView = false) {
@@ -922,8 +924,11 @@ fitPage();
 // ---- the active part and the header (DUELL 1.1, owner items 47, 48): the part markers (the part number, the dim voices-left number), the battery, the octave view, the DEMO switch
 const activePart = () => app.active ?? app.unit?.selected ?? 0;
 // (the part PATTERNS and PATCHES act on follows it, also a press in the column that is active already: a Target list may have moved it since)
+function setTarget(p) { if (app.target !== p) { app.target = p; for (const f of app.refreshers) f.target?.(); } }
+// (until the player works in a part, the unit's selected part is the active one, and so the one they act on)
+function followSelected() { if (app.active == null) setTarget(activePart()); }
 function setActive(p) {
-  if (app.target !== p) { app.target = p; for (const f of app.refreshers) f.target?.(); }
+  setTarget(p);
   if (app.active === p) return;
   app.active = p; applyTheme(app.pal); app.refresh(); setTitle();
 }
@@ -1009,7 +1014,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { 
 function wire(u) {
   u.isBusy = () => pointerHeld;                         // (0.2.25: the poll leaves the settings alone while a control is being dragged)
   u.on("menu", (items) => { const c = items?.find((m) => m.id === 0); if (c) setPalette(c.value); app.refresh(); })
-    .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => app.refresh())
+    .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => { followSelected(); app.refresh(); })
     .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("played", () => app.refresh()).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
   u.on("sound", (d) => app.undo.forget(d.part));       // (another sound came into a part: its UNDO history no longer fits. Not on "reload": an engine change reads the part again too and keeps its step)
   u.on("reload", (d) => { for (const st of app.stores) if (st && (d.part < 0 || d.part === st.part)) st.invalidate(); });
@@ -1053,6 +1058,7 @@ async function connect() {
       app.octave = 0; app.active = 0;
     }
     app.unit = u;
+    followSelected();
     setStatus(DEMO ? "" : `Connected: ${u.info.tide ? "TIDE (built on " + u.info.version.replace(/^FELUCCA /, "") + ")" : u.info.version.replace(/^FELUCCA /, "")}${MOCK ? " (simulated)" : ""}`, "good");
     $("connect").hidden = true; $("disconnect").hidden = DEMO;
     startTheme(u);
