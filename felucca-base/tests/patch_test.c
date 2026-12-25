@@ -357,6 +357,51 @@ static void lock_save(void)
         ck(s, b[0] == b[1] && same);
     }
 }
+/* .. and a CC on the value while the lock sounds is a live edit: the sound's own from then on, for the autosave, a project and SAVE (REC armed or off again) */
+static void lock_cc_save(void)
+{
+    static const struct { uint32_t id; uint8_t cc; const char *n; } L[2] = {{P_REV, 91, "REVERB SEND"}, {XWID(X_SUBLVL), 20, "SUB LEVEL"}};
+    static project_t q;
+    track_t *t = &trk[0];
+    uint32_t k, r, sg, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++)
+        for (r = 0; r < 2u; r++) {
+            int on, now, seen, pj, own;
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            (void)map_line(20);                         /* (the map is there) */
+            midi_map[20] = MAP_LINE(MAP_T_X(X_SUBLVL), MAP_R_CHANNEL, MAP_W_TYPED);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            song.rec = 1;
+            motion_knob_begin(0, 0);
+            t->p[L[k].id] = 60;
+            (void)motion_capture(t, L[k].id, 60);
+            on = motion_knob_end() && motion_lock_count(t) == 1u && motion_base_value(t, L[k].id) == (k ? 37 : 21);
+            song.rec = (uint8_t)r;
+            sg = autosave_sig();
+            midi_control(0, L[k].cc, 90);
+            now = t->p[L[k].id];
+            seen = autosave_sig() != sg;
+            project_capture(&q);
+            pj = k ? q.t[0].x[X_SUBLVL] : q.t[0].p[P_REV];
+            on &= up_patch_save_part(0, sl) == 0;
+            song.rec = 0;
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            own = t->p[L[k].id];
+            snprintf(s, sizeof s, "a CC (90) on %s while a lock on it sounds (stopped, REC %s): it sounds (%d), the autosave %s it, a project holds %d, SAVE and loaded again %d", L[k].n, r ? "armed" : "off", now,
+                     seen ? "sees" : "does not see", pj, own);
+            ck(s, on && now == 90 && seen && pj == 90 && own == 90);
+        }
+    midi_map_ready = 0;                                 /* (the map as shipped again) */
+}
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -2278,6 +2323,7 @@ int PATCH_TEST_MAIN(void)
     }
 
     lock_save();
+    lock_cc_save();
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }

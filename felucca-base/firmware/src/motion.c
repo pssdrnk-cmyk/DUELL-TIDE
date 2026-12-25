@@ -362,6 +362,14 @@ static int motion_knob_lock(track_t *t, uint32_t id, int16_t value)
     motion_knob_hit = 1;
     return motion_set_lock(t, step, id, value) == 0;
 }
+/* a live edit: value is part t's own from now on, even when a lock or an earlier automation event is currently
+ * sounding there. Recorded events can still override it (inline: a CC comes in the audio interrupt) */
+static inline __attribute__((always_inline)) void motion_own_set(const track_t *t, uint32_t id, int16_t value)
+{
+    uint32_t k = trk_index(t), f = motion_guard();
+    if (k < NLIVE && ((motion_base_valid >> k) & 1u)) motion_base[k][id] = value;
+    motion_unguard(f);
+}
 static int motion_capture(track_t *t, uint32_t id, int16_t value)
 {
     uint32_t k = trk_index(t), idx, len, period, f;
@@ -371,11 +379,7 @@ static int motion_capture(track_t *t, uint32_t id, int16_t value)
         (r = motion_knob_lock(t, id, value)) >= 0)
         return r;                                /* (a panel knob: a lock, never an automation event) */
     if (!rec_on(t) || t != &trk[song.sel] || motion_knob_on) {   /* (a panel knob that records nothing: a live edit, as with record off) */
-        /* A live edit becomes a new base, even when an earlier motion value is
-         * currently sounding. Subsequent recorded events can still override it. */
-        f = motion_guard();
-        if ((motion_base_valid >> k) & 1u) motion_base[k][id] = value;
-        motion_unguard(f);
+        motion_own_set(t, id, value);
         return 0;
     }
     len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);
