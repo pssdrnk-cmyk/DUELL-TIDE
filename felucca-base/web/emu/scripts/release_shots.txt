@@ -1,23 +1,118 @@
-# Release pictures (rc5 and later): the README pictures and the web emulator's poster. Run by shoot_release.sh, one command per release.
-# HOME's round: one tap of HOME each, MORPH -> AUTO TIDE -> TIDE SETTINGS (b12, owner). ALGO is ALGORITHM (the middle = both parts).
+# Release pictures: every public picture that shows the unit's screen (README, landing page, web emulator). Run by shoot_release.sh, one command per release.
+# A new unit starts with M02 DUB CHORD, both parts selected, in PINK MINT. `shot NAME` is docs/tide/NAME.png; shoot_release.sh knows the exceptions.
+# `film NAME N` is written out by shoot_release.sh: N pictures NAME_000 .., 80 ms apart (the GIF).
+# HOME's round: one tap each, the first page -> AUTO TIDE -> TIDE SETTINGS.
 boot
 master 800
 button HOME
-shot morph_rest
-button HOME
-button HOME
-shot tide_settings
-button HOME
-button HOME
-shot auto_tide_part1
-shot auto_tide_both
-button PLAY
+wait 500
+
+# the SAVE question (it needs the transport stopped)
+button SAVE down
+wait 1200
+button SAVE up
 wait 400
-enc K1 1
-wait 2500
-shot auto_tide_both_trip
-button HOME
-button HOME
-shot morph_gliding
+shot save
+button OCTDN
+wait 600
+
+# the music starts, then a glide to B over 16 bars
 button PLAY
+wait 3000
+button HOME
+wait 800
+button OCTUP down
+enc K1 1
+button OCTUP up
+wait 600
+
+# the first page in the glide's first bars, on a stab of part 1
+button HOME
+button HOME
+wait 4080
+shot morph
+
+# AUTO TIDE in the glide's bar 10: part 2's step is in this bar; the emulator's poster is the same screen
+button HOME
+wait 15600
+shot auto-tide
+button HOME
+wait 800
+shot tide-settings
+
+# the mixer, both parts sounding
+button GLO
+wait 1420
+shot mixer
+
+# QUICK ARP: ARP held
+button HOME
+button ARP down
+wait 900
+shot quick-arp
+button ARP up
+
+# MULTIS with the third picked
+button SAVE
+wait 600
+enc K1 2
+wait 800
+shot multis
+
+# recording: REC armed, four notes played into part 1's pattern, the first of them picked on the sequencer page
+button SEQ
+wait 400
+button SEQ down
+button REC
+button SEQ up
+wait 1680
+keys C4
+wait 200
+keys D#4
+wait 200
+keys D4
+wait 200
+keys C4
+wait 200
 keys off
+enc K1 8
+wait 300
+shot live-rec
+button SEQ down
+button REC
+button SEQ up
+wait 300
+
+# SWELL: SEQ held and C4
+button SEQ down
+wait 600
+keys C4
+wait 300
+keys off
+wait 200
+shot swell-next
+button SEQ up
+button HOME
+
+# the GIF: M02 loaded again (its own patterns and sounds, the fader at A), TIME 2 bars, one glide to B and back
+button PLAY
+wait 1000
+button SAVE
+wait 600
+enc K1 -1
+wait 300
+button OCTUP
+wait 1000
+button HOME
+wait 300
+button HOME
+wait 300
+button HOME
+wait 600
+enc K3 -3
+button PLAY
+wait 7200
+button OCTUP down
+enc K1 1
+button OCTUP up
+film glide 160
