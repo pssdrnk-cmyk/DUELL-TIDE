@@ -2,7 +2,7 @@
 
 **TIDE**: built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments), GPL-3.0
 
-Plain version: **DUELL has run on two FM-1 units (the author's) and more than 100 people have installed it through the Firmware Hub; TIDE has run on one, the fork owner's. The way back to the official firmware (V15) has worked for the author, and nobody can promise that a failed flash is fixable.** You install at your own risk. This page says what we know, what we do not know, and what to try if you end up in this situation anyway.
+Plain version: **DUELL has run on two FM-1 units (the author's) and more than 100 people have installed it through the Firmware Hub; TIDE has run on two, the fork owner's. The way back to the official firmware (V15) has worked for the author, and nobody can promise that a failed flash is fixable.** You install at your own risk. This page says what we know, what we do not know, and what to try if you end up in this situation anyway.
 
 ## What is known
 - **The update screen.** While the loader writes the new firmware the unit shows UPDATE, WRITING, a percent number, a bar and DO NOT SWITCH OFF. If the screen stays dark but the installer's bar moves, the write is running; the screen is only a guest of the loader and never stops it.

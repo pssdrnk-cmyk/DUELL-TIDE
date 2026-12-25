@@ -1,6 +1,6 @@
 # DUELL 1.1 reference
 
-*DUELL 1.1 by OSCILL/R, as in the upstream README. TIDE leaves all of it as it is. This page is for looking things up: the parts, engines, factory content, effects, MIDI and the CC map. TIDE itself is in the [TIDE guide](TIDE_GUIDE.md); the project front page is the [README](../README.md).*
+*DUELL 1.1 by OSCILL/R, as in the upstream README. This page describes DUELL 1.1 only; TIDE changes the engines, sounds and multis (see [TIDE_GUIDE.md](TIDE_GUIDE.md)). This page is for looking things up: the parts, engines, factory content, effects, MIDI and the CC map. TIDE itself is in the [TIDE guide](TIDE_GUIDE.md); the project front page is the [README](../README.md).*
 
 <p align="left"><img src="duell-deck.png" alt="DUELL 1.1 by OSCILL/R" width="640"></p>
 

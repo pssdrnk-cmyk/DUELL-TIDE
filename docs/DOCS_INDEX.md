@@ -10,9 +10,9 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 |---|---|---|---|
 | [README.md](../README.md) | player, installer | current | What TIDE is, a 30-second start, how to install it, credits. |
 | [docs/BUILDS.md](BUILDS.md) | player, contributor | current | Every stable and beta build, the branches, building it yourself. |
-| [docs/WHAT_CHANGED.md](WHAT_CHANGED.md) | player | current | What TIDE changes from DUELL 1.1: the pages, the STYLE presets, the extra sounds. |
 | [docs/QUICKSTART.md](QUICKSTART.md) | player | current | A short tour of the controls, saving, effects and MIDI. |
 | [docs/TIDE_GUIDE.md](TIDE_GUIDE.md) | player | current | A five-minute guide to AUTO TIDE and TIDE SETTINGS. |
+| [docs/TIDE_QUICK_TABLE.md](TIDE_QUICK_TABLE.md) | player | current | The TIDE settings on one page. |
 | [docs/DUELL_1_1_REFERENCE.md](DUELL_1_1_REFERENCE.md) | player | reference | DUELL 1.1 by OSCILL/R: parts and modes, engines, factory content, effects, MIDI and the CC map. |
 | [docs/INSTALL.md](INSTALL.md) | installer | current | Installing with the web installer (Stable or Beta), erasing data, going back to M-VAVE's firmware. |
 | [docs/TROUBLESHOOTING.md](TROUBLESHOOTING.md) | player, installer | current | Symptom and fix for the installer, the emulator, the unit and TIDE. |
@@ -30,6 +30,7 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | player | reference | OSCILL/R's release notes for DUELL 1.1, the base of this fork. |
 | [docs/ROADMAP.md](ROADMAP.md) | maintainer, contributor | current | Delivery status, memory budget, engineering and musical plan. |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | contributor | current | Where things go, how to build and test, commit style. |
+| [docs/DEVELOPING.md](DEVELOPING.md) | contributor | current | The tools needed, running the tests, what CI runs. |
 | [SECURITY.md](../SECURITY.md) | all | current | The flashing risk and how to report a security problem. |
 | [CREDITS.md](../CREDITS.md), [NOTICE.md](../NOTICE.md) | all | current | Who made what, licences and the notice for a modified version. |
 | [UPSTREAM_COMMIT.txt](../UPSTREAM_COMMIT.txt) | contributor | reference | The Felucca commit DUELL was taken from. |
@@ -61,6 +62,10 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 |---|---|---|---|
 | [felucca-base/BUILDING.md](../felucca-base/BUILDING.md) | contributor | current | Toolchain, build options, the package, the emulator, tests. Felucca's guide with DUELL's changes. |
 | [docs/JAM11_TEST_BASELINE.md](JAM11_TEST_BASELINE.md) | contributor, maintainer | reference | The host-test results at named checkpoints. |
+| [docs/BUDGET_HONEST.md](BUDGET_HONEST.md) | contributor | reference | What the NOTES budget's figures rest on, and what only the unit can confirm. |
+| [soundlab/README.md](../felucca-base/tools/soundlab/README.md), [METRICS.md](../felucca-base/tools/soundlab/METRICS.md) | contributor | current | The sound-check tool and its figures. |
+| [soundlab atlas](../felucca-base/tools/soundlab/atlas/INDEX.md) | contributor | reference | The measured profile of the factory patterns, 171 of the 188 factory sounds and 24 of the 26 multis (written by the tool, which stops at those two numbers: `NSOUNDS` and `build_multis` in `atlas.py`). |
+| [DEADPARAMS.md](../felucca-base/tools/soundlab/DEADPARAMS.md), [INVENTORY.md](../felucca-base/tools/soundlab/INVENTORY.md), [REPRODUCE.md](../felucca-base/tools/soundlab/REPRODUCE.md) | contributor | historical | Records of the sound-check work. |
 | [docs/JAM11_SOUND_REFERENCES.md](JAM11_SOUND_REFERENCES.md) | contributor | reference | How the sound reference hashes were re-based for DUELL 1.1. |
 | [docs/MIDI_MAP_ENGINE.md](MIDI_MAP_ENGINE.md) | contributor | reference | How the MIDI map table and MIDI LEARN work in the code. |
 | [docs/VELO_CSV.md](VELO_CSV.md) | contributor | reference | The key-recording format of the velocity tools. |
@@ -75,14 +80,13 @@ Source and test comments cite these paths, so they stay where they are. Each say
 | [docs/TWOCORE_STAGE1.md](TWOCORE_STAGE1.md), [docs/TWOCORE_REACH_REAL.md](TWOCORE_REACH_REAL.md) | contributor | historical | The two-core work: the hand-over protocol, the safety net, what core 1 reaches. |
 | [docs/MIXSPLIT_NOTES.md](MIXSPLIT_NOTES.md) | contributor | historical | The audio block split into stages. |
 | [docs/BENCH_GUIDE.md](BENCH_GUIDE.md) | contributor | historical | The developer bench builds (not distributed). |
-| [docs/CONVERT_TWIN_REPORT.md](CONVERT_TWIN_REPORT.md) | contributor | historical | Sound comparison of the conversion to the twin filter. |
 | [docs/OWNER_REFINE.md](OWNER_REFINE.md) | contributor | historical | OSCILL/R's way of turning edited sounds into the factory set. |
 
 ## Design notes (docs/design)
 
 | Document | Audience | Status | Purpose |
 |---|---|---|---|
-| [TIDE_MUSICAL_DESIGN.md](design/TIDE_MUSICAL_DESIGN.md) | maintainer | current | The musical proposals for TIDE, their decisions and the questions still open. |
+| [TIDE_MUSICAL_DESIGN.md](design/TIDE_MUSICAL_DESIGN.md) | maintainer | design record | The musical proposals for TIDE and their open questions; the parts about note variation are superseded. |
 | [LIVE_GRAPHS.md](design/LIVE_GRAPHS.md) | contributor | design record | How the live graph markers work. |
 | [TIDE_NEXT_PROPOSALS.md](design/TIDE_NEXT_PROPOSALS.md) | maintainer | design record | SYNC, call and response, ARC and STYLES as proposed; all built. |
 | [PLAY_MODE_SELECT.md](design/PLAY_MODE_SELECT.md) | maintainer | current | 1.0.0-b7: SPLIT MIDDLE and ALGORITHM picking the play mode (an experiment, TIDE_PLAYSEL). |
@@ -99,6 +103,10 @@ Superseded documents, each with a one-line header saying by what.
 | Document | Status | Superseded by |
 |---|---|---|
 | [TIDE_ROADMAP_2026-11-02.md](history/TIDE_ROADMAP_2026-11-02.md) | historical | [ROADMAP.md](ROADMAP.md) |
+| [ROADMAP_BASELINE_2026-11-03.md](history/ROADMAP_BASELINE_2026-11-03.md) | historical | [ROADMAP.md](ROADMAP.md) |
+| [ROADMAP_2026-11-08.md](history/ROADMAP_2026-11-08.md) | historical | [ROADMAP.md](ROADMAP.md) |
+| [ROADMAP_built_b7-b10.md](history/ROADMAP_built_b7-b10.md) | historical | [CHANGELOG-TIDE.md](../CHANGELOG-TIDE.md) |
+| [CPU_0_2_MEASUREMENTS.md](history/CPU_0_2_MEASUREMENTS.md) | historical | [TESTING.md](TESTING.md) |
 | [FEATURE_LIST.md](history/FEATURE_LIST.md) | historical | [ROADMAP.md](ROADMAP.md), [CHANGELOG-TIDE.md](../CHANGELOG-TIDE.md) |
 | [BETA_CALL.md](history/BETA_CALL.md) | historical | [INSTALL.md](INSTALL.md) |
 | [TWOCORE_DIAG.md](history/TWOCORE_DIAG.md), [TWOCORE_JOB5_REACH.txt](history/TWOCORE_JOB5_REACH.txt), [RAMPLACE_NOTES.md](history/RAMPLACE_NOTES.md) | historical | [TWOCORE_STAGE1.md](TWOCORE_STAGE1.md) |
@@ -112,4 +120,3 @@ Superseded documents, each with a one-line header saying by what.
 | [felucca-base/CONTRIBUTING.md](../felucca-base/CONTRIBUTING.md) | contributor | reference | OSCILL/R's contributing rules for plain DUELL; the fork's are in [CONTRIBUTING.md](../CONTRIBUTING.md). |
 | [felucca-base/LICENSING.md](../felucca-base/LICENSING.md), [felucca-base/LICENSES/](../felucca-base/LICENSES/) | all | current | Licences of the third-party parts. |
 | felucca-base/.github/ | none | inactive | Felucca's own issue forms. GitHub reads only the `.github` folder at the top, so these are not used. |
-| [history/ROADMAP_BASELINE_2026-11-03.md](history/ROADMAP_BASELINE_2026-11-03.md) | developers | historical | The roadmap's baseline and evidence tables before the 4 November beta |
