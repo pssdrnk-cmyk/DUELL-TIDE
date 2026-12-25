@@ -1803,18 +1803,6 @@ static void click_tick(uint32_t adv)
     if (beat && click_wanted())
         click_req = (uint8_t)beat;
 }
-/* the beat of the bar the click is on (0..3: 0 the accented first), -1 stopped: the count-in's, else the playing
- * transport's (clk_step, internal or external clock). It moves in the block a beat clicks in (the header's metronome,
- * ui_draw.c, swings on it; CLICK OFF it moves all the same) */
-static int32_t click_beat_now(void)
-{
-    if (cin_left)
-        return (int32_t)((uint32_t)(cin_total - cin_left) % 4u);
-    if (!song.playing)
-        return -1;
-    return clk_pos == CLK_START ? 0 : (int32_t)(clk_step >> 2);
-}
-
 /* PLAY STOP double-pressed or held (ui_input.c): STOP ALL. The transport stopped and reset, every part's arp and pattern playback off (the
  * latched / held chords forgotten), every held and releasing voice faded out over the next block (voice_kill: ~3 ms, not the envelope's
  * release), the effects' lines flushed (delay, chorus, reverb: a ~22 ms fade, the lines cleared, the sends faded back in, fx.c snd_panic), the keys' and MIDI's held-note state cleared, and MIDI out gets All Sound Off (CC120) and All Notes

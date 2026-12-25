@@ -12,7 +12,8 @@
  *                     into 0x01C7FD50..0x01C7FFFF (boot info, mailbox, vectors)
  *                     -> DBG_MSG bit 13. The top window is armed separately
  *                     with fm1_guard_lock_top() once every vector is
- *                     attached; fm1_guard_unlock_top() reopens it.
+ *                     attached; the update and UBOOT resets of fm1_sys.h
+ *                     drop it before they write the mailbox.
  *   bus-invalid       fetch/read/write of unmapped space (NULL page, XIP
  *                     writes) -> DBG_MSG bits 4, 5, 16..21.
  *   PC limit          instruction fetch outside [0x02000120, _etext]
@@ -102,13 +103,5 @@ static void fm1_guard_lock_top(void)
     FM1_WR_LIMIT_L(2) = 0x01C7FD50u;
     FM1_WR_LIMIT_H(2) = 0x01C7FFFFu;
     FM1_C0_WR_LIMIT_EN |= 4u;
-    fm1__dbg_lock();
-}
-
-/* reopen the reserved top of RAM (mailbox write before a UBOOT reset) */
-static void fm1_guard_unlock_top(void)
-{
-    fm1__dbg_unlock();
-    FM1_C0_WR_LIMIT_EN &= ~4u;
     fm1__dbg_lock();
 }

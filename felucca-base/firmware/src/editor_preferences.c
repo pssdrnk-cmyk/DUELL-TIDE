@@ -56,7 +56,7 @@ static uint32_t ed_ui_set(const uint8_t *a, uint32_t n)
 {
     if (n != 2u || a[0] > 3u) return 1;
     if (!(ed_ui_caps() & (1u << a[0]))) return 2;
-    if (a[1] >= (a[0] == 0 ? NPALETTES : a[0] == 2 ? 3u : 2u)) return 1;
+    if (a[1] >= (a[0] == 0 ? NPALETTES : 2u)) return 1;
     switch (a[0]) {
     case 0:
         settings.palette = a[1]; palette_set(a[1]); break;

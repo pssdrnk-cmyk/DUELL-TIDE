@@ -37,10 +37,10 @@
  *   MK_HARD  a choice that cannot be faded: never rolled (rule 2)
  *   MK_EX    never rolled at all (rule 3): engine, level, tuning, voice mode, arp, LFO polarity, insert type, ...
  * Mode-dependent tags (B.4) are read with the original's mode (morph_tag); a roll never changes a mode.
- * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_open): no dead filter path (
- * ANALOG: low-pass never below ~130 Hz; a band-pass / high-pass end keeps its band at ~200 Hz..3 kHz / below ~1.3 kHz over the
- * ENV -> FLT sweep and half the LFO -> FLT one, lower for ANALOG SIN / TRI; when only a move beyond AMOUNT would do that,
- * the end keeps the original's TYPE; NOISE's tone floors), resonance against drive (ANALOG: a
+ * Smart rules (rule 4, ideas of the Teensy randomizer, simply; morph_rules, morph_uf_safe, morph_uf_open): no dead filter path (
+ * the multimode filter: CUT stays in the window of the end's MODE, MORPH_UF_*; a band-pass / high-pass share keeps its band there over the
+ * ENV -> FLT sweeps and half the LFO -> FLT ones, lower for ANALOG SIN / TRI; when only a move beyond AMOUNT would do that,
+ * MODE comes back toward the original's; NOISE's tone floors), resonance against drive (ANALOG: a
  * roll that lifts RES above 100 does not lift DRV), ATK never above max(original, ~1 s) (never silent), source levels and
  * depths that only rise a little (MF_RISE: noise, sub, DIST send, LFO -> AMP), SUS floor, ceilings for PHYS DAMP and BOW
  * (no endless notes). New matrix routes only by morph_add_routes, no self-loops (see MK_SLOT).
@@ -762,16 +762,6 @@ static void morph_fm_roll(const uint8_t *bo, const uint8_t *bs, uint32_t car, ui
 }
 
 /* rule 4, simply: values moved back toward the original only (the AMOUNT bound holds) */
-/* a cutoff floor (0..127): a move below min(o, fl) goes the other way by as much (the move stays whole), else the floor */
-static int32_t reflect_floor(int32_t x, int32_t o, int32_t fl)
-{
-    int32_t m = o < fl ? o : fl, y = 2 * o - x;
-    return x >= m ? x : y <= 127 ? y : m;
-}
-#define MORPH_CUT_FLOOR 30                               /* cutoffs: 30 Hz .. 16 kHz over 0..127, ~14 a octave: */
-#define MORPH_HP_CEIL 70                                 /* LP never below ~130 Hz, HP never above ~1.3 kHz, BP within */
-#define MORPH_BP_LO 40                                   /* ~200 Hz .. ~3 kHz (see morph_open) */
-#define MORPH_BP_HI 90
 #define MORPH_CUT_DOWN 32                                /* a roll's net cutoff closing at most (morph_cut_steer) */
 #define MORPH_UF_LO 45                                   /* the multimode filter: a low-pass / band-pass share never below this dial step (~1.3 kHz) ... */
 #define MORPH_UF_HI 25                                   /* ... a high-pass / band-pass one never above this (~210 Hz); a pure band-pass up to MORPH_UF_BP */
@@ -784,39 +774,14 @@ static int32_t reflect_floor(int32_t x, int32_t o, int32_t fl)
 #define MORPH_UF_RES 28                                  /* the multimode filter's RES: a roll never above max(original, this) (SMART); audit P07: 60's damping */
 #endif
 #define MORPH_RES_CEIL 108                               /* ANALOG RES: a roll never above max(original, this) (SMART) */
-/* "no dead path": a band-pass / high-pass end keeps its band where the notes are over the sweeps of ENV -> FLT and LFO -> FLT
- * (each moves the cutoff up to +-63; the LFO's counted half: it passes, a wah is no dead path): CUT + those inside the window, else ENV depth, LFO depth, then CUT go back toward the
- * original's; still outside (only reachable beyond AMOUNT): the TYPE stays the original's. sine: a source without
- * harmonics (ANALOG SIN / TRI), the window lower. Low-pass: the floor only */
+/* "no dead path" (morph_uf_open): a band-pass / high-pass end keeps its band where the notes are over the sweeps of ENV -> FLT and LFO -> FLT
+ * (each moves the cutoff up to +-63; the LFO's counted half: it passes, a wah is no dead path): CUT + those inside the window wlo .. whi */
 static int32_t morph_band_over(const int8_t *end, uint32_t cut, int32_t wlo, int32_t whi)   /* how far the sweeps leave the window (steps; 0 = inside) */
 {
     int32_t ed = end[P_ED_FLT], e2 = end[P_E2FLT];      /* (ENV 2 DEST's FLT sweeps as ENV 1's; LFO 2's as LFO 1's) */
     int32_t lf = ((end[P_LD_FLT] < 0 ? -end[P_LD_FLT] : end[P_LD_FLT]) + (end[P_L2FLT] < 0 ? -end[P_L2FLT] : end[P_L2FLT])) >> 1;   /* (an LFO: half) */
     int32_t lo = end[cut] + (ed < 0 ? ed : 0) + (e2 < 0 ? e2 : 0) - lf, hi = end[cut] + (ed > 0 ? ed : 0) + (e2 > 0 ? e2 : 0) + lf;
     return (lo < wlo ? wlo - lo : 0) + (hi > whi ? hi - whi : 0);
-}
-static int morph_band_ok(const int8_t *end, uint32_t cut, int32_t wlo, int32_t whi) { return !morph_band_over(end, cut, wlo, whi); }
-static void morph_open(int8_t *end, const int8_t *o, uint32_t cut, uint32_t ftid, int sine)
-{
-    int32_t ft = end[ftid], wlo = ft == 1 ? MORPH_BP_LO : -255, whi = ft == 1 ? (sine ? 60 : MORPH_BP_HI) : sine ? 50 : MORPH_HP_CEIL;
-    if (ft == 1 || ft == 2) {
-        while (!morph_band_ok(end, cut, wlo, whi) && end[P_ED_FLT] != o[P_ED_FLT])
-            end[P_ED_FLT] = (int8_t)(end[P_ED_FLT] + (o[P_ED_FLT] > end[P_ED_FLT] ? 1 : -1));
-        while (!morph_band_ok(end, cut, wlo, whi) && end[P_E2FLT] != o[P_E2FLT])
-            end[P_E2FLT] = (int8_t)(end[P_E2FLT] + (o[P_E2FLT] > end[P_E2FLT] ? 1 : -1));
-        while (!morph_band_ok(end, cut, wlo, whi) && end[P_LD_FLT] != o[P_LD_FLT])
-            end[P_LD_FLT] = (int8_t)(end[P_LD_FLT] + (o[P_LD_FLT] > end[P_LD_FLT] ? 1 : -1));
-        while (!morph_band_ok(end, cut, wlo, whi) && end[P_L2FLT] != o[P_L2FLT])
-            end[P_L2FLT] = (int8_t)(end[P_L2FLT] + (o[P_L2FLT] > end[P_L2FLT] ? 1 : -1));
-        while (!morph_band_ok(end, cut, wlo, whi) && end[cut] != o[cut])
-            end[cut] = (int8_t)(end[cut] + (o[cut] > end[cut] ? 1 : -1));
-        if (morph_band_ok(end, cut, wlo, whi) || ft == o[ftid])
-            return;
-        end[ftid] = o[ftid];                            /* (the TYPE back: then as the original's) */
-        if (o[ftid] == 1 || o[ftid] == 2)
-            return;
-    }
-    end[cut] = (int8_t)reflect_floor(end[cut], o[cut], MORPH_CUT_FLOOR);
 }
 /* ------------------------------------------------ loudness rules --- */
 /* A SMART roll keeps the loudness near the Original's (tests/roll_loudness.c: at AMOUNT 20, 90 % of the rolls within +-4.5 dB,
@@ -964,7 +929,7 @@ static void morph_uf_safe(const int8_t *o, const int8_t *org, int8_t *end, uint3
     if (end[P_FREEB] > (rq > MORPH_UF_RES ? rq : MORPH_UF_RES))
         end[P_FREEB] = (int8_t)(rq > MORPH_UF_RES ? rq : MORPH_UF_RES);
 }
-/* filter 1 on ANALOG (the "no dead path" rule of morph_open does not apply): a band-pass or high-pass share keeps its band where the notes
+/* "no dead path" on the multimode filter: a band-pass or high-pass share keeps its band where the notes
  * are over the sweeps of ENV 1 / ENV 2 / LFO -> FLT (dial steps: a depth of 58 moves the cutoff 58 steps, 7 octaves: the band left the sound). The depths go back toward the original's, then CUT
  * (inside morph_uf_safe's window again). A sine or triangle source has no harmonics above the note: its window is the lower one */
 static void morph_uf_open(const int8_t *o, int8_t *end, const engine_t *e)

@@ -362,7 +362,7 @@ int main(void)
             why = "FAIL (quiet vs others)";
         else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s) && !str_eq(DS_NAME(s), "REVERSE KEYS"))   /* (b23: it swells for one bar of the tempo, a tap ends before it is there) */
             why = "FAIL (quiet tap)";
-        else if (!bok)   /* (DUELL 1.1: an End B the owner made as values (sounds.c ds_endb, PT_VER 4) is his, not a seed's roll: not judged by the seed windows.
+        else if (!bok)   /* (DUELL 1.1: an End B the owner made as values (duell_sounds.h DS_ENDB) is his, not a seed's roll: not judged by the seed windows.
                                                          * With TIDE a factory sound's End B is always its seed's MUSICAL roll (morph.c, tide.h TIDE_FACTORY_CFG: the block is not read), so it is judged) */
             why = "FAIL (End B)";
         else if (!bok)                                  /* (an authored End B outside the window: reported, the owner's to keep or trim; a tide to it is a jump in level or tone) */

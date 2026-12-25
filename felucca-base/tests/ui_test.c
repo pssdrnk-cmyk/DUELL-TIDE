@@ -273,6 +273,14 @@ static const uint8_t *pat_notes(uint32_t k)
         n[i] = (uint8_t)pat_note(k, i);
     return n;
 }
+/* a 16-step pattern (pat_notes, pat_flags) into steps 1..16, the rest empty, LEN 16 */
+static void load_pat16(track_t *t, const uint8_t *note, const uint8_t *flags)
+{
+    uint32_t i;
+    for (i = 0; i < NSTEP; i++)
+        pat_make_step(&t->step[i], i < 16u ? note[i] : 0, i < 16u ? flags[i] : 0);
+    t->p[P_SLEN] = 16;
+}
 static void ui_power_on(void)
 {
     uint32_t i;
