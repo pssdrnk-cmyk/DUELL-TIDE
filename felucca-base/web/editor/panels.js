@@ -19,7 +19,7 @@ const partSel = (app, label = "Part") => {
 export { buildPatches } from "./patches_ui.js";
 
 // ---------------------------------------------------------------- MULTIS (0.2.25: the words say where things go; files; no text over the rows)
-// Words (owner, T0229): Save to unit / Recall / Load from unit use the unit's own memory (its slots M01..M16); Download file / Import file use files on this computer. No "here".
+// Words (owner, T0229): Save to unit / Recall / Load from unit use the unit's own memory (its multi slots); Download file / Import file use files on this computer. No "here".
 export function buildMultis(app, wrap) {
   const u = app.unit, box = h("div", { class: "multis", role: "list" }), msg = h("p", { class: "small", role: "status" });
   const fileIn = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Multi file", onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); } });
@@ -40,7 +40,7 @@ export function buildMultis(app, wrap) {
     clear(box);
     for (let s = 0; s < nShown; s++) {
       if (rom(s)) {
-        const name = factory.get(s) ?? "", ro = "Built into this unit's firmware (read-only): Recall it, edit it, and save the result into M01 to M16";
+        const name = factory.get(s) ?? "", ro = `Built into this unit's firmware (read-only): Recall it, edit it, and save the result into M01 to ${S.M_LABEL(ROM0 - 1)}`;
         box.append(h("div", { class: "mrow2", role: "listitem", title: `${S.M_LABEL(s)} ${name} (read-only, built in)` }, h("b", { text: S.M_LABEL(s) }), h("span", { class: "n", text: `${name} (read-only)` }),
           h("span", { class: "acts" },
             h("button", { class: "ghost small", text: "Recall", title: `Recall ${S.M_LABEL(s)} on the unit (replaces both parts, the effects and the arps)`, onclick: () => doLoad(s, name) }),

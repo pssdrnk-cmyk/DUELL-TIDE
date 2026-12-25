@@ -185,6 +185,13 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.kept && r.shown === "20" && /already moves CUTOFF/.test(r.refused), `editor: MIDI MAP: a refused new number leaves the assignment (${r.refused})`);
   ok(/CC 20 already moves PART 1 \S/.test(r.owner), `editor: MIDI MAP: a row's number is named as the page names it (${r.owner})`);
 }
+{   // the built-in multi's tooltip names the unit's own stored slots
+  await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=u4`, 1920, 1080);
+  await c.until("!!window.__app && !!window.__app.unit && !!window.__app.mock", 15000); await idle();
+  await E("window.__app.setGlobalTab('multis', true); true"); await c.sleep(300);
+  const t = await E("[...document.querySelectorAll('.mrow2')].map((r) => r.querySelector('button')?.closest('.mrow2').title).filter((t) => /read-only/.test(t)).length + ' | ' + ([...document.querySelectorAll('.mrow2 button')].map((b) => b.title).join(' ') + [...document.querySelectorAll('.mrow2')].map((r) => r.title).join(' ')).match(/M01 to M\\d\\d/g)?.join()");
+  ok(/M01 to M26$/.test(t), `editor: a built-in multi's tooltip says to save into the unit's own slots (${t})`);
+}
 const errs = c.errors().filter((e) => !/favicon|"source":"network"/.test(JSON.stringify(e)));   /* (a missing favicon is no page error) */
 for (const e of errs) console.log("  page error: " + String(JSON.stringify(e.params?.exceptionDetails?.exception?.description || e.params?.args?.map((a) => a.value) || e.params || e)).slice(0, 300));
 ok(errs.length === 0, `sliders: no page errors (${errs.length})`);

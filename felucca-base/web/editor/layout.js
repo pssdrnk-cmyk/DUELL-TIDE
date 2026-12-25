@@ -275,7 +275,7 @@ export const GLOBAL_TABS = [
   { key: "global", label: "GLOBAL", pages: ["TEMPO", CHORUS_TITLE, "DELAY 1/2", "DELAY 2/2", "TAILS", "REVERB", "SHIMMER", "COMPRESSOR"] },
   { key: "patches", label: "PATCHES", pages: ["PATCHES"] },
   { key: "multis", label: "MULTIS", pages: ["MULTIS"] },
-  { key: "patterns", label: "PATTERNS", pages: ["PATTERNS"] },   // 0.2.25: the pattern slots P01..P16 through the backup objects 21..23 (stored.js)
+  { key: "patterns", label: "PATTERNS", pages: ["PATTERNS"] },   // 0.2.25: the pattern slots P01..P32 through the backup objects 21..23 (stored.js)
   { key: "midi", label: "MIDI", pages: [] },              // (the unit's MENU > MIDI: NOTES, MIDI IN and the ducker's channels and notes)
   { key: "midimap", label: "MIDI MAP", pages: [] },   // DUELL 1.1 (owner item 15): the assignments shown and changed on the computer (the unit has no MIDI MAP page)
   { key: "tables", label: "WAVETABLES", pages: [] },
