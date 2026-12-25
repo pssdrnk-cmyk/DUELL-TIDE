@@ -9,7 +9,8 @@
  *   CLOCK      the first edge comes one delay time after PLAY (samples), twice that at half the tempo; TIME 1/4 doubles it
  *   CLICK      DELAY -> RAND -> OCT+ -> DELAY in jumps (also with PING-PONG on): no sample step above the plain delay's own (x 1.3 + 50)
  *   TAILS      silence after the tails (FDBK 40) in both modes: the output is 0 at the end
- *   LOUD       FDBK 120, COLR 127, MIX 127, CHANCE 100, loud chords: bounded under full scale, no wrap
+ *   LOUD       FDBK 120, COLR 127, MIX 127, CHANCE 100, loud chords: bounded under full scale, no wrap; a line held at full scale: two voices cross-fading (1.5 x full scale) and the
+ *              MODE crossfade between opposite rails: no jump in the return, no value outside its two ends
  *   SENDS/PANIC  SENDS OFF and STOP ALL's flush clear the voices, the generator, the line and the crossfade; the output is silent until a new note
  *   UI         the cards: DEPTH is CHANCE in the event modes, PING and RATE fade with the mode's name, SPREAD is hidden in DUEL, the page, SENDS OFF
  *   COST       instructions per sample of the whole mix, a plucked part: DELAY, PING-PONG, RAND, OCT+ (CHANCE 0 / 50 / 100) */
@@ -544,6 +545,43 @@ int main(void)
                 ov += dly_buf[i] == 32767 || dly_buf[i] == -32768;
             printf("dlyev: LOUD mode %u: FDBK 120, COLR 127, MIX 127, loud chords every 0.25 s: peak %d, line samples at the rail %u\n", m, (int)pk, ov);
             expect("LOUD: bounded under full scale (the master's limiter holds), the loop does not wrap", pk < 32767 && pk > 1000);
+        }
+        for (m = 0; m < 4u; m++) {                           /* the line held at full scale; from 2 on the MODE crossfade is held near its events' end, the plain tap on the other rail */
+            uint32_t b, i, fades = 0;
+            int32_t last = 0, st = 0, lo = 0, hi = 0;
+            char what[200];
+            dsp_clean(DM_STEREO);
+            CLR_EV();
+            song.g[G_BPM] = 120; song.g[G_DTIME] = 1; song.g[G_DFDBK] = 60; song.g[G_DMIX] = 127; song.g[G_DCOLOR] = 127; song.g[G_DMDEP] = 100;
+            song.g[G_PINGSPREAD] = 0; song.g[G_RTYPE] = 0;
+            host_preset(&trk[0], eng_of("ANALOG"), 8);
+            trk[0].p[P_DLY] = 127; trk[0].p[P_REV] = trk[0].p[P_CHOR] = 0; trk[0].p[P_TRIM] = 100;
+            SET_MODE(1 + (m & 1u));
+            trk_note_on(&trk[0], 52, 100);
+            for (b = 0; b < 4u * FS / CTL; b++) {
+                uint32_t dlo = fx.dly_w - delay_samples();
+                for (i = 0; i < 65536u; i++)
+                    dly_buf[i] = 32767;
+                if (m > 1u) {
+                    for (i = 0; i < 2u * CTL; i++)
+                        dly_buf[(dlo + i) & 65535u] = -32768;
+                    if (dlyev.on)
+                        dlyev.x = 30000;
+                }
+                mix_block(ob, CTL);
+                for (i = 0; i < CTL && b > FS / 4u / CTL; i++) {
+                    st = last && abs(dly_ret[i] - last) > st ? abs(dly_ret[i] - last) : st;
+                    last = dly_ret[i];
+                    lo = last < lo ? last : lo;
+                    hi = last > hi ? last : hi;
+                }
+                fades += dlyev.v[0].act && dlyev.v[1].act;
+            }
+            if (m < 2u)
+                snprintf(what, sizeof what, "LOUD: %s, the line at full scale: the return %d .. %d, its largest step %d (limit 20000)", m ? "OCT+" : "RAND", lo, hi, st);
+            else                                             /* (the plain tap alone returns -65534, two voices 98302 at the most) */
+                snprintf(what, sizeof what, "LOUD: %s in the MODE crossfade, the plain tap on the other rail: the return %d .. %d (-65536 .. 98304)", m & 1u ? "OCT+" : "RAND", lo, hi);
+            expect(what, fades > 100u && (m < 2u ? lo >= 0 && st < 20000 : lo >= -65536 && hi > 65536 && hi <= 98304));
         }
     }
 
