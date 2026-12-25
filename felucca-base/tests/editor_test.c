@@ -70,6 +70,7 @@ static int st_erase(uint32_t off) { (void)off; return -1; }
 static int card_hidden_vp(const int16_t *vp) { (void)vp; return 0; }
 /* editor.c ed_put asks ui_input.c reset_stored for the stored value that shows a value between A and B; this harness has no ui_input.c (no knobs): here every stored value is tried, the nearest to the
  * one asked for wins. That the unit's own search finds the same is checked in motion_test.c (shown_search) and morph_ui_test.c */
+static uint32_t step_in_search;                          /* (slot_writes: the next step starts, as from the audio interrupt, while the value is searched) */
 static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
 {
     int32_t was = trk[pi].p[id], v, e, best = def, eb = 0x7FFF;
@@ -80,6 +81,9 @@ static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_d
             eb = e, best = v;
     }
     trk[pi].p[id] = (int16_t)was;
+    for (e = trk[pi].seq_idx, v = 0; step_in_search && v < 20000 && trk[pi].seq_idx == (uint32_t)e; v++)
+        seq_tick(&trk[pi], CTL);
+    step_in_search = 0;
     return best;
 }
 #include "../firmware/src/editor.c"
@@ -1757,6 +1761,23 @@ static int slot_writes(void)
             seq_stop();
             snprintf(s, sizeof s, "  .. a value written then stays (after STOP %d)", t->p[id]);
             bad += check(s, ok && t->p[id] == 90);
+            motion_clear(t);                            /* (.. and with the fader off A, the lock's step starting while the stored value is searched) */
+            t->p[id] = (int16_t)own;
+            (void)morph_ready(0);
+            morph_rebase_part(0);
+            morph_set_fader(64);
+            mph[0].sm_r = 32768;
+            (void)motion_set_lock(t, 1, id, 111);
+            seq_start();
+            seq_tick(t, CTL);
+            ok = t->p[id] == own && morph_view_on(0);
+            step_in_search = 1;
+            request(tp ? ED_TRACK_PARAM : ED_SET, a, tp ? 5u : 4u);
+            ok = ok && t->seq_idx == 1u && !step_in_search;
+            seq_stop();
+            snprintf(s, sizeof s, "  .. one written between A and B as the lock's step starts: after STOP the card shows %d", (int)morph_view(0, id));
+            bad += check(s, ok && morph_view(0, id) == 90);
+            morph_set_fader(0);
             motion_clear(t);
         }
         reset();

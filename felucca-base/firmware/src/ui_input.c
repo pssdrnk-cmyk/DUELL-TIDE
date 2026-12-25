@@ -1527,14 +1527,14 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN && morph_view_on((uint32_t)(t - trk))) {   /* the fader off A: the reset means the value shown and heard (the extension slots too) */
         int32_t v = reset_stored((uint32_t)(t - trk), (uint32_t)(vp - t->p), want, d);
         if (v != want)
-            *vp = (int16_t)v;
+            *vp = (int16_t)(want = v);
     }
     if (vp == &song.g[G_DMODE])
         dly_mode_changed(was);                          /* MODE reset to DIGITAL: an unchanged CHANCE of the unit's own goes back to 0 */
     else if (vp == &song.g[G_DMDEP])
         dmd_auto = 0;
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN) {
-        motion_capture(t, (uint32_t)(vp - t->p), *vp);   /* (the extension slots too, as edit_param) */
+        motion_capture(t, (uint32_t)(vp - t->p), (int16_t)want);   /* (the extension slots too, as edit_param; the value put back, not read again: a lock's step may have started during the search) */
         ml_knob(t, (uint32_t)(vp - t->p));
     }
     (void)name;

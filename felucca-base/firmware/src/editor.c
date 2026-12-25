@@ -322,18 +322,21 @@ static const param_desc_t *ed_desc(uint32_t scope, uint32_t id, int16_t **vp)
 }
 /* the stored value of wide id wid of t := v (clamped by the caller), through the setters the knobs use: TWIN TYPE, and LINK, which converts CUTOFF 2 between OFFSET and CUTOFF
  * (motion.c motion_twin_set); every other value, an extension slot too, is a plain store */
-static void ed_store(track_t *t, uint32_t wid, int32_t v)
+static int32_t ed_store(track_t *t, uint32_t wid, int32_t v)
 {
-    if (wid == P_TWTYPE || wid == XWID(X_LINK))
+    if (wid == P_TWTYPE || wid == XWID(X_LINK)) {
         motion_twin_set(t, wid, v);
-    else
-        t->p[wid] = (int16_t)v;
+        return t->p[wid];
+    }
+    t->p[wid] = (int16_t)v;
+    return v;
 }
 /* an editor write of v to part t's wide id wid, v being the value AS SHOWN (the editor shows the fader's values). The unit's knob decides
  * (ui_input.c, the knob turn and reset_desc): at the B end of a live morph (morph_b_mode 1) the value is End B's (morph_b_set, its messages, nothing
  * recorded); otherwise the stored Original is edited so that the shown value is v: set to v, then to the stored value the fader makes v of (as
  * reset_desc does for a reset under a live morph: ui_input.c reset_stored; where the morph moves nothing this is the plain store);
- * a value both ends share at the B end says SAME ON A AND B. Returns 1 when End B took it (the caller records no MOTION and no undo step) */
+ * a value both ends share at the B end says SAME ON A AND B. MOTION gets the value written, not the one read back: a lock's step may have started
+ * during the search. Returns 1 when End B took it (no MOTION; the caller records no undo step) */
 static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d);   /* (ui_input.c) */
 static int ed_put(track_t *t, uint32_t wid, int32_t v, const param_desc_t *d)
 {
@@ -348,14 +351,15 @@ static int ed_put(track_t *t, uint32_t wid, int32_t v, const param_desc_t *d)
         }
         return 1;
     }
-    ed_store(t, wid, v);
+    int32_t now = ed_store(t, wid, v);
     if (k < NSHOWN && morph_view_on(k)) {
         int32_t s = reset_stored(k, wid, v, d);
         if (s != v)
-            t->p[wid] = (int16_t)s;
+            t->p[wid] = (int16_t)(now = s);
     }
-    if (bm == 2u && t->p[wid] != was && morph_b_say(2u, wid))
+    if (bm == 2u && now != was && morph_b_say(2u, wid))
         ui_message("SAME ON A AND B");
+    (void)motion_capture(t, wid, (int16_t)now);
     return 0;
 }
 
@@ -608,10 +612,8 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 set_engine((uint32_t)clamp(ed_rv(a + 2), 0, NENGINES - 1));
                 ed_load_after(&b);
             } else if (a[0] == 2) {                       /* an extension slot: clamped to its descriptor, then written as the knob writes (ed_put) */
-                if (d->max > d->min && !ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d)) {
-                    (void)motion_capture(TSEL, XW_BASE + a[1], *vp);
+                if (d->max > d->min && !ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d))
                     load_extend(TSEL);
-                }
             } else if (d->max > d->min) {
                 int b = 0;
                 if (a[0] == 0)                            /* the value as shown, written as the knob writes (ed_put; TWIN TYPE through twin_type_set: COMB is refused on WAVE and PHYS, entering or leaving COMB gives CUTOFF 2 and RES 2 the new kind's defaults, chain_f2.c) */
@@ -621,7 +623,6 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 if (a[0] == 0 && a[1] == P_DKSRC)
                     duck_set_part(song.sel);                /* DUCK SRC PART on one part only (params.c) */
                 if (a[0] == 0 && !b) {
-                    (void)motion_capture(TSEL, a[1], *vp);
                     load_extend(TSEL);                      /* (ui.c undo: an audition's values after G_ENGSEL) */
                     if (mod_is_src(a[1]) && !*vp)
                         mod_compact(TSEL);                  /* (a matrix SRC set to OFF: the slots after it move up) */
@@ -959,15 +960,12 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         vp = sc == 2u ? &XV(t, a[1]) : &t->p[a[1]];
         wid = sc == 2u ? XW_BASE + a[1] : a[1];
         if (na >= 4u) {
-            int b = 0;
             if (d->max > d->min) {                         /* as SET: clamped; a fixed value stays */
                 if (raw)
-                    ed_store(t, wid, desc_fit(d, ed_rv(a + 2)));
-                else                                       /* the value as shown, written as the knob writes (ed_put) */
-                    b = ed_put(t, wid, desc_fit(d, ed_rv(a + 2)), d);
+                    (void)motion_capture(t, wid, (int16_t)ed_store(t, wid, desc_fit(d, ed_rv(a + 2))));
+                else                                       /* the value as shown, written as the knob writes (ed_put; End B's value: not recorded) */
+                    (void)ed_put(t, wid, desc_fit(d, ed_rv(a + 2)), d);
             }
-            if (!b)                                        /* (End B's value: not recorded, as the knob) */
-                (void)motion_capture(t, wid, *vp);
             load_extend(t);                                /* (as SET: a sound of the editor's library comes as an engine change, then its values by this command) */
             if (sc == 2u)
                 ed_known_x(a[0], a[1]);
