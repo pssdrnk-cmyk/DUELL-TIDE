@@ -3,12 +3,14 @@
 /* Engine switches on a part (1.5: the engines' per-part state shares one region, engines.c eng_mem).
  *   build/host/union_test        (host_tests.sh inherited)
  *
- * Every pair (and A -> B -> A) of the engines that keep state per part, with ANALOG and WHEEL (state outside the region)
- * among them, on part 1 while part 2 plays other engines alongside, at three presets: a chord and a low note held,
+ * Every pair (and A -> B -> A) of PHYS, WAVE and FM6 (state in the region) and ANALOG and WHEEL (state outside it), on
+ * part 1 while part 2 plays the same engines in another order alongside, at three presets: a chord and a low note held,
  * released, still ringing at the next switch (the fade on the old engine), and once more with the next notes inside the
  * fade (they wait for the switch). Each sequence runs in its own fork()ed child from boot state. It fails when the child
- * does not run to its end (a signal, an exit status, no answer), or when a part stays silent through a step whose engine
- * and preset sound when played alone. No hashes are compared: how a switch sounds is pinned elsewhere (regress). */
+ * does not run to its end (a signal, an exit status, no answer), or when a part stays silent through a step (all five
+ * engines sound at these presets).
+ * Not in here: ATMOS and GROUND, which use the region too (host_tests.sh engswitch has every engine play after a
+ * switch), and how a switch sounds (nothing is compared). */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -18,8 +20,10 @@ static void urun(uint32_t ms)
 {
     uint32_t n = ms * (FS / 1000u) / CTL;
     int32_t o[2 * CTL];
-    while (n--)
+    while (n--) {
+        wave_service();                          /* the main loop's part (main.c): WAVE is silent until its table is built */
         mix_block(o, CTL);
+    }
 }
 
 /* engine e (preset pi) on t: notes base + a chord and base - 24; wait_ms before them (0: inside the fade). -> the part
@@ -51,7 +55,7 @@ static const uint32_t UE[] = {0 /* ANALOG */, 7 /* WHEEL */, ENGI_PHYS, ENGI_WAV
 
 /* a sequence in its own child. -> 1: it ran to its end, *silent has a bit for every step that stayed silent (bit k: part
  * 1's step k, bit 8 + k: part 2's); 0: the child died or answered nothing */
-static int useq(const uint32_t *e, uint32_t n, uint32_t pi, uint32_t wait_ms, int alongside, uint32_t *silent)
+static int useq(const uint32_t *e, uint32_t n, uint32_t pi, uint32_t wait_ms, uint32_t *silent)
 {
     pid_t pid;
     int fd[2], st = 0, got;
@@ -64,7 +68,7 @@ static int useq(const uint32_t *e, uint32_t n, uint32_t pi, uint32_t wait_ms, in
         for (k = 0; k < n; k++) {
             if (!uplay(&trk[0], e[k], pi + k, 60, wait_ms))
                 m |= 1u << k;
-            if (alongside && !uplay(&trk[1], UE[(k + 3u) % UNE], pi, 55, 10))   /* another part busy alongside */
+            if (!uplay(&trk[1], UE[(k + 3u) % UNE], pi, 55, 10))   /* another part busy alongside */
                 m |= 0x100u << k;
         }
         urun(1000);
@@ -76,31 +80,23 @@ static int useq(const uint32_t *e, uint32_t n, uint32_t pi, uint32_t wait_ms, in
     return pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st) && !WEXITSTATUS(st) && got;
 }
 
-/* engine e at preset pi alone, from boot: does it sound at all? (1 too when that child dies: the sequences then report
- * their silence, and the death itself shows in them) */
-static int sounds_alone(uint32_t e, uint32_t pi)
-{
-    uint32_t silent = 0;
-    return !useq(&e, 1, pi, 10, 0, &silent) || !silent;
-}
-
 static uint32_t nseq, nbad;
 static void check(const uint32_t *s, uint32_t n, uint32_t pi, uint32_t wait)
 {
     uint32_t silent = 0, k;
     nseq++;
-    if (!useq(s, n, pi, wait, 1, &silent)) {
+    if (!useq(s, n, pi, wait, &silent)) {
         if (nbad++ < 20u)
             printf("union_test: FAIL engines %u-%u-%u p%u w%u (%u steps): the sequence did not run to its end\n", s[0], s[1], n > 2u ? s[2] : 0, pi, wait, n);
         return;
     }
     for (k = 0; k < n; k++) {
-        if (((silent >> k) & 1u) && sounds_alone(s[k], pi + k)) {
+        if ((silent >> k) & 1u) {
             if (nbad++ < 20u)
                 printf("union_test: FAIL engines %u-%u-%u p%u w%u: part 1 silent in step %u (engine %u)\n", s[0], s[1], n > 2u ? s[2] : 0, pi, wait, k, s[k]);
             return;
         }
-        if (((silent >> (8u + k)) & 1u) && sounds_alone(UE[(k + 3u) % UNE], pi)) {
+        if ((silent >> (8u + k)) & 1u) {
             if (nbad++ < 20u)
                 printf("union_test: FAIL engines %u-%u-%u p%u w%u: part 2 silent in step %u (engine %u)\n", s[0], s[1], n > 2u ? s[2] : 0, pi, wait, k, UE[(k + 3u) % UNE]);
             return;
