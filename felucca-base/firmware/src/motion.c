@@ -191,7 +191,7 @@ static void motion_begin(void)
     }
     motion_base_valid = (1u << NLIVE) - 1u;
 }
-static void motion_end(void)
+static inline __attribute__((always_inline)) void motion_end(void)   /* (into seq_stop, which the audio interrupt runs from RAM, and into a project's load) */
 {
     for (uint32_t k = 0; k < NLIVE; k++) motion_restore(&trk[k]);
     motion_base_valid = 0;
