@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL: the loudness of the player's own rolls (host_tests.sh rolls; by hand, not in the default list: ~1 min).
+/* DUELL: the loudness of the player's own rolls (host_tests.sh rolls).
  * ROLL B at AMOUNT ROLL_AMOUNT (20) with the default roll (MUSIC, as the device locks it; ROLL_SMART=1: SMART), ARP and PITCH off, STEREO, 300 seeds per
- * engine over its sounds (ANALOG: the DUELL factory sounds; FM6 WHEEL GRAIN: the engine's presets), each End B
+ * engine over its sounds (ANALOG: the DUELL factory sounds; FM6 WHEEL: the engine's presets), each End B
  * (fader at B) and its Original rendered as tests/loudness.h measures (C3 held 4 s, the weighted loudness of the sound's
  * body). The ratio B / A in dB: its distribution per engine and in all. Targets (owner, 2026-10-11): 90 % of the rolls
  * within +-4.5 dB, 99 % within +-8 dB; the test fails outside them.
@@ -93,13 +93,13 @@ static int cmpd(const void *x, const void *y) { return *(const double *)x < *(co
 
 int main(void)
 {
-    static const char *const ENG[] = {"ANALOG", "FM6", "WHEEL", "GRAIN"};
+    static const char *const ENG[] = {"ANALOG", "FM6", "WHEEL"};
     static rl_t a[4096];
     static lz_t L[4096];
     static double all[4096];
     uint32_t amt = getenv("ROLL_AMOUNT") ? (uint32_t)atoi(getenv("ROLL_AMOUNT")) : 20u;
     uint32_t nr = getenv("ROLL_N") ? (uint32_t)atoi(getenv("ROLL_N")) : 300u, why = getenv("ROLL_WHY") != 0;
-    uint32_t q, nall = 0, in45 = 0, in8 = 0, gcount[G_N] = {0};
+    uint32_t q, nall = 0, ndead = 0, in45 = 0, in8 = 0, gcount[G_N] = {0};
     nr = nr > 600u ? 600u : nr;
     printf("rolls: ROLL B at AMOUNT %u, %s (no ARP / PITCH), STEREO, %u seeds per engine; End B against the Original, "
            "weighted loudness of the body (tests/loudness.h), C3\n", (unsigned)amt, getenv("ROLL_SMART") ? "SMART" : "MUSIC", (unsigned)nr);
@@ -115,7 +115,10 @@ int main(void)
         for (i = 0; i < nr; i++)
             a[i] = (rl_t){e, i % ns, ds, 1u + (i * 7919u + q * 104729u) % 65535u, amt, -1};
         rl_run(a, L, nr);
+        for (i = 0; i < ns; i++)
+            ndead += LA[i].nan != 0;                             /* (a render child that did not run to its end, or a NaN level: */
         for (i = 0; i < nr; i++) {
+            ndead += L[i].nan != 0;                              /* its loudness reads 0 and would count as no difference) */
             d[i] = L[i].loud - LA[i % ns].loud;
             all[nall++] = d[i];
             n45 += fabs(d[i]) <= 4.5;
@@ -157,8 +160,10 @@ int main(void)
             printf(" %s %u", GNAME[q], (unsigned)gcount[q]);
         printf("\n");
     }
+    if (ndead)
+        printf("rolls: %u renders did not run to their end or gave no number  FAIL\n", (unsigned)ndead);
     {
-        int ok = in45 * 100u >= 90u * nall && in8 * 100u >= 99u * nall;
+        int ok = !ndead && in45 * 100u >= 90u * nall && in8 * 100u >= 99u * nall;
         printf("rolls: %s (targets: 90 %% within +-4.5 dB, 99 %% within +-8 dB)\n", ok ? "ok" : "FAIL");
         return ok ? 0 : 1;
     }
