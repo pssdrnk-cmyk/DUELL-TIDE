@@ -342,7 +342,7 @@ Done in b11 (parts of 3 and 5): the emulator, landing page, installer, cheat she
 - Live assist's `take`, `answer` and `guards` groups were not in `host_tests.sh`'s default list, so CI never ran them. Done in b11 (PR 62): CI runs them now, and all three PASS.
 - The `emu` CI job: fixed in [#4](https://github.com/pssdrnk-cmyk/DUELL-TIDE/pull/4) (emsdk sourced under bash; merged 8 November), and the job gates.
 - Rename `jam11` to `tide`.
-- Split the largest source files, behaviour-neutral (housekeeping, 15 November): over 2,500 lines are `tests/ui_test.c` (10,190), `ui_draw.c` (3,868), `fx.c` (3,654), `tests/ui_render.c` (3,246), `ui_graph.c` (3,023), `tests/perform_test.c` (2,744), `morph.c` (2,719), `bench.c` (2,572) and `ui_input.c` (2,569). One file a PR, the firmware image byte for byte the same.
+- Split the largest source files, behaviour-neutral (housekeeping, 15 November): the firmware's own are cut, none is over 2,500 lines. The tests over 2,500 lines are `tests/ui_test.c` (5,275), `tests/ui_render.c` (3,287), `tests/perform_test.c` (2,744) and `tests/patch_test.c` (2,551).
 - Gate the release channels by CI too (a Stable / Beta release is offered only from a green commit), from the 4 November decisions.
 - ~~Retire the plain build~~ Done (b10 tools lane): `DUELL_TIDE=0`, `jam/check_off.sh`, `jam/off.sha256`, the `tideoff` and `multiv8` groups (and the 1.0 -> 1.1 record converter) are gone, and the `#if DUELL_TIDE` sides are folded; the TIDE image is byte for byte the one before.
 - Test quality notes left from finding 38: ~~split the FM6 budget check by crossing state~~ and ~~one generated multi-name table~~ built in b10 (tools-b); the `F_NONE` hang exemption if it flakes.
