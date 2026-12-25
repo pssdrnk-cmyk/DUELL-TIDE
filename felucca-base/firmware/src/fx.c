@@ -63,7 +63,7 @@ typedef struct {
     uint16_t cho_z;                      /* (fx_bus.c cho_zrun): the chorus line's run of zero samples written (saturates at CHO_LEN: the whole line is 0) */
     uint32_t rq;                         /* the reverb has given exact silence for this many samples with no input (fx_bus.c rev_tail: past REV_IDLE it is not run) */
     uint8_t byp;                         /* BYPASS of the REVERB: 1 = skipped, its buffers cleared (fx_bus.c rev_byp) */
-    uint8_t cho_zs;                      /* .. 1: this block's chorus input is all 0 and the whole line was 0 before it: fx_buses_m leaves the chorus out (its output is 0) */
+    uint8_t cho_zs;                      /* .. 1: this block's chorus input is all 0 and the whole line was 0 before it: cho_run leaves the chorus loop out, whatever the delay's MODE (its output is 0) */
     uint32_t dly_g;                      /* the plain delay's read offset now (Q15 samples; fx_bus.c fx_buses_m: a TIME or tempo change slides to it; 0 = not running, the next block takes the time at once) */
     uint32_t dz, dz_w;                   /* (fx.c sil_dly): the samples behind the delay's write head read back as 0 in a row (past the line's length: all of it is 0), and the write index at sil_dly's last call */
 } fxs_t;
@@ -305,7 +305,7 @@ static int32_t lim_env = LIM_T;
 #define MASTER_USB_REF 2048             /* the level master_out gets (Q12), the default master_q12 */
 /* The level mix_block makes the mix at (Q12). The device: always MASTER_USB_REF. HOST TESTS ONLY (-DHOST_MIX_FOLLOWS_MASTER=1, host_tests.sh): the level is song.master_q12 unless
  * a test clears host_mix_follows_master, as every host test renders (hostsim.c sets master_q12 = 4096, the renders and their pinned fingerprints are at that level;
- * a few tests set another value on purpose). tests/audio_test.c, click_test.c and master_hunt.c clear it: they run the device's own path (audio_block). The device build
+ * a few tests set another value on purpose). tests/audio_test.c, audio_ring_test.c, travel_sound_test.c and master_hunt.c clear it: they run the device's own path (audio_block). The device build
  * never defines the macro: no variable, no branch, the constant. */
 #ifdef HOST_MIX_FOLLOWS_MASTER
 int host_mix_follows_master = 1;

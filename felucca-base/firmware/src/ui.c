@@ -318,7 +318,7 @@ static struct {
     uint8_t play_go; uint32_t play_t0, play_last;  /* PLAY STOP: its press time | 1 while down and not fired; the last press (double press: ui_input.c play_hold) */
     uint8_t mode_seen, mode_ok;  /* the MODE's settings byte as last synced (mode_settings; its save: mset_*) */
     struct {                     /* MIDI LEARN (midi_learn.c; here, not loose globals: the audio ISR's data keeps its
-                                  * layout and its cost, tests/target_budget.py) */
+                                  * layout and its cost) */
         uint8_t on;              /* MIDI LEARN is on */
         uint8_t pick, trk, id;   /* a parameter picked (1): its track and P_* id */
         volatile uint8_t io[2];  /* midi_control.c ml_arm, ml_heard */

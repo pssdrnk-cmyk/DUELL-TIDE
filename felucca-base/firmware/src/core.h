@@ -736,7 +736,7 @@ typedef struct track {
 } track_t;
 /* the audio ISR indexes trk[] with a multiply by a small immediate and a shift while the size is a multiple of 16; 1.5's
  * new track parameters (the INSERT, the filter TYPE, ENV SYNC) and state would make it no multiple (the constant
- * loaded first: +3 % on the ISR's static cost, target_budget.py): one pad, rsv_sz, keeps it */
+ * loaded first: +3 % on the ISR's static cost): one pad, rsv_sz, keeps it */
 _Static_assert(P_EQLG == PL_ED_FX && P_M5SRC == PL_FM1_ATK && P_E2ATK == P_M8AMT + 1 && P_L2FADE == PL_FM4_LEVEL &&
                P_L2SYNC == PL_LN0 && P_EQMQ == PL_LN7 && P_EQMQ + 1 == P_LSYNC && P_ESYNC + 3 == P_DKCRV && P_DKRLS + 1 == P_DKSRC && P_DKTHR + 1 == P_E2FLT && P_L2SHP + 1 == P_E0 && P_E0 == 119 && P_COUNT == 127,
                "DUELL: the retired ids (PL_*) and the layout");

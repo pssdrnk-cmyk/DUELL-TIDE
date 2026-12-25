@@ -3973,8 +3973,7 @@ static int test_step_rec(void)
     return bad;
 }
 
-/* 1.2: MENU > PANEL > STEP PREVIEW (Discussion #169) and CHORD ENTRY (#155), MENU > DISPLAY > SCOPE (#165; its sound
- * path: click_test.c). Every new setting 0 by default (today's behaviour), a bit of its own byte */
+/* 1.2: MENU > PANEL > STEP PREVIEW (Discussion #169) and CHORD ENTRY (#155), MENU > DISPLAY > SCOPE (#165). Every new setting 0 by default (today's behaviour), a bit of its own byte */
 static uint32_t gated(const track_t *t, uint32_t note)   /* voices of t sounding note with their gate on */
 {
     uint32_t i, n = 0;

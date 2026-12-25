@@ -344,8 +344,7 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
     t->arp_ph = 0;
 }
 
-/* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks
- * (tests/target_budget.py) */
+/* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks */
 static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* the other notes end */
 {
     uint32_t i;
@@ -615,7 +614,7 @@ static __attribute__((noinline)) void atg_fire(track_t *t, uint32_t *list, uint3
 }
 
 /* an arp step starts (period: its length): the next note of the list. Not inlined: once a step, kept out of the audio
- * ISR's loop over the tracks (tests/target_budget.py) */
+ * ISR's loop over the tracks */
 static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
 {
     uint32_t cnt, list[64], len, j;
