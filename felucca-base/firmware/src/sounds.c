@@ -7,7 +7,7 @@
  * losslessly delta-coded parameter IDs, on top of INIT: every sound parameter at its default (params.c TP; the engine's
  * EDIT defaults for P_E0..P_E7).
  * Arp settings and the trim are pairs like any other (ui.c apply_preset_to: a factory sound sets its TRIM, its loudness
- * (the PATCH TRIM; the player's mixer LEVEL is not a sound's), and an arp sound lends the arp: ds_arp).
+ * (the PATCH TRIM; the player's mixer LEVEL is not a sound's), and an arp sound its arp: ds_arp).
  *
  * Identity: sound k of engine e (k = its factory index, append-only per engine in duell_sounds.py) is DS_SOUNDS[DS_ENG_AT[e]
  * + k]; t->preset holds k (as it held the preset number), favourites (favorites.c), saved copies (upreset.c up_shadow) and
@@ -41,7 +41,7 @@ _Static_assert(sizeof(ds_sound_t) == 12, "ds_sound_t");
 #define DS_TAMT(x) , x              /* (the generator writes a sound's 'tamt' through this) */
 #define DSF_MONO 1u              /* (informative: the generator wrote VOICE LEG) */
 #define DSF_ARP 2u               /* sets the arp (a pair in P_AMODE .. P_AORDER) */
-#define DSF_KEYS 4u              /* sets the chord keys (a pair in P_CHRD, P_VOIC; never a scale: it is the instrument's, core.h): lent like the arp (ui.c ds_keys) */
+#define DSF_KEYS 4u              /* sets the chord keys (a pair in P_CHRD, P_VOIC; never a scale: it is the instrument's, core.h), as the arp (ui.c ds_keys) */
 #define DSF_TEXT 8u              /* an FX sound that is a texture or a drone (duell_sounds.py text=True): TIDE's JOURNEY family TEXT (tide_ui.c fam_of_sound); an FX without it is a one-shot */
 _Static_assert(DSF_TEXT < 16u, "ds_sound_t.flags holds four");
 #include "duell_sounds.h"

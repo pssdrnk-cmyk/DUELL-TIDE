@@ -205,6 +205,25 @@ int main(void)
                    i == 1u ? "  .. a saved sound loaded in between: the same" : i == 2u ? "  .. a MULTI loaded in between: the same" :
                    "  .. nothing loaded in between: MIX 33 as before", TSEL->p[P_E0 + 2] == (i == 3u ? 33 : ENGINES[0]->edit[2].def));
         }
+        /* .. and the undo of a sound load brings the eight kept back with the sound they belong to, or takes them away with it */
+        init_engine_of(TSEL, 0u);
+        TSEL->p[P_E0 + 2] = 33;
+        set_engine_of(TSEL, wheel);
+        undo.keep = 0;                                  /* (a knob was turned) */
+        apply_preset_to(TSEL, 1);
+        undo_swap();
+        set_engine_of(TSEL, 0u);
+        expect("ANALOG (MIX 33) -> WHEEL, a sound loaded, its undo, -> ANALOG: MIX 33, as before the load", TSEL->p[P_E0 + 2] == 33);
+        init_engine_of(TSEL, 0u);
+        undo.keep = 0;
+        init_engine_of(TSEL, wheel);
+        TSEL->p[P_E0 + 2] = 5;
+        undo.after = track_sig(TSEL);                   /* (as loaded with that value) */
+        set_engine_of(TSEL, phys);
+        undo_swap();
+        set_engine_of(TSEL, wheel);
+        expect("a WHEEL sound (BODY 5) loaded over ANALOG, -> PHYS, undo (ANALOG is back), -> WHEEL: the default BODY, nothing of the sound that was undone",
+               TSEL->p[P_E0 + 2] == ENGINES[wheel]->edit[2].def);
         init_engine_of(TSEL, 0u);
         for (i = 0; i < P_E0; i++)
             TSEL->p[i] = want[i];

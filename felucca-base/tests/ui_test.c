@@ -645,7 +645,7 @@ static int test_sound_loads(void)
     t->p[P_E0 + 1] = 77;                          /* a sound edit */
     t->p[P_AMODE] = 2;                            /* and the track's own settings */
     t->p[P_AOCT] = 3;
-    t->p[P_CHRD] = 2;                             /* (the CHORD keys: a track setting a sound load keeps; the scale is global, and ids 25 / 26, once ROOT and SCALE, are the sound's TWIN values now) */
+    t->p[P_CHRD] = 2;                             /* (the CHORD keys: OFF with a sound that has none; the scale is global, and ids 25 / 26, once ROOT and SCALE, are the sound's TWIN values now) */
     t->p[P_TRANS] = 5;                            /* (DUELL 1.1, owner 2026-10-27: TRANSPOSE is the PATCH's: a load sets it) */
     t->p[P_SDIV] = 1;
     t->p[P_LEVEL] = 90;
@@ -3836,7 +3836,7 @@ static int test_chord_page(void)
     bad += check("  a key plays the chord, the graph shows it (C), MONO gray", ok && !gates());
     t->p[P_CHRD] = CH_MIN7; t->p[P_VOIC] = VC_BASS;
     apply_preset_to(t, 1);
-    bad += check("  a sound load keeps CHRD and VOIC (SCL settings)", t->p[P_CHRD] == CH_MIN7 && t->p[P_VOIC] == VC_BASS);
+    bad += check("  a sound load sets CHRD and VOIC: OFF for a sound without a chord", t->p[P_CHRD] == CH_OFF && t->p[P_VOIC] == VC_CLOSE);
     ui_power_on();
     t = TSEL;
     t->p[P_CHRD] = CH_OFF; t->p[P_VOIC] = VC_CLOSE;

@@ -326,7 +326,7 @@ Since b21 TIDE varies no notes: the rows below about TIDE's pattern edits (motif
 | **MULTIS / PATTERNS previews** | On the SAVE pages: three list rows with the picked entry opened, showing both parts (sound names, ARP / SEQ / OFF, the first 16 steps) before you load. LOAD is already picked when the page opens, so OCT+ loads the picked entry (K3 picks SAVE). A broken record reads DAMAGED. |
 | **Live graphs** | ENV, LFO, CYCLE, filter, INSERT, MATRIX and CHORD pages show a moving marker (about 15 a second, paused above 80 % CPU; MENU > ANIMATION OFF keeps them still). An LFO 2 or CYCLE nothing reads is captioned PREVIEW. |
 | **GLO part select** | On GLO pages (MIXER first), ALGORITHM picks PART 1 or PART 2. |
-| **CHORD page** | Loading a sound no longer turns the chord TYPE / VOICING off; the page says NEEDS POLY or SET A SCALE when the keys cannot play the chord. |
+| **CHORD page** | A chord belongs to the sound it was set on, as SAVE stores it with it: not saved, it is gone with the next sound (the undo, OCT- held and PRESETS turned, brings it back). The page says NEEDS POLY or SET A SCALE when the keys cannot play the chord. |
 
 Settings that survive a power cycle stay compatible: an older saved record loads with the new rows at their defaults.
 

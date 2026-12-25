@@ -225,8 +225,8 @@ The chord keys (SEL > CHORD on the device, `firmware/src/chord.c`) are two track
 
 With CHRD on, a key, a MIDI note of that track and so the arp's held notes play the chord (at most 4 notes),
 and live recording writes it into one step; MONO / LEGATO / UNISON play its root; a kit (DRUM, SLICE)
-ignores it. Both defaults are 0: nothing changes until CHRD is set. They are the track's, like ARP: a
-sound load (a factory preset, `UP_LOAD`, an audition) keeps them, and motion never records them.
+ignores it. Both defaults are 0: nothing changes until CHRD is set. A sound load (a factory preset, `UP_LOAD`) sets them, like the
+arp: the sound's own, or OFF. Motion never records them.
 **STRUM** (DUELL 1.1 item 144) is the CHORD page's third control: scope 2 slot 27 (see the extension slots table), 0..100 ms between
 the chord's tones, lowest first, 0 = OFF. It acts on a chord that keys or MIDI notes play with the arp not playing (with the arp on, the
 arp sequences the tones; MONO / LEGATO / UNISON play the root alone; sequencer steps play their stored notes together). A note-off before

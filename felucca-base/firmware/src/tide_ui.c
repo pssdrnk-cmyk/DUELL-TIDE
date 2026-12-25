@@ -144,7 +144,7 @@ static const char *tide_tl_keep(track_t *t, uint64_t was, uint32_t len)
         return 0;
     }
     tl_undo_take(t);
-    undo.what |= UNDO_SOUND;
+    undo.what |= UNDO_SOUND | UNDO_ARP;                 /* (End B may have moved the arp's values too) */
     tide_keep_sound(pi);
     ui_message("SOUND KEPT");
     tide_hold_ms(KEEP_SAY_MS);

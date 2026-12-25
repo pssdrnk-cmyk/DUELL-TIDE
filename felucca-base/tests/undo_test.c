@@ -10,6 +10,8 @@
  *   stay     what a load leaves alone the undo leaves alone: DISTANCE after a program change of a factory sound, the arp (its settings, the notes it plays) with MODULES
  *            ARP on KEEPS RUNNING; two program changes in a row on a part with a ducker of its own are one row
  *   play     undone while the sequencer plays parameter locks (REVERB, SUB LEVEL): the lock's step over, the value is the sound's that came back
+ *   lent     a saved sound with a SEQ pattern of its own (the ARP on SEQ; upreset.c ds_seq_lend) and the part's own pattern: the undo of a sound load brings the sound's pattern back with
+ *            it or takes it away with it, and never touches what the player put into the part's own, which the next sound gives back
  *   irq      undo_swap keeps the audio interrupt off for a short time however many locks the part has (host instructions, tests/loadcost_test.c's scale; counted on
  *            Linux only); an interrupt between its interrupts-off windows, more than a step long, leaves the right values; no room for the locks: nothing changes, and
  *            the undo works once there is room
@@ -279,6 +281,7 @@ static void t_paths(void)
         ablocks(40);                                    /* (the engine) */
         (void)morph_ready(0);
         ok &= !morph_b_set(0, XWID(X_SUBLVL), XV(t, X_SUBLVL) > 60 ? 9 : 99) && !morph_b_set(0, XWID(X_CYPAN), 40);
+        (void)morph_b_set(0, P_AGATE, t->p[P_AGATE] > 60 ? 20 : 110);   /* (a value of the arp too, where the morph has one) */
         morph_do(MQ_FADER, 1u, 127u);
         take(t, &a);
         ok &= tl_do(t, TL_KEEP) != 0;
@@ -342,6 +345,142 @@ static void t_paths(void)
     undo_swap();
     ok = back_say(t, &a, &was);
     uk("the editor's patch (a load, then its values), then another load: the undo goes back past both", ok);
+    /* a sound of the editor's library put into the part: the engine, then every value, the arp and the chord keys among them (web/editor/librarian.js) */
+    power_cycle();
+    song.sel = 0;
+    load_new(PL_FAC + DS_SHOW[60]);
+    t->p[P_AMODE] = 2;
+    t->p[P_CHRD] = CH_MIN7;
+    take(t, &a);
+    set_engine_of(t, a.eng == ENGI_WAVE ? ENGI_PHYS : ENGI_WAVE);
+    t->p[P_AMODE] = 0;
+    load_extend(t);
+    t->p[P_CHRD] = 0;
+    load_extend(t);
+    t->p[P_ATK] = 99;
+    load_extend(t);
+    take(t, &was);
+    undo_swap();
+    ok = back_say(t, &a, &was);
+    uk("a library sound put into the part from the editor: undo is the sound before it, with its arp and its chord", ok);
+}
+
+/* a pattern of 16 steps from note n on, LEN len */
+static void pat_of(track_t *t, uint32_t n, uint32_t len)
+{
+    uint32_t i;
+    for (i = 0; i < NSTEP; i++) {
+        memset(&t->step[i], 0, sizeof t->step[i]);
+        t->step[i].time = i < 16u ? ST_NOTE : ST_REST;
+        t->step[i].n = i < 16u;
+        t->step[i].note[0] = (uint8_t)(i < 16u ? n + i : 0);
+        t->step[i].vel = 96;
+    }
+    t->p[P_SLEN] = (int16_t)len;
+    t->p[P_SGATE] = (int16_t)(20 + len);
+}
+static int pat_is(const track_t *t, uint32_t n, uint32_t len)
+{
+    return t->step[0].note[0] == n && t->step[15].note[0] == n + 15u && t->p[P_SLEN] == (int16_t)len && t->p[P_SGATE] == (int16_t)(20 + len);
+}
+static void t_lent(void)
+{
+    track_t *t = &trk[0];
+    const uint32_t S1 = UP_BANK + 1u, S2 = UP_BANK + 2u, OWN = 40u, P1 = 60u, P2 = 80u, EDIT = 30u;
+    uint32_t plain, i, ok;
+    power_cycle();
+    song.sel = 0;
+    load_new(PL_FAC + DS_SHOW[2]);
+    for (plain = 0; plain < DS_N && ds_has_arp(&DS_SOUNDS[DS_SHOW[plain]], 0); plain++) ;
+    plain += PL_FAC;
+    for (i = 0; i < 2u; i++) {                          /* two saved sounds with a pattern of their own */
+        t->p[P_AMODE] = AM_SEQ;
+        pat_of(t, i ? P2 : P1, i ? 7u : 5u);
+        if (up_patch_save_part(0, i ? S2 : S1))
+            printf("undo:   not saved\n");
+    }
+#define START() do { pl_load(plain); t->p[P_AMODE] = 0; pat_of(t, OWN, 16u); undo.keep = 0; } while (0)   /* (not in a row with the check before) */
+    START();
+    sl_load(S1);
+    ok = pat_is(t, P1, 5u) && t->p[P_AMODE] == AM_SEQ;
+    pl_load(plain);
+    ok &= pat_is(t, OWN, 16u) && t->p[P_AMODE] == 0;
+    undo.keep = 0;                                      /* (a value was looked at: no row of loads) */
+    sl_load(S1);
+    ok &= pat_is(t, P1, 5u);
+    uk("a saved sound brings its pattern, the next one gives the part's own back (the lend rule)", ok);
+    undo.keep = 0;
+    pl_load(plain);
+    undo_swap();
+    ok = pat_is(t, P1, 5u) && t->p[P_AMODE] == AM_SEQ;
+    uk("a plain sound after it, undo: the saved sound plays its own pattern again (it was silent, or played the part's)", ok);
+    pl_load(plain);
+    uk("  the next sound gives the part's own back", pat_is(t, OWN, 16u) && t->p[P_AMODE] == 0);
+    START();
+    sl_load(S1);
+    undo_swap();
+    ok = pat_is(t, OWN, 16u) && t->p[P_AMODE] == 0;
+    uk("the saved sound's load undone: the part's own pattern at once", ok);
+    undo_swap();
+    ok = pat_is(t, P1, 5u) && t->p[P_AMODE] == AM_SEQ;
+    pl_load(plain);
+    uk("  .. redone: the sound's; the next sound gives the own back", ok && pat_is(t, OWN, 16u));
+    START();
+    sl_load(S1);
+    undo.keep = 0;
+    sl_load(S2);
+    ok = pat_is(t, P2, 7u);
+    undo_swap();
+    ok &= pat_is(t, P1, 5u);
+    undo_swap();
+    ok &= pat_is(t, P2, 7u);
+    undo_swap();
+    ok &= pat_is(t, P1, 5u);
+    pl_load(plain);
+    uk("two saved sounds with a pattern each: undo and redo bring each its own, the part's own is kept", ok && pat_is(t, OWN, 16u));
+    START();
+    sl_load(S1);
+    undo.keep = 0;
+    pl_load(plain);
+    pat_of(t, EDIT, 12u);                               /* the player plays another one in */
+    undo_swap();
+    ok = pat_is(t, P1, 5u);
+    pl_load(plain);
+    uk("the part's own changed after the load, undo: the sound's pattern; what the player changed comes back with the next sound", ok && pat_is(t, EDIT, 12u));
+    START();
+    sl_load(S1);
+    pat_of(t, EDIT, 12u);                               /* the sound's pattern changed by hand: the player's from here on */
+    undo_swap();
+    ok = pat_is(t, EDIT, 12u) && t->p[P_AMODE] == 0;
+    uk("the sound's pattern changed by hand, undo: the change stays on the part", ok);
+    START();
+    sl_load(S1);
+    ok = tl_do(t, TL_RIGHT) != 0 && !pat_is(t, P1, 5u);
+    undo_swap();
+    ok &= pat_is(t, P1, 5u);
+    pl_load(plain);
+    uk("a SEQ tool on the sound's pattern, undone: the pattern as it was, still the sound's", ok && pat_is(t, OWN, 16u));
+    START();
+    t->p[P_SQNT] = 1;
+    sl_load(S1);
+    undo.keep = 0;
+    pat_load(t, 5u);
+    ok = !pat_is(t, P1, 5u);
+    undo_swap();
+    ok &= pat_is(t, P1, 5u);
+    pl_load(plain);
+    uk("a pattern loaded over the sound's, undone: the same, QUANTIZE too", ok && pat_is(t, OWN, 16u) && t->p[P_SQNT] == 1);
+    t->p[P_SQNT] = 0;
+    START();
+    sl_load(S1);
+    undo.keep = 0;
+    pl_load(plain);
+    pat_load(t, 5u);                                    /* (a row of two loads) */
+    undo_swap();
+    ok = pat_is(t, P1, 5u) && t->p[P_AMODE] == AM_SEQ;
+    pl_load(plain);
+    uk("a sound and a pattern in a row, undone: the saved sound with its pattern; the part's own after it", ok && pat_is(t, OWN, 16u));
+#undef START
 }
 
 static void t_stay(void)
@@ -689,6 +828,7 @@ int main(void)
     t_pairs();
     t_saved();
     t_paths();
+    t_lent();
     t_stay();
     t_play();
     t_irq();
