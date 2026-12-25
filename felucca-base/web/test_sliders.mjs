@@ -184,6 +184,24 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.wrong === "", `editor: three FM6 undos at once put every byte back (wrong: ${r.wrong})`);
   ok(/refused the FM6 voice/.test(r.refused), `editor: an FM6 undo the unit refuses says so, not "Undone" (${r.refused})`);
 }
+{   // a held Ctrl+Z over a SOURCE change and voice edits after it: the SOURCE (another voice) goes back last and no voice write lands on top of it
+  for (const closed of [false, true]) {
+    const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, m = app.mock, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), col = document.querySelectorAll('.col')[0];
+      const { P_E0 } = await import('/editor/layout.js'), SRC = P_E0 + 7;
+      app.setPartTab(0, 'fx'); u.writeParam(0, SRC, 1); await u.idle(); app.opsOpen[0] = true; app.setPartTab(0, 'engine');
+      for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+      const rd = async () => (await u.readFm6(0)).join(), before = await rd(), ev = (el, v, t) => { el.value = String(v); el.dispatchEvent(new Event(t, { bubbles: true })); };
+      app.undo.clear();
+      ev([...col.querySelectorAll('input[type=range]')].find((x) => x.getAttribute('aria-label') === 'SOURCE'), 4, 'input'); await u.idle(); await app.fm6[0].reload();
+      const alg = col.querySelector('select[aria-label=Algorithm]'); ev(alg, (+alg.value + 1) % 32, 'change'); await u.idle();
+      const op = col.querySelector('.opgrid section input[type=range]'); ev(op, +op.value > +op.min + 3 ? +op.value - 3 : +op.value + 3, 'input'); await u.idle();
+      const n = app.undo.list.length; if (${closed}) app.setPartTab(0, 'fx');
+      u.link.delay = 20; await Promise.all(Array.from({ length: n }, () => app.doUndo())); await u.idle(); u.link.delay = 0;
+      return JSON.stringify({ n, source: m.parts[0].p[SRC], voice: (await rd()) === before });
+    })()`));
+    ok(r.n === 3 && r.source === 1 && r.voice, `editor: held Ctrl+Z puts SOURCE and voice back, voice editor ${closed ? "closed" : "open"} (${JSON.stringify(r)})`);
+  }
+}
 {   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
   const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
     app.setGlobalTab('midimap', true); await sleep(300);

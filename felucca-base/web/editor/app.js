@@ -162,12 +162,9 @@ async function undoWrite(where, id, v) {
   else if (where === 0 || where === 1) u.writeParam(where, id, v);
   else if (where === "g") u.writeGlobal(id, v);
   else if (where === "m") await u.setMenu(id, v);
-  else if (where === "f0" || where === "f1") await undoFm6(+where[1], id, v);
+  else if (where === "f0" || where === "f1") await undoFm6Byte(+where[1], id, v);
 }
-// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does).
-// One after the other (a held Ctrl+Z): two that read the voice at once would each write it back without the other's byte
-let fmUndo = Promise.resolve();
-const undoFm6 = (p, i, v) => (fmUndo = fmUndo.catch(() => {}).then(() => undoFm6Byte(p, i, v)));
+// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does)
 async function undoFm6Byte(p, i, v) {
   const u = app.unit, ed = app.fm6[p];
   if (ed?.voice) ed.setByte(i, v);
@@ -178,7 +175,11 @@ async function undoFm6Byte(p, i, v) {
   }
   await u.idle();
 }
-async function doUndo(where = null) {
+// One UNDO after the other (a held Ctrl+Z): a later step (the FM6 SOURCE) must not go out ahead of voice bytes still waiting, which would put the other voice back over it, and two bytes
+// read at once would each write the voice back without the other's. An entry leaves the history only when its turn comes, so a sound loaded meanwhile drops the ones still waiting
+let undoing = Promise.resolve();
+const doUndo = (where = null) => (undoing = undoing.then(() => undoOne(where)));
+async function undoOne(where) {
   try {
     const e = await app.undo.undo(undoWrite, where);
     say(e ? `Undone: ${e.label ?? describeUndo(e.items[0])}.` : "Nothing to undo.", e ? "good" : "warn"); app.refresh();
