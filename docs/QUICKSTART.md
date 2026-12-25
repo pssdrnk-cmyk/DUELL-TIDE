@@ -32,10 +32,9 @@ Turn **SELECT** (or press **OCT+** / **OCT-**) to go through it; on the two ques
   - With KNOB ACCELERATION on, a fast turn loads only the sound where it stops.
   - **Hold OCT- and turn PRESETS to undo the last load** (the same again puts it back; "NOTHING TO UNDO" says there is none).
   - **A change of the sound drops what you turned on the one before and did not save**, its arp and its chord too; the undo brings it back. LEVEL, PAN, MUTE and the pattern (steps, LENGTH, DIVISION, SWING, GATE, QUANTIZE) are the part's and stay. GLO > MODULES, ARP on KEEPS RUNNING keeps the arp and the chord.
-  - It works on the pages where PRESETS loads a sound.
+  - It works on the pages where PRESETS loads a sound, on AUTO TIDE and TIDE SETTINGS too (there OCT- plus knobs 1 to 4 is TIDE's own reset).
   - It does not work in PERFORM, a dialog or the menu.
   - It does not work on the SAVE list and action pages (PATTERNS, MULTIS).
-  - It does not work on the TIDE pages, where OCT- plus a knob is TIDE's own reset.
   - A sound brings its own loudness (its **PATCH LEVEL**, saved with the patch, on EDIT > VOICE 2/2 knob 4).
   - Your volume on the mixer (the **LEVEL** cards of the GLO MIXER page, and MIDI CC7) is yours: loading a sound never changes it, and a multi remembers it.
   - The part plays at the patch level and the level together.
@@ -61,7 +60,7 @@ Hold **HOME**. Five tabs:
 - **SYSTEM** (RESTORE LAST, BUTTON MAP, USB AUDIO, GUIDE, ABOUT, DELETE ALL MY SOUNDS, ERASE DATA)
   - **USB AUDIO** (OFF at first): with OFF the FM-1 shows up on the computer as a MIDI device only, so the editor, the installer and MIDI work and no audio is streamed over the cable (the jacks sound the same). Turn it ON to record the FM-1 over USB. A change makes the unit leave the USB bus for a moment and come back.
 
-Turn **SELECT** to go from row to row (on through the tabs). Turn any knob or press OCT+ / OCT- to change the value. HOME closes it. A tab with more rows than fit shows a second page (1/2 at the bottom right). INITIALIZE SOUND, CLEAR LEARNED, DELETE ALL MY SOUNDS and ERASE DATA ask first.
+Turn **SELECT** to go from row to row (on through the tabs). Turn any knob or press OCT+ / OCT- to change the value. HOME closes it. A tab with more rows than fit shows a second page (1/2 at the bottom right). INITIALIZE SOUND, CLEAR LEARNED, DELETE ALL MY SOUNDS and ERASE DATA ask first. BUTTON MAP and ERASE DATA open with OCT+ only; the bottom line says so.
 
 Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only while you record on the sequencer pages), USB AUDIO OFF, and MULTI LOAD keeps your play mode (loading a multi keeps your PLAY MODE, XFADE and SPLIT; set it to take the multi's).
 
@@ -71,13 +70,13 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 1. Turn **PRESETS** to hear sounds. Turn **ALGORITHM** to select part 2 and load another.
 2. On TIDE SETTINGS, the PLAY MODE row, try DUEL, STEREO, LAYER.
 3. Press **HOME** for the first page: the sound you hear, by name, with its waves.
-   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB, an ATMOS sound the four of its place (rain has AMOUNT, CLOSE, SIZE and WIND).
+   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and SAT (its SATURATION), a pad CUTOFF, DRIFT, ATTACK and REVERB, an ATMOS sound the four of its place (rain has AMOUNT, CLOSE, SIZE and WIND).
    - Hold **OCT-** and turn a knob: that value goes back to how the sound was loaded.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
    - **MORPH is on the next page, AUTO TIDE:** knob 1 moves the sound from A to B by hand (two steps a click).
    - **Back to the original:** on AUTO TIDE hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops. Your knob edits stay.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
-   - The middle selects both parts (the knobs are CUTOFF, DRIVE, DELAY and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
+   - The middle selects both parts (the knobs are CUTOFF, SAT, DELAY and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
    Tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has eight rows:
    - STYLE, MODE, ARC, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.

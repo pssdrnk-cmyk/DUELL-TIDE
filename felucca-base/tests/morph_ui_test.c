@@ -1048,11 +1048,18 @@ static void t_home1(void)
 #if TIDE_HOME
     trk[0].p[P_DIST] = 12; trk[1].p[P_DIST] = 33;
     trk[0].p[P_REV] = 21; trk[1].p[P_REV] = 44;
+    {   /* (the names the page draws, as the texts below say them) */
+        static const char *const NM[4] = {"CUTOFF", "SAT", "DELAY", "REVERB"};
+        uint32_t k, ok = 1;
+        for (k = 0; k < 4u; k++)
+            ok &= str_eq(HM_CTL[home_ctl(0, k)].name, NM[k]);
+        expect("HOME with BOTH: the four knobs are called CUTOFF, SAT, DELAY, REVERB", ok);
+    }
     turn_ui(EN_K1, 3);
     turn_ui(EN_K2, 2);
     turn_ui(EN_K3, -4);
     turn_ui(EN_K4, 5);
-    expect("HOME with BOTH: CUTOFF, DRIVE, DELAY, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
+    expect("HOME with BOTH: CUTOFF, SAT, DELAY, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
            trk[0].p[P_DIST] == 14 && trk[1].p[P_DIST] == 35 && trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && trk[0].p[P_REV] == 26 && trk[1].p[P_REV] == 49 &&
            trk[0].p[P_FREEB] == 10 && trk[1].p[P_FREEB] == 20 && trk[0].p[P_REL] == 55 && trk[1].p[P_REL] == 66);
     SEL_BOTH = 0;
@@ -1113,7 +1120,7 @@ static void t_home1(void)
         for (q = 0; q < 2u; q++)
             for (k = 0; k < 4u; k++)
                 ok &= trk[q].p[ID[k]] == H1_LOADED(q, ID[k]);
-        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, DELAY and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
+        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, SAT, DELAY and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
         SEL_BOTH = 0;
     }
 #else

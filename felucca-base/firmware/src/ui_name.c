@@ -347,8 +347,10 @@ static void name_input(uint32_t notes, uint32_t oct)
             uint32_t trk2 = nm.slot;
             name_close();
             confirm_open(CF_SAVE_OVER, trk2);
+            ui_message("CANCELLED");                   /* (the rename; the dialog asks on) */
         } else {
             name_close();                              /* cancel: nothing written, back to the page */
+            ui_message("NOT SAVED");
         }
     }
 }

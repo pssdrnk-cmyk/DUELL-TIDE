@@ -1328,6 +1328,8 @@ static void k1_line(const char *label, const char *value, const char *unit, cons
     if (after && after[0]) {
         if (!after_r)
             cv_text_on(x + UT_A_K1_AFTER_GAP, ty, &AF_S, after, ac, T_BG);
+        else if (after[0] == '[')                        /* (a button and what it does, flush right: PARAMETER LOCKS) */
+            cv_free_hint(UT_A_K1_R - head_hint_w(after, 200), ty, after, ac, T_BG, 200);
         else {                                           /* (flush right if it fits) */
             const int32_t room = UT_A_K1_R - (x + UT_A_K1_AFTER_GAP);
             k1_short(sb, room);

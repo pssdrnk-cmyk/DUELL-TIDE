@@ -40,7 +40,7 @@ export const PART = {
   30: ["DIVISION", "Length of one step as a note value of the tempo."],
   31: ["SWING", "Delays every second step of the pattern."],
   32: ["GATE", "Length of each step's note."],
-  33: ["SATURATION", "The SATURATOR's drive: warm distortion of the part before its effects. 0 is off."],
+  33: ["SATURATION", "Warm distortion of the part before its effects (SAT on the unit's first page). 0 is off."],
   34: ["CHORUS", "How much of the part goes to the chorus (shared by both parts)."],
   35: ["DELAY", "How much of the part goes to the delay (shared by both parts)."],
   36: ["REVERB", "How much of the part goes to the reverb (shared by both parts)."],
@@ -125,7 +125,7 @@ export const XPART = {
   13: ["CURVE", "Shape of the rise and fall: negative bends one way, positive the other, 0 is straight."],
   14: ["SYNC", "ON: RISE and FALL are note values of the tempo."],
   // DUELL 1.1 (EDITOR_PROTOCOL.md, "DEST cards, LFO LEVEL"): the depth cards of the DEST pages and the LFOs' LEVEL. Each card sits in the box of its source; its label names the destination.
-  15: ["SATURATION", "How far the AMP ENV moves SATURATION (the SATURATOR's DRIVE)."],
+  15: ["SATURATION", "How far the AMP ENV moves SATURATION (SAT on the unit's first page)."],
   16: ["FILTER BLEND", "How far the FILTER ENV moves FILTER BLEND (the mix of the two filters)."],
   17: ["FILTER DRIVE", "How far the FILTER ENV moves FILTER DRIVE."],
   18: ["MULTI RES", "How far the FILTER ENV moves MULTI FILTER's resonance."],
