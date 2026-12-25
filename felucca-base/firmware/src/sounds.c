@@ -43,6 +43,7 @@ _Static_assert(sizeof(ds_sound_t) == 12, "ds_sound_t");
 #define DSF_ARP 2u               /* sets the arp (a pair in P_AMODE .. P_AORDER) */
 #define DSF_KEYS 4u              /* sets the chord keys (a pair in P_CHRD, P_VOIC; never a scale: it is the instrument's, core.h): lent like the arp (ui.c ds_keys) */
 #define DSF_TEXT 8u              /* an FX sound that is a texture or a drone (duell_sounds.py text=True): TIDE's JOURNEY family TEXT (tide_ui.c fam_of_sound); an FX without it is a one-shot */
+_Static_assert(DSF_TEXT < 16u, "ds_sound_t.flags holds four");
 #include "duell_sounds.h"
 #define DS_NAME(s) (DS_NAMES + (s)->name_at)
 _Static_assert(sizeof DS_NAMES <= UINT16_MAX, "duell_sounds.h: the names fit ds_sound_t.name_at");

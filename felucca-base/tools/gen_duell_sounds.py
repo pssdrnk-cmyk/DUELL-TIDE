@@ -653,7 +653,7 @@ def main(argv):
     check_pin(sounds, lst, engines)
     if len(argv) > 1 and argv[1] != "--check":
         n, packed_bytes = emit(argv[1], sounds, lst, engines, cats, idname)
-        size = packed_bytes + len(sounds) * (12 + 4) + sum(len(s["name"]) + 1 for s in sounds) + NENG_TABLE + 1
+        size = packed_bytes + len(sounds) * 12 + sum(len(s["name"]) + 1 for s in sounds) + NENG_TABLE + 1
         print(f"gen_duell_sounds: {len(sounds)} sounds, {n} pairs, ~{size} B flash -> {argv[1]}")
     else:
         table(sounds, lst, engines)
