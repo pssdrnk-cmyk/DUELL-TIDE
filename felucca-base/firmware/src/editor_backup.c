@@ -123,7 +123,7 @@ static uint32_t ed_bk_mul_trim(uint8_t *b)
     for (h = 0; h < 2u; h++, at += l) {
         l = mu_rd16(b + 4 + 2u * h);
         if (l && ed_bk_rec_ok(b + at, l)) {
-            memmove(b + to, b + at, l);
+            mu_move(b + to, b + at, l);
             to += l;
         } else
             b[4 + 2u * h] = b[5 + 2u * h] = 0;
