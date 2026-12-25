@@ -432,7 +432,7 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
     p = fm1_audio_pending();
 #if DUELL_BENCH
     if (bench_tl_on && (p & FM1_AUDIO_HALF))            /* (bench builds only, bench suite stage 1: the timeline's due events into the MIDI-in ring, */
-        bench_half();                                   /* before the clock starts: the half's own figure does not count it; src/bench.c) */
+        bench_half();                                   /* before the clock starts: the half's own figure does not count it; src/bench_con.c) */
 #endif
     t0 = fm1_ticks();
     t5_nested_ticks = 0;

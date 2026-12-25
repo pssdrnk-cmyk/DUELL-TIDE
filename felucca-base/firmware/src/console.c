@@ -555,7 +555,7 @@ static void con_exec(const char *p)
 #endif
 #if DUELL_BENCH
     else if (con_word(&p, "bench"))
-        bench_con(p);                                  /* (bench builds only: src/bench.c, the bench suite's words) */
+        bench_con(p);                                  /* (bench builds only: src/bench_con.c, the bench suite's words) */
 #endif
 #if DUELL_TEST_MODE
     else if (con_word(&p, "mload"))

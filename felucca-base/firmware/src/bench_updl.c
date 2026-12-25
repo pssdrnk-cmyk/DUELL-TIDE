@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Bench builds only (bench.c `bench updl`, tools/tide_measure.py, jam_dev.py measure): the way back from the bench build to the normal firmware.
+/* Bench builds only (bench_con.c `bench updl`, tools/tide_measure.py, jam_dev.py measure): the way back from the bench build to the normal firmware.
  * The bench build is made without the updater (FELUCCA_OTA=0: it does not fit the app slot with it), so it cannot stage the update loader itself. But the
  * normal firmware that installed it DID stage the package's Felucca update loader at OTA_AREA (ota.c, 0xE0000, JLFS head "LOADER.BIN" + the loader), and a
  * build without the updater never erases that area (ota_boot_cleanup is the updater's). The loader erases only its record (0xE4F00) when it is done, so the loader

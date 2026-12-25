@@ -817,8 +817,8 @@ static void bench_open(void);
 static void bench_draw(void);
 static int bench_input(uint32_t pressed, uint32_t notes);   /* ui_input.c, first: 1 = the BENCH screen took the frame */
 static uint8_t bench_bopen __attribute__((section(".bench_bss")));   /* 1: budget.c budget_poll gives no numbers (bnotes 0: the budget off), the cost rows */
-static uint32_t bench_mono_seed __attribute__((section(".bench_data"))) = 0x1234567u;   /* voice.c mono_play's start-phase seed, at file level in bench builds (the reset: bench.c) */
-static void bench_con(const char *args);                    /* console.c: the console word `bench ...` (stage 1: src/bench.c) */
+static uint32_t bench_mono_seed __attribute__((section(".bench_data"))) = 0x1234567u;   /* voice.c mono_play's start-phase seed, at file level in bench builds (the reset: bench_con.c) */
+static void bench_con(const char *args);                    /* console.c: the console word `bench ...` (stage 1: src/bench_con.c) */
 static void bench_half(void);                               /* audio.c, bench builds only: the start of a half (the timeline player) */
 static volatile uint8_t bench_tl_on __attribute__((section(".bench_bss")));   /* 1: a timeline test is running (audio.c calls bench_half then) */
 #endif

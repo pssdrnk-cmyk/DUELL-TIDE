@@ -21,7 +21,7 @@
                                                            every frame follows the one before: zero breaks proves the recorder end to end
 
 The unit is driven over its USB serial console (bench builds present it whatever MENU > USB SERIAL says): the runner sends the console
-words `bench ...` (firmware/src/bench.c), the unit plays the test itself on its own audio clock and answers with one result line
+words `bench ...` (firmware/src/bench_con.c), the unit plays the test itself on its own audio clock and answers with one result line
 ("BT,..."). Standard library only (termios on macOS / Linux, the COM driver through ctypes on Windows). Hands off the unit while it runs; turn MASTER down.
 
 A suite is a plain text file (tools/bench_suites/*.txt), one test after another, times in seconds from the test's start:
@@ -38,8 +38,8 @@ A suite is a plain text file (tools/bench_suites/*.txt), one test after another,
   tail 5       measure 1.0 12.0      the test ends 5 s after its last event; the CPU window (default: all)
   expect  exact|close|report         how a later comparison judges it (stage 3; recorded only)
   soak    600 repeat M07-CYCLE       the block repeated for 600 s            check 60     the RAM check and counters every 60 s
-  sound 1 ANALOG DEAR|N / mods SENDS OFF / bypass g REV ON / master COMP 4 / morph 1 OFF|ON|ROLL S A|FADER N / keysense OFF|VEL|AT|BOTH   (item 105, the COST-CAL words: bench.c bench_con_cal)
-  tide wash 2 / tide force 2 60 0 / tide glide on 0   (audit A01, TIDE's audio DSP: bench.c bench_con_tide, tools/bench_suites/TIDE-DSP.txt) and, in a test, `report tide`: after the result the stage timers
+  sound 1 ANALOG DEAR|N / mods SENDS OFF / bypass g REV ON / master COMP 4 / morph 1 OFF|ON|ROLL S A|FADER N / keysense OFF|VEL|AT|BOTH   (item 105, the COST-CAL words: bench_con.c bench_con_cal)
+  tide wash 2 / tide force 2 60 0 / tide glide on 0   (audit A01, TIDE's audio DSP: bench_con.c bench_con_tide, tools/bench_suites/TIDE-DSP.txt) and, in a test, `report tide`: after the result the stage timers
                                      of `tide state` are read into the p1_* / p2_* columns (what tools/tide_measure.py reads)
   tune    slack 10443 | calm 2500 | pause off | lrun 4 | vrun 1 | vwin 8 2000 | floor 0 | core1 off|on     (BENCHT2 and later; vwin and floor BENCHT3; core1 BENCHV3: core 1 treated as down, core 0 plays part 2, the budget has the one-core numbers, tc column 1, no power-cycle) the runner's margin settings for this test (`bench slack ...`); the unit puts them back at the next `bench reset`
   ref     41.8 62.2                  (BENCHT3) the CPU average and peak the same test gave in an earlier build; the summary prints them beside this run's
@@ -840,7 +840,7 @@ TIDE_COLS = ["tide_wash", "tide_glide", "tide_two", *[f"p{p}_{k}" for p in (1, 2
 
 
 def tide_report(unit):
-    """(audit A01, a test with `report tide`) the unit's TIDE stage timers right after the result: the columns of TIDE_COLS (bench.c bench_con_tide `state`)"""
+    """(audit A01, a test with `report tide`) the unit's TIDE stage timers right after the result: the columns of TIDE_COLS (bench_con.c bench_con_tide `state`)"""
     out = {}
     for ln in unit.lines_of("bench tide state"):
         f = ln.strip().split(",")
@@ -897,9 +897,9 @@ def run_test(unit, test, soak_override, base, after_run=None, recorder=None, out
             rep = unit.ok("bench " + word)
         except RuntimeError as e:
             if "unknown word" in str(e) and word.split()[0] in ("sound", "mods", "bypass", "master", "morph", "keysense"):
-                raise RuntimeError(f"{word}: this bench build has no COST-CAL words (DUELL 1.1 item 105, firmware/src/bench.c): {e}")
+                raise RuntimeError(f"{word}: this bench build has no COST-CAL words (DUELL 1.1 item 105, firmware/src/bench_con.c): {e}")
             if "unknown word" in str(e) and word.split()[0] == "core1":
-                raise RuntimeError(f"{word}: this bench build has no `core1 off|on` (BENCHV3 or newer, DUELL 1.1 item 112, firmware/src/bench.c): {e}")
+                raise RuntimeError(f"{word}: this bench build has no `core1 off|on` (BENCHV3 or newer, DUELL 1.1 item 112, firmware/src/bench_con.c): {e}")
             if "unknown word" in str(e) and word.split()[0] in ("slack", "calm", "pause", "lrun", "vrun", "vwin", "floor"):
                 raise RuntimeError(f"{word}: this build has no runtime switches (BENCHT3 or newer needed for vwin and floor, BENCHT2 for the others): {e}")
             raise

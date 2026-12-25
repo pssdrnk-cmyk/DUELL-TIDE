@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 OSCILL/R (DUELL). Part of DUELL, a modified version of Felucca.
-"""Host test of the measurement kit (audit A01 / Q14): tools/gen_measure_suites.py, the suites TIDE-DSP and PHYS-MODELS, the bench words `tide ...` and the stage timers (src/bench.c, run
+"""Host test of the measurement kit (audit A01 / Q14): tools/gen_measure_suites.py, the suites TIDE-DSP and PHYS-MODELS, the bench words `tide ...` and the stage timers (src/bench_con.c, run
 here through the host twin build/host/bench_sim --serve), bench_run.py's `report tide` columns and tools/tide_measure.py's analysis. The twin's clock does not move, so its timer figures are 0:
 what is checked is the structure (which stage ran how often in which scene), the suites and the analysis on rows made up with known figures."""
 import glob

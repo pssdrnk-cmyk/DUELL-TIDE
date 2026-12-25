@@ -4,7 +4,7 @@
 """Writes the two bench suites of the measurement kit (tools/tide_measure.py, `jam_dev.py measure`, docs/TESTING.md):
 
   tools/bench_suites/TIDE-DSP.txt      audit A01: what TIDE's audio DSP (the spectral valley, the wash, the voices' dip, FM6's bridge) costs on the unit, on core 0 and on core 1,
-                                       and whether a heavy TIDE scene stays inside the two-core deadline. Needs a bench build with the `tide` words (bench.c bench_con_tide).
+                                       and whether a heavy TIDE scene stays inside the two-core deadline. Needs a bench build with the `tide` words (bench_con.c bench_con_tide).
   tools/bench_suites/PHYS-MODELS.txt   audit Q14: the cost of one more PHYS note by model (MODAL, STRING, MEMB, SYMP): every factory PHYS sound with 1 and 3 keys, one core, as COST-CAL1.
 
   python3 tools/gen_measure_suites.py            write both
