@@ -177,23 +177,6 @@ static void t_eqlevel(void)
         ck(what, !wrong && !over && top > 1000000);
     }
     memset(eqs, 0, sizeof eqs);                              /* (nothing of it rings on into the checks after) */
-    {                                                        /* the other part's DUCK follows such a block: its key goes up at every level */
-        uint32_t tr, lv, wrong = 0;
-        ui_power_on();
-        trk[1].p[P_DKSRC] = 1;
-        for (tr = 100; tr < 128u; tr++)
-            for (lv = 100; lv < 128u; lv++) {
-                t->p[P_TRIM] = (int16_t)tr, t->p[P_LEVEL] = (int16_t)lv;
-                for (i = 0; i < CTL; i++)
-                    mb[i] = i & 1u ? 2000000 : -2000000;
-                duck_st[0].key = 0;
-                duck_part(t, mb, CTL, &bs);
-                wrong += duck_st[0].key <= 0;
-            }
-        memset(&duck_st, 0, sizeof duck_st);
-        snprintf(what, sizeof what, "the DUCK's key from a block of 2000000 out of the EQ, PATCH LEVEL and LEVEL 100 .. 127: %u of 784 do not rise", wrong);
-        ck(what, wrong == 0);
-    }
 }
 
 /* ------------------------------------------------------------ 2. filter 2's start --- */

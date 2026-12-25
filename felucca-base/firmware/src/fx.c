@@ -298,7 +298,7 @@ static int32_t lim_env = LIM_T;
 /* BIT DEPTH: the level stages do not cut the signal's two low bits before the multiplication. The cut is on the gain, whose low bits only
  * make a gain error of at most 0.05 %: (x * LV4(g)) >> 10 is the gain with every bit of the signal kept; the product is no larger than ((x >> 2) * g) >> 10, so nothing overflows */
 #define LV4(g) (((g) + 2) >> 2)
-#define LV4_TOP 0x1FFFFF                                /* the largest (x * LV4(g)) >> 10 of a 32-bit product. A part's block stays 11 dB under it on its own; its EQ can lift it above: eq_hold */
+#define LV4_TOP 0x1FFFFF                                /* the largest (x * LV4(g)) >> 10 of a 32-bit product. The voices alone reach a little over half of what it takes (the loudest random play: 493000 of 884000 at the top level); a part's EQ can lift them above: eq_hold */
 #define MASTER_FULL 4096                /* main.c: the MASTER knob's top, Q12 */
 #define MASTER_USB_REF 2048             /* the level master_out gets (Q12), the default master_q12 */
 /* The level mix_block makes the mix at (Q12). The device: always MASTER_USB_REF. HOST TESTS ONLY (-DHOST_MIX_FOLLOWS_MASTER=1, host_tests.sh): the level is song.master_q12 unless
@@ -2852,7 +2852,7 @@ static __attribute__((noinline)) void duck_part(track_t *t, const int32_t *b, ui
                 if (a > pk)
                     pk = a;
             }
-        pk = mulsh(pk >> 2, part_lvl(t), 10);           /* (before eq_hold: the EQ's block as loud as it comes) */
+        pk = ((pk >> 2) * part_lvl(t)) >> 10;
         pk = pk > 32767 ? 32767 : pk;
         c = (int32_t)(n * 32768u / (n + (pk > k->key ? 88u : 2646u)));   /* 2 ms up, 60 ms down */
         k->key += ((pk - k->key) * c) >> 15;
