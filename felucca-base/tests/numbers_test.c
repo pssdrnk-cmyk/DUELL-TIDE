@@ -551,8 +551,8 @@ static void t_save(void)
     song.sel = 1; sl_load(OWN_SLOT[1]);
     song.sel = 0;
     ask();
-    ok &= !ui.confirm && str_eq(ui.msg, "SAME SLOT");
-    nk("   one saved, one not: U2 + U28; the same saved sound on both: SAME SLOT", ok);
+    ok &= !ui.confirm && str_eq(ui.msg, "SAME SOUND: PICK A PART");
+    nk("   one saved, one not: U2 + U28; the same saved sound on both: SAME SOUND: PICK A PART", ok);
     SEL_BOTH = 0;
     song.sel = 0;
     pl_load(PL_FAC + 5u);

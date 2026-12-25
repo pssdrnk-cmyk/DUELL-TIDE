@@ -402,9 +402,6 @@ static void head_page_title(char *tb, uint32_t *pi)
 static int head_ab_on(void)
 {
     const page_t *pg = cur_page();
-#ifdef DUELL_TEST_NO_AB
-    return 0;                                          /* (for a check that renders the pages with the letter off, to tell its change from any other in the header; no test sets it today) */
-#endif
     if (ui.menu || ui.confirm || ui.uboot || ui.guide || name_on() || seq_counting())
         return 0;
     if (ui.layer)
@@ -753,9 +750,7 @@ static uint8_t card_mot_next, card_mot;
 /* An INAPPLICABLE card a control that does nothing for the current
  * selection is NOT DRAWN: no card, and its knob does nothing and says nothing (ui_input.c: card_hidden_vp). On a parameter page the cards that
  * show then close the gap (CONTROLS MOVE LEFT, below: K1..Kn address the n-th card shown; the QUICK layers keep fixed knobs). ONE mechanism: draw_column_hide(c) (below draw_column); the
- * predicate for a parameter's card is card_hidden_vp (below). card_why_next is no reason any more: it is the CLK card's state line only
- * (the source an external or AUTO clock plays on, clock_why). */
-static const char *card_why_next;
+ * predicate for a parameter's card is card_hidden_vp (below). */
 static uint8_t card_hide_next;
 static const char *quick_label(const page_t *pg, uint32_t s);   /* (ui_layer.c: QUICK EDIT's CUT 1 RES 1 CUT 2 RES 2) */
 static uint8_t card_ctr_next;                           /* the next draw_column's gauge fills from the CENTRE (a true bipolar value: OFFSET, TUNE, FDBK, BLEND; ratio 0..1000 with 500 = zero); cloud job H */
@@ -878,7 +873,7 @@ static uint8_t k1_after_r;
 /* THE A-B RAIL. Knob 1's line on MORPH and AUTO TIDE shows the fader as a rail
  * instead of a word: the letter A, a 4 px track, the letter B. Each part knob 1 moves has its own track (two stacked, part 1 above, when ALGORITHM is in the middle),
  * filled in its one colour (part_col: its A end's, never drifting with the fader) from A to where its fader is (the card bars' track colour under it). A letter is white while the parts shown sit at that end, the selected part's colour while
- * the glide goes there (AUTO TIDE running or a twist building up), else grey. The track is 56 px; only a text at the line's right end too long for that makes it shorter (down to 40 px).
+ * the glide goes there (AUTO TIDE running or a twist building up), else grey. The track is 56 px; only a text at the line's right end too long for that makes it shorter (down to 39 px).
  * Set by draw_columns (MORPH) and tide_columns (AUTO TIDE) for the next knob-1 line only: k1_rail the parts (bit k), k1_rail_to 1 A, 2 B, 0 neither */
 static uint8_t k1_rail, k1_rail_to;
 static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (its A end's, as the capsule at A), whatever the fader: the rail's fill, its lit letter and the waves sign never drift toward B's colour */
@@ -889,7 +884,11 @@ static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (
 #define RAIL_GAP 2                                      /* between two tracks */
 #define RAIL_LG 5                                       /* a letter -> the track */
 #define RAIL_MAX 56                                     /* (fixed, so B never moves with the text's bar count) */
-#define RAIL_MIN 40
+#define RAIL_MIN 39                                     /* (the widest name of the factory sounds, "#156 GLASS SHARDS", still fits beside it) */
+static int32_t k1_rail_room(void)                       /* the widest text the line's right end takes beside the rail at its shortest */
+{
+    return UT_A_K1_R - UT_A_K1_AFTER_GAP - UT_A_K1_LBL_X - RAIL_MIN - 2 * RAIL_LG - text_w(&AF_S, "A") - text_w(&AF_S, "B");
+}
 static uint32_t k1_rail_key(void)
 {
     return k1_rail ? k1_rail * 7u + k1_rail_to * 131u + song.sel * 65537u + morph_fader_of(0) * 257u + morph_fader_of(1) * 33023u + 0x5A11u : 0u;
@@ -1283,13 +1282,37 @@ static void card_t4_paint(uint32_t c, int32_t gw, int32_t gh, const char *label,
 /* TEMPLATE 9 (grid_on 16): the knob-1 LINE of the area page, on the canvas of rows UT_A_K1_Y .. + UT_A_K1_H (240 wide; begun by the caller). No card, no bar, everything on ONE baseline UT_A_K1_BASE, left aligned:
  * the numbered dot 1 and the label (S, T_MID; hot: the accent), the value (S, its colour vc) UT_A_K1_VAL_GAP after the label, its unit (white: "/16" with no space, any other unit one space after it),
  * then the text `after` (S, colour ac): UT_A_K1_AFTER_GAP after the value, or (after_r) flush right ending at UT_A_K1_R; a right text that would touch the value is not drawn */
+static void k1_short(char *s, int32_t room)              /* TRAVEL's "TO #84 TUBE BELLS  3/16" made to fit: it drops "TO ", then one space before the bar count, then the count, and keeps the sound's number and name; any other text stays */
+{
+    uint32_t i, cut = 0;
+    if (text_w(&AF_S, s) > room && s[0] == 'T' && s[1] == 'O' && s[2] == ' ' && s[3] == '#')
+        str_cpy(s, s + 3, 32);
+    if (text_w(&AF_S, s) <= room || s[0] != '#')
+        return;
+    for (i = 0; s[i]; i++)
+        cut = s[i] == ' ' && s[i + 1] == ' ' ? i : cut;
+    if (cut) {
+        str_cpy(s + cut, s + cut + 1u, 32u - cut);
+        if (text_w(&AF_S, s) > room)
+            s[cut] = 0;
+    }
+}
 static void k1_line(const char *label, const char *value, const char *unit, const char *after, uint16_t vc, uint16_t ac, int after_r, int hot)
 {
     int32_t base = UT_A_K1_BASE - UT_A_K1_Y, ty = UT_TY(S, base), x = UT_A_K1_LBL_X;
     uint16_t lc = hot ? T_ACCENT : grid_mot ? T_THEME : T_MID;
+    char sb[32];                                         /* the right text, shortened */
+    str_cpy(sb, after && after_r ? after : "", sizeof sb);
     if (k1_rail) {                                       /* the A-B rail in the label's and the value's place (the dot keeps the knob's number) */
+        const int32_t most = k1_rail_room();
+        if (text_w(&AF_S, sb) > most) {                  /* (too wide beside the shortest rail: shortened for the full one; a name wider than that shortens the rail, and one still too wide loses its last letters) */
+            uint32_t n;
+            k1_short(sb, most - (RAIL_MAX - RAIL_MIN));
+            for (n = str_len(sb); sb[0] == '#' && n && text_w(&AF_S, sb) > most; )
+                sb[--n] = 0;
+        }
         dot_label(0, UT_A_K1_DOT_X, UT_A_K1_LBL_X, base, "", lc, lc, 240 - UT_A_K1_LBL_X, T_BG);
-        x = k1_rail_draw(x, base, after && after[0] && after_r ? UT_A_K1_R - text_w(&AF_S, after) - UT_A_K1_AFTER_GAP : UT_A_K1_R);
+        x = k1_rail_draw(x, base, sb[0] ? UT_A_K1_R - text_w(&AF_S, sb) - UT_A_K1_AFTER_GAP : UT_A_K1_R);
         label = value = unit = "";
     }
     if (label[0]) {
@@ -1305,21 +1328,9 @@ static void k1_line(const char *label, const char *value, const char *unit, cons
     if (after && after[0]) {
         if (!after_r)
             cv_text_on(x + UT_A_K1_AFTER_GAP, ty, &AF_S, after, ac, T_BG);
-        else {                                           /* (flush right if it fits; TRAVEL's "TO #84 TUBE BELLS  3/16" drops "TO ", then its bar count, and keeps the sound's number and name) */
-            char sb[32];
+        else {                                           /* (flush right if it fits) */
             const int32_t room = UT_A_K1_R - (x + UT_A_K1_AFTER_GAP);
-            const int to = after[0] == 'T' && after[1] == 'O' && after[2] == ' ' && after[3] == '#';
-            str_cpy(sb, after + (to && text_w(&AF_S, after) > room ? 3 : 0), sizeof sb);
-            if (text_w(&AF_S, sb) > room && sb[0] == '#') {   /* (then one space before the bar count, then none of it) */
-                uint32_t i, cut = 0;
-                for (i = 0; sb[i]; i++)
-                    cut = sb[i] == ' ' && sb[i + 1] == ' ' ? i : cut;
-                if (cut) {
-                    str_cpy(sb + cut, sb + cut + 1u, sizeof sb - cut);
-                    if (text_w(&AF_S, sb) > room)
-                        sb[cut] = 0;
-                }
-            }
+            k1_short(sb, room);
             if (text_w(&AF_S, sb) <= room)
                 cv_text_r(UT_A_K1_R, ty, &AF_S, sb, ac, T_BG);
         }
@@ -1533,8 +1544,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
             vc = gcol;
     }
     card_ctr_next = 0;
-    const char *why = card_why_next;                    /* the CLK card's state line (clock_why) */
-    card_why_next = 0;
     if (card_hide_next) {                               /* draw_column_hide: the column is left empty (the background only) */
         card_hide_next = 0;
         card_mk_next = 0;
@@ -1570,7 +1579,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         card_mk_next = 0;
         card_mot_next = 0;
         card_ctr_next = 0;
-        card_why_next = 0;
         card_mot = (uint8_t)((card_mot & ~(1u << c)) | (uint32_t)mot << c);   /* (MOTION drives this card: its dot and label take the theme colour, the fallback of cards the grid pages do not draw) */
         grid_mot = (uint8_t)mot;
         if (str_eq(unit, label))
@@ -1589,7 +1597,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     if (l2) {                                           /* two lines: no icon, the value on the third line in S, no gauge */
         icon = ICON_NONE;
         ratio = -1;
-        why = 0;
     }
     if (!l2) {
         uint32_t i;
@@ -1598,7 +1605,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                 str_cpy(v1, val, i + 1u);
                 v2 = val + i + 1;
                 ratio = -1;
-                why = 0;
                 break;
             }
     }
@@ -1617,11 +1623,9 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                                                         * drawn: gw; ratio / 20 missed a pixel inside a step, #63 soak) */
     key[n + 5] = (char)(icon == ICON_NONE ? '~' : '!' + icon % 90u);
     key[n + 6] = (char)('0' + hot + 2 * mot + 16 * mk + 32 * ctr);
-    key[n + 7] = (char)(why ? '#' + (int)(str_hash(5u, why) & 31u) : '-');   /* (the reason, as its own mark) */
-    key[n + 8] = (char)(why ? '#' + (int)((str_hash(5u, why) >> 5) & 31u) : '-');   /* (ten bits of it: SEND FX's second lines, "71 %", "72 %", are many) */
-    key[n + 9] = 0;
+    key[n + 7] = 0;
     uw = unit[0] ? text_w(&AF_S, unit) : 0;
-    if (!v2 && !l2 && kid < 0 && !why && text_w(&AF_S, val) + uw > room) {   /* a value too wide even in S breaks at the first space that leaves both lines whole (UP AND / DOWN), never ellipsised */
+    if (!v2 && !l2 && kid < 0 && text_w(&AF_S, val) + uw > room) {   /* a value too wide even in S breaks at the first space that leaves both lines whole (UP AND / DOWN), never ellipsised */
         uint32_t i;
         for (i = 0; val[i] && i + 1u < PV_LEN; i++)
             if (val[i] == ' ') {
@@ -1633,8 +1637,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                 }
             }
     }
-    if (why)
-        vf = &AF_S;                                     /* (faded value small, the reason under it) */
     if (v2 || text_w(vf, val) + uw > room || l2) {
         vf = &AF_S;
         if (!l2)
@@ -1727,17 +1729,13 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         } else {
             if (text_w(vf, val) + uw > room)            /* (cut by the card's edge, never ellipsised; listed) */
                 CARD_VALUE_HOOK(c, val, text_w(vf, val) + uw, room);
-            x = cv_text_on(5, l2 ? 28 : why ? 17 : 20, vf, val, vt(vc, T_BG), T_BG);   /* (a faded card's value a little higher, its reason under it; two label lines: the third line, row 28) */
+            x = cv_text_on(5, l2 ? 28 : 20, vf, val, vt(vc, T_BG), T_BG);   /* (two label lines: the third line, row 28) */
         }
         if (unit[0]) {
             GFX_HOOK_ALIGN(0, 0, 0, vf == &AF_M ? 17 + AF_M.asc : (l2 || v2 ? 28 : 20) + AF_S.asc, AL_B, "card unit on its value's baseline");
             cv_text_on(x, vf == &AF_M ? 17 + AF_M.asc - AF_S.asc : l2 || v2 ? 28 : 20, &AF_S, unit, T_MID, T_BG);     /* on the value's baseline (S; an M value stands on row 17) */
         }
-        if (!strip && why) {                            /* the reason where the gauge would be (its capitals rows 31 .. 39) */
-            GFX_HOOK_ALIGN(0, 28, 0, 28 + AF_S.asc, AL_B, "card reason under its value");
-            cv_text_fit(5, 28, &AF_S, why, T_MID, T_BG, room + 1);   /* (50 px, so that FACTORY, 50 wide, fits whole) */
-        }
-        if (!strip && ratio >= 0 && !why) {
+        if (!strip && ratio >= 0) {
             int32_t gw = COL_W - 10, fx = ratio * gw / 1000;
             if (ctr) {                                  /* a bipolar value: from the middle of the track to its side (zero: a 2 px tick) */
                 int32_t half = gw / 2, ext = (ratio - 500) * half / 500, x0 = 5 + half;
@@ -1752,16 +1750,12 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     cv_blit((uint32_t)CARD_X(c), Y_LABEL + (strip ? ROLL_Y : 0));
 }
 
-/* the CLK / TEMPO cards' state line with an external clock (midi_clock.c clock_state): the source while pulses arrive, else NO CLK
- * (the arp and the sequencer wait for it); 0 with the internal clock (no line). CLK AUTO: the CLK card (clk_card; its value says
- * AUTO) shows the source it plays on, INT USB or TRS; the TEMPO card USB / TRS while external (never NO CLK: AUTO falls back to INT;
- * "AUTO USB" is 57 px, the line has 49) */
-static const char *clock_why(int clk_card)
+/* the state of an external clock (midi_clock.c clock_state): the source while pulses arrive, else NO CLOCK (the arp and the sequencer wait
+ * for it); 0 with the internal clock (AUTO falls back to it: never NO CLOCK there). TEMPO's CLOCK card says it after its value: AUTO  USB, USB  NO CLOCK */
+static const char *clock_why(void)
 {
-    uint32_t st = clock_state(), s = clock_src();
-    if (song.g[G_CLOCK] == CLK_AUTO && clk_card)
-        return val_shown(&GP[G_CLOCK], GP[G_CLOCK].names[s]);   /* (TRS MIDI) */
-    return !st ? 0 : st == 2u ? "NO CLK" : s == 1u ? "USB" : "TRS MIDI";
+    uint32_t st = clock_state();
+    return !st ? 0 : st == 2u ? "NO CLOCK" : clock_src() == 1u ? "USB" : "TRS MIDI";
 }
 
 /* an inapplicable card: not drawn (card_hide_next above) */
@@ -1938,7 +1932,7 @@ static void sound_label(const track_t *t, char *b)
 }
 
 /* THE footer (every page, every layer, 202..240 = H_FOOT; the lint's rows: 2 and 19):
- *   row 1  y 2    the sequence's 16 step bars (the cursor's bank); the GRID's page and ACCENT; MIDI LEARN's line;
+ *   row 1  y 2    the sequence's 16 step bars (the cursor's bank); the GRID's page and ACCENT;
  *                 PATTERNS / MULTIS: what a held SAVE does there. A page never puts a keycap strip here (SPEC 1.1a: SELECT selects,
  *                 the knobs adjust; the footer says which page it is, not which button goes where)
  *   row 2  y 19   the engine's icon and name at x 8, the PATCH NAME after it, in full (the page's name is in the header, the
@@ -1946,12 +1940,13 @@ static void sound_label(const track_t *t, char *b)
   *                 its family) shows none. PERFORM: as on every page (PRESETS changes the sound there)
   * A layer shows the same footer, its kind ("SET", "HOLD") where the page's number is. While any part is armed for recording, a red dot and "REC"
   * stand in row 2 just left of that number (foot_rec_mark), on every page; the patch name gives way to it. The tempo (BPM; an external clock's measured one) stands left of
-  * the number, on every page; while a part is armed the REC mark has its room */
+  * the number, on every page; while a part is armed the REC mark has its room.
+  * MIDI LEARN: row 2 is its line (midi_learn.c ml_line) and [OCT+] DONE, the one way out, on every page; the names, the tempo and the number come back after it (the battery and the REC mark stay) */
 #define FT_R 232                                       /* the right margin (the left one is 8) */
 /* the footer's step strip (row 1: the 16 step bars, the playhead, the cursor) shows on the sequencer's pages only (hidden except on
  * sequencer pages): SEQ's STEP and PARAMETER LOCKS pages and its TOOLS layer, and the ARP pages while the selected part's arp
  * MODE is SEQ (the arp plays those steps); elsewhere row 1 is empty unless it has its own
- * line (MIDI LEARN, PERFORM's SELECT / ALGO, PATTERNS / MULTIS' SAVE hint, the GRID's page) */
+ * line (PERFORM's SELECT / ALGO, PATTERNS / MULTIS' SAVE hint, the GRID's page) */
 static int foot_arp_page(void)
 {
     return !ui.layer && !ui.perf && !page_over && cur_page()->fam == FAM_ARP;
@@ -2139,8 +2134,10 @@ static void draw_foot(void)
     int32_t ctp, rdot, tpen;
     uint32_t fnm;
     int foot_short;
+    const int ml = ui.ml.on && !ui.guide;              /* (the GUIDE takes the buttons: no OCT+ there) */
+    const khint_t mlk = {KC_OCTUP, "DONE"};
     pfl[0] = pfr[0] = 0;
-    if (!ui.ml.on && !ui.layer && !ui.guide && grid_on != 16)
+    if (!ui.layer && !ui.guide && grid_on != 16)
         (void)perf_foot(pfl, pfr);                     /* PERFORM: row 1 says what SELECT and ALGORITHM do there; row 2 as on every page (TEMPLATE 9: no first row, as PERFORM_NEW_LAYOUT_V4: SELECT = BALANCE is on knob 1's line) */
     TIDE_FOOT_NAME(t, pn);                                /* "#12 FOLD BASS": the slot's number, when the sound is in a slot */
     char pn1[20];
@@ -2154,7 +2151,7 @@ static void draw_foot(void)
     }
 #if TIDE_HOME
     char hfa[16];
-    const int hf = home_on();
+    const int hf = home_on() && !ml;
     if (hf) {                                          /* HOME as the sound: its own two words */
         home_foot(hfa, pn);
         ename = hfa;
@@ -2170,6 +2167,14 @@ static void draw_foot(void)
     } else {
         page_parts(ti, ct);                            /* the name (header) and "6/7" (OVERVIEW 5/5 on HOME) */
     }
+    const char *nm = pn;                               /* row 2's two words: ename, then nm */
+    if (ml) {                                          /* MIDI LEARN: what it waits for, the parameter picked */
+        const uint32_t n = ml_line(ln);
+        ln[n - 1u] = 0;
+        ename = ln;
+        nm = ln + n;
+        ct[0] = 0;
+    }
     str_cpy(s, eng_shown(ename), sizeof s);
     s[str_len(s) + 1u] = 0;
     s[str_len(s)] = (char)('1' + song.sel);
@@ -2180,34 +2185,34 @@ static void draw_foot(void)
         uint32_t ph = foot_playhead(t);
         sig += 0x57E9u + ph * 97u + (song.seq_mode && !foot_arp_page() ? ui.cursor : 0xFFu) * 3001u + steps_hash(t) + ui.bank * 7u + (uint32_t)t->p[P_SLEN] * 13u;
     }
-    save_hint = !ui.ml.on && !ui.layer && !off_screen() && !ui.guide && (grid_on != 16 || UT_T3_HINT) && (cur_page()->graph == GR_PATS || cur_page()->graph == GR_SLOTS || cur_page()->graph == GR_BROWSE)
+    save_hint = !ui.layer && !off_screen() && !ui.guide && (grid_on != 16 || UT_T3_HINT) && (cur_page()->graph == GR_PATS || cur_page()->graph == GR_SLOTS || cur_page()->graph == GR_BROWSE)
                     ? (cur_page()->graph == GR_PATS ? "HOLD SAVE = SAVE PATTERN" : cur_page()->graph == GR_BROWSE ? "HOLD SAVE = SAVE PATCH" : "HOLD SAVE = SAVE MULTI") : 0;
     if (save_hint)
         sig = str_hash(sig + 0x5A7Eu, save_hint);
-    if (ui.ml.on) {                                    /* MIDI LEARN (midi_learn.c): what is picked, its CC */
-        ml_line(ln);
-        sig += str_hash(0x1EA2u, ln);
-    }
+    if (ml)
+        sig = str_hash(sig + 0x1EA2u, nm);
     if (pfl[0])
         sig = str_hash(str_hash(sig + 0x9E2Fu, pfl), pfr);
     sig += (uint32_t)batt_shown() * 7777u;   /* (the battery and the tempo are in the footer) */
     sig = str_hash(str_hash(sig + (uint32_t)TIDE_FOOT_PART(song.sel) * 0x2F1Bu, en1), pn1);   /* TIDE hook (row 1: part 1) */
-    fnm = foot_names();
+    fnm = ml ? 3u : foot_names();
     sig += fnm * 3571u;
     ctp = FOOT_CT_R * 16 - (ct[0] ? text_w16(&AF_S, ct) : 0);   /* the counter's pen, 1/16 px */
+    if (ml)
+        ctp -= kh_w(mlk.key, mlk.act) * 16;            /* (.. the keycap's) */
     rdot = foot_rec_dot(ctp);                          /* (the REC mark's left edge: the patch name ends before it) */
     fmt_int(tp, song.g[G_BPM]);                                   /* the tempo (an external clock's measured one) before the number, the patch name ends before it; REC armed: the REC mark has the room */
     char tp1[6];                                                  /* the two-row footer (part 1 on row 1, part 2 on row 2) has the tempo on ROW 1, right-aligned above the
                                                                    * counter and the battery, so part 2's name on row 2 gets its room back; part 1's name ends before it */
     tp1[0] = 0;
-    if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {
+    if (pn1[0] && !pfl[0] && !save_hint) {
         str_cpy(tp1, tp, sizeof tp1);
         tp[0] = 0;
     }
-    if (rdot)
+    if (rdot || ml)
         tp[0] = 0;
     tpen = tp[0] ? ctp - FT_GAP * 16 - text_w16(&AF_S, tp) : rdot ? rdot * 16 : ctp;
-    const int32_t mk2 = tp[0] || (rdot && !tp1[0]) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
+    const int32_t mk2 = tp[0] || (rdot && !tp1[0] && !ml) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
     const int32_t nr16 = mk2 >= 0 ? (mk2 - 4 + UT_FOOT_WORD_GAP) * 16 : tpen;
 #if TIDE_HOME
     if (hf)
@@ -2215,14 +2220,14 @@ static void draw_foot(void)
 #endif
     sig += clock_src() * 7351u;                          /* (BPM or EXT) */
     sig += (uint32_t)song.g[G_BPM] * 4003u;
-    if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */
+    if (pn1[0] && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */
         int32_t x1, r1 = foot_row1(en1, tp1, &x1);
         sig += (uint32_t)foot_scroll(pn1, r1) * 137u;
     }
     {   /* a patch name wider than its room scrolls: the offset it has now is part of the picture */
         int32_t pen = UT_FOOT_X * 16 + ((fnm & 1u) ? text_w16(&AF_S, eng_shown(ename)) + UT_FOOT_WORD_GAP * 16 : 0);
         int32_t nw = (nr16 >> 4) - UT_FOOT_WORD_GAP - (pen >> 4);
-        sig += (uint32_t)foot_scroll(pn, nw) * 131u;
+        sig += (uint32_t)foot_scroll(nm, nw) * 131u;
     }
     if (!ui.force && sig == ui.foot_sig) {
         tide_beat_dot();
@@ -2231,16 +2236,10 @@ static void draw_foot(void)
     ui.foot_sig = sig;
     tide_dot_x = -1;                                     /* (row 1's tempo places it, below; or row 2's) */
     tide_dot_y = TB_DOT_Y;
-    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || ui.guide) && !ui.ml.on && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
+    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || ui.guide) && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
     cv_begin(240, foot_short ? H_FOOT - 15 : pfl[0] ? H_FOOT + 15 : H_FOOT, T_BG);   /* (PERFORM's footer is 15 rows taller, its two hint lines on top) */
     cv_oy = foot_short ? -15 : pfl[0] ? 15 : 0;
-    if (ui.ml.on) {                               /* row 1: MIDI LEARN's line, OCT+ DONE at the right (the one way out) */
-        khint_t kh = {KC_OCTUP, "DONE"};
-        int32_t kw = kh_w(KC_OCTUP, "DONE");
-        int32_t f1 = UT_FOOT_BASE - 15 - Y_FOOT - AF_S_CAP_Y - AF_S_CAP_H + 1;   /* (row 1's baseline, as TIDE's part-1 row; at row 2 the capitals' last two rows were under row 2's names) */
-        cv_free_text(8, f1, &AF_S, ln, T_ACCENT, T_BG, 232 - kw - 8 - 8);
-        cv_key_row(232 - kw, 232, f1, &kh, 1, 1u, T_BG);
-    } else if (pfl[0]) {                               /* PERFORM: SELECT = BALANCE and */
+    if (pfl[0]) {                               /* PERFORM: SELECT = BALANCE and */
         cv_oy = 0;                                    /* (one line each, left aligned: both on one row are 265 px of 224) */
         cv_text(8, 0, &AF_S, pfl, T_MID);             /* ALGORITHM = the part(s) MORPH and ROLL act on (the steps are not the page's) */
         cv_text(8, 13, &AF_S, pfr, T_MID);
@@ -2291,13 +2290,13 @@ static void draw_foot(void)
 #endif
         if (fnm & 2u) {
             cv_scroll = 1;                              /* (a scrolled view: the lint knows the name runs on under the marks) */
-            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
+            cv_text_x16(pen - foot_scroll(nm, nw) * 16, fy, &AF_S, nm, ml ? T_ACCENT : T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
             cv_scroll = 0;
             cv_rect(0, fy, nx, 20, T_BG);
             cv_rect(nr, fy, 240 - nr, 20, T_BG);
         }
         if (fnm & 1u)
-            cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
+            cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), ml ? T_ACCENT : vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
         foot_rec_mark(ctp);
         cv_text_x16(tpen, fy, &AF_S, tp, T_FOOT, T_BG);
         if (mk2 >= 0) {                                  /* the sign before row 2's tempo or REC mark */
@@ -2306,6 +2305,8 @@ static void draw_foot(void)
         }
         if (ct[0])
             cv_text_x16(ctp, fy, &AF_S, ct, T_FOOT, T_BG);
+        if (ml)
+            cv_key_row(ctp >> 4, FOOT_CT_R, fy + 3, &mlk, 1, 1u, T_BG);   /* (the pill's rows start 3 under its word's: gfx.c cv_key_hint) */
         draw_battery();
     }
     if (tide_dot_x >= 0) {                               /* (the beat dot in the footer's own canvas: one write a pixel, no flash) */
@@ -2726,7 +2727,7 @@ static void cols_events(char *val)
     }
     v = k == EVK_REC ? motion.event[c & 0xFFu].value : motion_base_value(t, id);
     d = lock_desc(t, id);
-    param_format(d, v, val, &unit);
+    param_shown(d, v, val, &unit);
     draw_column(3, k == EVK_ADD ? "VALUE" : (motion.event[c & 0xFFu].param & MOTION_LOCK) ? "LOCK" : "AUTO", val, unit,
                 k != EVK_ADD ? VAL(3u) : T_DIM, RATIO(d, enum_rank(d, v)), param_icon(d, v));
 }
@@ -3068,8 +3069,6 @@ static void cols_cards(char *val, uint8_t *vis)
             draw_column(c, "", "", "", T_THEME, -1, ICON_AUTO);
             continue;
         }
-        if (cur_page()->graph == GR_TEMPO && s == 0u)  /* CLK: an external clock's state under the source (EXT / NO CLOCK; AUTO: the source) */
-            card_why_next = clock_why(1);
         if ((act_cols() >> s) & 1u) {
             draw_act_column(c, d->label, T_THEME, ICON_AUTO);
             continue;
@@ -3081,7 +3080,16 @@ static void cols_cards(char *val, uint8_t *vis)
         vv = card_vv(vp);                               /* (MORPH: the blended value; the mark) */
         if (vp == &XV(TSEL, X_SPEC))
             vv = (int32_t)wv_spec_of(vv);               /* (WAVE's SPECTRAL: past its list it plays OFF, and says so) */
-        param_format(d, (int16_t)vv, val, &unit);
+        param_shown(d, (int16_t)vv, val, &unit);
+        char state[12] = "  ";
+        if (vp == &song.g[G_CLOCK] && clock_why() && !str_eq(clock_why(), val)) {   /* (an external clock leaves the CLOCK card its whole row, no TEMPO card: only there it has the room; at AUTO on the internal clock the TEMPO card says it) */
+            int32_t gx, gy, gw, gh;
+            grid_geo(c, &gx, &gy, &gw, &gh);
+            if (gw > UT_CARD_W) {
+                str_cpy(state + 2, clock_why(), sizeof state - 2u);
+                unit = state;
+            }
+        }
         if (vp && vp == &XV(TSEL, X_STRUM) && vv <= 0) {  /* STRUM 0 is OFF (as TWIN DRIVE's 0) */
             str_cpy(val, "OFF", PV_LEN);
             unit = "";
@@ -3504,43 +3512,26 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(a, "CLEAR PART 1?", 32);
         a[11] = (char)('1' + k % NTRK);
         break;
-    case CF_OVR_PROJ:                                   /* MULTI: SAVE over a used multi */
-        str_cpy(a, "OVERWRITE ", 24);
-        mu_label(a + str_len(a), k % MU_SHOWN);
-        str_cpy(a + str_len(a), "?", 2);
-        project_name(k % MU_SHOWN, b);                  /* the multi's name ("" none) */
-        break;
-    case CF_OVR_PSLOT:                                  /* PATTERNS: SAVE over what the slot holds */
-        str_cpy(a, "OVERWRITE ", 24);
-#if PS_NUSER
-        {                                               /* its tag and name */
-            char tag[4];
-            pat_label(k % PS_SLOTS, tag, b);
-            str_cpy(a + str_len(a), tag, 4);
-        }
-        str_cpy(a + str_len(a), "?", 2);
-#else
-        ps_label(a + str_len(a), k % PS_SLOTS);
-        str_cpy(a + str_len(a), "?", 2);
-        {                                               /* its name */
-            char tag[4];
-            pat_label(k % PS_SLOTS, tag, b);
-        }
-#endif
-        break;
-    case CF_HOLD_PSLOT:                                 /* SAVE held on PATTERNS: "SAVE OVER MELODY?", the slot under it */
-    case CF_HOLD_MULTI: {                               /* SAVE held on MULTIS */
+    case CF_OVR_PSLOT:                                  /* PATTERNS and MULTIS, SAVE over what the slot holds, by knob 3 or with SAVE held: "OVERWRITE P01 DUB CHORD?", as a sound's dialog (below) */
+    case CF_HOLD_PSLOT:
+    case CF_OVR_PROJ:
+    case CF_HOLD_MULTI: {
         char tag[4];
-        str_cpy(a, "SAVE OVER ", 24);
-        if (ui.confirm == CF_HOLD_PSLOT) {
+        if (ui.confirm == CF_OVR_PSLOT || ui.confirm == CF_HOLD_PSLOT) {
             pat_label(k % PS_SLOTS, tag, b);
         } else {
             mu_label(tag, k % MU_SHOWN);
-            project_name(k % MU_SHOWN, b);
+            project_name(k % MU_SHOWN, b);              /* ("" none) */
         }
-        str_cpy(a + str_len(a), b[0] ? b : tag, 13);
+        str_cpy(a, "OVERWRITE ", 24);
+        str_cpy(a + str_len(a), tag, 4);
+        str_cpy(a + str_len(a), b[0] ? " " : "", 2);
+        str_cpy(a + str_len(a), b, 13);
         str_cpy(a + str_len(a), "?", 2);
-        str_cpy(b, tag, 24);
+        if (b[0] && text_w(&AF_M, a) > DLG_W)
+            str_cpy(a + 10 + str_len(tag), "?", 2);     /* (a name too wide for the card has the second line to itself) */
+        else
+            b[0] = 0;
         break;
     }
     case CF_INIT_SOUND:                                 /* (MENU > AUDIO: the selected part's sound) */
@@ -3618,7 +3609,7 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
 }
 /* MENU > SYSTEM > ERASE DATA's dialog: exactly what goes and what stays, then NO / YES as every dialog. At the floor (S 15) the same words take five lines of at most 200 px on a card 224 px wide
  * (x 8 .. 231); the card is 188 rows high, the canvas holds 124: two strips (a single strip would cut at row 143 and lose the NO / YES buttons) */
-static const char *const ERASE_LINES[5] = {"SETTINGS, FAVOURITES,", "AUTOSAVE, PATCHES, MULTIS,", "PATTERNS, TABLES, FM6 BANK.",
+static const char *const ERASE_LINES[5] = {"SETTINGS, FAVORITES,", "AUTOSAVE, PATCHES, MULTIS,", "PATTERNS, TABLES, FM6 BANK.",
                                            "FACTORY SOUNDS COME BACK.", "THIS CANNOT BE UNDONE."};   /* (the FM6 voice bank and the three user wave tables are erased too: named) */
 #define ERASE_X 8
 #define ERASE_W 224

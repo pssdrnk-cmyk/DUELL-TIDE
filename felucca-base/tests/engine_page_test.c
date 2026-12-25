@@ -181,7 +181,7 @@ static void test_knob2(void)
         }
         snprintf(w, sizeof w, "%s: ENGINE K2..K4 turn the engine's first three controls; the sound, FAV and the page stay, no dialog", ENGINES[e]->name);
         expect(w, ok && snd() == s0 && preset_favorite() == fav0 && TSEL->eng_req == e && !ui.confirm && on_engine_page());
-        if (!e) {                                    /* b13-acid: on WAVE ACID / ACSQ the ENGINE page is WAVE, ENV 2's depth (MULTI CUTOFF), ENV 2's DECAY; EDIT 1 is NOISE, DRIVE, MIX, ACCENT; back on SAW, DETUNE and MIX */
+        if (!e) {                                    /* b13-acid: on WAVE ACID / ACSQ the ENGINE page is WAVE, ENV 2's depth (ENV MOD), ENV 2's DECAY; EDIT 1 is NOISE, DRIVE, MIX, ACCENT; back on SAW, DETUNE and MIX */
             int16_t w0 = TSEL->p[P_E0];
             const page_t *pg = cur_page();
             TSEL->p[P_E0] = 7;
@@ -191,6 +191,21 @@ static void test_knob2(void)
             TSEL->p[P_E0] = 0;
             ok &= pg_id(pg, 2) == P_E1 && pg_id(pg, 3) == P_E2;
             expect("ANALOG: WAVE ACID / ACSQ put ENV 2's depth and decay on K3 K4 (the 303's knobs); SAW gives DETUNE and MIX back", ok);
+            {   /* one thing, one word: the depth is ENV MOD there, as on HOME; FILTER ENV DEST, where the page names the envelope, keeps MULTI CUTOFF */
+                const page_t *dest = 0;
+                const param_desc_t *d;
+                int16_t *vp = 0;
+                uint32_t i;
+                for (i = 0; i < NPAGES; i++)
+                    if (PAGES[i].scope == SC_TRACK && PAGES[i].id[0] == P_E2FLT)
+                        dest = &PAGES[i];
+                TSEL->p[P_E0] = 7;
+                d = page_desc(pg, 2, &vp);
+                ok = d && dest && vp == &TSEL->p[P_E2FLT] && str_eq(desc_shown(d), HM_CTL[HC_EMOD].name) && d->fmt == TP[P_E2FLT].fmt && d->min == TP[P_E2FLT].min && d->max == TP[P_E2FLT].max && d->def == TP[P_E2FLT].def &&
+                     str_eq(desc_shown(page_desc(dest, 0, &vp)), "MULTI\nCUTOFF");
+                TSEL->p[P_E0] = 0;
+                expect("  .. the depth's card says ENV MOD, as HOME does; ENV 2 DEST keeps MULTI CUTOFF", ok);
+            }
             {   /* b22: MIX sat on the ACCENT card's place, so the 303's ACCENT was on no page */
                 uint32_t i, w;
                 const page_t *e1 = 0;

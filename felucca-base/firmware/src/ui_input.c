@@ -721,7 +721,7 @@ static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFF
 #if TIDE_HOME
 static void tide_launch(int32_t s);                      /* (tide_ui.c) */
 /* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
- * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE ECHO REVERB and a turn moves both parts, each from its own value.
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE DELAY REVERB and a turn moves both parts, each from its own value.
  * Nothing is said over the header: the knob's own value lights up on the page (home_knobs) */
 static void home_knob(uint32_t slot, int32_t s)
 {
@@ -972,7 +972,7 @@ static void patch_save_ask(void)
             return;
         }
         if (a == b && trk2 >= 2u) {                     /* both parts play one saved sound: the same slot twice would lose one */
-            ui_message("SAME SLOT");
+            ui_message("SAME SOUND: PICK A PART");
             return;
         }
         ui.svs = (uint8_t)a;                            /* (one part: K1 in the dialog picks another) */
@@ -1220,14 +1220,8 @@ static void clock_knob(int32_t steps)
         *cp = v;
     }
 }
-/* CLK AUTO: the header says once when the clock it plays on changes by itself (CLOCK USB, CLOCK TRS, CLOCK INT); not when
- * the CLK choice was changed (the knob says that: until the audio side has taken it, and one frame more, the source is only noted); every
- * frame (ui_input) */
-static void clock_poll(void)
-{
-}
 /* MENU > MIDI > NOTES on BOX: the buttons whose pages and layers are the unit's own notes. They do nothing and say where the switch is */
-#define BOX_SAYS "MENU > NOTES IS BOX"
+#define BOX_SAYS "MENU > MIDI > NOTES IS BOX"
 static uint32_t box_btns(void)
 {
     return notes_box ? 1u << panel.btn[B_ARP] | 1u << panel.btn[B_SEQ] | 1u << panel.btn[B_SCL] | 1u << panel.btn[B_REC] : 0u;
@@ -1326,8 +1320,8 @@ static void edit_param(uint32_t slot, int32_t steps)
         ev_knob(slot, steps);
         return;
     }
-    if (pg->graph == GR_ENGINE && slot == 0u) {           /* EDIT's first page (SPEC 1.2): KNOB 1 the next / previous engine (the PRESETS order, as the PRESETS */
-        set_engine(eng_step(TSEL->eng_req, steps));       /* page's KNOB 2: set_engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
+    if (pg->graph == GR_ENGINE && slot == 0u) {           /* EDIT's first page (SPEC 1.2): KNOB 1 the next / previous engine, the part gets it (PATCHES' KNOB 4 */
+        set_engine(eng_step(TSEL->eng_req, steps));       /* only filters its list by engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
         preset_hinted();
         return;
     }
@@ -1535,7 +1529,7 @@ static int reset_say(const char *name)
 }
 static void tide_home(uint32_t mask);                  /* (tide_ui.c) */
 /* HOME as the sound: each knob back to the loaded sound's value (home_reset). The MORPH page of before: K1 back to the Original sound, as OCT- + K1 on AUTO TIDE (tide_home: the glide stops); K2..K4 the macro's parameters back to the loaded
- * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (ECHO with SENDS OFF): nothing (2) */
+ * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (DELAY with SENDS OFF): nothing (2) */
 #if TIDE_HOME
 static int reset_morph(uint32_t k) { return home_reset(k); }
 #else
@@ -1722,7 +1716,7 @@ static void act_do(void)
             else if (mu_template_pick(k))
                 ;
             else if (project_used(k))
-                confirm_open(CF_OVR_PROJ, k);             /* OVERWRITE M05? */
+                confirm_open(CF_OVR_PROJ, k);             /* OVERWRITE M05 NAME? */
             else
                 name_open(NK_PROJ_SAVE, k);
         }
@@ -1870,12 +1864,13 @@ static void presets_turn(int32_t s)
 }
 /* OCT- held + a PRESETS turn (the load undo. ui.c undo_swap puts back the copy the last load, SEQ tool or lock edit took
  * (held again: the same again); once per gesture, the detents still in flight are dropped (pu_t, as a knob reset's kr_on). OCT- is a modifier then (no octave
- * on its release). Only where PRESETS loads and OCT- is a plain button (not PERFORM, the dialogs, the menu, the action pages, the SET layers) and not on the
- * TIDE pages, where OCT- + a knob is the STYLE reset (tide_ui.c): there a turn loads as it always did */
+ * on its release). Only where PRESETS loads and OCT- is a plain button (not PERFORM, the dialogs, the menu, PATTERNS and MULTIS, the SET layers, MIDI LEARN) and not on the
+ * TIDE pages, where OCT- + a knob is the STYLE reset (tide_ui.c): there a turn loads as it always did. PARAMETER LOCKS is one of its pages: OCT- is an action's button there
+ * (act_cols: oct_pend stays 0), so the button itself is asked */
 static int load_undo_gate(void)
 {
     const page_t *pg = cur_page();
-    return !ui.perf && (oct_pend & 1u) && ((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) &&
+    return !ui.perf && ((oct_pend & 1u) || (pg->graph == GR_EVENTS && !ui.ml.on)) && ((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) &&
            presets_loads(pg) && !TIDE_PAGE(pg);
 }
 
@@ -1991,7 +1986,7 @@ static int leave_pressed(uint32_t pressed)
 }
 
 static void tl_undo_take(track_t *t);                  /* (ui_tools.c: the undo copy of a SEQ tool) */
-#define STEP_UNDO_HINT "[OCT-] + PRESETS: UNDO"         /* (the STEP clear's second message and QUICK SEQ's line: hold OCT-, turn PRESETS) */
+#define STEP_UNDO_HINT "[OCT-] + PRESETS: UNDO"         /* (the STEP clear's second message: hold OCT-, turn PRESETS) */
 /* step c of t holds something EDIT's clear would take: notes, a tie, a step setting, or a lock (a NOTE step with no notes, as a fresh pattern's, is empty) */
 static int step_full(const track_t *t, uint32_t c)
 {
@@ -2144,7 +2139,6 @@ static void in_sync(void)
     scale_sync();                                       /* DUELL: the global SCALE / ROOT / OFF-SCALE <-> their settings bytes (ui.c) */
     midi_ch_sync();                                     /* DUELL step 6: the parts' MIDI channels and their settings bytes */
     first_boot_poll();                                  /* a new unit starts in LAYER with M01 (TIDE: M02) */
-    clock_poll();                                       /* CLK AUTO's switch said in the header */
 #if DUELL_VELO
     sense_enable(keyvel_on());
     sense_at_enable(aftert_on());
@@ -2246,7 +2240,7 @@ static void confirm_do(uint32_t kind)
         load_end(t);
         panic_req |= (uint8_t)(1u << trk_index(t));   /* and the latched chord, its voices too (HOLD ALL: forgotten without a note-off they sounded on) */
         if (kind != CF_CLEAR_TRK)
-            ui_message("PATTERN CLEARED");
+            ui_message("SEQUENCE CLEARED");
     }
 }
 /* a dialog is open: OCT+ does it, OCT- cancels, nothing else reacts; SAVE held picks the slot with K1, K2 RENAME */
@@ -2444,7 +2438,9 @@ static void in_knob(uint32_t k, int32_t s)
         ui.hot_t = 40;
     }
     knob_rec_begin(k);                              /* (record on: a lockable parameter's turn records a lock, motion.c) */
+    const uint32_t lm = ml_turn();
     edit_param(k, s);                               /* (song.sel's part only: the edit pages are single-part, part_select) */
+    ml_turned(lm);                                  /* (MIDI LEARN: nothing picked: NO LEARN HERE) */
     knob_rec_end();
 }
 /* one pass of the panel: the polls, then the layers' combos, dialogs and NAME, the buttons, the encoders and knobs (in_*) */
@@ -2485,7 +2481,7 @@ static void ui_input(void)
             ui_message("NOTHING ERASED");               /* saved as HOME does; a dialog is cancelled, nothing erased) and the button goes on to its */
         menu_close();                                   /* page like on any page (the same way as a dialog's, below). CALIBRATION is its own loop */
     }
-    save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: SAVE OVER (patch_save_ask) */
+    save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: the sound into its place (patch_save_ask) */
     if (!ui.menu && (ui.confirm || name_on()) && leave_pressed(pressed)) {   /* a page button in a dialog / NAME: cancelled (nothing */
         dlg_cancel();                                   /* written, before the layers look at it, so the button goes on to its
                                                          * page like on any page) */
@@ -2515,7 +2511,7 @@ static void ui_input(void)
         combo |= (pressed & ~ly_bit(ui.ly) &            /* (REC + PLAY: PLAY plays and REC let go soon is still */
                   ~(ui.ly == LAYER_REC ? 1u << panel.btn[B_PLAY] : 0u)) != 0u;   /* a tap, it arms) */
         notes = 0;                                      /* (the keys are the layer's, not the grid's or a step's) */
-        if (pressed & (1u << panel.btn[B_SAVE]))       /* no SAVE OVER, no page */
+        if (pressed & (1u << panel.btn[B_SAVE]))       /* no save, no page */
             ui.save_t0 |= 2u;
         if (pressed & (1u << panel.btn[B_HOME]))       /* no menu, no HOME */
             ui.home_t0 |= 2u;
@@ -2536,7 +2532,9 @@ static void ui_input(void)
     for (k = 0; k < 4u; k++)
         if (ks[k]) {
             knob_rec_begin(k);                          /* (record on: a lockable parameter's turn records a lock) */
+            const uint32_t lm = ml_turn();
             layer_knob(k, ks[k]);
+            ml_turned(lm);
             knob_rec_end();
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;
@@ -2573,7 +2571,7 @@ static void ui_input(void)
     }
     if (save == BT_HOLD && !ui.confirm)                 /* SAVE held: the patch saved over itself, after its dialog */
         patch_save_ask();
-    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is SAVE OVER): the SAVE pages, */
+    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold saves the sound: patch_save_ask): the SAVE pages, */
         open_family(FAM_SAVE);                          /* from every page (it saves nothing by itself) */
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
         in_confirm(oct);

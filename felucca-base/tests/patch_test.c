@@ -1819,7 +1819,7 @@ int PATCH_TEST_MAIN(void)
         {
             char t[32];
             nm_title(t);
-            ck("  its title names the slot (NAME U28), the footer says OK / CANCEL", str_eq(t, "NAME U28"));
+            ck("  its title names the slot (NAME U28), the footer says OK / NO", str_eq(t, "NAME U28"));
         }
         str_cpy(nm.s, "OTHER NAME", sizeof nm.s);
         nm.len = nm.cur = 10;

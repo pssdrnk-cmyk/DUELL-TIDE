@@ -4,9 +4,11 @@
  *             with its own note; the page drawn right after it has the playhead on that step's column), and the steps past the loop (SLEN)
  *             are drawn dim (they do not play now)
  *   CUSTOM    TIDE SETTINGS > STYLE: one OCT- off CUSTOM and one OCT+ back leaves the values the player had
- *   INERT     ARC does nothing outside automatic EVOLVE / TRAVEL: its value is dim and knob 1's
- *             line names what is missing; with the setup right the values are in the theme colour and nothing is named
+ *   INERT     a row that does nothing now (REC while the notes come from the box) has its value dim, and knob 1's line names what is missing;
+ *             a row that acts (ARC in EVOLVE and in TRAVEL) has it in the theme colour, and the line names the play position
  *   ARC       AUTO TIDE's status keeps the trip ("B 5/16") while the ARC shape ("RISE 3/6") is shown
+ *   CLOCK     TEMPO's CLOCK card says what an external clock does: AUTO its source, USB and TRS MIDI when no clock arrives
+ *   LINE      AUTO TIDE's knob-1 line says something in every state of the glide: no text is too wide for the room beside the A-B rail (k1_line leaves such a text out)
  * Built and run by host_tests.sh (name uitruth). */
 #define UI_TEST_NO_MAIN 1
 #define UI_TEXT_CAPTURE 1                                        /* (the texts drawn: rows_has reads knob 1's line) */
@@ -148,7 +150,7 @@ static void test_style_custom(void)
     CHECK("CUSTOM: it stays CUSTOM (the values are not a preset's)", tide_style == STY_CUSTOM);
 }
 
-/* ---- TIDE SETTINGS: rows that do nothing (1.0.0-b7, MR8: ARC needs WNDR / JRNY, not ROLL TYPE MUSIC; b21: no SEQ lane to need) ---- */
+/* ---- TIDE SETTINGS: rows that do nothing now ---- */
 static int inert_look(uint32_t row, uint32_t line)       /* row's value with STYLE picked: 1 theme colour, 2 dim (0 neither); then row `line` picked for knob 1's line */
 {
     uint32_t sel = row + 1u, top = sel >= 4u ? sel - 3u : 0u;   /* (B16: the list shows 4 rows; pick the row after `row`, so `row` is in view and not picked) */
@@ -168,17 +170,20 @@ static void test_inert_rows(void)
     gl.on = gl.armed = 0;
     go_title("TIDE SETTINGS");
     gl.mode = GM_WANDER; morph_musical = 1;
-    CHECK("INERT: WNDR, MUSIC: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
-    CHECK("INERT:   and knob 1's line names nothing", !rows_has(0, 80, "NEEDS EVOLVE") && !rows_has(0, 80, "NOT TRVL"));
-    gl.mode = GM_ONCE;
-    CHECK("INERT: MODE ONCE: ARC's value is dim", inert_look(JL_ARC, JL_ARC) == 2);
-    CHECK("INERT:   knob 1's line says NEEDS EVOLVE", rows_has(0, 80, "NEEDS EVOLVE"));
-    gl.mode = GM_WANDER; morph_musical = 0;
-    CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && !rows_has(0, 80, "NEEDS EVOLVE"));
+#define LINE_FREE() rows_has(0, 80, PLS_NAME[play_pos()])        /* (nothing is missing: the line names the play position in the hint's place) */
+    CHECK("INERT: EVOLVE, MUSIC: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
+    CHECK("INERT:   and knob 1's line names the play position", LINE_FREE());
+    notes_box = 1;
+    CHECK("INERT: the notes come from the box: REC's value is dim", inert_look(JL_REC, JL_REC) == 2);
+    CHECK("INERT:   knob 1's line says NOTES: BOX", rows_has(0, 80, "NOTES: BOX") && !LINE_FREE());
+    notes_box = 0;
+    CHECK("INERT:   and off the box it acts", inert_look(JL_REC, JL_REC) == 1 && LINE_FREE());
+    morph_musical = 0;
+    CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && LINE_FREE());
     morph_musical = 1; gl.mode = GM_JOURNEY;
-    CHECK("INERT: TRAVEL: AMOUNT acts, knob 1's line names nothing", inert_look(JL_AMOUNT, JL_AMOUNT) == 1 && !rows_has(0, 80, "NOT TRVL"));
+    CHECK("INERT: TRAVEL: AMOUNT acts, knob 1's line names nothing", inert_look(JL_AMOUNT, JL_AMOUNT) == 1 && LINE_FREE());
     CHECK("INERT:   .. ARC acts", inert_look(JL_ARC, JL_GMODE) == 1);
-    CHECK("INERT: a row that always acts (MODE) names nothing", !rows_has(0, 80, "NOT TRVL") && !rows_has(0, 80, "NEEDS EVOLVE"));
+    CHECK("INERT: a row that always acts (MODE) names nothing", LINE_FREE());
     gl.mode = GM_WANDER;
 }
 
@@ -200,7 +205,7 @@ static void test_list_knobs(void)
     CHECK("LIST: the row names say what they do (D9)", !strcmp(JL_NAME[JL_AMOUNT], "AMOUNT") && !strcmp(JL_NAME[JL_GMODE], "MODE") && !strcmp(jl_vname(JL_GMODE, 0), "EVOLVE") && !strcmp(jl_vname(JL_GMODE, 1), "TRAVEL") &&
           !strcmp(jl_vname(JL_ARC, 1), "RISE"));
     sqm_arc = 1; sqm_auto = 0;
-    CHECK("LIST: a hand drop with no automatic tide says what it needs", !strcmp(tarc_drop_hand(), "DROP NEEDS EVOLVE/TRAVEL"));
+    CHECK("LIST: a hand drop with no automatic tide says what it needs", !strcmp(tarc_drop_hand(), "DROP NEEDS TIDE RUNNING"));
     sqm_arc = 0;
     jl_sel = JL_STYLE;
     ui.force = 1; ui_draw();
@@ -238,6 +243,142 @@ static void test_arc_trip(void)
         CHECK("ARC: no ARC: the trip line as before, TRAVEL naming where it goes", !strncmp(l, w, str_len(w)) && nm[0]);
     }
     song.playing = 0; gl.on = 0;
+}
+
+/* ---- TEMPO: the CLOCK card's state ---- */
+static int clock_card(uint32_t k, uint32_t lock, uint32_t seen, const char *val, const char *state)   /* the card's value and the state after it (0: none) */
+{
+    uint32_t i, v = 0, s = 0, other = 0;
+    song.g[G_CLOCK] = (int16_t)k;
+    frames(200);
+    midi_clock.lock = (uint8_t)lock; midi_clock.seen = (uint8_t)seen; midi_clock.last_ms = fm1_ms;
+    ui.force = 1;
+    txt_n = txt_pend = txt_grid = 0; txt_on = 1; ui_draw(); txt_on = 0;
+    for (i = 0; i < txt_n; i++) {
+        const char *t = txt_log[i].s;
+        while (*t == ' ')
+            t++;
+        v += !strcmp(t, val);
+        s += state && !strcmp(t, state) && txt_log[i].x1 <= 238;
+        other += (!strcmp(t, "USB") || !strcmp(t, "TRS MIDI") || !strcmp(t, "NO CLOCK") || !strcmp(t, "INTERNAL")) && strcmp(t, val) && (!state || strcmp(t, state));
+    }
+    if (v != 1u || (state && s != 1u) || other)
+        printf("  (CLOCK %s: the value %u times, the state '%s' %u times, another state %u)\n", val, (unsigned)v, state ? state : "", (unsigned)s, (unsigned)other);
+    return v == 1u && (!state || s == 1u) && !other;
+}
+static void test_clock_card(void)
+{
+    ui_power_on(); frame();
+    transport_req = 2u; frame(); frame();
+    go_title("TEMPO"); frames(300);
+    CHECK("CLOCK: AUTO on the internal clock, INTERNAL: no state (the TEMPO card is there)", clock_card(CLK_AUTO, 0, 0, "AUTO", 0) && clock_card(0, 0, 0, "INTERNAL", 0));
+    CHECK("CLOCK: AUTO names the port it follows: USB, TRS MIDI", clock_card(CLK_AUTO, 1, 1, "AUTO", "USB") && clock_card(CLK_AUTO, 2, 1, "AUTO", "TRS MIDI"));
+    CHECK("CLOCK: USB and TRS MIDI with no clock arriving: NO CLOCK", clock_card(1, 0, 0, "USB", "NO CLOCK") && clock_card(2, 0, 0, "TRS MIDI", "NO CLOCK"));
+    CHECK("CLOCK: .. and with one: the port only", clock_card(1, 0, 1, "USB", 0) && clock_card(2, 0, 1, "TRS MIDI", 0));
+    {   /* (on the page as it stands: the card follows the clock, no whole redraw) */
+        static uint16_t was[240 * 80];
+        song.g[G_CLOCK] = 1; midi_clock.seen = 1; midi_clock.last_ms = fm1_ms; frames(100);
+        midi_clock.last_ms = fm1_ms - 2000u; frame(); frame();
+        memcpy(was, &host_screen[240 * 60], sizeof was);
+        ui.force = 1; frame();
+        CHECK("CLOCK: the clock stops arriving: the card says it at once", clock_state() == 2u && !memcmp(was, &host_screen[240 * 60], sizeof was) && clock_card(1, 0, 0, "USB", "NO CLOCK"));
+    }
+    song.g[G_CLOCK] = CLK_AUTO; midi_clock.lock = 0; midi_clock.seen = 0; frames(200);
+}
+
+/* ---- AUTO TIDE: knob 1's line, every state ---- */
+static char line_t[48];                                          /* the text at the right of the rail */
+static int32_t line_b;                                           /* the rail's B */
+static void line_draw(void)                                      /* (drawn at once: a frame would run the glide on) */
+{
+    uint32_t i;
+    line_t[0] = 0; line_b = -1; ui.force = 1;
+    txt_n = txt_pend = txt_grid = 0; txt_on = 1; ui_draw(); txt_on = 0;
+    for (i = 0; i < txt_n; i++)
+        if (txt_log[i].y0 >= UT_A_K1_Y && txt_log[i].y1 <= UT_A_K1_Y + UT_A_K1_H) {
+            if (!strcmp(txt_log[i].s, "B"))
+                line_b = txt_log[i].x0;
+            else if (txt_log[i].s[0] && txt_log[i].s[1])
+                snprintf(line_t, sizeof line_t, "%s", txt_log[i].s);
+        }
+}
+static int line_is(const char *w, int32_t b)
+{
+    int ok;
+    line_draw();
+    ok = !strcmp(line_t, w) && line_b == b;
+    if (!ok)
+        printf("  (knob 1's line reads '%s', wanted '%s'; B at %d, wanted %d)\n", line_t, w, (int)line_b, (int)b);
+    return ok;
+}
+static void test_line(void)
+{
+    uint32_t m, a, p, w, h, blank = 0, n = 0;
+    int32_t b0;
+    ui_power_on(); frame();
+    go_title("AUTO TIDE"); frames(300);
+    gl.on = 0; sqm_arc = 0;
+    line_draw(); b0 = line_b;
+    gl.on = 1; gl.mask = 3; gl.to = 1; gl.mode = GM_WANDER; gl.tt = gl.time = 4; gl.prog = (11u << GLIDE_Q) / 16u; gl.hold = 0;
+    gl.armed = 1; song.playing = 1;
+    CHECK("LINE: armed while the music plays: STARTS NEXT BAR, the rail as long as at rest", line_is("STARTS NEXT BAR", b0));
+    song.playing = 0;
+    CHECK("LINE: armed while it is stopped: PRESS PLAY", line_is("PRESS PLAY", b0));
+    gl.armed = 0;
+    CHECK("LINE: STOP has paused it: PAUSED", line_is("PAUSED", b0));
+    song.playing = 1; gl.hw[0] = (uint8_t)(1u << song.sel); gl.hq[song.sel] = 0;
+    line_draw();
+    CHECK("LINE: a hand holds the part: HAND and the bars left", !strncmp(line_t, "HAND  ", 6) && strstr(line_t, " BARS") && line_b == b0);
+    gl.hw[0] = 0;
+    CHECK("LINE: the trip", line_is("TO B  12/16", b0));
+    sqm_arc = 1; sqm_auto = 3; tarc.run = 1; tarc.len = 6; tarc.left = 2; tarc.phase = AP_RISE; tarc.hand = 1;
+    CHECK("LINE: a drop by hand waits: the ARC's phase and DROP NEXT", line_is("RISE  DROP NEXT", b0));
+    tarc.hand = 0; tarc.phase = AP_RECOVER;
+    CHECK("LINE: no room for the ARC's phase and the trip: the trip", line_is("TO B  12/16", b0));
+    for (m = 0; m < 2u; m++)
+        for (a = 0; a < 2u; a++)
+            for (p = 0; p < (a ? 5u : 1u); p++)
+                for (w = 0; w < 2u; w++)
+                    for (h = 0; h < 2u + 12u; h++) {             /* (0 none, 1 a drop by hand, 2 .. a hand on the fader for that many bars) */
+                        gl.mode = m ? GM_JOURNEY : GM_WANDER;
+                        sqm_arc = (uint8_t)a; sqm_auto = a ? 3u : 0u; tarc.run = (uint8_t)a; tarc.phase = (uint8_t)p; tarc.hand = h == 1u;
+                        gl.hold = (uint8_t)w; gl.hw[0] = h > 1u ? (uint8_t)(1u << song.sel) : 0u; gl.hq[song.sel] = (uint8_t)(h > 1u ? h - 2u : 0u);
+                        line_draw();
+                        n++;
+                        if (!line_t[0]) {
+                            blank++;
+                            if (blank < 6u)
+                                printf("  (no text: %s, ARC %s, wait %u, hand %u)\n", m ? "TRAVEL" : "EVOLVE", a ? tarc_name() : "OFF", (unsigned)w, (unsigned)h);
+                        }
+                    }
+    CHECK("LINE: EVOLVE and TRAVEL, every phase of the ARC, waiting, a drop by hand, a hand on the fader: the line always says something", n == 336u && !blank);
+    {   /* TRAVEL names where it goes: every sound of every engine, whole (the number and the name) */
+        uint32_t e, j, cut = 0;
+        n = 0;
+        gl.mode = GM_JOURNEY; gl.hw[0] = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; song.playing = 0;
+        for (e = 0; e < NENGINES; e++) {
+            if (!eng_ok(e))
+                continue;
+            song.sel = 0; gl.on = 0; select_engine(e); frame(); morph_ready(0);
+            for (j = 0; j < ds_count(e); j++) {
+                char nm[24];
+                if (!morph_to_sound(0, 1u, j))
+                    continue;
+                tide_end_name(0, 1u, nm);
+                gl.on = 1; gl.mask = 1; gl.to = 1; gl.armed = 0; song.playing = 1;
+                line_draw();
+                gl.on = 0; song.playing = 0;
+                n++;
+                if (nm[0] != '#' || !strstr(line_t, nm)) {
+                    cut++;
+                    if (cut < 6u)
+                        printf("  (TRAVEL to %s reads '%s')\n", nm, line_t);
+                }
+            }
+        }
+        CHECK("LINE: TRAVEL names the factory sound it goes to, whole", n > 100u && !cut);
+    }
+    gl.on = 0; gl.hw[0] = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; song.playing = 0;
 }
 
 /* ---- the footer: a JRNY / MORPH TO destination keeps the "#NN" of the Original's label (audit C11) ---- */
@@ -306,6 +447,8 @@ int main(void)
     test_inert_rows();
     test_list_knobs();
     test_arc_trip();
+    test_line();
+    test_clock_card();
     test_footer_number();
     test_footer_number_past_slots();
     printf("uitruth: %u checks, %u failed\n", checks, failures);

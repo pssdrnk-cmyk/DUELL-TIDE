@@ -287,7 +287,7 @@ static void guide_content(uint32_t pg)
         guide_item(y, "STOP ALL", "Tap [PLAY] twice.");
     } else if (pg == 4u) {
         y = guide_item(UT_T6_G_HEAD0, "RESET A KNOB", "Hold [OCT-] and turn the knob.");
-        y = guide_item(y, "SAVE OVER A PATCH", "Keep [SAVE] pressed.");
+        y = guide_item(y, "SAVE A PATCH", "Keep [SAVE] pressed.");
         guide_item(y, "PARAMETER LOCK", "Arm [REC] on the STEP page, turn a knob: the step keeps it.");
     } else {                                            /* 5: SETUP 5/5 */
         cv_text_on(GD_X, UT_TY(M, UT_T6_Q_BASE), &AF_M, "Set up MIDI now?", T_TEXT, T_BG);

@@ -61,7 +61,7 @@ More: [TIDE SETTINGS in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-fo
 
 <img align="right" src="docs/tide/morph.png" width="240" alt="The first page as it was on 1.3.0, called MORPH, while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
 
-HOME's first page is the sound you hear: its name in large letters, its engine, and the sound itself as glowing waves, like an oscilloscope: a held note stands still, a chord beats. The **four knobs** belong to that sound and say what they do: a bass has CUTOFF, RESO, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB. With both parts selected they are CUTOFF, DRIVE, ECHO and REVERB and move both. (The picture shows this page on `1.3.0`.)
+HOME's first page is the sound you hear: its name in large letters, its engine, and the sound itself as glowing waves, like an oscilloscope: a held note stands still, a chord beats. The **four knobs** belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB. With both parts selected they are CUTOFF, DRIVE, DELAY and REVERB and move both. (The picture shows this page on `1.3.0`.)
 - **Hold OCT+ and click knob 1:** End B becomes a new random roll.
 - **Hold OCT- and turn a knob:** that value goes back to how the sound was loaded.
 - MORPH by hand is knob 1 of AUTO TIDE. **Hold SAVE** saves the patch.

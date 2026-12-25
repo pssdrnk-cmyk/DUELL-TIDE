@@ -340,7 +340,7 @@ int main(void)
     pick(2);
     turn(EN_K3, 1);                                  /* SAVE (DUELL 1.1: K2 LOAD, K3 SAVE) */
     press(B_OCTUP);
-    ck("SAVE over a default slot asks first (OVERWRITE P03?): there is no empty slot", ui.confirm == CF_OVR_PSLOT && !ps_changed(2));
+    ck("SAVE over a default slot asks first (OVERWRITE P03 and its name?): there is no empty slot", ui.confirm == CF_OVR_PSLOT && !ps_changed(2));
     press(B_OCTUP);
     ck("  OCT+: the NAME PATTERN screen opens with the slot's own name OFFBEAT, nothing saved yet",
        name_on() && nm.kind == NK_PATTERN && str_eq(nm.s, PATTERNS[2].name) && !ps_changed(2) && !ui.confirm);
@@ -394,7 +394,7 @@ int main(void)
     press(B_OCTUP);
     ck("  OCT+: loaded", !ui.confirm && same_pattern(&trk[1], &ref));
     hold(B_SAVE);                                    /* (SAVE held on PATTERNS: the quick overwrite of the slot picked, DUELL 0.2.2) */
-    ck("  SAVE held on PATTERNS: the SAVE OVER <name>? dialog for the slot picked; OCT- leaves the pattern as it was",
+    ck("  SAVE held on PATTERNS: the OVERWRITE dialog for the slot picked; OCT- leaves the pattern as it was",
        ui.confirm == CF_HOLD_PSLOT && (press(B_OCTDN), !ui.confirm && !name_on()) && same_pattern(&trk[1], &ref));
     trk[1].step[1].note[0] ^= 1u;                    /* a new edit, then the quick overwrite */
     hold(B_SAVE);
@@ -486,7 +486,7 @@ int main(void)
     pick(0);
     turn(EN_K3, 1);
     press(B_OCTUP);
-    ck("SAVE over a used slot asks first (OVERWRITE P01?)", ui.confirm == CF_OVR_PSLOT);
+    ck("SAVE over a used slot asks first (OVERWRITE P01 and its name?)", ui.confirm == CF_OVR_PSLOT);
     press(B_OCTDN);
     ck("  OCT-: nothing changes", !ui.confirm);
 
