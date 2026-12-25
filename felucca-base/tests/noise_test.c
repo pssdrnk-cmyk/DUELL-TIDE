@@ -14,7 +14,8 @@
  * 6. cost: host instructions per sample per voice (8 notes held, the idle mix taken off) for every preset and
  *    the heaviest corner, the device estimate (1.7 % per 100, drum_test's ratio); fails above NOISE_COST_MAX.
  * 7. range: DIGITAL and METAL coloured (COLR up) on loud, slow clocks have no step above the signal's own (the cross-fade's
- *    product passes 32 bits there), METAL sounds at every PITCH of the knob.
+ *    product passes 32 bits there), METAL sounds at every PITCH of the knob, BYPASS of the MULTI FILTER is the open filter's
+ *    level at every CUT.
  * 8. the two air sounds (VENT SHAFT, HISS CHORD): air_sound.h.
  * 9. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
 #define main hostsim_main
@@ -333,6 +334,25 @@ static const int16_t *init_e(int m, int colr, uint32_t k, int v)
         e[k] = (int16_t)v;
     return e;
 }
+/* the part's peak over a held note: velocity 100, MIXER LEVEL 60 (under the limiter), filter 1 at cut, the BYPASS switches by */
+static int32_t byp_peak(int mode, int cut, uint32_t by)
+{
+    static int32_t o[2 * CTL];
+    uint32_t i, j;
+    int32_t pk = 0;
+    setup(init_e(mode, 0, 0, 0));
+    trk[0].p[P_LEVEL] = 60;
+    trk[0].p[P_FREEA] = (int16_t)cut;
+    byp_m[0] = (uint16_t)by;
+    trk_note_on(&trk[0], 60, 100);
+    for (i = 0; i < FS / 2 / CTL; i++) {
+        mix_block(o, CTL);
+        for (j = 0; j < CTL && i > 60u; j++)
+            pk = abs(pacc[0].l[j]) > pk ? abs(pacc[0].l[j]) : pk;
+    }
+    byp_m[0] = 0;
+    return pk;
+}
 static void range_test(void)
 {
     static const struct { const char *n; int m, colr; uint32_t k; int v; uint32_t note; double lim; } S[] = {
@@ -369,6 +389,15 @@ static void range_test(void)
         }
     snprintf(what, sizeof what, "METAL sounds at every PITCH: the quietest rms %.0f (note %u, PITCH %u; at least 1000)", lo, lo_n, lo_p);
     check(what, lo >= 1000);
+    for (i = 0; i < 2u; i++) {
+        int32_t open = byp_peak(i ? 2 : 0, UF_STEPS, 0), worst = open, c;
+        for (c = 4; c <= 60; c += 8) {
+            int32_t b = byp_peak(i ? 2 : 0, c, BY_MULTI);
+            worst = abs(b - open) > abs(worst - open) ? b : worst;
+        }
+        snprintf(what, sizeof what, "%s: BYPASS of the MULTI FILTER at CUT 4 .. 60: peak %d, the open filter's %d", i ? "DIGITAL" : "ANALOG", worst, open);
+        check(what, worst == open);
+    }
 }
 
 /* ---------------------------------------------------------------- cost --- */

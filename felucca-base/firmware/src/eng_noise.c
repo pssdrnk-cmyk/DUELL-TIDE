@@ -121,7 +121,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     colr = clamp((p[P_E1] << 8) + m->shape - (64 << 8), 0, 127 << 8);
     cf = colr <= (64 << 8) ? colr << 1 : ((colr - (64 << 8)) * 520) >> 8;   /* the crossfade, Q15 */
     /* filter 1's effective cutoff (voice.c: the dial, its routes, KEY TRK, the wander of the block before) as the SVF table's index, Q8 (uf_run's idx: 40 + 396 a dial step; 127 << 8 at the open end) */
-    cut = clamp(40 + ((m->ucn * 99) >> 6), 0, 127 << 8);
+    cut = BYP(t, BY_MULTI) ? 127 << 8 : clamp(40 + ((m->ucn * 99) >> 6), 0, 127 << 8);   /* (the BYPASS switch: no filter runs, nothing to make up) */
     if (d16 && (p[P_FREEA] < (int16_t)UF_STEPS || p[P_FREEC] > 0))   /* DRFT's wander of the cutoff, for the next block: 3093 / 256 dial steps a 1/16 semitone (the 0.86 semitone a table index and the 1.547 table indices a dial step); not while filter 1 is open (it would switch it on) */
         wand = (d16 * 3093) >> 8;
     {   /* level: make up most of what the filter takes from white noise (less for pink and brown), +12 dB for
