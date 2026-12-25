@@ -4807,6 +4807,13 @@ static int test_words(void)
     press(B_OCTUP);
     bad += check("REC held + knob 4, OCT+: SEQUENCE CLEARED, as SEQ held + F3 says", !ui.confirm && msg_is("SEQUENCE CLEARED"));
     bad += check("ERASE DATA spells FAVORITES as the lists do", str_eq(ERASE_LINES[0], "SETTINGS, FAVORITES,"));
+    TSEL->p[P_ITYPE] = 5;                                /* (BIT CRUSHER) */
+    TSEL->p[P_IB] = 96;
+    go_title("INSERT 1/2");
+    frames(300);
+    ok = str_eq(track_desc(TSEL, P_IB)->label, "RATE") && rows_has(0, 240, "11") && rows_has(0, 240, "kHz") && !rows_has(0, 240, "11k");
+    bad += check("BIT CRUSHER's RATE reads 11 kHz on its card, as every other frequency", ok);
+    TSEL->p[P_ITYPE] = 0;
     return bad;
 }
 static int test_load_undo(void)

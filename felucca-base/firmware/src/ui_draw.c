@@ -2727,7 +2727,7 @@ static void cols_events(char *val)
     }
     v = k == EVK_REC ? motion.event[c & 0xFFu].value : motion_base_value(t, id);
     d = lock_desc(t, id);
-    param_format(d, v, val, &unit);
+    param_shown(d, v, val, &unit);
     draw_column(3, k == EVK_ADD ? "VALUE" : (motion.event[c & 0xFFu].param & MOTION_LOCK) ? "LOCK" : "AUTO", val, unit,
                 k != EVK_ADD ? VAL(3u) : T_DIM, RATIO(d, enum_rank(d, v)), param_icon(d, v));
 }
@@ -3080,11 +3080,15 @@ static void cols_cards(char *val, uint8_t *vis)
         vv = card_vv(vp);                               /* (MORPH: the blended value; the mark) */
         if (vp == &XV(TSEL, X_SPEC))
             vv = (int32_t)wv_spec_of(vv);               /* (WAVE's SPECTRAL: past its list it plays OFF, and says so) */
-        param_format(d, (int16_t)vv, val, &unit);
+        param_shown(d, (int16_t)vv, val, &unit);
         char state[12] = "  ";
-        if (vp == &song.g[G_CLOCK] && clock_why() && !str_eq(clock_why(), val)) {   /* (an external clock leaves the CLOCK card its whole row: no TEMPO card; at AUTO on the internal clock the TEMPO card says it) */
-            str_cpy(state + 2, clock_why(), sizeof state - 2u);
-            unit = state;
+        if (vp == &song.g[G_CLOCK] && clock_why() && !str_eq(clock_why(), val)) {   /* (an external clock leaves the CLOCK card its whole row, no TEMPO card: only there it has the room; at AUTO on the internal clock the TEMPO card says it) */
+            int32_t gx, gy, gw, gh;
+            grid_geo(c, &gx, &gy, &gw, &gh);
+            if (gw > UT_CARD_W) {
+                str_cpy(state + 2, clock_why(), sizeof state - 2u);
+                unit = state;
+            }
         }
         if (vp && vp == &XV(TSEL, X_STRUM) && vv <= 0) {  /* STRUM 0 is OFF (as TWIN DRIVE's 0) */
             str_cpy(val, "OFF", PV_LEN);

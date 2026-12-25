@@ -881,11 +881,16 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         }
         if (d->unit)
             *unit = UNIT_STR[d->unit];
-        if (d->names == N_IRATE && val[str_len(val) - 1u] == 'k') {   /* (BIT CRUSHER's RATE: 11 kHz, as every other frequency; the names keep their k, the editor reads them) */
-            val[str_len(val) - 1u] = 0;
-            *unit = "kHz";
-        }
         break;
+    }
+}
+/* .. as the unit's cards show it: BIT CRUSHER's RATE reads 11 kHz, as every other frequency (its names keep their k: the web editor's layout.json is made from param_format) */
+static void param_shown(const param_desc_t *d, int32_t v, char *val, const char **unit)
+{
+    param_format(d, v, val, unit);
+    if (d->names == N_IRATE && val[str_len(val) - 1u] == 'k') {
+        val[str_len(val) - 1u] = 0;
+        *unit = "kHz";
     }
 }
 

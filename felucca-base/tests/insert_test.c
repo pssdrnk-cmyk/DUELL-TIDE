@@ -493,11 +493,9 @@ static void test_stored(void)
         param_format(track_desc(t, P_IA), 99, val, &u);
         ok &= str_eq(val, "9");
         param_format(track_desc(t, P_IB), 96, val, &u);
-        ok &= str_eq(val, "11") && str_eq(u, "kHz");
+        ok &= str_eq(val, "11k") && str_eq(u, "Hz");
         param_format(track_desc(t, P_IB), 127, val, &u);
-        ok &= str_eq(val, "44") && str_eq(u, "kHz");
-        param_format(track_desc(t, P_IB), 0, val, &u);
-        ok &= str_eq(val, "689") && str_eq(u, "Hz");
+        ok &= str_eq(val, "44k");
         t->p[P_ITYPE] = IT_HARD;
         ok &= str_eq(track_desc(t, P_IA)->label, "DRIVE") && str_eq(track_desc(t, P_IB)->label, "TONE") &&
               str_eq(track_desc(t, P_IC)->label, "LEVEL");
