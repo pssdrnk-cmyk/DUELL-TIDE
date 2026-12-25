@@ -402,9 +402,6 @@ static void head_page_title(char *tb, uint32_t *pi)
 static int head_ab_on(void)
 {
     const page_t *pg = cur_page();
-#ifdef DUELL_TEST_NO_AB
-    return 0;                                          /* (for a check that renders the pages with the letter off, to tell its change from any other in the header; no test sets it today) */
-#endif
     if (ui.menu || ui.confirm || ui.uboot || ui.guide || name_on() || seq_counting())
         return 0;
     if (ui.layer)
