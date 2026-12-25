@@ -13,6 +13,8 @@ static inline int32_t mulq16(int32_t a, uint32_t k)
 {
     return (int32_t)(((a >> 16) * (int32_t)k) + (int32_t)(((uint32_t)(a & 0xFFFF) * k) >> 16));
 }
+/* a * b >> sh exactly, for signals that can pass 16 bits (the 64-bit product: on the device one signed multiply and one shift of the register pair, as many instructions as the 32-bit form) */
+static inline __attribute__((always_inline)) int32_t mulsh(int32_t a, int32_t b, uint32_t sh) { return (int32_t)(((int64_t)a * b) >> sh); }
 static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 /* sine, linearly interpolated between the 1024 table points (plain lookup: THD -55 dB) */

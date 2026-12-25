@@ -13,8 +13,10 @@
  * 5. determinism: a note from silence renders the same samples again.
  * 6. cost: host instructions per sample per voice (8 notes held, the idle mix taken off) for every preset and
  *    the heaviest corner, the device estimate (1.7 % per 100, drum_test's ratio); fails above NOISE_COST_MAX.
+ * 7. range: DIGITAL and METAL coloured (COLR up) on loud, slow clocks have no step above the signal's own (the cross-fade's
+ *    product passes 32 bits there).
  * 8. the two air sounds (VENT SHAFT, HISS CHORD): air_sound.h.
- * 7. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
+ * 9. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -318,6 +320,45 @@ static void determinism(void)
     check("a note from silence renders the same samples again (every preset)", same);
 }
 
+/* --------------------------------------------------------------- range --- */
+/* a new sound (the knobs' defaults) in mode m with COLR and one knob k (P_E0 + k, 0: none) at v */
+static const int16_t *init_e(int m, int colr, uint32_t k, int v)
+{
+    static int16_t e[8];
+    uint32_t i;
+    for (i = 0; i < 8u; i++)
+        e[i] = ENG_NOISE.edit[i].def;
+    e[0] = (int16_t)m, e[1] = (int16_t)colr;
+    if (k)
+        e[k] = (int16_t)v;
+    return e;
+}
+static void range_test(void)
+{
+    static const struct { const char *n; int m, colr; uint32_t k; int v; uint32_t note; double lim; } S[] = {
+        {"DIGITAL, COLR 64 (a new sound), C4", 2, 64, 0, 0, 60, 16000}, {"DIGITAL, COLR 127, C4", 2, 127, 0, 0, 60, 16000},
+        {"DIGITAL, COLR 64, C3", 2, 64, 0, 0, 48, 16000},               {"METAL, COLR 64, LENGTH 112, C2", 3, 64, 5, 112, 36, 24000},
+        {"METAL, COLR 96, LENGTH 112, C2", 3, 96, 5, 112, 36, 24000}};
+    char what[160];
+    uint32_t i, k;
+    for (i = 0; i < sizeof S / sizeof S[0]; i++) {
+        static int32_t b[CTL];
+        int32_t st = 0, pk = 0, last = 0;
+        setup(init_e(S[i].m, S[i].colr, S[i].k, S[i].v));
+        trk_note_on(&trk[0], S[i].note, 127);
+        for (k = 0; k < FS; k++) {                    /* (from the note's first sample: the DC blocker is furthest out at the start) */
+            if (k % CTL == 0)
+                track_render(&trk[0], b, CTL);
+            if (k > 4u)
+                st = abs(b[k % CTL] - last) > st ? abs(b[k % CTL] - last) : st;
+            last = b[k % CTL];
+            pk = abs(last) > pk ? abs(last) : pk;
+        }
+        snprintf(what, sizeof what, "%s: the largest step %d at a peak of %d (limit %.0f)", S[i].n, st, pk, S[i].lim);
+        check(what, st < S[i].lim);
+    }
+}
+
 /* ---------------------------------------------------------------- cost --- */
 static uint64_t instr_now(void)
 {
@@ -438,6 +479,7 @@ int main(int argc, char **argv)
     clock_test();
     dc_and_clip();
     determinism();
+    range_test();
     air_sound(&AIR[0]);
     air_sound(&AIR[1]);
     if (!getenv("NOCOST"))

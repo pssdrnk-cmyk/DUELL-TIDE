@@ -131,7 +131,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         gq = (gq * (gain >> 3)) >> 12;
         if (gq > 65535)
             gq = 65535;
-        while ((gq >> sh) > 4096)                     /* the make-up is applied scaled down by 2^sh: the largest signal (57343, an impulse on noise) times gq stays under mulq15's 65536 */
+        while ((gq >> sh) > 4096)                     /* the make-up is applied scaled down by 2^sh, gq 4096 at the most: the scaled signal is no larger than the signal, and the knee bounds it for voice_amp */
             sh++;
         gq >>= sh;
     }
@@ -190,16 +190,16 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             b2 = b2 + ((-b2 * 14090) >> 15) + ((w * 17247) >> 14);  /* past ~65700 (br past ~65900): the pole wrapped to the other sign */
             pk = (b0 + b1 + b2 + ((w * 6055) >> 15)) >> 2;
             if (colr <= (64 << 8)) {
-                x = w + mulq15(pk - w, cf);
+                x = w + mulsh(pk - w, cf, 15);        /* (the difference passes 65536 on a loud, slow clock: the product needs 64 bits) */
             } else {
                 br = br + ((-br * 188) >> 15) + ((w * 3480) >> 15);
-                x = pk + mulq15(br - pk, cf);
+                x = pk + mulsh(br - pk, cf, 15);
             }
         }
-        y = soft_knee(((x >> 4) * gq) >> 8, 48000);   /* the make-up (a bound for mulq15 too: 64383 at the most) */
+        y = soft_knee(((x >> 4) * gq) >> 8, 48000);   /* the make-up (the knee: 64383 at the most, which voice_amp's 32-bit product takes) */
         if (mode == NZ_META) {                        /* the knee bends a lopsided tone: a DC blocker, ~14 Hz */
             reg += (uint32_t)((y * 256 - (int32_t)reg) >> 9);
-            y -= (int32_t)reg >> 8;
+            y = clamp(y - ((int32_t)reg >> 8), -65535, 65535);   /* (less the DC it can pass the knee's bound: voice_amp's again) */
         }
         if (crsh) {                                   /* hold 1..16 samples, 16 .. 4 bits */
             if ((int32_t)--ph <= 0 || ph > 16u) {
