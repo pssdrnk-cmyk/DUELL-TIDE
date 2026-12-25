@@ -1642,6 +1642,45 @@ static int item159(void)
 
 /* An extension slot written by the editor beside an ordinary value: between A and B the card shows the value asked for, the write is recorded as a knob's (armed, playing), it is the sound's own value in the
  * step of a lock, the stored form reads the own value while a lock sounds, and sent last after a load it belongs to that load (one undo copy) */
+/* TWIN TYPE and LINK written by the editor in the step of a lock on CUTOFF 2: the values the setters write beside them (CUTOFF 2, RES 2) are the sound's own, as without the lock */
+static int twin_writes(void)
+{
+    static const char *const W[3] = {"SET", "TRACK_PARAM", "TRACK_PARAM, the stored form"};
+    track_t *t = &trk[0];
+    int bad = 0, ok = 1, c2[2], r2[2];
+    uint32_t i, k, w;
+    uint8_t a[8];
+    char s[200];
+    for (i = 0; i < 6u; i++) {                          /* (the three ways in, TYPE to COMB and LINK to ON) */
+        const uint32_t link = i & 1u, how = i >> 1;
+        for (w = 0; w < 2u; w++) {
+            reset();
+            motion_clear(t);
+            mods_off = 0;                               /* (menu_protocol leaves the MODULES as it set them) */
+            t->p[P_SLEN] = 16; t->p[P_AMODE] = 0;
+            t->step[0] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0};
+            twin_type_set(t, TT_LADDER);
+            XV(t, X_LINK) = 0;
+            t->p[P_CUT2] = 50; t->p[P_RES2] = 30; t->p[P_FREEA] = 40;
+            if (w)
+                (void)motion_set_lock(t, 0, P_CUT2, 60);
+            seq_start();
+            seq_tick(t, CTL);
+            ok = t->p[P_CUT2] == (w ? 60 : 50);
+            k = link ? X_LINK : P_TWTYPE;
+            if (how) { a[0] = 0; a[1] = (uint8_t)k; ed_test_v(a + 2, link ? 1 : TT_COMB); a[4] = (uint8_t)((link ? 2u : 0u) | (how == 2u ? 4u : 0u)); request(ED_TRACK_PARAM, a, 5); }
+            else { a[0] = link ? 2u : 0u; a[1] = (uint8_t)k; ed_test_v(a + 2, link ? 1 : TT_COMB); request(ED_SET, a, 4); }
+            ok &= link ? XV(t, X_LINK) == 1 : t->p[P_TWTYPE] == TT_COMB;
+            seq_stop();
+            c2[w] = t->p[P_CUT2];
+            r2[w] = t->p[P_RES2];
+        }
+        snprintf(s, sizeof s, "%s of %s in the step of a lock on CUTOFF 2: after STOP CUTOFF 2 %d, RES 2 %d (without the lock %d, %d)", W[how], link ? "LINK" : "TWIN TYPE", c2[1], r2[1], c2[0], r2[0]);
+        bad += check(s, ok && c2[1] == c2[0] && r2[1] == r2[0] && c2[0] == (link ? 13 : 0));
+    }
+    motion_clear(t);
+    return bad;
+}
 static int slot_writes(void)
 {
     static const struct { uint32_t ord, slot; const char *n; } F[2] = {{P_KTRK, X_KTRK2, "KEY TRACK"}, {P_REV, X_SUBLVL, "REVERB SEND / SUB LEVEL"}};
@@ -1850,7 +1889,7 @@ int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + samples() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() +
-              learn_protocol() + editb_editor() + map_protocol() + item159() + slot_writes() + sound_numbers();
+              learn_protocol() + editb_editor() + map_protocol() + item159() + slot_writes() + twin_writes() + sound_numbers();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

@@ -370,6 +370,29 @@ static inline __attribute__((always_inline)) void motion_own_set(const track_t *
     if (k < NLIVE && ((motion_base_valid >> k) & 1u)) motion_base[k][id] = value;
     motion_unguard(f);
 }
+/* TWIN's TYPE or LINK (wid) of part t set by a hand: the knob, its reset, the editor. Their setters (chain_f2.c) write CUTOFF 2 and RES 2 too, LINK from filter 1's CUTOFF: they go by the
+ * sound's own values, not by what a lock or an event holds there now, and what they write is the sound's own. What they leave as it was sounds on */
+static void motion_twin_set(track_t *t, uint32_t wid, int32_t v)
+{
+    static const uint8_t ID[3] = {P_FREEA, P_CUT2, P_RES2};
+    int16_t now[3], own[3];
+    uint32_t i, f = motion_guard();
+    for (i = 0; i < 3u; i++) {
+        now[i] = t->p[ID[i]];
+        t->p[ID[i]] = own[i] = motion_base_value(t, ID[i]);
+    }
+    if (wid == P_TWTYPE)
+        twin_type_set(t, v);
+    else
+        twin_link_set(t, v);
+    for (i = 0; i < 3u; i++) {
+        if (t->p[ID[i]] == own[i])
+            t->p[ID[i]] = now[i];
+        else
+            motion_own_set(t, ID[i], t->p[ID[i]]);
+    }
+    motion_unguard(f);
+}
 static int motion_capture(track_t *t, uint32_t id, int16_t value)
 {
     uint32_t k = trk_index(t), idx, len, period, f;

@@ -489,6 +489,114 @@ static void lock_keep(void)
         ck(s, a[3] == 100);
     }
 }
+/* The page knob of a value: the page shown, the knob in *kn */
+static void page_to(uint32_t id, uint32_t *kn)
+{
+    uint32_t i, j;
+    for (i = 0; i < NPAGES; i++)
+        for (j = 0; j < 4u; j++)
+            if (PAGES[i].scope == SC_TRACK && PAGES[i].id[j] == id) {
+                ui.page = (uint8_t)i;
+                *kn = EN_K1 + j;
+                page_entered();
+                frames(48);
+                return;
+            }
+    ck("a page with the value", 0);
+}
+/* Values written beside the one a hand turns, or put back after a load: TWIN's TYPE and LINK (CUTOFF 2 and RES 2 with them). While a lock sounds on one of them, stopped or playing: what is stored after it (SAVE's flash, a project) is, byte for byte, what is stored without the lock */
+static void lock_beside(void)
+{
+    enum { B_COMB, B_LADDER, B_RESET, B_LINKON, B_LINKOFF, B_LINKCUT, B_N };
+    static const struct { uint32_t id; int own, lock; const char *n; } C[B_N] = {
+        {P_CUT2, 50, 60, "TWIN TYPE to COMB, a lock on CUTOFF 2"},
+        {P_RES2, 30, 60, "TWIN TYPE from COMB to LADDER, a lock on RES 2"},
+        {P_RES2, 30, 60, "TWIN TYPE reset from COMB, a lock on RES 2"},
+        {P_CUT2, 50, 60, "LINK to ON, a lock on CUTOFF 2"},
+        {P_CUT2, 10, 20, "LINK to OFF, a lock on CUTOFF 2"},
+        {P_FREEA, 40, 60, "LINK to ON, a lock on CUTOFF"}};
+    static uint8_t plain[sizeof nor];
+    static project_t q[2];
+    track_t *t = &trk[0];
+    uint32_t a, w, pl, kn = 0, g, sl = OWN_SLOT[2];
+    char s[200];
+    for (a = 0; a < B_N; a++)
+        for (pl = 0; pl < 2u; pl++) {
+            const uint32_t id = C[a].id, comb = a == B_LADDER || a == B_RESET, link = a == B_LINKOFF;
+            int v[2][3], on = 1;
+            for (w = 0; w < 2u; w++) {
+                memset(nor, 0xFF, sizeof nor);
+                power_cycle();
+                song.sel = 0;
+                pl_load(PL_FAC + DS_SHOW[2]);
+                (void)morph_ready(0);
+                t->p[P_AMODE] = 0;
+                t->p[P_SLEN] = 16;
+                twin_type_set(t, comb ? TT_COMB : TT_LADDER);
+                XV(t, X_LINK) = (int16_t)link;
+                t->p[P_CUT2] = comb || link ? 10 : 50;
+                t->p[P_RES2] = 30;
+                t->p[P_FREEA] = 40;
+                t->p[P_DKSRC] = 0;
+                t->p[P_DKDEP] = 30;
+                morph_rebase_part(0);
+                if (w && pl) {
+                    (void)motion_set_lock(t, 0, id, (int16_t)C[a].lock);
+                } else if (w) {
+                    song.rec = 1;
+                    motion_knob_begin(0, 0);
+                    t->p[id] = (int16_t)C[a].lock;
+                    (void)motion_capture(t, id, (int16_t)C[a].lock);
+                    on &= motion_knob_end();
+                    song.rec = 0;
+                }
+                if (pl) {
+                    transport_req = 1;
+                    keep_blocks(3);
+                }
+                on &= t->p[id] == (w ? C[a].lock : C[a].own) && motion_base_value(t, id) == C[a].own && song.playing == (int)pl;
+                switch (a) {
+                case B_COMB:
+                    page_to(P_TWTYPE, &kn);
+                    for (g = 0; g < 9u && t->p[P_TWTYPE] != TT_COMB; g++)
+                        turn(kn, 1);
+                    on &= t->p[P_TWTYPE] == TT_COMB;
+                    break;
+                case B_LADDER:
+                    page_to(P_TWTYPE, &kn);
+                    turn(kn, -1);
+                    on &= t->p[P_TWTYPE] == TT_LADDER;
+                    break;
+                case B_RESET:
+                    on &= reset_desc(track_desc(t, P_TWTYPE), &t->p[P_TWTYPE], t, 0) == 1 && t->p[P_TWTYPE] == TT_OFF;
+                    break;
+                case B_LINKON:
+                case B_LINKCUT:
+                case B_LINKOFF:
+                    page_to(XWID(X_LINK), &kn);
+                    turn(kn, link ? -1 : 1);
+                    on &= XV(t, X_LINK) == !link;
+                    break;
+                default:
+                    break;
+                }
+                transport_req = pl ? 2u : 0u;
+                keep_blocks(3);
+                on &= !song.playing && motion_lock_count(t) == w;
+                project_capture(&q[w]);
+                memset(&q[w].motion, 0, sizeof q[w].motion);
+                q[w].sum = 0;
+                on &= up_patch_save_part(0, sl) == 0;
+                if (!w)
+                    memcpy(plain, nor, sizeof nor);
+                v[w][0] = q[w].t[0].p[id];
+                v[w][1] = q[w].t[0].p[P_CUT2];
+                v[w][2] = q[w].t[0].p[P_RES2];
+            }
+            snprintf(s, sizeof s, "%s sounds (%s): %d (CUTOFF 2 %d, RES 2 %d), without the lock %d (%d, %d)", C[a].n, pl ? "playing" : "stopped", v[1][0], v[1][1], v[1][2], v[0][0], v[0][1], v[0][2]);
+            ck(s, on && v[0][0] == v[1][0] && !memcmp(&q[0], &q[1], sizeof q[0]) && !memcmp(plain, nor, sizeof nor));
+        }
+}
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -2412,6 +2520,7 @@ int PATCH_TEST_MAIN(void)
     lock_save();
     lock_cc_save();
     lock_keep();
+    lock_beside();
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }

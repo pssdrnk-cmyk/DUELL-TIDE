@@ -320,22 +320,12 @@ static const param_desc_t *ed_desc(uint32_t scope, uint32_t id, int16_t **vp)
     }
     return 0;
 }
-/* a SET to extension slot k of t (the stored value v already clamped by the caller): the setter the knobs use. LINK converts CUTOFF 2 between OFFSET and CUTOFF (chain_f2.c);
- * every other slot is a plain store */
-static void ed_xput(track_t *t, uint32_t k, int32_t v)
-{
-    if (k == X_LINK)
-        twin_link_set(t, (int)v);
-    else
-        XV(t, k) = (int16_t)v;
-}
-/* the stored value of wide id wid of t := v (clamped by the caller), through the setters the knobs use (TWIN TYPE, LINK) */
+/* the stored value of wide id wid of t := v (clamped by the caller), through the setters the knobs use: TWIN TYPE, and LINK, which converts CUTOFF 2 between OFFSET and CUTOFF
+ * (motion.c motion_twin_set); every other value, an extension slot too, is a plain store */
 static void ed_store(track_t *t, uint32_t wid, int32_t v)
 {
-    if (wid >= XW_BASE)
-        ed_xput(t, wid - XW_BASE, v);
-    else if (wid == P_TWTYPE)
-        twin_type_set(t, v);
+    if (wid == P_TWTYPE || wid == XWID(X_LINK))
+        motion_twin_set(t, wid, v);
     else
         t->p[wid] = (int16_t)v;
 }
@@ -617,7 +607,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 ed_load_before(&b);
                 set_engine((uint32_t)clamp(ed_rv(a + 2), 0, NENGINES - 1));
                 ed_load_after(&b);
-            } else if (a[0] == 2) {                       /* an extension slot: clamped to its descriptor, then the knobs' setter (ed_xput) as the knob writes (ed_put) */
+            } else if (a[0] == 2) {                       /* an extension slot: clamped to its descriptor, then written as the knob writes (ed_put) */
                 if (d->max > d->min && !ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d)) {
                     (void)motion_capture(TSEL, XW_BASE + a[1], *vp);
                     load_extend(TSEL);
