@@ -480,6 +480,16 @@ static void t_lent(void)
     ok = pat_is(t, P1, 5u) && t->p[P_AMODE] == AM_SEQ;
     pl_load(plain);
     uk("a sound and a pattern in a row, undone: the saved sound with its pattern; the part's own after it", ok && pat_is(t, OWN, 16u));
+    START();
+    sl_load(S1);
+    project_save(MIDX(5u));
+    t->step[3].note[0] = 99;                            /* (played on, then the MULTI again) */
+    project_load(MIDX(5u));
+    song.playing = 0;
+    song.sel = 0;
+    ok = pat_is(t, P1, 5u);
+    pl_load(plain);
+    uk("a MULTI saved with such a sound and loaded again: its pattern is the part's own, the next sound leaves it", ok && pat_is(t, P1, 5u));
 #undef START
 }
 

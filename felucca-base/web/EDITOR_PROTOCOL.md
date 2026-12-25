@@ -276,7 +276,7 @@ at 1..3 and hides 6 5 8: what it sets still plays the right kit, and the device 
 | 17 UP_GET | slot | slot, used, engine, name, P_COUNT × v14, 16 × (note, flags), then (v5) kind (0 a note pattern, 1 a drum grid) and for kind 1 16 × hi; 1.2: then the category; 0.2.17: then SAVED (1/0) |
 | 18 UP_PUT | slot, engine, name, P_COUNT × v14, 16 × (note, flags) [, kind 0 or 1, 16 × hi (v5) [, category (1.2)]] | slot, rc (0 ok, 1 args, 2 flash). Writes flash: allow 1 s. 0.2.17: overwrites the slot |
 | 19 UP_STORE | slot, name | slot, rc. Saves the current sound over the slot: engine, parameters, End B, the arp block (0.2.17: the selected part plays that slot afterwards) |
-| 20 UP_LOAD | slot | slot, rc (0 ok, 1 bad slot). Applies its sound, a saved record or else the factory sound (not its pattern; the steps stay) |
+| 20 UP_LOAD | slot | slot, rc (0 ok, 1 bad slot). Applies its sound, a saved record or else the factory sound (the steps stay; a saved sound whose arp is SEQ brings its own pattern, see "Sound loads and undo") |
 | 21 UP_ERASE | slot | slot, rc. 0.2.17: RESTORE: the saved record is removed, the factory sound is back (rc 0, nothing written, when the slot holds it already) |
 | 22 WATCH | on (0/1; v4: 3 = also `TRACK_CHANGED`; `4F 01`: 7 = also bit 2) | on (0/1; v4 firmware: 3 when 3 was asked for; `4F 01` firmware: bit 2 set when it was asked for). While on, the device pushes cmds 23, 24, 26 (and 32 with bit 1; with bit 2 every value of the other part, "Values at the MORPH fader") |
 | 23 CHANGED (push) | — | scope, id, v14 |
@@ -671,19 +671,20 @@ Owner (2026-10-28): "The editor should be updated as well. We should be seeing t
   output MODE and shows what is stored.
 - **Sound loads and undo.** A load that changes a track's sound (`PRESET`, `SET` of `G_ENGSEL`, `UP_LOAD`,
   and the same on the device) changes the sound only: the engine and the parameters of the sound. It
-  never changes the steps, nor the track's own parameters: `P_LEVEL` (the mixer level, 0.2.19), `P_PAN`, `P_MUTE` (0, 39, 40),
+  never changes the track's own parameters: `P_LEVEL` (the mixer level, 0.2.19), `P_PAN`, `P_MUTE` (0, 39, 40),
   LEN / DIV / SWING / GATE and QUANTIZE (29..32, 94). The arp (17..24) and the chord keys `P_CHRD`, `P_VOIC` (81, 82) are set by it: the sound's own, or OFF (with MODULES ARP
-  on KEEPS RUNNING a sound without an arp leaves them)
+  on KEEPS RUNNING a sound without an arp leaves them). The steps stay too, with one exception: a saved sound whose arp is SEQ lends the
+  part its own pattern (steps 1..16, LEN / DIV / SWING / GATE, QUANTIZE); the next sound gives the part's own back
   (Felucca: also the SLICER, 45..48; in DUELL those ids are the sound's filter, since 0.2.2). It does drop the track's recorded
-  motion (the device's SAVE held brings it back). (Before 1.0 a preset also
+  motion (the device's undo brings it back). (Before 1.0 a preset also
   set the arp and replaced the steps with its pattern; a factory preset turned the SLICER off.) The byte
   layout of every command is unchanged. Patterns are loaded on the device (SAVE > PHRASES) or written by
   the editor with `STEP_SET` / `TRACK_STEP`.
-  The device keeps one copy of the track from before the last load (any track); SAVE held 0.7 s on the
-  device swaps back what the load changed (the sound; after a SAVE > PHRASES load, the steps and LEN / DIV
-  / SWING / GATE). Loads in a row on one track with nothing changed between them keep the copy from before
-  the first; `SET` (scope 0) within 1.5 s of a load on the selected track counts as part of that load, so
-  an audition (`G_ENGSEL`, then the patch's values by `SET`, the track's own parameters skipped as
+  The device keeps one copy of the track from before the last load (any track); OCT- held + a turn of PRESETS on the
+  device swaps back what the load changed (the sound; after a pattern load, the steps, LEN / DIV
+  / SWING / GATE and QUANTIZE). Loads in a row on one track with nothing changed between them keep the copy from before
+  the first; `SET` (scope 0) and `TRACK_PARAM` within 1.5 s of a load on the same track count as part of that load, so
+  an audition (`G_ENGSEL`, then the patch's values, the track's own parameters skipped as
   `UP_LOAD` skips them) and the next one still undo to the state before the first. `PROJECT` load takes no
   copy.
 - **Saves while playing.** A flash erase silences the audio and stalls the sequencer for a moment. The

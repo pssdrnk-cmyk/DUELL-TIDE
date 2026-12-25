@@ -968,6 +968,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
             }
             if (!b)                                        /* (End B's value: not recorded, as the knob) */
                 (void)motion_capture(t, wid, *vp);
+            load_extend(t);                                /* (as SET: a sound of the editor's library comes as an engine change, then its values by this command) */
             if (sc == 2u)
                 ed_known_x(a[0], a[1]);
             else
