@@ -7325,35 +7325,74 @@ static int test_head_ab_fit(void)
     return bad;
 }
 
+/* the header of a part page as it was just drawn (txt_log on): between part 1's capsule and the title stand part 1's loop dots (5 px, 7 px apart, from 4 px right of the capsule)
+ * and nothing else, the same mirrored on part 2's side; the title is there. On HOME's pages the test build has its CPU pills in the dots' place (ui_draw.c k2_pill; their
+ * texts: tests/cpusnap_test.c): the pills and nothing else */
+static int head_side(int32_t x0, int32_t x1, int32_t d, uint32_t n, int32_t pill)   /* columns x0 .. x1 - 1: ink where n dots from column d (or the pill, that wide) stand, no other */
+{
+    int ok = 1;
+    for (int32_t x = x0; x < x1; x++)
+        ok &= head_ink_cols(x, x) == (uint32_t)(x >= d && (pill ? x < d + pill : (x - d) / 7 < (int32_t)n && (x - d) % 7 < 5));
+    return ok;
+}
+static int head_only_dots(void)
+{
+    const int32_t c1 = CAP_X + CAP_W, c2 = 240 - CAP_X - CAP_W;
+    int32_t l = c2, r = c1, w1 = 0, w2 = 0;
+#if DUELL_TEST_MODE
+    if (cpu_head_on(0, 0)) {
+        char a[8], b[8];
+        uint16_t c;
+        cpu_head(a, b, &c);
+        w1 = clamp((int32_t)str_len(a) * 7 + 5, UT_CAP_H, 240);
+        w2 = b[0] == '0' ? 0 : clamp((int32_t)str_len(b) * 7 + 5, UT_CAP_H, 240);
+    }
+#endif
+    for (uint32_t i = 0; i < txt_n; i++)
+        if (txt_log[i].y0 < H_HEAD && txt_log[i].x0 >= c1 + (w1 ? UT_TITLE_GAP + w1 : 0) && txt_log[i].x1 <= c2 - (w2 ? UT_TITLE_GAP + w2 : 0)) {
+            l = txt_log[i].x0 < l ? txt_log[i].x0 : l;
+            r = txt_log[i].x1 > r ? txt_log[i].x1 : r;
+        }
+    return l < r && head_side(c1, l, w1 ? c1 + UT_TITLE_GAP : c1 + 4, head_dot_n(0), w1) &&
+           head_side(r + 1, c2, w1 ? c2 - UT_TITLE_GAP - w2 : c2 - 2 - (int32_t)head_dot_n(1) * 7, w1 ? 0u : head_dot_n(1), w2);
+}
 static int test_head_rec_foot(void)
 {
-    int bad = 0, ok = 1, fok = 1;
+    static uint16_t was[H_HEAD * 240];
+    int bad = 0, ok = 1, same = 1, fok = 1;
     uint32_t pg, n_self = 0, n_other = 0;
     ui_power_on();
     settings.palette = 0; palette_set(0);
     frames(50);
     project_save(1); ui.msg_t = 0; frames(50);
     trk[0].step[0].note[0] = 70; trk[0].step[0].n = 1;
+    trk[0].p[P_SLEN] = 32; trk[1].p[P_SLEN] = 48;       /* (2 and 3 loop dots) */
     for (pg = 0; pg < 4u; pg++) {
+        uint32_t st;
         if (pg == 1u) open_family(FAM_SEQ);
         if (pg == 2u) open_family(FAM_EDIT);
         if (pg == 3u) go_main_to(HP_MORPH);
-        song.rec = 1u << song.sel;
-        memset(host_screen, 0, sizeof host_screen);
-        ui.force = 1; draw_head(); draw_foot(); ui.force = 0;
-        ok &= head_ab_on() ? head_ink_cols(33, 46) != 0 : !head_ink_cols(33, 46);   /* nothing after the part badges: no number, no asterisk, no REC mark (cloud job G: the A / B letter, on the sound pages with a live morph) */
-        n_self = foot_rec_px();
-        song.rec = 1u << ((song.sel + 1u) % NTRK);
-        memset(host_screen, 0, sizeof host_screen);
-        ui.force = 1; draw_head(); draw_foot(); ui.force = 0;
-        ok &= head_ab_on() ? head_ink_cols(33, 46) != 0 : !head_ink_cols(33, 46);
-        n_other = foot_rec_px();
+        for (st = 0; st < 3u; st++) {                   /* no part armed, the selected one, another */
+            song.rec = st == 0u ? 0u : 1u << ((song.sel + st - 1u) % NTRK);
+            memset(host_screen, 0, sizeof host_screen);
+            txt_n = txt_pend = 0;
+            txt_on = 1;
+            ui.force = 1; draw_head(); draw_foot(); ui.force = 0;
+            txt_on = 0;
+            ok &= head_dot_n(0) == 2u && head_dot_n(1) == 3u && head_only_dots();
+            if (!st)
+                memcpy(was, host_screen, sizeof was);
+            same &= !memcmp(was, host_screen, sizeof was);
+            n_self = st == 1u ? foot_rec_px() : n_self;
+            n_other = st == 2u ? foot_rec_px() : n_other;
+        }
         song.rec = 0;
         memset(host_screen, 0, sizeof host_screen);
         ui.force = 1; draw_foot(); ui.force = 0;
         fok &= n_self > 20u && n_other >= 1u && n_other < n_self && foot_rec_px() == 0u;
     }
-    bad += check("header: no multi number, no asterisk and no REC mark after the part badges, armed or not, on every page", ok);
+    bad += check("header: between the capsules and the title only the parts' loop dots (no number, no asterisk, no letter), on every page", ok);
+    bad += check("header: the same picture with a part armed or not (no REC mark), on every page", same);
     bad += check("footer: a red dot and REC on every page while a part is armed (filled: the selected part, outlined: another), none otherwise", fok);
     ui_power_on();
     return bad;
@@ -10198,8 +10237,8 @@ int main(void)
     bad += test_wave_favorites();
     bad += test_scale_leds();                       /* (0.2.5: ported to the automatic scale display, run again) */
     bad += test_cpu_bar();                          /* (DUELL 0.2.9: the CPU bar under the battery) */
-    bad += test_head_ab_fit();                      /* (cloud job G: the A / B letter's room)
-    bad += test_head_rec_foot();                    /* (DUELL 0.2.10: no number / REC mark in the header; the footer's armed mark) */
+    bad += test_head_ab_fit();                      /* (cloud job G: the A / B letter's room) */
+    bad += test_head_rec_foot();                    /* (the header's room beside the capsules; the footer's armed mark) */
 #if TIDE_HOME
     bad += test_home_sound();
     bad += test_home_oct();
