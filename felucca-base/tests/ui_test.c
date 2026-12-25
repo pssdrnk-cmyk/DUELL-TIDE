@@ -4786,6 +4786,26 @@ static int test_load_undo(void)
     btn_up(B_OCTDN);
     frame();
     bad += check("..on PATTERNS (PRESETS loads nothing): no undo", same_sound(t, &before) && !msg_is("UNDO/REDO T1"));
+    /* PARAMETER LOCKS: PRESETS loads there, OCT- is an action's button: a lock deleted with EDIT comes back, the sound stays, OCT- let go does nothing more */
+    go_auto_add(P_FREEA, 2);
+    frame();
+    press(B_OCTUP);
+    a = motion_count(t);
+    press(B_EDIT);
+    b = motion_count(t);
+    frames(400);
+    before = *t;
+    oct0 = song.octave;
+    ui.msg_t = 0;
+    btn_down(B_OCTDN);
+    frame();
+    turn(EN_PRESET, 1);
+    btn_up(B_OCTDN);
+    frame();
+    bad += check("..on PARAMETER LOCKS: the lock deleted with EDIT is back, the same sound and page, no octave", a == 1u && !b && motion_count(t) == 1u && same_sound(t, &before) &&
+                 cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO T1"));
+    motion_clear(t);
+    frames(400);
     go_page(GR_TIDE);
     ui.msg_t = 0;
     before = *t;

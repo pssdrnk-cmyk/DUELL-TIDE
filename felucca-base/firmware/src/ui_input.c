@@ -1870,12 +1870,13 @@ static void presets_turn(int32_t s)
 }
 /* OCT- held + a PRESETS turn (the load undo. ui.c undo_swap puts back the copy the last load, SEQ tool or lock edit took
  * (held again: the same again); once per gesture, the detents still in flight are dropped (pu_t, as a knob reset's kr_on). OCT- is a modifier then (no octave
- * on its release). Only where PRESETS loads and OCT- is a plain button (not PERFORM, the dialogs, the menu, the action pages, the SET layers) and not on the
- * TIDE pages, where OCT- + a knob is the STYLE reset (tide_ui.c): there a turn loads as it always did */
+ * on its release). Only where PRESETS loads and OCT- is a plain button (not PERFORM, the dialogs, the menu, PATTERNS and MULTIS, the SET layers, MIDI LEARN) and not on the
+ * TIDE pages, where OCT- + a knob is the STYLE reset (tide_ui.c): there a turn loads as it always did. PARAMETER LOCKS is one of its pages: OCT- is an action's button there
+ * (act_cols: oct_pend stays 0), so the button itself is asked */
 static int load_undo_gate(void)
 {
     const page_t *pg = cur_page();
-    return !ui.perf && (oct_pend & 1u) && ((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) &&
+    return !ui.perf && ((oct_pend & 1u) || (pg->graph == GR_EVENTS && !ui.ml.on)) && ((fm1_in.buttons >> panel.btn[B_OCTDN]) & 1u) && !((fm1_in.buttons >> panel.btn[B_OCTUP]) & 1u) &&
            presets_loads(pg) && !TIDE_PAGE(pg);
 }
 
