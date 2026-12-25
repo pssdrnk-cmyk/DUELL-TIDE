@@ -18,7 +18,8 @@ void phys_fixed_render(int model, double hz, double structure, double brightness
     uint32_t f0 = (uint32_t)(hz / FS * 4294967296.0), i, k;
     int32_t st = (int32_t)(structure * 65536), br = (int32_t)(brightness * 65536), dm = (int32_t)(damping * 65536);
     int32_t ac = (int32_t)(accent * 65536), bw = (int32_t)(bow * 65536);
-    phys_reset(&S, model ? PM_STRING : PM_MODAL, 0x13579BDFu);
+    static uint8_t live;                             /* (the slot's flag byte: eng_phys.c phys_head_t) */
+    phys_reset(&S, &live, model ? PM_STRING : PM_MODAL, 0x13579BDFu);
     if (model)
         S.s.trig = 1;
     else

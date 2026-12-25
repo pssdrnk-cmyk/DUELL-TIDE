@@ -1122,7 +1122,7 @@ int main(int argc, char **argv)
             return 2;
         }
         fprintf(f, "# FELUCCA golden renders (tests/regress.c): name, FNV-1a 64 of the output samples.\n"
-                   "# Rewritten by GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the sound.\n"
+                   "# Rewritten by GOLDEN_UPDATE=1 sh host_tests.sh regress -- only for an intended change of the sound.\n"
                    "# b22, the VOICE engine cut, on purpose: its 4 presets and 8 sounds are gone; the eight sounds play on WAVE under their numbers: sound/WAVE/30 .. 37. The four renders of the\n"
                    "# voice modes that played VOICE play WAVE. Every other render is unchanged.\n"
                    "# b22, the TRIO engine cut, on purpose: its 5 presets and 15 sounds are gone; the fifteen sounds play on ANALOG under their numbers: sound/ANALOG/47 .. 61. Every other\n"
@@ -1245,7 +1245,7 @@ int main(int argc, char **argv)
            "%u CPU entries over budget (%u notes), %u crashes; %.1f s\n", g1 - g0, gupd ? 0 : g_changed,
            gupd ? 0 : g_gone, h_fail, k_fail, cupd ? 0 : c_fail, c_warn, crash, (double)(now_ns() - t_start) / 1e9);
     if (!gupd && (g_changed || g_gone))
-        printf("regress: the sound changed. If that is intended: GOLDEN_UPDATE=1 sh tests/run_tests.sh, "
+        printf("regress: the sound changed. If that is intended: GOLDEN_UPDATE=1 sh host_tests.sh regress, "
                "then review and commit tests/golden.txt\n");
     return (!gupd && (g_changed || g_gone)) || h_fail || k_fail || (!cupd && c_fail) || crash;
 }
