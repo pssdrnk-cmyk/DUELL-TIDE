@@ -697,7 +697,7 @@ static int32_t pic_analog_at(const track_t *t, uint64_t ph)
 {
     uint32_t w = (uint32_t)clamp(t->p[P_E0], 0, 6), p0 = (uint32_t)ph, i1 = pitch_inc(PIC_NOTE16);
     int32_t m2 = Q15_FROM_127(clamp(t->p[P_E2], 0, 127)), m1 = 32767 - m2, det = clamp(t->p[P_E1], 0, 127), n2 = PIC_NOTE16 + clamp(t->p[P_E7], -24, 24) * 16, shape = 64 << 8, s;   /* n2: OSC 2's note, INT2 on */
-    if (w == 4u)                                                        /* PWM (eng_analog.c an_osc, case 4) */
+    if (w == 4u)                                                        /* PWM (eng_analog.c an_osc, wave 4) */
         return osc_pulse(p0, 0u, pulse_pw(shape, t->p[P_E4])) * 2 * 1000 / 32768;
     if (w == 5u) {                                                      /* SYNC (analog_render_x, sub = 0) */
         uint32_t i2 = pitch_inc((uint32_t)clamp(n2 + det * 3 + (((shape - (64 << 8)) * 3) >> 8), 0, 2047));
