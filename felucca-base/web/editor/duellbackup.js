@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // DUELL editor, Backup page: the "duell-backup" file, its checks and decoders, and the capture / restore / verify steps.
-// No DOM here (editor/index.html applies it; test_duellbackup.mjs runs it against a simulated unit). The transport is the
+// No DOM here (editor/backup.js applies it; test_duellbackup.mjs runs it against a simulated unit). The transport is the
 // editor protocol's BACKUP_LIST / BACKUP_GET / BACKUP_PUT (EDITOR_PROTOCOL.md "v7: full backup"); requests name objects, never addresses.
 //
 // The objects (firmware editor_backup.c; ids are the unit's, kept as they are):
@@ -21,7 +21,7 @@
 // "version 5" carries the patches as logical records (objects {id: 40, slot, size, crc, data}, only the saved patches, sorted by slot, any number of them, even none); versions 1 to 4
 // carried the physical chunks (version 4: all 16 ids; 3: the first six) and are still read.
 // Ids 2..5, 8 and 32..34 are retired (always empty: Felucca's project slots and FM6 bank, the user sample slots) and are not in the file.
-import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, readBackup } from "../fm1backup.js";
+import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, readBackup, INFO_TAG_LEN } from "../fm1backup.js";
 import { checkObject as wtCheck, parseObject as wtParse } from "./wavetable.js";
 import { recordProblem, stripEndBFmt, WORST, FIX as REC_FIX } from "./patchrecord.js";
 import { PS, parsePatObject } from "./patslot.js";
@@ -35,7 +35,6 @@ export const MULTI2_IDS = [42, 43, 44, 45, 46];   // two multis an object, M17-1
 export const multiObjId = (o) => (o < 8 ? 13 + o : MULTI2_IDS[0] + (o - 8));   // the backup id of multi object o (two multis an object): 0..7 are ids 13..20, 8..12 are ids 42..46
 export const multiSlotsOf = (caps) => (((caps ?? 0) & CAPS_MULTI_MORE) ? 26 : 16);   // the stored multis a unit has (without caps bit 6 M17 and up are built in and read-only, or absent)
 export const CAPS_WAVETABLES = 8;              // bit 3: the user wavetables (ids 24..26, cmds 81..83)
-export const CAPS_PATCH16 = 16;                // bit 4: the unit holds 128 patches (INFO tag 58 01)
 export const CAPS_PATCH_RECORDS = 32;          // bit 5: the patches are backed up and restored one at a time, as records (id 40, LIST page)
 export const PATCH_ID = 40;                    // the wire id of a patch record (the slot is a byte after it)
 export const PATCH_KEY0 = 1000;                // the Map key of the patch in slot k is PATCH_KEY0 + k
@@ -87,6 +86,7 @@ export const DUELL_IDS = [0, 1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 
 export const RESTORE_ORDER = [13, 14, 15, 16, 17, 18, 19, 20, ...MULTI2_IDS, 21, 22, 23, 24, 25, 26, 1, 0];   // (the voice bank goes just before the settings: planRestore)   // after the patches (by slot); live music last
 const KNOWN_IDS = [0, 1, 2, 3, 4, 5, 8, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, FVB_ID, ...MULTI2_IDS, 32, 33, 34, ...OLD_PATCH_IDS];   // what a unit lists (the plain LIST): the chunk ids only an older firmware lists, and they are ignored
 const MAX_OBJ = 3840;
+export const MAX_FILE = 512000;   // the Backup page reads no larger file: well over the largest one it writes (every record and object at its largest)
 const MUSIC_PARTS = 2, MUSIC_REV = 8;               // the music object: NPART 2 (byte 63) and the revision 8 (byte 67: memory trim 1 two parts, job A extension slots, ROLL CHAINED storage: End B as values, project.c PROJ_REV 8); anything else is refused
 const MUL_HDR = 8, MUL_REC_MAX = (MAX_OBJ - MUL_HDR) / 2, MUL_VER = 8, MUL_NAME = 8, MUL_G_AT = 20, P_COUNT = 127;
 const CATEGORIES = ["-", "BASS", "LEAD", "PAD", "PLUCK", "KEYS", "PERC", "FX", "OTHER", "ACID"];
@@ -217,7 +217,6 @@ export function describe(objects, engines = [], oldPatchChunks = 0) {
 export const OLD_CHUNKS_NOTE = "Patches saved by an older firmware (physical chunks) are in this file but cannot be restored.";
 
 // ---- INFO (cmd 1): version, engine names, and the capability tags. caps: the `42 01 caps` tag (null: a unit without it)
-const TAG_LEN = { 0x55: 3, 0x4d: 4, 0x42: 3, 0x46: 4, 0x53: 3, 0x50: 3, 0x4e: 3, 0x52: 3, 0x4c: 3, 0x41: 4, 0x54: 3, 0x56: 3, 0x43: 3, 0x58: 4, 0x59: 3, 0x5a: 3, 0x5b: 3, 0x4b: 3, 0x4f: 3, 0x44: 3 };
 export function parseInfo(a) {
   let pos = a.indexOf(0);
   if (pos < 1) throw new Error("The unit sent an unreadable INFO");
@@ -231,11 +230,11 @@ export function parseInfo(a) {
   }
   pos += 2;                                            // NTRK, song rows
   let caps = null, patchCap = null, tide = false, tideAnswer, fvBank = false, slots175 = false, numbers = false;
-  while (pos < a.length && TAG_LEN[a[pos]]) {
+  while (pos < a.length && INFO_TAG_LEN[a[pos]]) {
     if (a[pos] === 0x42 && a[pos + 1] === 1) caps = a[pos + 2];
     if (a[pos] === 0x44 && a[pos + 1] === 1) { tide = (a[pos + 2] & 1) !== 0; tideAnswer = tide; fvBank = (a[pos + 2] & CAPS_FVBANK) !== 0; slots175 = (a[pos + 2] & CAPS_SLOTS175) !== 0; numbers = (a[pos + 2] & 8) !== 0; }   // TIDE; bit 1: GET 41, the FM6 voice bank
     if (a[pos] === 0x58 && a[pos + 1] === 1) patchCap = a[pos + 2] | a[pos + 3] << 7;   // the patch capacity (DUELL 0.2.15)
-    pos += TAG_LEN[a[pos]];
+    pos += INFO_TAG_LEN[a[pos]];
   }
   // tide: for the display (no tag = false). tideAnswer: what the unit SAID: true / false = tag 44 01 present with bit 0 set / clear; undefined = no tag 44 (plain DUELL 1.1 and the TIDE builds before the tag, stable-2026-11-03 and
   // beta-2026-11-04, look the same: the restore planner must not take it for plain DUELL)

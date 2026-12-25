@@ -134,6 +134,125 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.cards.length === 1 && r.cards[0] === "WAVETABLE", `editor: ONE card of the engine's own controls, titled WAVETABLE once (no engine prefix, no NOW PLAYING card) (${r.cards.join(" / ")})`);
   ok(r.back, "editor: one undo puts the engine back");
 }
+{   // UNDO goes with the sound: whatever comes into a part by the page's own controls takes that part's history along; the other part's stays
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, col = document.querySelectorAll('.col')[0], wait = (f) => new Promise(async (res) => { for (let i = 0; i < 150 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); await u.idle(); await new Promise((r) => setTimeout(r, 100)); res(); });
+    const mark = () => { app.undo.clear(); app.undo.record(0, 45, 1, 2); app.undo.record(1, 45, 1, 2); }, left = () => [app.undo.canUndo(0), app.undo.canUndo(1)].join();
+    if (!u.slots) await u.listSlots();
+    mark(); const was = u.parts[0].slot; col.querySelector('.step.next').click(); await wait(() => u.parts[0].slot !== was); const arrow = left();
+    mark(); const to = u.rows()[9].slot, dt = new DataTransfer(); dt.setData('application/x-duell-slot', String(to)); col.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); await wait(() => u.parts[0].slot === to); const drop = left();
+    return JSON.stringify({ arrow, drop });
+  })()`));
+  ok(r.arrow === "false,true", `editor: the patch arrow forgets that part's UNDO history, not the other part's (${r.arrow})`);
+  ok(r.drop === "false,true", `editor: a sound dropped on the part too (${r.drop})`);
+}
+{   // UNDO of an FM6 voice byte with the voice editor closed: read, put back, written, and only then "Undone"; the part's own Undo button takes it
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, col = document.querySelectorAll('.col')[0], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    await u.setEngine(0, u.info.engines.indexOf('FM6')); app.opsOpen[0] = true; app.setPartTab(0, 'engine');
+    for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+    const alg = async () => { const v = await u.readFm6(0); return v.join(); };
+    app.undo.clear(); app.undo.record(0, 45, u.parts[0].p[45], u.parts[0].p[45] + 1);
+    const before = await alg(), sel = col.querySelector('select[aria-label=Algorithm]');
+    const turn = async () => { sel.value = String((+sel.value + 1) % 32); sel.dispatchEvent(new Event('change')); await u.idle(); };
+    await turn(); const edited = await alg(); app.setPartTab(0, 'fx');
+    const closed = !app.fm6[0];
+    await app.doUndo(); await u.idle();
+    const ctrlz = await alg(), left = app.undo.list.length;
+    app.opsOpen[0] = true; app.setPartTab(0, 'engine'); for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+    const sel2 = col.querySelector('select[aria-label=Algorithm]'); sel2.value = String((+sel2.value + 1) % 32); sel2.dispatchEvent(new Event('change')); await u.idle(); app.setPartTab(0, 'fx');
+    const btn = [...col.querySelectorAll('.colhead button')].find((b) => b.textContent === 'Undo'); app.refresh(); await sleep(100); btn.click(); await sleep(300); await u.idle();
+    const button = await alg(), after = app.undo.list.map((e) => e.items[0].where).join();
+    return JSON.stringify({ closed, edited: edited !== before, ctrlz: ctrlz === before, left, button: button === before, after });
+  })()`));
+  ok(r.closed && r.edited && r.ctrlz && r.left === 1, `editor: UNDO of an FM6 voice edit with the voice editor closed writes the voice back (${JSON.stringify(r)})`);
+  ok(r.button && r.after === "0", `editor: the part's Undo button takes the FM6 voice edit, not an older one (${r.after})`);
+}
+{   // FM6 undos that overlap (a held Ctrl+Z with the editor closed): every byte goes back; a write the unit refuses is not reported as "Undone"
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const { CMD } = await import('/editor/proto.js'), { FM6 } = await import('/editor/fm6voice.js');
+    app.setPartTab(0, 'fx'); await u.idle(); app.undo.clear();
+    const rd = async () => Array.from(FM6.unpack(await u.readFm6(0))), before = await rd(), edited = before.slice();
+    for (const i of [83, 100, 115]) { edited[i] = before[i] ? before[i] - 1 : 1; app.undo.record('f0', i, before[i], edited[i]); }
+    u.writeFm6(0, FM6.pack(edited)); await u.idle();
+    u.link.delay = 20;
+    await Promise.all([app.doUndo(), app.doUndo(), app.doUndo()]); await u.idle(); u.link.delay = 0;
+    const after = await rd(), wrong = [83, 100, 115].filter((i) => after[i] !== before[i]).join();
+    app.undo.record('f0', 100, before[100], before[100] + 1);
+    const real = u.req.bind(u); u.req = async (c, a, t) => { const x = await real(c, a, t); if (c !== CMD.FM6_PUT) return x; const q = Array.from(x); q[2] = 1; return q; };
+    await app.doUndo(); await sleep(50); u.req = real;
+    return JSON.stringify({ wrong, refused: document.getElementById('msg').textContent });
+  })()`));
+  ok(r.wrong === "", `editor: three FM6 undos at once put every byte back (wrong: ${r.wrong})`);
+  ok(/refused the FM6 voice/.test(r.refused), `editor: an FM6 undo the unit refuses says so, not "Undone" (${r.refused})`);
+}
+{   // a held Ctrl+Z over a SOURCE change and voice edits after it: the SOURCE (another voice) goes back last and no voice write lands on top of it
+  for (const closed of [false, true]) {
+    const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, m = app.mock, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), col = document.querySelectorAll('.col')[0];
+      const { P_E0 } = await import('/editor/layout.js'), SRC = P_E0 + 7;
+      app.setPartTab(0, 'fx'); u.writeParam(0, SRC, 1); await u.idle(); app.opsOpen[0] = true; app.setPartTab(0, 'engine');
+      for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+      const rd = async () => (await u.readFm6(0)).join(), before = await rd(), ev = (el, v, t) => { el.value = String(v); el.dispatchEvent(new Event(t, { bubbles: true })); };
+      app.undo.clear();
+      ev([...col.querySelectorAll('input[type=range]')].find((x) => x.getAttribute('aria-label') === 'SOURCE'), 4, 'input'); await u.idle(); await app.fm6[0].reload();
+      const alg = col.querySelector('select[aria-label=Algorithm]'); ev(alg, (+alg.value + 1) % 32, 'change'); await u.idle();
+      const op = col.querySelector('.opgrid section input[type=range]'); ev(op, +op.value > +op.min + 3 ? +op.value - 3 : +op.value + 3, 'input'); await u.idle();
+      const n = app.undo.list.length; if (${closed}) app.setPartTab(0, 'fx');
+      u.link.delay = 20; await Promise.all(Array.from({ length: n }, () => app.doUndo())); await u.idle(); u.link.delay = 0;
+      return JSON.stringify({ n, source: m.parts[0].p[SRC], voice: (await rd()) === before });
+    })()`));
+    ok(r.n === 3 && r.source === 1 && r.voice, `editor: held Ctrl+Z puts SOURCE and voice back, voice editor ${closed ? "closed" : "open"} (${JSON.stringify(r)})`);
+  }
+}
+{   // a sound loaded while an FM6 undo is on its way (editor closed: read, then write): the undo's voice does not land on the new sound
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, m = app.mock, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const { CMD } = await import('/editor/proto.js');
+    app.setPartTab(0, 'fx'); await u.idle(); app.undo.clear();
+    const now = m.parts[0].fm6 ? Array.from(m.parts[0].fm6) : Array.from(await u.readFm6(0)), other = now.map((v, i) => (i < 100 ? 7 : v));
+    app.undo.record('f0', 100, 1, 2);
+    const real = m.request.bind(m); m.request = async (req, o) => { const x = await real(req, o); if (req[0] === CMD.PRESET) m.parts[0].fm6 = Uint8Array.from(other); return x; };
+    u.link.delay = 20;
+    const undone = app.doUndo(); await sleep(5); const load = u.loadFactory(0, u.info.engines.indexOf('FM6'), 1);
+    await undone; await load; await u.idle();
+    const intact = Array.from(m.parts[0].fm6).join() === other.join();
+    // the same with another write still under way when the undo starts: which of the two waits wakes first depends on 5 ms timers, so ten times
+    const { ID } = await import('/editor/layout.js'); let late = 0; u.link.delay = 2;
+    for (let i = 0; i < 10; i++) {
+      m.parts[0].fm6 = Uint8Array.from(now); app.undo.clear(); app.undo.record('f0', 100, 1, 2);
+      u.writeParam(0, ID.P_FREEA, m.parts[0].p[ID.P_FREEA] > 500 ? 0 : 1000);
+      const a = app.doUndo(); await sleep(3); const b = u.loadFactory(0, u.info.engines.indexOf('FM6'), 1);
+      await a; await b; await u.idle(); if (Array.from(m.parts[0].fm6).join() !== other.join()) late++;
+    }
+    u.link.delay = 0; m.request = real;
+    return JSON.stringify({ intact, late });
+  })()`));
+  ok(r.intact, `editor: a sound loaded while an FM6 undo is on its way keeps its own voice (${JSON.stringify(r)})`);
+  ok(r.late === 0, `editor: and while the undo still waits for another write (${r.late} of 10 got the old voice)`);
+}
+{   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
+    app.setGlobalTab('midimap', true); await sleep(300);
+    const box = () => document.querySelector('.mmcard'), add = () => box().querySelector('.mmadd'), row = () => box().querySelector('.mmrows .mmrow');
+    const press = async () => { [...add().querySelectorAll('button')].find((b) => b.textContent === 'Assign').click(); await sleep(250); };
+    const set = async (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); await sleep(250); };
+    await press(); const shipped = msg();
+    add().querySelector('input').value = '20'; await press(); const first = JSON.stringify(u.learn);
+    const ds = row().querySelectorAll('select')[1], next = ds.options[ds.selectedIndex + 1].value; await set(ds, next);
+    const moved = u.learn.length === 1 && u.learn[0].cc === 20 && u.learn[0].id === +next, movedMsg = msg();
+    await set(row().querySelector('input'), '74'); const kept = u.learn.length === 1 && u.learn[0].cc === 20, refused = msg(), shown = row().querySelector('input').value;
+    add().querySelector('input').value = '20'; const pid = add().querySelectorAll('select')[1]; pid.value = [...pid.options].find((o) => +o.value !== u.learn[0].id).value; await press(); const owner = msg();
+    return JSON.stringify({ shipped, moved, movedMsg, kept, refused, shown, owner });
+  })()`));
+  ok(/CC 74 already moves CUTOFF/.test(r.shipped), `editor: MIDI MAP: Assign of a number the unit uses says who has it (${r.shipped})`);
+  ok(r.moved, `editor: MIDI MAP: a row changes its destination and keeps its number (${r.movedMsg})`);
+  ok(r.kept && r.shown === "20" && /already moves CUTOFF/.test(r.refused), `editor: MIDI MAP: a refused new number leaves the assignment (${r.refused})`);
+  ok(/CC 20 already moves PART 1 \S/.test(r.owner), `editor: MIDI MAP: a row's number is named as the page names it (${r.owner})`);
+}
+{   // the built-in multi's tooltip names the unit's own stored slots
+  await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=u4`, 1920, 1080);
+  await c.until("!!window.__app && !!window.__app.unit && !!window.__app.mock", 15000); await idle();
+  await E("window.__app.setGlobalTab('multis', true); true"); await c.sleep(300);
+  const t = await E("[...document.querySelectorAll('.mrow2')].map((r) => r.querySelector('button')?.closest('.mrow2').title).filter((t) => /read-only/.test(t)).length + ' | ' + ([...document.querySelectorAll('.mrow2 button')].map((b) => b.title).join(' ') + [...document.querySelectorAll('.mrow2')].map((r) => r.title).join(' ')).match(/M01 to M\\d\\d/g)?.join()");
+  ok(/M01 to M26$/.test(t), `editor: a built-in multi's tooltip says to save into the unit's own slots (${t})`);
+}
 const errs = c.errors().filter((e) => !/favicon|"source":"network"/.test(JSON.stringify(e)));   /* (a missing favicon is no page error) */
 for (const e of errs) console.log("  page error: " + String(JSON.stringify(e.params?.exceptionDetails?.exception?.description || e.params?.args?.map((a) => a.value) || e.params || e)).slice(0, 300));
 ok(errs.length === 0, `sliders: no page errors (${errs.length})`);

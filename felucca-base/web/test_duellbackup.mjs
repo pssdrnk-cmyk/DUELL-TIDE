@@ -720,4 +720,11 @@ const KEYS = [1000, 1001, 1005, 1064];
 ok(/^TIDE-backup-\d{4}-\d\d-\d\d-\d{4}\.json$/.test(fileName("TIDE-backup")), "file name: TIDE-backup-YYYY-MM-DD-HHMM.json");
 
 console.log(fails ? `DUELL BACKUP WEB TESTS FAILED (${fails})` : "duell backup web tests passed");
+{   // the Backup page reads every file it can write: 150 patch records and every other object, each at its largest
+  const DB = await import("./editor/duellbackup.js"), big = (n) => new Uint8Array(n).fill(170);
+  const objs = [...[0, 1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 41, 42, 43, 44, 45, 46].map((id) => ({ id, bytes: big(3840) })),
+    ...Array.from({ length: 150 }, (_, i) => ({ id: DB.patchKey(i), bytes: big(DB.PATCH_MAX) }))];
+  const n = JSON.stringify(DB.objectsToFile(objs, { version: "v", engines: [], slots175: true })).length, limit = DB.MAX_FILE ?? 200000;
+  ok(n <= limit, `duell-backup: the largest file the page writes (${n} bytes) is under the size it accepts (${limit})`);
+}
 process.exit(fails ? 1 : 0);

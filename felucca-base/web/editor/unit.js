@@ -8,7 +8,6 @@ import { L, ID, P_E0, NX, X, descOf, xdescOf, xDefaults, clampTo } from "./layou
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "../fm1backup.js";
 import { multiObjId, multiSlotsOf } from "./duellbackup.js";
 
-export const UP_SLOTS = SLOTS_OLD;   // the patch slots of a unit WITHOUT INFO 44 01 bit 2, ids 0..127 (DUELL 0.2.17: one list; a slot is its saved record or else the factory sound at that place of the list); a b12 unit has 175 (unit.nslots)
 // b24 (INFO 44 01 bit 3, `numbered`): an entry of the patch list has an id. Below 192 it is a slot, as ever: here a sound the player saved, shown as U1, U2 .. FAC + n is factory sound #n + 1, which
 // has no slot of its own: it is loaded with PRESET and is there also when a saved sound has its slot. On a unit without the bit every id is a slot and shows its place in the list, as before
 export const FAC = 256;
@@ -188,12 +187,15 @@ export class Unit {
       do {
         this.readAgain = false;
         for (let k = 0; k < 2; k++) {
-          const before = this.parts[k];
+          const eng0 = this.engChange?.[k] ?? 0, before = this.parts[k], was = before && { p: before.p.slice(), x: before.x?.slice() };   // (the values before the first request: the unit's pushes go on writing into before while it is read)
           const d = parseTrackDump(await this.req(CMD.TRACK_DUMP, [k]), L.P_COUNT);
           const x = await this.readX(k);
           const changed = !before || before.eng !== d.eng || before.preset !== d.preset || d.p.some((v, i) => i !== ID.P_LEVEL && i !== ID.P_PAN && i !== ID.P_MUTE && v !== before.p[i]) || x.some((v, i) => v !== before.x?.[i]);
-          const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== before.p[i]).length + x.filter((v, i) => v !== before.x?.[i]).length > 6);
+          // a sound loaded on the unit: another engine or preset, or more than 6 values that are new and that nothing wrote into meanwhile (a value a push moved during the read is the MORPH's, not a load's)
+          const own = eng0 % 2 === 1 || (this.engChange?.[k] ?? 0) !== eng0;
+          const reloaded = byUnit && changed && !own && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== was.p[i] && before.p[i] === was.p[i]).length + x.filter((v, i) => v !== was.x?.[i] && before.x?.[i] === was.x?.[i]).length > 6);
           this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, played: reloaded ? undefined : before?.played, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
+          if (reloaded) this.emit("sound", { part: k });   // (a sound loaded on the unit itself)
           if (changed) this.emit("reload", { part: k });
         }
         this.g = parseDump(await this.req(CMD.DUMP), L.P_COUNT, L.G_COUNT).g; this.emit("globals", {});
@@ -313,7 +315,10 @@ export class Unit {
       finally { this.sending.set(key, false); }
     })();
   }
-  async idle() { while ([...this.sending.values()].some(Boolean)) await new Promise((r) => setTimeout(r, 5)); }
+  // every queued write is out (but: the caller's own hold, which it must not wait for)
+  async idle(but = null) { while ([...this.sending].some(([k, v]) => v && k !== but)) await new Promise((r) => setTimeout(r, 5)); }
+  // work of several requests that a sound load must not cut in two (a load waits in idle(), as it does for a queued write)
+  async hold(key, fn) { this.sending.set(key, true); try { return await fn(); } finally { this.sending.set(key, false); } }
   guard() { if (!this.writable) throw new UnitError(this.compat || "Not connected"); }
 
   // ---- the selected part of the unit (what ALGORITHM does on the device)
@@ -326,8 +331,12 @@ export class Unit {
   }
   async setEngine(part, eng) {
     await this.select(part); await this.idle();
-    await this.req(CMD.SET, [1, ID.G_ENGSEL, ...v14(eng)]);
-    await this.readPart(part);
+    const n = (this.engChange ||= [0, 0]);           // odd while the part's engine is being changed from here (readBoth: not a load on the unit)
+    n[part]++;
+    try {
+      await this.req(CMD.SET, [1, ID.G_ENGSEL, ...v14(eng)]);
+      await this.readPart(part);
+    } finally { n[part]++; }
   }
 
   // INIT (the unit's MENU > AUDIO > INITIALIZE SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
@@ -336,6 +345,7 @@ export class Unit {
     this.guard(); await this.select(part); await this.idle();
     const eng = L.ENG[this.parts[part].eng]?.name === "-" ? 0 : this.parts[part].eng;
     await this.req(CMD.PRESET, [eng, 0]);
+    this.emit("sound", { part });                    // (another sound is in the part: what belongs to the one before, as its UNDO history, goes)
     await this.req(CMD.TRACK_PARAM, [part, ID.P_KTRK, ...v14(L.TP[ID.P_KTRK].def)]);
     await this.readPart(part);
     if (this.numbered) return;                       // (b24: the unit says which sound it is: the engine's first one)
@@ -350,12 +360,15 @@ export class Unit {
   }
   writeFm6(part, packed) {
     this.guard();
-    this.queueWrite(`fm6:${part}`, Array.from(packed), async (val) => {
-      const a = await this.req(CMD.FM6_PUT, [0, part, ...val.map((x) => x & 127)], 2000);
-      if (a[2]) throw new UnitError("The unit refused the FM6 voice.", a[2]);
-      const s = await this.req(CMD.TRACK_PARAM, [part, P_E0 + 7]);                   // SLOT is OWN now (or F n when it is a factory voice unchanged)
-      this.set(part, P_E0 + 7, rv14(s, 2), false);
-    });
+    this.queueWrite(`fm6:${part}`, Array.from(packed), (val) => this.putFm6(part, val));
+  }
+  // the same write for a caller that waits for it and is told when the unit does not take it (UNDO)
+  async putFm6(part, packed) {
+    this.guard();
+    const a = await this.req(CMD.FM6_PUT, [0, part, ...Array.from(packed, (x) => x & 127)], 2000);
+    if (a[2]) throw new UnitError("The unit refused the FM6 voice.", a[2]);
+    const s = await this.req(CMD.TRACK_PARAM, [part, P_E0 + 7]);                   // SLOT is OWN now (or F n when it is a factory voice unchanged)
+    this.set(part, P_E0 + 7, rv14(s, 2), false);
   }
   // the USER voices (FM6_GET / FM6_PUT target 3, index = the slot): with b12 an index >= 128 goes with SLOT_HI like any slot command
   async readFm6User(index) {
@@ -377,6 +390,7 @@ export class Unit {
   async loadFactory(part, eng, idx) {                 // a factory sound by engine and index (the EDIT pages' sound list; the slots do not need it)
     await this.select(part); await this.idle();
     await this.req(CMD.PRESET, [eng, idx]);
+    this.emit("sound", { part });
     await this.readPart(part);
   }
   // the 128 (b12: 175, b18: 178, b22: 192) slots: [{slot, eng, name, cat, saved}] (saved: it holds a saved record; false: it holds its factory sound)
@@ -431,6 +445,7 @@ export class Unit {
     await this.select(part); await this.idle();
     const a = await this.sreq(CMD.UP_LOAD, [slot]);
     if (a[1] !== 0) throw new UnitError("That slot is not valid.", a[1]);
+    this.emit("sound", { part });
     await this.readPart(part);
     this.parts[part].slot = slot;
     if (this.numbered) this.parts[part].played = slot;
@@ -555,11 +570,15 @@ export class Unit {
     if (a[0] !== 0 && a[0] !== 3 && a[0] !== 4) throw new UnitError(`The unit refused (error ${a[0]}).`, a[0]);
     this.learn = parseLearn(a); this.emit("learn", this.learn);
   }
-  async learnSet(cc, track, id) {
-    this.guard(); const a = await this.req(CMD.LEARN_SET, [0, cc, track, id], 4000);
+  // from: a row's {track, id} of now, when it keeps its number and changes where it goes. The unit refuses a number that moves something else (rc 6), the row's own old
+  // destination too: force (a fifth byte) takes it, sent only while the reply's list shows the number still on that row
+  async learnSet(cc, track, id, from = null) {
+    this.guard(); let a = await this.req(CMD.LEARN_SET, [0, cc, track, id], 4000);
+    if (a[0] === 6 && from && parseLearn(a).some((e) => e.cc === cc && e.track === from.track && e.id === from.id)) a = await this.req(CMD.LEARN_SET, [0, cc, track, id, 1], 4000);
     if (a[0] === 5) throw new UnitError("The learn map is full (16 entries): clear one first.", 5);
     if (a[0] === 1) throw new UnitError("The unit does not accept that CC (some are never learned: bank select, mod wheel, expression, pedal ...).", 1);
     this.learn = parseLearn(a); this.emit("learn", this.learn);
+    if (a[0] === 6) throw new UnitError(`CC ${cc} already moves ${text(a, 66, 40) || "something else"}. Pick another CC number.`, 6);   // (the owner's name follows the 16 entries)
   }
 
   // ---- steps of a part (TRACK_STEP reaches any part)

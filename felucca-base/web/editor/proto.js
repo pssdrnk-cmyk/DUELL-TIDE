@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // DUELL editor: the editor protocol's encodings (web/EDITOR_PROTOCOL.md). Pure functions, no I/O.
+import { INFO_TAG_LEN } from "../fm1backup.js";
+
 export const CMD = {
   INFO: 1, GET: 2, SET: 3, DUMP: 4, DESC: 5, STEP_GET: 6, STEP_SET: 7, PRESET: 8, PROJECT: 9, NAMES: 10,
   UP_LIST: 16, UP_GET: 17, UP_PUT: 18, UP_STORE: 19, UP_LOAD: 20, UP_ERASE: 21, WATCH: 22, CHANGED: 23, RELOAD: 24, PING: 25, STEP_CHANGED: 26,
@@ -14,7 +16,6 @@ export const cstr = (s) => [...asc(s), 0];
 export function rstr(a, pos) { let s = ""; while (pos < a.length && a[pos]) s += String.fromCharCode(a[pos++]); return [s, pos + 1]; }
 
 // INFO: version, counts, engine names, tagged blocks
-const TAG_LEN = { 0x55: 3, 0x4d: 4, 0x42: 3, 0x46: 4, 0x53: 3, 0x50: 3, 0x4e: 3, 0x52: 3, 0x4c: 3, 0x41: 4, 0x54: 3, 0x56: 3, 0x43: 3, 0x57: 3, 0x58: 4, 0x59: 3, 0x5a: 3, 0x5b: 3, 0x4b: 3, 0x4f: 3, 0x44: 3 };
 export function parseInfo(a) {
   let [version, pos] = rstr(a, 0);
   if (pos < 1 || pos > a.length) throw new Error("The unit sent an unreadable INFO");
@@ -23,7 +24,7 @@ export function parseInfo(a) {
   for (let i = 0; i < nEng; i++) { const [s, n] = rstr(a, pos); engines.push(s); pos = n; }
   const ntrk = a[pos]; pos += 2;
   const tags = {};
-  while (pos < a.length && TAG_LEN[a[pos]]) { tags[a[pos]] = a.slice(pos + 2, pos + TAG_LEN[a[pos]]); pos += TAG_LEN[a[pos]]; }
+  while (pos < a.length && INFO_TAG_LEN[a[pos]]) { tags[a[pos]] = a.slice(pos + 2, pos + INFO_TAG_LEN[a[pos]]); pos += INFO_TAG_LEN[a[pos]]; }
   return { version, nEng, pcount, gcount, nstep, pe0, engines, ntrk, tags, caps: tags[0x42]?.[0] ?? null, menuCount: tags[0x4e]?.[0] ?? null, learn: !!tags[0x43],
            patchCap: tags[0x58] ? tags[0x58][0] | tags[0x58][1] << 7 : null,
            // patchCap: the patch store's capacity (tag 58 01 lo hi, DUELL 0.2.15; null: a unit without it); patchRaw: tag 5A 01 caps bit 0 (DUELL 0.2.19) = PATCH_RAW (cmd 84)
@@ -109,9 +110,6 @@ export const stepBytes = (s) => [s.n, ...s.notes, s.time, s.flags, s.vel, ...s.h
 export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 export const noteName = (n) => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 
-export const RC_TEXT = {
-  UP: { 1: "The unit refused the request (bad slot or bad name).", 2: "The unit could not write: it could not stop playback in time, or the flash failed. Stop the playback on the unit and try again." },
-};
 // scope 2 (cloud plan job I, EDITOR_PROTOCOL.md "Scope 2"): an extension slot of a part. TRACK_PARAM reaches any part: [part, slot, scope 2] reads, [part, slot, v14, 2] writes; the reply is part, slot, v14, scope
 export const XSCOPE = 2;
 export const xReadArgs = (part, k) => [part, k, XSCOPE];

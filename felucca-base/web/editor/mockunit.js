@@ -63,19 +63,21 @@ export function buildPatternObject(o, over = {}) {      // object o (0..2): the 
 }
 const filler = (n, seed, magic) => { const b = Uint8Array.from({ length: n }, (_, i) => (i * 31 + seed * 7 + (i >> 4)) & 255); b.set(magic, 0); return b; };
 
+const KEY_TYPES = ["OFF", "SOFTER", "SOFT", "NORMAL", "HARD", "HARDER"];
 const MENU = [   // MENU_DESC items, DUELL 0.2.14 (EDITOR_PROTOCOL.md "MENU settings"): [id, name, kind, names|unit, min, max, value, tab]
   [0, "COLOR", 0, L.PALETTES.LIST.map((p) => p.name), 0, L.PALETTES.LIST.length - 1, L.PALETTES.DEFAULT, 0],   // the firmware's palettes (layout.json)
   [3, "ANIMATION", 0, ["ON", "OFF", "IDLE"], 0, 2, 0, 0], [4, "LEDS", 0, ["OFF", "LOW", "MEDIUM", "MAX"], 0, 3, 2, 0],
   [5, "BUTTON HOLD", 0, ["0.3 s", "0.4 s", "0.5 s", "0.6 s"], 0, 3, 1, 1], [6, "KNOB ACCEL", 0, ["OFF", "ON"], 0, 1, 1, 1],
-  [11, "USB SERIAL", 0, ["ON", "OFF"], 0, 1, 1, 4], [12, "CLICK", 0, ["OFF", "REC", "ON"], 0, 2, 1, 3],
+  [12, "CLICK", 0, ["OFF", "REC", "ON"], 0, 2, 1, 3],
   [13, "CLICK LEVEL", 0, ["LOW", "MID", "HIGH"], 0, 2, 1, 3], [14, "COUNT-IN", 0, ["OFF", "1 BAR", "2 BARS"], 0, 2, 0, 3],
   [15, "RESTORE LAST", 0, ["ON", "OFF"], 0, 1, 0, 4], [16, "SCALE LEDS", 0, ["AUTO", "OFF"], 0, 1, 0, 0],
   [17, "SCREEN OFF", 0, ["NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"], 0, 4, 0, 0], [19, "STEP PREVIEW", 0, ["OFF", "ON"], 0, 1, 0, 1],
   [20, "STEP KEYS", 0, ["REPLACE", "ADD"], 0, 1, 0, 1], [22, "TUNE", 2, "Hz", 4153, 4662, 4400, 3],   // 0.2.22: kind 2, A4 in 0.1 Hz (415.3 .. 466.2 Hz)
-  [25, "HOME OPENS", 0, ["LAST", "MODE", "MORPH"], 0, 2, 0, 1],
-  [27, "MULTI LOAD", 0, ["KEEPS MODE", "SETS MODE"], 0, 1, 0, 1],
+  [25, "HOME OPENS", 0, ["LAST", "SETTINGS", "SOUND"], 0, 2, 0, 1],
+  [27, "MULTI LOAD", 0, ["KEEPS PLAY MODE", "SETS PLAY MODE"], 0, 1, 0, 1],
   [28, "ARP", 0, ["OFF", "FOLLOWS PATCH", "KEEPS RUNNING"], 0, 2, 1, 5], [29, "SEQ", 0, ["OFF", "FOLLOWS PATCH", "KEEPS RUNNING"], 0, 2, 1, 5],   // DEMO ONLY: the three values OFF / FOLLOWS PATCH / KEEPS RUNNING (owner, 2026-10-25) on the ids 28 and 29 until the firmware names its two menu ids; FOLLOWS PATCH is the old ON      // GLO > MODULES (ids 28..31, tab 4 "MODULES": no MENU tab on the unit)
   [30, "SENDS", 0, ["OFF", "ON"], 0, 1, 1, 5], [31, "PART FX", 0, ["OFF", "ON"], 0, 1, 1, 5],
+  [45, "AFTERTOUCH", 0, KEY_TYPES, 0, 5, 3, 1], [44, "KEY VELOCITY", 0, KEY_TYPES, 0, 5, 3, 1],   // PANEL: the keys' curves (NORMAL on a new unit)
   [49, "NOTES", 0, ["UNIT", "BOX"], 0, 1, 0, 2],                                            // MIDI (TIDE b21): where the notes come from; BOX: the unit's arp, steps, scale and chords rest
   [32, "PERF LEAVE", 0, ["FADE", "KEEP"], 0, 1, 0, 1],                                       // PANEL: PERFORM's SPACE and KILL on leaving / a sound load
   [33, "BASS MONO", 0, ["OFF", "40Hz", "50Hz", "63Hz", "80Hz", "100Hz", "125Hz", "160Hz", "200Hz", "250Hz", "315Hz", "400Hz"], 0, 11, 0, 6],   // MASTER (DUELL 0.2.19, tab 6 "MASTER": the unit's CHORUS + STEREO page, no MENU tab): the master mono below the corner; the unit does not run it in DUEL
@@ -84,6 +86,7 @@ const MENU = [   // MENU_DESC items, DUELL 0.2.14 (EDITOR_PROTOCOL.md "MENU sett
   [38, "P1 CH", 1, "", 1, 16, 10, 7], [39, "P1 NOTE", 1, "", 0, 127, 36, 7], [40, "P2 CH", 1, "", 1, 16, 10, 7], [41, "P2 NOTE", 1, "", 0, 127, 36, 7],   // SIDECHAIN (DUELL 0.2.22, ids 38..41, tab 7 "SIDECHAIN": MENU > MIDI, DUCK 1/2): the ducker's MIDI channel and note per part, a device setting (no patch, multi or project holds it)
   [47, "ECHO TO ROOM", 1, "", 0, 127, 64, 6],   // the room behind the parts (GLO > TAILS), a device setting: the delay's repeats into the reverb
   [48, "KICK DUCK", 1, "", 0, 100, 65, 6],      // (the same page: the kick pushes the delay's and the reverb's returns down)
+  [46, "USB AUDIO", 0, ["OFF", "ON"], 0, 1, 0, 4],                                          // SYSTEM: the audio input over USB (the developer builds' USB SERIAL, id 11, is not in the product)
   [42, "WIDTH", 1, "%", 0, 200, 100, 6],   // WIDTH (DUELL 0.2.23, id 42, tab 6 "MASTER": CHORUS + STEREO): a device setting (0.2.25: id 43, DRIVE, the saturator, is removed); the unit does not run them in DUEL
 ];
 const TABS = ["DISPLAY", "PANEL", "MIDI", "AUDIO", "SYSTEM", "MODULES", "MASTER", "SIDECHAIN"];
@@ -154,7 +157,7 @@ export class MockUnit {
     this.parts[1].p[ID.P_PAN] = 20;
     this.g = L.GP.map((d) => d.def); this.selected = 0; this.watching = false; this.onpush = null; this.watchTime = 0;
     this.patches = new Map(); this.multiStored = Array(26).fill(null); this.multiUsedExtra = new Set();
-    this.menu = MENU.map((m) => m.slice()); this.learn = []; this.steps = [0, 1].map(() => Array.from({ length: 64 }, (_, i) => ({ index: i, n: i % 4 === 0 ? 1 : 0, notes: [i % 4 === 0 ? 48 + (i % 12) : 0, 0, 0, 0], time: i % 4 === 0 ? 0 : 2, flags: 0, vel: 100, hits: [0, 0, 0], chance: 100, ratchet: 1, nudge: 8 })));
+    this.menu = MENU.map((m) => m.slice()); this.learn = []; this.shipped = new Map([[74, "CUTOFF"]]); this.steps = [0, 1].map(() => Array.from({ length: 64 }, (_, i) => ({ index: i, n: i % 4 === 0 ? 1 : 0, notes: [i % 4 === 0 ? 48 + (i % 12) : 0, 0, 0, 0], time: i % 4 === 0 ? 0 : 2, flags: 0, vel: 100, hits: [0, 0, 0], chance: 100, ratchet: 1, nudge: 8 })));
     for (const st of this.steps) {      // a few things to look at: a chord held over two TIEs, a SLIDE, a RATCHET, a CHANCE, an accent
       Object.assign(st[8], { n: 2, notes: [55, 59, 0, 0], time: 0, vel: 90 }); Object.assign(st[9], { n: 0, notes: [0, 0, 0, 0], time: 1 }); Object.assign(st[10], { n: 0, notes: [0, 0, 0, 0], time: 1 });
       Object.assign(st[12], { flags: 2, notes: [52, 0, 0, 0] }); Object.assign(st[13], { n: 1, notes: [57, 0, 0, 0], time: 0, vel: 70 });
@@ -494,11 +497,15 @@ export class MockUnit {
       case CMD.LEARN_GET: return this.learnReply(false);
       case CMD.LEARN_SET: {
         if (a[0] === 2) this.learn = [];
-        else if (a[0] === 1) this.learn = this.learn.filter((x) => x.cc !== a[1]);
+        else if (a[0] === 1) { this.learn = this.learn.filter((x) => x.cc !== a[1]); this.shipped.delete(a[1]); }
         else if (a[0] === 0) {
           if ([0, 1, 6, 11, 32, 38, 64].includes(a[1]) || a[1] > 127) return [1, ...this.learnReply(false)];
-          this.learn = this.learn.filter((x) => x.cc !== a[1] && !(x.track === a[2] && x.id === a[3]));
-          if (this.learn.length >= 16) return [5, ...this.learnReply(false)];
+          const has = this.learn.find((x) => x.cc === a[1]);   // (a number that moves something else: rc 6 and its name, unless force, the fifth byte; `shipped`: the unit's own lines, one here)
+          const owner = has ? (has.track === a[2] && has.id === a[3] ? null : `PART ${has.track + 1} ${L.TP[has.id]?.label}`) : this.shipped.get(a[1]) ?? null;
+          if (owner && !a[4]) return [6, ...this.learnReply(false), ...cstr(owner)];
+          const rest = this.learn.filter((x) => x.cc !== a[1] && !(x.track === a[2] && x.id === a[3]));
+          if (rest.length >= 16) return [5, ...this.learnReply(false)];
+          this.learn = rest; this.shipped.delete(a[1]);
           this.learn.push({ cc: a[1], track: a[2], id: a[3] });
         }
         return [0, ...this.learnReply(false)];

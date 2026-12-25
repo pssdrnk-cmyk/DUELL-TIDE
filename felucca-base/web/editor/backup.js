@@ -4,7 +4,7 @@
 import { BackupConnection } from "../fm1backup.js";
 import { detectUnit } from "../installer_state.js";
 import { sysexGranted, watchUnit, HINT } from "./autoconnect.js";
-import { GROUPS, CAPS_MULTI_PATTERN, CAPS_PATCH_RECORDS, isPatchKey, labelOwn, objectLabel, parseInfo, readArchive, captureBackup, listUnit, planRestore, strippedNote, runRestore, verifyRestore, describe, fileName, rawLines } from "./duellbackup.js";
+import { GROUPS, CAPS_MULTI_PATTERN, CAPS_PATCH_RECORDS, isPatchKey, labelOwn, objectLabel, parseInfo, readArchive, captureBackup, listUnit, planRestore, strippedNote, runRestore, verifyRestore, describe, fileName, rawLines, MAX_FILE } from "./duellbackup.js";
 import { CMD, SND, parseOwn } from "./proto.js";
 
 const $ = (id) => document.getElementById(id);
@@ -168,7 +168,7 @@ $("file").addEventListener("change", async () => {
   const f = $("file").files[0];
   if (f) {
     try {
-      if (f.size > 200000) throw new Error("This file is too large to be a TIDE backup.");
+      if (f.size > MAX_FILE) throw new Error("This file is too large to be a TIDE backup.");
       archive = readArchive(await f.text());
       const when = Date.parse(archive.created) ? new Date(archive.created).toLocaleString() : "an unknown date";
       const raw = rawLines(archive.problems, archive.objects);

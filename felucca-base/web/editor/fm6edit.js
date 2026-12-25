@@ -69,7 +69,7 @@ const VC = {
     ["LKS", "KEY SYNC", "ON: every note restarts the LFO.", ["OFF", "ON"]], ["LPMS", "PITCH SENSITIVITY", "How much the pitch depth acts (0 to 7)."]],
 };
 
-// the editor of part p's FM6 voice: { el, refresh(), destroy() }. opt: { onEdit(byte, oldV, newV) (undo), say }
+// the editor of part p's FM6 voice: { el, refresh(), destroy() }. opt: { onEdit(byte, oldV, newV) (undo), onVoice() (a whole other voice came in), say }
 export function createFm6Editor(app, p, opt = {}) {
   const u = app.unit, say = opt.say || app.say;
   let voice = null, loading = false, timer = 0, destroyed = false, lastPacked = "", pending = 0;
@@ -155,7 +155,7 @@ export function createFm6Editor(app, p, opt = {}) {
         dlg.addEventListener("cancel", (e) => { e.preventDefault(); done(null); }); document.body.append(dlg); dlg.showModal();
       });
       if (pick == null) return;
-      voice = FM6.sanitize(r.voices[pick].v); send(); refresh();
+      voice = FM6.sanitize(r.voices[pick].v); send(); opt.onVoice?.(); refresh();
       say(`"${r.voices[pick].name}" is PART ${p + 1}'s FM6 voice now (not stored on the unit).`, "good");
     } catch (e) { app.fail(e); }
   }

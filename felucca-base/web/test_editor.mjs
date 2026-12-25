@@ -2,12 +2,12 @@
 // The sound editor (web/editor/): layout from the firmware tables, descriptors that follow the sound, the honesty rule, and every unit operation
 // against the simulated unit (editor/mockunit.js): live GET / SET with WATCH both ways, patches, multis, MENU, MIDI learn, steps, refusals.
 //   node web/test_editor.mjs      (use the emsdk node: the Homebrew one is broken here)
-import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
+import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero, unitKnob, X, XW_BASE } from "./editor/layout.js";
 import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
 import { buildPatchRecord } from "./editor/mockunit.js";
-import { parseInfo, parseUpList, CMD } from "./editor/proto.js";
+import { parseInfo, parseUpList, CMD, v14 } from "./editor/proto.js";
 import { loadItemIntoPart as loadItemIntoPartT } from "./editor/librarian.js";
 import { themeVars, palette, isDark, lum, mix } from "./editor/theme.js";
 import { sysexGranted, watchUnit, HINT } from "./editor/autoconnect.js";
@@ -105,6 +105,15 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     ok(lab("ARP 1/3") === "MODE HOLD ORD OCT" && lab("ARP 2/3") === "RATE GATE SWG PROB" && lab("DUCK 2/2") === "CURVE ATK RLS", "page order: ARP 1/3 MODE HOLD ORD OCT, ARP 2/3 RATE GATE SWG PROB, DUCK 2/2 CURVE ATK RLS");
     ok(lab("VOICE 1/2") === "VCE PRIO DTUNE TRN" && lab("VOICE 2/2") === "GLMOD GLD SPRD TRIM", "page order: VOICE 1/2 VCE PRIO DTUNE TRN (T0227: no ALLOC; DUELL 1.1: TRANSPOSE, the patch's, is K4), VOICE 2/2 GLMOD GLD SPRD TRIM (0.2.19: the patch trim; the mixer level is the part header's LVL)");
   }
+  {   // the knob marks: the unit's own order, a hidden card leaves no hole (ui_draw.c page_cards)
+    const two = [mk("ANALOG"), mk("FM6")], k = (p, title, ref) => unitKnob(two, p, null, title, ref), slot = (n) => XW_BASE + X[n];
+    two[0].p[P_E0] = 0; two[0].p[ID.P_TWTYPE] = 0; two[0].p[ID.P_LSYNC] = 0; two[0].p[ID.P_VOICE] = 0;
+    ok([k(0, "AMP DEST", 6), k(0, "AMP DEST", ID.P_ED_SHP), k(0, "AMP DEST", slot("X_AMPSAT")), k(0, "AMP DEST", ID.P_ESYNC)].join() === "1,,2,3" && k(0, "ENV 2 DEST", slot("X_E2RES")) === 2 && k(0, "LFO 2 DEST", slot("X_L2MOD")) === 1,
+       "knob marks: a card the sound hides leaves no hole (ANALOG with no shape input, TWIN FILTER off)");
+    ok([k(1, "AMP DEST", 6), k(1, "AMP DEST", slot("X_AMPSAT")), k(1, "AMP DEST", ID.P_ESYNC)].join() === ",,1", "knob marks: FM6 has SYNC alone on AMP DEST, on K1");
+    ok(k(0, "CYCLE ENV 2/2", slot("X_CYPAN")) === 2 && k(0, "CYCLE ENV 2/2", slot("X_CYPIT")) === null && k(0, "CYCLE ENV 2/2", slot("X_CYCURVE")) === 1,
+       "knob marks: PITCH is K2 in DUEL (no PAN) and K3 in LAYER, the editor cannot tell: no number");
+  }
   const r = mk("ANALOG"); r.p[ID.P_LSYNC] = 3; ok(inertReason(r, ID.P_LRATE) === "SYNC ON" && inertReason(r, ID.P_L2RATE) === null, "hide rule: a synced LFO's RATE is hidden");
   const unused = L.ENG.findIndex((e, i) => i !== 1 && i !== 4 && i !== 8 && i !== 10 && i !== 13 && e.edit.some((d) => d.label === "-"));
   if (unused >= 0) { const k = L.ENG[unused].edit.findIndex((d) => d.label === "-"); ok(inertReason(mk(L.ENG[unused].name), P_E0 + k) === "UNUSED", `hide rule: an engine slot labelled "-" is UNUSED (${L.ENG[unused].name} E${k + 1})`); }
@@ -127,7 +136,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- connect, read, live edit with WATCH
 {
   const { m, u } = await connect();
-  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 35, "connect: INFO checked against the firmware tables, both parts and the globals read");
+  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 37, "connect: INFO checked against the firmware tables, both parts and the globals read");
   const seen = []; u.on("param", (d) => seen.push(d));
   u.writeParam(1, ID.P_FREEA, 40); await u.idle();
   ok(m.parts[1].p[ID.P_FREEA] === 40 && u.parts[1].p[ID.P_FREEA] === 40, "edit: a slider moves part 2's CUT on the unit without selecting it (TRACK_PARAM)");
@@ -213,11 +222,17 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- MENU and MIDI learn
 {
   const { m, u } = await connect();
-  const items = await u.readMenu(); ok(items.length === 35 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 35 items (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
+  const items = await u.readMenu(); ok(items.length === 37 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 37 items, as the unit's editor list (KEY VELOCITY, AFTERTOUCH, USB AUDIO; no USB SERIAL outside developer builds) (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
   {   // DUELL 0.2.22: TUNE (id 22) is a number in tenths (kind 2): A4 in 0.1 Hz, v14 as it is (no coarse / fine pair); the page shows it with one decimal
     const t = items.find((i) => i.id === 22);
     ok(t.kind === 2 && t.value === 4400 && t.tabName === "AUDIO" && await u.setMenu(22, 4320) === 4320 && await u.setMenu(22, 8000) === 4662 && await u.setMenu(22, 0) === 4153 && await u.setMenu(22, 4400) === 4400 && (4320 / 10).toFixed(1) === "432.0",
        "menu: TUNE is kind 2 (tenths of Hz, 4153..4662, default 4400), set and clamped as a plain v14 number");
+  {
+    const it = (id) => items.find((x) => x.id === id), words = "OFF,SOFTER,SOFT,NORMAL,HARD,HARDER";
+    ok(it(44)?.name === "KEY VELOCITY" && it(45)?.name === "AFTERTOUCH" && it(44).names.join() === words && it(45).names.join() === words && it(44).tabName === "PANEL" && it(46)?.name === "USB AUDIO" && it(46).names.join() === "OFF,ON" && it(46).tabName === "SYSTEM" && !it(11)
+       && it(25).names.join() === "LAST,SETTINGS,SOUND"
+       && it(27).names.join() === "KEEPS PLAY MODE,SETS PLAY MODE", "menu: the simulated unit lists the unit's settings (ids 44, 45, 46, HOME OPENS LAST / SETTINGS / SOUND, MULTI LOAD KEEPS / SETS PLAY MODE, no USB SERIAL)");
+  }
     const g3 = L.GP[3], f = L.FMTS[g3.fk];
     ok(g3.label === "TUNE" && g3.min === 4153 && g3.max === 4662 && g3.def === 4400 && f[4400 - 4153][0] === "440.0" && f[4400 - 4153][1] === "Hz" && f[0][0] === "415.3" && f[509][0] === "466.2", "layout: the global TUNE shows 440.0 Hz (415.3 .. 466.2)");
   }
@@ -250,10 +265,10 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   }
   const top = L.PALETTES.LIST.length - 1; ok(await u.setMenu(0, 99) === top && m.menu.find((x) => x[0] === 0)[6] === top, "menu: a value out of range comes back clamped by the unit");
   await u.readLearn(); ok(Array.isArray(u.learn) && u.learn.length === 0, "learn: the map is read (empty)");
-  await u.learnSet(74, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 74 && u.learn[0].track === 1, "learn: assign CC74 to part 2's CUT");
+  await u.learnSet(70, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 70 && u.learn[0].track === 1, "learn: assign CC70 to part 2's CUT");
   ok(await rejects(() => u.learnSet(1, 0, 5), /never learned/), "learn: a CC the unit never learns is refused with a plain message");
   for (let cc = 2; cc < 17; cc++) await u.learnSet(cc + 40, 0, 5 + cc); ok(await rejects(() => u.learnSet(100, 0, 3), /full/), "learn: the 17th entry says the map is full");
-  await u.learnClear(74); ok(u.learn.every((e) => e.cc !== 74), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
+  await u.learnClear(70); ok(u.learn.every((e) => e.cc !== 70), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
 }
 // ---- steps
 {
@@ -558,5 +573,63 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(F.u.slots[170].saved && F.u.slots[170].name === "ROOM NOW", "b12: after a Restore frees a place the slot past 127 is written");
 }
 
+// ---- UNDO and a sound that comes into a part: its history goes (app.js wires Unit's "sound" event to UndoStack.forget); the engine change keeps its step
+{
+  const { UndoStack } = await import("./editor/undo.js");
+  const s = new UndoStack(); s.record("f0", 5, 1, 2);
+  ok(s.canUndo(0) && !s.canUndo(1), "undo: an FM6 voice byte of part 1 is part 1's (its Undo button sees it)");
+  s.forget(0); ok(s.list.length === 0, "undo: a sound into part 1 drops its FM6 voice bytes too");
+  s.record("f1", 5, 1, 2); s.record("f0", 5, 1, 2); s.forget("f0"); ok(s.list.length === 1 && s.list[0].items[0].where === "f1", "undo: forget of one voice alone leaves the other");
+  const m = new MockB12({ numbers: true }), u = new Unit(new MockLink(m)); await u.connect();
+  const undo = new UndoStack(), seen = [];
+  u.on("sound", (d) => { seen.push(d.part); undo.forget(d.part); });
+  const edit = () => { seen.length = 0; undo.clear(); undo.record(0, 45, 1, 2); undo.record(1, 45, 1, 2); };
+  const only1 = () => seen.join() === "0" && !undo.canUndo(0) && undo.canUndo(1);
+  await u.listSlots();
+  edit(); await u.loadSlot(0, 3); ok(only1(), "undo: a slot loaded into part 1 forgets part 1's history, not part 2's");
+  edit(); await u.loadSlot(0, u.facts[5].slot); ok(only1(), "undo: a factory sound of the list too");
+  edit(); await u.initSound(0); ok(only1(), "undo: and INIT");
+  edit(); await loadItemIntoPartT(u, 0, { kind: "values", engine: u.parts[0].eng, values: u.parts[0].p.slice(), name: "FILE" }); ok(only1(), "undo: and a sound from a file");
+  edit(); await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await u.saveSlot(0, 7, "KEEP"); ok(seen.length === 0 && undo.canUndo(0), "undo: an engine change and a save keep the history");
+  edit(); m.parts[0].p = m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + 1 : v)); await u.readBoth(true);
+  ok(only1(), "undo: a sound loaded on the unit itself forgets that part's history");
+  edit(); await u.readPart(0); await u.readBoth(true); ok(seen.length === 0, "undo: reading a part again forgets nothing");
+  // the other part picked on the unit while the MORPH moves part 1: its values move before the dump and their pushes arrive while the part is read
+  edit(); u.selected = 0; const moved = (d) => m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + d : v)), real = u.req.bind(u);
+  m.parts[0].p = moved(1); m.selected = 1;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.TRACK_DUMP && a[0] === 0) { m.parts[0].p = moved(1); for (let i = 45; i < 60; i++) u.push(CMD.TRACK_CHANGED, [0, i, ...v14(m.parts[0].p[i])]); } return r; };
+  u.push(CMD.RELOAD, [m.parts[1].eng, m.parts[1].preset, 1]); await u.reading; u.req = real;
+  ok(u.selected === 1 && seen.length === 0 && undo.canUndo(0), "undo: a part whose values move while it is read keeps its history");
+  // the poll sees the engine of the editor's own change before the part is read again: that is no load on the unit
+  await u.readBoth(); edit(); let poll = null;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.SET && !poll) poll = u.readBoth(true); return r; };
+  await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await poll; u.req = real;
+  ok(poll && seen.length === 0 && undo.canUndo(0), "undo: an engine change the poll sees half-way keeps the history");
+}
+// ---- the MIDI MAP: a number that already moves something else is refused with its owner's name; a row that keeps its number is moved
+{
+  const { m, u } = await connect();
+  await u.readLearn();
+  ok(await rejects(() => u.learnSet(74, 0, ID.P_FREEA), /CC 74 already moves CUTOFF/), "learn: a shipped number is not taken, and the message names who has it");
+  await u.learnSet(20, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(20, 1, ID.P_FREEA), /already moves PART 1 /) && u.learn.length === 1 && u.learn[0].track === 0, "learn: a number of another row is not taken (rc 6)");
+  await u.learnSet(20, 0, ID.P_FREEB, { track: 0, id: ID.P_FREEA });
+  ok(u.learn.length === 1 && u.learn[0].id === ID.P_FREEB, "learn: a row that keeps its number changes its destination");
+  await u.learnSet(20, 1, ID.P_FREEB, { track: 0, id: ID.P_FREEB });
+  ok(u.learn.length === 1 && u.learn[0].track === 1, "learn: and its part");
+  await u.learnSet(21, 1, ID.P_FREEB);
+  ok(u.learn.length === 1 && u.learn[0].cc === 21, "learn: a new number: the parameter moves to it, no clear first");
+  ok(await rejects(() => u.learnSet(74, 1, ID.P_FREEB), /already moves CUTOFF/) && u.learn.length === 1 && u.learn[0].cc === 21, "learn: a refused new number leaves the row where it was");
+  await u.learnSet(22, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(22, 0, ID.P_FREEC, { track: 1, id: ID.P_FREEB }), /already moves/) && u.learn.find((e) => e.cc === 22).id === ID.P_FREEA, "learn: a row gone stale takes no number that is another's by now");
+}
+
+// ---- the cheat sheet names the buttons as the unit and the emulator do
+{
+  const sheet = await readFile(new URL("./cheatsheet/index.html", import.meta.url), "utf8");
+  const row = sheet.split("\n").find((l) => l.includes("Switches between the modules.")) ?? "";
+  const names = [...row.matchAll(/<b>([^<]+)<\/b>/g)].map((x) => x[1]);
+  ok(names.join() === "FX,SCL,ENV,LFO,EDIT,GLO,ARP,SEQ", `cheat sheet: the module buttons are FX SCL ENV LFO EDIT GLO ARP SEQ (${names.join(" ")})`);
+}
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
 process.exit(fails ? 1 : 0);

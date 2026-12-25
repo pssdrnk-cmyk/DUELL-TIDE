@@ -598,10 +598,10 @@ static inline void perf_buf(int32_t *pl, int32_t *pr)
             const int16_t *s = &pb_buf[0][0] + 2u * ((f + 1u) & (PB_FRAMES - 1u));
             a = p[0];
             b = s[0];
-            yl = (a + (((b - a) * fr) >> 15)) << 1;
+            yl = (a + (((b - a) * fr) >> 15)) * 2;
             a = p[1];
             b = s[1];
-            yr = (a + (((b - a) * fr) >> 15)) << 1;
+            yr = (a + (((b - a) * fr) >> 15)) * 2;
             env = pf.tv >= 8192u ? 32768 : (int32_t)(pf.tv << 2);   /* the last eighth fades to silence */
             yl = mulq16(yl, (uint32_t)env << 1);
             yr = mulq16(yr, (uint32_t)env << 1);
@@ -975,7 +975,7 @@ static __attribute__((noinline)) void perf_drive(int32_t *bl, int32_t *br, uint3
 #endif
         for (c = 0; c < 2u; c++) {
             int32_t x = b[c][i], v, y;
-            pf.dhp[c] += ((x << 8) - pf.dhp[c]) >> 8;   /* ~27 Hz low cut (Q8) */
+            pf.dhp[c] += (x * 256 - pf.dhp[c]) >> 8;    /* ~27 Hz low cut (Q8) */
             v = clamp(x - (pf.dhp[c] >> 8), -230000, 230000);
 #if PERF_DRIVE_MODEL == 0
             y = ins_shape(IT_FOLD, ((v >> 3) * pf.dg) >> 9, 0);   /* (>> 3 first: 32 bits) */
@@ -989,7 +989,7 @@ static __attribute__((noinline)) void perf_drive(int32_t *bl, int32_t *br, uint3
             y = v > DV_FP ? DV_FP : v > 0 ? v : (softclip(v + (v >> 2) + (v >> 4)) * 3) >> 2;   /* (x 1.31 in: slope 1 at 0) */
 #else
             if (hit)
-                pf.dlp[c] = ((softclip(v) + ((1 << sh) >> 1)) >> sh) << sh;
+                pf.dlp[c] = ((softclip(v) + ((1 << sh) >> 1)) >> sh) * (1 << sh);
             y = pf.dlp[c];
 #endif
 #if PERF_DRIVE_MODEL != 3
@@ -998,7 +998,7 @@ static __attribute__((noinline)) void perf_drive(int32_t *bl, int32_t *br, uint3
 #endif
             y = (y * og) >> 15;
 #endif
-            pf.ddc[c] += ((y << 8) - pf.ddc[c]) >> 9;   /* DC blocker, ~14 Hz */
+            pf.ddc[c] += (y * 256 - pf.ddc[c]) >> 9;    /* DC blocker, ~14 Hz */
             y -= pf.ddc[c] >> 8;
             b[c][i] = pf_mix(x, y, pf.dw);
         }

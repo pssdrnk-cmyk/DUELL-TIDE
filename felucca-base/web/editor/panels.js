@@ -6,7 +6,7 @@ import * as WTM from "./wavetable.js";
 import { dropZone, hasFiles, filesOf, readBytes, saveText } from "./dropzone.js";
 import * as S from "./stored.js";
 import { multiSlotsOf } from "./duellbackup.js";
-import { MENU_LONG, longDesc } from "./labels.js";
+import { MENU_LONG, MENU_TIP, longDesc } from "./labels.js";
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
 const partSel = (app, label = "Part") => {
@@ -19,7 +19,7 @@ const partSel = (app, label = "Part") => {
 export { buildPatches } from "./patches_ui.js";
 
 // ---------------------------------------------------------------- MULTIS (0.2.25: the words say where things go; files; no text over the rows)
-// Words (owner, T0229): Save to unit / Recall / Load from unit use the unit's own memory (its slots M01..M16); Download file / Import file use files on this computer. No "here".
+// Words (owner, T0229): Save to unit / Recall / Load from unit use the unit's own memory (its multi slots); Download file / Import file use files on this computer. No "here".
 export function buildMultis(app, wrap) {
   const u = app.unit, box = h("div", { class: "multis", role: "list" }), msg = h("p", { class: "small", role: "status" });
   const fileIn = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Multi file", onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); } });
@@ -40,7 +40,7 @@ export function buildMultis(app, wrap) {
     clear(box);
     for (let s = 0; s < nShown; s++) {
       if (rom(s)) {
-        const name = factory.get(s) ?? "", ro = "Built into this unit's firmware (read-only): Recall it, edit it, and save the result into M01 to M16";
+        const name = factory.get(s) ?? "", ro = `Built into this unit's firmware (read-only): Recall it, edit it, and save the result into M01 to ${S.M_LABEL(ROM0 - 1)}`;
         box.append(h("div", { class: "mrow2", role: "listitem", title: `${S.M_LABEL(s)} ${name} (read-only, built in)` }, h("b", { text: S.M_LABEL(s) }), h("span", { class: "n", text: `${name} (read-only)` }),
           h("span", { class: "acts" },
             h("button", { class: "ghost small", text: "Recall", title: `Recall ${S.M_LABEL(s)} on the unit (replaces both parts, the effects and the arps)`, onclick: () => doLoad(s, name) }),
@@ -121,7 +121,7 @@ export function buildMultis(app, wrap) {
 }
 
 // ---------------------------------------------------------------- PATTERNS (0.2.25: the pattern slots P01.., stored.js; editor2: ONE list for the whole device, none empty, nothing protected)
-// Recall into part / Save to unit act on the part the editor has selected (app.target: the part whose tab was used last); the part is named in the buttons' tooltips only.
+// Recall into part / Save to unit act on the part the editor has selected (app.target: the part the player worked in last); the part is named in the buttons' tooltips only.
 export function buildPatterns(app, wrap) {
   const u = app.unit, box = h("div", { class: "multis pats", role: "list" });
   const fileIn = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Pattern file", onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); } });
@@ -193,6 +193,7 @@ export function buildPatterns(app, wrap) {
     if (pick.to[0] === "p") { const p = +pick.to[1]; await app.run(`Recalling "${pick.m.name}" into PART ${p + 1}`, () => S.recallPattern(u, p, pick.m.bytes)); app.stores?.[p]?.invalidate(); app.refresh(); }
     else { const s = +pick.to.slice(1); await app.run(`Writing "${pick.m.name}" into ${S.P_LABEL(s)}`, () => S.storePattern(u, s, pick.m.bytes)); await load(); }
   }
+  const follow = () => {}; follow.col = 2; follow.target = draw; app.refreshers.add(follow);   // (the tooltips name the part)
   draw(); load();
 }
 
@@ -228,7 +229,9 @@ export function buildSettings(app, wrap) {
       ? h("select", { "aria-label": m.name, onchange: (e) => apply(+e.target.value) }, m.names.map((n, i) => h("option", { value: m.min + i, text: n })))
       : h("input", { type: "range", min: m.min, max: m.max, step: 1, "aria-label": m.name, oninput: (e) => { m.value = +e.target.value; show(); }, onchange: (e) => apply(+e.target.value) });
     input.value = m.value; show();
-    return h("div", { class: "cell", title: m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : "" }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
+    // the unit's MENU shows the same words as this page; only GLO > MODULES (ids 28..31) shows the short name
+    const title = [MENU_TIP[m.id], m.id >= 28 && m.id <= 31 && m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : null].filter(Boolean).join("\n");
+    return h("div", { class: "cell", title }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
   }
   load();
 }
@@ -290,14 +293,24 @@ export function buildMidiMap(app, wrap, card) {
       const pi = Math.min(e.track, 1), ccIn = h("input", { type: "number", min: 0, max: 127, value: e.cc, "aria-label": "CC number" });
       const ps = h("select", { "aria-label": "Part" }, h("option", { value: 0, text: "PART 1" }), h("option", { value: 1, text: "PART 2" })); ps.value = pi;
       const ds = h("select", { "aria-label": "Destination" }); fillSelect(ds, u.parts[pi], e.id);
-      const change = async () => { await app.run("Changing", async () => { if (+ccIn.value !== e.cc) await u.learnClear(e.cc); await u.learnSet(+ccIn.value, +ps.value, +ds.value); }); draw(u.learn); };
+      // a new number: the unit moves the parameter to it, and a refused one leaves the row as it was. The same number: the row's own line is taken over
+      const change = async () => { await app.run("Changing", () => learn(+ccIn.value, +ps.value, +ds.value, +ccIn.value === e.cc ? e : null)); draw(u.learn); };
       ccIn.addEventListener("change", change); ds.addEventListener("change", change);
       ps.addEventListener("change", async () => { fillSelect(ds, u.parts[+ps.value], ds.value); await change(); });
       rows.append(h("div", { class: "mmrow" }, ccIn, ps, ds, h("button", { class: "ghost small", text: "Clear", onclick: async () => { await app.run("Clearing", () => u.learnClear(e.cc)); draw(u.learn); } })));
     }
     if (!map.length) rows.append(h("p", { class: "small", text: "No assignment yet. Pick a CC, a part and a destination, then press Assign." }));
   }
-  async function assign() { await app.run("Assigning", () => u.learnSet(+cc.value, +part.value, +pid.value)); draw(u.learn); }
+  // a refusal names the owner as this page does: a row's part and destination; a line this page does not list by the unit's name
+  async function learn(n, track, id, from) {
+    try { await u.learnSet(n, track, id, from); }
+    catch (err) {
+      const o = err.rc === 6 && u.learn.find((x) => x.cc === n), name = o && u.parts[o.track] && [...options(u.parts[o.track])].flatMap(([, items]) => items).find(([i]) => i === o.id)?.[1];
+      if (name) throw new Error(`CC ${n} already moves PART ${o.track + 1} ${name}. Pick another CC number.`);
+      throw err;
+    }
+  }
+  async function assign() { await app.run("Assigning", () => learn(+cc.value, +part.value, +pid.value, null)); draw(u.learn); }
   async function clearAll() { if (await ask("Clear MIDI map", ["Every assignment is cleared (the unit saves the empty map)."], "Clear all", true)) { await app.run("Clearing", () => u.learnClear(null)); draw(u.learn); } }
   load();
 }
