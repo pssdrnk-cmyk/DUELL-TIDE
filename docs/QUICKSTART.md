@@ -212,10 +212,10 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 **PERFORM.** Hold **FX** for a moment (or hold FX and press a white key) to open the PERFORM page.
 
 - The 16 white keys are effects that last while you hold them, four per group of keys:
-  - REPEAT 1/8, 1/16, 1/32 and REVERSE;
-  - TAPE STOP, FREEZE, OCT UP and OCT DN;
-  - FLANGER, PHASER, DRIVE and PUMP;
-  - ROLL A and ROLL B (they glide to A or B), MUTE 1 and MUTE 2.
+  - 1/8, 1/16 and 1/32 (repeats), and REV (reverse);
+  - TAPE (the tape stops), FREEZE, OCT+ and OCT- (an octave up or down);
+  - FLG (flanger), PHS (phaser), DRV (drive) and PUMP;
+  - GLIDE A and GLIDE B (they glide to A or B), MUTE 1 and MUTE 2.
 - The black keys still play notes, and in PERFORM they play in the scale. They follow the SCALE and ROOT of the SCALE page even if OFF-SCALE says PLAY; with SCALE CHROMATIC they play as they are.
 - Knob 1 is MORPH.
 - Knob 2 is SPACE (left a smaller room, right a huge one).
@@ -271,7 +271,7 @@ The two times are in fine steps (40 a decade; the defaults are 10 ms and 200 ms)
 
 **The stereo picture.** The GLO page **CHORUS + STEREO** holds the chorus (knob 1 RATE, knob 2 DEPTH) and two controls of the whole output:
 
-- **BASS MONO** (knob 3; it starts ON at 200 Hz on a new unit and belongs to the unit, not to a multi or a patch).
+- **BASS MONO** (knob 3) makes the output mono below the frequency you pick (OFF, or 40 to 400 Hz; 100 to 150 Hz is the usual club setting), so wide effects do not smear the bass. It starts at 200 Hz on a new unit and belongs to the unit, not to a multi or a patch.
 - **WIDTH** (knob 4).
 
 The master's last stage is a limiter with a soft knee: up to the limiter's threshold (-5.2 dBFS) the sound passes exactly as it is. **WIDTH** (0 to 200 %) makes the stereo picture narrower or wider:
@@ -290,13 +290,12 @@ Wider only works above 125 Hz, so the bass is never spread, and the mono sum nev
 
 ## More ways to move a sound
 
-- **WAVE** (the engine of the wavetables):
-  - **ENGINE** page: TABLE, POSITION, STEPS.
-  - **EDIT 1**: SYNC, DTN, **WARP AMOUNT** and **WARP MODE**. The mode says what the amount does: BEND (a pulse width for any wave), MIRROR (hollow), FM, QUANT (stepped, digital), FOLD, FLIP, PWM, AM or RM. At amount 0 every mode is the plain wave.
-  - **EDIT 2**: **POSITION SPREAD** (UNISON only: each voice reads the table at its own place, for wide moving pads), **FILTER ENV TO WARP** and **TO POSITION** (how far the filter envelope moves them; each takes one of the matrix slots, and says MATRIX FULL when none is free), and **SPECTRAL**.
+- **WAVE** (the engine of the wavetables). Tap **EDIT** to go from page to page: first ENGINE with TABLE, POSITION and STEPS, then two pages titled WAVE.
+  - **The first WAVE page:** HARD SYNC, DETUNE, **WARP AMOUNT** and **WARP MODE**. The mode says what the amount does: BEND (a pulse width for any wave), MIRROR (hollow), FM, QUANT (stepped, digital), FOLD, FLIP, PWM, AM or RM. At amount 0 every mode is the plain wave.
+  - **The second WAVE page:** **POSITION SPREAD** (UNISON only: each voice reads the table at its own place, for wide moving pads), **FILTER ENV TO WARP** and **TO POSITION** (how far the filter envelope moves them; each takes one of the matrix slots, and says MATRIX FULL when none is free), and **SPECTRAL**.
   - **SPECTRAL** makes the table's harmonics move as POSITION goes through it: STRETCH, COMB, DRIFT, SING, RISE or VOWEL, each from 1 (a little) to 4 (a lot), OFF at first. A held chord fades out and in for a moment when you turn it.
-- **ANALOG**: **OSC 2 INTERVAL** (EDIT 1, knob 4) puts the second oscillator up to 24 semitones above or below the first, for fifths, octaves and stabs. On the 303 waves that knob is ACCENT.
-- **LFO 1 and LFO 2, WAVE**: **CHAOS** is a smooth curve that never repeats; **CHAOS STEP** holds a new value each cycle, a pattern that never loops. RATE, SYNC, FADE and POL work as with the other shapes.
+- **ANALOG**: **OSC 2 INTERVAL**, the last card of the page titled ANALOG (knob 3; knob 4 with the WAVE PWM), puts the second oscillator up to 24 semitones above or below the first, for fifths, octaves and stabs. On the 303 waves (ACID, ACSQ) the last card is ACCENT, and MODE and SLOPE of the MULTI FILTER do nothing: a 303 has neither.
+- **LFO 1 and LFO 2, WAVE**: **CHAOS** is a smooth curve that never repeats; **CHAOS STEP** holds a new value each cycle, a pattern that never loops. RATE, SYNC, FADE and POLARITY work as with the other shapes.
 - **MENU > DISPLAY > SCREEN OFF** (NEVER at first; 5 to 60 minutes): the screen, its light and all key and button lights go out. Sound, MIDI and the clock go on. A key, button, knob or a clear turn of MASTER wakes it, and that first press plays nothing and changes nothing. MIDI does not wake it.
 
 ## MIDI

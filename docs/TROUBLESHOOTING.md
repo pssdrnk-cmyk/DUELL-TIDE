@@ -24,7 +24,7 @@ Symptom, then fix. For a failed or interrupted flash read [RECOVERY.md](RECOVERY
 | No arp, steps, scale or chords; ARP, SEQ, SCL and REC only show a message | MENU > MIDI > NOTES is BOX. Set it to UNIT (hold HOME, the MIDI tab). |
 | SAVE ERROR | The flash failed to write: try again, and report it if it repeats. |
 | STORE FULL | The unit holds 150 sounds of your own. A new one past that is refused and nothing is written. Saving over one of yours always works; delete one (web editor, **Delete**) to make room ([KNOWN_LIMITS.md](KNOWN_LIMITS.md)). |
-| The tide does not move | It moves only while the transport plays: press PLAY (STOP pauses it). Twist knob 1 on AUTO TIDE to start a glide. If you moved the fader by hand, that stopped the glide. See [TIDE_GUIDE.md](TIDE_GUIDE.md). |
+| The tide does not move | It moves only while the transport plays: press PLAY (STOP pauses it). To start a glide, hold **OCT+** and turn knob 1 on AUTO TIDE: right to B, left to A. Knob 1 without OCT+ is MORPH by hand, and it stops a glide that runs. See [TIDE_GUIDE.md](TIDE_GUIDE.md). |
 | ARC does nothing | It acts only while the tide runs by itself (MODE EVOLVE or TRAVEL, the music playing). It changes the sound, not the notes. |
 | TIDE SETTINGS shows STYLE CUSTOM | You changed one of the rows a style sets; your values are kept. Pick a style again to set them all. |
 | STOP TO SAVE | Saving needs the transport stopped. Press PLAY/STOP. |
