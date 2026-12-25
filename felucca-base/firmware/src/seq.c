@@ -119,9 +119,31 @@ static void mo_off(track_t *t, uint32_t note)
     if (midi_out_event(0x08u | (0x80u | mo_ch[i]) << 8 | note << 16))
         mo_bits[i][note >> 5] &= ~(1u << (note & 31u));   /* (an Off the ring dropped keeps the note marked) */
 }
-/* the arp's / sequencer's own notes: the voice and MIDI out together */
+/* MONO, LEGATO, UNISON: a step on a held note's pitch puts it on top of the held notes (voice.c mono_stack); a second entry keeps its place in the order they were pressed in
+ * (seq_step; none when the 8 places are full). The step's end takes the top one away, and the note PRIO asks for sounds again, legato, as after a key's release (voice.c trk_note_off) */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline void mono_back(track_t *t, uint32_t note)
+{
+    uint32_t i, k = 0, two = 0, next;
+    for (i = 0; i < t->nmono; i++)
+        if (t->mono_stack[i] != note || !two++)
+            t->mono_stack[k++] = t->mono_stack[i];
+    t->nmono = (uint8_t)k;
+    next = mono_pick(t);
+    if (two > 1u && t->mono_note == note && next != note && trk_vmode(t) != V_POLY)
+        mono_play(t, next, t->v[0].vel, 0, t->p[P_GLIDE] != 0);
+}
+/* the arp's / sequencer's own notes: the voice and MIDI out together. With NOTE_KEEP the note ends on MIDI out alone, its voice is a held note's too (seq_note_off) */
+#define NOTE_KEEP 0x100u
 static void arp_note_on(track_t *t, uint32_t note, uint32_t vel) { trk_note_on(t, note, vel); mo_on(t, note, vel); }
-static void arp_note_off(track_t *t, uint32_t note) { trk_note_off(t, note); mo_off(t, note); }
+static void arp_note_off(track_t *t, uint32_t note)
+{
+    if (note & NOTE_KEEP)
+        mono_back(t, note &= ~NOTE_KEEP);
+    else
+        trk_note_off(t, note);
+    mo_off(t, note);
+}
 
 /* the 27 keys from F: black or white, and the key's place among the keys of its colour (white 0..15, black
  * 0..10) */
@@ -1366,11 +1388,32 @@ static void seq_start(void)
     perf_start();                                  /* perform.c: its 1/16 grid and PUMP's beat too */
 }
 
+/* the held notes sound in voices of their own: with the arp on only for ARP TARGET, else what sounds is the arp's */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline int held_voiced(const track_t *t) { return !arp_mode(t) || atgt_bits(t); }
+
+/* .. and one of them, a key or a MIDI note of the part still down or HOLD ALL's latched chord, is on that pitch */
+__attribute__((always_inline))
+static inline int held_pitch(const track_t *t, uint32_t note)
+{
+    return held_voiced(t) && (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) || midi_note_held(t, note));
+}
+
+/* a step's note ends. A key or a MIDI note of the part still down on that pitch, or HOLD ALL's latched chord, shares its voice (one voice a pitch): the voice is theirs
+ * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline void seq_note_off(track_t *t, uint32_t note)
+{
+    if (held_pitch(t, note))
+        note |= NOTE_KEEP;
+    arp_note_off(t, note);
+}
+
 static void seq_release(track_t *t)
 {
     uint32_t i;
     for (i = 0; i < t->seq_n; i++)
-        arp_note_off(t, t->seq_notes[i]);
+        seq_note_off(t, t->seq_notes[i]);
     t->seq_n = 0;
     t->seq_hold = 0;
     t->slide_glide = 0;                             /* live MONO / LEG keys must not glide after it */
@@ -1418,7 +1461,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     uint32_t next_tie = t->step[(idx + 1u) % len].time == ST_TIE;
     uint32_t hits = step_ratchet(s);
     uint8_t nn[4], vv[4];                           /* the notes it plays */
-    uint32_t m = 0, sk = 0;
+    uint32_t m = 0, sk = 0, under;
     if (!(skip & SEQ_REP)) {
         t->rat_left = 0;
         if ((skip & SEQ_MISS) ||
@@ -1454,15 +1497,30 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     t->slide_glide = (uint8_t)slide_in;
     if (!slide_in)
         seq_release(t);
+    under = !slide_in && trk_vmode(t) == V_MONO && !t->p[P_MUTE] && held_voiced(t) ? t->mono_note : 0u;   /* the pitch a held note sounds in MONO */
     for (i = 0; i < m; i++)
-        if (!((sk >> i) & 1u))
+        if (!((sk >> i) & 1u)) {
+            uint32_t at = 0;
+            if (nn[i] == under) {                   /* MONO strikes every step: this one too, once (voice.c trk_note_on_x takes a note that sounds already for one that does not win) */
+                if (t->mono_note == under)
+                    t->mono_note = 0;
+                under = 0;
+            }
+            while (at < t->nmono && t->mono_stack[at] != nn[i])
+                at++;
             arp_note_on(t, nn[i], vv[i]);
+            if (at + 1u < t->nmono && t->nmono < sizeof t->mono_stack && t->mono_stack[t->nmono - 1u] == nn[i] && held_pitch(t, nn[i])) {   /* one voice, a held note went to the top: its old place too (mono_back) */
+                for (j = t->nmono++; j > at; j--)
+                    t->mono_stack[j] = t->mono_stack[j - 1u];
+                t->mono_stack[at] = nn[i];
+            }
+        }
     if (slide_in)                                   /* release what is not held over */
         for (i = 0; i < t->seq_n; i++) {
             for (j = 0; j < m && nn[j] != t->seq_notes[i]; j++)
                 ;
             if (j == m)
-                arp_note_off(t, t->seq_notes[i]);
+                seq_note_off(t, t->seq_notes[i]);
         }
     t->seq_n = 0;
     for (i = 0; i < m; i++)
@@ -1670,8 +1728,8 @@ static track_t *midi_track(uint32_t ch)
 /* DUELL step 5 (SPEC 5b.1): the MODE asked for (core.h duell_mode_req: the UI, the settings, a learned MODE CC: MODE has no shipped number) becomes the mode the
  * notes are routed by, at a block start (events_block) or at once (a learned MODE CC, before the next MIDI event). Every note let go
  * on every part, so none can hang across the change of routing (a LAYER note-on whose note-off would reach part 1 only, a
- * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes,
- * chords and bends are forgotten, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
+ * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes
+ * and chords are forgotten, the bends follow the channels that are heard now, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
  * its dip (fx.c dm_step), which stops what still rings at its silent point */
 /* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but TIDE_PLAYSEL with one part selected plays LAYER as STEREO (the part alone on every key: ALGORITHM's
  * PART 1 / PART 2 never play both parts) */
@@ -1704,6 +1762,8 @@ static __attribute__((noinline)) void mode_apply(void)
     memset(kb_sw2, 0, sizeof kb_sw2);
     trk[0].lay_xg = trk[1].lay_xg = 0;             /* (XFADE is LAYER's) */
     duell_mode = (uint8_t)m;
+    if (song.g[G_ROUTE] != 1)
+        midi_route_block();                       /* (part 2's channel is not heard in LAYER: its pedal and bend are let go, their own release would not come through) */
 }
 
 /* the count-in: its first beat now (accented) */
@@ -1888,7 +1948,7 @@ static void midi_in_take(uint32_t at)                 /* one event of the ring (
                 midi_clock_transport(status, ms);
         }
     } else {
-        if (source == 1u && (status & 0xF0u) == 0x90u)
+        if (source == 1u)
             midi_usb_ch |= (uint16_t)(1u << (status & 0x0Fu));
         midi_event(status & 0xF0u, status & 0x0Fu, (pkt >> 16) & 0x7Fu, (pkt >> 24) & 0x7Fu);
         midi_usb_look(status & 0x0Fu);
@@ -2062,6 +2122,23 @@ static void events_block(uint32_t n)
                 for (j = 0; j < t->nheld; j++)
                     trk_note_on(t, t->held[j], 100);
             }
+        }
+        /* HOLD released with a key still down: the latched notes whose keys are up leave the arp's list (nothing else would take them out), those a key or a MIDI
+         * note still holds stay and go with their release (arp_remove). One struck again on an armed ARP SEQ part went to the voices (rec_key): its release never
+         * reaches the arp, so it leaves too */
+        if (t->aholdp && !ah && t->arp_phys) {
+            uint32_t j, k = 0;
+            for (j = 0; j < t->nheld; j++) {
+                uint32_t x = t->held[j];
+                if ((midi_local_held(t, x) || midi_note_held(t, x)) && !(i < NSHOWN && (rec_key[i][(x >> 5) & 3u] >> (x & 31u)) & 1u)) {
+                    held_key[i][k] = held_key[i][j];
+                    held_dt[i][k] = held_dt[i][j];
+                    t->held[k++] = (uint8_t)x;
+                } else if (t->atg_lat)
+                    trk_note_off(t, x);             /* (ARP TARGET: its root voice ends) */
+            }
+            t->nheld = (uint8_t)k;
+            t->atg_lat = 0;
         }
         /* ARP turned off, or HOLD released with no key down: drop the latched chord */
         if ((t->armp && !am && ah != 2) || (t->aholdp && !ah && !t->arp_phys)) {
