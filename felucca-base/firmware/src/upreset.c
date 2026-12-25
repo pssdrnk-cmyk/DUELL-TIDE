@@ -605,7 +605,7 @@ static int ps_unpack_step(const uint8_t *b, step_t *s);
  * still reads (the parse stays) and the value is DISCARDED; ak_build never writes it */
 #define AK_NOSCALE P_COUNT                       /* the SCALE ordinal's id: not an id (P_COUNT is the reserved 127; param_desc_of gives it the free descriptor). The ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE */
 static const uint8_t AK_KEYID[3] = {AK_NOSCALE, P_CHRD, P_VOIC};
-static const uint8_t AK_SEQID[5] = {P_SLEN, P_SDIV, P_SSWING, P_SGATE, P_SQNT};
+#define AK_SEQID LENT_ID                         /* (ui.c: LEN DIV SWING GATE QUANTIZE) */
 static uint32_t ak_id(uint32_t o)                /* the ordinal o (0..15) -> its parameter id */
 {
     return o < 8u ? P_AMODE + o : o < 11u ? AK_KEYID[o - 8u] : AK_SEQID[o - 11u];
@@ -1278,50 +1278,31 @@ static int up_rename_cat(uint32_t k, const char *name, uint32_t cat)
 }
 static int up_rename(uint32_t k, const char *name) { return up_rename_cat(k, name, 0); }
 
-/* A patch's SEQ pattern (AK_SEQ) is lent like the arp (ui.c ds_arp): the part's steps 1..16 and LEN DIV SWING GATE QUANTIZE go
- * aside, the patch's take their place; the next load of any sound gives them back unless they were edited since (then the
- * edit stays: the player's), and a patch with a pattern of its own replaces the lent one (the player's still aside) */
-static uint8_t ds_slent[NSHOWN];
-static step_t ds_st_was[NSHOWN][AK_NS];
-static int16_t ds_sq_was[NSHOWN][5];
-static uint32_t ds_sq_sig[NSHOWN];
-static uint32_t ds_sq_sig_of(const track_t *t)
-{
-    int16_t q[5];
-    uint32_t i;
-    for (i = 0; i < 5u; i++)
-        q[i] = t->p[AK_SEQID[i]];
-    return fnv(fnv(2166136261u, t->step, AK_NS * (uint32_t)sizeof(step_t)), q, sizeof q);
-}
+/* A patch's SEQ pattern (AK_SEQ) is lent: the part's own steps 1..16 and LEN DIV SWING GATE QUANTIZE go aside (ui.c lent_was), the patch's
+ * take their place; the next load of any sound gives them back unless they were edited since (then the edit stays: the player's), and a
+ * patch with a pattern of its own replaces the lent one (the player's still aside). The undo of the load: ui.c undo_swap, UNDO_SEQ */
+_Static_assert(AK_NS == LENT_NS, "an AK block's steps are what is lent");
 static void ds_seq_back(track_t *t)
 {
-    uint32_t k = trk_index(t) % NTRK, i;
-    if (k >= NSHOWN || !ds_slent[k])
-        return;
-    if (ds_sq_sig_of(t) == ds_sq_sig[k]) {
-        memcpy(t->step, ds_st_was[k], sizeof ds_st_was[k]);
-        for (i = 0; i < 5u; i++)
-            t->p[AK_SEQID[i]] = ds_sq_was[k][i];
-    }
-    ds_slent[k] = 0;
+    lent_t *l = &lent_was[trk_index(t) % NSHOWN];
+    if (undo_depth == 1u)
+        undo.what |= UNDO_SEQ;
+    if (lent_now(t))
+        lent_swap(t, l->st, l->q, 0);
+    l->on = 0;
 }
-static void ds_seq_lend(track_t *t, const ak_t *a)
+static void ds_seq_lend(track_t *t, ak_t *a)     /* (after ds_seq_back; a: used up) */
 {
-    uint32_t k = trk_index(t) % NTRK, i;
-    if (k >= NSHOWN)
-        return;
-    memcpy(ds_st_was[k], t->step, sizeof ds_st_was[k]);
-    for (i = 0; i < 5u; i++) {
-        ds_sq_was[k][i] = t->p[AK_SEQID[i]];
-        t->p[AK_SEQID[i]] = a->seq[i];
-    }
-    memcpy(t->step, a->st, sizeof a->st);
-    ds_sq_sig[k] = ds_sq_sig_of(t);
-    ds_slent[k] = 1;
+    lent_t *l = &lent_was[trk_index(t) % NSHOWN];
+    lent_swap(t, a->st, a->seq, 0);
+    memcpy(l->st, a->st, sizeof l->st);
+    memcpy(l->q, a->seq, sizeof l->q);
+    l->sig = lent_sig(t);
+    l->on = 1;
 }
 
-/* record k -> the selected part's sound: engine and every parameter except the track's own (param_kept:
- * the mix, ARP, SCL, the pattern parameters). The steps stay, but for the patch's SEQ pattern (its AK block, lent: above); the
+/* record k -> the selected part's sound: engine, every parameter except the track's own (param_kept:
+ * the mix, the pattern parameters), its arp and its chord keys. The steps stay, but for the patch's SEQ pattern (its AK block, lent: above); the
  * record's older 16-step pattern is not loaded. 0 ok, 1 no record (sl_load loads a slot: its record, else
  * its factory sound) */
 static int up_load(uint32_t k)
@@ -1330,8 +1311,18 @@ static int up_load(uint32_t k)
     int16_t v[P_COUNT];
     uint32_t i;
     track_t *t = TSEL;
+    /* the patch's own arp / keys / SEQ pattern (its AK block). The arp and the keys are set as a factory sound's are (ui.c ds_arp / ds_keys); the SEQ pattern is lent (ds_seq_lend).
+     * DUELL 1.0: every patch sets them, a patch without the block (an older one, or the editor's UP_PUT copy) as the defaults: arp OFF, no chord keys */
+    ak_t a;
+    int has;
+    int16_t darp[8], dkey[2];
     if (!up_used(k))
         return 1;
+    has = ak_get(k, &a);
+    for (i = 0; i < 8u; i++)
+        darp[i] = TP[P_AMODE + i].def;
+    dkey[0] = TP[P_CHRD].def;
+    dkey[1] = TP[P_VOIC].def;
     r = up_rec(k);
     up_values(r, v);
     load_begin(t, UNDO_SOUND);                          /* (ui.c: the copy for the undo) */
@@ -1349,26 +1340,15 @@ static int up_load(uint32_t k)
         t->preset = DS_NONE;                            /* (no factory sound: in a multi, which has no room for the slot, it reads INIT, not the engine's first) */
         fac_from[song.sel % NSHOWN] = 0;
         lchaos_reset(t);                                /* (the CHAOS LFOs from the part's own point: the same at every load, ui.c) */
-        fm1_irq_on();
-        upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
-    }
-    {   /* the patch's own arp / keys / SEQ pattern (its AK block) is lent as the factory sounds' are: the part's own go aside and
-         * come back with the next load (ui.c ds_arp / ds_keys, ds_seq_back below). DUELL 1.0: every patch sets them, a patch without the block
-         * (an older one, or the editor's UP_PUT copy) as the defaults: arp OFF, no chord keys */
-        ak_t a;
-        int has = ak_get(k, &a);
-        int16_t darp[8], dkey[2];
-        for (i = 0; i < 8u; i++)
-            darp[i] = TP[P_AMODE + i].def;
-        dkey[0] = TP[P_CHRD].def;
-        dkey[1] = TP[P_VOIC].def;
-        ds_arp(t, 0, has && (a.g & AK_ARP) ? a.arp : darp);        /* (a lent arp back: ui.c) */
+        ds_arp(t, 0, has && (a.g & AK_ARP) ? a.arp : darp);
         ds_keys(t, 0, has && (a.g & AK_KEYS) ? a.key + 1 : dkey);  /* (and the chord keys: ui.c; an old record's SCALE, key[0], is dropped) */
         if (!ds_kept && !(mods_keep & MODK_SEQ)) {      /* (DUELL 1.1: ARP KEEPS RUNNING with an arp-less patch, or SEQ KEEPS RUNNING: the pattern is neither given back nor lent) */
             ds_seq_back(t);
             if (has && (a.g & AK_SEQ))
                 ds_seq_lend(t, &a);
         }
+        fm1_irq_on();
+        upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
     }
     t->user = (uint8_t)(k + 1u);
     {   /* ROLL CHAINED storage: End B saved with it, as values (morph.c MBV): a copy, as the read ring moves on during the load */

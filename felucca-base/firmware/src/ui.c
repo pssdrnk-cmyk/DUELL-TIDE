@@ -1060,7 +1060,23 @@ static int seq_is_empty(const track_t *t)
  * A sound load keeps the track's motion on the parameters every engine has (load_end, motion.c motion_sound_loaded);
  * a pattern load drops it all (the steps it was on are gone) */
 enum { UNDO_SOUND = 1, UNDO_PAT = 2, UNDO_MOT = 4, UNDO_ENG = 8 /* (with UNDO_SOUND: an engine change, no sound load: no PERFORM fade, no pending place) */,
-       UNDO_NOFAR = 16 /* (every load since the copy left DISTANCE alone, a pattern's or one with pc_far: so does the undo) */ };
+       UNDO_NOFAR = 16 /* (every load since the copy left DISTANCE alone, a pattern's or one with pc_far: so does the undo) */,
+       UNDO_ARP = 32 /* (a load since the copy set the arp and the chord keys, ds_arp: so does the undo) */,
+       UNDO_SEQ = 64 /* (a load since the copy gave a sound's SEQ pattern back or brought one, upreset.c: the undo exchanges the two sounds' patterns, never the part's own) */ };
+/* A saved sound may bring a SEQ pattern of its own (upreset.c ds_seq_lend): steps 1..16 and LEN DIV SWING GATE QUANTIZE. While it is on the part, lent_was[] holds the part's own */
+#define LENT_NS 16u
+static const uint8_t LENT_ID[5] = {P_SLEN, P_SDIV, P_SSWING, P_SGATE, P_SQNT};
+typedef struct {
+    step_t st[LENT_NS];
+    int16_t q[5];
+    uint8_t on;                  /* the part plays a sound's pattern, and these are its own, put aside */
+    uint32_t sig;                /* lent_sig of the sound's pattern as it came: another one now = edited, the player's from there on */
+} lent_t;
+static lent_t lent_was[NSHOWN];
+/* the eight engine values the last ENGINE change left behind (engine_change): going back to that engine brings them back; a sound load or a MULTI load drops them, they are the sound's
+ * before it (its undo brings them back with it) */
+typedef struct { uint8_t eng, ok; int16_t e[8]; } eng_prev_t;
+static eng_prev_t eng_prev[NLIVE];
 static struct {
     uint8_t trk;                 /* track + 1, 0 = nothing to undo */
     uint8_t keep;                /* the track is as the last load left it (undo.after): a next load keeps the copy */
@@ -1077,6 +1093,8 @@ static struct {
     uint8_t from;
     uint8_t fac;                 /* fac_from[] of the copy */
     uint32_t t_ms;               /* time of the last load (the editor's SETs after it belong to it) */
+    lent_t lent;                 /* lent_was[], eng_prev[] of the copy */
+    eng_prev_t e8;
 } undo __attribute__((section(".pool")));   /* (main loop only: off the audio code's .bss) */
 static uint8_t undo_depth;       /* loads nest (an engine jump loads its first preset): the outer one counts;
                                   * felucca_init / project_load raise it to take no copy at all */
@@ -1146,28 +1164,41 @@ static void load_motion_hold(track_t *t, uint32_t what)
     motion_set_enabled(t, 0);
 }
 
-static void load_begin(track_t *t, uint32_t what)
+static uint32_t lent_sig(const track_t *t)
+{
+    uint32_t h = fnv(2166136261u, t->step, LENT_NS * (uint32_t)sizeof(step_t)), i;
+    for (i = 0; i < 5u; i++)
+        h = fnv(h, &t->p[LENT_ID[i]], sizeof t->p[0]);
+    return h;
+}
+static int lent_now(const track_t *t)            /* the part plays a sound's own pattern, as it came */
+{
+    const lent_t *l = &lent_was[trk_index(t) % NSHOWN];
+    return l->on && lent_sig(t) == l->sig;
+}
+/* steps 1..16 and the five values of t and of (st, q) change places */
+static void lent_swap(track_t *t, step_t *st, int16_t *p, uint32_t ids)   /* ids 1: p is a part's whole list (undo.p), 0: five values (lent_t.q) */
+{
+    uint32_t i;
+    for (i = 0; i < LENT_NS; i++) {
+        step_t s = t->step[i];
+        t->step[i] = st[i];
+        st[i] = s;
+    }
+    for (i = 0; i < 5u; i++) {
+        int16_t *q = &p[ids ? LENT_ID[i] : i], v = t->p[LENT_ID[i]];
+        t->p[LENT_ID[i]] = *q;
+        *q = v;
+    }
+}
+
+/* the undo copy of the part as it is: one action (a load, a lock or step edit, a SEQ tool, KEEP) */
+static void undo_copy(track_t *t, uint32_t what)
 {
     uint32_t i = trk_index(t);
-    bd_dl_ok = 0;                                 /* the deadline's items are worked out in the audio interrupt again until budget_poll's next publish (budget.h) */
-    if ((what & UNDO_SOUND) && !(what & UNDO_ENG)) {
-        pl_pend_on = 0;                           /* (and no cursor place waits for a load) */
-        perf_fade_begin(0);                       /* (PERF LEAVE FADE: a sound load takes PERFORM's SPACE and KILL back to neutral; not an engine change) */
-    }
-    what &= (uint32_t)~UNDO_ENG;
-    if (pc_far || !(what & UNDO_SOUND))
-        what |= UNDO_NOFAR;
-    if (undo_depth++)
-        return;
-    TIDE_ROLL_STALE();                            /* a load is the newest edit */
-    motion_restore(t);
-    if (undo.keep && undo.trk == i + 1u && !(undo.what & UNDO_MOT) && track_sig(t) == undo.after) {
-        undo.what = (uint8_t)(((undo.what | what) & ~UNDO_NOFAR) | (undo.what & what));   /* browsing on: the copy from before the first load stays */
-        load_motion_hold(t, what);
-        return;
-    }
     undo.trk = (uint8_t)(i + 1u);
     undo.what = (uint8_t)what;
+    undo.keep = 0;                                /* (the next load or action takes its own, unless load_end / motion_undo_done says it goes on) */
     undo.eng = t->eng_req;
     undo.preset = t->preset;
     undo.user = t->user;
@@ -1181,7 +1212,33 @@ static void load_begin(track_t *t, uint32_t what)
     undo.from_h = pat_from_h[i];
     undo.patn = pat_last[i];
     motion_snapshot_track(t, &undo.motion_backup);
-    load_motion_hold(t, what);
+    undo.lent = lent_was[i % NSHOWN];
+    undo.lent.on = (uint8_t)lent_now(t);
+    undo.e8 = eng_prev[i % NLIVE];
+}
+
+static void load_begin(track_t *t, uint32_t what)
+{
+    uint32_t i = trk_index(t), snd = (what & UNDO_SOUND) && !(what & UNDO_ENG);
+    bd_dl_ok = 0;                                 /* the deadline's items are worked out in the audio interrupt again until budget_poll's next publish (budget.h) */
+    if (snd) {
+        pl_pend_on = 0;                           /* (and no cursor place waits for a load) */
+        perf_fade_begin(0);                       /* (PERF LEAVE FADE: a sound load takes PERFORM's SPACE and KILL back to neutral; not an engine change) */
+    }
+    what &= (uint32_t)~UNDO_ENG;
+    if (pc_far || !(what & UNDO_SOUND))
+        what |= UNDO_NOFAR;
+    if (!undo_depth++) {
+        TIDE_ROLL_STALE();                        /* a load is the newest edit */
+        motion_restore(t);
+        if (undo.keep && undo.trk == i + 1u && !(undo.what & UNDO_MOT) && track_sig(t) == undo.after)
+            undo.what = (uint8_t)(((undo.what | what) & ~UNDO_NOFAR) | (undo.what & what));   /* browsing on: the copy from before the first load stays */
+        else
+            undo_copy(t, what);
+        load_motion_hold(t, what);
+    }
+    if (snd)
+        eng_prev[i % NLIVE].ok = 0;               /* (after the copy, which keeps them for the undo) */
 }
 
 static void load_end(track_t *t)
@@ -1208,13 +1265,18 @@ static void load_end(track_t *t)
     undo.t_ms = fm1_ms;
 }
 
+static int arp_key_id(uint32_t i);                /* (the arp's eight, CHRD, VOIC: param_kept, but a load sets them, ds_arp, ds_keys) */
 /* the editor's SET right after a load on the selected track (an audition: G_ENGSEL, then the patch's
- * values): part of that load, the copy from before it stays */
+ * values): part of that load, the copy from before it stays; the arp and the chord keys too, once they are not the copy's any more */
 static void load_extend(track_t *t)
 {
+    uint32_t i;
     if (undo.keep && undo.trk == trk_index(t) + 1u && !(undo.what & UNDO_MOT) && fm1_ms - undo.t_ms < 1500u) {
         undo.after = track_sig(t);
         undo.t_ms = fm1_ms;
+        for (i = 0; i < P_COUNT; i++)
+            if (arp_key_id(i) && t->p[i] != undo.p[i])
+                undo.what |= UNDO_ARP;
     }
 }
 
@@ -1228,28 +1290,12 @@ static uint32_t undo_mot_tag;
 static uint32_t edit_sig(const track_t *t) { return undo.what & UNDO_PAT ? motion_sig(t) ^ steps_sig(t) : motion_sig(t); }
 static void edit_undo_take(track_t *t, uint32_t tag, uint32_t what)
 {
-    uint32_t i = trk_index(t);
-    if (tag && tag == undo_mot_tag && undo.keep && undo.trk == i + 1u && undo.what == what &&
+    if (tag && tag == undo_mot_tag && undo.keep && undo.trk == trk_index(t) + 1u && undo.what == what &&
         edit_sig(t) == undo.after && fm1_ms - undo.t_ms < 1500u)
         return;
     undo_mot_tag = tag;
     TIDE_ROLL_STALE();                            /* the newest edit is not the roll */
-    undo.trk = (uint8_t)(i + 1u);
-    undo.what = (uint8_t)what;
-    undo.eng = t->eng_req;
-    undo.preset = t->preset;
-    undo.user = t->user;
-    undo.fac = fac_from[i % NSHOWN];
-    memcpy(undo.p, t->p, sizeof undo.p);
-    memcpy(undo.step, t->step, sizeof undo.step);
-    memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
-    undo.fm6_slot = fm6_slot[i];
-    undo.pat = pat_sig[i];
-    undo.from = pat_from[i];
-    undo.from_h = pat_from_h[i];
-    undo.patn = pat_last[i];
-    motion_snapshot_track(t, &undo.motion_backup);
-    undo.keep = 0;
+    undo_copy(t, what);
 }
 #ifdef FELUCCA_OPEN
 __attribute__((always_inline))   /* the open clang calls it out of line, from flash on the audio path (tools/hot_reach.py) */
@@ -1446,8 +1492,9 @@ static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_k
 static void ds_seq_back(track_t *t);              /* (upreset.c: a patch's lent sequencer pattern back) */
 
 /* What the loads changed (undo.what) and the copy change places, so again = the loads again.
- * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept) and its
- * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE. The mix (LEVEL PAN MUTE) stays: no load changes it */
+ * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
+ * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE (QUANTIZE where a pattern load set it); a saved sound's own SEQ
+ * pattern goes and comes with its sound, UNDO_SEQ. The mix (LEVEL PAN MUTE) stays: no load changes it */
 static const uint8_t *up_ldv(uint32_t k, uint8_t *bv);   /* (upreset.c) */
 static void up_ldv_rec(const track_t *t, uint8_t *bv);
 static __attribute__((noinline)) void undo_swap(void)
@@ -1487,15 +1534,45 @@ static __attribute__((noinline)) void undo_swap(void)
         *from = undo.fac;
         undo.fac = ff;
         for (i = 0; i < EXT_P_LEN; i++)                 /* (the extension slots too) */
-            if (!param_kept_on(t, i) && !(i == XWID(X_FAR) && (undo.what & UNDO_NOFAR))) {
+            if ((!param_kept_on(t, i) || ((undo.what & UNDO_ARP) && arp_key_id(i))) && !(i == XWID(X_FAR) && (undo.what & UNDO_NOFAR))) {
                 int16_t v = t->p[i];
                 t->p[i] = undo.p[i];
                 undo.p[i] = v;
             }
+        {
+            eng_prev_t v = eng_prev[trk_index(t) % NLIVE];
+            eng_prev[trk_index(t) % NLIVE] = undo.e8;
+            undo.e8 = v;
+        }
         duck_set_part(trk_index(t));                    /* (DUCK SRC PART on one part only, params.c) */
         lchaos_reset(t);
     }
+    if ((undo.what & (UNDO_SEQ | UNDO_PAT)) == UNDO_SEQ) {
+        /* the sound that goes takes its own pattern with it, the one that comes brings its own; the part's own stays as the player has it now (the lent one, edited, is the player's) */
+        lent_t *l = &lent_was[trk_index(t) % NSHOWN];
+        uint8_t on = (uint8_t)lent_now(t);
+        if (on && !undo.lent.on) {                      /* the part's own comes back; the sound's goes into the copy */
+            lent_swap(t, l->st, l->q, 0);
+            memcpy(undo.step, l->st, sizeof l->st);
+            for (i = 0; i < 5u; i++)
+                undo.p[LENT_ID[i]] = l->q[i];
+        } else if (undo.lent.on) {                      /* the sound's comes back; the part's own aside, unless it is already */
+            if (!on) {
+                memcpy(l->st, t->step, sizeof l->st);
+                for (i = 0; i < 5u; i++)
+                    l->q[i] = t->p[LENT_ID[i]];
+            }
+            lent_swap(t, undo.step, undo.p, 1);
+            l->sig = lent_sig(t);
+        }
+        l->on = undo.lent.on;
+        undo.lent.on = on;
+    }
     if (undo.what & UNDO_PAT) {
+        lent_t *l = &lent_was[trk_index(t) % NSHOWN], lv = *l;
+        lv.on = (uint8_t)lent_now(t);
+        *l = undo.lent;
+        undo.lent = lv;
         uint32_t ps = pat_sig[trk_index(t)];
         uint8_t pn = pat_last[trk_index(t)];
         pat_sig[trk_index(t)] = undo.pat;
@@ -1512,6 +1589,11 @@ static __attribute__((noinline)) void undo_swap(void)
             int16_t v = t->p[i];
             t->p[i] = undo.p[i];
             undo.p[i] = v;
+        }
+        if (!(undo.what & UNDO_MOT)) {                  /* (a pattern load sets QUANTIZE too; a lock or step edit leaves it: ui_events.c) */
+            int16_t v = t->p[P_SQNT];
+            t->p[P_SQNT] = undo.p[P_SQNT];
+            undo.p[P_SQNT] = v;
         }
         for (i = 0; i < NSTEP; i++) {
             step_t s = t->step[i];
@@ -1686,88 +1768,51 @@ static void pslot_save_ui(uint32_t k, const char *name)
     ui_redraw();
 }
 /* the track's settings, not the sound's: what a sound load (factory or user preset, an engine jump,
- * TOOLS INIT) leaves alone. The mix (LEVEL, PAN, MUTE: the MIXER; LEVEL is the player's mixer level, the sound's loudness is P_TRIM, which a load sets), the arpeggiator (ARP, ARP 2),
- * the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are the sound's), the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE) */
+ * TOOLS INIT) does not take from the sound's list of values. The mix (LEVEL, PAN, MUTE: the MIXER; LEVEL is the player's mixer level, the sound's loudness is P_TRIM, which a load sets) and
+ * the pattern parameters (LEN, DIV, SWING, GATE, QUANTIZE) stay as they are; the arpeggiator (ARP, ARP 2) and the chord keys (CHRD, VOIC; not id 27, KEY TRK, nor id 28, TRANSPOSE, which are
+ * in the list) are set apart: ds_arp, ds_keys */
 static int param_kept(uint32_t i)
 {
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE && i != P_KTRK && i != P_RES2 && i != P_DRV2 && i != P_TRANS) ||   /* (TRANSPOSE, id 28, is the PATCH's: a load sets it, a save stores it, undo swaps it) */   /* (id 27 is the multimode filter's KEY TRK: part of the sound; ids 25 and 26 are the TWIN FILTER's RES 2 and DRIVE: part of the sound too) */
            i == P_CHRD || i == P_VOIC || i == P_SQNT;
 }
 
-/* Patches and the arp: every patch sets the part's arp (a patch restores its own arp state, OFF as well):
- * a factory sound's arp pairs, or the defaults (OFF) when it has none; a stored patch's AK block (upreset.c up_load), or the defaults. The load keeps the
- * part's own arp settings (P_AMODE .. P_AORDER) aside; the next patch loaded gives them back first, unless the arp was changed since (then the change
- * stays: the player's) and then sets its own. The global GLO > MODULES ARP switch still kills every arp. */
+/* Patches, the arp and the chord keys: every patch sets the part's arp and chord keys (its own, or the defaults, both OFF): a factory sound's pairs, a stored patch's AK block
+ * (upreset.c up_load). What the player changed on them and did not save is gone with the sound, as every other value of it (owner, 25 December 2026); the undo of the load brings
+ * them back (UNDO_ARP). The global GLO > MODULES ARP switch still kills every arp. */
 _Static_assert(P_AORDER == P_AMODE + 7, "the arp's eight ids in a row");
-static uint8_t ds_lent[NTRK];
-static int16_t ds_arp_was[NTRK][8], ds_arp_set[NTRK][8];
+static const uint8_t DS_KEYID[2] = {P_CHRD, P_VOIC};   /* (no scale: it is the instrument's, core.h) */
+static int arp_key_id(uint32_t i) { return (i >= P_AMODE && i <= P_AORDER) || i == P_CHRD || i == P_VOIC; }
 /* ov: a stored patch's own arp (upreset.c: its AK block, the eight values, or the defaults); 0: the factory sound s's (its pairs, else the defaults) */
 /* With MODULES ARP on KEEPS RUNNING, a patch without an arp of its own (MODE OFF, or a factory sound without DSF_ARP; INIT too) leaves the part's arp
- * exactly as it is: no give-back of the lent one, no new one, and the chord keys and the sequencer pattern stay as well (ds_keys, ds_seq_back and ds_seq_lend skip while ds_kept is set).
+ * exactly as it is, and the chord keys and the sequencer pattern stay as well (ds_keys, ds_seq_back and ds_seq_lend skip while ds_kept is set).
  * A patch with an arp of its own takes over. FOLLOWS PATCH (the default): every patch sets the arp. ds_arp is the first of the four calls of a load and sets ds_kept for the others */
 static uint8_t ds_kept;
 static int ds_has_arp(const ds_sound_t *s, const int16_t *ov) { return ov ? ov[0] != 0 : s && (s->flags & DSF_ARP) != 0u; }
 static void ds_arp(track_t *t, const ds_sound_t *s, const int16_t *ov)
 {
-    uint32_t k = trk_index(t) % NTRK, i;
-    int16_t *a = &t->p[P_AMODE];
+    uint32_t i;
     ds_kept = (uint8_t)(((mods_keep & MODK_ARP) != 0u) && !ds_has_arp(s, ov));
     if (ds_kept)
         return;
-    if (ds_lent[k]) {
-        if (!memcmp(a, ds_arp_set[k], sizeof ds_arp_set[k]))
-            memcpy(a, ds_arp_was[k], sizeof ds_arp_was[k]);
-        ds_lent[k] = 0;
-    }
-    if (ov || s) {
-        memcpy(ds_arp_was[k], a, sizeof ds_arp_was[k]);
-        for (i = 0; i < 8u; i++)
-            a[i] = TP[P_AMODE + i].def;
-        if (ov)
-            memcpy(a, ov, sizeof ds_arp_set[k]);
-        else
-            ds_put(s, t->p, 1);
-        memcpy(ds_arp_set[k], a, sizeof ds_arp_set[k]);
-        ds_lent[k] = 1;
-    }
+    if (undo_depth == 1u)                               /* (this load has a copy: its undo swaps the arp and the chord keys too) */
+        undo.what |= UNDO_ARP;
+    for (i = 0; i < 8u; i++)
+        t->p[P_AMODE + i] = ov ? ov[i] : TP[P_AMODE + i].def;
+    if (!ov && s)
+        ds_put(s, t->p, 1);
 }
 
-/* the same for the chord keys (P_CHRD, P_VOIC; DSF_KEYS): a pad may set chord keys. No scale: it is the instrument's (core.h).
- * A sound with no chord of its own (CHRD OFF in it: most of them, and a patch saved with the chord keys off) leaves the player's choice alone: only a sound that sets a chord
- * lends it, and the next load gives the player's back (a sound without a chord never sets CHRD OFF) */
-static const uint8_t DS_KEYID[2] = {P_CHRD, P_VOIC};
-static uint8_t ds_klent[NTRK];
-static int16_t ds_key_was[NTRK][2], ds_key_set[NTRK][2];
+/* the same for the chord keys (P_CHRD, P_VOIC; DSF_KEYS): a pad may set chord keys */
 static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov: a patch's own CHRD VOIC (as ds_arp) */
 {
-    uint32_t k = trk_index(t) % NTRK, i;
+    uint32_t i;
     if (ds_kept)                                        /* (ARP KEEPS RUNNING and this patch has no arp: the chord keys stay) */
         return;
-    if (ds_klent[k]) {
-        for (i = 0; i < 2u; i++)
-            if (t->p[DS_KEYID[i]] == ds_key_set[k][i])
-                t->p[DS_KEYID[i]] = ds_key_was[k][i];
-        ds_klent[k] = 0;
-    }
-    if (ov || s) {
-        for (i = 0; i < 2u; i++) {
-            ds_key_was[k][i] = t->p[DS_KEYID[i]];
-            t->p[DS_KEYID[i]] = TP[DS_KEYID[i]].def;
-        }
-        if (ov)
-            for (i = 0; i < 2u; i++)
-                t->p[DS_KEYID[i]] = ov[i];
-        else
-            ds_put(s, t->p, 2);
-        if (!t->p[P_CHRD]) {                            /* (no chord in the sound: nothing lent, the part's own stay) */
-            for (i = 0; i < 2u; i++)
-                t->p[DS_KEYID[i]] = ds_key_was[k][i];
-            return;
-        }
-        for (i = 0; i < 2u; i++)
-            ds_key_set[k][i] = t->p[DS_KEYID[i]];
-        ds_klent[k] = 1;
-    }
+    for (i = 0; i < 2u; i++)
+        t->p[DS_KEYID[i]] = ov ? ov[i] : TP[DS_KEYID[i]].def;
+    if (!ov && s)
+        ds_put(s, t->p, 2);
 }
 
 /* the engine's factory sound pi (sounds.c; pi modulo its count), or INIT for an engine that has none: the sound only
@@ -1811,10 +1856,10 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     ds_arp(t, s, 0);
     ds_keys(t, s, 0);
     lchaos_reset(t);                                  /* (the CHAOS LFOs start from the part's own point: a sound sounds the same at every load) */
-    fm6_track_loaded(t);                              /* FM6: the sound's patch (its SLOT; with the values, as set_engine_of) */
-    fm1_irq_on();
     if (!ds_kept && !(mods_keep & MODK_SEQ))
         ds_seq_back(t);                               /* (a lent sequencer pattern back: upreset.c; not while the arp or SEQ KEEPS RUNNING) */
+    fm6_track_loaded(t);                              /* FM6: the sound's patch (its SLOT; with the values, as set_engine_of) */
+    fm1_irq_on();
     load_end(t);
 }
 
@@ -1830,9 +1875,8 @@ static void init_engine_of(track_t *t, uint32_t ei)
 /* An ENGINE CHANGE (the ENGINE page's K1, the editor's engine list) keeps the sound's common settings: everything below P_E0 (the envelopes, the multimode
  * filter and KEY TRK, the LFOs, the matrix, the sends, INSERT, SAT (DIST), EQ, DUCK, LEVEL / PAN / TRIM, the arp, CHORD) and the slot the sound came from stay as they are; only the
  * engine and its own eight (P_E0..P_E7) change. The eight: the new engine's defaults, except a slot whose label and format match one of the old engine's (a number: CUT, RES, DTN,
- * DRV ..., clamped to the new range; a list: the same list only): that value carries over. Switching back to the engine this part came from in this session puts its eight back as they were
+ * DRV ..., clamped to the new range; a list: the same list only): that value carries over. Switching back to the engine this part came from puts its eight back as they were while no other sound was loaded
  * (eng_prev: 18 bytes a part). The voices are released (an engine's voice state is its own); FM6 loads the patch its SLOT names. No PERFORM fade (UNDO_ENG: not a sound load) */
-static struct { uint8_t eng, ok; int16_t e[8]; } eng_prev[NLIVE];
 static int eng_slot_match(const param_desc_t *a, const param_desc_t *b)
 {
     if (!a->label || !b->label || a->label[0] == '-' || !str_eq(a->label, b->label) || a->fmt != b->fmt || a->names != b->names)

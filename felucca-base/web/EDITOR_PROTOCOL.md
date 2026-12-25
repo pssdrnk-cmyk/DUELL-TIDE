@@ -225,8 +225,8 @@ The chord keys (SEL > CHORD on the device, `firmware/src/chord.c`) are two track
 
 With CHRD on, a key, a MIDI note of that track and so the arp's held notes play the chord (at most 4 notes),
 and live recording writes it into one step; MONO / LEGATO / UNISON play its root; a kit (DRUM, SLICE)
-ignores it. Both defaults are 0: nothing changes until CHRD is set. They are the track's, like ARP: a
-sound load (a factory preset, `UP_LOAD`, an audition) keeps them, and motion never records them.
+ignores it. Both defaults are 0: nothing changes until CHRD is set. A sound load (a factory preset, `UP_LOAD`) sets them, like the
+arp: the sound's own, or OFF. Motion never records them.
 **STRUM** (DUELL 1.1 item 144) is the CHORD page's third control: scope 2 slot 27 (see the extension slots table), 0..100 ms between
 the chord's tones, lowest first, 0 = OFF. It acts on a chord that keys or MIDI notes play with the arp not playing (with the arp on, the
 arp sequences the tones; MONO / LEGATO / UNISON play the root alone; sequencer steps play their stored notes together). A note-off before
@@ -671,8 +671,9 @@ Owner (2026-10-28): "The editor should be updated as well. We should be seeing t
   output MODE and shows what is stored.
 - **Sound loads and undo.** A load that changes a track's sound (`PRESET`, `SET` of `G_ENGSEL`, `UP_LOAD`,
   and the same on the device) changes the sound only: the engine and the parameters of the sound. It
-  never changes the steps, nor the track's own parameters: `P_LEVEL` (the mixer level, 0.2.19), `P_PAN`, `P_MUTE` (0, 39, 40), the
-  ARP pages, SCALE and LEN / DIV / SWING / GATE (17..32; not 25..28, which are the sound's: TWIN RES 2 and DRIVE, KEY TRK, and since DUELL 1.1 TRANSPOSE)
+  never changes the steps, nor the track's own parameters: `P_LEVEL` (the mixer level, 0.2.19), `P_PAN`, `P_MUTE` (0, 39, 40),
+  LEN / DIV / SWING / GATE and QUANTIZE (29..32, 94). The arp (17..24) and the chord keys `P_CHRD`, `P_VOIC` (81, 82) are set by it: the sound's own, or OFF (with MODULES ARP
+  on KEEPS RUNNING a sound without an arp leaves them)
   (Felucca: also the SLICER, 45..48; in DUELL those ids are the sound's filter, since 0.2.2). It does drop the track's recorded
   motion (the device's SAVE held brings it back). (Before 1.0 a preset also
   set the arp and replaced the steps with its pattern; a factory preset turned the SLICER off.) The byte
@@ -1464,7 +1465,7 @@ before MIDI IN the first 21, 1.2 the first 23, 1.3 / 1.4 the first 24):
 | 25 | 25 | HOME OPENS (DUELL 0.1) | 0 | 0 LAST, 1 MODE, 2 MORPH (B16, 1.2.0-b2: LAST added as 0, the default; MORPH moved to 2; max 2; a SET above 2 is clamped to 2 MORPH; a stored 3 reads as LAST; 1.4.0-b9: 2 is named SOUND, the first page is the sound itself). Older: 0 MORPH, 1 MODE (DUELL 0.1 .. 0.2.13: also 3 OVERVIEW; 0.2.14 .. 0.2.25: also 2 MIXER; **0.2.25 layout round: max 1**, the MIXER is GLO's first page; a SET of 2 or more is clamped to 1 MODE, a stored 2 or 3 reads as MORPH) | LAST | 1 CONTROL |
 | 26 | 26 | CPU METER (DUELL 0.2.9) | 0 | 0 ON, 1 OFF: the thin CPU load bar under the header's battery (stored as a bit that is clear = ON, so every older settings record reads ON) | ON | 0 DISPLAY |
 | 27 | 27 | MODE RECALL (DUELL 0.2.11; DUELL 0.2.14: named MULTI LOAD, values 0 KEEPS MODE, 1 SETS MODE) | 0 | 0 OFF, 1 ON: ON = loading a multi (the page, MIDI program change, the editor) also sets the output MODE saved in it; OFF = a load keeps the unit's current MODE (stored as bit 6 of settings byte [15][24], clear = OFF, so every older record reads OFF). (Until 0.2.22 the CPU TEST multis M13..M16 of developer builds always set theirs; since 0.2.23 every slot follows the setting) | OFF | 1 CONTROL |
-| 20 | 28 | ARP (DUELL 0.2.14, GLO > MODULES K1) | 0 | **DUELL 1.1: 0 OFF, 1 FOLLOWS PATCH, 2 KEEPS RUNNING** (max 2, default 1; an older editor's 0 and 1 mean OFF and FOLLOWS PATCH as before). OFF = no part's arp plays, whatever its MODE; keys and MIDI notes play directly (SPEC 5f). FOLLOWS PATCH = a patch load gives the part its own arp, or gives the earlier one back, as before. KEEPS RUNNING = a patch without an arp of its own (MODE OFF; INIT too) leaves the part's arp, chord keys and sequencer pattern as they are, and the arp's held and latched notes and its phase survive the load (the voices end, the MIDI OUT note-offs are sent); a patch with an arp takes over; a multi or project load works as before; STOP ALL still stops everything | FOLLOWS PATCH | 4 MODULES |
+| 20 | 28 | ARP (DUELL 0.2.14, GLO > MODULES K1) | 0 | **DUELL 1.1: 0 OFF, 1 FOLLOWS PATCH, 2 KEEPS RUNNING** (max 2, default 1; an older editor's 0 and 1 mean OFF and FOLLOWS PATCH as before). OFF = no part's arp plays, whatever its MODE; keys and MIDI notes play directly (SPEC 5f). FOLLOWS PATCH = a patch load sets the part's arp and chord keys: the patch's own, or OFF (since 25 December 2026 a chord set by hand and not saved is gone with the sound too; it stayed before). KEEPS RUNNING = a patch without an arp of its own (MODE OFF; INIT too) leaves the part's arp, chord keys and sequencer pattern as they are, and the arp's held and latched notes and its phase survive the load (the voices end, the MIDI OUT note-offs are sent); a patch with an arp takes over; a multi or project load works as before; STOP ALL still stops everything | FOLLOWS PATCH | 4 MODULES |
 | 21 | 29 | SEQ (DUELL 0.2.14, MODULES K2) | 0 | **DUELL 1.1: 0 OFF, 1 FOLLOWS PATCH, 2 KEEPS RUNNING** (max 2, default 1). OFF = no stored step plays (PLAY, MIDI Start, the count-in), nor the arp's SEQUENCER mode; editing and STEP PREVIEW stay. KEEPS RUNNING = a patch load neither lends a SEQUENCER pattern to the part nor gives one back | FOLLOWS PATCH | 4 MODULES |
 | 22 | 30 | SENDS (DUELL 0.2.14, MODULES K3) | 0 | 0 OFF, 1 ON: OFF = the chorus, delay and reverb buses and SPACE skipped (the dry mix, after a 22 ms fade) | ON | 4 MODULES |
 | 23 | 31 | PART FX (DUELL 0.2.14, MODULES K4) | 0 | 0 OFF, 1 ON: OFF = each part's SAT, INSERT, EQ and DUCK skipped (after a 22 ms crossfade) | ON | 4 MODULES |

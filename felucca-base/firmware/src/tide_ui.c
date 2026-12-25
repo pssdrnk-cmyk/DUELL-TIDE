@@ -146,7 +146,7 @@ static const char *tide_tl_keep(track_t *t, uint64_t was, uint32_t len)
     }
     motion_restore(t);
     tl_undo_take(t);
-    undo.what |= UNDO_SOUND;
+    undo.what |= UNDO_SOUND | UNDO_ARP;                 /* (End B may have moved the arp's values too) */
     motion_set_enabled(t, 0);                            /* (playing: no lock starts until the kept values are the sound's own) */
     tide_keep_sound(pi);
     motion_rebase(t);
