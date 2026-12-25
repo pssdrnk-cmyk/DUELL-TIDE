@@ -1404,7 +1404,7 @@ static int test_large_face(void)
         for (s = i < NB ? B_NAME[i] : i < NB + NE ? E_NAME[i - NB] : FIXED[i - NB - NE]; *s; s++)
             missing += glyph_at(&AF_L, (uint8_t)*s) < 0;
     {   /* DUELL 1.1 (item 118): the five-page SETUP / GUIDE draws its headings and option names in L as literals (ui_guide.c guide_content, guide_option); no text table any more */
-        static const char *const GUIDE_L[] = {"LAYER", "STEREO", "DUEL", "PART MARKER", "PERFORM MODE", "QUICK EDIT", "STOP ALL", "RESET A KNOB", "SAVE OVER A PATCH", "PARAMETER LOCK", "SOUNDS AND MORPH", "LATER", "NOW"};
+        static const char *const GUIDE_L[] = {"LAYER", "STEREO", "DUEL", "PART MARKER", "PERFORM MODE", "QUICK EDIT", "STOP ALL", "RESET A KNOB", "SAVE A PATCH", "PARAMETER LOCK", "SOUNDS AND MORPH", "LATER", "NOW"};
         for (i = 0; i < sizeof GUIDE_L / sizeof GUIDE_L[0]; i++)
             for (s = GUIDE_L[i]; *s; s++)
                 missing += glyph_at(&AF_L, (uint8_t)*s) < 0;
@@ -2902,7 +2902,7 @@ static int test_save_opens(void)
     turn(EN_SELECT, -1);
     bad += check("  SELECT moves between the four", cur_page()->fam == FAM_SAVE && cur_page()->graph != GR_BROWSE);
 
-    /* hold SAVE on PATTERNS: SAVE OVER <name>? */
+    /* hold SAVE on PATTERNS: OVERWRITE P05 <name>? */
     ui_power_on();
     duell_mode_req = ui_mode_set = DM_SPLIT;
     go_title("PATTERNS");
@@ -2918,13 +2918,13 @@ static int test_save_opens(void)
     go_title("MULTIS");
     song.g[G_SLOT] = 12;
     hold(B_SAVE);                                       /* (0.2.23: no slot is empty, M12 holds the factory DEAD BUFFER: a used slot like any other) */
-    bad += check("hold SAVE on MULTIS, a factory slot (M12 DEAD BUFFER): SAVE OVER <name>?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u &&
+    bad += check("hold SAVE on MULTIS, a factory slot (M12 DEAD BUFFER): OVERWRITE?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u &&
                  project_factory(11));
     press(B_OCTDN);
     project_save_as(11, "KEEPME");
     go_title("MULTIS");
     hold(B_SAVE);
-    bad += check("hold SAVE on MULTIS, a used slot: SAVE OVER <name>?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u);
+    bad += check("hold SAVE on MULTIS, a used slot: OVERWRITE?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u);
     press(B_OCTDN);
     bad += check("  OCT-: nothing changes", !ui.confirm && !name_on());
     hold(B_SAVE);
@@ -2933,6 +2933,32 @@ static int test_save_opens(void)
         char nm[13];
         project_name(11, nm);
         bad += check("  OCT+: saved at once under the same name, no NAME screen", !ui.confirm && !name_on() && msg_is("SAVED M12") && str_eq(nm, "KEEPME"));
+    }
+    {   /* one question, one wording: SAVE held or knob 3 and OCT+, a pattern or a multi, as a sound's dialog: the slot, then the name, on the first line */
+        static const struct { uint8_t cf, k; const char *a; } Q[4] = {{CF_HOLD_PSLOT, 4, "OVERWRITE P05 DOT DELAY?"}, {CF_OVR_PSLOT, 4, "OVERWRITE P05 DOT DELAY?"},
+                                                                      {CF_HOLD_MULTI, 11, "OVERWRITE M12 KEEPME?"}, {CF_OVR_PROJ, 11, "OVERWRITE M12 KEEPME?"}};
+        uint32_t i;
+        int ok = 1;
+        for (i = 0; i < 4u; i++) {
+            char a[32], b[32];
+            confirm_open(Q[i].cf, Q[i].k);
+            confirm_text(a, b);
+            if (strcmp(a, Q[i].a) || b[0]) {
+                printf("  (the dialog reads '%s' / '%s')\n", a, b);
+                ok = 0;
+            }
+            ui.confirm = 0;
+        }
+        bad += check("the four dialogs over a used pattern or multi ask the same: OVERWRITE, the slot, the name", ok);
+        name_open(NK_PROJ_SAVE, 11);
+        frame();
+        ok = rows_has(Y_FOOT, 240, "SAVE") && rows_has(Y_FOOT, 240, "NO") && rows_has(Y_FOOT, 240, "RANDOM");
+        name_close();
+        name_open(NK_PROJ_RENAME, 11);
+        frame();
+        ok &= rows_has(Y_FOOT, 240, "RENAME") && rows_has(Y_FOOT, 240, "NO") && rows_has(Y_FOOT, 240, "RANDOM");
+        name_close();
+        bad += check("the NAME screen names its three keys: SAVE or RENAME, NO, RANDOM (knob 4)", ok);
     }
     return bad;
 }

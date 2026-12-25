@@ -3511,43 +3511,23 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(a, "CLEAR PART 1?", 32);
         a[11] = (char)('1' + k % NTRK);
         break;
-    case CF_OVR_PROJ:                                   /* MULTI: SAVE over a used multi */
-        str_cpy(a, "OVERWRITE ", 24);
-        mu_label(a + str_len(a), k % MU_SHOWN);
-        str_cpy(a + str_len(a), "?", 2);
-        project_name(k % MU_SHOWN, b);                  /* the multi's name ("" none) */
-        break;
-    case CF_OVR_PSLOT:                                  /* PATTERNS: SAVE over what the slot holds */
-        str_cpy(a, "OVERWRITE ", 24);
-#if PS_NUSER
-        {                                               /* its tag and name */
-            char tag[4];
-            pat_label(k % PS_SLOTS, tag, b);
-            str_cpy(a + str_len(a), tag, 4);
-        }
-        str_cpy(a + str_len(a), "?", 2);
-#else
-        ps_label(a + str_len(a), k % PS_SLOTS);
-        str_cpy(a + str_len(a), "?", 2);
-        {                                               /* its name */
-            char tag[4];
-            pat_label(k % PS_SLOTS, tag, b);
-        }
-#endif
-        break;
-    case CF_HOLD_PSLOT:                                 /* SAVE held on PATTERNS: "SAVE OVER MELODY?", the slot under it */
-    case CF_HOLD_MULTI: {                               /* SAVE held on MULTIS */
+    case CF_OVR_PSLOT:                                  /* PATTERNS and MULTIS, SAVE over what the slot holds, by knob 3 or with SAVE held: "OVERWRITE P01 DUB CHORD?", as a sound's dialog (below) */
+    case CF_HOLD_PSLOT:
+    case CF_OVR_PROJ:
+    case CF_HOLD_MULTI: {
         char tag[4];
-        str_cpy(a, "SAVE OVER ", 24);
-        if (ui.confirm == CF_HOLD_PSLOT) {
+        if (ui.confirm == CF_OVR_PSLOT || ui.confirm == CF_HOLD_PSLOT) {
             pat_label(k % PS_SLOTS, tag, b);
         } else {
             mu_label(tag, k % MU_SHOWN);
-            project_name(k % MU_SHOWN, b);
+            project_name(k % MU_SHOWN, b);              /* ("" none) */
         }
-        str_cpy(a + str_len(a), b[0] ? b : tag, 13);
+        str_cpy(a, "OVERWRITE ", 24);
+        str_cpy(a + str_len(a), tag, 4);
+        str_cpy(a + str_len(a), b[0] ? " " : "", 2);
+        str_cpy(a + str_len(a), b, 13);
         str_cpy(a + str_len(a), "?", 2);
-        str_cpy(b, tag, 24);
+        b[0] = 0;
         break;
     }
     case CF_INIT_SOUND:                                 /* (MENU > AUDIO: the selected part's sound) */

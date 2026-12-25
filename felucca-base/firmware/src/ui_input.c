@@ -972,7 +972,7 @@ static void patch_save_ask(void)
             return;
         }
         if (a == b && trk2 >= 2u) {                     /* both parts play one saved sound: the same slot twice would lose one */
-            ui_message("SAME SLOT");
+            ui_message("SAME SOUND: PICK A PART");
             return;
         }
         ui.svs = (uint8_t)a;                            /* (one part: K1 in the dialog picks another) */
