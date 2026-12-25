@@ -405,9 +405,8 @@ static int project_restore_runtime(const project_t *input)
         seq_stop();
         transport_req = 0;
     }
+    motion_end();                                       /* (a MULTI in the step of a lock: what it holds beside t->p, PITCH's offset, ends with it) */
     motion = p->motion;
-    memset(motion_active, 0, sizeof motion_active);
-    motion_base_valid = 0;
     for (i = 0; i < G_COUNT; i++)
         if (i != G_SLOT && i != G_LOAD && i != G_SAVE)
             song.g[i] = (int16_t)(i == G_TUNE && (p->g[i] < TUNE_MIN || p->g[i] > TUNE_MAX) ? TUNE_DEF :

@@ -709,6 +709,36 @@ static void locks_all(void)
     ck("  it loads with every lock as it was, on its part, step and target", motion.count == was.count && i == was.count);
     slot_empty(4u);
 }
+/* A multi loaded while a lock on a destination with no value of its own sounds (PITCH, SPACE, a bus value: the lock's amount stands beside the values): the amount goes with the lock */
+static void lock_virtual(void)
+{
+    static const struct { uint32_t d; const char *n; } L[3] = {{MD_PITCH, "PITCH"}, {MD_SPACE, "SPACE"}, {MD_DFB, "DELAY FEEDBACK"}};
+    track_t *t = &trk[0];
+    uint32_t k;
+    char s[200];
+    for (k = 0; k < 3u; k++) {
+        int in, af, c;
+        power_cycle();
+        song.playing = 0;
+        song.sel = 0;
+        project_load(4u);
+        motion_clear(&trk[0]);
+        motion_clear(&trk[1]);
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        (void)project_save_as(4u, "NO LOCK");
+        c = motion_set_lock(t, 0, MOTION_VBASE + L[k].d, 24);
+        seq_start();
+        seq_tick(t, CTL);
+        in = lk_virt[0][L[k].d];
+        project_load(4u);
+        af = lk_virt[0][L[k].d];
+        snprintf(s, sizeof s, "a multi without locks loaded in the step of a lock on %s (amount %d): the amount after it %d", L[k].n, in, af);
+        ck(s, !c && in == 24 && song.playing && !motion_count(t) && !af && !lk_virt_n[0]);
+        seq_stop();
+        slot_empty(4u);
+    }
+}
 /* A lock sounds while the transport stands (the part armed, a knob turned): a multi, a project, the autosave and a backup hold the sound's own values, End B's too. project_capture is
  * what they all store */
 static void lock_stores(void)
@@ -1893,6 +1923,7 @@ int main(void)
     drones();                                        /* TIDE b6: M17 AMB DUNEHORN, M18 AMB GROWL, ROM only */
     locks_all();
     lock_stores();
+    lock_virtual();
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
     editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed: last) */
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);
