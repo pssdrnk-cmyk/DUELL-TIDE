@@ -1483,9 +1483,9 @@ static int32_t reset_shows(uint32_t pi, uint32_t id, int32_t v)
     morph_apply_at(&mph[pi], p, morph_wb(mph[pi].fader), 0, &xf, 0);
     return p[id];
 }
-/* .. the stored value that shows def, the nearest to def of them; def out of reach at this place of the fader (End B set by hand pulls the card its way): the nearest that shows the nearest.
- * The shown value rises with the stored one, by a step at most a step (a value set by hand on End B: by less, B's share stays), so the distance from def is halved until it is found.
- * A choice (a switch, a wave) shows End B's only while its stored value is the sound's own: no other choice is taken for it, it stays on def */
+/* .. the stored value that shows def (of several the one nearest to def). Where End B, set by hand, pulls the card so far that no stored value shows def: the one that comes nearest to it.
+ * The card never moves by more than the stored value does (with End B set by hand by less: only A's share follows), and in the same direction: the distance from def is found by halving.
+ * A choice (a switch, a wave) shows End B's only while its stored value is the sound's own: no other choice is taken instead, it stays on def */
 static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
 {
     int32_t s = reset_shows(pi, id, def), dir = s > def ? -1 : 1, lo = 0, hi = dir < 0 ? def - d->min : d->max - def, goal, mid;
