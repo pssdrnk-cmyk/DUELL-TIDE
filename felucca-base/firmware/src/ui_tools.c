@@ -137,7 +137,7 @@ static void tl_order(track_t *t, uint32_t len, const uint8_t *src)
     for (j = 0; j < motion.count; j++) {
         motion_event_t *e = &motion.event[j];
         if (MOTION_TRK(e) == k && (e->place & 63u) < len)
-            e->place = (uint8_t)(k << 6 | to[e->place & 63u]);
+            e->place = MOTION_PLACE(k, to[MOTION_STEP(e)], MOTION_TID(e));
     }
     motion_unguard(f);
 }
