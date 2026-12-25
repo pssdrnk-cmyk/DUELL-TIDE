@@ -36,7 +36,7 @@ static void fm6_xphase(fm6_note_t *n, uint32_t k, uint32_t skip, uint32_t mute)
     uint32_t j, m, pass, best = 6u, bm = 0;
     for (pass = 0; pass < 2u && best >= 6u; pass++)
         for (j = 0; j < 6u; j++) {
-            int32_t d = n->base[k] - n->base[j];
+            int32_t d = (int32_t)((uint32_t)n->base[k] - (uint32_t)n->base[j]);   /* (may wrap: then no ratio either way) */
             if (j == k || ((skip >> j) & 1u) || (!pass && ((mute >> j) & 1u)) || d < -FM6_XTOL ||
                 ((n->fixed >> j) & 1u) != ((n->fixed >> k) & 1u) || (best < 6u && n->base[j] >= n->base[best]))
                 continue;
