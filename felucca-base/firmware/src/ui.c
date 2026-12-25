@@ -1234,6 +1234,7 @@ static void edit_undo_take(track_t *t, uint32_t tag, uint32_t what)
     undo.eng = t->eng_req;
     undo.preset = t->preset;
     undo.user = t->user;
+    undo.fac = fac_from[i % NSHOWN];
     memcpy(undo.p, t->p, sizeof undo.p);
     memcpy(undo.step, t->step, sizeof undo.step);
     memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
@@ -1770,10 +1771,10 @@ static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
     const ds_sound_t *s;
     int16_t dist = XV(t, X_FAR);
     load_begin(t, UNDO_SOUND);
-    panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; set before
-                                                       * panic_req: the ISR takes both together) */
-    panic_req |= (uint8_t)(1u << trk_index(t));       /* MONO/POLY may change: release what sounds */
     fm1_irq_off();
+    panic_keep |= (uint8_t)(1u << trk_index(t));      /* (a sound load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; the ISR
+                                                       * takes both together, so both are set with it off) */
+    panic_req |= (uint8_t)(1u << trk_index(t));       /* MONO/POLY may change: release what sounds */
     if (ei < NENGINES)
         t->eng_req = (uint8_t)ei;
     en = t->eng_req % NENGINES;

@@ -2,7 +2,7 @@
 /* TIDE's sequencer side (tide.h H2b, H3), included at the end of seq.c. Since b21 (owner, 8 December 2026: the Blipbrain box plays the
  * notes, the FM-1 is the sound) TIDE varies no notes: a part plays its stored pattern as stored. What stays here: the bar count, the step
  * a part plays now (the pages), the ARP SEQ stand-in, the ghost chord of a HOLD ALL part under AUTO TIDE, and ARC, the sound-only arc (seq_arc.c).
- * Contexts: the stand-in in the audio path; everything else in the main loop. */
+ * Contexts: the stand-in and what ends the ghost chord (tide_ghost_real, tide_ghost_stop) in the audio path; everything else in the main loop. */
 static volatile uint8_t sqm_auto;                       /* the parts in automatic EVOLVE / TRAVEL, a bit each (morph_glide.c glide_poll, main loop): ARC follows them */
 static volatile uint8_t sqm_arc;                         /* ARC: 0 OFF, 1 RISE, 2 DROP (tide_ui.c, TIDE SETTINGS; seq_arc.c) */
 static uint32_t glide_tide_on(void);                     /* (morph_glide.c) */
@@ -103,12 +103,16 @@ static uint32_t tide_gh_gated(const track_t *t)
 }
 static void tide_gh_end(track_t *t, uint32_t p)          /* the part's gated voices are the ghost chord's (a real note ends it first, tide_ghost_real) */
 {
+    ground_t *S = ground_of(t);
     uint32_t i;
+    if (S)
+        S->latch = 0;                                    /* (GROUND: the latch is the ghost chord's, no key's: left on, it plays on, and the key of that same note is taken for its second press, which stops it) */
     for (i = 0; i < NVOICE; i++)
         if (t->v[i].active && t->v[i].gate)
             trk_note_off(t, t->v[i].note);
-    if (hold_all_keys(t))
-        t->nheld = 0;
+    if (hold_all_keys(t))                                /* (and those of its notes that still wait: for the start limit's next block, or an engine change's fade; voice.c vs_q, xp_note) */
+        while (t->nheld)
+            trk_note_off(t, t->held[--t->nheld]);
     tide_gh &= (uint8_t)~(1u << p);
 }
 static void tide_ghost_real(track_t *t)                  /* input_on: a real note is about to start on t */
@@ -120,7 +124,7 @@ static void tide_ghost_real(track_t *t)                  /* input_on: a real not
         tide_gh_end(t, p);
     tide_gh |= (uint8_t)(4u << p);
 }
-static void tide_ghost_stop(void)                        /* seq_stop: the transport stopped (main loop): the ghost chords end at once */
+static void tide_ghost_stop(void)                        /* seq_stop: the transport stopped (the audio interrupt, or a project load with it off): the ghost chords end at once */
 {
     uint32_t p;
     tide_gh &= (uint8_t)~TIDE_GH_AUTO;
@@ -128,15 +132,21 @@ static void tide_ghost_stop(void)                        /* seq_stop: the transp
         if (TIDE_GH_ON(p))
             tide_gh_end(&trk[p], p);
 }
+/* tide_gh and the voices are the audio interrupt's too (input_on, seq_stop): it is locked out where they change, for one note at a time (a voice's start is long). In
+ * between two notes it finds the chord as far as it is, latched: a key or STOP there ends it (tide_gh_end), and no more of its notes follow */
 static void tide_ghost_poll(void)
 {
-    uint32_t p, i, n, on = song.playing && glide_tide_on();
+    uint32_t p, i, n, f, on = song.playing && glide_tide_on();
+    f = motion_guard();
     tide_gh = (uint8_t)(on ? tide_gh | TIDE_GH_AUTO : tide_gh & ~TIDE_GH_AUTO);
+    motion_unguard(f);
     for (p = 0; p < NSHOWN; p++) {
         track_t *t = &trk[p];
         if (TIDE_GH_ON(p)) {
-            if (!on || !tide_gh_gated(t))                /* STOP, AUTO TIDE ended, or a load took the voices */
+            f = motion_guard();
+            if (TIDE_GH_ON(p) && (!on || !tide_gh_gated(t)))   /* STOP, AUTO TIDE ended, or a load took the voices */
                 tide_gh_end(t, p);
+            motion_unguard(f);
             continue;
         }
         if (!on || TIDE_GH_HAND(p) || !hold_all_keys(t) || t->nheld || t->arp_phys || tide_gh_steps(t) || tide_gh_gated(t))
@@ -148,17 +158,22 @@ static void tide_ghost_poll(void)
             n = chord_make(t, 60, o, &r, &mk);
             if (n > 4u)
                 n = 4u;
-            tide_gh |= TIDE_GH_IN;
             for (i = 0; i < n; i++) {
-                if (duell_mode == DM_LAYER)
-                    lay_input(t, o[i], 100u);            /* (the part's XFADE share rides with the voice) */
-                else
-                    input_on(t, o[i], 100u);
+                f = motion_guard();
+                if (i ? !TIDE_GH_ON(p) : TIDE_GH_HAND(p) || !song.playing)
+                    n = 0;                               /* (a key or STOP came in between) */
+                else {
+                    t->arp_phys = (uint8_t)i;            /* (the chord's notes before this one: it joins them) */
+                    tide_gh |= TIDE_GH_IN;
+                    if (duell_mode == DM_LAYER)
+                        lay_input(t, o[i], 100u);        /* (the part's XFADE share rides with the voice) */
+                    else
+                        input_on(t, o[i], 100u);
+                    tide_gh = (uint8_t)((tide_gh & ~TIDE_GH_IN) | 1u << p);
+                    t->arp_phys = 0;                     /* (the notes are down no more: a latched chord, which the next key replaces) */
+                }
+                motion_unguard(f);
             }
-            tide_gh &= (uint8_t)~TIDE_GH_IN;
-            t->arp_phys = 0;                             /* (the notes are down no more: a latched chord, which the next key replaces) */
-            if (n)
-                tide_gh |= (uint8_t)(1u << p);
         }
     }
 }

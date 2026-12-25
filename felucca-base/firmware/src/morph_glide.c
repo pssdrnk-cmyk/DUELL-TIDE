@@ -367,7 +367,10 @@ static void glide_poll(void)
         }
         gl.beats += nb;
     }
-    gl.prog = glide_progress();
+    e = glide_progress();
+    if (perf_beat != b)                                  /* the audio interrupt crossed a beat since b was read: the place in the beat is the new beat's, */
+        return;                                          /* the count the old one's (almost a beat back); the next pass has both */
+    gl.prog = e;
     glide_motion(!gl.hold);
     for (l = 0; l < GLIDE_LANES; l++)                    /* a hand (or a load) on any part it moves, moving or held */
         if (gl.on)
