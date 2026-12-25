@@ -710,7 +710,7 @@ static inline __attribute__((always_inline)) int midi_own(uint32_t ch)   /* a pa
 }
 
 /* ROUT CH1-4 listens to channels 1..4 only (1.2: CH5-8, CH9-12, CH13-16 to their four). A switch to a block from
- * SEL or another block (events_block, before the queue) lets go of what the other channels hold: their notes
+ * SEL or another block (events_block, before the queue), or a change of the MODE (mode_apply), lets go of what the other channels hold: their notes
  * released (also pedal-held ones), their pedal, bend, wheel and RPN selection reset, so no note can hang on a
  * channel that is not heard. Each part's bend then follows its own channel of the block. */
 static void __attribute__((noinline)) midi_route_block(void)
@@ -722,7 +722,7 @@ static void __attribute__((noinline)) midi_route_block(void)
             midi_expression(midi_track(ch), c);
             continue;
         }
-        for (note = 0; note < 128u; note++)
+        for (note = 0; c->targets && note < 128u; note++)   /* (targets 0: the channel holds nothing) */
             if (midi_note_get(ch, note))
                 midi_release(ch, note);
         c->pedal = c->wheel = 0;

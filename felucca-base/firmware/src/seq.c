@@ -1689,8 +1689,8 @@ static track_t *midi_track(uint32_t ch)
 /* DUELL step 5 (SPEC 5b.1): the MODE asked for (core.h duell_mode_req: the UI, the settings, a learned MODE CC: MODE has no shipped number) becomes the mode the
  * notes are routed by, at a block start (events_block) or at once (a learned MODE CC, before the next MIDI event). Every note let go
  * on every part, so none can hang across the change of routing (a LAYER note-on whose note-off would reach part 1 only, a
- * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes,
- * chords and bends are forgotten, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
+ * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes
+ * and chords are forgotten, the bends follow the channels that are heard now, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
  * its dip (fx.c dm_step), which stops what still rings at its silent point */
 /* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but TIDE_PLAYSEL with one part selected plays LAYER as STEREO (the part alone on every key: ALGORITHM's
  * PART 1 / PART 2 never play both parts) */
@@ -1723,6 +1723,8 @@ static __attribute__((noinline)) void mode_apply(void)
     memset(kb_sw2, 0, sizeof kb_sw2);
     trk[0].lay_xg = trk[1].lay_xg = 0;             /* (XFADE is LAYER's) */
     duell_mode = (uint8_t)m;
+    if (song.g[G_ROUTE] != 1)
+        midi_route_block();                       /* (part 2's channel is not heard in LAYER: its pedal and bend are let go, their own release would not come through) */
 }
 
 /* the count-in: its first beat now (accented) */
