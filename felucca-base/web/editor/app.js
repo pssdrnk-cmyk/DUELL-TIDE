@@ -170,8 +170,10 @@ async function undoFm6Byte(p, i, v) {
   if (ed?.voice) ed.setByte(i, v);
   else {
     await u.idle();
-    const voice = FM6.unpack(await u.readFm6(p)); voice[i] = v;
-    await u.putFm6(p, FM6.pack(voice));
+    await u.hold(`fm6undo:${p}`, async () => {           // (a sound loaded meanwhile waits: this voice must not land on top of it)
+      const voice = FM6.unpack(await u.readFm6(p)); voice[i] = v;
+      await u.putFm6(p, FM6.pack(voice));
+    });
   }
   await u.idle();
 }

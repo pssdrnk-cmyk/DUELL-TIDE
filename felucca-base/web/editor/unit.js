@@ -316,6 +316,8 @@ export class Unit {
     })();
   }
   async idle() { while ([...this.sending.values()].some(Boolean)) await new Promise((r) => setTimeout(r, 5)); }
+  // work of several requests that a sound load must not cut in two (a load waits in idle(), as it does for a queued write)
+  async hold(key, fn) { this.sending.set(key, true); try { return await fn(); } finally { this.sending.set(key, false); } }
   guard() { if (!this.writable) throw new UnitError(this.compat || "Not connected"); }
 
   // ---- the selected part of the unit (what ALGORITHM does on the device)

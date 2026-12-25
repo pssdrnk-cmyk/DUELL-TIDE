@@ -202,6 +202,20 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
     ok(r.n === 3 && r.source === 1 && r.voice, `editor: held Ctrl+Z puts SOURCE and voice back, voice editor ${closed ? "closed" : "open"} (${JSON.stringify(r)})`);
   }
 }
+{   // a sound loaded while an FM6 undo is on its way (editor closed: read, then write): the undo's voice does not land on the new sound
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, m = app.mock, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const { CMD } = await import('/editor/proto.js');
+    app.setPartTab(0, 'fx'); await u.idle(); app.undo.clear();
+    const now = m.parts[0].fm6 ? Array.from(m.parts[0].fm6) : Array.from(await u.readFm6(0)), other = now.map((v, i) => (i < 100 ? 7 : v));
+    app.undo.record('f0', 100, 1, 2);
+    const real = m.request.bind(m); m.request = async (req, o) => { const x = await real(req, o); if (req[0] === CMD.PRESET) m.parts[0].fm6 = Uint8Array.from(other); return x; };
+    u.link.delay = 20;
+    const undone = app.doUndo(); await sleep(5); const load = u.loadFactory(0, u.info.engines.indexOf('FM6'), 1);
+    await undone; await load; await u.idle(); u.link.delay = 0; m.request = real;
+    return JSON.stringify({ intact: Array.from(m.parts[0].fm6).join() === other.join() });
+  })()`));
+  ok(r.intact, `editor: a sound loaded while an FM6 undo is on its way keeps its own voice (${JSON.stringify(r)})`);
+}
 {   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
   const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
     app.setGlobalTab('midimap', true); await sleep(300);
