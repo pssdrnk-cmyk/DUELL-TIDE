@@ -75,7 +75,7 @@ static int32_t lo_buf[CTL];             /* the reverb low cut's output block (fx
  * perform.c) makes them a block at a time; s = SPACE / 100 (-1 .. 1), each value from the stored one:
  *   the sends into the chorus, the delay and the reverb (every part's, both buses in DUEL)   x (1 - 0.85 |s|) left .. x (1 + 0.13 s) right
  *   the reverb's SIZE (its decay; ROOM, SPRING, HALL, SHIM, RESO each read it as ever)       r - 0.75 r |s| left .. r + (150 - r) s right
- *   the delay's FDBK                                                                        x (1 - 0.75 |s|) left .. up to 0.92 right
+ *   the delay's FDBK                                                                        x (1 - 0.75 |s|) left .. up to 0.92 right (OCTAVE UP 0.84)
  *   the chorus's DEPTH                                                                      x (1 - 0.8 |s|) left .. up to the knob's largest right
  * Not the delay's TIME (a moving delay time bends the echoes' pitch, weird and glitchy). RESO to the right: its
  * SIZE no higher than SV_RESO_TOP (or the stored SIZE if that is higher) and its send not above x 1 (space_sends): with SIZE 150 (0.9992) and
@@ -87,6 +87,7 @@ static struct {
     int32_t spc0;                        /* .. the last block's (the stereo width's ramp: space_width) */
     int32_t rsize;                       /* the reverb's SIZE as the models read it (past 127 to the right: the models cap their gains) */
     int32_t dfb;                         /* the delay's feedback (Q15: DLY_FBQ of FDBK) */
+    int32_t oct;                         /* .. how far OCTAVE UP lowers its ceiling to the right (Q15; glides over 0.12 s when the MODE changes) */
     int32_t cdep;                        /* the chorus's depth (CDEPTH x 6 as stored) */
     int32_t sg, sg0;                     /* the sends' gain (Q15), this block's and the last one's (a ramp between them) */
     int32_t ac, ad, ar;                  /* the send floors to the right: every part's chorus, delay and reverb send at least this
@@ -106,7 +107,8 @@ static uint8_t byp_blk;                          /* BYPASS of the shared effects
 static int32_t byp_cg = 32768;                   /* .. the CHORUS's input gain (Q15), the same ramp */
 static int32_t byp_dg = 32768;                   /* .. the DELAY's return and feedback gain (Q15): ramps down to 0 and back over 8 blocks (mix_sends) */
 /* FDBK (0 .. 120) as the loop's gain (Q15): 230 a step as ever up to 100 (0.70), above it 570 a step to 34,400 at 120 (1.05: a controlled
- * dub runaway; dly_wr's soft clip holds the loop; FDBK 118 and up pass unity). SPACE's own largest, 0.92, is below unity */
+ * dub runaway; dly_wr's soft clip holds the loop; FDBK 118 and up pass unity). OCTAVE UP gives more back than it takes (two voices at a time): with COLR and CHANCE at
+ * their tops it runs away from FDBK 110, 112 or 114 up, by TIME. SPACE's own largest is below that: 0.92, in OCTAVE UP 0.84, FDBK 108 (space_vals) */
 static inline int32_t DLY_FBQ(int32_t v)               /* (a stored value above the knob's 120 plays as 120) */
 {
     v = v > 120 ? 120 : v;
@@ -1444,7 +1446,8 @@ static __attribute__((noinline)) void space_vals(void)   /* SPACE's values from 
     } else {                                            /* expand */
         int32_t top = song.g[G_RTYPE] == 4 ? (r0 > SV_RESO_TOP ? r0 : SV_RESO_TOP) : 150;   /* (RESO: SV_RESO_TOP, above) */
         sv.rsize = r0 + ((top - r0) * a) / 25600;
-        sv.dfb = f0 + (int32_t)(((int64_t)(f0 > 30150 ? 0 : 30150 - f0) * a) / 25600);
+        int32_t fe = 30150 - sv.oct;                    /* 0.92; OCTAVE UP does not die out there: 0.84 (DLY_FBQ) */
+        sv.dfb = f0 + (int32_t)(((int64_t)(f0 > fe ? 0 : fe - f0) * a) / 25600);
         sv.cdep = c0 + (((c0 > SV_CDEP_TOP ? c0 : SV_CDEP_TOP) - c0) * a) / 25600;   /* (the knob's largest: SV_CDEP_TOP) */
         sv.sg = 32768 + (int32_t)((4260LL * a) / 25600);    /* x 1.13 at the end */
         sv.ac = SV_ADD_C * a / 25600;                   /* the send floor: 0 in the middle .. SV_ADD_* at +100 */
@@ -1475,6 +1478,7 @@ static __attribute__((noinline)) void space_step(void)
 {
     sv.spc += clamp(space_goal() * 256 - sv.spc, -64, 64);   /* Q8, -25600 .. 25600 */
     sv.on = sv.spc != 0;
+    sv.oct += clamp((song.g[G_DMODE] == DMD_OCTUP ? 30150 - 27560 : 0) - sv.oct, -16, 16);   /* (a jump of the feedback is a click one delay time later) */
     sv.sg0 = sv.sg;
     space_vals();
 }
