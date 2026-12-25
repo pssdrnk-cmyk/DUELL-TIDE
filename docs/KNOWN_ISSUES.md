@@ -29,7 +29,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 
 - **Undo:** a sound of the library dropped on a part that already plays the same engine has no undo. If that sound brings its own pattern, the undo leaves LENGTH, DIVISION, SWING, GATE and QUANTIZE as the sound set them. In the voice editor, the undo after OPEN and a change of SOURCE goes back in the wrong order.
 - **It shows two FM6 settings the unit hides,** AMP ENV PITCH and SATURATION.
-- **It cannot set** the output MODE, CROSSFADE, SPLIT, the MORPH fader and ROLL, AUTO TIDE and TIDE SETTINGS, parameter locks, SCALE, ROOT, OFF-SCALE or the MIDI channels. Set them on the unit.
+- **It cannot set** the output MODE, CROSSFADE, SPLIT, the MORPH fader and ROLL, AUTO TIDE and TIDE SETTINGS, SCALE, ROOT, OFF-SCALE or the MIDI channels. Set them on the unit.
 
 ## Open from DUELL (OSCILL/R's notes that still hold)
 
