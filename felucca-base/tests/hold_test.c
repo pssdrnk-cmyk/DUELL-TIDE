@@ -136,12 +136,113 @@ static void hold_off_under_keys(void)
     keys(0);
 }
 
+/* PLAY runs a pattern whose first step has the pitch a key or a MIDI note holds: the held note sounds on through the step's end, by its GATE, the next step or a SLIDE out
+ * of it, and ends with its own release */
+static void step_under_held_note(void)
+{
+    static const char *const VN[] = {"POLY", "MONO", "LEGATO"};
+    static const uint8_t VM[] = {V_POLY, V_MONO, V_LEGATO};
+    track_t *t = &trk[0];
+    uint32_t v, how, src, i, on, a;
+    for (v = 0; v < 3u; v++)
+        for (src = 0; src < 2u; src++)
+            for (how = 0; how < 3u; how++) {
+                static const char *const HW[] = {"alone", "with a TIE after it", "with a SLIDE into another"};
+                char w[160];
+                reset(t, 0, 0);
+                t->p[P_VOICE] = VM[v];
+                a = kb_map(t, 4);
+                memset(t->step, 0, sizeof t->step);
+                t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)a; t->step[0].vel = 90;
+                if (how == 1u)
+                    t->step[1].time = ST_TIE;
+                if (how == 2u) {
+                    t->step[0].flags = SF_SLIDE;
+                    t->step[1] = t->step[0];
+                    t->step[1].note[0] = (uint8_t)(a + 5u);
+                    t->step[1].flags = 0;
+                }
+                if (src)
+                    midi_event(0x90, 0, a, 100);
+                else
+                    keys(1u << 4);
+                transport_req = 1;
+                blocks(700);                       /* (past the first steps, before the pattern's second pass) */
+                on = gated_note(t, a);
+                snprintf(w, sizeof w, "%s, %s held on a step's pitch (the step %s): it sounds on after the step", VN[v], src ? "a MIDI note" : "a key", HW[how]);
+                check(w, (int)on);
+                transport_req = 2;
+                blocks(4);
+                on = gated_note(t, a);
+                if (src)
+                    midi_event(0x80, 0, a, 0);
+                else
+                    keys(0);
+                check("  .. after STOP too, and its release ends it", on && !gated(t) && !midi_owners[0]);
+            }
+    /* HOLD ALL's latched chord: as a held key, until HOLD goes off */
+    reset(t, 0, 2);
+    a = kb_map(t, 4);
+    memset(t->step, 0, sizeof t->step);
+    t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)a; t->step[0].vel = 90;
+    keys((1u << 4) | (1u << 7));
+    keys(0);
+    transport_req = 1;
+    blocks(700);
+    check("HOLD ALL's chord with a step on one of its notes: the chord sounds on whole", gated(t) == 2 && gated_note(t, a) && gated_note(t, kb_map(t, 7)));
+    transport_req = 2;
+    blocks(4);
+    t->p[P_AHOLD] = 0;
+    blocks(4);
+    check("  .. HOLD off ends it", !gated(t));
+    /* LAYER: part 2's copy of a MIDI note is as held as part 1's; with SPLIT, a note part 1 plays alone holds nothing on part 2 */
+    for (i = 0; i < 2u; i++) {
+        track_t *t2 = &trk[1];
+        reset(t2, 0, 0);
+        duell_mode = duell_mode_req = DM_LAYER;
+        song.both = 1;
+        mix_split = i ? 61u : 0u;                  /* (the split at C4: 60 and up is part 2's) */
+        memset(t2->step, 0, sizeof t2->step);
+        t2->step[0].time = ST_NOTE; t2->step[0].n = 1; t2->step[0].note[0] = 48; t2->step[0].vel = 90;
+        midi_event(0x90, 0, 48, 100);
+        transport_req = 1;
+        blocks(700);
+        check(i ? "LAYER with SPLIT, a MIDI note part 1 plays alone: part 2's step on that pitch ends as written" : "LAYER, part 2's step on a held MIDI note's pitch: part 2's copy sounds on", gated_note(&trk[0], 48) && gated_note(t2, 48) == !i);
+        transport_req = 2;
+        blocks(4);
+        midi_event(0x80, 0, 48, 0);
+        check("  .. the note-off ends it on both parts", !gated(&trk[0]) && !gated(t2));
+    }
+    mix_split = 0;
+    song.both = 0;
+    duell_mode = duell_mode_req = DM_STEREO;
+    /* let go inside the step, or tapped over it: nothing is left */
+    for (i = 0; i < 2u; i++) {
+        reset(t, 0, 0);
+        a = kb_map(t, 4);
+        memset(t->step, 0, sizeof t->step);
+        t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)a; t->step[0].vel = 90;
+        if (!i)
+            keys(1u << 4);
+        transport_req = 1;
+        blocks(20);
+        keys(1u << 4);
+        blocks(4);
+        keys(0);
+        blocks(300);
+        check(i ? "a key tapped over the sounding step: nothing is left" : "the held key let go inside the step: nothing is left", !gated(t));
+        transport_req = 2;
+        blocks(4);
+    }
+}
+
 int main(void)
 {
     track_t *t = &trk[0];
     uint32_t a, b, c, d, i;
     host_tracks_init();
     hold_off_under_keys();
+    step_under_held_note();
 
     /* the parameter: three words, 0 / 1 as before */
     assert(TP[P_AHOLD].max == 2 && TP[P_AHOLD].def == 0);

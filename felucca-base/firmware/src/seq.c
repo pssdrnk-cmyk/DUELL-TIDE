@@ -119,9 +119,15 @@ static void mo_off(track_t *t, uint32_t note)
     if (midi_out_event(0x08u | (0x80u | mo_ch[i]) << 8 | note << 16))
         mo_bits[i][note >> 5] &= ~(1u << (note & 31u));   /* (an Off the ring dropped keeps the note marked) */
 }
-/* the arp's / sequencer's own notes: the voice and MIDI out together */
+/* the arp's / sequencer's own notes: the voice and MIDI out together. With NOTE_KEEP the note ends on MIDI out alone, its voice is a held note's too (seq_note_off) */
+#define NOTE_KEEP 0x100u
 static void arp_note_on(track_t *t, uint32_t note, uint32_t vel) { trk_note_on(t, note, vel); mo_on(t, note, vel); }
-static void arp_note_off(track_t *t, uint32_t note) { trk_note_off(t, note); mo_off(t, note); }
+static void arp_note_off(track_t *t, uint32_t note)
+{
+    if (!(note & NOTE_KEEP))
+        trk_note_off(t, note);
+    mo_off(t, note & ~NOTE_KEEP);
+}
 
 /* the 27 keys from F: black or white, and the key's place among the keys of its colour (white 0..15, black
  * 0..10) */
@@ -1366,11 +1372,24 @@ static void seq_start(void)
     perf_start();                                  /* perform.c: its 1/16 grid and PUMP's beat too */
 }
 
+/* a step's note ends. A key or a MIDI note of the part still down on that pitch, or HOLD ALL's latched chord, shares its voice (one voice a pitch): the voice is theirs
+ * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same. With the arp on the keys have no voice of their own,
+ * but for ARP TARGET. LAYER with SPLIT: a MIDI note the other part plays alone holds nothing here (midi_note_held counts part 1's notes for part 2) */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline void seq_note_off(track_t *t, uint32_t note)
+{
+    if ((!arp_mode(t) || atgt_bits(t)) &&
+        (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) ||
+         (midi_note_held(t, note) && (duell_mode != DM_LAYER || ((lay_route(note) >> trk_index(t)) & 1u)))))
+        note |= NOTE_KEEP;
+    arp_note_off(t, note);
+}
+
 static void seq_release(track_t *t)
 {
     uint32_t i;
     for (i = 0; i < t->seq_n; i++)
-        arp_note_off(t, t->seq_notes[i]);
+        seq_note_off(t, t->seq_notes[i]);
     t->seq_n = 0;
     t->seq_hold = 0;
     t->slide_glide = 0;                             /* live MONO / LEG keys must not glide after it */
@@ -1462,7 +1481,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
             for (j = 0; j < m && nn[j] != t->seq_notes[i]; j++)
                 ;
             if (j == m)
-                arp_note_off(t, t->seq_notes[i]);
+                seq_note_off(t, t->seq_notes[i]);
         }
     t->seq_n = 0;
     for (i = 0; i < m; i++)
