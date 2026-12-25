@@ -137,10 +137,10 @@ Everything built since b7 (b7, b8, b9, b10 rc2 to rc6.8) is in the [CHANGELOG-TI
 
 | What | State |
 |---|---|
-| ~~A shorter TIDE SETTINGS page: nine rows, TURNS / ARP / PITCH / VARY / WASH / POLY / SYNC rows gone, MODE a row, ROLL TYPE no longer switches the rhythm off ([MR8](audits/2026-11-09/musical-review/TASKS.md#mr8))~~ | Removed with TIDE's note variation (PR 188) |
+| ~~A shorter TIDE SETTINGS page: nine rows, TURNS / ARP / PITCH / VARY / WASH / POLY / SYNC rows gone, MODE a row, ROLL TYPE no longer switches the rhythm off ([MR8](audits/2026-11-09/musical-review/TASKS.md#mr8))~~ | Built, and still so: MODE is a row and those rows are gone. What TURNS, PITCH, VARY, POLY and SYNC did to the notes went with PR 188 |
 | JOURNEY's crossing dip lasts a few bars, not most of every trip ([X1](audits/2026-11-09/tide-morph/TASKS.md#x1)) | Partly: the dip is short (2 bars closing, 1 closed, 2 opening); the brightness mark is not met (brightness x0.48 to x0.70 against x0.8), the blend between the two sounds itself is dull mid-trip. M16's switch bar is louder than the median (a note attack, listen on the unit) |
 | JOURNEY keeps the multi's level ([MR5](audits/2026-11-09/musical-review/TASKS.md#mr5)) | Partly: level kept on M05, M06, M16 (22 bars over 3 LU) and M08 (3 dB under its own sounds); the colour is not done (see Later) |
-| ~~An arc you can hear: ARC on the 8-bar grid, the first arc after PLAY drops, a different arc each session, a breakdown that thins ([MR4](audits/2026-11-09/musical-review/TASKS.md#mr4))~~ | Removed with TIDE's note variation (PR 188) |
+| ~~An arc you can hear: ARC on the 8-bar grid, the first arc after PLAY drops, a different arc each session, a breakdown that thins ([MR4](audits/2026-11-09/musical-review/TASKS.md#mr4))~~ | Built. The thinning of notes was removed (PR 188); the 8-bar grid, the first drop and the arc that differs each session stay, in the sound only |
 | ~~Call and answer in place of TURNS: the two parts take turns bar by bar in WANDER and JOURNEY~~ | Removed with TIDE's note variation (PR 188) |
 | ~~VOIC keeps an out-of-scale chord tone with OFF-SCALE PLAY (the VOIC part of [FR13](audits/2026-11-09/firmware-review/TASKS.md#fr13))~~ | Removed with TIDE's note variation (PR 188) |
 | The ACID and ACSQ waves on the ANALOG engine play accents like a TB-303: a short sweep (about 200 ms), a level punch of about +9 dB, accents in a row stacking higher, and a soft RC slide (90 % in 53 ms, 99 % in 106 ms); checked against Open303 | Built, to set by ear on the unit |
@@ -236,7 +236,7 @@ Stable: `1.0.0` (tag `tide-1.0.0`, branch `stable`, jam11 `5a6d223c`), validated
 - The part you aren't playing responds: a complementary bass in the same key from a stored melody, question / answer (extending b7's call and answer), dub-style doubling or answering on the other voice.
 - Design study first (the coordinator's `PERF_ASSIST` brief); the owner picks the player-facing choices before it is built.
 - ~~Phase 1 built in b10 round 8~~ Removed with TIDE's note variation (PR 188).
-- ~~Phase 2 built in b10 round 9~~ Removed with TIDE's note variation (PR 188).
+- ~~Phase 2 built in b10 round 9~~ Removed with TIDE's note variation (PR 188), except the key per multi (`DF_KEY`), which SWELL and RIPPLE use.
 - **CAPTURE: owner said no** (12 November), not later either.
 - ~~**RANDOM and COOK with TIDE's rules** (owner, 12 November: "add to the roadmap to enhance"). Today the sequence tools (SEQ held, white keys C4 / D4) are stock dice: the part's SCL only, blind to the other part, no seed, and only the last COOK can be undone. Give them the answer generators' rules: the multi's key byte when SCL is off, no semitone rubs against the other part, the genre's rhythm feel for RANDOM on an empty part, a seed per press so every press is one undo step (OCT- + PRESETS) and the same seed gives the same result. Needs a size pass first (rc6.8: about 1.5 KB of flash free).~~ **Built in b11 as SWELL (C4) and RIPPLE (D4)** (SEQ held; the answer part's and the take part's presses land at the next loop start; see the 13 November changelog line).
 
