@@ -4882,6 +4882,7 @@ static int test_words(void)
 static int test_page_words(void)
 {
     int bad = 0, ok;
+    uint32_t i;
     ui_power_on();
     TSEL->p[P_AMODE] = AM_OFF;
     go_title("ARP 2/3");
@@ -4895,6 +4896,20 @@ static int test_page_words(void)
     TSEL->p[P_AMODE] = AM_OFF;
     go_title("ARP 1/3");
     bad += check("ARP 2/3 with MODE OFF says ARP OFF; with MODE SEQ, with an arp and on ARP 1/3 (its MODE card) it does not", ok && !rows_has(0, 130, "ARP OFF"));
+    ui.menu = 1;
+    for (ok = 1, i = 0; i < 2u; i++) {
+        ui.menu_sel = i ? MI_ERASE : MI_PANEL;
+        frames(64);
+        ok &= rows_has(216, 240, "OCT+") && rows_has(216, 240, "OPEN");
+    }
+    ui.menu_sel = MI_ABOUT;
+    frames(64);
+    ok &= !rows_has(216, 240, "OCT+") && rows_has(216, 240, "OPEN");
+    ui.menu_sel = MI_RESTORE;
+    frames(64);
+    bad += check("MENU: BUTTON MAP and ERASE DATA say [OCT+] OPEN in the footer (a knob does not open them); ABOUT says knob 1, a row with a value VALUE",
+                 ok && !rows_has(216, 240, "OCT+") && !rows_has(216, 240, "OPEN") && rows_has(216, 240, "VALUE"));
+    menu_close();
     return bad;
 }
 static int test_load_undo(void)

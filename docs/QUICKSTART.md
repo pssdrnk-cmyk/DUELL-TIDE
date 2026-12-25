@@ -60,7 +60,7 @@ Hold **HOME**. Five tabs:
 - **SYSTEM** (RESTORE LAST, BUTTON MAP, USB AUDIO, GUIDE, ABOUT, DELETE ALL MY SOUNDS, ERASE DATA)
   - **USB AUDIO** (OFF at first): with OFF the FM-1 shows up on the computer as a MIDI device only, so the editor, the installer and MIDI work and no audio is streamed over the cable (the jacks sound the same). Turn it ON to record the FM-1 over USB. A change makes the unit leave the USB bus for a moment and come back.
 
-Turn **SELECT** to go from row to row (on through the tabs). Turn any knob or press OCT+ / OCT- to change the value. HOME closes it. A tab with more rows than fit shows a second page (1/2 at the bottom right). INITIALIZE SOUND, CLEAR LEARNED, DELETE ALL MY SOUNDS and ERASE DATA ask first.
+Turn **SELECT** to go from row to row (on through the tabs). Turn any knob or press OCT+ / OCT- to change the value. HOME closes it. A tab with more rows than fit shows a second page (1/2 at the bottom right). INITIALIZE SOUND, CLEAR LEARNED, DELETE ALL MY SOUNDS and ERASE DATA ask first. BUTTON MAP and ERASE DATA open with OCT+ only; the bottom line says so.
 
 Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only while you record on the sequencer pages), USB AUDIO OFF, and MULTI LOAD keeps your play mode (loading a multi keeps your PLAY MODE, XFADE and SPLIT; set it to take the multi's).
 

@@ -827,9 +827,8 @@ static uint32_t menu_split(uint32_t first, uint32_t n, uint32_t pg, uint32_t end
 #endif
 static void draw_menu(void)
 {
-    /* SPEC 1.1a: SELECT picks the row (across the tabs), KNOB 1 the value (an action row has none: SELECT alone;
-     * no OCT+ OPEN / CLEAR hint) */
-    static const khint_t KEYS[3] = {{KC_SELECT, "ROW"}, {KC_K1, "VALUE"}, {KC_K1, "OPEN"}};
+    /* SPEC 1.1a: SELECT picks the row (across the tabs), KNOB 1 the value, or it opens the row; BUTTON MAP and ERASE DATA open with OCT+ alone and say so */
+    static const khint_t KEYS[4] = {{KC_SELECT, "ROW"}, {KC_K1, "VALUE"}, {KC_K1, "OPEN"}, {KC_OCTUP, "OPEN"}};
     uint32_t pass, k, first, n, split, sig, pg, end, u;
     int32_t pos0 = mt.pos;
 #if DUELL_TEST_MODE
@@ -919,10 +918,8 @@ static void draw_menu(void)
             if (pass) {
                 {
                     int32_t xe = mtab_pages(menu_tab()) > 1u ? 196 : 232;
-                    if (MI_READONLY(ui.menu_sel) || MI_ASK(ui.menu_sel))   /* TEST, ABOUT, the rows that ask: SELECT picks the row, KNOB 1 right opens it */
-                        cv_key_row(8, xe, MK_Y, (const khint_t[2]){KEYS[0], KEYS[2]}, 2u, 3u, T_BG);
-                    else
-                        cv_key_row(8, xe, MK_Y, KEYS, menu_valued(ui.menu_sel) ? 2u : 1u, 3u, T_BG);
+                    const uint32_t act = menu_valued(ui.menu_sel) ? 1u : MI_READONLY(ui.menu_sel) || MI_ASK(ui.menu_sel) ? 2u : 3u;   /* (2: TEST, ABOUT, the rows that ask; 3: BUTTON MAP, ERASE DATA) */
+                    cv_key_row(8, xe, MK_Y, (const khint_t[2]){KEYS[0], KEYS[act]}, 2u, 3u, T_BG);
                     if (xe < 232) {                               /* the page, as every page's counter: "1/2" */
                         char pc[8] = "1/2";
                         pc[0] = (char)('0' + menu_page() + 1u);
