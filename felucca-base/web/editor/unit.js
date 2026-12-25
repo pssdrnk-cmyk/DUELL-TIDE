@@ -194,6 +194,7 @@ export class Unit {
           const changed = !before || before.eng !== d.eng || before.preset !== d.preset || d.p.some((v, i) => i !== ID.P_LEVEL && i !== ID.P_PAN && i !== ID.P_MUTE && v !== before.p[i]) || x.some((v, i) => v !== before.x?.[i]);
           const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== before.p[i]).length + x.filter((v, i) => v !== before.x?.[i]).length > 6);
           this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, played: reloaded ? undefined : before?.played, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
+          if (reloaded) this.emit("sound", { part: k });   // (a sound loaded on the unit itself)
           if (changed) this.emit("reload", { part: k });
         }
         this.g = parseDump(await this.req(CMD.DUMP), L.P_COUNT, L.G_COUNT).g; this.emit("globals", {});
@@ -336,6 +337,7 @@ export class Unit {
     this.guard(); await this.select(part); await this.idle();
     const eng = L.ENG[this.parts[part].eng]?.name === "-" ? 0 : this.parts[part].eng;
     await this.req(CMD.PRESET, [eng, 0]);
+    this.emit("sound", { part });                    // (another sound is in the part: what belongs to the one before, as its UNDO history, goes)
     await this.req(CMD.TRACK_PARAM, [part, ID.P_KTRK, ...v14(L.TP[ID.P_KTRK].def)]);
     await this.readPart(part);
     if (this.numbered) return;                       // (b24: the unit says which sound it is: the engine's first one)
@@ -377,6 +379,7 @@ export class Unit {
   async loadFactory(part, eng, idx) {                 // a factory sound by engine and index (the EDIT pages' sound list; the slots do not need it)
     await this.select(part); await this.idle();
     await this.req(CMD.PRESET, [eng, idx]);
+    this.emit("sound", { part });
     await this.readPart(part);
   }
   // the 128 (b12: 175, b18: 178, b22: 192) slots: [{slot, eng, name, cat, saved}] (saved: it holds a saved record; false: it holds its factory sound)
@@ -431,6 +434,7 @@ export class Unit {
     await this.select(part); await this.idle();
     const a = await this.sreq(CMD.UP_LOAD, [slot]);
     if (a[1] !== 0) throw new UnitError("That slot is not valid.", a[1]);
+    this.emit("sound", { part });
     await this.readPart(part);
     this.parts[part].slot = slot;
     if (this.numbered) this.parts[part].played = slot;

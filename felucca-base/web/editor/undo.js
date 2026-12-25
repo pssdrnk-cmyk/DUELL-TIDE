@@ -2,8 +2,10 @@
 // DUELL editor: UNDO of parameter edits (0.2.25, owner). Every edit made in the editor is recorded as (where, id, old value, new value); a drag of
 // one control is ONE entry (edits of the same control within MERGE_MS join the entry before). A card's RESET and a BYPASS toggle are one entry of
 // several values. UNDO sends the old values back to the unit. Loads, saves and the piano roll (it has its own undo) are not recorded.
-// where: 0 / 1 a part, "g" a global, "m" a MENU setting. No DOM, no I/O: the writer is handed in (test_editor.mjs runs it against the mock unit).
+// where: 0 / 1 a part ("f0" / "f1": a byte of that part's FM6 voice), "g" a global, "m" a MENU setting. No DOM, no I/O: the writer is handed in (test_editor.mjs runs it against the mock unit).
 export const MERGE_MS = 700, MAX = 100;
+
+const isOf = (w, where) => w === where || (where === 0 && w === "f0") || (where === 1 && w === "f1");
 
 export class UndoStack {
   constructor() { this.list = []; this.subs = new Set(); }
@@ -27,7 +29,7 @@ export class UndoStack {
   }
   push(e) { this.list.push(e); if (this.list.length > MAX) this.list.shift(); }
   // the last entry (of part `where` when given: 0 / 1; null: the newest of all)
-  last(where = null) { for (let i = this.list.length - 1; i >= 0; i--) if (where == null || this.list[i].items.some((x) => x.where === where)) return i; return -1; }
+  last(where = null) { for (let i = this.list.length - 1; i >= 0; i--) if (where == null || this.list[i].items.some((x) => isOf(x.where, where))) return i; return -1; }
   canUndo(where = null) { return this.last(where) >= 0; }
   // takes the entry out and writes its old values with write(where, id, value); returns the entry (null: nothing to undo)
   async undo(write, where = null) {
@@ -38,6 +40,6 @@ export class UndoStack {
     return e;
   }
   clear() { this.list = []; this.emit(); }
-  // a load replaced a part (or everything: where null): its entries no longer fit
-  forget(where = null) { this.list = this.list.filter((e) => where != null && !e.items.some((x) => x.where === where)); this.emit(); }
+  // another sound came into a part (or everything: where null): its entries no longer fit
+  forget(where = null) { this.list = this.list.filter((e) => where != null && !e.items.some((x) => isOf(x.where, where))); this.emit(); }
 }

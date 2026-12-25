@@ -558,5 +558,27 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(F.u.slots[170].saved && F.u.slots[170].name === "ROOM NOW", "b12: after a Restore frees a place the slot past 127 is written");
 }
 
+// ---- UNDO and a sound that comes into a part: its history goes (app.js wires Unit's "sound" event to UndoStack.forget); the engine change keeps its step
+{
+  const { UndoStack } = await import("./editor/undo.js");
+  const s = new UndoStack(); s.record("f0", 5, 1, 2);
+  ok(s.canUndo(0) && !s.canUndo(1), "undo: an FM6 voice byte of part 1 is part 1's (its Undo button sees it)");
+  s.forget(0); ok(s.list.length === 0, "undo: a sound into part 1 drops its FM6 voice bytes too");
+  s.record("f1", 5, 1, 2); s.record("f0", 5, 1, 2); s.forget("f0"); ok(s.list.length === 1 && s.list[0].items[0].where === "f1", "undo: forget of one voice alone leaves the other");
+  const m = new MockB12({ numbers: true }), u = new Unit(new MockLink(m)); await u.connect();
+  const undo = new UndoStack(), seen = [];
+  u.on("sound", (d) => { seen.push(d.part); undo.forget(d.part); });
+  const edit = () => { seen.length = 0; undo.clear(); undo.record(0, 45, 1, 2); undo.record(1, 45, 1, 2); };
+  const only1 = () => seen.join() === "0" && !undo.canUndo(0) && undo.canUndo(1);
+  await u.listSlots();
+  edit(); await u.loadSlot(0, 3); ok(only1(), "undo: a slot loaded into part 1 forgets part 1's history, not part 2's");
+  edit(); await u.loadSlot(0, u.facts[5].slot); ok(only1(), "undo: a factory sound of the list too");
+  edit(); await u.initSound(0); ok(only1(), "undo: and INIT");
+  edit(); await loadItemIntoPartT(u, 0, { kind: "values", engine: u.parts[0].eng, values: u.parts[0].p.slice(), name: "FILE" }); ok(only1(), "undo: and a sound from a file");
+  edit(); await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await u.saveSlot(0, 7, "KEEP"); ok(seen.length === 0 && undo.canUndo(0), "undo: an engine change and a save keep the history");
+  edit(); m.parts[0].p = m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + 1 : v)); await u.readBoth(true);
+  ok(only1(), "undo: a sound loaded on the unit itself forgets that part's history");
+  edit(); await u.readPart(0); await u.readBoth(true); ok(seen.length === 0, "undo: reading a part again forgets nothing");
+}
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
 process.exit(fails ? 1 : 0);

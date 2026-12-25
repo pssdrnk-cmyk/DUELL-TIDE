@@ -134,6 +134,38 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.cards.length === 1 && r.cards[0] === "WAVETABLE", `editor: ONE card of the engine's own controls, titled WAVETABLE once (no engine prefix, no NOW PLAYING card) (${r.cards.join(" / ")})`);
   ok(r.back, "editor: one undo puts the engine back");
 }
+{   // UNDO goes with the sound: whatever comes into a part by the page's own controls takes that part's history along; the other part's stays
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, col = document.querySelectorAll('.col')[0], wait = (f) => new Promise(async (res) => { for (let i = 0; i < 150 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); await u.idle(); await new Promise((r) => setTimeout(r, 100)); res(); });
+    const mark = () => { app.undo.clear(); app.undo.record(0, 45, 1, 2); app.undo.record(1, 45, 1, 2); }, left = () => [app.undo.canUndo(0), app.undo.canUndo(1)].join();
+    if (!u.slots) await u.listSlots();
+    mark(); const was = u.parts[0].slot; col.querySelector('.step.next').click(); await wait(() => u.parts[0].slot !== was); const arrow = left();
+    mark(); const to = u.rows()[9].slot, dt = new DataTransfer(); dt.setData('application/x-duell-slot', String(to)); col.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); await wait(() => u.parts[0].slot === to); const drop = left();
+    return JSON.stringify({ arrow, drop });
+  })()`));
+  ok(r.arrow === "false,true", `editor: the patch arrow forgets that part's UNDO history, not the other part's (${r.arrow})`);
+  ok(r.drop === "false,true", `editor: a sound dropped on the part too (${r.drop})`);
+}
+{   // UNDO of an FM6 voice byte with the voice editor closed: read, put back, written, and only then "Undone"; the part's own Undo button takes it
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, col = document.querySelectorAll('.col')[0], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    await u.setEngine(0, u.info.engines.indexOf('FM6')); app.opsOpen[0] = true; app.setPartTab(0, 'engine');
+    for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+    const alg = async () => { const v = await u.readFm6(0); return v.join(); };
+    app.undo.clear(); app.undo.record(0, 45, u.parts[0].p[45], u.parts[0].p[45] + 1);
+    const before = await alg(), sel = col.querySelector('select[aria-label=Algorithm]');
+    const turn = async () => { sel.value = String((+sel.value + 1) % 32); sel.dispatchEvent(new Event('change')); await u.idle(); };
+    await turn(); const edited = await alg(); app.setPartTab(0, 'fx');
+    const closed = !app.fm6[0];
+    await app.doUndo(); await u.idle();
+    const ctrlz = await alg(), left = app.undo.list.length;
+    app.opsOpen[0] = true; app.setPartTab(0, 'engine'); for (let i = 0; i < 150 && !app.fm6[0]?.voice; i++) await sleep(20);
+    const sel2 = col.querySelector('select[aria-label=Algorithm]'); sel2.value = String((+sel2.value + 1) % 32); sel2.dispatchEvent(new Event('change')); await u.idle(); app.setPartTab(0, 'fx');
+    const btn = [...col.querySelectorAll('.colhead button')].find((b) => b.textContent === 'Undo'); app.refresh(); await sleep(100); btn.click(); await sleep(300); await u.idle();
+    const button = await alg(), after = app.undo.list.map((e) => e.items[0].where).join();
+    return JSON.stringify({ closed, edited: edited !== before, ctrlz: ctrlz === before, left, button: button === before, after });
+  })()`));
+  ok(r.closed && r.edited && r.ctrlz && r.left === 1, `editor: UNDO of an FM6 voice edit with the voice editor closed writes the voice back (${JSON.stringify(r)})`);
+  ok(r.button && r.after === "0", `editor: the part's Undo button takes the FM6 voice edit, not an older one (${r.after})`);
+}
 const errs = c.errors().filter((e) => !/favicon|"source":"network"/.test(JSON.stringify(e)));   /* (a missing favicon is no page error) */
 for (const e of errs) console.log("  page error: " + String(JSON.stringify(e.params?.exceptionDetails?.exception?.description || e.params?.args?.map((a) => a.value) || e.params || e)).slice(0, 300));
 ok(errs.length === 0, `sliders: no page errors (${errs.length})`);

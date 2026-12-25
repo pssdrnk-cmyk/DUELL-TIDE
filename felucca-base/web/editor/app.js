@@ -23,6 +23,7 @@ import { voiceWhy, modulesWhy, strumWhy, CHORUS_TITLE } from "./layout.js";
 import { UndoStack } from "./undo.js";
 import { MODULES, GLOBALS, PART_EFFECT_BITS, GLOBAL_ALL, MASK_PART, MASK_GLOBAL, hasBit, flip } from "./modbypass.js";
 import { createFm6Editor } from "./fm6edit.js";
+import { FM6 } from "./fm6voice.js";
 import * as WTM from "./wavetable.js";
 import { seedDemo, enableDemoSources } from "./demo11.js";
 
@@ -161,7 +162,18 @@ async function undoWrite(where, id, v) {
   else if (where === 0 || where === 1) u.writeParam(where, id, v);
   else if (where === "g") u.writeGlobal(id, v);
   else if (where === "m") await u.setMenu(id, v);
-  else if (where === "f0" || where === "f1") app.fm6[+where[1]]?.setByte(id, v);
+  else if (where === "f0" || where === "f1") await undoFm6(+where[1], id, v);
+}
+// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does)
+async function undoFm6(p, i, v) {
+  const u = app.unit, ed = app.fm6[p];
+  if (ed?.voice) ed.setByte(i, v);
+  else {
+    await u.idle();
+    const voice = FM6.unpack(await u.readFm6(p)); voice[i] = v;
+    u.writeFm6(p, FM6.pack(voice));
+  }
+  await u.idle();
 }
 async function doUndo(where = null) {
   try {
@@ -393,7 +405,7 @@ function buildPartTab(p, tab) {
         onclick: () => { app.opsOpen[p] = !open; fill(p); refreshAll(); } })));
       if (open) {
         out.classList.add("opsopen");
-        const ed = app.fm6[p] = createFm6Editor(app, p, { say, onEdit: (i, was, v) => app.undo.record(`f${p}`, i, was, v) });
+        const ed = app.fm6[p] = createFm6Editor(app, p, { say, onEdit: (i, was, v) => app.undo.record(`f${p}`, i, was, v), onVoice: () => app.undo.forget(`f${p}`) });
         addRef(p, ed.refresh); add(ed.el);
       }
     }
@@ -686,7 +698,7 @@ function buildGlobalColumn() {
 async function initPatch(p) {
   const u = app.unit; if (!u) return;
   if (!(await ask(`Init patch: PART ${p + 1}`, [`PART ${p + 1} gets ${engineLabel(u.parts[p].eng)}'s basic sound: every sound setting at its default. The mixer, the arpeggiator and the pattern stay. Nothing is saved; this is not undoable.`], "Init patch"))) return;
-  await app.run(`Init PART ${p + 1}`, async () => { await u.initSound(p); app.undo.forget(p); });
+  await app.run(`Init PART ${p + 1}`, async () => { await u.initSound(p); });
   app.refresh();
 }
 // ---- the current patch box (DUELL 1.1): step with the arrows, type the number
@@ -989,6 +1001,7 @@ function wire(u) {
   u.on("menu", (items) => { const c = items?.find((m) => m.id === 0); if (c) setPalette(c.value); app.refresh(); })
     .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => app.refresh())
     .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("played", () => app.refresh()).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
+  u.on("sound", (d) => app.undo.forget(d.part));       // (another sound came into a part: its UNDO history no longer fits. Not on "reload": an engine change reads the part again too and keeps its step)
   u.on("reload", (d) => { for (const st of app.stores) if (st && (d.part < 0 || d.part === st.part)) st.invalidate(); });
 }
 

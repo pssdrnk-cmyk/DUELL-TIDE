@@ -277,6 +277,7 @@ export async function loadItemIntoPart(u, part, item) {
   } else { values = item.values; eng = item.engine; }
   if (isCut(eng)) throw new UnitError("The engine of this sound is no longer in the unit. Import it into a slot and load it there: the unit then plays it on another engine.");
   await u.select(part); await u.idle();
+  u.emit("sound", { part });
   if (u.parts[part].eng !== eng) await u.setEngine(part, eng); else await u.readPart(part);
   if (patch128) {
     const a = await u.req(CMD.FM6_PUT, [0, part, ...patch128], 6000);
