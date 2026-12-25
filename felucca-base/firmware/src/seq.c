@@ -1587,7 +1587,7 @@ static __attribute__((noinline)) void seq_mods_off(track_t *t)
     t->rat_left = 0;
     if (t->seq_n)
         seq_release(t);
-    for (w = 0; k < NLIVE && w < (P_COUNT + 31u) / 32u; w++)
+    for (w = 0; k < NLIVE && w < MOTION_WORDS; w++)     /* (the extension slots and the destinations without a stored value too) */
         any |= motion_active[k][w];
     if (any)
         motion_restore(t);
