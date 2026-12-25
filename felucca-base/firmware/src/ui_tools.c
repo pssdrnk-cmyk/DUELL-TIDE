@@ -110,6 +110,7 @@ static void tl_undo_take(track_t *t)
     undo.eng = t->eng_req;
     undo.preset = t->preset;
     undo.user = t->user;
+    undo.fac = fac_from[i % NSHOWN];
     memcpy(undo.p, t->p, sizeof undo.p);
     memcpy(undo.step, t->step, sizeof undo.step);
     memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
