@@ -1460,7 +1460,7 @@ int PATCH_TEST_MAIN(void)
         ck("  Restore of slot 151: its record is gone, the others stay", sl_restore(150u) == 0 && !up_used(150u) && up_count() == 3u);
     }
 
-    /* 3: the slots: a fresh unit holds the factory sound in all 175 (b12) but the USER slots */
+    /* 3: the slots: a fresh unit holds the factory sound in every slot (UP_SLOTS) but the USER slots */
     memset(nor, 0xFF, sizeof nor);
     power_cycle();
     song.playing = 0;

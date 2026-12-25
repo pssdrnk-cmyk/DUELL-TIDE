@@ -3,7 +3,7 @@
  * and M19 ELEC CRISP (tools/factory_multis.py slots 5 and 6), on music-like sends (stabs, a bass, a pad, a loud stretch, silence for the tails).
  *   fx_cost_bench SCENE OUT.raw      SCENE 7 or 19; OUT.raw: the master's output (int32 L R, the whole render) for the before / after compare
  * Prints the host cycles a block (rdtsc, median and 95th percentile) of mix_sends (the buses), the reverb's share (a second pass with the
- * reverb's send at 0) and mix_master. Not a CI test: the lane's measuring tool (work/b15/cpu/fx/REPORT.md) */
+ * reverb's send at 0) and mix_master. Not a CI test: the lane's measuring tool */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main

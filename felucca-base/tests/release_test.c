@@ -40,7 +40,7 @@ int main(void)
     flash_ok = 1;
     multi_boot();
     frame();
-    ck("the switch is off by default", DUELL_TEST_MODE == 0 && DF_TEST_MULTIS == 0 && DF_N == MU_SHOWN);   /* (TIDE b6: 16 + the two ROM drone multis M17, M18) */
+    ck("the switch is off by default", DUELL_TEST_MODE == 0 && DF_TEST_MULTIS == 0 && DF_N == MU_SHOWN);   /* (every multi shown has its factory record: the drones M25, M26 and M27 EMPTY too) */
     for (k = 0; k < MI_COUNT; k++) {
         test_rows += str_eq(MI_NAME[k], "TEST");
         sys_rows += MI_TAB[k] == MTAB_SYSTEM;

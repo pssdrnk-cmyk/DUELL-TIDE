@@ -14,7 +14,7 @@
 #define FELUCCA_FLASH 1
 #include "ui_test.c"
 #include "endb_store.h"
-#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 175 slots */
+#define NSAVE (PT_MAX < UP_SLOTS ? PT_MAX : UP_SLOTS)   /* records the store always takes: b12 150 of the 192 slots */
 static uint8_t pr_hi;                                  /* b12: the next request's SLOT_HI (editor.c ed_shi): the helpers set it from the slot */
 #define PSB(slot) ((uint8_t)(pr_hi = (uint8_t)((slot) >= 128u && (slot) < 256u), (slot) >= 128u && (slot) < 256u ? (slot) - 128u : (slot)))
 

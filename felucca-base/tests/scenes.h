@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.23: the TEST SCENES of the host tests. Until 0.2.22 the CPU tests and several other tests played factory multis (the CPU
- * TEST multis M13..M16 of developer builds, and M01..M10 of that day); since 0.2.23 all sixteen slots are musical factory multis (and
+ * TEST multis M13..M16 of developer builds, and M01..M10 of that day); since 0.2.23 all sixteen slots of then were musical factory multis (and
  * M16 the STRESS TEST, tools/factory_multis.py), so the scenes the tests were written for are kept here, byte for byte, as records:
  *   tests/scenes/M13_TEST_1_BASE.bin .. M16_TEST_4_MIX.bin   the four CPU TEST multis (tests/gen_test_multis.c made them)
  *   tests/scenes/M01_REESE_SWAMP.bin .. M10_FINAL_REEL.bin   the factory multis of 0.2.13 .. 0.2.22 in their slots of then (0.2.24: M06 ACID ETHER,

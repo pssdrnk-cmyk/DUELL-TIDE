@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE 1.0.0-b6 N1 (firmware/src/budget.h DUELL_NOTES_STEP): the notes per part of the 16 factory multis at one step of the NOTES limit, the table of
+/* TIDE 1.0.0-b6 N1 (firmware/src/budget.h DUELL_NOTES_STEP): the notes per part of the first 16 factory multis at one step of the NOTES limit, the table of
  * CHANGELOG-TIDE. Report only, not a test group: build it once per step (-DDUELL_NOTES_STEP=72 / 76 / 80 / 84) and compare.
  * The factory multis load as MULTI LOAD gives them (MODE RECALL on; tests/budget_test.c's slot 16 is its STRESS TEST scene instead); two states, as budget_test's table: as loaded, and after 40 halves with MORPH on End B and the
  * fader in the middle (the state the unit's GLIDE sweep plays in: the morph's extras cost each voice a little). Both rules: the two-core numbers (core 1 up, how the

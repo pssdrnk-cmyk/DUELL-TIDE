@@ -8,7 +8,7 @@
  *   LEVEL    the output is under -70 dBFS within the last voice + the FX tail of the same multi let go the same way (twice, 3 s at least); after STOP ALL within 0.5 s
  * Setups: the factory multis under TIDE (STYLE DUB: JRNY, WAIT 2, LEAD, POLY GENTLE, SYNC SOFT, ARC RISE; PEAK: ARC DROP, LEAD; 1 and 16 bar trips; TIDE idle),
  * stopped at many moments after PLAY (mid step, mid glide, in WAIT, on the bar line), by a plain STOP and by STOP ALL. The failing cases are counted by
- * cause. STOPHANG_V=1 lists every failing case; STOPHANG_CASES=n sets the stop moments per setup (10); STOPHANG_MULTIS=0 skips the sweep of all sixteen multis.
+ * cause. STOPHANG_V=1 lists every failing case; STOPHANG_CASES=n sets the stop moments per setup (10); STOPHANG_MULTIS=0 skips the sweep of the first 16 multis.
  * Keys: a chord played and lifted with the PLAY STOP press (M02, M04: HOLD ARP latches it on a SEQ arp; M14 EERIE SIGNAL: a latched pad). */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1

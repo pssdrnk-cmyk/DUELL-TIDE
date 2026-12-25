@@ -110,7 +110,7 @@ static const struct { uint8_t slot, style, near, role[2], bass; const char *name
     {14, STY_AMBIENT, STY_DEEP,    {R_MOTIF, R_PROG},  0, "ELEC WARPED", {25, 80, 0, 0}},   /* (2.8 .. 4.5 a bar) */
     {15, STY_DEEP,    STY_MINIMAL, {R_PULSE, R_ATMOS}, 0, "AMB BERLIN", {60, 90, 0, 0}},   /* (6.5 .. 8.5 a bar; the second part plays once in eight bars) */
     {16, STY_AMBIENT, STY_DEEP,    {R_AIR,   R_ATMOS}, 0, "AMB LOOPS"},     /* (the second part 0.25 .. 0.5 a bar) */
-    /* b10 sound lane: the ROM-only factory multis M19-M24 (tools/drone_pack.py MORE; M17, M18 are STYLE DRONE and not here) */
+    /* b10 sound lane: the factory multi records M19-M24 (tools/drone_pack.py MORE; M17, M18 are STYLE DRONE and not here) */
     {19, STY_MINIMAL, STY_PEAK,    {R_BASS,  R_ATMOS}, 1, "TECH HYPNO", {35, 70, 0, 0}},   /* (the bass figure every third 16th, 5.0 .. 6.75 a bar, 3.75 .. 6.75 since b13-grid (the pad on its grid: TIDE's dialogue thins it a little more): its own band 3.5 .. 7.0; the pad one chord in eight bars) */
     {20, STY_DUB,     STY_DEEP,    {R_BASS,  R_SKANK}, 1, "DUB ROOTS", {40, 80, 0, 0}},   /* (b13-multis: the roots bass 6 a bar: its own band 4 .. 8; the skank on 2 and 4, 2 a bar) */
     {21, STY_DEEP,    STY_DUB,     {R_MOTIF, R_BASS},  1, "HSE LOFI"},      /* (the electric-piano chord riff, 6 hits a bar, 5.0 .. 6.0 under TIDE: a MOTIF; the off-beat bass 2.25 .. 5.0) */
