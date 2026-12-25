@@ -15,8 +15,8 @@
  * when it is loaded or edited (pt_raw: a ring of four), a write loads the one chunk it changes into a work buffer (pt_work).
  * The limit is HONEST and it is the slot count: PT_WORST is the largest record there can be (an FM6 sound with its patch, a SEQ-mode arp
  * with a full 16-step pattern, End B, a shadow marker, every parameter off its default), PT_K of them fit a chunk with its header,
- * PT_MAX = PT_NCH x PT_K records of any kind always fit: 22 x 6 = 132 >= 128 = UP_SLOTS, so without TIDE every one of the 128 slots can always be written,
- * whatever the other 127 hold. With TIDE it is 21 x 6 = 126 (chunk 21 stays out of the store: earlier TIDE builds keep their settings there, tide_store.c); and
+ * PT_MAX = PT_NCH x PT_K = 25 x 6 = 150 records of any kind always fit, in 192 slots (UP_SLOTS):
+ * chunks 0..20 hold 126 of them for slots 1..128 (the object after chunk 20's, id 48, stays out: earlier TIDE builds keep their settings there, tide_store.c); and
  * chunks 21..24 (objects 55..58 at 0xF4000..0xFBFFF, pt_obj) for the slots past the bank's 128: 24 records there, 126 for slots 1..128 (two rooms, never mixed:
  * pt_put_enc). A NEW record its room cannot take finds no chunk under PT_K records, PT_FULL,
  * nothing written (the screen says STORE FULL, tide.h TIDE_SAVE_ERROR); a slot that already holds a record can always be rewritten. A chunk takes a NEW
@@ -220,12 +220,12 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 
 
 /* ---------------------------------------------------------------- the store --- */
-#define PT_NCH TIDE_PT_NCH                               /* chunks = storage.c objects: 0..5 OBJ_PATCH0.., 6..21 OBJ_PATCHX0.. (pt_obj); 16..21 = objects 43..48 at 0xBA000..0xC5FFF (the cloud plan's job A) */
+#define PT_NCH TIDE_PT_NCH                               /* chunks = storage.c objects: 0..5 OBJ_PATCH0.., 6..20 OBJ_PATCHX0.., 21..24 OBJ_PATCHY0.. (pt_obj); 16..20 = objects 43..47 at 0xBA000..0xC3FFF */
 #define PT_CAP 3584u                             /* a chunk's most bytes: the payload (at sector offset 256) ends at 0xF00 (ST_PAYLOAD_END) */
 #define PT_HDR 4u
 #define PT_MAGIC 0x5450u                         /* "PT" */
 #define PT_FIX 20u                               /* a record's fixed part */
-#define PT_VER 4u                                /* the chunk image's version (byte 2 after "PT"): 4 = ROLL CHAINED storage (the values by wide id in the bits of their ranges, End B as values (morph.c MBV), the AK block's steps in 7 bytes; 6 records a chunk, 22 chunks); 3 and before are refused (no backward compatibility before the alpha) */
+#define PT_VER 4u                                /* the chunk image's version (byte 2 after "PT"): 4 = ROLL CHAINED storage (the values by wide id in the bits of their ranges, End B as values (morph.c MBV), the AK block's steps in 7 bytes; 6 records a chunk, 25 chunks); 3 and before are refused (no backward compatibility before the alpha) */
 #define PT_NONE 0xFFFFu
 #define PT_NOCH 0xFFu                            /* a directory entry with no record */
 #define PT_FULL 4                                /* up_put: no chunk takes a new record (the 127th of slots 1..128, the 25th of 129..192: STORE FULL) */
@@ -261,7 +261,7 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 #define PT_W_PLAIN (PT_FIX + PT_VB + PT_VMAX + MBV_MAX + 32u + UPF_PK)               /* 492 (TIDE: 495) */
 #define PT_WORST (PT_W_SEQ > PT_W_PLAIN ? PT_W_SEQ : PT_W_PLAIN)
 #define PT_K ((PT_CAP - PT_HDR) / PT_WORST)
-#define PT_MAX (PT_NCH * PT_K)                   /* 132 records of the worst size (TIDE: 126): at least the 128 slots without TIDE (a chunk takes a NEW record only under PT_K) */
+#define PT_MAX (PT_NCH * PT_K)                   /* 150 records of the worst size: 126 for slots 1..128, 24 for the slots past them (a chunk takes a NEW record only under PT_K) */
 #if FELUCCA_FLASH
 _Static_assert(PT_CAP + ST_PAYLOAD_OFF == ST_PAYLOAD_END && PT_CAP <= ST_PAYLOAD_MAX, "a patch chunk is one storage object whose payload ends at 0xF00");
 #endif
@@ -1322,7 +1322,7 @@ static void ds_seq_lend(track_t *t, const ak_t *a)
 
 /* record k -> the selected part's sound: engine and every parameter except the track's own (param_kept:
  * the mix, ARP, SCL, the pattern parameters). The steps stay, but for the patch's SEQ pattern (its AK block, lent: above); the
- * record's older pattern is loaded only from SAVE > PATTERNS (up_pat_load). 0 ok, 1 no record (sl_load loads a slot: its record, else
+ * record's older 16-step pattern is not loaded. 0 ok, 1 no record (sl_load loads a slot: its record, else
  * its factory sound) */
 static int up_load(uint32_t k)
 {
@@ -1426,31 +1426,6 @@ __attribute__((unused)) static uint32_t up_pat_nth(uint32_t n)         /* slot o
         if (up_has_pat(k) && !n--)
             return k;
     return 0;
-}
-
-__attribute__((unused)) static uint32_t up_pat_rank(uint32_t slot)     /* ones that hold a pattern before it */
-{
-    uint32_t k, n = 0;
-    for (k = 0; k < slot && k < UP_SLOTS; k++)
-        n += (uint32_t)up_has_pat(k);
-    return n;
-}
-
-/* slot k's pattern -> track t's steps 1..16 (the rest cleared), with the record's LEN (at most 16), DIV,
- * SWING and GATE; the sound stays (ui.c pat_load: the undo copy) */
-__attribute__((unused)) static void up_pat_load(track_t *t, uint32_t k)
-{
-    const up_rec_t *r;
-    int16_t v[P_COUNT];
-    uint32_t i;
-    if (!up_has_pat(k))
-        return;
-    r = up_rec(k);
-    up_values(r, v);
-    load_pat16(t, r->note, r->flags);
-    for (i = P_SDIV; i <= P_SGATE; i++)
-        t->p[i] = v[i];
-    t->p[P_SLEN] = (int16_t)clamp(v[P_SLEN], 1, 16);   /* (the pattern has 16 steps) */
 }
 
 /* the engine a record's sound plays on (a retired engine's record: itself, the silent placeholder) */

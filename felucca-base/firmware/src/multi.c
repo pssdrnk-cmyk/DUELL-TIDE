@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL MULTI (SAVE > MULTI, SPEC 5b.4): sixteen slots M01..M16, each the whole instrument state of both parts. Included by
+/* DUELL MULTI (SAVE > MULTI, SPEC 5b.4): 26 slots M01..M26 (MU_SLOTS) and M27 EMPTY, the template, each the whole instrument state of both parts. Included by
  * project.c (in place of Felucca's four PROJECT slots: the project format FUN11 stays for the autosave and the editor's
  * backup and restore of the music, project_capture / project_restore_runtime below are shared). The functions keep the
  * project_* names the UI and the editor call (project_save, project_load, ..): a slot number is a multi now, 0..15.
@@ -31,18 +31,17 @@
  *   Two FM6 parts with every value of End B moved and all 64 steps used take at most 1913 bytes (counted by the _Static_assert at MU_G_AT below): the record always holds the
  *   sound with its End B, the slots and the steps; the automation gets the rest of the 1916 (1 event at the very worst), a save that has more keeps the first
  *   that fit and says PARAMETER LOCKS CUT.
- *   Only a record of exactly this version (MU_VER 8) with np = P_COUNT and ng = MU_NG loads. A record of an older firmware
- *   (versions below MU_VER 8, an older P_COUNT) or of a newer one does not: the slot lists as empty ("--") and a LOAD says
- *   EMPTY SLOT / DAMAGED; the first SAVE there replaces it, and a factory slot shows its factory multi instead.
+ *   Only a record of exactly this version (MU_VER 8) with np = P_COUNT and ng = MU_NG loads. A record of another firmware
+ *   (another MU_VER or P_COUNT, older or newer) does not: the slot is DAMAGED (mu_bad; a LOAD says so and changes nothing),
+ *   a factory slot does not show its factory multi for it, and the first SAVE there replaces it.
  *
- * Factory multis (build/gen/duell_multis.h, tools/gen_duell_multis.py from tools/factory_multis/M01..M16.bin, made by tools/factory_multis.py):
- * all sixteen slots, in a curated dub / house order: M01 BASIC CHORD .. M16 FINAL REEL (a new unit's first start loads one, ui_input.c first_boot_poll; TIDE: M02 DUB CHORD),
- * are in the firmware image (ROM), not in flash (the CPU test is the host scene tests/scenes/M16_STRESS_TEST.bin; SPEC 5b.4 lists them). While a slot's stored record is
- * empty (first boot, a flash erase, ERASE of a saved overwrite) it shows and loads the factory multi (mu_fact bit); SAVE
- * over it stores an ordinary record that wins from then on and survives firmware updates (the ROM copy is only the default);
- * ERASE of such a slot restores the factory multi ("ALREADY FACTORY" when it is not overwritten); a rename of an unchanged
- * factory slot stores its record under the new name (an overwrite). (The CPU TEST multis of developer
- * builds are test scenes: tests/scenes/, tests/scenes.h.)
+ * Factory multis (build/gen/duell_multis.h, tools/gen_duell_multis.py from the records of tools/factory_multis/ and
+ * tools/drone_multis/): one for every slot, M01..M26 and M27 EMPTY (DF_N), in the firmware image (ROM), not in flash (a new unit's
+ * first start loads one, ui_input.c first_boot_poll; TIDE: M02 DUB CHORD). While a slot's stored record is empty (first boot, a
+ * flash erase, a restored empty object) it shows and loads the factory multi (mu_fact bit); SAVE over it stores an ordinary record
+ * that wins from then on and survives firmware updates (the ROM copy is only the default). The unit has no ERASE for a multi. A
+ * rename of an unchanged factory slot stores its record under the new name (an overwrite). M27 has no flash object. (The CPU test
+ * is a scene: tests/scenes/M16_STRESS_TEST.bin, tests/scenes.h.)
  * The records name their sounds by engine + factory index (checked at build time) and hold End B as its values (converted from the seed blocks of
  * MU_VER 7 by the firmware's own roll), so they need nothing else from the sound list.
  *
@@ -51,10 +50,11 @@
  * A/B sector pair (commit record last, the newest valid copy wins): a save reads the pair's current copy, replaces its
  * record and writes the whole object to the other sector, so a power cut at any point leaves both multis of the pair as
  * they were, and a write never disturbs the partner. Flash (fm1_flash.h FL_MULTI_*): objects 0..3 at 0x97000..0x9EFFF
- * (Felucca's project sectors), 4..7 at 0xCE000..0xD5FFF (the end of USR3's stride). A Felucca project left in those sectors
- * has another object type in its commit record (OBJ_PROJECT0..3): it reads as no multi (the slot shows "--"), and
+ * (Felucca's project sectors), 4..7 at 0xCE000..0xD5FFF (the end of USR3's stride), 8..12 (OBJ_MULTIX0..4: M17..M26) at
+ * 0xEA000..0xF3FFF. A Felucca project left in the first of those sectors
+ * has another object type in its commit record (OBJ_PROJECT0..3): it reads as no multi (the slot shows its factory multi), and
  * the first save there replaces it. Writes only while stopped (STOP TO SAVE).
- * RAM: the names and which slots are used (multi_boot reads the eight objects once at power-on); a record is read from flash
+ * RAM: the names and which slots are used (multi_boot reads the objects once at power-on); a record is read from flash
  * when it is loaded or written, through proj_wire (the serialized scratch). Without FELUCCA_FLASH (host builds) the objects
  * live in RAM (mu_ram). */
 #define MU_NOBJ ((MU_SLOTS + 1u) / 2u)
@@ -189,23 +189,6 @@ static void mu_rest(uint8_t *q)                   /* an empty step, packed (what
     ps_pack_step(&s, q);
 }
 
-/* the bytes of record b that are not the automation: header, globals, the parts with End B, their steps and patch, the automation's count and the two mix bytes.
- * MU_REC_MAX less this is what the automation may take (the _Static_assert above: never below 0) */
-static uint32_t mu_base_len(const project_t *p)
-{
-    uint32_t t, i, n = MU_G_AT + 2u * MU_NG + 1u + 2u;
-    uint8_t rest[PS_STEP], q[PS_STEP];
-    mu_rest(rest);
-    for (t = 0; t < NSHOWN; t++) {
-        n += MU_PART_FIX + (p->bvn[t] <= MBV_MAX ? p->bvn[t] : 0u) + (p->t[t].engine == ENGI_FM6 ? UPF_PK : 0u);
-        for (i = 0; i < NSTEP; i++) {
-            ps_pack_step(&p->t[t].step[i], q);
-            if (memcmp(q, rest, PS_STEP))
-                n += MU_STEP;
-        }
-    }
-    return n;
-}
 /* p (project_capture: the music as it is, End B as values in p->bv) and the live MODE / MORPH -> record b; its length. *cut: bit 0 automation left out (only
  * when the sound, End B, the steps and the automation together do not fit MU_REC_MAX: the last events go) */
 static uint32_t mu_pack(uint8_t *b, const project_t *p, uint32_t *cut)
@@ -214,7 +197,6 @@ static uint32_t mu_pack(uint8_t *b, const project_t *p, uint32_t *cut)
     uint8_t rest[PS_STEP];
     char nm[PROJ_NAME_LEN + 1u];
     mu_rest(rest);
-    (void)mu_base_len;
     *cut = 0;
     memset(b, 0, MU_G_AT);
     b[0] = MU_VER;
@@ -610,46 +592,13 @@ static int project_save_as(uint32_t slot, const char *name)
     mu_note(o);
     proj_cur = (uint8_t)k;
     pat_from_set(k + 1u);
-    if (cut & 2u)
-        ui_message("B EDITS CUT");
-    else if (cut)
+    if (cut)
         ui_message("PARAMETER LOCKS CUT");
     else
         mu_say("SAVED ", k);
     return 0;
 }
 static int project_save(uint32_t slot) { return project_save_as(slot, 0); }
-
-/* ERASE: the multi gone, its partner kept; 0 done, 1 refused (playing, empty), 2 failed */
-static int project_erase(uint32_t slot)
-{
-    uint32_t k = MU_K(slot), o = k / 2u, len, cut;
-    if (transport_busy()) {
-        ui_message("STOP TO SAVE");
-        return 1;
-    }
-    if (project_factory(k)) {                          /* never overwritten: nothing stored to erase (M17, M18 always: ROM only) */
-        ui_message("ALREADY FACTORY");
-        return 1;
-    }
-    if (!project_used(k)) {
-        ui_message("EMPTY");
-        return 1;
-    }
-    mu_obj_read(o);
-    len = mu_put(k & 1u, 0, &cut);
-    if (mu_obj_write(o, len)) {
-        mu_obj_read(o);
-        mu_note(o);
-        ui_message("SAVE ERROR");
-        return 2;
-    }
-    mu_note(o);
-    if (proj_cur == k)
-        proj_cur = PROJ_NO_SLOT;
-    mu_say("ERASED ", k);                              /* (a factory slot: the factory multi is back, mu_note) */
-    return 0;
-}
 
 /* a stored multi renamed in place (nothing else of it changes; the music playing is not touched, but the slot it was loaded
  * from / saved to: its name is the new one, the next SAVE's prefill): 0 done, 1 refused (playing, an empty slot), 2 failed */
