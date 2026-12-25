@@ -229,7 +229,8 @@ export function buildSettings(app, wrap) {
       ? h("select", { "aria-label": m.name, onchange: (e) => apply(+e.target.value) }, m.names.map((n, i) => h("option", { value: m.min + i, text: n })))
       : h("input", { type: "range", min: m.min, max: m.max, step: 1, "aria-label": m.name, oninput: (e) => { m.value = +e.target.value; show(); }, onchange: (e) => apply(+e.target.value) });
     input.value = m.value; show();
-    const title = [MENU_TIP[m.id], m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : null].filter(Boolean).join("\n");
+    // the unit's MENU shows the same words as this page; only GLO > MODULES (ids 28..31) shows the short name
+    const title = [MENU_TIP[m.id], m.id >= 28 && m.id <= 31 && m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : null].filter(Boolean).join("\n");
     return h("div", { class: "cell", title }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
   }
   load();
