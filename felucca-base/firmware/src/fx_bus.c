@@ -696,17 +696,17 @@ static inline int32_t BUS_FN(cho_tap)(uint32_t ph, int32_t cdq, uint32_t cw)
     return (c0 + (((c1 - c0) * f) >> 8)) * 2;
 }
 
-/* The chorus loop is left out of a block that cannot give anything. The loops (fx_buses_m, dly_mod, dly_ev) all write cho_in >> 1 (clamped to
+/* The chorus loop is left out of a block that cannot give anything. The loop (cho_run, the one of every delay path) writes cho_in >> 1 (clamped to
  * 16 bits) into the line BUS_CHO; cho_zrun, called by the caller of every path before it runs (fx.c fx_buses, split_buses), counts the zero samples written
  * in a row (cho_z, saturating at CHO_LEN: the whole line is 0). If this block's input is all 0 as well and the whole line was 0 before it, every tap reads 0
- * whatever the depth, so the chorus adds exactly 0 to the bus and to the dry mix: fx_buses_m (the plain bus) then leaves the chorus out (cho_zs), only its
+ * whatever the depth, so the chorus adds exactly 0 to the bus and to the dry mix: cho_run then leaves the loop out (cho_zs), only its
  * state moving on (write index, LFO phase; the depth glide's state in cho_glide), the same values as the loop leaves; nothing else changes (bit for bit:
- * tests/chorusskip_test.c, built with -DCHO_NOSKIP for the loop without the skip). dly_mod and dly_ev (hot RAM / rare paths) run the chorus always. */
+ * tests/chorusskip_test.c, built with -DCHO_NOSKIP for the loop without the skip). */
 #ifdef SIL_SKIP_STATS
 static uint32_t BUS_FN(dly_skipped);                    /* (tests/silentskip_test.c: the blocks fx_buses_m left the delay loop out of) */
 #endif
 #ifdef CHO_SKIP_STATS
-static uint32_t BUS_FN(cho_skipped);                    /* (tests/chorusskip_test.c: the blocks fx_buses_m left the chorus out of) */
+static uint32_t BUS_FN(cho_skipped);                    /* (tests/chorusskip_test.c: the blocks cho_run left the chorus out of) */
 #endif
 /* (see also fx.c sil_dly: the plain delay loop's rest, TIDE K5, which needs this one's cho_zs) */
 static __attribute__((noinline)) void BUS_FN(cho_zrun)(const int32_t *cho_in, uint32_t n)
@@ -721,6 +721,42 @@ static __attribute__((noinline)) void BUS_FN(cho_zrun)(const int32_t *cho_in, ui
 #endif
     z = nz ? 0u : (z + n < CHO_LEN ? z + n : CHO_LEN);
     BUS_FX.cho_z = (uint16_t)z;
+}
+
+/* The chorus over a block, before every delay path (fx_buses_m, dly_mod, dly_ev; it shares no state with the delay): a modulated short delay, 9 .. 26 ms (400 + 0 .. 762 samples;
+ * above CRT 40 less, fx_swing). wet = its return (the mid); with a side (st: STEREO / LAYER) half the taps' difference goes straight to the dry mix, see cho_tap. Left out while the
+ * line and this block's input are 0 (cho_zs, see cho_zrun): wet 0, the write index and the LFO run on */
+static __attribute__((noinline)) void BUS_FN(cho_run)(const int32_t *cho_in, int32_t *wet, uint32_t n, uint32_t st)
+{
+    uint32_t i, cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL, cw = BUS_FX.cho_w, cph = BUS_FX.cho_ph;
+    int32_t cdq, cst;
+    BUS_FN(cho_glide)(SV_CDEP, &cdq, &cst);
+    if (BUS_FX.cho_zs) {
+        memset(wet, 0, n * sizeof wet[0]);
+        cw += n;
+        cph += cinc * n;
+#ifdef CHO_SKIP_STATS
+        BUS_FN(cho_skipped)++;
+#endif
+    } else {
+        for (i = 0; i < n; i++) {
+            BUS_CHO[cw & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
+            cph += cinc;
+            cdq += cst;
+            if (st) {
+                int32_t cl = BUS_FN(cho_tap)(cph, cdq, cw), cr = BUS_FN(cho_tap)(cph + CHO_OFF, cdq, cw), cs = (cl - cr) >> 1;
+                wet[i] = (cl + cr) >> 1;
+                mix_l[i] += cs;
+                mix_r[i] -= cs;
+            } else {
+                wet[i] = BUS_FN(cho_tap)(cph, cdq, cw);
+            }
+            cw++;
+        }
+    }
+    BUS_FX.cho_zs = 0;                                  /* (the flag is for one block: a call that did not come through cho_zrun never skips) */
+    BUS_FX.cho_w = cw;
+    BUS_FX.cho_ph = cph;
 }
 
 /* The delay's MODULATION (SPEC 5c.2): the delay time wobbles, a tape / chorus-like movement, with its own small LFO (not
@@ -744,9 +780,9 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
     uint32_t i, st = dsd != 0, pl = BUS_FX.dm_pl + (BUS_SPLITB ? 0x40000000u : 0u), pr = BUS_FX.dm_pr + 0x80000000u;
     uint32_t inc = LFO_INC[clamp(song.g[G_DMRATE], 0, 127)], w = BUS_FX.dly_w, ppos, qpos, pstep, qstep;
     int32_t fb = mulq15(SV_DFB, byp_dg), col = dly_cv, dmix = mulq15(Q15_FROM_127(song.g[G_DMIX]), byp_dg);   /* (byp_dg: the BYPASS of the DELAY, 32768 = on) */
-    int32_t cdepth = SV_CDEP, dev = fx_swing(clamp(song.g[G_DMDEP], 0, 100) * DM_PCT, clamp(song.g[G_DMRATE], 0, 127), DM_SWING_AT), cap = (int32_t)(dl << 6);
-    int32_t xl = BUS_FX.dm_xl, xr = BUS_FX.dm_xr, el, er, sl, sr, cdq, cst, gd, bs, sd;
-    uint32_t cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL, cw = BUS_FX.cho_w, cph = BUS_FX.cho_ph, tg, g;
+    int32_t dev = fx_swing(clamp(song.g[G_DMDEP], 0, 100) * DM_PCT, clamp(song.g[G_DMRATE], 0, 127), DM_SWING_AT), cap = (int32_t)(dl << 6);
+    int32_t xl = BUS_FX.dm_xl, xr = BUS_FX.dm_xr, el, er, sl, sr, gd, bs, sd;
+    uint32_t tg, g;
     int32_t room = (int32_t)(dmask - 2u - (pp ? dl << 1 : dl)) << 8;   /* the line's end: a tap never reads past the oldest sample */
     cap = cap > room ? (room > 0 ? room : 0) : cap;
     dev = dev > cap ? cap : dev;                        /* (the target, Q8 samples: DM_PCT a percent, held to the swing above MRATE 44) */
@@ -762,7 +798,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
     bs = clamp((gd >> (12 - CTL_LOG2)) + (gd > 0), -(4096 << CTL_LOG2), 4096 << CTL_LOG2);
     sd = bs >> (CTL_LOG2 - 1);
     BUS_FX.dly_g = g + (uint32_t)bs;
-    BUS_FN(cho_glide)(cdepth, &cdq, &cst);
+    BUS_FN(cho_run)(cho_in, wet, n, st);
     el = ((sine_i(pl + inc) * (dev >> 3)) >> 12) * 256; /* where the offsets are to be at the block's end (Q16) */
     er = ((sine_i(pr + inc + (inc >> 4)) * (dev >> 3)) >> 12) * 256;
     sl = (el - xl) >> CTL_LOG2;
@@ -775,20 +811,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
     qpos = (w << 16) - (g << (1u + pp)) - ((uint32_t)sd << pp) - (uint32_t)(xr + sr);
     qstep = 65536u - (uint32_t)sr - ((uint32_t)sd << pp);
     for (i = 0; i < n; i++) {
-        int32_t y = 0, a, b, r, x;
-        /* chorus: as fx_buses_m's */
-        BUS_CHO[cw & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
-        cph += cinc;
-        cdq += cst;
-        if (st) {
-            int32_t cl = BUS_FN(cho_tap)(cph, cdq, cw), cr = BUS_FN(cho_tap)(cph + CHO_OFF, cdq, cw), cs = (cl - cr) >> 1;
-            y += (cl + cr) >> 1;
-            mix_l[i] += cs;
-            mix_r[i] -= cs;
-        } else {
-            y += BUS_FN(cho_tap)(cph, cdq, cw);
-        }
-        cw++;
+        int32_t y = wet[i], a, b, r, x;                 /* (the chorus's return, the delay's added) */
         if (pp) {                                       /* PING-PONG (STEREO / LAYER): the left return and the loop's end, each its own tap */
             int32_t yl, yr;
             a = dly_tap(BUS_DLY, dmask, ppos);
@@ -822,8 +845,6 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
         qpos += qstep;
         wet[i] = y;
     }
-    BUS_FX.cho_w = cw;
-    BUS_FX.cho_ph = cph;
     BUS_FX.dly_w = w;
     BUS_FX.dm_xl = xl + sl * (int32_t)n;
     BUS_FX.dm_xr = xr + sr * (int32_t)n;
@@ -895,16 +916,12 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
     uint32_t i;
     int32_t fb = mulq15(SV_DFB, byp_dg), col = dly_cv;   /* (SV_*: song.g's, or PERFORM's SPACE: fx.c sv; byp_dg: the BYPASS of the DELAY) */
     int32_t dmix = mulq15(Q15_FROM_127(song.g[G_DMIX]), byp_dg);
-    int32_t cdepth = SV_CDEP, cdq, cst;
-    uint32_t cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL, st = dsd != 0;   /* (st: STEREO / LAYER, the chorus has a side) */
-    uint32_t cw = BUS_FX.cho_w, cph = BUS_FX.cho_ph, cz = BUS_FX.cho_zs, sk = 0;   /* (sk: TIDE K5, the delay loop at rest: not run) */
+    uint32_t st = dsd != 0, sk = 0;                     /* (st: STEREO / LAYER, the chorus has a side; sk: TIDE K5, the delay loop at rest: not run) */
     int32_t gx[2];
     uint32_t tg = dl << 15, g = BUS_FX.dly_g ? BUS_FX.dly_g : tg;   /* (g: the read offset now, Q15; it slides to tg, a TIME / tempo change bends the repeats: no jump of the read head) */
-    BUS_FN(cho_glide)(cdepth, &cdq, &cst);
 #if SIL_SKIP
-    sk = sil_dly(&BUS_FX, BUS_DLY, dly_in, n, dmask) && cz && g == tg;   /* (TIDE K5, fx.c sil_dly: the line, the loop and this block's input at 0, the chorus left out, no TIME slide: the loop gives 0) */
+    sk = sil_dly(&BUS_FX, BUS_DLY, dly_in, n, dmask) && BUS_FX.cho_zs && g == tg;   /* (TIDE K5, fx.c sil_dly: the line, the loop and this block's input at 0, the chorus left out, no TIME slide: the loop gives 0) */
     if (sk) {
-        memset(wet, 0, n * sizeof wet[0]);
         memset(BUS_RET, 0, n * sizeof wet[0]);
         if (pp)
             memset(dsd, 0, n * sizeof dsd[0]);          /* (PING-PONG's side: 0) */
@@ -914,27 +931,9 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
 #endif
     }
 #endif
-    /* B15 (fx lane): the chorus over the block, then the delay over it (they share no state: the chorus line and the dry mix's side, the delay line and its
-     * fields), each with its state in registers; the one loop of both kept a dozen values on the stack and reloaded the delay's fields after every dly_wr.
-     * wet = the chorus's mid + the delay's return, the same sums as the one loop's y: bit for bit */
-    if (!sk && !cz) {                                   /* chorus: modulated short delay, 9 .. 26 ms (400 + 0 .. 762 samples; above CRT 40 less, fx_swing) (cz: the line and this block's input are 0, the chorus gives 0: see cho_zrun) */
-        for (i = 0; i < n; i++) {
-            BUS_CHO[cw & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
-            cph += cinc;
-            cdq += cst;
-            if (st) {
-                int32_t cl = BUS_FN(cho_tap)(cph, cdq, cw), cr = BUS_FN(cho_tap)(cph + CHO_OFF, cdq, cw), cs = (cl - cr) >> 1;
-                wet[i] = (cl + cr) >> 1;
-                mix_l[i] += cs;
-                mix_r[i] -= cs;
-            } else {
-                wet[i] = BUS_FN(cho_tap)(cph, cdq, cw);
-            }
-            cw++;
-        }
-    } else if (!sk) {
-        memset(wet, 0, n * sizeof wet[0]);
-    }
+    /* the chorus over the block, then the delay over it, each with its state in registers: one loop of both kept a dozen values on the stack and reloaded the delay's fields after every
+     * dly_wr. wet = the chorus's return (0 when it is left out), the delay's added */
+    BUS_FN(cho_run)(cho_in, wet, n, st);
     if (!sk) {                                          /* delay with a low-passed feedback */
         uint32_t w = BUS_FX.dly_w;
         int32_t lp = BUS_FX.dly_lp, *h = BUS_FX.dly_h;
@@ -968,17 +967,7 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
         BUS_FX.dly_w = w;
         BUS_FX.dly_lp = lp;
     }
-    if (cz) {                                           /* (the loop left the chorus out: its write index and LFO run on as they would have, a sample each) */
-        cw += n;
-        cph += cinc * n;
-#ifdef CHO_SKIP_STATS
-        BUS_FN(cho_skipped)++;
-#endif
-    }
     BUS_FX.dly_g = g;
-    BUS_FX.cho_zs = 0;                                  /* (the flag is for one block: a call that did not come through cho_zrun never skips) */
-    BUS_FX.cho_w = cw;
-    BUS_FX.cho_ph = cph;
     BUS_REV(rev_in, wet, n);                            /* (rev_tail; TIDE K4: bus A's may have run on core 1 meanwhile, fx.c BUS_REV) */
 }
 
@@ -1165,8 +1154,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
     const uint32_t dmask = dlen - 1u, mono = dsd == 0;   /* (DUEL: dsd 0, mono: the events centred, one read, no side; dlen: this bus's line) */
     uint32_t i, w = BUS_FX.dly_w, per = dl, tgt16 = dl << 16, xt = mode ? 32768u : 0u;
     int32_t fb = mulq15(SV_DFB, byp_dg), col = dly_cv, dmix = mulq15(Q15_FROM_127(song.g[G_DMIX]), byp_dg);   /* (byp_dg: the BYPASS of the DELAY, 32768 = on) */
-    int32_t cdepth = SV_CDEP, cdq, cst, thr = clamp(song.g[G_DMDEP], 0, 100) * 328;
-    uint32_t cinc = LFO_INC[song.g[G_CRATE] & 127] / CTL, cw = BUS_FX.cho_w, cph = BUS_FX.cho_ph;
+    int32_t thr = clamp(song.g[G_DMDEP], 0, 100) * 328;
     if (!e->on) {                                       /* a start from the plain delay: voice 0 plays NONE, the generator on its seed, x at 0 */
         memset(e, 0, sizeof *e);
         e->on = 1;
@@ -1192,23 +1180,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         e->md = (uint8_t)mode;
     while (per < 2048u)
         per <<= 1;
-    BUS_FN(cho_glide)(cdepth, &cdq, &cst);
-    for (i = 0; i < n; i++) {                           /* the chorus */
-        BUS_CHO[cw & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
-        cph += cinc;
-        cdq += cst;
-        if (dsd) {                                      /* (STEREO / LAYER: two taps, the mid on wet, the side on the dry mix: see cho_tap) */
-            int32_t cl = BUS_FN(cho_tap)(cph, cdq, cw), cr = BUS_FN(cho_tap)(cph + CHO_OFF, cdq, cw), cs = (cl - cr) >> 1;
-            wet[i] = (cl + cr) >> 1;
-            mix_l[i] += cs;
-            mix_r[i] -= cs;
-        } else {
-            wet[i] = BUS_FN(cho_tap)(cph, cdq, cw);
-        }
-        cw++;
-    }
-    BUS_FX.cho_w = cw;
-    BUS_FX.cho_ph = cph;
+    BUS_FN(cho_run)(cho_in, wet, n, !mono);
     for (i = 0; i < n;) {
         uint32_t k = i, solo = 0;
         if (e->x == xt && xt == 32768u && !e->pend && e->ev0 == DE_NONE && e->ev1 == DE_NONE && e->ecnt + 1u < per) {

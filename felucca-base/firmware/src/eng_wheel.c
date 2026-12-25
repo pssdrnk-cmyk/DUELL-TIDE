@@ -306,8 +306,9 @@ static void wheel_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         for (i = 0; i < n; i++)
             acc[i] = (softclip((acc[i] * dg) >> 9) * dcomp) >> 8;
     }
-    for (i = 0; i < n; i++)                             /* acc: Q15 with headroom to 4.0 */
-        out[i] += voice_amp(acc[i] >> 1, m, i) * 2;
+    AMP_RUN(m, ag, ad);
+    for (i = 0; i < n; i++, ag += ad)                   /* acc: Q15 with headroom to 4.0 */
+        out[i] += voice_ampg(acc[i] >> 1, ag) * 2;
 }
 
 #if DUELL_PRESETS                                     /* (Felucca's engine presets: no firmware code reads them since the factory sounds of sounds.c; the host tests do: core.h) */
