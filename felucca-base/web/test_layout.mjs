@@ -73,7 +73,7 @@ if (!ONLY) await spacing();
 if (!ONLY || ONLY === "structure") await structure();
 if (!ONLY || ONLY === "lists") await lists();
 if (!ONLY || ONLY === "linked") await linked();
-if (!ONLY || ONLY === "marks") await marks();
+if (!ONLY || ONLY === "follow") await follow();
 {   // the browse places as the unit numbers them (I06): the 128 slots, the last four USER (null), then the factory sounds those displace and the ones past the bank's 128 (read-only places)
   const B = L.BROWSE, u = B.slice(124, 128), n = L.ENG.reduce((k, e) => k + e.sounds.length, 0);
   ok(L.SLOTS === 192 && L.SLOTS === B.length && u.length === 4 && u.every((x) => x === null) && B.filter((x) => x === null).length === 4 && B.length > 128 + 4 && B[128] && B[123] && B[128] !== B[124], "layout: BROWSE has the USER slots U1-U4 at 124..127 and the displaced and extra factory sounds after them (b12: every place a slot; 178 since b18)");
@@ -523,11 +523,12 @@ async function linked() {
   await c.close(); server.close();
 }
 
-// ---- the knob marks are the unit's (ui_draw.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
+// ---- the editor follows the unit
+// the knob marks are the unit's (ui_draw.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
 // the unit's MODE (which the editor cannot read) is not drawn
-async function marks() {
+async function follow() {
   const { launch, CHROME } = await import("./cdp.mjs");
-  if (!CHROME) { console.log("SKIP marks: no Chrome found"); return; }
+  if (!CHROME) { console.log("SKIP follow: no Chrome found"); return; }
   const http = await import("node:http"), { readFile } = await import("node:fs/promises"), { extname, normalize } = await import("node:path");
   const MIME = { ".js": "text/javascript", ".json": "application/json", ".html": "text/html", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
   const server = http.createServer(async (req, res) => { try { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html"; const f = normalize(join(HERE, p)); if (!f.startsWith(HERE)) throw 0; const b = await readFile(f); res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); } });
@@ -556,5 +557,18 @@ async function marks() {
   const fm6 = await E(`[...window.__app.cols[0].engSel.options].find((o) => o.textContent === 'FM6').value`);
   await E(`window.__app.unit.setEngine(0, ${fm6}).then(() => true)`); await c.sleep(400);
   ok(/ENV SYNC=1$/.test(await read("envelope", "AMP ENV")), `knob marks / FM6: the only AMP ENV DEST card is SYNC, K1 (${await read("envelope", "AMP ENV")})`);
+  // PATTERNS acts on the part the player worked in last: a press in a part column, not only a tab of it
+  const press = async (p) => { await E(`document.querySelectorAll('.col')[${p}].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), true`); await c.sleep(200); };
+  await press(0);
+  await E(`window.__app.setView('global'); window.__app.setGlobalTab('patterns'); true`); await c.sleep(1200);
+  const recall = () => E(`[...document.querySelectorAll('.col.glob button')].find((b) => b.textContent === 'Recall into part' && !b.disabled)?.title ?? ''`);
+  await press(1);
+  ok(/PART 2/.test(await recall()), `PATTERNS: after a press in PART 2, Recall acts on PART 2 (${await recall()})`);
+  await E(`window.__app.setGlobalTab('patches'); true`); await c.sleep(900);
+  await E(`document.querySelector('.plist li[data-slot]')?.click(); true`); await c.sleep(300);
+  const sel = () => E(`document.querySelector('.col.glob select[aria-label="Target part"]')?.value ?? ''`);
+  await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '0'; s.dispatchEvent(new Event('change')); return true; })()`);
+  await press(1);
+  ok(await E("window.__app.target") === 1 && await sel() === "1", `PATCHES: a press in the column that is active already takes the target back from the Target part list (target ${await E("window.__app.target")}, the list says PART ${+(await sel()) + 1})`);
   await c.close(); server.close();
 }

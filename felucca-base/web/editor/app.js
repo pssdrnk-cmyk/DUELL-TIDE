@@ -919,7 +919,12 @@ fitPage();
 
 // ---- the active part and the header (DUELL 1.1, owner items 47, 48): the part markers (the part number, the dim voices-left number), the battery, the octave view, the DEMO switch
 const activePart = () => app.active ?? app.unit?.selected ?? 0;
-function setActive(p) { if (app.active === p) return; app.active = p; applyTheme(app.pal); app.refresh(); setTitle(); }
+// (the part PATTERNS and PATCHES act on follows it, also a press in the column that is active already: a Target list may have moved it since)
+function setActive(p) {
+  if (app.target !== p) { app.target = p; for (const f of app.refreshers) f.target?.(); }
+  if (app.active === p) return;
+  app.active = p; applyTheme(app.pal); app.refresh(); setTitle();
+}
 app.setActive = setActive;
 const VOICES_LEFT = [8, 6];                           // the demo's voices-left numbers (the unit's polyphony budget: 8 to 10 notes per part); a real unit does not report them to the editor
 // the third cell (item 153): the number of voices still free in POLY; M, L, U in MONO, LEGATO, UNISON (as the unit's capsule)

@@ -121,7 +121,7 @@ export function buildMultis(app, wrap) {
 }
 
 // ---------------------------------------------------------------- PATTERNS (0.2.25: the pattern slots P01.., stored.js; editor2: ONE list for the whole device, none empty, nothing protected)
-// Recall into part / Save to unit act on the part the editor has selected (app.target: the part whose tab was used last); the part is named in the buttons' tooltips only.
+// Recall into part / Save to unit act on the part the editor has selected (app.target: the part the player worked in last); the part is named in the buttons' tooltips only.
 export function buildPatterns(app, wrap) {
   const u = app.unit, box = h("div", { class: "multis pats", role: "list" });
   const fileIn = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Pattern file", onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); } });
@@ -193,6 +193,7 @@ export function buildPatterns(app, wrap) {
     if (pick.to[0] === "p") { const p = +pick.to[1]; await app.run(`Recalling "${pick.m.name}" into PART ${p + 1}`, () => S.recallPattern(u, p, pick.m.bytes)); app.stores?.[p]?.invalidate(); app.refresh(); }
     else { const s = +pick.to.slice(1); await app.run(`Writing "${pick.m.name}" into ${S.P_LABEL(s)}`, () => S.storePattern(u, s, pick.m.bytes)); await load(); }
   }
+  const follow = () => {}; follow.col = 2; follow.target = draw; app.refreshers.add(follow);   // (the tooltips name the part)
   draw(); load();
 }
 

@@ -22,6 +22,9 @@ const pad3 = (n) => String(n + 1).padStart(3, " ");
 const partSel = (app, name = "Part") => {
   const s = h("select", { "aria-label": name }, h("option", { value: 0, text: "PART 1" }), h("option", { value: 1, text: "PART 2" }));
   s.value = app.target; s.addEventListener("change", () => { app.target = +s.value; });
+  const follow = () => {}; follow.col = 2; follow.target = () => { s.value = app.target; s.dispatchEvent(new Event("change")); };   // (the lines under it name the part)
+  if (app.partSel) app.refreshers.delete(app.partSel);   // (one list at a time)
+  app.refreshers.add(app.partSel = follow);
   return s;
 };
 
