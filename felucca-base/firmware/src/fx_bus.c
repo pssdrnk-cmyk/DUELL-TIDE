@@ -1265,12 +1265,13 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             ye = (yl + yr) >> 1;
             sd = (yl - yr) >> 1;
             lpe = fe;
-            if (e->x != (int32_t)xt || xt == 0u) {      /* the crossfade: the delay as it ran (no modulation), to / from the events */
+            if (e->x != (int32_t)xt || xt == 0u) {      /* the crossfade: the delay as it ran (its modulation stands still: the two taps where dly_mod left them), to / from the events */
                 int32_t xo, yo, so, fo, a, b;
+                uint32_t q = w16 - (dlo << 16);
                 e->x += clamp((int32_t)xt - e->x, -64, 64);
-                a = (int32_t)BUS_DLY[(w - dlo) & dmask];
+                a = dly_tap(BUS_DLY, dmask, q - (uint32_t)BUS_FX.dm_xl);
+                b = mono ? a : dly_tap(BUS_DLY, dmask, q - (pp ? dlo << 16 : 0u) - (uint32_t)BUS_FX.dm_xr);
                 if (pp) {
-                    b = BUS_DLY[(w - 2u * dlo) & dmask];
                     BUS_FX.dly_lp += mulq15u(b - BUS_FX.dly_lp, col);
                     xo = mulq15t(BUS_FX.dly_lp, fb);
                     fo = dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(xo, fb));
@@ -1279,10 +1280,16 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                     yo = (yl + yr) >> 1;
                     so = (yl - yr) >> 1;
                 } else {
-                    BUS_FX.dly_lp += mulq15u(a - BUS_FX.dly_lp, col);
+                    BUS_FX.dly_lp += mulq15u(((a + b) >> 1) - BUS_FX.dly_lp, col);
                     fo = dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(BUS_FX.dly_lp, fb));
-                    yo = mulq15(a * 2, dmix);
+                    yo = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (the return is the low-passed repeat, as fx_buses_m's and dly_mod's) */
                     so = 0;
+                    if (!mono) {                        /* (the modulation's side goes straight into the dry mix, past SPREAD, as dly_mod's) */
+                        int32_t ms = mulq15(a - b, dmix);
+                        ms -= mulsh(ms, e->x, 15);
+                        mix_l[i] += ms;
+                        mix_r[i] -= ms;
+                    }
                 }
                 ye = yo + mulsh(ye - yo, e->x, 15);
                 sd = so + mulsh(sd - so, e->x, 15);

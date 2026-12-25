@@ -796,14 +796,18 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     tcb_post(rev_in, n);                                /* this block's reverb to core 1 when it fits (twocore_run.c); the chorus and the delay below run here meanwhile */
 #endif
     cho_zrun(cho_in, n);                                /* (the chorus line's zero run, before any path writes it) */
-    if (!evm)
-        dly_plain_pp = (uint8_t)pp;                     /* (the plain delay the events cross-fade from: the last one that ran) */
-    else
+    uint32_t sw = 0;
+    if (!evm && pp != dly_plain_pp) {                   /* DIGITAL <-> PING-PONG: while the delay sounds the old one fades to the events' plain voice (no event starts in that time), then that to the new one */
+        uint32_t d = delay_split(), q = fx.dly_w - d;
+        sw = dlyev.x < 32768 && (fx.dly_lp | dly_buf[q & (DLY_LEN - 1u)] | dly_buf[(q - d) & (DLY_LEN - 1u)]);
+    }
+    if (evm || sw)
         pp = dly_plain_pp;
-    if (ev || dlyev.x) {                                /* an event mode, or the crossfade back to the plain delay still running */
+    dly_plain_pp = (uint8_t)pp;                         /* (the plain delay the events cross-fade from: the last one that ran) */
+    if (ev || sw || dlyev.x) {                          /* an event mode, or a crossfade between the plain delay and the events running */
         dly_side = 1;                                   /* (the events' side goes the PING-PONG's way: dly_sd, SPREAD) */
         fx_buses_ev(pp ? delay_split() : delay_samples(), delay_split(), cho_in, dly_in, rev_in, wet, n,
-                    ev ? dm - DMD_RAND + 1u : 0u, pp, dly_sd, DLY_LEN);   /* (dly_ev: 1 RANDOM, 2 OCT UP) */
+                    ev ? dm - DMD_RAND + 1u : sw, pp, dly_sd, DLY_LEN);   /* (dly_ev: 1 RANDOM, 2 OCT UP) */
         fx.cho_zs = 0;
         return;
     }

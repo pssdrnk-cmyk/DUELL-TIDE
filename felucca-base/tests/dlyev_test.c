@@ -119,6 +119,69 @@ static void scene(uint32_t mode, int dm, int pp, int dep, int fdbk, int chance_s
         mblk(1);
     }
 }
+/* the largest second difference of a held 220 Hz sine (ANALOG, its delay send and MIX 127, FDBK 60, 1/8) from the switch of the MODE m0 to m1 on, the worst of 8 blocks in a row;
+ * *own: before the switch. off: the key goes up that many blocks before it (0: held), so the repeats alone sound */
+static int32_t d2_of(uint32_t i, uint32_t e)
+{
+    int32_t m = 0, a, b;
+    for (; i + 2u < e; i++) {
+        a = abs(rec_l[i] - 2 * rec_l[i + 1u] + rec_l[i + 2u]);
+        b = abs(rec_r[i] - 2 * rec_r[i + 1u] + rec_r[i + 2u]);
+        a = b > a ? b : a;
+        m = a > m ? a : m;
+    }
+    return m;
+}
+static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_t off, int32_t *own)
+{
+    track_t *t = &trk[0];
+    int32_t w = 0, d;
+    uint32_t k, i;
+    *own = 0;
+    for (k = 0; k < 8u; k++) {
+        dsp_clean(DM_STEREO);
+        CLR_EV();
+        t->eng_req = t->engine = 0;
+        eng_mem_claim(t);
+        for (i = 0; i < 8u; i++)
+            t->p[P_E0 + i] = ENGINES[0]->edit[i].def;
+        t->p[P_E0] = 3;                                 /* SINE */
+        t->p[P_FREEA] = 70;
+        t->p[P_AMODE] = 0;
+        t->p[P_SUS] = 127;
+        t->p[P_LEVEL] = 100;
+        t->p[P_TRIM] = 90;
+        t->p[P_CHOR] = t->p[P_REV] = 0;
+        t->p[P_DLY] = 127;
+        song.g[G_BPM] = 120;
+        song.g[G_CLOCK] = 0;
+        song.g[G_DTIME] = 1;
+        song.g[G_DFDBK] = 60;
+        song.g[G_DMIX] = 127;
+        song.g[G_DCOLOR] = (int16_t)colr;
+        song.g[G_DMDEP] = (int16_t)dep;
+        song.g[G_DMRATE] = 44;
+        song.g[G_PINGSPREAD] = (int16_t)spread;
+        song.g[G_DMODE] = (int16_t)m0;
+        dly_plain_pp = m0 == DMD_PING;
+        rec_n = 0;
+        mblk(2);
+        trk_note_on(t, 57, 100);
+        mblk(1200u + k - off);
+        if (off) {
+            trk_note_off(t, 57);
+            mblk(off);
+        }
+        i = rec_n;
+        song.g[G_DMODE] = (int16_t)m1;
+        mblk(100);
+        d = d2_of(i - 100u * CTL, i);
+        *own = d > *own ? d : *own;
+        d = d2_of(i - 2u, rec_n);
+        w = d > w ? d : w;
+    }
+    return w;
+}
 static double cost(uint32_t mode, int dm, int pp, int dep)
 {
     uint64_t i0;
@@ -499,6 +562,37 @@ int main(void)
             printf("dlyev: DIGITAL <-> PING-PONG in jumps: largest step %d (steady: DIGITAL %d, PING-PONG %d); all four modes in jumps: %d (base %d)\n", st_tg, st_plain, st_plainp, st_all, base > basep ? base : basep);
             expect("CLICK: DIGITAL <-> PING-PONG switched in jumps, no click (under 1.3 x the steady steps + 50: the old PING switch's smoothness)", st_tg < 13 * bt / 10 + 50);
             expect("CLICK: DIGITAL, PING-PONG, RANDOM, OCT UP in any order, no click", st_all < 13 * (base > basep ? base : basep) / 10 + 50);
+        }
+        {                                                   /* the same under a steady tone, where the plucks' own steps hide nothing: the old delay fades to the new one while the delay sounds */
+            static const struct { const char *nm; int m0, m1, colr, dep, spread; uint32_t off; } M[] = {
+                {"DIGITAL to PING-PONG", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0},
+                {"PING-PONG to DIGITAL", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0},
+                {"DIGITAL to PING-PONG, COLR 0", DMD_DIGITAL, DMD_PING, 0, 0, 100, 0},
+                {"PING-PONG to DIGITAL, COLR 0", DMD_PING, DMD_DIGITAL, 0, 0, 100, 0},
+                {"DIGITAL to PING-PONG, DEPTH 100", DMD_DIGITAL, DMD_PING, 90, 100, 100, 0},
+                {"PING-PONG to DIGITAL, DEPTH 100", DMD_PING, DMD_DIGITAL, 90, 100, 100, 0},
+                {"DIGITAL to PING-PONG, SPREAD 30, DEPTH 60", DMD_DIGITAL, DMD_PING, 90, 60, 30, 0},
+                {"DIGITAL to PING-PONG, the key up", DMD_DIGITAL, DMD_PING, 90, 0, 100, 60},
+                {"PING-PONG to DIGITAL, the key up", DMD_PING, DMD_DIGITAL, 90, 0, 100, 60},
+                {"DIGITAL to RANDOM, COLR and CHANCE 0", DMD_DIGITAL, DMD_RAND, 0, 0, 100, 0},
+                {"RANDOM to DIGITAL, COLR and CHANCE 0", DMD_RAND, DMD_DIGITAL, 0, 0, 100, 0},
+            };
+            uint32_t k;
+            for (k = 0; k < sizeof M / sizeof M[0]; k++) {
+                int32_t own, d = mode_click(M[k].m0, M[k].m1, M[k].colr, M[k].dep, M[k].spread, M[k].off, &own);
+                char w[160];
+                snprintf(w, sizeof w, "CLICK: %s, a sine: second difference %d (its own %d), at most 80", M[k].nm, (int)d, (int)own);
+                expect(w, d <= 80 && own > 1 && own < 60);
+            }
+            /* a delay at rest (a load) takes the other mode at once: the first block runs it, no fade */
+            for (k = 0; k < 2u; k++) {
+                dsp_clean(DM_STEREO);
+                CLR_EV();
+                song.g[G_DMODE] = k ? DMD_DIGITAL : DMD_PING;
+                dly_plain_pp = (uint8_t)k;
+                mblk(1);
+                expect(k ? "LOAD: PING-PONG to DIGITAL with the delay at rest: at once" : "LOAD: DIGITAL to PING-PONG with the delay at rest: at once", dly_plain_pp == !k && !dlyev.x);
+            }
         }
     }
 
