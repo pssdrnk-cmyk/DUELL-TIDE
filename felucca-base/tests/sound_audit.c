@@ -127,7 +127,7 @@ static int au_riser(const ds_sound_t *s)
     if (au_gusts(s))
         return 1;
     for (i = 0; i < sizeof AUDIT_RISERS / sizeof *AUDIT_RISERS; i++)
-        if (str_eq(s->name, AUDIT_RISERS[i]))
+        if (str_eq(DS_NAME(s), AUDIT_RISERS[i]))
             return 1;
     return 0;
 }
@@ -140,7 +140,7 @@ static int au_keep(const ds_sound_t *s)
                                                          * by design; its loudness is set by the line it plays (the acid multis), not by a held note */
         return 1;
     for (i = 0; i < sizeof AUDIT_KEEP / sizeof *AUDIT_KEEP; i++)
-        if (AUDIT_KEEP[i] && str_eq(s->name, AUDIT_KEEP[i]))
+        if (AUDIT_KEEP[i] && str_eq(DS_NAME(s), AUDIT_KEEP[i]))
             return 1;
     return 0;
 }
@@ -153,7 +153,7 @@ static int au_known(const ds_sound_t *s)
                                                          * plays the key (b22) it is -20.5 .. -22.9, C3 no longer the lucky one) */
     uint32_t i;
     for (i = 0; i < sizeof KNOWN / sizeof *KNOWN; i++)
-        if (str_eq(s->name, KNOWN[i]))
+        if (str_eq(DS_NAME(s), KNOWN[i]))
             return 1;
     return 0;
 }
@@ -230,7 +230,7 @@ static void au_run(au_t *a, lz_t *L, uint32_t n, const char *only)
                 lz_dump_name = dn;
             }
             lz_hold = a[j].tap ? 1.0 : AUDIT_HOLD;
-            jb[j - i] = only && !str_eq(ds_get(a[j].e, a[j].k)->name, only) ? (lz_job_t){-1, -1} :
+            jb[j - i] = only && !str_eq(ds_name(a[j].e, a[j].k), only) ? (lz_job_t){-1, -1} :
                         lz_spawn(au_setup, &a[j], au_notes(ds_get(a[j].e, a[j].k), nt), a[j].chord ? 3u : 1u);
         }
         for (j = i; j < n && j < i + AUDIT_JOBS; j++)
@@ -251,7 +251,7 @@ static void bseed_search(uint32_t e, uint32_t k, const ds_sound_t *s, const lz_t
         seed = (seed * 1103515245u + 12345u) % 65535u + 1u;
     }
     au_run(a, L, 2u * AUDIT_NCAND, 0);
-    printf("  bseed %-12s %-6s bamt %2u:", s->name, CAT_NAME[s->cat % CAT_N], (unsigned)s->bamt);
+    printf("  bseed %-12s %-6s bamt %2u:", DS_NAME(s), CAT_NAME[s->cat % CAT_N], (unsigned)s->bamt);
     for (c = 0; c < AUDIT_NCAND; c++) {
         const lz_t *st = &L[2u * c], *sp = &L[2u * c + 1u];
         double d = fabs(st->loud - A->loud) > fabs(sp->loud - Ap->loud) ? fabs(st->loud - A->loud) : fabs(sp->loud - Ap->loud);
@@ -270,7 +270,7 @@ static void bseed_search(uint32_t e, uint32_t k, const ds_sound_t *s, const lz_t
             best = a[2u * c].seed;
         }
     }
-    printf("\n  bseed %-12s %u of %u pass, the first at candidate %u, the best %u (max |dB| %.1f)\n", s->name, (unsigned)npass,
+    printf("\n  bseed %-12s %u of %u pass, the first at candidate %u, the best %u (max |dB| %.1f)\n", DS_NAME(s), (unsigned)npass,
            (unsigned)AUDIT_NCAND, (unsigned)first, (unsigned)best, npass ? bestd : 0.0);
     cand_n[s->cat % CAT_N]++;
     cand_late[s->cat % CAT_N] += !first || first > 16u;
@@ -330,10 +330,10 @@ int main(void)
         char known[40];
         int lv = ds_value(s, P_TRIM, TP[P_TRIM].def);
         char cpk[16];
-        if (only && !str_eq(s->name, only))
+        if (only && !str_eq(DS_NAME(s), only))
             continue;
-        if (ds_value(s, P_LTRIG, 0) != (str_eq(s->name, "DUB SIREN") ? 0 : 1) ||   /* (b23: a press of the siren starts its sweep at the same place, LPHASE) */
-             ds_value(s, P_L2TRIG, 0) != (str_eq(s->name, "HISS CHORD") ? 0 : 1))   /* (def 0: a sound that leaves it out fails. HISS CHORD, b22: its LFO 2 is a
+        if (ds_value(s, P_LTRIG, 0) != (str_eq(DS_NAME(s), "DUB SIREN") ? 0 : 1) ||   /* (b23: a press of the siren starts its sweep at the same place, LPHASE) */
+             ds_value(s, P_L2TRIG, 0) != (str_eq(DS_NAME(s), "HISS CHORD") ? 0 : 1))   /* (def 0: a sound that leaves it out fails. HISS CHORD, b22: its LFO 2 is a
                                                                                                                      * swell between the kicks; FREE it would sit where the sound was loaded, NOTE puts it on the beat the note comes on) */
             why = "FAIL (LFO TRIG not FREE)";   /* DUELL 0.2.2: every factory sound sets both LFOs FREE itself */
         else if (!au_at_ok(s, n))
@@ -360,7 +360,7 @@ int main(void)
             why = "FAIL (falls away)";
         else if (!hit && sound9 && !au_riser(s) && !au_keep(s) && A->med16 < med_all - AUDIT_REL_MARGIN)
             why = "FAIL (quiet vs others)";
-        else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s) && !str_eq(s->name, "REVERSE KEYS"))   /* (b23: it swells for one bar of the tempo, a tap ends before it is there) */
+        else if (!hit && T->w05 < AUDIT_TAP_MIN && !au_gusts(s) && !str_eq(DS_NAME(s), "REVERSE KEYS"))   /* (b23: it swells for one bar of the tempo, a tap ends before it is there) */
             why = "FAIL (quiet tap)";
         else if (!bok)   /* (DUELL 1.1: an End B the owner made as values (sounds.c ds_endb, PT_VER 4) is his, not a seed's roll: not judged by the seed windows.
                                                          * With TIDE a factory sound's End B is always its seed's MUSICAL roll (morph.c, tide.h TIDE_FACTORY_CFG: the block is not read), so it is judged) */
@@ -377,7 +377,7 @@ int main(void)
         else
             snprintf(cpk, sizeof cpk, "%8s", "");
         printf("  %-3u %-12s %-6s %-7s %6.1f %6.1f %5.1f %5.1f %5.1f %4.1f %6.1f %6.1f %s  %+5.1f / %+5.1f  x%.2f / x%.2f   %5u/%2u %-17s %c%c",
-               n + 1, s->name, CAT_NAME[s->cat % CAT_N], ENGINES[e]->name, A->peak, A->loud, A->l1, A->l3, A->med16, A->t3,
+               n + 1, DS_NAME(s), CAT_NAME[s->cat % CAT_N], ENGINES[e]->name, A->peak, A->loud, A->l1, A->l3, A->med16, A->t3,
                T->w05, Ap->cmed, cpk, Bt->loud - A->loud, Bp->loud - Ap->loud, Bt->bright / A->bright, Bp->bright / Ap->bright,
                (unsigned)ds_seed(e, k), (unsigned)ds_amount(e, k), why, A->sus ? 'S' : 'D', hit ? 'H' : ' ');
         if (getenv("SOUND_HZ"))

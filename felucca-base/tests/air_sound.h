@@ -14,7 +14,7 @@ static int air_load(const char *name)
     host_tracks_init();
     for (e = 0; e < NENGINES; e++)
         for (k = 0; k < ds_count(e); k++)
-            if (str_eq(ds_get(e, k)->name, name)) {
+            if (str_eq(ds_name(e, k), name)) {
                 host_ds_load(&trk[0], e, k);
                 return 1;
             }

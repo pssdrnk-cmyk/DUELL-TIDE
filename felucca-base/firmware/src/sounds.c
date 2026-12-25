@@ -29,20 +29,23 @@ typedef struct {
     uint32_t i;
     uint8_t id;
 } ds_iter_t;
-typedef struct {
-    const char *name;
-    uint8_t eng, cat, flags, np; /* engine index, CAT_*, DSF_*, pairs */
-    uint32_t at;                 /* first bit in its DS_PACKED stream */
+typedef struct {                 /* 12 B a sound */
+    uint32_t at:24, np:8;        /* first bit in its DS_PACKED stream; pairs */
+    uint16_t name_at;            /* its name: offset in DS_NAMES (DS_NAME) */
     uint16_t bseed;              /* End B: the seed (0: the hash of (engine, index)) */
+    uint8_t eng, cat:4, flags:4; /* engine index, CAT_*, DSF_* */
     uint8_t bamt;                /* End B: the AMOUNT (%) */
-    uint8_t tamt;                /* TIDE: the factory End B's MUSICAL AMOUNT (0: MM_AMOUNT, tide.h TIDE_FACTORY_BAMT; in the padding) */
+    uint8_t tamt;                /* TIDE: the factory End B's MUSICAL AMOUNT (0: MM_AMOUNT, tide.h TIDE_FACTORY_BAMT) */
 } ds_sound_t;
+_Static_assert(sizeof(ds_sound_t) == 12, "ds_sound_t");
 #define DS_TAMT(x) , x              /* (the generator writes a sound's 'tamt' through this) */
 #define DSF_MONO 1u              /* (informative: the generator wrote VOICE LEG) */
 #define DSF_ARP 2u               /* sets the arp (a pair in P_AMODE .. P_AORDER) */
 #define DSF_KEYS 4u              /* sets the chord keys (a pair in P_CHRD, P_VOIC; never a scale: it is the instrument's, core.h): lent like the arp (ui.c ds_keys) */
 #define DSF_TEXT 8u              /* an FX sound that is a texture or a drone (duell_sounds.py text=True): TIDE's JOURNEY family TEXT (tide_ui.c fam_of_sound); an FX without it is a one-shot */
 #include "duell_sounds.h"
+#define DS_NAME(s) (DS_NAMES + (s)->name_at)
+_Static_assert(sizeof DS_NAMES <= 0x10000u, "duell_sounds.h: the names fit ds_sound_t.name_at");
 _Static_assert(DS_NENG >= NENGINES && DS_N <= 255u, "duell_sounds.h: DS_ENG_AT covers every engine, DS_LIST bytes");
 _Static_assert(DS_PACKED_BITS <= 0xFFFFFFu, "duell_sounds.h: packed sound bit offsets fit ds_sound_t.at");
 
@@ -52,7 +55,7 @@ static const ds_sound_t *ds_get(uint32_t e, uint32_t k) { return k < ds_count(e)
 static const char *ds_name(uint32_t e, uint32_t k)
 {
     const ds_sound_t *s = ds_get(e, k);
-    return s ? s->name : "INIT";
+    return s ? DS_NAME(s) : "INIT";
 }
 static uint32_t ds_cat_of(uint32_t e, uint32_t k)
 {

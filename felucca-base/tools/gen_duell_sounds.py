@@ -559,12 +559,14 @@ def emit(path, sounds, lst, engines, cats, idname, numbers=None):   # numbers: n
         L.append("    0")
     L += ["};", "", "/* engine-major: sound k of engine e = DS_SOUNDS[DS_ENG_AT[e] + k] (k: the factory index) */",
           "static const ds_sound_t DS_SOUNDS[DS_N ? DS_N : 1u] = {"]
+    name_at = 0
     for s in sounds:
         fl = " | ".join(f for f, on in (("DSF_MONO", s["mono"]), ("DSF_ARP", s["arp"]), ("DSF_KEYS", s["keys"]), ("DSF_TEXT", s["text"])) if on) or "0"
-        L.append(f"    {{\"{s['name']}\", {s['e']}, {cats[s['cat']]}, {fl}, {len(s['pairs'])}, {s['at']}u, "
-                 f"{s['bseed']}u, {s['bamt']}" + (f" DS_TAMT({s['tamt']})" if s['tamt'] else "") + "},"
-                 f"   /* {s['cat']}; {s['recipe']} */")
-    L += ["};"]
+        L.append(f"    {{{s['at']}u, {len(s['pairs'])}, {name_at}, {s['bseed']}u, {s['e']}, {cats[s['cat']]}, {fl}, "
+                 f"{s['bamt']}" + (f" DS_TAMT({s['tamt']})" if s['tamt'] else "") + "},"
+                 f"   /* {s['name']}; {s['cat']}; {s['recipe']} */")
+        name_at += len(s["name"]) + 1
+    L += ["};", "static const char DS_NAMES[] ="] + [f"    \"{s['name']}\\0\"" for s in sounds] + ["    \"\";"]
     L += ["", "/* Test-only independent reference: original uncompressed (ID, signed value) pairs. */",
           "#ifdef DS_PACK_EQUIV_TEST",
           "static const ds_pair_t DS_REF_PAIR[DS_NPAIRS ? DS_NPAIRS : 1u] = {"]

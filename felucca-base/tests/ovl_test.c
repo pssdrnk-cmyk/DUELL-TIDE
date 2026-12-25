@@ -122,7 +122,7 @@ static void scene(uint32_t mode, int pitch, int smod, int dm)
             uint32_t e, j;
             for (e = 0; e < NENGINES; e++)
                 for (j = 0; j < ds_count(e); j++)
-                    if (str_eq(ds_get(e, j)->name, "PWM PAD"))
+                    if (str_eq(ds_name(e, j), "PWM PAD"))
                         host_ds_load(&trk[k], e, j);
             trk[k].p[P_FREEA] = 30, trk[k].p[P_FREEB] = 0, trk[k].p[P_FREEC] = 0, trk[k].p[P_FREED] = 2;   /* (24 dB low-pass at ~300 Hz: close to two sines, small steps) */
             trk[k].p[P_ED_FLT] = 0;

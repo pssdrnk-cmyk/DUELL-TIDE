@@ -792,7 +792,7 @@ static void t_loader(void)
     uint32_t i, e = 99, k = 0;
     static track_t T;
     for (i = 0; i < DS_N; i++)
-        if (!strcmp(DS_SOUNDS[i].name, "XLOADTEST")) {
+        if (!strcmp(DS_NAME(&DS_SOUNDS[i]), "XLOADTEST")) {
             e = DS_SOUNDS[i].eng;
             k = i - DS_ENG_AT[e];
         }
