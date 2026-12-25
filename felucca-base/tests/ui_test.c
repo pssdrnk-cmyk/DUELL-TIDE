@@ -2566,8 +2566,10 @@ static int home_shows(uint32_t part, uint32_t k, int32_t vbase)   /* knob k's va
 {
     const uint32_t c = home_ctl(part, k);
     char v[PV_LEN + 4];
+    const char *unit;
     uint32_t i;
-    h1_fmt(track_desc(&trk[part], HM_CTL[c].id), morph_view(part, HM_CTL[c].id), v);
+    param_format(track_desc(&trk[part], HM_CTL[c].id), morph_view(part, HM_CTL[c].id), v, &unit);
+    str_cpy(v + str_len(v), unit, 4);                /* (the unit the parameter's own page shows) */
     for (i = 0; i < txt_n; i++)
         if (!strcmp(txt_log[i].s, v) && txt_log[i].x0 >= HM_X0 + HM_PITCH * (int32_t)k - 1 && txt_log[i].x0 <= HM_X0 + HM_PITCH * (int32_t)k + 3 && txt_log[i].y1 >= vbase - 1 && txt_log[i].y1 <= vbase + 3)
             return 1;
@@ -2643,6 +2645,33 @@ static int test_home_oct(void)
         frames(600);
         same &= home_ctl(0, 1) == HC_DRV && home_says(1, UT_HM2_K_NBASE, "SAT");
         part_select(0);
+        {   /* the values with their units, and every value of every knob ends clear of the next column */
+            int16_t p[EXT_P_LEN];
+            char v[PV_LEN + 4];
+            int32_t x, w = 0;
+            int hz;
+            memcpy(p, TSEL->p, sizeof p);
+            p[P_FREEA] = 0; home_val(0, HC_CUT, p, v);
+            hz = strlen(v) > 2u && !strcmp(v + strlen(v) - 2u, "Hz") && strcmp(v + strlen(v) - 3u, "kHz");
+            p[P_FREEA] = 126; home_val(0, HC_CUT, p, v);
+            hz &= !strcmp(v, "16.0kHz");
+            for (i = 0; i < DS_N; i++) {                 /* (every factory sound's four; ATMOS' differ by scene) */
+                pl_load(PL_FAC + i);
+                for (k = 0; k < 4u; k++) {
+                    c = home_ctl(0, k);
+                    const param_desc_t *d = track_desc(TSEL, HM_CTL[c].id);
+                    memcpy(p, TSEL->p, sizeof p);
+                    for (x = d->min; x <= d->max; x++) {
+                        p[HM_CTL[c].id] = (int16_t)x;
+                        home_val(0, c, p, v);
+                        w = text_w(&AF_S, v) > w ? text_w(&AF_S, v) : w;
+                    }
+                }
+            }
+            bad += check("HOME's CUTOFF shows its unit (Hz, 16.0kHz), and every value ends clear of the next column", hz && w <= HM_PITCH - 7);
+            ui_power_on();
+            sl_load(home_slot("LADDER BASS"));
+        }
         go_title("EQ 2/2");
         same &= !strcmp(desc_shown(track_desc(TSEL, P_DIST)), "SATURATION") && rows_has(0, 240, "SATURATION");
         go_title("EDIT 1");
