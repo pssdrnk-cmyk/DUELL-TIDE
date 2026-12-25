@@ -504,17 +504,19 @@ static void page_to(uint32_t id, uint32_t *kn)
             }
     ck("a page with the value", 0);
 }
-/* Values written beside the one a hand turns, or put back after a load: TWIN's TYPE and LINK (CUTOFF 2 and RES 2 with them). While a lock sounds on one of them, stopped or playing: what is stored after it (SAVE's flash, a project) is, byte for byte, what is stored without the lock */
+/* Values written beside the one a hand turns, or put back after a load: TWIN's TYPE and LINK (CUTOFF 2 and RES 2 with them), QUICK FILTER's OCT-. While a lock sounds on one of them, stopped or playing: what is stored after it (SAVE's flash, a project) is, byte for byte, what is stored without the lock */
 static void lock_beside(void)
 {
-    enum { B_COMB, B_LADDER, B_RESET, B_LINKON, B_LINKOFF, B_LINKCUT, B_N };
+    enum { B_COMB, B_LADDER, B_RESET, B_LINKON, B_LINKOFF, B_LINKCUT, B_QUICK, B_QLATE, B_N };
     static const struct { uint32_t id; int own, lock; const char *n; } C[B_N] = {
         {P_CUT2, 50, 60, "TWIN TYPE to COMB, a lock on CUTOFF 2"},
         {P_RES2, 30, 60, "TWIN TYPE from COMB to LADDER, a lock on RES 2"},
         {P_RES2, 30, 60, "TWIN TYPE reset from COMB, a lock on RES 2"},
         {P_CUT2, 50, 60, "LINK to ON, a lock on CUTOFF 2"},
         {P_CUT2, 10, 20, "LINK to OFF, a lock on CUTOFF 2"},
-        {P_FREEA, 40, 60, "LINK to ON, a lock on CUTOFF"}};
+        {P_FREEA, 40, 60, "LINK to ON, a lock on CUTOFF"},
+        {P_FREEA, 40, 60, "QUICK FILTER: CUTOFF turned, OCT-, a lock on it"},
+        {P_FREEA, 40, 60, "QUICK FILTER opened in a lock's step, nothing turned, OCT- after the step (what sounds then), a lock on CUTOFF"}};
     static uint8_t plain[sizeof nor];
     static project_t q[2];
     track_t *t = &trk[0];
@@ -522,8 +524,10 @@ static void lock_beside(void)
     char s[200];
     for (a = 0; a < B_N; a++)
         for (pl = 0; pl < 2u; pl++) {
-            const uint32_t id = C[a].id, comb = a == B_LADDER || a == B_RESET, link = a == B_LINKOFF;
+            const uint32_t id = C[a].id, late = a == B_QLATE, comb = a == B_LADDER || a == B_RESET, link = a == B_LINKOFF;
             int v[2][3], on = 1;
+            if (late && !pl)                            /* (the lock's step comes or goes: playing only) */
+                continue;
             for (w = 0; w < 2u; w++) {
                 memset(nor, 0xFF, sizeof nor);
                 power_cycle();
@@ -577,9 +581,23 @@ static void lock_beside(void)
                     turn(kn, link ? -1 : 1);
                     on &= XV(t, X_LINK) == !link;
                     break;
+                case B_QUICK:
+                case B_QLATE:
+                    btn_down(B_EDIT);
+                    frames(640);
+                    if (a == B_QUICK)
+                        turn(EN_K1, 4);
+                    for (g = 0; a == B_QLATE && g < 20000u && t->seq_idx % 16u != 2u; g++)
+                        keep_blocks(1);
+                    press(B_OCTDN);
+                    btn_up(B_EDIT);
+                    frames(64);
+                    on &= a == B_QLATE || msg_is("VALUES PUT BACK");
+                    break;
                 default:
                     break;
                 }
+                v[w][0] = t->p[id];
                 transport_req = pl ? 2u : 0u;
                 keep_blocks(3);
                 on &= !song.playing && motion_lock_count(t) == w;
@@ -589,7 +607,8 @@ static void lock_beside(void)
                 on &= up_patch_save_part(0, sl) == 0;
                 if (!w)
                     memcpy(plain, nor, sizeof nor);
-                v[w][0] = q[w].t[0].p[id];
+                if (a != B_QLATE)
+                    v[w][0] = q[w].t[0].p[id];
                 v[w][1] = q[w].t[0].p[P_CUT2];
                 v[w][2] = q[w].t[0].p[P_RES2];
             }
