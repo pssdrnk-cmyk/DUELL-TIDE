@@ -15,7 +15,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 
 - **A multi is forgotten when the FM-1 is switched off:** the sound and the pattern are back after power-on, the multi's name is not, and a drone multi comes back without its STYLE DRONE. Load it again on SAVE > MULTIS.
 - **A step on the note you are holding** has no attack and no accent on a LEGATO or UNISON part: the held note just sounds on.
-- **Held notes:** a part keeps the last eight keys you hold, a ninth is not kept. With HOLD ALL, a key held while you turn NOTES from BOX to UNIT may make the next key replace the chord.
+- **Held notes:** on a MONO, LEGATO or UNISON part the FM-1 remembers the last eight keys you hold. Press a ninth and the first one is forgotten: it does not come back when you let the others go. With HOLD ALL, a key held while you turn NOTES from BOX to UNIT may make the next key replace the chord.
 - **A step that starts in the very moment of an undo, a redo or a sound change** can play once without its parameter lock.
 - **Clicks that are left:** SPREAD or FDBK thrown over the whole range at once (a jump from a controller), the delay's TIME turned right after its MODE, and DUEL with DEPTH at 100 at one exact delay length.
 - **GROUND on part 2** sounded on once after everything was let go, in one of many random test runs on the computer. If it happens to you, press STOP ALL and tell us what you did.
