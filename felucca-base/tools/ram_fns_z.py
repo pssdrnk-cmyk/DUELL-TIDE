@@ -45,7 +45,7 @@ GROUPS["EASE"] = ["ease_step"]
 GROUPS["SILENT BUS"] = ["sil_dly", "sil_mst"]
 # B15 (fx lane, work/b15/cpu/fx/REPORT.md): the send buses' and the master's every-block code of STEREO / LAYER (bus A) out of the flash's cache: the chorus and
 # delay loop, the reverb's entry, low cut, ROOM (from the hot block, which it no longer fits) and HALL, the master and its knee (about 5 KB). Bus B (SPLIT) stays in the flash
-GROUPS["B15 FX"] = ["fx_buses_m", "dly_wr", "dly_col", "cho_zrun", "rev_side_mix", "dly_side_mix",
+GROUPS["B15 FX"] = ["fx_buses_m", "cho_run", "dly_wr", "dly_col", "cho_zrun", "rev_side_mix", "dly_side_mix",
                     "rev_tail", "rev_run", "rev_locut", "rev_room", "rev_hall", "rev_front", "mix_master", "master_knee"]
 # .. and PERFORM's master stage with its K3 FILTER (its per-sample filter, about 2.3 KB): TIDE's ARC drives that filter (PF_FILT, perform.c tarc_flt) through most of a TRAVEL or EVOLVE
 # trip, +50 us a block on the unit while it runs (work/b15/cpu/root/ROOT_CAUSE.md); b10's "no factory multi uses it" (tools/ram_allow.py) predates ARC
