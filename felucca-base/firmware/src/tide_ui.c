@@ -675,8 +675,7 @@ static int tide_foot_two(void)
 
 /* ---------------------------------------------------------------- the cards --- */
 /* template 9: knob 1 is the page's LINE, knobs 2 .. 4 the card row. TIDE: GLIDE's line says what the glide does
- * (the status line's words: "EVOLVING TO B  3/8", "GLIDE ON THE NEXT BAR"; at rest the gesture, A<>B, and at the right the part(s) it
- * moves); MODE, TIME, WAIT the cards. TIDE SETTINGS: knob 1 the row picked (SETTING), no cards */
+ * (the A-B rail and at its right the ARC's phase and the trip, "RISE  TO B  3/8", "STARTS NEXT BAR", "PAUSED"; at rest how it starts); MODE, TIME, WAIT the cards. TIDE SETTINGS: knob 1 the row picked (SETTING), no cards */
 static void tide_status(char *l);
 static int tide_arc_text(char *l);
 static uint8_t tide_rail_to(void) { return glide_running() ? (uint8_t)(gl.to ? 2u : 1u) : 0u; }   /* the A-B rail's lit letter (ui_draw.c k1_rail_draw): the end the glide goes to */
@@ -698,18 +697,17 @@ static void tide_columns(void)
     k1_rail = song.both ? 3u : (uint8_t)(1u << song.sel);   /* knob 1's line shows the faders as the A-B rail (as MORPH's), the end it goes to lit */
     k1_rail_to = g < 0 ? 1u : g > 0 ? 2u : tide_rail_to();
     if (glide_running()) {                               /* (I5: running, knob 1's line is the gesture as at rest and the ARC's words and the trip at its right; the water shows how far, graph_tide) */
-        char dn[16];
+        uint32_t n = 0;
         str_cpy(val, g < 0 ? "<A" : g > 0 ? "B>" : "A<>B", sizeof val);
-        st[0] = 0;                                       /* the status on knob 1's line, as MORPH's: the ARC's phase (the page draws no ARC), then the trip */
-        if (!gl.armed && song.playing && sqm_arc && sqm_auto && tarc.run) {
+        if (!gl.armed && song.playing && sqm_arc && sqm_auto && tarc.run) {   /* the status on knob 1's line: the ARC's phase (the page draws no ARC), then the trip */
             str_cpy(st, tarc_name(), sizeof st);
             str_cpy(st + str_len(st), "  ", 4);
+            n = str_len(st);
         }
-        tide_trip_short(st + str_len(st));
-        if (tide_arc_text(dn) && str_len(st) + str_len(dn) + 2u < sizeof st) {   /* (the hand's DROP NEXT) */
-            str_cpy(st + str_len(st), "  ", 4);
-            str_cpy(st + str_len(st), dn, 16);
-        }
+        if (!tide_arc_text(st + n))                      /* (the hand's DROP NEXT in the trip's place) */
+            tide_trip_short(st + n);
+        if (n && text_w(&AF_S, st) > k1_rail_room())     /* (no room for both: the trip) */
+            str_cpy(st, st + n, sizeof st - n);
         k1_after_next = st;
         k1_after_col = T_ACCENT;
         k1_after_r = 1;
@@ -800,13 +798,13 @@ static __attribute__((noinline)) void tide_status_arc(char *l, int arc)
     if (!glide_running())
         str_cpy(l, PLS_NAME[play_pos()], 40);              /* (the selection is the play mode: PART 1, LAYER, STEREO, DUEL, PART 2) */
     else if (gl.armed)
-        str_cpy(l, song.playing || transport_req == 1u ? "GLIDE ON THE NEXT BAR" : "GLIDE STARTS WITH PLAY", 40);
+        str_cpy(l, song.playing || transport_req == 1u ? "STARTS NEXT BAR" : "PRESS PLAY", 40);   /* (these and the two below: at most 110 px, what the rail leaves at its full length) */
     else if (!song.playing)
-        str_cpy(l, "PAUSED: PLAY GOES ON", 40);
-    else if ((gl.hw[0] >> song.sel) & 1u) {   /* MR7: a hand holds the selected part: the bars before TIDE takes it back */
+        str_cpy(l, "PAUSED", 40);                         /* (PLAY goes on) */
+    else if ((gl.hw[0] >> song.sel) & 1u) {   /* MR7: a hand holds the selected part: the bars before TIDE takes it back ("HAND  5 BARS") */
         uint32_t q = gl.hq[song.sel], need = q < 8u ? 8u - q : 0u;
         need += (4u - ((sqm_bar + need) & 3u)) & 3u;
-        str_cpy(l, "HAND  BACK IN ", 40);
+        str_cpy(l, "HAND  ", 40);
         fmt_int(l + str_len(l), (int32_t)(need ? need : 4u));
         str_cpy(l + str_len(l), need == 1u ? " BAR" : " BARS", 8);
     } else if (arc == 1 && sqm_arc && sqm_auto && tarc.run) {   /* ARC: where the shape is ("RISE 3/6", "PEAK", "DROP", "BREAK 2/3"); not in the trip (I4, I5) */

@@ -878,7 +878,7 @@ static uint8_t k1_after_r;
 /* THE A-B RAIL. Knob 1's line on MORPH and AUTO TIDE shows the fader as a rail
  * instead of a word: the letter A, a 4 px track, the letter B. Each part knob 1 moves has its own track (two stacked, part 1 above, when ALGORITHM is in the middle),
  * filled in its one colour (part_col: its A end's, never drifting with the fader) from A to where its fader is (the card bars' track colour under it). A letter is white while the parts shown sit at that end, the selected part's colour while
- * the glide goes there (AUTO TIDE running or a twist building up), else grey. The track is 56 px; only a text at the line's right end too long for that makes it shorter (down to 40 px).
+ * the glide goes there (AUTO TIDE running or a twist building up), else grey. The track is 56 px; only a text at the line's right end too long for that makes it shorter (down to 39 px).
  * Set by draw_columns (MORPH) and tide_columns (AUTO TIDE) for the next knob-1 line only: k1_rail the parts (bit k), k1_rail_to 1 A, 2 B, 0 neither */
 static uint8_t k1_rail, k1_rail_to;
 static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (its A end's, as the capsule at A), whatever the fader: the rail's fill, its lit letter and the waves sign never drift toward B's colour */
@@ -889,7 +889,11 @@ static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (
 #define RAIL_GAP 2                                      /* between two tracks */
 #define RAIL_LG 5                                       /* a letter -> the track */
 #define RAIL_MAX 56                                     /* (fixed, so B never moves with the text's bar count) */
-#define RAIL_MIN 40
+#define RAIL_MIN 39                                     /* (the widest name of the factory sounds, "#156 GLASS SHARDS", still fits beside it) */
+static int32_t k1_rail_room(void)                       /* the widest text the line's right end takes beside the rail at its shortest */
+{
+    return UT_A_K1_R - UT_A_K1_AFTER_GAP - UT_A_K1_LBL_X - RAIL_MIN - 2 * RAIL_LG - text_w(&AF_S, "A") - text_w(&AF_S, "B");
+}
 static uint32_t k1_rail_key(void)
 {
     return k1_rail ? k1_rail * 7u + k1_rail_to * 131u + song.sel * 65537u + morph_fader_of(0) * 257u + morph_fader_of(1) * 33023u + 0x5A11u : 0u;
@@ -1283,13 +1287,37 @@ static void card_t4_paint(uint32_t c, int32_t gw, int32_t gh, const char *label,
 /* TEMPLATE 9 (grid_on 16): the knob-1 LINE of the area page, on the canvas of rows UT_A_K1_Y .. + UT_A_K1_H (240 wide; begun by the caller). No card, no bar, everything on ONE baseline UT_A_K1_BASE, left aligned:
  * the numbered dot 1 and the label (S, T_MID; hot: the accent), the value (S, its colour vc) UT_A_K1_VAL_GAP after the label, its unit (white: "/16" with no space, any other unit one space after it),
  * then the text `after` (S, colour ac): UT_A_K1_AFTER_GAP after the value, or (after_r) flush right ending at UT_A_K1_R; a right text that would touch the value is not drawn */
+static void k1_short(char *s, int32_t room)              /* TRAVEL's "TO #84 TUBE BELLS  3/16" made to fit: it drops "TO ", then one space before the bar count, then the count, and keeps the sound's number and name; any other text stays */
+{
+    uint32_t i, cut = 0;
+    if (text_w(&AF_S, s) > room && s[0] == 'T' && s[1] == 'O' && s[2] == ' ' && s[3] == '#')
+        str_cpy(s, s + 3, 32);
+    if (text_w(&AF_S, s) <= room || s[0] != '#')
+        return;
+    for (i = 0; s[i]; i++)
+        cut = s[i] == ' ' && s[i + 1] == ' ' ? i : cut;
+    if (cut) {
+        str_cpy(s + cut, s + cut + 1u, 32u - cut);
+        if (text_w(&AF_S, s) > room)
+            s[cut] = 0;
+    }
+}
 static void k1_line(const char *label, const char *value, const char *unit, const char *after, uint16_t vc, uint16_t ac, int after_r, int hot)
 {
     int32_t base = UT_A_K1_BASE - UT_A_K1_Y, ty = UT_TY(S, base), x = UT_A_K1_LBL_X;
     uint16_t lc = hot ? T_ACCENT : grid_mot ? T_THEME : T_MID;
+    char sb[32];                                         /* the right text, shortened */
+    str_cpy(sb, after && after_r ? after : "", sizeof sb);
     if (k1_rail) {                                       /* the A-B rail in the label's and the value's place (the dot keeps the knob's number) */
+        const int32_t most = k1_rail_room();
+        if (text_w(&AF_S, sb) > most) {                  /* (too wide beside the shortest rail: shortened for the full one; a name wider than that shortens the rail, and one still too wide loses its last letters) */
+            uint32_t n;
+            k1_short(sb, most - (RAIL_MAX - RAIL_MIN));
+            for (n = str_len(sb); sb[0] == '#' && n && text_w(&AF_S, sb) > most; )
+                sb[--n] = 0;
+        }
         dot_label(0, UT_A_K1_DOT_X, UT_A_K1_LBL_X, base, "", lc, lc, 240 - UT_A_K1_LBL_X, T_BG);
-        x = k1_rail_draw(x, base, after && after[0] && after_r ? UT_A_K1_R - text_w(&AF_S, after) - UT_A_K1_AFTER_GAP : UT_A_K1_R);
+        x = k1_rail_draw(x, base, sb[0] ? UT_A_K1_R - text_w(&AF_S, sb) - UT_A_K1_AFTER_GAP : UT_A_K1_R);
         label = value = unit = "";
     }
     if (label[0]) {
@@ -1305,21 +1333,9 @@ static void k1_line(const char *label, const char *value, const char *unit, cons
     if (after && after[0]) {
         if (!after_r)
             cv_text_on(x + UT_A_K1_AFTER_GAP, ty, &AF_S, after, ac, T_BG);
-        else {                                           /* (flush right if it fits; TRAVEL's "TO #84 TUBE BELLS  3/16" drops "TO ", then its bar count, and keeps the sound's number and name) */
-            char sb[32];
+        else {                                           /* (flush right if it fits) */
             const int32_t room = UT_A_K1_R - (x + UT_A_K1_AFTER_GAP);
-            const int to = after[0] == 'T' && after[1] == 'O' && after[2] == ' ' && after[3] == '#';
-            str_cpy(sb, after + (to && text_w(&AF_S, after) > room ? 3 : 0), sizeof sb);
-            if (text_w(&AF_S, sb) > room && sb[0] == '#') {   /* (then one space before the bar count, then none of it) */
-                uint32_t i, cut = 0;
-                for (i = 0; sb[i]; i++)
-                    cut = sb[i] == ' ' && sb[i + 1] == ' ' ? i : cut;
-                if (cut) {
-                    str_cpy(sb + cut, sb + cut + 1u, sizeof sb - cut);
-                    if (text_w(&AF_S, sb) > room)
-                        sb[cut] = 0;
-                }
-            }
+            k1_short(sb, room);
             if (text_w(&AF_S, sb) <= room)
                 cv_text_r(UT_A_K1_R, ty, &AF_S, sb, ac, T_BG);
         }

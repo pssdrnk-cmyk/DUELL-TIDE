@@ -7,6 +7,7 @@
  *   INERT     ARC does nothing outside automatic EVOLVE / TRAVEL: its value is dim and knob 1's
  *             line names what is missing; with the setup right the values are in the theme colour and nothing is named
  *   ARC       AUTO TIDE's status keeps the trip ("B 5/16") while the ARC shape ("RISE 3/6") is shown
+ *   LINE      AUTO TIDE's knob-1 line says something in every state of the glide: no text is too wide for the room beside the A-B rail (k1_line leaves such a text out)
  * Built and run by host_tests.sh (name uitruth). */
 #define UI_TEST_NO_MAIN 1
 #define UI_TEXT_CAPTURE 1                                        /* (the texts drawn: rows_has reads knob 1's line) */
@@ -240,6 +241,101 @@ static void test_arc_trip(void)
     song.playing = 0; gl.on = 0;
 }
 
+/* ---- AUTO TIDE: knob 1's line, every state ---- */
+static char line_t[48];                                          /* the text at the right of the rail */
+static int32_t line_b;                                           /* the rail's B */
+static void line_draw(void)                                      /* (drawn at once: a frame would run the glide on) */
+{
+    uint32_t i;
+    line_t[0] = 0; line_b = -1; ui.force = 1;
+    txt_n = txt_pend = txt_grid = 0; txt_on = 1; ui_draw(); txt_on = 0;
+    for (i = 0; i < txt_n; i++)
+        if (txt_log[i].y0 >= UT_A_K1_Y && txt_log[i].y1 <= UT_A_K1_Y + UT_A_K1_H) {
+            if (!strcmp(txt_log[i].s, "B"))
+                line_b = txt_log[i].x0;
+            else if (txt_log[i].s[0] && txt_log[i].s[1])
+                snprintf(line_t, sizeof line_t, "%s", txt_log[i].s);
+        }
+}
+static int line_is(const char *w, int32_t b)
+{
+    int ok;
+    line_draw();
+    ok = !strcmp(line_t, w) && line_b == b;
+    if (!ok)
+        printf("  (knob 1's line reads '%s', wanted '%s'; B at %d, wanted %d)\n", line_t, w, (int)line_b, (int)b);
+    return ok;
+}
+static void test_line(void)
+{
+    uint32_t m, a, p, w, h, blank = 0, n = 0;
+    int32_t b0;
+    ui_power_on(); frame();
+    go_title("AUTO TIDE"); frames(300);
+    gl.on = 0; sqm_arc = 0;
+    line_draw(); b0 = line_b;
+    gl.on = 1; gl.mask = 3; gl.to = 1; gl.mode = GM_WANDER; gl.tt = gl.time = 4; gl.prog = (11u << GLIDE_Q) / 16u; gl.hold = 0;
+    gl.armed = 1; song.playing = 1;
+    CHECK("LINE: armed while the music plays: STARTS NEXT BAR, the rail as long as at rest", line_is("STARTS NEXT BAR", b0));
+    song.playing = 0;
+    CHECK("LINE: armed while it is stopped: PRESS PLAY", line_is("PRESS PLAY", b0));
+    gl.armed = 0;
+    CHECK("LINE: STOP has paused it: PAUSED", line_is("PAUSED", b0));
+    song.playing = 1; gl.hw[0] = (uint8_t)(1u << song.sel); gl.hq[song.sel] = 0;
+    line_draw();
+    CHECK("LINE: a hand holds the part: HAND and the bars left", !strncmp(line_t, "HAND  ", 6) && strstr(line_t, " BARS") && line_b == b0);
+    gl.hw[0] = 0;
+    CHECK("LINE: the trip", line_is("TO B  12/16", b0));
+    sqm_arc = 1; sqm_auto = 3; tarc.run = 1; tarc.len = 6; tarc.left = 2; tarc.phase = AP_RISE; tarc.hand = 1;
+    CHECK("LINE: a drop by hand waits: the ARC's phase and DROP NEXT", line_is("RISE  DROP NEXT", b0));
+    tarc.hand = 0; tarc.phase = AP_RECOVER;
+    CHECK("LINE: no room for the ARC's phase and the trip: the trip", line_is("TO B  12/16", b0));
+    for (m = 0; m < 2u; m++)
+        for (a = 0; a < 2u; a++)
+            for (p = 0; p < (a ? 5u : 1u); p++)
+                for (w = 0; w < 2u; w++)
+                    for (h = 0; h < 2u + 12u; h++) {             /* (0 none, 1 a drop by hand, 2 .. a hand on the fader for that many bars) */
+                        gl.mode = m ? GM_JOURNEY : GM_WANDER;
+                        sqm_arc = (uint8_t)a; sqm_auto = a ? 3u : 0u; tarc.run = (uint8_t)a; tarc.phase = (uint8_t)p; tarc.hand = h == 1u;
+                        gl.hold = (uint8_t)w; gl.hw[0] = h > 1u ? (uint8_t)(1u << song.sel) : 0u; gl.hq[song.sel] = (uint8_t)(h > 1u ? h - 2u : 0u);
+                        line_draw();
+                        n++;
+                        if (!line_t[0]) {
+                            blank++;
+                            if (blank < 6u)
+                                printf("  (no text: %s, ARC %s, wait %u, hand %u)\n", m ? "TRAVEL" : "EVOLVE", a ? tarc_name() : "OFF", (unsigned)w, (unsigned)h);
+                        }
+                    }
+    CHECK("LINE: EVOLVE and TRAVEL, every phase of the ARC, waiting, a drop by hand, a hand on the fader: the line always says something", n == 336u && !blank);
+    {   /* TRAVEL names where it goes: every sound of every engine, whole (the number and the name) */
+        uint32_t e, j, cut = 0;
+        n = 0;
+        gl.mode = GM_JOURNEY; gl.hw[0] = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; song.playing = 0;
+        for (e = 0; e < NENGINES; e++) {
+            if (!eng_ok(e))
+                continue;
+            song.sel = 0; gl.on = 0; select_engine(e); frame(); morph_ready(0);
+            for (j = 0; j < ds_count(e); j++) {
+                char nm[24];
+                if (!morph_to_sound(0, 1u, j))
+                    continue;
+                tide_end_name(0, 1u, nm);
+                gl.on = 1; gl.mask = 1; gl.to = 1; gl.armed = 0; song.playing = 1;
+                line_draw();
+                gl.on = 0; song.playing = 0;
+                n++;
+                if (nm[0] != '#' || !strstr(line_t, nm)) {
+                    cut++;
+                    if (cut < 6u)
+                        printf("  (TRAVEL to %s reads '%s')\n", nm, line_t);
+                }
+            }
+        }
+        CHECK("LINE: TRAVEL names the factory sound it goes to, whole", n > 100u && !cut);
+    }
+    gl.on = 0; gl.hw[0] = 0; gl.hold = 0; sqm_arc = 0; tarc.run = 0; tarc.hand = 0; song.playing = 0;
+}
+
 /* ---- the footer: a JRNY / MORPH TO destination keeps the "#NN" of the Original's label (audit C11) ---- */
 static void test_footer_number(void)
 {
@@ -306,6 +402,7 @@ int main(void)
     test_inert_rows();
     test_list_knobs();
     test_arc_trip();
+    test_line();
     test_footer_number();
     test_footer_number_past_slots();
     printf("uitruth: %u checks, %u failed\n", checks, failures);
