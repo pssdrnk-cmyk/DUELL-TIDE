@@ -1052,7 +1052,7 @@ static void t_home1(void)
     turn_ui(EN_K2, 2);
     turn_ui(EN_K3, -4);
     turn_ui(EN_K4, 5);
-    expect("HOME with BOTH: CUTOFF, DRIVE, ECHO, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
+    expect("HOME with BOTH: CUTOFF, DRIVE, DELAY, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
            trk[0].p[P_DIST] == 14 && trk[1].p[P_DIST] == 35 && trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && trk[0].p[P_REV] == 26 && trk[1].p[P_REV] == 49 &&
            trk[0].p[P_FREEB] == 10 && trk[1].p[P_FREEB] == 20 && trk[0].p[P_REL] == 55 && trk[1].p[P_REL] == 66);
     SEL_BOTH = 0;
@@ -1062,7 +1062,7 @@ static void t_home1(void)
     mods_put(MODS_SENDS, 1u);
     frame();
     turn_ui(EN_K3, 5);
-    expect("ECHO with SENDS OFF: the knob does nothing on either part and is drawn as idle", trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && home_idle(0, HC_ECHO, trk[0].p) &&
+    expect("DELAY with SENDS OFF: the knob does nothing on either part and is drawn as idle", trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && home_idle(0, HC_ECHO, trk[0].p) &&
            h1_echo_why() && str_eq(h1_echo_why(), "ECHO: SENDS OFF"));
     turn_ui(EN_K1, 5);
     expect("CUTOFF with SENDS OFF: the knob still works", trk[0].p[P_FREEA] == 45 && trk[1].p[P_FREEA] == 68);
@@ -1113,7 +1113,7 @@ static void t_home1(void)
         for (q = 0; q < 2u; q++)
             for (k = 0; k < 4u; k++)
                 ok &= trk[q].p[ID[k]] == H1_LOADED(q, ID[k]);
-        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, ECHO and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
+        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, DELAY and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
         SEL_BOTH = 0;
     }
 #else

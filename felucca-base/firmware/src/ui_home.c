@@ -26,7 +26,7 @@
 #define HM_K_NBASE 194                                   /* the names' capitals end here */
 #define HM_K_VBASE 210                                   /* the values' */
 #define HM_PITCH 59                                      /* the four columns' places (5, 64, 123, 182), the same for every sound and with both parts chosen: a knob's name never moves */
-#define HM_COLW 51                                       /* the widest name or value that leaves 8 px to the next column; a wider name (ENV MOD, RELEASE, POSITION): half a pixel closer letter by letter */
+#define HM_COLW 51                                       /* the widest name or value that leaves 8 px to the next column; a wider name (ENV MOD, RELEASE, POSITION, DAMPING): half a pixel closer letter by letter */
 #define HM_TAG_X 227                                     /* MONO: the part's number at the end of its row of values */
 
 /* a knob: its name, the parameter it turns and shows, and one that goes along with it (0: none) */
@@ -38,23 +38,23 @@ enum { HC_CUT, HC_RES, HC_EMOD, HC_DEC3, HC_DEC, HC_DECF, HC_ATK, HC_REL, HC_ECH
        HC_TONE, HC_ALIVE, HC_TAIL, HC_A1, HC_A2, HC_A3, HC_A4, HC_N };
 static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_CUT] = {"CUTOFF", P_FREEA, 0},
-    [HC_RES] = {"RESO", P_FREEB, 0},                      /* (RESONANCE is 73 px: it pushed the other three knobs out of their places) */
+    [HC_RES] = {"RES", P_FREEB, 0},                       /* (as the filter pages; RESONANCE is 73 px: it pushed the other three knobs out of their places) */
     [HC_EMOD] = {"ENV MOD", P_E2FLT, 0},                  /* a 303's: ENV 2 on the cutoff */
     [HC_DEC3] = {"DECAY", P_E2DEC, 0},                    /* .. and its decay: ENV 2's (the level is ACID's own) */
     [HC_DEC] = {"DECAY", P_DEC, P_E2DEC},                 /* the loudness's, and the filter's with it */
     [HC_DECF] = {"DECAY", P_DEC, P_E4},                   /* FM6: the loudness's, and the modulators' with it (how long it stays bright: a sound that is held has only that) */
     [HC_ATK] = {"ATTACK", P_ATK, 0},
     [HC_REL] = {"RELEASE", P_REL, 0},
-    [HC_ECHO] = {"ECHO", P_DLY, 0},
+    [HC_ECHO] = {"DELAY", P_DLY, 0},                      /* (as the FX page) */
     [HC_REV] = {"REVERB", P_REV, 0},
     [HC_DRV] = {"DRIVE", P_DIST, 0},
     [HC_DRFT] = {"DRIFT", P_LD_FLT, 0},                   /* a pad's slow movement: LFO on the cutoff (its name in the AMB set before) */
     [HC_POS] = {"POSITION", P_E1, 0},                     /* WAVE: the place in the table */
     [HC_BRT] = {"BRIGHT", P_E2, 0},                       /* FM6: the modulators' level */
     [HC_BRTP] = {"BRIGHT", P_E2, 0},                      /* PHYS: how hard it is struck */
-    [HC_DAMP] = {"DAMP", P_E3, 0},                        /* PHYS: how long it rings */
+    [HC_DAMP] = {"DAMPING", P_E3, 0},                     /* PHYS: how long it rings */
     [HC_BARS] = {"BARS", P_E0, 0},                        /* WHEEL: the drawbars */
-    [HC_COL] = {"COLOUR", P_E1, 0},                       /* NOISE */
+    [HC_COL] = {"COLOR", P_E1, 0},                        /* NOISE */
     [HC_RUN] = {"RUN", P_E0, 0},                          /* GROUND: rumble .. rolling sub */
     [HC_TONE] = {"TONE", P_E1, 0},
     [HC_ALIVE] = {"ALIVE", P_E3, 0},
@@ -65,7 +65,7 @@ static const hm_ctl_t HM_CTL[HC_N] = {
 enum { HK_BASS, HK_LEAD, HK_PAD, HK_KEYS, HK_FX, HK_N };
 static const uint8_t HM_KIND[CAT_N] = {[CAT_NONE] = HK_FX, [CAT_BASS] = HK_BASS, [CAT_LEAD] = HK_LEAD, [CAT_PAD] = HK_PAD, [CAT_PLUCK] = HK_KEYS, [CAT_KEYS] = HK_KEYS,
                                        [CAT_PERC] = HK_KEYS, [CAT_FX] = HK_FX, [CAT_OTHER] = HK_FX, [CAT_ACID] = HK_BASS};
-/* .. a lead that plays through a filter as good as open, where RESO is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
+/* .. a lead that plays through a filter as good as open, where RES is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
 static const uint8_t HM_OPEN[4] = {HC_CUT, HC_DRV, HC_DEC, HC_ECHO};
 static const uint8_t HM_ACID[4] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3}, HM_GROUND[4] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL}, HM_ATMOS[4] = {HC_A1, HC_A2, HC_A3, HC_A4};
 static const uint8_t HM_SET[][HK_N][4] = {

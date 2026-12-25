@@ -721,7 +721,7 @@ static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFF
 #if TIDE_HOME
 static void tide_launch(int32_t s);                      /* (tide_ui.c) */
 /* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
- * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE ECHO REVERB and a turn moves both parts, each from its own value.
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE DELAY REVERB and a turn moves both parts, each from its own value.
  * Nothing is said over the header: the knob's own value lights up on the page (home_knobs) */
 static void home_knob(uint32_t slot, int32_t s)
 {
@@ -1535,7 +1535,7 @@ static int reset_say(const char *name)
 }
 static void tide_home(uint32_t mask);                  /* (tide_ui.c) */
 /* HOME as the sound: each knob back to the loaded sound's value (home_reset). The MORPH page of before: K1 back to the Original sound, as OCT- + K1 on AUTO TIDE (tide_home: the glide stops); K2..K4 the macro's parameters back to the loaded
- * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (ECHO with SENDS OFF): nothing (2) */
+ * sound's values (morph.c h1_orig), on the part(s) the selection names (a global once: h1_gorig); a card the selection hides (DELAY with SENDS OFF): nothing (2) */
 #if TIDE_HOME
 static int reset_morph(uint32_t k) { return home_reset(k); }
 #else

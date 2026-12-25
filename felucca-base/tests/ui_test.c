@@ -2610,6 +2610,21 @@ static int test_home_oct(void)
     for (c = 0; c < HC_N; c++)
         ids &= home_ix(HM_CTL[c].id) < HM_NID && (!HM_CTL[c].id2 || home_ix(HM_CTL[c].id2) < HM_NID);
     bad += check("HOME as the sound: every parameter its knobs move has its loaded value kept (morph.c HM_ID)", ids);
+    {   /* one thing, one word: these four are named as on the page the parameter belongs to; and every name, drawn half a pixel closer where it is wide, ends clear of the next column */
+        static const struct { uint8_t c, eng; } SAME[4] = {{HC_RES, 0}, {HC_ECHO, 0}, {HC_COL, ENGI_NOISE}, {HC_DAMP, ENGI_PHYS}};
+        int same = 1, fit = 1;
+        for (i = 0; i < 4u; i++) {
+            select_engine(SAME[i].eng);
+            same &= !strcmp(HM_CTL[SAME[i].c].name, desc_shown(track_desc(TSEL, HM_CTL[SAME[i].c].id)));
+        }
+        for (c = 0; c < HC_N; c++)
+            if (HM_CTL[c].name) {
+                const int32_t nw = text_w(&AF_S, HM_CTL[c].name);
+                fit &= nw - (nw > HM_COLW ? (int32_t)strlen(HM_CTL[c].name) / 2 : 0) <= HM_PITCH - 7;
+            }
+        bad += check("HOME names RES, DELAY, COLOR (NOISE) and DAMPING (PHYS) as their own pages do, and every name fits its column", same && fit);
+        ui_power_on();
+    }
     go_main_to(HP_MORPH);
     frames(600);
     for (i = 0; i < 4u; i++)

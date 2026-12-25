@@ -43,19 +43,19 @@ The four knobs follow the kind of sound. On an ANALOG sound:
 
 | Sound | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 |---|---|---|---|---|
-| Bass | CUTOFF | RESO | DECAY | DRIVE |
-| Lead | CUTOFF | RESO | DRIVE | ECHO |
+| Bass | CUTOFF | RES | DECAY | DRIVE |
+| Lead | CUTOFF | RES | DRIVE | DELAY |
 | Pad | CUTOFF | DRIFT | ATTACK | REVERB |
-| Pluck, keys, percussion | CUTOFF | RESO | DECAY | ECHO |
-| FX | CUTOFF | RESO | RELEASE | ECHO |
-| A 303 (WAVE ACID, ACSQ) | CUTOFF | RESO | ENV MOD | DECAY |
+| Pluck, keys, percussion | CUTOFF | RES | DECAY | DELAY |
+| FX | CUTOFF | RES | RELEASE | DELAY |
+| A 303 (WAVE ACID, ACSQ) | CUTOFF | RES | ENV MOD | DECAY |
 
 The other engines bring their own control:
 - **WAVE** has POSITION on knob 2, the place in the wavetable. WARP is on the WAVE page.
-- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, ECHO, REVERB).
-- **PHYSICAL** has BRIGHT and DAMP on knobs 2 and 3: how hard it is struck and how long it rings.
+- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, DELAY, REVERB).
+- **PHYSICAL** has BRIGHT and DAMPING on knobs 2 and 3: how hard it is struck and how long it rings.
 - **WHEEL** has BARS on knob 2, the drawbars.
-- **NOISE** has COLOUR.
+- **NOISE** has COLOR.
 - **GROUND** has RUN, TONE, ALIVE and TAIL.
 - **ATMOS** has the four knobs of its scene, for the rain AMOUNT, CLOSE, SIZE and WIND. See below.
 
@@ -80,9 +80,9 @@ The other engines bring their own control:
 - **TIMBRE** of an LFO or an envelope moves the scene's first knob: a slow LFO 1 TIMBRE makes the rain come and go. The matrix reaches all four knobs, not SCENE, KEY and BEAT.
 - **The kick:** one the insects do not expect silences them, a steady one they get used to. In SPACE it can be the lightning that starts a whistler.
 
-**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, ECHO and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
+**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, DELAY and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 
-These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example ECHO with GLO > MODULES SENDS OFF or the delay's MIX at 0.
+These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example DELAY with GLO > MODULES SENDS OFF or the delay's MIX at 0.
 
 **Hold OCT+ and click knob 1** (either way): End B becomes a new random roll; the fader stays where it is and the octave doesn't move. A roll replaces its end; **hold OCT- and turn PRESETS left** to get the End B from before the roll back (right: the roll again; UNDO ROLL B / REDO ROLL B). One step: of two rolls in a row only the last is undone, and the undo is gone as soon as something newer happens (a load, a lock edit, a SEQ tool, an edit of End B by hand, OCT- + K1 on AUTO TIDE). How far a roll goes is the AMOUNT row of TIDE SETTINGS.
 
