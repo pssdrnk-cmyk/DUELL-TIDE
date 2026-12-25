@@ -68,6 +68,20 @@ static int st_erase(uint32_t off) { (void)off; return -1; }
  * control counts as hidden here (the hide rule itself is checked in midimap_test and ui_test, which build the drawing code). Without it the four tests built
  * on this file (editor, menuproduct, scope2, fuzz) did not link */
 static int card_hidden_vp(const int16_t *vp) { (void)vp; return 0; }
+/* editor.c ed_put asks ui_input.c reset_stored for the stored value that shows a value between A and B; this harness has no ui_input.c (no knobs): here every stored value is tried, the nearest to the
+ * one asked for wins. That the unit's own search finds the same is checked in motion_test.c (shown_search) and morph_ui_test.c */
+static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
+{
+    int32_t was = trk[pi].p[id], v, e, best = def, eb = 0x7FFF;
+    for (v = d->min; v <= d->max; v++) {
+        trk[pi].p[id] = (int16_t)v;
+        e = abs(morph_view(pi, id) - def) * 256 + abs(v - def);
+        if (e < eb)
+            eb = e, best = v;
+    }
+    trk[pi].p[id] = (int16_t)was;
+    return best;
+}
 #include "../firmware/src/editor.c"
 
 #define PCAP ED_PCAP                                     /* the patch records the store takes (INFO 58 01): b12 150 of the 192 slots */
@@ -1626,6 +1640,104 @@ static int item159(void)
     return bad;
 }
 
+/* An extension slot written by the editor beside an ordinary value: between A and B the card shows the value asked for, the write is recorded as a knob's (armed, playing), it is the sound's own value in the
+ * step of a lock, the stored form reads the own value while a lock sounds, and sent last after a load it belongs to that load (one undo copy) */
+static int slot_writes(void)
+{
+    static const struct { uint32_t ord, slot; const char *n; } F[2] = {{P_KTRK, X_KTRK2, "KEY TRACK"}, {P_REV, X_SUBLVL, "REVERB SEND / SUB LEVEL"}};
+    static const uint8_t FAD[3] = {32, 64, 96};
+    track_t *t = &trk[0];
+    int bad = 0, ok;
+    uint32_t k, c, i, wrong = 0, n = 0, sh = 0;
+    uint8_t a[8];
+    char s[200];
+    for (i = 0; i < 2u; i++)
+        for (k = 0; k < 2u; k++)
+            for (c = 0; c < 3u * 2u * 3u; c++) {        /* (three places of the fader, SET and TRACK_PARAM, three values) */
+                const uint32_t id = k ? XWID(F[i].slot) : F[i].ord, tp = c / 3u % 2u;
+                const int32_t want = (int32_t)(c / 6u) * 12;
+                int32_t x, v, was, near = 999;
+                reset();
+                (void)morph_ready(0);
+                t->p[P_TWTYPE] = TT_LADDER;
+                t->p[id] = 20;
+                morph_rebase_part(0);
+                (void)morph_b_set(0, id, 30);
+                morph_set_fader(FAD[c % 3u]);
+                mph[0].sm_r = 32768;
+                if (tp) { a[0] = 0; a[1] = (uint8_t)(k ? F[i].slot : id); ed_test_v(a + 2, want); a[4] = k ? 2u : 0u; request(ED_TRACK_PARAM, a, 5); }
+                else { a[0] = k ? 2u : 0u; a[1] = (uint8_t)(k ? F[i].slot : id); ed_test_v(a + 2, want); request(ED_SET, a, 4); }
+                x = morph_view(0, id);
+                if (c == 1u && k && !i)
+                    sh = (uint32_t)(x + 100);
+                was = t->p[id];
+                for (v = param_desc_of(0, id)->min; v <= param_desc_of(0, id)->max; v++) {   /* (the nearest any stored value shows: B can pull the card out of its reach) */
+                    t->p[id] = (int16_t)v;
+                    near = abs(morph_view(0, id) - want) < near ? abs(morph_view(0, id) - want) : near;
+                }
+                t->p[id] = (int16_t)was;
+                n += near == 0;
+                wrong += abs(x - want) != near || ed_rv(host_wire + 7) != x;
+            }
+    snprintf(s, sizeof s, "a value set between A and B (B set by hand): the card and the reply show it, or the nearest it can (TWIN KEY TRACK 0 at the middle: %d; %u of %u in reach, %u wrong)", (int)sh - 100, n, 72u, wrong);
+    bad += check(s, !wrong && n >= 40u);
+    for (k = 0; k < 2u; k++) {
+        const uint32_t id = k ? XWID(X_SUBLVL) : P_REV;
+        int32_t own;
+        uint32_t tp, e, fk;
+        for (tp = 0; tp < 2u; tp++) {
+            reset();
+            motion_clear(t);
+            t->p[P_SLEN] = 16; t->p[P_AMODE] = 0;
+            t->step[0] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0};
+            mods_off = 0;                               /* (menu_protocol leaves the MODULES as it set them) */
+            t->p[id] = (int16_t)(own = 37);
+            a[0] = tp ? 0u : k ? 2u : 0u; a[1] = (uint8_t)(k ? X_SUBLVL : id); ed_test_v(a + 2, 90); a[4] = k ? 2u : 0u;
+            song.rec = 1;
+            seq_start();
+            seq_tick(t, CTL);
+            request(tp ? ED_TRACK_PARAM : ED_SET, a, tp ? 5u : 4u);
+            ok = motion_count(t) == 1u && MOTION_TID(&motion.event[0]) == id && motion.event[0].value == 90;
+            seq_stop();
+            ok &= t->p[id] == own;
+            snprintf(s, sizeof s, "%s on %s, armed and playing: recorded, after STOP its own value", tp ? "TRACK_PARAM" : "SET", k ? "SUB LEVEL" : "REVERB SEND");
+            bad += check(s, ok);
+            song.rec = 0;
+            motion_clear(t);
+            (void)motion_set_lock(t, 0, id, 111);
+            seq_start();
+            seq_tick(t, CTL);
+            ok = t->p[id] == 111;
+            { const uint8_t r[3] = {0, (uint8_t)(k ? X_SUBLVL : id), (uint8_t)(k ? 6u : 4u)}; request(ED_TRACK_PARAM, r, 3); }
+            i = (uint32_t)ed_rv(host_wire + 7);
+            if (!tp) {
+                snprintf(s, sizeof s, "  .. in the step of a lock (111): the stored form of TRACK_PARAM reads its own (%u)", (unsigned)i);
+                bad += check(s, ok && (int32_t)i == own);
+            }
+            request(tp ? ED_TRACK_PARAM : ED_SET, a, tp ? 5u : 4u);
+            seq_stop();
+            snprintf(s, sizeof s, "  .. a value written then stays (after STOP %d)", t->p[id]);
+            bad += check(s, ok && t->p[id] == 90);
+            motion_clear(t);
+        }
+        reset();
+        t->p[id] = 37;
+        pl_fac(PL_FAC + DS_SHOW[9], &e, &fk);
+        a[0] = (uint8_t)e; a[1] = (uint8_t)fk;
+        request(ED_PRESET, a, 2);
+        a[0] = k ? 2u : 0u; a[1] = (uint8_t)(k ? X_SUBLVL : id); ed_test_v(a + 2, 90);
+        request(ED_SET, a, 4);
+        ok = t->p[id] == 90;
+        a[0] = (uint8_t)e; a[1] = 0;
+        request(ED_PRESET, a, 2);
+        undo_swap();
+        snprintf(s, sizeof s, "a load, %s sent right after it, the next load: one undo goes back past both (%d)", k ? "SUB LEVEL" : "REVERB SEND", t->p[id]);
+        bad += check(s, ok && t->p[id] == 37);
+    }
+    reset();
+    return bad;
+}
+
 /* b24: SOUNDS (cmd 92): the numbers the unit shows, for the web editor (editor_sounds.c) */
 static int sound_numbers(void)
 {
@@ -1738,7 +1850,7 @@ int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + samples() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() +
-              learn_protocol() + editb_editor() + map_protocol() + item159() + sound_numbers();
+              learn_protocol() + editb_editor() + map_protocol() + item159() + slot_writes() + sound_numbers();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

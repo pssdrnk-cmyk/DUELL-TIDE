@@ -848,11 +848,58 @@ static int lock_knob3(void)
     motion_clear(t);
     return bad;
 }
+/* The stored value that shows a value asked for with the fader between A and B (ui_input.c reset_stored: RESET's, and the editor's for any value, editor.c ed_put): as good as trying every one */
+static int shown_search(void)
+{
+    static const uint32_t ID[4] = {P_KTRK, P_REV, XWID(X_KTRK2), XWID(X_SUBLVL)};
+    static const uint8_t F[4] = {1, 40, 64, 100};
+    int bad = 0;
+    uint32_t i, f, s, n = 0, wrong = 0, far = 0;
+    track_t *t = &trk[0];
+    char w[160];
+    for (i = 0; i < 4u; i++)
+        for (f = 0; f < 4u; f++)
+            for (s = 0; s < 2u; s++) {                  /* (End B's value set by hand; as a roll leaves it) */
+                const param_desc_t *d;
+                int32_t v, x, best, want, sh[256];
+                ui_power_on();
+                (void)morph_ready(0);
+                d = param_desc_of(eng_idx(t->eng_req), ID[i]);
+                t->p[P_TWTYPE] = TT_LADDER;
+                t->p[ID[i]] = 20;
+                morph_rebase_part(0);
+                (void)morph_b_set(0, ID[i], 50);
+                if (s) {
+                    morph_pins(&mph[0])[ID[i] >> 3] &= (uint8_t)~(1u << (ID[i] & 7u));
+                    morph_build(&mph[0]);
+                }
+                morph_set_fader(F[f]);
+                mph[0].sm_r = 32768;
+                for (v = d->min; v <= d->max; v++) {
+                    t->p[ID[i]] = (int16_t)v;
+                    sh[v - d->min] = morph_view(0, ID[i]);
+                }
+                for (want = d->min; want <= d->max; want++) {
+                    for (v = d->min, best = 999; v <= d->max; v++) {
+                        x = abs(sh[v - d->min] - want);
+                        best = x < best ? x : best;
+                    }
+                    t->p[ID[i]] = (int16_t)want;        /* (as ed_put and reset_desc: the value itself first) */
+                    v = reset_stored(0, ID[i], want, d);
+                    n++;
+                    far += best != 0;
+                    wrong += v < d->min || v > d->max || abs(sh[v - d->min] - want) != best;
+                }
+            }
+    snprintf(w, sizeof w, "a value asked for between A and B: the stored one that shows it is found (%u asked, %u out of reach: the nearest; %u wrong)", (unsigned)n, (unsigned)far, (unsigned)wrong);
+    bad += check(w, n > 1000u && far && !wrong);
+    return bad;
+}
 int main(void)
 {
     int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + repeat_mode();
     bad += arp_new_modes();
-    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + knob_full_undo() + knob_lock_step();
+    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE
     /* Felucca-era groups that need the DRUM grid (track 4) or SAVE held = undo, both gone in DUELL: compiled, not run. Port, then move up. */
     bad += lock_ui() + lock_undo();

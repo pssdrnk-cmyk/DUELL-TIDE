@@ -341,12 +341,13 @@ static void ed_store(track_t *t, uint32_t wid, int32_t v)
 }
 /* an editor write of v to part t's wide id wid, v being the value AS SHOWN (the editor shows the fader's values). The unit's knob decides
  * (ui_input.c, the knob turn and reset_desc): at the B end of a live morph (morph_b_mode 1) the value is End B's (morph_b_set, its messages, nothing
- * recorded); otherwise the stored Original is edited so that the shown value is v: set to v, then moved by the difference between v and what the
- * fader makes of it (as reset_desc does for a reset under a live morph: up to three tries; where the morph moves nothing this is the plain store);
+ * recorded); otherwise the stored Original is edited so that the shown value is v: set to v, then to the stored value the fader makes v of (as
+ * reset_desc does for a reset under a live morph: ui_input.c reset_stored; where the morph moves nothing this is the plain store);
  * a value both ends share at the B end says SAME ON A AND B. Returns 1 when End B took it (the caller records no MOTION and no undo step) */
+static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d);   /* (ui_input.c) */
 static int ed_put(track_t *t, uint32_t wid, int32_t v, const param_desc_t *d)
 {
-    uint32_t k = (uint32_t)(t - trk), bm = k < NSHOWN ? morph_b_mode(k, wid) : 0u, tries;
+    uint32_t k = (uint32_t)(t - trk), bm = k < NSHOWN ? morph_b_mode(k, wid) : 0u;
     int32_t was = t->p[wid];
     if (bm == 1u) {
         if (v != morph_view(k, wid)) {
@@ -358,11 +359,10 @@ static int ed_put(track_t *t, uint32_t wid, int32_t v, const param_desc_t *d)
         return 1;
     }
     ed_store(t, wid, v);
-    for (tries = 0; k < NSHOWN && morph_view_on(k) && tries < 3u; tries++) {
-        int32_t shown = morph_view(k, wid);
-        if (shown == v)
-            break;
-        ed_store(t, wid, clamp(t->p[wid] + (v - shown), d->min, d->max));
+    if (k < NSHOWN && morph_view_on(k)) {
+        int32_t s = reset_stored(k, wid, v, d);
+        if (s != v)
+            t->p[wid] = (int16_t)s;
     }
     if (bm == 2u && t->p[wid] != was && morph_b_say(2u, wid))
         ui_message("SAME ON A AND B");
@@ -618,8 +618,10 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 set_engine((uint32_t)clamp(ed_rv(a + 2), 0, NENGINES - 1));
                 ed_load_after(&b);
             } else if (a[0] == 2) {                       /* an extension slot: clamped to its descriptor, then the knobs' setter (ed_xput) as the knob writes (ed_put) */
-                if (d->max > d->min)
-                    (void)ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d);
+                if (d->max > d->min && !ed_put(TSEL, XW_BASE + a[1], desc_fit(d, ed_rv(a + 2)), d)) {
+                    (void)motion_capture(TSEL, XW_BASE + a[1], *vp);
+                    load_extend(TSEL);
+                }
             } else if (d->max > d->min) {
                 int b = 0;
                 if (a[0] == 0)                            /* the value as shown, written as the knob writes (ed_put; TWIN TYPE through twin_type_set: COMB is refused on WAVE and PHYS, entering or leaving COMB gives CUTOFF 2 and RES 2 the new kind's defaults, chain_f2.c) */
@@ -974,18 +976,17 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 else                                       /* the value as shown, written as the knob writes (ed_put) */
                     b = ed_put(t, wid, desc_fit(d, ed_rv(a + 2)), d);
             }
+            if (!b)                                        /* (End B's value: not recorded, as the knob) */
+                (void)motion_capture(t, wid, *vp);
             if (sc == 2u)
-                ed_known_x(a[0], a[1]);                    /* (no MOTION for the slots: they have no old id) */
-            else {
-                if (!b)                                    /* (End B's value: not recorded, as the knob) */
-                    (void)motion_capture(t, a[1], t->p[a[1]]);
+                ed_known_x(a[0], a[1]);
+            else
                 ed_known(a[0], a[1]);
-            }
             ui_redraw();
         }
         ed_b(a[0]);
         ed_b(a[1]);
-        ed_v(raw ? *vp : ed_vw(a[0], wid));
+        ed_v(raw ? motion_base_value(t, wid) : ed_vw(a[0], wid));   /* (stored: not the value a lock or an event sounds now, as TRACK_DUMP) */
         if (na & 1u)
             ed_b(a[na - 1u]);                              /* (the scope byte is echoed when it was sent, + 4 included) */
         break;
