@@ -35,7 +35,6 @@ export const MULTI2_IDS = [42, 43, 44, 45, 46];   // two multis an object, M17-1
 export const multiObjId = (o) => (o < 8 ? 13 + o : MULTI2_IDS[0] + (o - 8));   // the backup id of multi object o (two multis an object): 0..7 are ids 13..20, 8..12 are ids 42..46
 export const multiSlotsOf = (caps) => (((caps ?? 0) & CAPS_MULTI_MORE) ? 26 : 16);   // the stored multis a unit has (without caps bit 6 M17 and up are built in and read-only, or absent)
 export const CAPS_WAVETABLES = 8;              // bit 3: the user wavetables (ids 24..26, cmds 81..83)
-export const CAPS_PATCH16 = 16;                // bit 4: the unit holds 128 patches (INFO tag 58 01)
 export const CAPS_PATCH_RECORDS = 32;          // bit 5: the patches are backed up and restored one at a time, as records (id 40, LIST page)
 export const PATCH_ID = 40;                    // the wire id of a patch record (the slot is a byte after it)
 export const PATCH_KEY0 = 1000;                // the Map key of the patch in slot k is PATCH_KEY0 + k

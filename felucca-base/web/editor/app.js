@@ -306,7 +306,6 @@ function eqCard(p, seen) {
   return c;
 }
 const P_DIST = 33;       // SATURATION's part id (bypass.js, layout.js MOD_IDS; the unit's list of names, layout.json ID, does not carry it)
-const OWN_FILTERS = [];   // cloud job J: no engine has a filter of its own any more (no VCF / NOISE FILT page)
 // CYCLE ENV (cloud job F, B4 of SUB_AND_CYCLE_DESIGN: "in the envelopes group"): since the MOD tab was split (owner, 2026-10-21) the card sits on the ENVELOPE tab, after FILTER ENVELOPE.
 // CYCLE_TAB names the tab that holds it (test_editor_0225.mjs and test_layout.mjs follow it).
 export const CYCLE_TAB = "envelope";
@@ -363,27 +362,22 @@ function twinCards(p) {
   addRef(p, () => { flow.textContent = twinFlow(part()); });
   return [filter, chain];
 }
-// MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2). On the engines whose own filter
-// the depths move (ufilt 2) KEY TRACK stays with the multimode filter and is not in this row.
+// MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2).
 function multiFilterCard(p) {
-  const e = L.ENG[app.unit.parts[p].eng], own2 = e?.ufilt === 2;
   return boxCard("MULTI FILTER", [
     [kp(p, ID.P_FREEA, 1), kp(p, 46, 2), kp(p, ID.P_FREEC, 3), kp(p, 48, 4)],
-    [own2 ? null : kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
-    { bypass: `p${p}:mfilter`, tip: own2 ? `The multimode filter, in series after ${e.name}'s own filter.` : "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
+    [kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
+    { bypass: `p${p}:mfilter`, tip: "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
 }
 function buildPartTab(p, tab) {
   const u = app.unit, part = u.parts[p], e = L.ENG[part.eng], out = h("div", { class: "tabbody" + (tab === "matrix" ? " matrix" : "") });
   const add = (el) => el && out.append(el), seen = new Set();
-  const own2 = e?.ufilt === 2;                            // ANALOG, NOISE (until cloud job J): the depths move the engine's own filter; the multimode filter follows it
   if (tab === "engine") {
     out.append(app.cols[p].engLine);                      // (the ENGINE selector: first, above the engine's own card)
     if (e && e.name !== "-") {   // T0227 (owner): all eight of the engine's own controls in ONE card, in the unit's order (FM6: SLOT first; the ids are the stored E slots)
       const ids = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => P_E0 + (e.uiord ? e.uiord[j] : j));
       if (e.name === "WAVE") { const st = ids.indexOf(P_E0 + 6); ids.splice(st, 1); ids.splice(ids.indexOf(P_E0 + 1) + 1, 0, P_E0 + 6); }   // STEPS (E7) beside POS (cloud job F, C3 of SUB_AND_CYCLE_DESIGN: the editor groups by function)
       ids.forEach((id) => seen.add(id));
-      const own = OWN_FILTERS.find((t) => pageCard(p, t));
-      if (own) ids.push(...pageIds(p, [own], seen));      // (ANALOG's FILTER TYPE: its own filter's, in the engine's card; T0229, the list 4.3)
       const t = e.titles[0];
       const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
       const cells = cellsOf(p, ids, {}, kn);

@@ -75,7 +75,6 @@ export async function readItems(u, slots, onProgress = () => {}) {
   for (const [i, s] of slots.entries()) { out.push(await readItem(u, s)); onProgress(i + 1, slots.length); }
   return out;
 }
-export const savedSlots = (u) => u.rows().filter((s) => s.saved).map((s) => s.slot);
 export function fileText(u, items, source) { return stringifyFile(buildFile(items, { firmware: u.info?.version ?? "", source })); }
 
 // ---- writing an item into a slot

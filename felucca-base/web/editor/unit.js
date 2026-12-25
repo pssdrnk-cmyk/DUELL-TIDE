@@ -8,7 +8,6 @@ import { L, ID, P_E0, NX, X, descOf, xdescOf, xDefaults, clampTo } from "./layou
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc } from "../fm1backup.js";
 import { multiObjId, multiSlotsOf } from "./duellbackup.js";
 
-export const UP_SLOTS = SLOTS_OLD;   // the patch slots of a unit WITHOUT INFO 44 01 bit 2, ids 0..127 (DUELL 0.2.17: one list; a slot is its saved record or else the factory sound at that place of the list); a b12 unit has 175 (unit.nslots)
 // b24 (INFO 44 01 bit 3, `numbered`): an entry of the patch list has an id. Below 192 it is a slot, as ever: here a sound the player saved, shown as U1, U2 .. FAC + n is factory sound #n + 1, which
 // has no slot of its own: it is loaded with PRESET and is there also when a saved sound has its slot. On a unit without the bit every id is a slot and shows its place in the list, as before
 export const FAC = 256;
