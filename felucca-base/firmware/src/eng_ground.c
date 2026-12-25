@@ -327,6 +327,7 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         q = clamp(S->ni * 9 / ((S->no >> 6) + 8), 60, 900);   /* the tank's level against its input, Q6 */
         tg1 = (tg1 * q) >> 6;
     }
+    AMP_RUN(m, ag, ad);
     for (i = 0; i < (int32_t)GR_M; i++) {
         int32_t s, j, y0 = S->y;
         S->no += ((x[i] < 0 ? -x[i] : x[i]) * 64 - S->no) >> 13;
@@ -341,8 +342,8 @@ static void ground_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         S->z2 += ((S->z1 - S->z2) * ko) >> 15;
         S->y = soft_knee(S->z2, 22000);
         s = S->y - y0;                                   /* (once: for all the compiler knows out[] may be the part's memory) */
-        for (j = 0; j < (int32_t)GR_FS_DIV; j++)
-            out[i * (int32_t)GR_FS_DIV + j] += voice_amp(y0 + ((s * (j + 1)) >> 2), m, (uint32_t)(i * (int32_t)GR_FS_DIV + j));
+        for (j = 0; j < (int32_t)GR_FS_DIV; j++, ag += ad)
+            out[i * (int32_t)GR_FS_DIV + j] += voice_ampg(y0 + ((s * (j + 1)) >> 2), ag);
     }
 }
 
