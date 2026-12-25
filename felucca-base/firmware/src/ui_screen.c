@@ -1551,6 +1551,11 @@ static void ui_draw_page(uint32_t counting)
             ui.force = 0;
         }
         draw_head();                                    /* recording remains visible over confirmations */
+        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {   /* (a message has its time here too, then CONFIRM) */
+            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+            ui.msg2[0] = 0;
+            ui.msg_t = 60;
+        }
         return;
     }
     if (name_on()) {                                    /* NAME: a user preset's or a project's (ui_name.c) */

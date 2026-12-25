@@ -1963,7 +1963,9 @@ static int test_cancel_words(void)
         ok2 = name_on();
         press(B_OCTDN);
         ok2 &= !name_on() && ui.confirm == CF_SAVE_OVER && msg_is("CANCELLED");
-        bad += check("OCT- (NO) on the NAME screen: NOT SAVED; from RENAME back to the SAVE dialog, CANCELLED", ok && ok2);
+        frames(800);
+        ok2 &= ui.confirm == CF_SAVE_OVER && !ui.msg_t && rows_has(0, 24, "CONFIRM");
+        bad += check("OCT- (NO) on the NAME screen: NOT SAVED; from RENAME back to the SAVE dialog, CANCELLED, then CONFIRM again", ok && ok2);
         press(B_OCTDN);
         frames(300);
     }
