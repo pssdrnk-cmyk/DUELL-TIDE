@@ -1173,6 +1173,10 @@ static int usb_gone_test(void)
     bad += check("USB GONE: a note by USB on a channel no part hears lets go of nothing", !midi_usb_ch && gate_note(&trk[0], 64) && midi_bend_target[0] == 512);
     queued(0x90, 67, 100, 1); queued(0x80, 67, 0, 1); queued(0xB0, 64, 127, 1); queued(0x80, 64, 0, 2); usb_midi_lost = 1; events_block(CTL);
     bad += check("USB GONE: a pedal held after its notes goes up", !gate_note(&trk[0], 64) && !midi_ch[0].pedal);
+    queued(0xB0, 64, 127, 1); usb_midi_lost = 1; events_block(CTL); queued(0x90, 60, 100, 2); queued(0x80, 60, 0, 2);
+    bad += check("USB GONE: a pedal by USB with no note after it goes up too: the jack's next note ends with its note-off", !midi_ch[0].pedal && !gate_note(&trk[0], 60));
+    queued(0xE0, 127, 127, 1); usb_midi_lost = 1; events_block(CTL);
+    bad += check("USB GONE: a bend by USB with no note goes back to the middle", !midi_ch[0].bend && !midi_bend_target[0]);
     midi_test_reset();
     queued(0xB0, 2, 90, 1);
     bad += check("CC2: a route from pressure hears it", mod_tsrc(&trk[0], MS_AT, 0) == Q15_FROM_127(90) && !trk[0].at);

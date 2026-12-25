@@ -307,7 +307,7 @@ static void midi_pedal_up(uint32_t ch)
 
 /* The USB host is gone (usb.c usb_midi_lost) and with it the note-offs it owes: every channel it has played gets its pedal up, its
  * notes released as by note-offs, its bend back to the middle. Channels only the jack plays are left alone, and so are the keys */
-static uint16_t midi_usb_ch;                        /* the channels a note-on came on by USB, until nothing is held on them any more (midi_usb_look, after every event): what the
+static uint16_t midi_usb_ch;                        /* the channels any message came on by USB (a pedal or a bend alone counts too), until nothing is held on them any more (midi_usb_look, after every event): what the
                                                     * jack plays there later is the jack's */
 static inline __attribute__((always_inline)) void midi_usb_look(uint32_t ch)
 {
