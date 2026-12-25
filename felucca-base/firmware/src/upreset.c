@@ -13,7 +13,7 @@
  * (mirroring six chunks would take 23 KB of the pool): RAM holds only a DIRECTORY (pt_dir: per slot its chunk, offset, length,
  * revision and what the lists need: name, engine, category, shadow marker), built at boot from the chunks; a record is read from flash
  * when it is loaded or edited (pt_raw: a ring of four), a write loads the one chunk it changes into a work buffer (pt_work).
- * The limit is HONEST and it is the slot count: PT_WORST is the largest record there can be (an FM6 sound with its patch, a SEQ-mode arp
+ * The limit is HONEST and it is a number of records, not of slots: PT_WORST is the largest record there can be (an FM6 sound with its patch, a SEQ-mode arp
  * with a full 16-step pattern, End B, a shadow marker, every parameter off its default), PT_K of them fit a chunk with its header,
  * PT_MAX = PT_NCH x PT_K = 25 x 6 = 150 records of any kind always fit, in 192 slots (UP_SLOTS):
  * chunks 0..20 hold 126 of them for slots 1..128 (the object after chunk 20's, id 48, stays out: earlier TIDE builds keep their settings there, tide_store.c); and

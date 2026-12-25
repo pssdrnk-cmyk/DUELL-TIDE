@@ -2,7 +2,7 @@
 /* DUELL MULTI (SAVE > MULTI, SPEC 5b.4): 26 slots M01..M26 (MU_SLOTS) and M27 EMPTY, the template, each the whole instrument state of both parts. Included by
  * project.c (in place of Felucca's four PROJECT slots: the project format FUN11 stays for the autosave and the editor's
  * backup and restore of the music, project_capture / project_restore_runtime below are shared). The functions keep the
- * project_* names the UI and the editor call (project_save, project_load, ..): a slot number is a multi now, 0..15.
+ * project_* names the UI and the editor call (project_save, project_load, ..): a slot number is a multi now, 0..MU_SHOWN - 1 (the last, M27 EMPTY, takes no save).
  *
  * What a multi holds: per part (1 and 2) the engine and preset, every P_* value (the sound with its matrix, LFO / ENV 2,
  * INSERT, EQ, DUCK, its TRIM (the PATCH TRIM); the arp; the MIXER LEVEL, PAN, MUTE and the sends; LEN DIV SWING GATE QUANTIZE), the 64 steps, the FM6 patch (an
