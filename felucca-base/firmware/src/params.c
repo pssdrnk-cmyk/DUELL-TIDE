@@ -881,6 +881,10 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         }
         if (d->unit)
             *unit = UNIT_STR[d->unit];
+        if (d->names == N_IRATE && val[str_len(val) - 1u] == 'k') {   /* (BIT CRUSHER's RATE: 11 kHz, as every other frequency; the names keep their k, the editor reads them) */
+            val[str_len(val) - 1u] = 0;
+            *unit = "kHz";
+        }
         break;
     }
 }
@@ -1147,7 +1151,7 @@ static uint32_t pg_id(const page_t *pg, uint32_t slot)
         const uint8_t *o = ENGINES[TSEL->eng_req % NENGINES]->uiord;
         uint32_t k = id - P_E0;
         if (!TSEL->eng_req && TSEL->p[P_E0] >= (int16_t)ACID_WAVE && (k == 1u || k == 2u || k == 5u))   /* b13-acid: WAVE ACID / ACSQ, the 303's own knobs: the ENGINE page is WAVE,
-                                                         * MULTI CUTOFF (ENV 2's depth: the ENV MOD) and DECAY (ENV 2's) in place of DETUNE and MIX; MIX moves to EDIT 1's free card (PW's, which only PWM has), so EDIT 1 is NOISE DRIVE MIX ACCENT; DETUNE (OSC B's) is not shown */
+                                                         * ENV MOD (ENV 2's depth on the cutoff: EMOD_303) and DECAY (ENV 2's) in place of DETUNE and MIX; MIX moves to EDIT 1's free card (PW's, which only PWM has), so EDIT 1 is NOISE DRIVE MIX ACCENT; DETUNE (OSC B's) is not shown */
             return k == 1u ? P_E2FLT : k == 2u ? P_E2DEC : P_E2;
         if (!TSEL->eng_req && k >= 6u && TSEL->p[P_E0] < (int16_t)ACID_WAVE)   /* b22: every other WAVE has no ACCENT: OSC 2's INTERVAL takes its card (EDIT 1's last), and EDIT 2 stays empty (its card is ACCENT's "-") */
             k ^= 1u;
@@ -1158,6 +1162,7 @@ static uint32_t pg_id(const page_t *pg, uint32_t slot)
 }
 /* SUB OSC K4: the MULTI FILTER's KEY TRACK (the same stored value as TP's, its range and default too): the card names the filter (key MKTRK: LBL_SHOWN) */
 static const param_desc_t KT_SUB = PD("MKTRK", F_KTRK, -63, 63, 32);
+static const param_desc_t EMOD_303 = PD("EMOD", F_BIPCT, -64, 63, 0);   /* the ENGINE page of WAVE ACID / ACSQ: ENV 2's depth on the cutoff by its name on a 303 (as on HOME); on ENV 2 DEST the page names the source and the card the destination, MULTI CUTOFF */
 static const param_desc_t DST_TCUT = {"TCUT", F_BIPCT, 0, -64, 63, 0, 0};   /* LFO 2 DEST K1: TWIN CUTOFF (key TCUT: LBL_SHOWN) */
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
 {
@@ -1198,6 +1203,8 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
     *valp = &TSEL->p[id];
     if (id == P_KTRK && pg->graph == GR_SUB)
         return &KT_SUB;
+    if (id == P_E2FLT && pg->scope == SC_ENGINE)
+        return &EMOD_303;
     if (id == XW_BASE + X_LFO2 && pg->id[0] == XW_BASE + X_LFO2)   /* LFO 2 DEST: the page names the source, the card the destination: TWIN CUTOFF (the same stored value as TWIN MOD's LFO 2 DEPTH) */
         return &DST_TCUT;
     return track_desc(TSEL, id);
@@ -1211,7 +1218,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
 static const char *const LBL_SHOWN[][2] = {
     {"ATK", "ATTACK"}, {"DEC", "DECAY"}, {"SUS", "SUSTAIN"}, {"REL", "RELEASE"},
     {"ATK2", "ATTACK"}, {"DEC2", "DECAY"}, {"SUS2", "SUSTAIN"}, {"REL2", "RELEASE"},
-    {"PIT", "PITCH"}, {"FLT", "MULTI\nCUTOFF"}, {"SHP", "TIMBRE"}, {"ESYNC", "SYNC"},
+    {"PIT", "PITCH"}, {"FLT", "MULTI\nCUTOFF"}, {"EMOD", "ENV MOD"}, {"SHP", "TIMBRE"}, {"ESYNC", "SYNC"},
     {"SATN", "SATURATION"}, {"FBLND", "FILTER\nBLEND"}, {"FDRV", "FILTER\nDRIVE"}, {"MRES", "MULTI\nRES"}, {"TCUT", "TWIN\nCUTOFF"}, {"TRES", "TWIN\nRES"}, {"MMODE", "MULTI\nMODE"},   /* (the DEST pages' depth cards; the page names the source, the card the destination) */
     {"PHS", "PHASE"}, {"PHS2", "PHASE"}, {"RATE2", "RATE"}, {"WAVE2", "WAVE"}, {"FADE2", "FADE"}, {"SYNC2", "SYNC"},
     {"TRIG", "TRIGGER"}, {"TRIG2", "TRIGGER"}, {"POL", "POLARITY"}, {"POL2", "POLARITY"},   /* (no cryptic codes) */
