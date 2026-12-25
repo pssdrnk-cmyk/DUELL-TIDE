@@ -27,7 +27,7 @@ The firmware builds with the JieLi toolchain, which runs on Linux x86-64, or in 
 python3 tools/build.py
 ```
 
-TIDE is the firmware (the plain `DUELL_TIDE=0` build was retired in b10). The package is `felucca-base/build/duell-1.1.fwsc`. On Windows, use Git Bash and `. jam/env.sh` (it expects a work folder with the toolchain next to the repository).
+TIDE is the firmware (the plain `DUELL_TIDE=0` build was retired in b10). The package is `felucca-base/build/tide-beta-<TIDE version>.fwsc` (a stable one: `tide-stable-...`), written as `tide-latest.fwsc` too. On Windows, use Git Bash and `. jam/env.sh` (it expects a work folder with the toolchain next to the repository).
 
 ## Test
 
@@ -36,12 +36,12 @@ TIDE is the firmware (the plain `DUELL_TIDE=0` build was retired in b10). The pa
 | Linux, macOS | `./host_tests.sh` (all groups) or `./host_tests.sh group ...` (the groups are named at the top of the script) |
 | Windows (Git Bash) | `sh jam/check.sh` (the device build, then every group) or `sh jam/check.sh group ...` |
 
-Run the groups that cover what you changed; a firmware change that touches storage, MIDI or the sound needs its own group to pass. CI runs all groups on Linux (`.github/workflows/host-tests.yml`). Some groups are skipped on Windows because they need `fork()`; `jam/check.sh` reports them as SKIP.
+Run the groups that cover what you changed; a firmware change that touches storage, MIDI or the sound needs its own group to pass. A pull request's CI runs only the device build and the tool checks; every group runs on Linux when the [Host tests](.github/workflows/host-tests.yml) workflow is started by hand. Some groups are skipped on Windows because they need `fork()`; `jam/check.sh` reports them as SKIP.
 
 ## Style
 
 - **Line endings are LF.** Set `git config core.autocrlf false` before you commit on Windows.
 - **Commit messages:** `area: what changed`, in plain words, lower case after the colon, for example `README: STYLE presets table`. One change per commit; say why in the body when it is not obvious.
-- **Code comments say what the code does now.** A function's comment tells what it does and why, so that someone who reads only that function understands it. History does not go in code: what a change fixed and how it used to work belongs in the commit message and `CHANGELOG.md`. In new comments, leave out item numbers, "item N", job or branch names ("cloud job H") and version tags ("0.2.19", "DUELL 1.1"); a decision that still binds is stated as the rule ("K4 is empty on this page"), not as who decided it or when. When you change a function, bring its comment up to date and move any history paragraph out of it. Do not rewrite comments in code you do not touch.
+- **Code comments say what the code does now.** A function's comment tells what it does and why, so that someone who reads only that function understands it. History does not go in code: what a change fixed and how it used to work belongs in the commit message and `CHANGELOG-TIDE.md`. In new comments, leave out item numbers, "item N", job or branch names ("cloud job H") and version tags ("0.2.19", "DUELL 1.1"); a decision that still binds is stated as the rule ("K4 is empty on this page"), not as who decided it or when. When you change a function, bring its comment up to date and move any history paragraph out of it. Do not rewrite comments in code you do not touch.
 - **Versions:** TIDE's version is the one line of `TIDE_VERSION`; a pull request does not change it. The maintainer sets it, tags and releases ([how](docs/ROADMAP.md#versions-and-releases)).
 - **Documents:** plain, short sentences, no hype, facts checked against the code. Terms: TIDE, AUTO TIDE, TIDE SETTINGS, End A and End B, part 1 and part 2, the stable and the beta build. New documents are listed in [docs/DOCS_INDEX.md](docs/DOCS_INDEX.md).
