@@ -116,11 +116,11 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
   - **Loading:** turn knob 1 to the multi you want, press OCT+ to load it. Knob 3 picks SAVE instead. Loading a multi sets its own levels, pan, mute and sends and the effects it stores (chorus, delay, reverb with their settings), whatever the mixer was. It leaves your MIDI settings, the clock source, TUNE and the master effect BASS MONO as they are. BASS MONO is a setting of your unit, not of the multi.
 - To start from scratch (erases settings, patches, multis, patterns, the user wave tables and the FM6 voice bank): MENU (hold HOME) > SYSTEM > ERASE DATA. A reinstall alone keeps your data.
 - **WAVE user tables:**
-  - WAVE's TABLE knob has three extra positions past the factory tables: **USR1**, **USR2**, **USR3**.
-  - Each slot shows the name **EMPTY** until filled; an empty slot plays a sine.
+  - WAVE's TABLE knob has three extra positions past the factory tables, for tables of your own: **USER 1**, **USER 2**, **USER 3**.
+  - A slot shows its table's name (USER 1 to 3 when the table has none), and **EMPTY** until filled; an empty slot plays a sine.
   - Create a table in the editor from a WAV file—a single-cycle wave, or a wavetable file like those Serum and Vital export—then send it to a slot on the unit. The unit keeps it: **ERASE DATA** erases it, an update does not.
   - **A user table is reduced to 19 frames and 64 harmonics and the phases are not kept**, so it sounds like the file's spectrum, not exactly like the file.
-  - A patch that uses **USR2** on a unit where **USR2** is empty plays a sine.
+  - A patch that uses **USER 2** on a unit where **USER 2** is empty plays a sine.
   - The editor's **WAVETABLES** tab does all of this; see [EDITOR_LIBRARIAN.md](EDITOR_LIBRARIAN.md).
 - **Patch library in the editor:** the editor's PATCHES tab exports one patch, a selection or the whole bank to a file, imports patch files and **DX7 `.syx` files** (each voice becomes an FM6 patch) with a preview and your choice of numbers, copies and swaps your sounds by dragging, and loads a dropped patch into a part without saving. The WAVETABLES tab takes dropped WAV files and shares tables as small files. See [EDITOR_LIBRARIAN.md](EDITOR_LIBRARIAN.md).
 - The device backup lives on the installer page, and the editor's **Backup** page. It holds:
@@ -137,7 +137,7 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 
   - The arp plays the velocity of the newest key (an ACCENT step of ARP SEQ is **127**).
   - A key pressed while PLAY runs starts the arp on the next ARP RATE step of the transport, so it stays on the grid.
-  - SWG (on the ARP page, the pattern page and the GLO TEMPO page) sets where the offbeat lands in a pair of steps: **50 %** is straight, **66 %** a triplet feel, **75 %** the most; a part's SWG and the global one add above 50 %.
+  - SWING (on ARP 2/3, the pattern page and the GLO TEMPO page) sets where the offbeat lands in a pair of steps: **50 %** is straight, **66 %** a triplet feel, **75 %** the most; a part's SWING and the global one add above 50 %.
 
   REC arms recording on the sequencer pages (STEP, PARAMETER LOCKS) and in the SEQ layer.
   On every other page (HOME too) a tap of REC is the HOLD switch for the part or parts the keys play (both in LAYER; its light is bright when HOLD is on).
@@ -168,9 +168,9 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
   A single press of STOP leaves the tails to ring out.
 - Two envelopes, two LFOs and an 8-slot modulation matrix per part. AMP ENV is the amplitude envelope, ENV 2 the filter envelope.
 - **Filters:** every engine has the multimode filter, on the page MULTI FILTER.
-  - **MULTI FILTER:** CUT, RES, MODE and SLOPE.
-    - RES gives resonance over the whole knob. On the 12 dB slope the peak is about 1 dB at 32, 6 dB at 64, 11 dB at 96 and 17 dB at 127.
-    - CUT is smoothed over a few milliseconds, so a sweep or CC74 does not zipper.
+  - **MULTI FILTER:** CUTOFF, RES, MODE and SLOPE.
+    - RES gives resonance over the whole knob. On the 12 dB slope the peak is about 1 dB at 25 %, 6 dB at 50 %, 11 dB at 75 % and 17 dB at 100 %.
+    - CUTOFF is smoothed over a few milliseconds, so a sweep or CC74 does not zipper.
   - **What moves its cutoff** sits where it comes from:
     - **MULTI KEY TRACK**, SUB OSC's knob 4, makes the cutoff follow the note you play, from -100 to +100 %. A new or initialised sound and most factory sounds start at +51 %; the basses start at 0.
     - The filter envelope's amount is FILTER ENV DEST's knob 1, LFO 1's is LFO 1 DEST's knob 2.
@@ -190,24 +190,24 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
   - **FX page**: KNOB 1 DISTANCE, KNOBS 2 to 4 how much of the part goes to the chorus, the delay and the reverb. DISTANCE moves the part back into the room: its own sound fades (half way about 3 dB, at the end 24 dB), what it sends stays, so more and more only its room is left: a pad stands behind a 303 without getting smaller. Give the part some REVERB or DELAY first. 0 is near, the sound as it was; it is saved with the patch, morphs, and CC 108 moves it. A factory sound picked by MIDI program change leaves the part where it stands, as it leaves the ducker; one loaded on the unit starts near.
   - **insert** — part-level insert effect
   - **EQ** (per-part, EQ 1/2 / EQ 2/2: LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2: MID Q, HIGH FREQ, HIGH GAIN and SATURATION, the part's warm distortion; a band at 0 dB runs no EQ code; the panel draws the curve of the three bands)
-  - **ducker** (per-part: SRC — OFF, a built-in pulse (PUMP), the other part, or MIDI, a note on a channel, both set beside it on DUCK 1/2; a factory sound loaded by MIDI program change, a box glide and TRAVEL keep the part's ducker; a sound loaded on the unit, or a saved one, brings its own; a new sound starts at OFF and shows only SRC until you pick a source; with SRC MIDI, knob 2 of DUCK 1/2 is the CHANNEL and knob 4 the NOTE)
-  - **chorus** (in STEREO and LAYER the chorus is stereo, the left and the right of the sound sweep a quarter turn apart; RATE and DEPTH work as before, but above CRT 40 (about 0.4 Hz) DEPTH sets a pitch swing that stays the same as RATE rises, so a fast chorus stays a chorus; the delay's modulation does the same above MRATE 44. In DUEL the chorus stays as it was, on each part's own side)
+  - **ducker** (per-part: SOURCE — OFF, TEMPO PUMP (a built-in pulse), OTHER PART, or MIDI NOTE, a note on a channel, both set beside it on DUCK 1/2; a factory sound loaded by MIDI program change, a box glide and TRAVEL keep the part's ducker; a sound loaded on the unit, or a saved one, brings its own; a new sound starts at OFF and shows only SOURCE until you pick one; with MIDI NOTE, knob 2 of DUCK 1/2 is the CHANNEL and knob 4 the NOTE)
+  - **chorus** (in STEREO and LAYER the chorus is stereo, the left and the right of the sound sweep a quarter turn apart; RATE and DEPTH work as before, but above a RATE of about 0.4 Hz DEPTH sets a pitch swing that stays the same as RATE rises, so a fast chorus stays a chorus; the delay's modulation does the same above a MOD RATE of about 0.5 Hz. In DUEL the chorus stays as it was, on each part's own side)
   - **delay** (DELAY 1/2 starts with MODE:
     - DIGITAL, the plain delay.
     - PING-PONG, the repeats alternate left and right.
     - RANDOM: on a random share of the beats the repeat is retriggered, reversed, or an octave up or down.
-    - OCT UP: octave-up repeats.
-    - In RANDOM and OCT UP the MOD card on DELAY 2/2 (the delay's modulation depth) is CHANCE, the share of beats (40 % when you switch in with it at 0). The beat is the delay's TIME.
-    - In those two modes the MRATE card (the modulation rate) is not shown, and the cards after it move up one knob. A hidden card never leaves a gap on a parameter page.
+    - OCTAVE UP: octave-up repeats.
+    - In RANDOM and OCTAVE UP the MOD DEPTH card on DELAY 2/2 (the delay's modulation depth) is CHANCE, the share of beats (40 % when you switch in with it at 0). The beat is the delay's TIME.
+    - In those two modes the MOD RATE card is not shown, and the cards after it move up one knob. A hidden card never leaves a gap on a parameter page.
     - In those two modes the repeats do not alternate left and right, that is PING-PONG.
     - SPREAD is the stereo width. It is not shown in DIGITAL, nor in DUEL, where there is nothing to spread.
-    - The pages run top-down: MODE, TIME, FDBK, COLR, then SPREAD, MRATE, MOD, MIX last.
+    - The pages run top-down: MODE, TIME, FDBK, COLOR, then SPREAD, MOD RATE, MOD DEPTH, MIX last.
     - **TAILS**, GLO's page 6, is what happens to the echoes. KNOB 2, ECHO TO ROOM, 0 to 100 %, sends the repeats into the reverb, so they melt into a room; 0 keeps them dry. It starts at 50 %. KNOB 3, KICK DUCK, 0 to 100 %, lets each kick push the echoes and the reverb down; they swell back in 200 ms. The kick is the duck note of MENU > MIDI (channel 10, note 36 on a new unit); it starts at 65 %, 0 is off, and without kicks over MIDI nothing changes. Both are settings of the unit, in no patch or multi. KNOB 1, COLOR LFO, 0 to 15, is a slow wave at 0.25 Hz that swings the echo's colour darker and brighter, 8 colour units a step each way, so the repeats move like a hand on a dub echo's tone control. 0 is off. DUB BASIC uses 5, DUB CHORD 2, and a multi stores it.
     - A TIME that does not fit the delay line (1/2 at 77 BPM, for example) is halved until it does, in every mode. The TIME card shows the note value that plays.
     - In DIGITAL and PING-PONG a change of TIME, TEMPO or an external clock bends the repeats like a tape instead of clicking.
-    - In DUEL all four modes work, mono on each part's own side. PING-PONG sounds like DIGITAL there, because a ping-pong needs two sides. The RANDOM and OCT UP events stay in the middle of the part's side.
-  - **reverbs** (REVERB page, TYPE: ROOM, SPRING, HALL, SHIM, RESO and PLATE: a smooth stereo plate; SIZE is how long the tail lasts, DAMP how dark it gets, and LOCUT on K4 cuts the bass that goes into the reverb so it does not get muddy: OFF or 20 Hz to 2 kHz, 299 Hz by default; it works on every reverb type). SHIM and RESO reverbs come from JIANT; RESO's resonances stay in tune as DAMP rises
-  - **SHIMMER** (with TYPE SHIM, a second page SHIMMER follows REVERB (it is not shown for the other types, the GLO button and SELECT skip it): PITCH sets the shimmered part, UP (an octave up, as before) or DOWN (an octave down), and DRIFT (0 to 100 %, off by default) lets its pitch drift slowly so the shimmer does not stand still; 40 is a gentle drift, 100 a wide one. Both are saved with the multi.)
+    - In DUEL all four modes work, mono on each part's own side. PING-PONG sounds like DIGITAL there, because a ping-pong needs two sides. The RANDOM and OCTAVE UP events stay in the middle of the part's side.
+  - **reverbs** (REVERB page, TYPE: ROOM, SPRING, HALL, SHIMMER, RESONATOR and PLATE: a smooth stereo plate; SIZE is how long the tail lasts, DAMPING how dark it gets, and LOW CUT on K4 cuts the bass that goes into the reverb so it does not get muddy: OFF or 20 Hz to 2 kHz, 299 Hz by default; it works on every reverb type). The SHIMMER and RESONATOR reverbs come from JIANT; RESONATOR's resonances stay in tune as DAMPING rises
+  - **SHIMMER** (with TYPE SHIMMER, a second page SHIMMER follows REVERB (it is not shown for the other types, the GLO button and SELECT skip it): PITCH sets the shimmered part, UP (an octave up, as before) or DOWN (an octave down), and DRIFT (0 to 100 %, off by default) lets its pitch drift slowly so the shimmer does not stand still; 40 is a gentle drift, 100 a wide one. Both are saved with the multi.)
 
 **PERFORM.** Hold **FX** for a moment (or hold FX and press a white key) to open the PERFORM page.
 
@@ -227,32 +227,32 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 - Tap FX to go back to where you were. SPACE and KILL then fade back to neutral in under half a second. They do the same when you load another patch or multi.
 - If you want them to stay as you left them, set MENU > PANEL > LEAVING PERFORM to KEEP.
 
-**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS + STEREO, DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER with TYPE SHIM, COMPRESSOR, MODULES; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
+**MODULES.** On the GLO pages (tap GLO, then SELECT: MIXER, TEMPO, CHORUS + STEREO, DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER with TYPE SHIMMER, COMPRESSOR, MODULES; these pages draw in a third colour of their own, neither part's; ALGORITHM still picks the part the keys and the other pages use, but nothing on these pages):
 - Four switches turn whole parts of DUELL off for the unit: knob 1 ARP, knob 2 SEQ, knob 3 SENDS, knob 4 PART FX.
 - Each is ON (the default) or OFF (turn left for OFF, right for ON).
 - ARP OFF: the keys play directly, no arp.
 - SEQ OFF: PLAY runs the tempo and the arps but no stored steps (you can still edit them).
 - SENDS OFF: no chorus, delay or reverb, which saves a lot of CPU.
-- PART FX OFF: no SAT, insert, EQ or ducker.
+- PART FX OFF: no SATURATION, insert, EQ or ducker.
 - They are kept when you power off but are not part of a patch or a multi.
 - Your settings on the other pages stay as they are.
 - A page of a module that is OFF shows a notice in place of its cards.
 - Turning any knob there jumps to MODULES.
 
-**The ducker's MIDI note.** A part whose DUCK source (FX > DUCK 1/2, SRC) is MIDI ducks when its note arrives on its channel. With that source DUCK 1/2 shows both: knob 2 CHANNEL (10 on a new unit), knob 4 NOTE (C2; ANY is every note), for the selected part. MENU > MIDI, page 2, has the four of both parts. They belong to your unit like the MIDI channels: a patch or a multi never changes them.
+**The ducker's MIDI note.** A part whose DUCK source (FX > DUCK 1/2, SOURCE) is MIDI NOTE ducks when its note arrives on its channel. With that source DUCK 1/2 shows both: knob 2 CHANNEL (10 on a new unit), knob 4 NOTE (C2; ANY is every note), for the selected part. MENU > MIDI, page 2, has the four of both parts. They belong to your unit like the MIDI channels: a patch or a multi never changes them.
 
 **NOTES: UNIT or BOX.** MENU > MIDI > NOTES says who plays the notes.
 
 - **UNIT** (the default): everything works as this manual says.
 - **BOX**: a sequencer outside plays and the FM-1 is the sound alone. Each note plays for as long as it is held, as it was sent: no arp, no steps, no scale, no chords and no HOLD, also with a sound that was saved with them. Their pages (ARP, STEP, PARAMETER LOCKS, SCALE, CHORD, PATTERNS) leave the round, the ARP, SEQ, SCL and REC buttons only say where the switch is, and MODULES shows ARP and SEQ as OFF.
 - GROUND, which plays by itself on UNIT once a key started it, ends with the beat after its note.
-- PLAY still runs the clock, so AUTO TIDE, the LFOs in sync and the delay go on as before, and the RESO reverb keeps the scale it is tuned to.
+- PLAY still runs the clock, so AUTO TIDE, the LFOs in sync and the delay go on as before, and the RESONATOR reverb keeps the scale it is tuned to.
 - Nothing is deleted. Back on UNIT every sound, pattern and scale is as you left it.
 
 **COMPRESSOR.** A compressor on the whole output, on its own GLO page (tap GLO, then SELECT). Four knobs:
 
 - **RATIO** (OFF, 1.5:1, 2:1, 3:1, 4:1, 6:1, 8:1, 12:1, INF; knob 1).
-- **THRESH** (-40 to 0 dB).
+- **THRESHOLD** (-40 to 0 dB).
 - **ATTACK** (0.1 to 100 ms).
 - **RELEASE** (20 ms to 2 s).
 
@@ -265,7 +265,7 @@ The two times are in fine steps (40 a decade; the defaults are 10 ms and 200 ms)
 - ATTACK and RELEASE are the times to cover 63 % of the change in dB.
 - It squeezes the left and right together (one gain for both), with a soft knee.
 - A slow ATTACK lets the start of a note through; a quick RELEASE can pump.
-- Start with 2:1 or 3:1, THRESH a little under your loudest peaks, ATTACK 10 ms, RELEASE 200 ms.
+- Start with 2:1 or 3:1, THRESHOLD a little under your loudest peaks, ATTACK 10 ms, RELEASE 200 ms.
 - It works in STEREO and LAYER, not in DUEL (the cards are not shown there).
 - It belongs to the unit, not to a multi: it is kept when you power off but a multi load does not change it, and ERASE DATA resets it to off.
 
@@ -292,7 +292,7 @@ Wider only works above 125 Hz, so the bass is never spread, and the mono sum nev
 
 - **WAVE** (the engine of the wavetables). Tap **EDIT** to go from page to page: first ENGINE with TABLE, POSITION and STEPS, then two pages titled WAVE.
   - **The first WAVE page:** HARD SYNC, DETUNE, **WARP AMOUNT** and **WARP MODE**. The mode says what the amount does: BEND (a pulse width for any wave), MIRROR (hollow), FM, QUANT (stepped, digital), FOLD, FLIP, PWM, AM or RM. At amount 0 every mode is the plain wave.
-  - **The second WAVE page:** **POSITION SPREAD** (UNISON only: each voice reads the table at its own place, for wide moving pads), **FILTER ENV TO WARP** and **TO POSITION** (how far the filter envelope moves them; each takes one of the matrix slots, and says MATRIX FULL when none is free), and **SPECTRAL**.
+  - **The second WAVE page:** **POSITION SPREAD** (UNISON only: each voice reads the table at its own place, for wide moving pads), **FILTER ENV TO WARP** and **FILTER ENV TO POSITION** (how far the filter envelope moves them; each takes one of the matrix slots, and says MATRIX FULL when none is free), and **SPECTRAL**.
   - **SPECTRAL** makes the table's harmonics move as POSITION goes through it: STRETCH, COMB, DRIFT, SING, RISE or VOWEL, each from 1 (a little) to 4 (a lot), OFF at first. A held chord fades out and in for a moment when you turn it.
 - **ANALOG**: **OSC 2 INTERVAL**, the last card of the page titled ANALOG (knob 3; knob 4 with the WAVE PWM), puts the second oscillator up to 24 semitones above or below the first, for fifths, octaves and stabs. On the 303 waves (ACID, ACSQ) the last card is ACCENT, and MODE and SLOPE of the MULTI FILTER do nothing: a 303 has neither.
 - **LFO 1 and LFO 2, WAVE**: **CHAOS** is a smooth curve that never repeats; **CHAOS STEP** holds a new value each cycle, a pattern that never loops. RATE, SYNC, FADE and POLARITY work as with the other shapes.
