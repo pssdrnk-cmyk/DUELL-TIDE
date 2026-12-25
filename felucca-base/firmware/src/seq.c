@@ -751,7 +751,6 @@ static __attribute__((noinline)) int32_t rec_nudge(int32_t off, uint32_t period)
     return (off * NUDGE_DIV + (off < 0 ? -(int32_t)period / 2 : (int32_t)period / 2)) / (int32_t)(period ? period : 1u);
 }
 
-#if TIDE_LIVEREC
 static uint32_t arp_dur(const track_t *t)           /* the samples of the arp step playing (arp_step's duration) */
 {
     uint32_t period = div_samples((uint32_t)t->p[P_ARATE]);
@@ -798,7 +797,6 @@ static void rec_put(track_t *t, uint32_t idx, uint32_t stored, uint32_t vel, int
     if (k == t->rh_n && t->rh_n < 4u)
         t->rh_note[t->rh_n++] = (uint8_t)note;
 }
-#endif
 
 /* live recording: the note goes into the nearest step, as swung (the one playing, or
  * the next one when it is past the middle of the playing one). Overdub: a step that
@@ -812,9 +810,6 @@ static void rec_put(track_t *t, uint32_t idx, uint32_t stored, uint32_t vel, int
 static void rec_note(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t len = seq_len(t), idx = t->seq_idx % len;
-#if !TIDE_LIVEREC
-    uint32_t k;
-#endif
     uint32_t period = div_samples((uint32_t)t->p[P_SDIV]), cur = step_samples(t, period, t->seq_idx);
     uint32_t next = past_half(t->seq_pos, cur), sounds;
     int32_t off = rec_nudge(t->seq_pos >= cur ? 0 : next ? -(int32_t)(cur - t->seq_pos) : (int32_t)t->seq_pos, period);
@@ -825,29 +820,7 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
     /* the step's notes play later in this pass (it is the next one, not played early yet, or the one playing whose
      * nudge has not come yet): what sounds now must not play again there (rskip) */
     sounds = next ? t->nd_fired != idx + 1u : t->nd_late != ND_NONE;
-#if TIDE_LIVEREC
     rec_put(t, idx, note, vel, off, note);
-#else
-    if (s->time != ST_NOTE || !s->n || trk_vmode(t) != V_POLY) {
-        s->n = 0;                                   /* a fresh step */
-        s->flags = 0;
-        s->vel = 0;
-        step_set_nudge(s, off);
-    }
-    for (k = 0; k < s->n && s->note[k] != note; k++)
-        ;
-    if (k == s->n) {
-        if (s->n < 4u)
-            s->n++;
-        s->note[s->n - 1u] = (uint8_t)note;
-    }
-    s->time = ST_NOTE;
-    if (vel > 110)
-        s->flags |= SF_ACCENT;
-    if (vel > s->vel)
-        s->vel = (uint8_t)vel;
-    t->seq_active = 1;
-#endif
     if (sounds) {                                   /* it sounds now: the step must not trigger it again */
         if (t->rskip_idx != idx)
             t->rskip_n = 0;
@@ -855,17 +828,6 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
         if (t->rskip_n < 4u)
             t->rskip[t->rskip_n++] = (uint8_t)note;
     }
-#if !TIDE_LIVEREC
-    if (!t->rh_n || t->rh_start != idx) {           /* a new hold (one in another step ends) */
-        t->rh_n = 0;
-        t->rh_start = (uint8_t)idx;
-        t->rh_ties = 0;
-    }
-    for (k = 0; k < t->rh_n && t->rh_note[k] != note; k++)
-        ;
-    if (k == t->rh_n && t->rh_n < 4u)
-        t->rh_note[t->rh_n++] = (uint8_t)note;      /* a chord: held until its last key is up */
-#endif
 }
 
 /* the sequencer enters step idx (before playing it): a recorded note still held ties into it */
@@ -909,7 +871,6 @@ static void rec_release(track_t *t, uint32_t note)
         t->step[t->rh_last] = t->rh_bak;            /* released early in it: not held into this step */
 }
 
-#if TIDE_LIVEREC
 /* ARP SEQ, live recording: the pattern keeps playing from its stand-in, a key sounds directly (no transpose, the arp
  * does not hear it) and goes into the arp's step nearest to it, as a step offset from the stand-in's root, so the pattern plays it back as played.
  * The step is the one the arp plays (arp_idx), the next one when the key came past the middle of the playing one. REC = ADD / REPLACE as rec_note;
@@ -962,7 +923,6 @@ static __attribute__((noinline)) int arp_rec_fire(track_t *t)
         arp_off(t);
     return 1;
 }
-#endif
 
 /* a note into armed track t in the count-in's last eighth: kept for step 1 (cin_flush); once each, 4 per track */
 static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32_t vel)

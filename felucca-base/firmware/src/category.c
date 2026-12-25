@@ -6,8 +6,7 @@
  * or renaming, ui_name.c). Included by ui.c and upreset.c (the host build of the user presets needs the numbers only).
  * The numbers are stored (a user preset's record, the editor's UP_LIST / UP_GET / UP_PUT): append-only. CAT_NONE is a
  * record of before (or the editor's without one): its category follows from its engine (cat_of_engine) */
-#ifndef FELUCCA_CATEGORY
-#define FELUCCA_CATEGORY 1
+#pragma once
 enum { CAT_NONE, CAT_BASS, CAT_LEAD, CAT_PAD, CAT_PLUCK, CAT_KEYS, CAT_PERC, CAT_FX, CAT_OTHER, CAT_ACID, CAT_N };   /* (ACID: the 303 sounds, WAVE ACID / ACSQ; a bass line for TIDE's roles) */
 static const char *const CAT_NAME[CAT_N] = {"-", "BASS", "LEAD", "PAD", "PLUCK", "KEYS", "PERC", "FX", "OTHER", "ACID"};
 /* the category a sound without one is listed under: a kit (DRUM and SLICE, engines 10, 13, no longer in the engine list; their stored records keep them)
@@ -22,5 +21,4 @@ static uint32_t preset_cat(uint32_t e, uint32_t k)    /* factory sound k of engi
     uint32_t c = ds_cat_of(e, k);
     return c && c < CAT_N ? c : cat_of_engine(e);
 }
-#endif
 #endif
