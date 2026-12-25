@@ -116,7 +116,7 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
   - **Loading:** turn knob 1 to the multi you want, press OCT+ to load it. Knob 3 picks SAVE instead. Loading a multi sets its own levels, pan, mute and sends and the effects it stores (chorus, delay, reverb with their settings), whatever the mixer was. It leaves your MIDI settings, the clock source, TUNE and the master effect BASS MONO as they are. BASS MONO is a setting of your unit, not of the multi.
 - To start from scratch (erases settings, patches, multis, patterns, the user wave tables and the FM6 voice bank): MENU (hold HOME) > SYSTEM > ERASE DATA. A reinstall alone keeps your data.
 - **WAVE user tables:**
-  - WAVE's TABLE knob has three extra positions past the factory tables, for tables of your own: **USER 1**, **USER 2**, **USER 3**.
+  - WAVE's TABLE knob has three positions for tables of your own near its end, just before FORMANT, BASIC SHAPES and CHORD STACK: **USER 1**, **USER 2**, **USER 3**.
   - A slot shows its table's name (USER 1 to 3 when the table has none), and **EMPTY** until filled; an empty slot plays a sine.
   - Create a table in the editor from a WAV file—a single-cycle wave, or a wavetable file like those Serum and Vital export—then send it to a slot on the unit. The unit keeps it: **ERASE DATA** erases it, an update does not.
   - **A user table is reduced to 19 frames and 64 harmonics and the phases are not kept**, so it sounds like the file's spectrum, not exactly like the file.

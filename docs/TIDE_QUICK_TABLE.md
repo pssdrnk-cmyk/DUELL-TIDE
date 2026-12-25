@@ -48,4 +48,4 @@ ARC acts in EVOLVE or TRAVEL; in another mode its value is dim and knob 1's line
 | PEAK | TRAVEL | 8 | OFF | DROP | OFF | Fast changes, drops. |
 | DRONE | EVOLVE | 64 | OFF | OFF | HIGH | For a held drone chord: always moving, slowly, around your own sound. |
 
-Move the MORPH fader by hand and TIDE lets you play; 8 bars after you let go it carries on by itself.
+While a glide runs, move the MORPH fader with PERFORM's knob 1, the mod wheel or CC 70 and TIDE lets you play; 8 bars after you let go, at the next phrase, it carries on by itself. AUTO TIDE's knob 1 stops the glide instead: hold OCT+ and turn it to start it again.
