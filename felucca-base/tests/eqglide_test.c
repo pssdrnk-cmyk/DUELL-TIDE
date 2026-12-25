@@ -6,7 +6,7 @@
  * change adds almost nothing to it: the tone's own is under 1 LSB). Before the glide: LOW 28, MID 197, HIGH 8970 LSB; after, 6, 8 and 197 (the bounds below: 16, 32, 256).
  * Then a band that leaves 0 dB or goes back to it, through the whole mix: a held 220 Hz sine, one gain changed on 8 blocks in a row (the sine's phase decides how loud a
  * step is). The click is the largest second difference from the change on, over the time a band turned to 0 rings out (the sine's own is 7 to 9). A new band used to take its
- * coefficients at once, one turned to 0 the flat ones, and that one rested after 23 ms: HIGH 0 to +1 dB 646, 0 to +12 dB 14144; LOW at 30 Hz +12 to 0 162, MID at 250 Hz with Q 4 755.
+ * coefficients at once, one turned to 0 the flat ones, and that one rested after 12 ms: HIGH 0 to +1 dB 646, 0 to +12 dB 14144; LOW at 30 Hz +12 to 0 162, MID at 250 Hz with Q 4 755.
  * An LFO on HIGH through the matrix crosses 0 the same way. A part that starts to sound with its EQ on takes it at once.
  *   build/host/eqglide_test   (host_tests.sh "eqglide") */
 #define main hostsim_main

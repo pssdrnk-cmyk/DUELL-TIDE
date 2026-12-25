@@ -1223,7 +1223,7 @@ typedef struct {
     int64_t s[2][3][2];                  /* the states (Q36): [0] the part's signal, [1] SPREAD's side; band; s1 s2 */
 } eq_t;
 static eq_t eqs[NLIVE];
-#define EQ_DRAIN 64u                             /* blocks the bands ring out flat before they rest (93 ms: LOW at 30 Hz and MID at 250 Hz with Q 4 still hold a step after 23 ms) */
+#define EQ_DRAIN 64u                             /* blocks the bands ring out flat before they rest (46 ms: LOW at 30 Hz and MID at 250 Hz with Q 4 still hold a step after 12 ms) */
 /* eq_live: t->eqlv (0 / 1), the part's EQ states may hold a signal (eq_rest clears them) */
 #define EQ_ONE (1ll << 28)
 static const uint32_t EQ_A[25] = {      /* 10^(dB / 40), dB -12 .. 12, Q28: the shelf / bell amplitude A */
