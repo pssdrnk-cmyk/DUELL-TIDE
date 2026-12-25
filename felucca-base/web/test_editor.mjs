@@ -230,7 +230,8 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   {
     const it = (id) => items.find((x) => x.id === id), words = "OFF,SOFTER,SOFT,NORMAL,HARD,HARDER";
     ok(it(44)?.name === "KEY VELOCITY" && it(45)?.name === "AFTERTOUCH" && it(44).names.join() === words && it(45).names.join() === words && it(44).tabName === "PANEL" && it(46)?.name === "USB AUDIO" && it(46).names.join() === "OFF,ON" && it(46).tabName === "SYSTEM" && !it(11)
-       && it(25).names.join() === "LAST,SETTINGS,SOUND", "menu: the simulated unit lists the unit's settings (ids 44, 45, 46, HOME OPENS LAST / SETTINGS / SOUND, no USB SERIAL)");
+       && it(25).names.join() === "LAST,SETTINGS,SOUND"
+       && it(27).names.join() === "KEEPS PLAY MODE,SETS PLAY MODE", "menu: the simulated unit lists the unit's settings (ids 44, 45, 46, HOME OPENS LAST / SETTINGS / SOUND, MULTI LOAD KEEPS / SETS PLAY MODE, no USB SERIAL)");
   }
     const g3 = L.GP[3], f = L.FMTS[g3.fk];
     ok(g3.label === "TUNE" && g3.min === 4153 && g3.max === 4662 && g3.def === 4400 && f[4400 - 4153][0] === "440.0" && f[4400 - 4153][1] === "Hz" && f[0][0] === "415.3" && f[509][0] === "466.2", "layout: the global TUNE shows 440.0 Hz (415.3 .. 466.2)");
