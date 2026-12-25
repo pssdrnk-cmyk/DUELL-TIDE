@@ -52,7 +52,7 @@
 <main id="main">
   <div class="wrap">
     <div class="notice risk" role="note">
-      <p><b class="t">Use at your own risk.</b> TIDE has run on one FM-1, the fork owner's. It has not been tested widely. The FM-1 has a single copy of its firmware and no known rollback. A failed write can leave it dark, and then only a hardware recovery helps (see the <a href="https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/stable/docs/RECOVERY.md">recovery notes</a>). Back up first. No warranty.</p>
+      <p><b class="t">Use at your own risk.</b> TIDE has run on two FM-1s, both the fork owner's. It has not been tested widely. <b>A newer FM-1 (sold since autumn 2026)</b> needs the beta, 1.4.0-b24 or later: the stable 1.3.0 saves nothing on it and cannot be updated. The FM-1 has a single copy of its firmware and no known rollback. A failed write can leave it dark, and then only a hardware recovery helps (see the <a href="https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/stable/docs/RECOVERY.md">recovery notes</a>). Back up first. No warranty.</p>
     </div>
   </div>
 
@@ -62,19 +62,19 @@
       <p>The glide runs from A to B and back, never quite the same way twice. It is made for playing the FM-1 as a background: nothing has to be managed live, and a hand on the knob can take over at any time.</p>
       <div class="shots">
         <figure class="shot">
-          <img src="img/auto-tide.png" width="240" height="240" alt="The AUTO TIDE page of the FM-1 mid-glide: each part's steps stand in water that rises toward B, part 1 in sea glass above and part 2 in coral below; knob 1's line reads RISE TO B 10/16, MODE EVOLVE, TIME 16 bars, WAIT 2 bars." loading="lazy">
+          <img src="img/auto-tide.png" width="240" height="240" alt="The AUTO TIDE page of the FM-1 mid-glide: each part's steps stand in water that rises toward B, part 1 in pink above and part 2 in green below; knob 1's line reads RISE TO B 10/16, MODE EVOLVE, TIME 16 bars, WAIT 2 bars." loading="lazy">
           <figcaption><b>AUTO TIDE</b>Each part's steps stand in water: low at A, high at B. The glide's state is on knob 1's line; MODE, TIME and WAIT are on knobs 2 to 4.</figcaption>
         </figure>
         <figure class="shot">
-          <img src="img/tide-settings.png" width="240" height="240" alt="The TIDE SETTINGS page: STYLE DUB, MODE EVOLVE, TARGET BOTH, ARC RISE, KNOBS AUTO, AMOUNT 15 percent." loading="lazy">
+          <img src="img/tide-settings.png" width="240" height="240" alt="The TIDE SETTINGS page: STYLE DUB, MODE EVOLVE, ARC RISE, AMOUNT 15 percent, and two lines about the picked row." loading="lazy">
           <figcaption><b>TIDE SETTINGS</b>The style, the tide's mode, how far a new End B goes, live recording and the play mode.</figcaption>
         </figure>
         <figure class="shot">
-          <img src="img/morph.png" width="240" height="240" alt="The MORPH page while music plays: each part's sound drawn as live waves, part 1 in sea glass above and part 2 in coral below; knob 1's line reads MORPH 126 TO B 16/16; the footer shows both patches." loading="lazy">
-          <figcaption><b>MORPH</b>One part or both: each part's real sound as live waves, like an oscilloscope: a held note stands still, a chord beats; at rest the lines lie flat.</figcaption>
+          <img src="img/morph.png" width="240" height="240" alt="The first page with both parts selected, while music plays: BIG STAB, an FM6 sound, in pink above its glowing wave, SLOW TIDE, an ANALOG sound, in green above its own, and the knobs CUTOFF, DRIVE, DELAY and REVERB with each part's value." loading="lazy">
+          <figcaption><b>The first page</b>One part or both: each sound's name, its engine and the sound itself as live waves, like an oscilloscope: a held note stands still, a chord beats. The four knobs fit the sound.</figcaption>
         </figure>
       </div>
-      <p class="small">Screenshots from the <a href="emu/">web emulator</a>.</p>
+      <p class="small">Screenshots of the beta 1.4.0-b24, from the <a href="emu/">emulator</a>. The stable 1.3.0 has other colours, and its first page is called MORPH.</p>
 
       <h3>Two modes</h3>
       <ul class="plain">
@@ -94,8 +94,8 @@
       <ol class="steps">
         <li>Press <b>HOME</b> until <b>AUTO TIDE</b> shows.</li>
         <li>Pick a <b>MODE</b> (EVOLVE or TRAVEL) with knob 2, a trip length (<b>TIME</b>, in bars) with knob 3 and a rest at each end (<b>WAIT</b>) with knob 4. Turn <b>ALGORITHM</b> to the middle (LAYER, STEREO or DUEL) to glide both parts at once.</li>
-        <li>Twist <b>knob 1</b> right (to B) or left (to A). If the music is stopped, this starts PLAY; if it plays, the glide starts on the next bar.</li>
-        <li>Play over it. <b>STOP</b> pauses the glide and PLAY goes on from there. Twist knob 1 two detents while it glides and it stops where it is.</li>
+        <li>Hold <b>OCT+</b> and turn <b>knob 1</b> right (to B) or left (to A); on the stable 1.3.0 turn it without OCT+. If the music is stopped, this starts PLAY; if it plays, the glide starts on the next bar.</li>
+        <li>Play over it. <b>STOP</b> pauses the glide and PLAY goes on from there. Turn knob 1 two detents (without OCT+) while it glides and it stops where it is.</li>
       </ol>
       <p class="small">On the very first start TIDE comes up ready: multi M02 DUB CHORD with STYLE DUB (AUTO TIDE on EVOLVE, 16 bars, WAIT 2). Just press PLAY.</p>
     </div>
@@ -131,7 +131,7 @@
     <div class="wrap">
       <h2>More</h2>
       <ul class="links">
-        <li><a href="emu/">Web emulator<span>TIDE in your browser. Press HOME until AUTO TIDE, then twist KNOB 1.</span></a></li>
+        <li><a href="emu/">Web emulator<span>TIDE in your browser. Press HOME until AUTO TIDE, then hold OCT+ and turn KNOB 1.</span></a></li>
         <li><a href="https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/jam11/docs/TIDE_GUIDE.md">TIDE guide<span>Every TIDE page, control and value.</span></a></li>
         <li><a href="https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues">Report a TIDE problem<span>On this fork's issue page. Please do not send TIDE problems to the DUELL author.</span></a></li>
         <li><a href="https://github.com/pssdrnk-cmyk/DUELL-TIDE">Source code on GitHub<span>pssdrnk-cmyk/DUELL-TIDE, branch jam11 (the repository keeps its old name).</span></a></li>

@@ -16,7 +16,7 @@ This page describes the development line (the `1.4.0` betas). The stable `1.3.0`
 - It is made for playing the FM-1 as a **background**: set a tide going, then play your drum machine, bass or sampler over it. A hand on the knob can take over at any time.
 - 26 factory multis in genre order plus a blank one for playing live (M27 EMPTY), six STYLE presets (DUB, DEEP, MINIMAL, AMBIENT, PEAK, DRONE), a live view of the sound as waves.
 
-<p align="center"><img src="docs/tide/auto-tide-glide.gif" width="360" alt="The AUTO TIDE page during a glide to B and back, recorded from the emulator: each part's steps stand in water that rises toward B and falls back to A, and knob 1's line reads RISE TO B, RISE WAITING, RISE TO A"></p>
+<p align="center"><img src="docs/tide/auto-tide-glide.gif" width="360" alt="The AUTO TIDE page during a glide to B and back, recorded from the emulator: each part's steps stand in water, pink above and green below, that rises toward B and falls back to A, and knob 1's line reads STARTS NEXT BAR, RISE TO B, RISE WAITING, RISE TO A"></p>
 <p align="center"><em>AUTO TIDE during one glide to B and back, recorded from the firmware running in the emulator (TIME 2 bars so a round trip fits in a few seconds).</em></p>
 
 ## Start in 30 seconds
@@ -29,11 +29,11 @@ A fresh unit comes up ready: multi **M02 DUB CHORD**, AUTO TIDE on EVOLVE, both 
 
 ## How it works
 
-Each block says what a function does for you and which control to use. The pictures are the unit's own screen on `1.3.0`, shot from the web emulator with music playing; the first page, the colours of a new unit and the SAVE dialog have changed since. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
+Each block says what a function does for you and which control to use. The pictures are the unit's own screen on the beta `1.4.0-b24`, in the colours of a new unit (PINK MINT), shot from the emulator with the music playing (SAVE needs it stopped). On the stable `1.3.0` the first page, the colours and the SAVE dialog look different. The details of every row are in the [TIDE guide](docs/TIDE_GUIDE.md).
 
 ### AUTO TIDE: the glide
 
-<img align="right" src="docs/tide/auto-tide.png" width="240" alt="AUTO TIDE, the water page, mid-glide: part 1's steps in sea glass above and part 2's in coral below, each standing in water that is rising toward B; knob 1's line shows the A-B rail and RISE TO B 10/16, and MODE EVOLVE, TIME 16 BARS and WAIT 2 BARS are under the water">
+<img align="right" src="docs/tide/auto-tide.png" width="240" alt="AUTO TIDE, the water page, mid-glide: part 1's steps in pink above and part 2's in green below, each standing in water that is rising toward B; knob 1's line shows the A-B rail and RISE TO B 10/16, and MODE EVOLVE, TIME 16 BARS and WAIT 2 BARS are under the water">
 
 AUTO TIDE moves the sound from A to B and back, bar by bar, while the music plays; the patterns play as stored. It is the page you live on, and it looks like a tide.
 - **What you see:** each part's steps stand in water, part 1 above and part 2 below, each in its own colour. The water is **low at A and high at B** and rises and falls as the glide goes. While the tide waits at an end (WAIT) the water rolls slowly in moonlight; armed (waiting for PLAY) it holds still, dashed; stopped it holds still and dim.
@@ -46,7 +46,7 @@ More: [AUTO TIDE in the guide](docs/TIDE_GUIDE.md#2-auto-tide-the-page-you-live-
 
 ### TIDE SETTINGS: set and forget
 
-<img align="right" src="docs/tide/tide-settings.png" width="240" alt="TIDE SETTINGS: STYLE DUB, MODE EVOLVE and ARC RISE, with two lines about the picked row (STYLE) and OCT- OCT+ CHANGE THE VALUE under the list">
+<img align="right" src="docs/tide/tide-settings.png" width="240" alt="TIDE SETTINGS: STYLE DUB, MODE EVOLVE, ARC RISE and AMOUNT 15 %, with two lines about the picked row (STYLE) and OCT- OCT+ CHANGE THE VALUE under the list">
 
 How the tide behaves. **Knob 1** picks a row, **OCT+** and **OCT-** change its value (knobs 2 to 4 turn it too). A value that does nothing in the present setup is dim. The rows:
 - **STYLE:** one pick for the whole feel: DUB, DEEP, MINIMAL, AMBIENT, PEAK or DRONE. It sets MODE, TIME, WAIT and ARC and how a trip breathes. Changing any of those by hand makes it CUSTOM.
@@ -59,9 +59,9 @@ More: [TIDE SETTINGS in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-fo
 
 ### The first page: the sound
 
-<img align="right" src="docs/tide/morph.png" width="240" alt="The first page as it was on 1.3.0, called MORPH, while music plays: each part's live sound as waves, part 1 in sea glass above and part 2 in coral below; knob 1's line shows the A-B rail and TO B 16/16, and the footer shows SND, FDBK and TIME">
+<img align="right" src="docs/tide/morph.png" width="240" alt="The first page with both parts selected, while music plays: BIG STAB, an FM6 sound, in pink above its glowing wave and SLOW TIDE, an ANALOG sound, in green above its own; below, the four knobs CUTOFF, DRIVE, DELAY and REVERB with each part's value">
 
-HOME's first page is the sound you hear: its name in large letters, its engine, and the sound itself as glowing waves, like an oscilloscope: a held note stands still, a chord beats. The **four knobs** belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB. With both parts selected they are CUTOFF, DRIVE, DELAY and REVERB and move both. (The picture shows this page on `1.3.0`.)
+HOME's first page is the sound you hear: its name in large letters, its engine, and the sound itself as glowing waves, like an oscilloscope: a held note stands still, a chord beats. The **four knobs** belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB. With both parts selected they are CUTOFF, DRIVE, DELAY and REVERB and move both.
 - **Hold OCT+ and click knob 1:** End B becomes a new random roll.
 - **Hold OCT- and turn a knob:** that value goes back to how the sound was loaded.
 - MORPH by hand is knob 1 of AUTO TIDE. **Hold SAVE** saves the patch.
@@ -70,7 +70,7 @@ More: [the first page in the guide](docs/TIDE_GUIDE.md#1-sound-the-first-page).<
 
 ### Multis and parts
 
-<img align="right" src="docs/tide/multis.png" width="240" alt="The MULTIS page with M03 DUB MINIMAL picked: the list, and below it both parts' sounds with their first 16 steps">
+<img align="right" src="docs/tide/multis.png" width="240" alt="The MULTIS page with M03 DUB MINIMAL picked and M02 marked as the one that plays: the list, and below it both parts' sounds with their first 16 steps">
 
 The FM-1 has two **parts**, each a sound with its own pattern. A **multi** holds both parts, their effects, arps, patterns, mode and morph settings. There are 26 factory multis, in genre order (dub, house, techno, acid, electro, ambient, and two drones), and a blank one after them, **M27 EMPTY**, for playing live. You can save over the factory multis.
 - **Load one:** short-press **SAVE** and pick **MULTIS** (SELECT moves between the SAVE pages), turn **knob 1** to the multi, press **OCT+**. The preview shows both parts' sounds and their first 16 steps before you load.
@@ -107,17 +107,17 @@ More: [REC in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-forget).
 
 ### Saving
 
-<img align="right" src="docs/tide/save.png" width="240" alt="The SAVE confirm dialog: OVERWRITE BOTH PATCHES? #80 + #131, with OCT- NO and OCT+ YES">
+<img align="right" src="docs/tide/save.png" width="240" alt="The SAVE question with both parts selected: SAVE BOTH SOUNDS? U26 + U27, with OCT- NO and OCT+ YES">
 
 **Hold SAVE** on a page to save what it edits: a patch, a pattern or a multi; the dialog says where it goes, **OCT+** says yes, **OCT-** no, knob 1 picks another place. A sound that began as a factory sound becomes a new one of yours, U26 and on; the factory sound stays. A short press opens the SAVE page you used last (from a sequencer page PATTERNS); SELECT moves between PATCHES, PATTERNS and MULTIS. Saving a patch or a multi needs the transport stopped; a pattern does not. SAVE keeps the sound as you loaded it, not the one TRAVEL moved it to: to keep what you hear, use KEEP first. The 188 factory sounds are #1 to #188, up to 150 of yours come after them as U1, U2 and so on ([all numbers](docs/PATCH_NUMBERS.md)). [Back up](docs/RECOVERY.md) before you update.<br clear="right">
 
 ## Install
 
-**Stable: [`1.3.0`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.3.0)** (branch [`stable`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/tree/stable); played and validated on the fork owner's unit). **Beta:** [`1.4.0-b6`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.4.0-b6). [Which is which, and building it yourself](docs/BUILDS.md).
+**Stable: [`1.3.0`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.3.0)** (branch [`stable`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/tree/stable); played and validated on the fork owner's unit). **Beta:** [`1.4.0-b24`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.4.0-b24), under test. [Which is which, and building it yourself](docs/BUILDS.md).
 
 Use the **installer page** (Chrome or Edge): <https://pssdrnk-cmyk.github.io/DUELL-TIDE/install/>. It offers both channels, saves a backup of the unit first, then writes the package. Use a **data** USB cable straight into the computer (no hub). Steps, the checklist and the way back: [docs/INSTALL.md](docs/INSTALL.md).
 
-> **Use at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. Newer FM-1 units (another flash chip, sold since autumn 2026) must not get `1.4.0-b6` or earlier, so neither published build ([KNOWN_ISSUES](docs/KNOWN_ISSUES.md)). The FM-1 has a single copy of its firmware and no known rollback; a failed write can leave it dark, and then only a hardware recovery helps ([docs/RECOVERY.md](docs/RECOVERY.md)). [Back up first](docs/RECOVERY.md). No warranty.
+> **Use at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. **Newer FM-1 units** (sold since autumn 2026) need the beta `1.4.0-b24`: it runs on the one it was tried on. `1.4.0-b6` and earlier, the stable `1.3.0` too, must not go on such a unit: they save nothing there and cannot be updated ([KNOWN_ISSUES](docs/KNOWN_ISSUES.md)). The FM-1 has a single copy of its firmware and no known rollback; a failed write can leave it dark, and then only a hardware recovery helps ([docs/RECOVERY.md](docs/RECOVERY.md)). [Back up first](docs/RECOVERY.md). No warranty.
 
 > **TIDE is by pssdrnk, not by OSCILL/R.** The links on OSCILL/R's site (installer, emulator, editor, releases) install and show plain DUELL, not TIDE. Please send TIDE problems to this fork's [issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues), not to the DUELL author.
 
