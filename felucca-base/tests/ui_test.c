@@ -4924,6 +4924,7 @@ static int test_page_words(void)
 {
     int bad = 0, ok;
     uint32_t i;
+    uint16_t rw[EV_ROWS];
     ui_power_on();                                  /* a header message stays for a time that fits its length */
     ui_message("LOCK ADDED");
     ok = ui.msg_t == 40u;
@@ -4993,6 +4994,18 @@ static int test_page_words(void)
     frames(600);
     press(B_EDIT);
     bad += check("PARAMETER LOCKS: the first row says [OCT+] CLEAR, a lock [EDIT] DELETE (and EDIT deletes it), the second row is called QUANTIZE", ok && !motion_count(TSEL));
+    TSEL->step[0].time = ST_NOTE;
+    TSEL->step[0].n = 1;
+    TSEL->step[0].note[0] = 60;
+    ev_sput(&TSEL->step[0], EVK_CHANCE, 50);
+    ev_follow(EVC(EVK_CHANCE, 0));
+    frames(64);
+    ok = ev_cur(rw, 0) == EVC(EVK_CHANCE, 0) && rows_has(28, 50, "DELETE");
+    ui.ev_vel = 1;
+    ev_follow(EVC(EVK_VEL, 0));
+    frames(64);
+    ok &= ev_cur(rw, 0) == EVC(EVK_VEL, 0) && !rows_has(28, 50, "DELETE");
+    bad += check("..a step's CHANCE says [EDIT] DELETE too, a VEL does not (EDIT puts it back to 96, the row stays)", ok);
     return bad;
 }
 static int test_load_undo(void)

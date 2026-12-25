@@ -370,7 +370,8 @@ static void cols_events(char *val)
         fmt_int(val, (int32_t)r - 1);
         str_cpy(val + str_len(val), "/", 4);
         fmt_int(val + str_len(val), (int32_t)n - 3);
-        ev_says("[EDIT] DELETE");
+        if (k != EVK_VEL)                          /* (EDIT puts a VEL back to 96, its row stays) */
+            ev_says("[EDIT] DELETE");
     }
     step = ev_step_of(c);
     id = k == EVK_REC ? MOTION_TID(&motion.event[c & 0xFFu]) : k == EVK_ADD ? ui.ev_id :
