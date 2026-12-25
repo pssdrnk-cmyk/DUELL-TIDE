@@ -4,6 +4,8 @@
  *   build/host/overflow_test [SEED0 SEEDS STEPS]        (with arguments: only the random play)
  * 1. PART MIX  a part's block as loud as eight notes at velocity 127 with PATCH LEVEL and MIXER LEVEL 127 make it (and twice that): left and right are the block times the pan gains in every loop of the
  *              mix: the plain one, the moving PAN's, the ramp of LEVEL and PAN, SPREAD's and SPREAD's ramp.
+ *              EQ: the same loud block through three EQ bands at +12 dB on top of each other (up to four times what the level's product takes): every loop keeps its sign and its size, also with
+ *              the level on its way down.
  * 2. FILTER 2  the low-pass it starts from follows its first sample up to four voices' full scale and stays there above it.
  * 3. METER     LOW / MID / HIGH of the MIXER on a full-scale 100 Hz square: the split's two low-passes against the same filters in 64 bits.
  * 4. PLAY      random playing of the whole instrument from fixed seeds: keys, knobs, buttons, pages, MIDI, program changes, engines, modes, the clock, saving and loading. (The object-size check is off: it
@@ -114,6 +116,82 @@ static void t_mix(void)
             }
         }
         snprintf(what, sizeof what, "part mix, %s: peaks of 150000, 620000 and 1200000: samples that are not the block times the pan gain: %u", LN[loop], wrong);
+        ck(what, wrong == 0);
+    }
+}
+
+/* a loud square through the EQ at its loudest, then through each loop: left holds the EQ's block times the level up to the largest 32-bit product (LV4_TOP), no sample has the other sign */
+static void t_eqlevel(void)
+{
+    static const char *const LN[5] = {"plain", "PAN moving", "PATCH LEVEL coming down", "SPREAD", "SPREAD, PATCH LEVEL coming down"};
+    static blockstate_t bs;
+    static mixpart_t m;
+    track_t *t = &trk[0];
+    uint32_t loop, b, i;
+    char what[200];
+    for (loop = 0; loop < 5u; loop++) {
+        uint32_t wrong = 0, over = 0, w = 0;
+        int32_t top = 0;
+        ui_power_on();
+        memset(eqs, 0, sizeof eqs);
+        memset(&bs, 0, sizeof bs);
+        bs.snd_st = SND_ON;
+        m.t = t, m.acc = &pacc[0], m.scr = &pscr[0], m.bs = &bs, m.n = CTL, m.pp = 0, m.fxm = PFX_SKIP, m.pq = 0;
+        mx_ok[0] = 0, pan_gv[0] = 0, sp_ok[0] = 0, sp_go[0] = 0;
+        t->p[P_CHOR] = t->p[P_DLY] = t->p[P_REV] = 0;
+        t->p[P_TRIM] = 127, t->p[P_LEVEL] = 112;
+        t->p[P_SPRD] = loop >= 3u ? 127 : 0;
+        t->p[P_EQLG] = t->p[P_EQMG] = t->p[P_EQHG] = 12;
+        t->p[P_EQLF] = 24, t->p[P_EQMF] = -6, t->p[P_EQMQ] = -12, t->p[P_EQHF] = -24;
+        for (b = 0; b < 40u; b++) {
+            int32_t l0 = part_lvl(t), l1;
+            if (loop == 2u || loop == 4u)
+                t->p[P_TRIM] = b & 1u ? 60 : 127;
+            l1 = part_lvl(t);
+            for (i = 0; i < CTL; i++, w++)
+                pscr[0].buf[i] = w / 40u & 1u ? 250000 : -250000, pscr[0].sbuf[i] = pscr[0].buf[i];
+            m.b = pscr[0].buf;
+            if (loop < 3u) {
+                track_eq(t, m.b, CTL, 0u);
+                m.pan_mv = loop == 1u;
+                if (loop == 1u)                                 /* the block before stood a little to the left */
+                    pan_gv[0] = 1, pan_g[0][0] = 4096, pan_g[0][1] = 4090;
+                mx_ok[0] = loop == 2u && b;
+                part_mix(&m);
+            } else {                                            /* (all of it is the left half, so the side is the block again; its own stages run the EQ) */
+                spread_run(&m, PFX_RUN, 0);
+                spread_post(0, CTL, &bs);
+            }
+            memcpy(mb, m.b, sizeof mb);
+            for (i = 0; i < CTL; i++) {
+                double lo = mb[i] * (double)(l0 < l1 ? l0 : l1) / 4096.0, hi = mb[i] * (double)(l0 < l1 ? l1 : l0) / 4096.0, x = m.acc->l[i];
+                int32_t a = abs(m.acc->l[i]) > abs(m.acc->r[i]) ? abs(m.acc->l[i]) : abs(m.acc->r[i]);
+                if (mb[i] < 0) { double q = lo; lo = hi, hi = q; }
+                lo = lo < -(double)LV4_TOP ? -(double)LV4_TOP : lo > LV4_TOP ? LV4_TOP : lo, hi = hi > LV4_TOP ? LV4_TOP : hi < -(double)LV4_TOP ? -(double)LV4_TOP : hi;
+                wrong += x < lo - 1500 || x > hi + 1500;         /* (1500: the level's rounding to a quarter, 0.07 %; SPREAD: sum and side are the same block, so left holds all of it) */
+                over += a > LV4_TOP + 1;
+                top = a > top ? a : top;
+            }
+        }
+        snprintf(what, sizeof what, "EQ at +12 dB three times under a loud chord, %s: %u samples with a wrong value, %u past the limit; peak %d (1000000 .. %d)", LN[loop], wrong, over, top, LV4_TOP);
+        ck(what, !wrong && !over && top > 1000000);
+    }
+    memset(eqs, 0, sizeof eqs);                              /* (nothing of it rings on into the checks after) */
+    {                                                        /* the other part's DUCK follows such a block: its key goes up at every level */
+        uint32_t tr, lv, wrong = 0;
+        ui_power_on();
+        trk[1].p[P_DKSRC] = 1;
+        for (tr = 100; tr < 128u; tr++)
+            for (lv = 100; lv < 128u; lv++) {
+                t->p[P_TRIM] = (int16_t)tr, t->p[P_LEVEL] = (int16_t)lv;
+                for (i = 0; i < CTL; i++)
+                    mb[i] = i & 1u ? 2000000 : -2000000;
+                duck_st[0].key = 0;
+                duck_part(t, mb, CTL, &bs);
+                wrong += duck_st[0].key <= 0;
+            }
+        memset(&duck_st, 0, sizeof duck_st);
+        snprintf(what, sizeof what, "the DUCK's key from a block of 2000000 out of the EQ, PATCH LEVEL and LEVEL 100 .. 127: %u of 784 do not rise", wrong);
         ck(what, wrong == 0);
     }
 }
@@ -322,6 +400,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2) {
         t_mix();
+        t_eqlevel();
         t_f2start();
         t_meter();
     }
