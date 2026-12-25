@@ -40,7 +40,8 @@ static void stab_render(uint32_t md, uint32_t note, const int32_t *q, uint32_t n
     uint32_t f0 = pitch_inc(note * 16u > 2047u ? 2047u : note * 16u), i, k, fs[PX_NSYMP];
     int32_t y[CTL], ax[CTL];
     memset(r, 0, sizeof *r);
-    phys_reset(&S, md, 0x2468ACEu + note);
+    static uint8_t live;                             /* (the slot's flag byte: eng_phys.c phys_head_t) */
+    phys_reset(&S, &live, md, 0x2468ACEu + note);
     if (md == PM_STRING || md == PM_SYMP) {
         S.s.trig = 1;
     } else {

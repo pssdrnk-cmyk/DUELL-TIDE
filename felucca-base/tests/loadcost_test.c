@@ -16,7 +16,7 @@
  * reverb switch, the M15 load and the mode changes (each: extra, half and irq-off under a limit). LOADCOST_FULL=1 prints the whole
  * table (all sounds of all 12 engines, M03..M06 (M01..M04 before 0.2.13) M13..M16, 5 reverbs, 8 inserts, EQ, ducker, delay / chorus, morph, modes);
  * `loadcost_test trace mode 0 1 | multi 13 14 | roll 1 | rev 2 3 | patch 9 2` prints every block of one case.
- * Needs macOS (proc_pid_rusage); elsewhere it reports and passes.
+ * Needs macOS (proc_pid_rusage); elsewhere it prints SKIP.
  *   build/host/loadcost_test         (DUELL/host_tests.sh "loadcost") */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
@@ -634,7 +634,7 @@ int main(int argc, char **argv)
     int i;
     (void)argv;
     if (!instr_now()) {
-        printf("loadcost: no instruction counter on this host: skipped\n");
+        printf("SKIP loadcost: no instruction counter on this host (macOS only): no cost was measured\n");
         return 0;
     }
     a = instr_now();
