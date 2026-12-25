@@ -796,6 +796,10 @@ static int autosave_boot(int allowed)
 {
     int rc = 0;
 #if FELUCCA_FLASH
+#ifdef STY_N                                         /* (ui_knob.c and tide_ui.c; some host tests are built without them) */
+    morph_settings();                                /* the MORPH's settings bytes first, on every start: their first read rolls End B (ui_knob.c). In the main loop it would roll over
+                                                      * the one restored here, or, with nothing restored, count as a change: the power-on sounds written over the music stored */
+#endif
     if (flash_ok && allowed && !(ui_prefs & PREF_RESTORE_OFF)) {
         int n;
         uint32_t mu;
@@ -804,9 +808,6 @@ static int autosave_boot(int allowed)
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
             proj_bound(&proj_scratch);
             mu = proj_scratch.mu;
-#ifdef STY_N                                         /* (ui_knob.c and tide_ui.c; some host tests are built without them) */
-            morph_settings();                        /* the MORPH's settings bytes first: their first read rolls End B (ui_knob.c), in the main loop it would roll over the one restored here */
-#endif
             if (!project_restore_runtime(&proj_scratch)) {
                 ui_message("RESTORED");
                 rc = 1;

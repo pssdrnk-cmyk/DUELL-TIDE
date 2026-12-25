@@ -809,8 +809,8 @@ static void am_run(uint32_t ms)                      /* the main loop for ms: a 
 }
 static void am_off(void)                             /* the power goes: every RAM value the restore could find by accident */
 {
-    ui_power_on();
     memset(fm6_patch, 0, sizeof fm6_patch);
+    ui_power_on();                                   /* (after it: the power-on sounds bring their FM6 patch, as main.c felucca_init loads them) */
     memset(&settings, 0, sizeof settings);
     memset(&persist_saved, 0, sizeof persist_saved);
     memset(&as, 0, sizeof as);
@@ -1132,6 +1132,12 @@ static void autosave_multi(void)
     am_on(0);
     am_run(1000u);
     ck("after a crash (autosave_boot(0)): nothing restored, no number", !am_restored && proj_cur == PROJ_NO_SLOT && song.g[G_SLOT] == 1 && !tide_mu[0]);
+    am_run(300000u);
+    ck("  .. left alone for 5 minutes: nothing is written over the music stored before it", !as.writes && !as.wrote);
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("  .. the next normal start: the music of before the crash, with its number (M03)", am_restored && proj_cur == 2u && str_eq(proj_name, MULTI_NAME[2]) && trk[0].preset == mu_vp[2][0][1] && tide_mu[0] == df_of(2u) + 1u);
     memcpy(nor, snap, sizeof nor);
     am_off();
     am_on(1);
@@ -1156,6 +1162,11 @@ static void autosave_multi(void)
     am_on(1);
     am_run(1000u);
     ck("a damaged autosave: nothing restored, no number", !am_restored && proj_cur == PROJ_NO_SLOT);
+    am_run(300000u);
+    ck("  .. and nothing written until the music changes", !as.writes);
+    am_load(8u);
+    am_run(75000u);
+    ck("  .. then it is, over the damaged one", as.writes == 1u && am_byte() == 9u);
     /* the editor's music backup is the same record: its restore takes no number (editor_backup.c ed_bk_commit's calls) */
     memcpy(nor, snap, sizeof nor);
     am_off();
