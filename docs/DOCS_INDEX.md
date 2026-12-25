@@ -64,7 +64,7 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 | [docs/JAM11_TEST_BASELINE.md](JAM11_TEST_BASELINE.md) | contributor, maintainer | reference | The host-test results at named checkpoints. |
 | [docs/BUDGET_HONEST.md](BUDGET_HONEST.md) | contributor | reference | What the NOTES budget's figures rest on, and what only the unit can confirm. |
 | [soundlab/README.md](../felucca-base/tools/soundlab/README.md), [METRICS.md](../felucca-base/tools/soundlab/METRICS.md) | contributor | current | The sound-check tool and its figures. |
-| [soundlab atlas](../felucca-base/tools/soundlab/atlas/INDEX.md) | contributor | reference | The measured profile of every factory sound, multi and pattern (written by the tool). |
+| [soundlab atlas](../felucca-base/tools/soundlab/atlas/INDEX.md) | contributor | reference | The measured profile of the factory patterns, 171 of the 188 factory sounds and 24 of the 26 multis (written by the tool, which stops at those two numbers: `NSOUNDS` and `build_multis` in `atlas.py`). |
 | [DEADPARAMS.md](../felucca-base/tools/soundlab/DEADPARAMS.md), [INVENTORY.md](../felucca-base/tools/soundlab/INVENTORY.md), [REPRODUCE.md](../felucca-base/tools/soundlab/REPRODUCE.md) | contributor | historical | Records of the sound-check work. |
 | [docs/JAM11_SOUND_REFERENCES.md](JAM11_SOUND_REFERENCES.md) | contributor | reference | How the sound reference hashes were re-based for DUELL 1.1. |
 | [docs/MIDI_MAP_ENGINE.md](MIDI_MAP_ENGINE.md) | contributor | reference | How the MIDI map table and MIDI LEARN work in the code. |
