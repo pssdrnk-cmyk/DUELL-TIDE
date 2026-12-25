@@ -311,12 +311,12 @@ jobs:
         env:
           REQUIRE_CHROME: "1"     # (rollbrowser, sliders, editorjson: a missing browser fails, it no longer reports PASS)
         run: |
-          # Deal: host_tests.sh's own default list (emu needs ~/emsdk: not here) split over the 8 machines by each group's time (the table: the quickest run of the group in four recent CI runs, seconds;
+          # Deal: host_tests.sh's own default list (emu needs ~/emsdk: not here) split over the 8 machines by each group's time (the table: the group's time in a recent full CI run, seconds;
           # a group not in it counts 8). tcmeas times two cores against each other and took 5 to 13 minutes next to other groups: it has a machine to itself. The others go, longest first, to the machine
           # whose finish (its groups on 3 at a time) grows least. Every machine works out the same split from the same list, so each group runs exactly once (the assert in the script fails the job if not).
           groups=$(SHARD=${{ matrix.shard }} python3 - <<'PY'
           import os, re
-          T = "tcmeas:312 editorjson:288 twocore:181 tideroles:148 productcfg:110 tidebuild:105 perflevelmut:104 stophang:100 ubsanrender:99 twin:78 editb:77 handskip:69 fuzz:67 tidesteps:57 movecost:55 tidemotif:51 velaccent:45 tidecontrols:42 benchrun:41 ui:40 take:39 inherited:39 partindep:38 perform:37 silentskip:37 benchaudio:37 liverec:37 subcyc:37 sounds:36 answer:35 tideturns:34 tidejrnyfamily:33 uitruth:32 fm6liveol:30 tidedialogue:30 tidecrossings:29 sliders:29 audiopolish:29 xbmut:28 tidejrnymemory:27 midimapmut:27 shimmer:26 f36:26 perflevel:26 panic:25 tidekeep:25"
+          T = "undo:15"
           W = {k: int(v) for k, v in (x.split(":") for x in T.split())}
           ALONE, SHARDS, SLOTS, DEFAULT = ("tcmeas",), 8, 3, 8
           m = re.search(r'^want="\$\{\*:-([^"]*)}"$', open("host_tests.sh").read(), re.M)
