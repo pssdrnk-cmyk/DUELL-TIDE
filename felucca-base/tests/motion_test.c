@@ -809,11 +809,13 @@ static int knob_lock_step(void)
     song.rec = 0;
     return bad;
 }
-/* KNOB 3 on a lock's row: every parameter of the list to the right and back again, the ones past the 127 P_ ids too (SUB LEVEL, PITCH, the bus values): it stops at the list's ends only, before the step fields */
+/* KNOB 3 on a lock's row: every parameter of the list to the right and back again, the ones past the 127 P_ ids too (SUB LEVEL, PITCH, the bus values): it stops at the list's ends only, before the step fields.
+ * KNOB 4 at each of them: a detent moves the value by one */
 static int lock_knob3(void)
 {
     int bad = 0;
-    uint32_t d, i, id, from, was, n, want, over;
+    uint32_t d, i, id, from, was, n, want, over, still;
+    int v, w;
     track_t *t;
     char s[160];
     ui_power_on();
@@ -836,15 +838,28 @@ static int lock_knob3(void)
         go_page(GR_EVENTS);
         frame();
         ev_follow(EVC(EVK_REC, 0));
-        for (n = 1; n < 100u; n++) {
+        for (n = 1, still = 0; n < 100u; n++) {
             was = MOTION_TID(&motion.event[0]);
+            v = motion.event[0].value;
+            w = v < lock_desc(t, was)->max ? 1 : -1;
+            turn(EN_K4, w);
+            still += motion.event[0].value != v + w;
             turn(EN_K3, d ? -1 : 1);
             if (MOTION_TID(&motion.event[0]) == was)
                 break;
         }
         snprintf(s, sizeof s, "KNOB 3 on a lock's row, to the %s: all %u parameters of the list, %u of them past the P_ ids (reached %u)", d ? "left" : "right", (unsigned)want, (unsigned)over, (unsigned)n);
         bad += check(s, n == want && over > 1u && motion_count(t) == 1u && motion_lock_count(t) == 1u);
+        snprintf(s, sizeof s, "  .. KNOB 4, one detent at each of them: the value moves by one (%u do not)", (unsigned)still);
+        bad += check(s, !still);
     }
+    motion_clear(t);
+    (void)motion_set_lock(t, 4, MOTION_VBASE + MD_PITCH, 24);
+    frame();
+    ev_follow(EVC(EVK_REC, 0));
+    turn(EN_K4, 1);
+    snprintf(s, sizeof s, "  .. a lock on PITCH at +24, KNOB 4 a detent to the right: +25 (%d)", motion.event[0].value);
+    bad += check(s, motion.event[0].value == 25);
     motion_clear(t);
     return bad;
 }

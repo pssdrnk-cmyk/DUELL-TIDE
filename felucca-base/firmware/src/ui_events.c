@@ -420,7 +420,7 @@ static void ev_knob(uint32_t slot, int32_t s)
         (void)motion_move(t, i, step, to, motion_base_value(t, to));
         ui.ev_id = (uint8_t)to;
     } else {                                            /* the value */
-        d = track_desc(t, id);
+        d = lock_desc(t, id);                           /* (PITCH, the bus values: an amount) */
         s = accel(EN_K1 + slot, s, d->fmt == F_ENUM ? 0 : d->max - d->min);
         motion_undo_take(t, 0x200u | slot | i << 4);   /* (a knob turned on, this record) */
         (void)motion_move(t, i, step, id, (int16_t)param_turn(d, e->value, s));
