@@ -1051,7 +1051,7 @@ static void t_loaded(void)
             tide_count(&b, tide_n, &tide_parts, &tide_valley);
             nl++;
         }
-    for (s = 1; s <= MU_SLOTS; s++) {                   /* and the factory multis (MODE RECALL; the reference hash: M17, M18 are in the other sweeps here) */
+    for (s = 1; s <= MU_SLOTS; s++) {                   /* and the factory multis (MODE RECALL) */
         load_multi(s - 1u);
         spin(40);                                       /* (the parts' engines settle: before that the morph is stale and not charged at all) */
         nm += (mph[0].nid || mph[0].fnid) && (mph[1].nid || mph[1].fnid) && !morph_stale(&trk[0], &mph[0]) && !morph_stale(&trk[1], &mph[1]);

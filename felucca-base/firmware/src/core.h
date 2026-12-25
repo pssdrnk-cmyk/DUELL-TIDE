@@ -246,7 +246,7 @@ enum {                          /* global parameters */
  * value reads 0, params.c PFREE) and the EQ follows its three gains (a band at 0 dB is not run, fx.c track_eq). Editor: one BYPASS sets the gains to 0 dB and brings them back */
 /* BASS MONO is a SOUND setting, the page MASTER's (GLO family, after SHIMMER; no MENU row). Every global id is used, so it has the pseudo id
  * G_BM = G_COUNT: not a stored global (the project and multi formats keep G_COUNT 27 and their size), it lives in song.bm and is stored in a spare byte of the
- * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (fx.c BM_HZ: 40 .. 400 Hz). The page machinery (params.c page_desc, GP)
+ * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (BM_HZ below: 40 .. 400 Hz). The page machinery (params.c page_desc, GP)
  * treats it as a global parameter; the editor reaches it as MENU setting id 33 (editor_menu.c) */
 #define G_BM G_COUNT
 #define BM_N 11u

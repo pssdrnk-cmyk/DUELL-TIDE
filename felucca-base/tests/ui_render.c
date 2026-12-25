@@ -15,7 +15,7 @@
  * GREY: every pixel of every screen is RGB565 gray (R = B, G = 2 R). MONO (black and white, blended per channel):
  * every pixel is neutral (R = B, G within 2 of 2 R).
  * MENU > STYLE LINE: every screen again in every palette, the same lint; a text or icon on a divider
- * (ui_draw.c lcd_rule, GFX_HOOK_RULE: the rules between the strips; cv_rule's are cells) is a finding too.
+ * (GFX_HOOK_RULE: the rules between the strips; cv_rule's are cells; no drawing calls the hook today) is a finding too.
  * Rolling digits: every frame of a header BPM roll and a card roll, up and down, in every palette (lint, GREY, MONO).
  * FM6 charts (ui_graph.c graph_fm6, its parts through FM6_CHART_HOOK), every algorithm and every chart drawn: no two
  * operator boxes overlapping or touching, no route, loop, bus or label inside a box or touching one it does not
@@ -192,7 +192,7 @@ static void hk_cell(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 }
 static void hk_blit(uint32_t x, uint32_t y, uint32_t r0, uint32_t w, uint32_t h);
 static void hk_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h);
-/* STYLE LINE: the dividers drawn on the screen (ui_draw.c lcd_rule) while no later blit or fill covers them */
+/* STYLE LINE: the dividers drawn on the screen (GFX_HOOK_RULE) while no later blit or fill covers them */
 static int16_t rules[32][4];
 static uint32_t nrules;
 static void hk_rule(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
@@ -275,7 +275,7 @@ static void cs_hook(const char *v, const char *u)
     for (i = 0; i < cs_n && strcmp(cs_seen[i], b); i++) ;
     if (i == cs_n) { if (cs_n < 64u) snprintf(cs_seen[cs_n++], 16, "%s", b); else cs_more++; }
 }
-/* item 114: the template-1 labels that do not fit their card (ui_draw.c card_t1_paint cuts them at the card's edge, never shortens or ellipsises them): distinct (screen, knob, label), the width the
+/* item 114: the template-1 labels that do not fit their card (ui_draw.c card_paint cuts them at the card's edge, never shortens or ellipsises them): distinct (screen, knob, label), the width the
  * label needs and the room it has; listed in the report under "LABELS CUT" */
 static struct { char scr[40], lab[32]; uint32_t k; int32_t need, room; } cl_seen[8000];
 static uint32_t cl_n, cl_more;
@@ -1085,8 +1085,7 @@ static void setup(int s)
     case S_SONG_LANES_PLAYING: pslot_scene(5); break;
     case S_SONG_LANES_SILENT: pslot_scene(3); break;
     case S_SONG_PICTURES: pslot_scene(4); break;
-    /* 1.2: the header's slot letter (ui_draw.c head_slot): "1 A" (PROJECT A loaded; another track armed: the REC mark
-     * outlined after it); "1 A*" edited since, armed (the REC mark after it) */
+    /* 1.2: HOME after PROJECT A is loaded, another track armed; then edited since and armed (no header shows a slot letter now) */
     case S_HEAD_SLOT: song.playing = 0; project_save(0); project_load(0); song.rec = 1u << ((song.sel + 1u) % NTRK); go_home(); ui.msg_t = 0; break;
     case S_HEAD_SLOT_EDITED:
         song.playing = 0; project_save(0); project_load(0); TSEL->step[3].note[0] = 70; TSEL->step[3].n = 1;

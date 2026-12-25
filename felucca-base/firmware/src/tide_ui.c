@@ -501,7 +501,7 @@ static int tide_taken(uint32_t k, uint32_t e, uint32_t j)   /* 1: the other part
  * OTHER, a user record's catch-all, too: a texture is the quietest place for a sound that says nothing of its role) and NOISE
  * (the one-shot FX: pings, sweeps, bursts). Every category is mapped here; a new one stops the build until it is placed (a category
  * past the table counts as HARMONIC). A factory FX sound is TEXT only with the DSF_TEXT flag (duell_sounds.py text=True; C3 of
- * TIDE_ROLES_AND_MULTIS_SPEC.md, D39: a hidden flag, no PATCHES category); a USER record has no flag, so its FX reads as NOISE */
+ * the TIDE roles spec, D39: a hidden flag, no PATCHES category); a USER record has no flag, so its FX reads as NOISE */
 enum { FAM_HARM, FAM_BASS, FAM_LEAD, FAM_PERC, FAM_TEXT, FAM_NOISE, FAM_N };
 static const uint8_t JFAM[CAT_N] = {
     [CAT_NONE] = FAM_HARM, [CAT_BASS] = FAM_BASS, [CAT_LEAD] = FAM_LEAD, [CAT_PAD] = FAM_HARM, [CAT_PLUCK] = FAM_LEAD,
@@ -547,7 +547,7 @@ static void jh_push(uint32_t k, uint32_t c)
 {
     jh[k][3] = jh[k][2], jh[k][2] = jh[k][1], jh[k][1] = jh[k][0], jh[k][0] = (uint8_t)(c + 1u);
 }
-/* a sound's attack class from its ATK and SUS: 2 PAD (ATK 60 or more), 1 STAB (SUS 20 or less), 0 KEYS (C2 of TIDE_ROLES_AND_MULTIS_SPEC.md) */
+/* a sound's attack class from its ATK and SUS: 2 PAD (ATK 60 or more), 1 STAB (SUS 20 or less), 0 KEYS (C2 of the TIDE roles spec) */
 static uint32_t tide_cls(int32_t atk, int32_t sus) { return atk >= 60 ? 2u : sus <= 20 ? 1u : 0u; }
 /* JOURNEY travels to sounds near the part's Original in level and colour as they play in their
  * class's pattern (jrny_ctx.h, measured by tests/jrny_ctx.c: a byte a sound, its level in dB << 3 | its brightness in octaves). Of the
@@ -942,7 +942,7 @@ static uint32_t tide_steps_sig(const track_t *t)
 }
 
 /* TIDE's body: each part's steps, and behind them the sea standing as high as that part's tide: low water (the lane's foot) at A,
- * high water (near its top) at B. Part 1's lane above, part 2's below; the selected part in full, the other dimmed (tide_pc). LANGUAGE.md 5, the water line:
+ * high water (near its top) at B. Part 1's lane above, part 2's below; the selected part in full, the other dimmed (tide_pc). The water line:
  *  - the surface: a swell of two sines (the splash sea's way, sine_i: 96 px and a 41 px ripple), 1.25 px anti-aliased, the crests catching the light (toward white).
  *    It always has its shape: rolling at the splash sea's far-line pace while the tide moves (2^32 a turn in 11.5 s), at half that in slack water (WAIT, in moonlight),
  *    held still (and dashed) while armed, held still and dim while stopped or paused;

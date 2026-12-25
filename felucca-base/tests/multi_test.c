@@ -5,7 +5,7 @@
  *      OFF, End B rolled on both parts, the fader moved; after a power cycle (RAM gone, flash read again) LOAD (KNOB 2, OCT+)
  *      gives the same parameters, engines, steps, patch, automation, globals, MODE, TARGET, settings, End B (MU_VER 8: the
  *      values it sounded), the fader at A; the writes stay in the multi store's two ranges;
- *   2. sixteen slots, each its own, through a power cycle; rewriting one leaves its pair partner as it was; an emptied record
+ *   2. every stored slot (MU_SLOTS), each its own, through a power cycle; rewriting one leaves its pair partner as it was; an emptied record
  *      shows the factory multi again (the unit has no ERASE for a multi);
  *   3. a power cut during a slot write leaves both multis of the pair as they were (A/B, the commit record last);
  *   4. MU_VER 8 records: round trips, refused versions and damage, the worst multi;
@@ -443,12 +443,12 @@ static void editb_worst_multi(void)
             ck("  (emptied again)", slot_empty(13u) == 0 && project_factory(13));
 }
 
-/* TIDE 1.0.0-b6: the built-in drone multis M23 AMB DUNEHORN and M24 AMB GROWL: they show, load and preview as the factory multis do and match
+/* TIDE 1.0.0-b6: the built-in drone multis M25 AMB DUNEHORN and M26 AMB GROWL: they show, load and preview as the factory multis do and match
  * their ROM records byte for byte; (b10 U4: SAVE, rename and ERASE work on them like on any slot, a SAVE ends the drone); M01..M16 and the flash objects are as before; MIDI program
- * change 16 and 17 load them, 18 and up are ignored; while one is loaded TIDE plays STYLE DRONE, another multi brings the STYLE back, the saved one never changes */
+ * change MU_SLOTS - 2 and MU_SLOTS - 1 load them; while one is loaded TIDE plays STYLE DRONE, another multi brings the STYLE back, the saved one never changes */
 static void drones(void)
 {
-    #define DN_NAME(i) MULTI_NAME[MU_SLOTS - 2u + (i)]       /* (M23 AMB DUNEHORN, M24 AMB GROWL) */
+    #define DN_NAME(i) MULTI_NAME[MU_SLOTS - 2u + (i)]       /* (M25 AMB DUNEHORN, M26 AMB GROWL) */
     static const char *const DS[2][2] = {{"HORN SWELL", "VOID SHIMMER"}, {"REESE BASS", "NIGHT DRONE"}};
     /* the sequences (tools/drone_pack.py, b6: owner "I'm missing some sequence from the drone multis"): the part, its RATE (params.c N_DIV: 6 1/2, 7 1/1; b7: the bed beside it is ARP SEQ too, 1/4 = 0, one note tied over its 16 steps), the 16 steps
      * (a digit: the offset from the held key plus DQ_BASE, '-' a tie, '.' a rest; b9 rework2: M18 AMB GROWL moves C3, E flat 3, G3 over its bed on C2: DQ_BASE -12, DQ_BED -24) */
@@ -1105,7 +1105,7 @@ int main(void)
     trk[0].p[P_RES2] = trk[1].p[P_DRV2] = 0;
     scale_g = 0; root_g = 0;
 
-    /* 2: the 24 slots, each its own; a rewrite keeps the pair partner */
+    /* 2: every stored slot, each its own; a rewrite keeps the pair partner */
     for (k = 0; k < MU_SLOTS; k++) {
         char nm2[8] = "MULTI  ";   /* ("MULTI A" ..) */
         nm2[6] = (char)('A' + k);

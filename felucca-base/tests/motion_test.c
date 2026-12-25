@@ -736,102 +736,6 @@ static int lock_project(void)
     seq_stop();
     return bad;
 }
-/* the UI: hold a step, turn a knob (ui_input.c lock_*) */
-static void lk_down(uint32_t k) { fm1_in.notes |= 1u << k; host_notes |= 1u << k; frame(); }
-static void lk_up(uint32_t k) { fm1_in.notes &= ~(1u << k); frame(); }
-#ifdef MOTION_TEST_STALE                                 /* (the held-step lock gesture went in 1.0 with lock_held: parked with its caller below) */
-static int lock_ui(void)
-{
-    int bad = 0, ok;
-    int16_t v;
-    track_t *t;
-    uint32_t kn;
-    /* the roll: the step being entered is the one held */
-    ui_power_on();
-    t = &trk[0];
-    track_defaults_steps(t);
-    go_main_to(HP_MORPH);
-    open_family(FAM_SEQ);
-    frame();
-    for (kn = 0; kn < 27u && kb_map(t, kn) > 127u; kn++)
-        ;
-    lk_down(kn);                                         /* (1.2, #133: not armed, a key only plays: no step held) */
-    ok = !ui.entry_open && !lock_held() && !t->step[0].n;
-    turn(EN_K3, 4);
-    lk_up(kn);
-    bad += check("the roll, not armed: a key held writes no step and holds none; KNOB 3 locks nothing",
-                 ok && !motion_lock_count(t) && !t->step[0].n && ui.cursor == 0u);
-    song.rec = 1;                                        /* armed, stopped: step recording */
-    lk_down(kn);
-    ok = ui.entry_open && lock_held() == 1u && t->step[0].n == 1u;
-    turn(EN_K3, 4);                                      /* ANALOG's HOME: E5 E6 ATK REL */
-    bad += check("the roll, armed (step recording): a note key held (the entry) is the step held; KNOB 3 locks ATK, TIME untouched", ok &&
-        motion_lock_get(t, 0, P_ATK, &v) && v == t->p[P_ATK] + 4 && t->step[0].time == ST_NOTE);
-    lk_up(kn);
-    bad += check("  let go: the note and the lock on step 1, the cursor on", ui.cursor == 1u && t->step[0].n == 1u &&
-        motion_lock_count(t) == 1u && motion_lock_steps(0) == 1u);
-    cursor_set(0);
-    press(B_EDIT);
-    bad += check("  [EDIT] alone clears the step and its locks", !t->step[0].n && !motion_lock_count(t));
-    song.rec = 0;
-    open_family(FAM_FX);                                 /* the lock's knobs: the sound page shown last */
-    open_family(FAM_SEQ);
-    frame();
-    bad += check("from FX: the knobs lock DIST CHO DLY REV", lock_id(0) == P_DIST && lock_id(3) == P_REV);
-    return bad;
-}
-#endif
-/* 1.1.5: lock edits by hand are one undo (SAVE held), redo too */
-static int lock_undo(void)
-{
-    int bad = 0;
-    int16_t v;
-    track_t *t;
-    uint32_t kn;
-    ui_power_on();
-    t = &trk[0];
-    track_defaults_steps(t);
-    t->p[P_SLEN] = 16;
-    go_main_to(HP_MORPH);
-    open_family(FAM_SEQ);
-    frame();
-    for (kn = 0; kn < 27u && kb_map(t, kn) > 127u; kn++)
-        ;
-    song.rec = 1;                                        /* armed, stopped: step recording; the key held is step 1 */
-    lk_down(kn);
-    turn(EN_K1, 3);
-    turn(EN_K1, 2);
-    lk_up(kn);
-    bad += check("lock undo: a step held, KNOB 1 turned twice: one lock", motion_lock_get(t, 0, P_E1, &v) &&
-        v == motion_base_value(t, P_E1) + 5);
-    hold(B_SAVE);
-    bad += check("  SAVE held: the lock is gone (one undo for the whole turn)", !motion_lock_count(t));
-    hold(B_SAVE);
-    bad += check("  held again (redo): the lock is back at its value", motion_lock_get(t, 0, P_E1, &v) &&
-        v == motion_base_value(t, P_E1) + 5);
-    frames(2000);
-    cursor_set(0);
-    lk_down(kn);
-    press(B_EDIT);
-    lk_up(kn);
-    bad += check("  a step held + [EDIT] clears it", !motion_lock_count(t) && str_eq(ui.msg, "LOCKS CLEARED"));
-    hold(B_SAVE);
-    bad += check("  SAVE held brings it back", motion_lock_get(t, 0, P_E1, &v) && v == motion_base_value(t, P_E1) + 5);
-    frames(2000);
-    cursor_set(0);
-    lk_down(kn);
-    press(B_EDIT);
-    lk_up(kn);
-    cursor_set(0);
-    lk_down(kn);
-    press(B_EDIT);                                       /* (no lock there now: NO LOCKS, the undo copy kept) */
-    lk_up(kn);
-    hold(B_SAVE);
-    bad += check("  [EDIT] on a step without locks takes no undo copy (the clear before stays undoable)",
-        motion_lock_count(t) == 1u);
-    song.rec = 0;
-    return bad;
-}
 /* 1.1.5: SEQ > AUTO LIST (ui_events.c); 1.2: the AUTOMATION page, its rows: PLAY, QUANTIZE, the records (and CHANCE / RATCH / NUDGE), + ADD */
 static uint32_t rows_n(void) { uint16_t rw[EV_ROWS]; return ev_list(rw); }   /* PLAY, QUANTIZE and + ADD included */
 static uint32_t row_at(uint32_t r) { uint16_t rw[EV_ROWS]; return r < ev_list(rw) ? rw[r] : 0xFFFFu; }
@@ -1117,9 +1021,5 @@ int main(void)
     int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + multi_playing() + morph_original() + repeat_mode();
     bad += arp_new_modes();
     bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
-#ifdef MOTION_TEST_STALE
-    /* Felucca-era groups that need the DRUM grid (track 4) or SAVE held = undo, both gone in DUELL: compiled, not run. Port, then move up. */
-    bad += lock_ui() + lock_undo();
-#endif
     printf("%s\n", bad ? "MOTION TEST FAILED" : "motion/chance/compact storage tests passed"); return bad != 0;
 }
