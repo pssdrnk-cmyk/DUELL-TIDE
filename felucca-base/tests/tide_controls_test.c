@@ -2,19 +2,30 @@
 /* Exercise assignable CCs through the actual map and queued main-loop dispatch. */
 #define UI_TEST_NO_MAIN 1
 #include <stdint.h>
-/* The audio interrupt let in at one place of the main loop's code: glide_progress() runs a hook first (between glide_poll's read of the beat count and its own of the
- * place in the beat). The macros give the definition, f(void), another name and send the calls, f(), through the hook below */
+/* The audio interrupt let in at one place of the main loop's code: glide_progress() and motion_guard() run a hook first (glide_progress: between glide_poll's
+ * read of the beat count and its own of the place in the beat; motion_guard: the last place before the lock). The macros give the definitions, f(void),
+ * another name and send the calls, f(), through the hooks below */
 #define GLP_void glide_progress_fw(void)
 #define GLP_ glide_progress_at()
 #define glide_progress(x) GLP_##x
+#define MOG_void motion_guard_fw(void)
+#define MOG_ motion_guard_at()
+#define motion_guard(x) MOG_##x
 static uint32_t glide_progress_at(void);
+static uint32_t motion_guard_at(void);
 #include "ui_test.c"
-static void (*at_progress)(void);                       /* (off while it runs) */
+static void (*at_progress)(void), (*at_guard)(void);    /* (each one off while it runs) */
 static uint32_t glide_progress_at(void)
 {
     void (*h)(void) = at_progress;
     if (h) at_progress = 0, h();
     return glide_progress_fw();
+}
+static uint32_t motion_guard_at(void)
+{
+    void (*h)(void) = at_guard;
+    if (h) at_guard = 0, h(), at_guard = h;
+    return motion_guard_fw();
 }
 
 static unsigned checks, failures;
@@ -704,6 +715,69 @@ static void test_hold_ghost(void)
     gl.on = gl.armed = 0;
 }
 
+/* the ghost chord's notes start in the main loop while the audio interrupt runs the same note code: each note starts with the interrupts off, and what comes in
+ * between two of them (the next block; a key; STOP) finds a chord in order */
+static uint32_t gi_n, gi_held[16], gi_do;                /* the places so far, the notes latched at each; what comes in at the place after the second note: 0 a block, 1 a key first, 2 STOP */
+static void ghost_irq(void)
+{
+    static int32_t out[2 * CTL];
+    uint32_t held = trk[0].nheld;
+    if (gi_n < 16u)
+        gi_held[gi_n++] = held;
+    if (held == 2u && gi_do == 1u)
+        input_on(&trk[0], 50, 100);
+    if (held == 2u && gi_do == 2u)
+        transport_req = 2u;
+    mix_block(out, CTL);
+}
+static void test_hold_ghost_irq(void)
+{
+    track_t *a = &trk[0], *b = &trk[1];
+    uint32_t i, k, seen;
+    for (k = 0; k < 3u; k++) {
+        ui_power_on(); frame();
+        transport_req = 2u; run(48);
+        memset(a->step, 0, sizeof a->step); memset(b->step, 0, sizeof b->step);
+        a->p[P_AMODE] = 0; a->p[P_AHOLD] = 0; a->nheld = a->arp_phys = 0;   /* (HOLD ALL below: until then no ghost chord) */
+        a->p[P_VOICE] = V_POLY; a->p[P_CHRD] = 7; a->p[P_VOIC] = 0;   /* (MIN7: four notes) */
+        b->p[P_AMODE] = 0; b->p[P_AHOLD] = 0;
+        tide_gh = 0;
+        tide_style_apply(STY_DUB);
+        morph_musical = 1; morph.cfg = (uint8_t)(morph.cfg & ~MC_PIT);
+        glide_launch(1u, 3u, 0u);
+        for (i = 0; i < 200u && !(glide_tide_on() && song.playing); i++)
+            run(16);
+        run(160);
+        a->p[P_AHOLD] = 2;
+        gi_n = 0; gi_do = k;
+        at_guard = ghost_irq;
+        tide_ghost_poll();
+        at_guard = 0;
+        for (i = 0, seen = 0; i < gi_n; i++)
+            seen |= 1u << gi_held[i];
+        if (!k) {
+            if ((seen & 0xFu) != 0xFu)
+                printf("  %u places with the interrupts let in, the notes latched there %x (a bit each)\n", gi_n, seen);
+            CHECK("hold ghost, the interrupt in between: locked out for one note at a time (0, 1, 2, 3 notes latched as each lock is taken)", (seen & 0xFu) == 0xFu);
+        }
+        run(160);
+        if (!k)
+            CHECK("hold ghost, the interrupt in between: the whole chord, latched, one voice a note", TIDE_GH_ON(0) && a->nheld == 4u && !a->arp_phys &&
+                  gated(a, 200u) == 4u && gated(a, 60u) == 1u && gated(a, 63u) == 1u && gated(a, 67u) == 1u && gated(a, 70u) == 1u);
+        if (k == 1u) {
+            CHECK("hold ghost, a key in between: the key's note alone, nothing of the ghost chord after it", !TIDE_GH_ON(0) && TIDE_GH_HAND(0) && a->nheld == 1u && a->held[0] == 50u &&
+                  a->arp_phys == 1u && gated(a, 200u) == 1u && gated(a, 50u) == 1u);
+            input_off(a, 50); run(48);
+            CHECK("hold ghost, a key in between:   let go, it stays latched", !a->arp_phys && a->nheld == 1u && gated(a, 200u) == 1u);
+        }
+        if (k == 2u)
+            CHECK("hold ghost, STOP in between: silent, nothing latched", !song.playing && !TIDE_GH_ON(0) && !a->nheld && !a->arp_phys && gated(a, 200u) == 0u);
+        transport_req = 2u; run(500);
+        gl.on = gl.armed = 0;
+    }
+    a->p[P_CHRD] = 0;
+}
+
 /* owner 2026-11-01: TIDE SETTINGS flickered while playing: a glide moves the part colour, the page is drawn again, and the hidden
  * cards cleared the card row under the list each time */
 static void test_settings_flicker(void)
@@ -1279,6 +1353,7 @@ int main(void)
     test_seq_ghost();
     test_seq_ghost_chord();
     test_hold_ghost();
+    test_hold_ghost_irq();
     test_settings_flicker();
     test_hand_returns();
     test_page1_no_hold();
