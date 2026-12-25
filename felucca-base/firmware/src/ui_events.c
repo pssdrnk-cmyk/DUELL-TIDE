@@ -410,7 +410,7 @@ static void ev_knob(uint32_t slot, int32_t s)
         uint32_t to = id, m = (uint32_t)(s > 0 ? s : -s), nx;
         while (m--) {                                   /* a detent each: the next free parameter (no step field) */
             nx = ev_id_step(t, step, to, s > 0 ? 1 : -1);
-            if (nx >= P_COUNT)
+            if (ev_sid(nx))
                 break;
             to = nx;
         }
