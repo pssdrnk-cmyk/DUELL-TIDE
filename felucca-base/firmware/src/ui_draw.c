@@ -3528,7 +3528,10 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         str_cpy(a + str_len(a), b[0] ? " " : "", 2);
         str_cpy(a + str_len(a), b, 13);
         str_cpy(a + str_len(a), "?", 2);
-        b[0] = 0;
+        if (b[0] && text_w(&AF_M, a) > DLG_W)
+            str_cpy(a + 10 + str_len(tag), "?", 2);     /* (a name too wide for the card has the second line to itself) */
+        else
+            b[0] = 0;
         break;
     }
     case CF_INIT_SOUND:                                 /* (MENU > AUDIO: the selected part's sound) */

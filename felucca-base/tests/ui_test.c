@@ -2950,6 +2950,15 @@ static int test_save_opens(void)
             ui.confirm = 0;
         }
         bad += check("the four dialogs over a used pattern or multi ask the same: OVERWRITE, the slot, the name", ok);
+        {   /* a typed name too wide for the card beside the question: the second line has it whole */
+            char a[32], b[32];
+            project_save_as(11, "NEW WOODWORK");
+            confirm_open(CF_HOLD_MULTI, 11);
+            confirm_text(a, b);
+            ui.confirm = 0;
+            bad += check("  .. a name too wide for that line stands under it, nothing is cut", str_eq(a, "OVERWRITE M12?") && str_eq(b, "NEW WOODWORK"));
+            project_save_as(11, "KEEPME");
+        }
         name_open(NK_PROJ_SAVE, 11);
         frame();
         ok = rows_has(Y_FOOT, 240, "SAVE") && rows_has(Y_FOOT, 240, "NO") && rows_has(Y_FOOT, 240, "RANDOM");
