@@ -4,7 +4,7 @@
  *   core 1 (a pthread)        the real tc_c1_step loop (what hal/fm1_core1.h runs in RAM), with the computer hal (tests/twocore_hal_host.h: acquire / release atomics,
  *                             load and store hooks for the fault injection, a simulated clock, a start hook); its job is the real tc_job_run (twocore_run.c: part 2's
  *                             stages into part 2's own pscr / pacc / track), wrapped by sim_job (delays, the bus B check)
- *   core 0 (the main thread)  the firmware's own mix_block (fx.c) with DUELL_TWOCORE on: the real runner (tcr_begin: the deadline, tc_post; part 1; tcr_part2: the wait, the
+ *   core 0 (the main thread)  the firmware's own mix_block (fx_mix.c) with DUELL_TWOCORE on: the real runner (tcr_begin: the deadline, tc_post; part 1; tcr_part2: the wait, the
  *                             take, the three cases, the pause), gather, sends, master. A half is 4 blocks of 32 (as audio.c calls it: tc_half_begin before the first);
  *                             the main-loop passes (tc_watch, tc_trim_poll) are called at the start of each half
  * The clock is simulated: it stands still unless a delay is running (then every 4th read of core 0 moves it a tick), so a healthy core 1 is never late because the machine was

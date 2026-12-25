@@ -655,7 +655,7 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
             v->side = (uint8_t)(i & 1u);                    /* SPREAD: the detuned voices alternate */
             if (nv > 1u && i && !was_sounding && !ENGINES[t->engine]->sampled) {   /* random start phases: */
 #if DUELL_BENCH
-#define MONO_SEED bench_mono_seed                           /* (bench builds: at file level, so the per-test reset can put it back: bench.c) */
+#define MONO_SEED bench_mono_seed                           /* (bench builds: at file level, so the per-test reset can put it back: bench_con.c) */
 #else
                 static uint32_t seed = 0x1234567u;          /* in phase they stack, evenly spread they cancel */
 #define MONO_SEED seed
@@ -1084,7 +1084,7 @@ static int32_t env_tick(track_t *t, voice_t *v)
     return v->env >> 9;
 }
 
-/* SPREAD (#148, fx.c mix_spread): while the part's spread_on (fx.c part_voice sets it for the part it renders), track_render renders
+/* SPREAD (#148, fx_mix.c mix_spread): while the part's spread_on (fx_mix.c part_voice sets it for the part it renders), track_render renders
  * the voices of side 0 into the part's sbuf and the others into out, then adds sbuf to out: out is every voice, as always
  * (the engines add into either the same way), sbuf the left ones. A cost per block, none per voice. The flag and the buffer are the
  * part's own (core.h pscr[]): two parts' blocks share nothing here */
@@ -1162,7 +1162,7 @@ static uint32_t exp2_neg(uint32_t x);                 /* (fx.c: 2^-x, x Q16, Q15
 #define UF_ACID(t) (!(t)->engine && (t)->p[P_E0] >= ACID_WAVE)   /* (acid_on, written out: the pictures do not make the audio path's inline copy a call) */
 #define UF_K(t, res) UF_KM(res, 1956u)                /* damping, Q12: 12 dB, 8192 (2.0) down to 592 (0.145) (t: a part on WAVE ACID / ACSQ is pictured as 24 dB, uf_pic) */
 #define UF_KM(res, m) ((int32_t)(exp2_neg((uint32_t)(res) * (m)) >> 2))
-/* The pictures of WAVE ACID / ACSQ (ui_graph.c, twin_graph.c, ui_live.c): the diode ladder (acid_lad) drawn as a 24 dB low-pass with this law, whatever MODE and SLOPE say
+/* The pictures of WAVE ACID / ACSQ (ui_curves.c, twin_graph.c, ui_live.c): the diode ladder (acid_lad) drawn as a 24 dB low-pass with this law, whatever MODE and SLOPE say
  * (a 303 has neither), its cutoff at most UF_PIC_TOP. The law takes RES on to the edge of self-oscillation, as a 303 does (Open303's TeeBee filter at full RES): the same
  * exponential law over a wider span, the 24 dB second stage 0.765 down to 0.0070 (UF_K24BA 3500: 2^-6.78): a peak of about +38 dB at RES 127. Every other sound
  * keeps its law bit for bit */
@@ -1571,7 +1571,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     uint32_t i;
     const mod_win_t *mod = &MODW(t);
     uint32_t msl = MXF(t).on && MXF(t).w[MX_SLOPE] ? MXF(t).w[MX_SLOPE] | (MXF(t).b[MX_SLOPE] == 2u ? 0x8000u : 0u) : 0u;   /* the filter's SLOPE cross-fade (uf_run) */
-    const part_scr_t *scr = &pscr[PART_OF(t)];          /* (SPREAD: this part's scratch and flag, set by fx.c part_voice) */
+    const part_scr_t *scr = &pscr[PART_OF(t)];          /* (SPREAD: this part's scratch and flag, set by fx_mix.c part_voice) */
     int32_t *spread_buf = (int32_t *)scr->sbuf;
     uint32_t spread_on = scr->spread_on;
     int32_t lfo = mulq15(t->lfo_val, t->lfo_fade);

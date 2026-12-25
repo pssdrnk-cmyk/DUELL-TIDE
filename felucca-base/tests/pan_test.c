@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.24: PAN without a zipper (fx.c pan_follow, mix_part, mix_spread). The owner heard a crackle turning a part's PAN from the editor: the
+/* DUELL 0.2.24: PAN without a zipper (fx_mix.c pan_follow, mix_part, mix_spread). The owner heard a crackle turning a part's PAN from the editor: the
  * pan gains were read once a block and jumped. Now the stored pan is followed (Q8, 5/16 of what is left a block, snapped under 1/16 of a step)
  * and the plain mix ramps its gains over the block.
  *   STEP      a sustained ANALOG chord, PAN 0 -> +40 at block 60: the gain (this render over the same render at PAN 0, where it is loud) moves by no more

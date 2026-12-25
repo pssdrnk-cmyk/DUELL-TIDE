@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* HOME page 1's knobs 2..4 follow the genre. Knob 1 is always MORPH; each of the other three is a MACRO: one knob moves up to three
  * parameters together, each from the part's own value by its own step factor and sign. The sets are tables, included once
- * (morph.c: the sound's values are taken there; ui_draw.c: the row; ui_input.c: the knobs; tide_ui.c: the KNOBS row picks the set).
+ * (morph.c: the sound's values are taken there; ui_screen.c: the row; ui_knob.c: the knobs; tide_ui.c: the KNOBS row picks the set).
  *
  * A factor is in quarters of a knob step: 4 = one step for one step of the knob (the macro's main parameter), 2 = half the rate, 1 = a quarter ("a touch"); the sign
  * is the direction (-4: the parameter goes down while the knob goes up). The design gives the factors in words; the numbers are these: the main parameter 4, "resonance
@@ -11,7 +11,7 @@
 #ifndef KNOB_SETS_H
 #define KNOB_SETS_H
 enum { KS_STD, KS_DB, KS_HS, KS_TC, KS_AC, KS_EL, KS_AM, KS_N };   /* the sets: STD (no prefix) and the six categories, in the order of KN_TAG */
-/* the parameters the macros can move (P_DKSRC is no entry: PUMP turns an OFF ducker to PUMP, ui_input.c morph_knob, and OCT- puts the sound's source back) (a macro entry names one by its place here); the first KN_NP are the part's own (track_t p[]), the rest globals (song.g[]) that move
+/* the parameters the macros can move (P_DKSRC is no entry: PUMP turns an OFF ducker to PUMP, ui_knob.c morph_knob, and OCT- puts the sound's source back) (a macro entry names one by its place here); the first KN_NP are the part's own (track_t p[]), the rest globals (song.g[]) that move
  * once, not once per part. The sound's values of all of them are taken when a sound is loaded (morph.c h1_take) for OCT- + the knob */
 static const uint8_t KN_ID[] = {P_FREEA, P_FREEB, P_DLY, P_REV, P_E2FLT, P_ATK, P_DEC, P_REL, P_LRATE, P_LD_FLT, P_DKDEP, P_AGATE, P_SGATE, P_APROB, P_DIST, P_CHOR, P_DKSRC,
                                 G_DFDBK, G_DCOLOR, G_DTIME};

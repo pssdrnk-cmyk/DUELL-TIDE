@@ -98,7 +98,7 @@
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
-#include "morph.c"               /* DUELL MORPH: the ends, the fader's blend (its hook: fx.c mix_block, voice.c) */
+#include "morph.c"               /* DUELL MORPH: the ends, the fader's blend (its hook: fx_mix.c mix_block, voice.c) */
 #include "voice.c"
 #include "slicer.c"              /* the 2.9 ms gain ramp (SL_*); the SLICER insert and the FX layer's buffer are removed */
 #include "fx.c"
@@ -119,7 +119,7 @@
 #include "menu_items.c"          /* MENU's rows and settings (ui_menu.c, editor_menu.c) */
 #include "icons.c"               /* parameter icons (FELUCCA_ICONS), used by ui_draw.c */
 #include "ui_graph.c"
-#include "twin_graph.c"            /* the TWIN FILTER's graph for the pages : uses ui_graph.c's filter helpers */
+#include "twin_graph.c"            /* the TWIN FILTER's graph for the pages : uses ui_curves.c's filter helpers */
 #include "ui_draw.c"
 #include "ui_menu.c"
 #include "ui_input.c"

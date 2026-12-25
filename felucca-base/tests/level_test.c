@@ -2,7 +2,7 @@
 /* DUELL 0.2.19 (owner, 2026-10-15): the level split. A part's loudness is two things, as on a real synth:
  *   PATCH TRIM   (P_TRIM)  stored WITH a patch: a factory sound's tuned level, a patch record, a multi's part; a sound load sets it, SAVE stores it, RESTORE brings the factory one
  *   MIXER LEVEL  (P_LEVEL) the player's volume on the mixer: NOT part of a patch (a load never changes it), kept with a multi and the project, default unity (112 = 0 dB)
- * and the part plays at TRIM x MIXER LEVEL (fx.c part_lvl). Checked here:
+ * and the part plays at TRIM x MIXER LEVEL (fx_mix.c part_lvl). Checked here:
  *   1. the tables: unity, the labels, the defaults; the ids; the factory sounds' TRIM is the pair they used to call LEVEL (tools/duell_sounds.py)
  *   2. a sound load (factory, a stored patch, an engine change, INIT, UNDO) never changes the mixer level, a lowered part 2 stays lowered; it sets the trim
  *   3. SAVE stores the trim only (the record has no mixer level), RESTORE brings the factory trim, a power cycle; a record of before the split has its LEVEL read as the trim

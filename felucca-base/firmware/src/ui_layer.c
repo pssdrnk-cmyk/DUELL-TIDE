@@ -102,7 +102,7 @@ static const page_t *ly_page(uint32_t l)
     return &ly_qp;
 }
 static int ly_two(void) { return twin_on(TSEL) && !XV(TSEL, X_LINK) && TSEL->p[P_TWTYPE] != TT_COMB; }   /* QUICK EDIT shows both filters' cutoffs and resonances (ly_page) */
-/* the name a QUICK card shows where the generic one does not say which filter: QUICK EDIT with both filters on (ui_draw.c draw_columns), MULTI CUTOFF / MULTI RES / TWIN CUTOFF / TWIN RES in
+/* the name a QUICK card shows where the generic one does not say which filter: QUICK EDIT with both filters on (ui_screen.c draw_columns), MULTI CUTOFF / MULTI RES / TWIN CUTOFF / TWIN RES in
  * two lines (the group cells above say MULTI FILTER and TWIN FILTER; the page keeps its name); QUICK LFO's K2 and K4 (each LFO's cutoff depth) MULTI CUTOFF; 0: the card's own */
 static const char *quick_label(const page_t *pg, uint32_t s)
 {
@@ -454,7 +454,7 @@ static void layer_keys(uint32_t keys)
 
 /* KNOB 1..4 in the open layer: its own (REC's settings), else its four (ly_page: SEQ's, the QUICK EDIT layers'; EDIT's
  * are CUT RES MODE REL), edited as on their page (edit_param: motion, MIDI LEARN) */
-/* OCT- held + a knob in a QUICK EDIT layer (EDIT, LFO, ENV, ARP): that card to its default, as on a page (ui_input.c knob_reset,
+/* OCT- held + a knob in a QUICK EDIT layer (EDIT, LFO, ENV, ARP): that card to its default, as on a page (ui_knob.c knob_reset,
  * "RESET <CARD>"). The turn is not applied, the knob's further detents are ignored until it has been still (kr_on), and OCT- used so is a
  * modifier: its release neither puts back (QUICK FILTER, layer_oct) nor moves the octave (LFO ENV ARP, oct_rel: oct_mod). OCT- pressed
  * and let go with no knob turned keeps its meaning (QUICK FILTER: put back; the others: the octave). 1: the turn was taken here */
@@ -521,7 +521,7 @@ static void layer_knob(uint32_t k, int32_t s)
 
 /* QUICK GLO's and the MIXER's knobs (TEMPLATE 4: the order follows the screen, part 1 left and part 2 right on both rows): KNOB 1 LEVEL 1, KNOB 2 LEVEL 2, KNOB 3 PAN 1, KNOB 4 PAN 2 (recorded as
  * on MIXER; MIDI LEARN picks all four). PAN in DUEL: its card is not drawn (part 1 is left, part 2 right: ui_draw.c card_hidden_vp) and the knob does nothing. The ONE place the order lives: glo_knob,
- * glo_cards (below) and ui_input.c reset_desc (the quick reset) read it the same way: part = k & 1, parameter = k >> 1 (0 LEVEL, 1 PAN) */
+ * glo_cards (below) and ui_knob.c reset_desc (the quick reset) read it the same way: part = k & 1, parameter = k >> 1 (0 LEVEL, 1 PAN) */
 static void glo_knob(uint32_t k, int32_t s)
 {
     track_t *t = &trk[k & 1u];
@@ -534,7 +534,7 @@ static void glo_knob(uint32_t k, int32_t s)
     ml_knob(t, id);                                     /* (MIDI LEARN: Tk LEVEL / Tk PAN picked) */
 }
 /* OCT- / OCT+ pressed while GLO is held (the mutes are on the keys, not the knobs): OCT- flips part 1's MUTE, OCT+ part 2's, at once (P_MUTE, latched; MIDI LEARN picks it);
- * the hold becomes a combo (GLO's release is no tap) and the key's release moves no octave (ui_input.c: oct_pend is not set). 1 = taken here. The quick reset (OCT- + a knob) never
+ * the hold becomes a combo (GLO's release is no tap) and the key's release moves no octave (ui_knob.c: oct_pend is not set). 1 = taken here. The quick reset (OCT- + a knob) never
  * applies to QUICK GLO (layer_quick_reset: the four quick EDIT layers only) */
 static int layer_glo_held(void) { return ui.ly == LAYER_GLO && ly_down(LAYER_GLO) && layer_allowed(); }
 static int layer_glo_oct(uint32_t b)
@@ -683,8 +683,8 @@ static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill
 #define GC_X(k) (6 + 140 * (int32_t)(k))
 /* ------------------------------------------------ GLO's level meters --- */
 /* One bar per part between the columns: the part's own level before MASTER, peak, -48 .. 0 dBFS (0 dBFS = 32768 in the mix's Q15; what
- * the part adds to the mix with its LEVEL, DIST, INSERT, EQ and DUCK applied, before PAN and the sends: fx.c mix_part's t->peak, the
- * MIXER's too; in SPLIT the bus of the part's side as well, with its delay and reverb return: fx.c meter_bus, scanned only while this page
+ * the part adds to the mix with its LEVEL, DIST, INSERT, EQ and DUCK applied, before PAN and the sends: fx_mix.c mix_part's t->peak, the
+ * MIXER's too; in SPLIT the bus of the part's side as well, with its delay and reverb return: fx_mix.c meter_bus, scanned only while this page
  * shows). The audio path keeps a running maximum (no work added in STEREO and LAYER); here each frame takes it and clears it. The bar
  * follows the peak up at once and falls at 36 dB/s; a thin tick holds the highest peak 1.2 s and then falls the same way; the part's
  * colour up to -6 dBFS (the master's limiter starts at -5), the accent from -6 dBFS, red from -1 dBFS; a lamp over the bar stays red 1.5 s
@@ -729,7 +729,7 @@ static void glo_meter_step(void)
     gm.t = now;
     if (!gm.seen || dt > 200u)
         dt = 33u;                                       /* (first frame, or the page was not drawn: one frame's fall) */
-    meter_on = 255;                                     /* fx.c: the SPLIT buses are scanned for a while */
+    meter_on = 255;                                     /* fx_mix.c: the SPLIT buses are scanned for a while */
     for (k = 0; k < NSHOWN; k++) {
         int32_t a = trk[k].peak, u;
         trk[k].peak = 0;
@@ -855,7 +855,7 @@ static void layer_glo(void)
         }
     }
 }
-/* Item 120: the four QUICK EDIT layers are template 1 (grid_on 1: ui_draw.c ui_draw_page `want`): the picture card (76 rows) holds one line a group, the numbers of the group's knobs in dots and its name; the four cards are
+/* Item 120: the four QUICK EDIT layers are template 1 (grid_on 1: ui_screen.c ui_draw_page `want`): the picture card (76 rows) holds one line a group, the numbers of the group's knobs in dots and its name; the four cards are
  * template 1's. QUICK SEQ is an area page (grid_on 16: the tools' box grid, layer_seq), QUICK REC four cells (grid_on 14, layer_cards).
  * the QUICK EDIT layers' panel: a cell over each group of their cards, its name (M) on its middle, so the cards that share
  * a label (LFO 1's FLT and LFO 2's) are told apart: QUICK FILTER: FILTER (K1..K3), AMP (K4); QUICK LFO: LFO 1, LFO 2; QUICK ENV: AMP ENV,

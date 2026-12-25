@@ -4,7 +4,7 @@
  *   SOUND     every band flat: nothing of the EQ runs (eq_live clear, EQ_ON false); bands set: the EQ works; a 1 in the free id changes nothing (bit for bit)
  *   PAGES     EQ 1/2: K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; EQ 2/2: K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22); every band card drawn (no hide rule), the labels
  *             of two lines (LOW / FREQ ...: the value on the third line), the panel the EQ curve (GR_EQ); DUCK 1/2's K2 is no card for MIDI / OFF
- *   PICTURE   ui_graph.c graph_eq's curve (the audio's own eq_design coefficients, |H|^2 in the phi = sin^2(w / 2) form) against the exact response of the same
+ *   PICTURE   ui_curves.c graph_eq's curve (the audio's own eq_design coefficients, |H|^2 in the phi = sin^2(w / 2) form) against the exact response of the same
  *             coefficients (double, z = e^jw) at every point of the axis, every gain, frequency step and Q: within 0.25 dB
  * Built and run by DUELL/host_tests.sh (name: eqon) */
 #define UI_TEST_NO_MAIN 1

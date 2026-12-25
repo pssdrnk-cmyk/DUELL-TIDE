@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Host test of the bench build's way back (firmware/src/bench_updl.c, bench.c `bench updl`): the normal firmware's ota_session() stages a synthetic package's Felucca loader into a simulated
+/* Host test of the bench build's way back (firmware/src/bench_updl.c, bench_con.c `bench updl`): the normal firmware's ota_session() stages a synthetic package's Felucca loader into a simulated
  * NOR (tests/ota_reuse_test.c's harness), the way the real unit was left after the bench build was installed (the bench build has no updater and never erases the area; the loader erased only its
  * record sector). Then: the record bu_parm builds is ota.c's own, byte for byte (the flash copy ota_session wrote at 0xE4F00); bu_check accepts the staged loader against the package's own
  * loader CRC (ota.bin's data CRC) with and without the record sector; and every damaged or foreign state is refused: wrong CRC, a flipped body bit, a flipped head bit, no head, a head

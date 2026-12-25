@@ -669,21 +669,27 @@ static void test_control(void)
         expect("  .. nor the project (project_restore_runtime)", song.ms[0] == 5);
     }
     {
-        FILE *f = fopen("firmware/src/fx.c", "r");
-        if (!f)
-            f = fopen("felucca-base/firmware/src/fx.c", "r");
-        ok = 0;
-        if (f) {
-            size_t n = fread(src, 1, sizeof src - 1u, f);
-            const char *mb;
-            src[n] = 0;
-            fclose(f);
-            mb = strstr(src, "mix_master(int32_t *out, uint32_t n, int perf, int32_t mg)");   /* (MIXSPLIT: the master stages of mix_block are mix_master) */
+        static const char *const FXS[2][2] = {{"firmware/src/fx.c", "felucca-base/firmware/src/fx.c"}, {"firmware/src/fx_mix.c", "felucca-base/firmware/src/fx_mix.c"}};
+        size_t n = 0;
+        ok = 1;
+        for (v = 0; v < 2u; v++) {                       /* both files, one after the other: the stages, then the mix that runs them */
+            FILE *f = fopen(FXS[v][0], "r");
+            if (!f)
+                f = fopen(FXS[v][1], "r");
+            ok &= f != 0;
+            if (f) {
+                n += fread(src + n, 1, sizeof src - 1u - n, f);
+                fclose(f);
+            }
+        }
+        src[n] = 0;
+        if (ok) {
+            const char *mb = strstr(src, "mix_master(int32_t *out, uint32_t n, int perf, int32_t mg)");   /* (MIXSPLIT: the master stages of mix_block are mix_master) */
             ok = mb && in_text(mb, "space_width(n);", "dm_ramp(n);") && in_text(mb, "dm_ramp(n);", "width_stage(n);") && in_text(mb, "width_stage(n);", "bass_mono(n);") &&
                  in_text(mb, "bass_mono(n);", "comp_stage(n, ") && in_text(mb, "comp_stage(n, ", "split_master(out, n, mg);") && in_text(mb, "comp_stage(n, ", "master_out(&l, &r);") &&
                  strstr(mb, "!dm_split && (wd_sel != 100u || wdn.k)") && !strstr(src, "sat_stage");
         }
-        expect("mix_master (mix_block's master stages): SPACE's width, the MODE's dip, WIDTH, BASS MONO, COMP (WIDTH gated: not in DUEL, only off neutral or while fading), then the MASTER gain and master_out; no saturator stage anywhere in fx.c", ok);
+        expect("mix_master (mix_block's master stages): SPACE's width, the MODE's dip, WIDTH, BASS MONO, COMP (WIDTH gated: not in DUEL, only off neutral or while fading), then the MASTER gain and master_out; no saturator stage anywhere in fx.c or fx_mix.c", ok);
     }
     ok = 1;
     for (v = 0; v < NTRK; v++)

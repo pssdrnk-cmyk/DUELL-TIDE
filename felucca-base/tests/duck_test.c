@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL effects step 2 (SPEC 5c.4): the per-part MIDI-triggered sidechain (fx.c duck_*). On mode_test.c's rig (the DSP, MIDI in).
+/* DUELL effects step 2 (SPEC 5c.4): the per-part MIDI-triggered sidechain (fx_mix.c duck_*). On mode_test.c's rig (the DSP, MIDI in).
  *   build/host/duck_test   (DUELL/host_tests.sh "duck")
  *   CURVE    part 1 SRC MIDI (setup: channel 10, note ANY), DEPTH 100, ATK 5 ms, RLS 242 ms; a held tone; a note-on on channel 10: LIN (a straight line):
  *            about half in the middle of the release; EXP (the default since 0.2.5): 63 % after one time constant (RLS / 3), faster

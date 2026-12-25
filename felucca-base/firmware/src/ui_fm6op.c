@@ -15,7 +15,7 @@
  * The values shown are the patch's own: EDIT 1 / 2's macros still apply on top of it as before (MLVL moves the
  * modulators' LEVEL, MRAT their RATIO, MEG their RATEs, VMOD their VEL, DTUN the carriers' pitch, FB the feedback, ALG
  * another algorithm: the chart and which operators are carriers follow ALG). Included by ui_graph.c (after icons.c: the
- * cards' icons); the cards: ui_draw.c, the knobs: ui_input.c edit_param. */
+ * cards' icons); the cards: ui_screen.c, the knobs: ui_knob.c edit_param. */
 static int32_t accel(uint32_t role, int32_t s, int32_t range);   /* (ui_input.c) */
 static uint8_t fop_op;                               /* the operator shown: 0..5 = OP 1..6 (the patch holds OP 6 first) */
 static uint8_t fop_stg;                              /* OP ENV: the stage KNOB 3 / 4 edit, 0..3 */

@@ -691,7 +691,7 @@ static void project_load(uint32_t slot)
      * mode, and XFADE and SPLIT stay as set; a PC recall too). (Every slot follows MODE RECALL; the CPU TEST multis of developer builds
      * are test scenes, tests/scenes.h.) */
     if (ui_prefs2 & (PREF_MODE_RECALL >> 16)) {
-        mix_xf = set[4];                               /* (the settings bytes follow: ui_input.c mode_settings) */
+        mix_xf = set[4];                               /* (the settings bytes follow: ui_knob.c mode_settings) */
         mix_split = set[5];
         duell_mode_req = set[0];                       /* (the audio takes it at its next block: seq.c mode_apply) */
     }

@@ -5,7 +5,7 @@
     tools/loader_screen_design.py OUT.png [--states 0,45,100]      (needs Pillow: DUELL/.venv/bin/python)
 
 The panel is 240 x 240, RGB565. The picture is made from the device's own pieces: the VIOLET palette (build/gen/ui_palettes.h), the splash's morphing wave lines
-(a port of ui_draw.c splash_frame: the same ribbon, the part 1 colour at the top to the part 2 colour at the bottom, T_BG blended in 18 %), the DUELL word of the splash lockup
+(a port of ui_screen.c splash_frame: the same ribbon, the part 1 colour at the top to the part 2 colour at the bottom, T_BG blended in 18 %), the DUELL word of the splash lockup
 (build/gen/splash_logo.h, rows 0..33 of the 166 x 124 lockup, blended in T_TEXT over the lines like the splash does) and the UI's own typeface Inter Tight
 (assets/fonts/InterTight[wght].ttf: M 15 px at weight 500 for WRITING and the percent, M 15 px at weight 500 for the warning line too, in T_TEXT white; the sizes of tools/gen_aa_font.py).
 One 240 x 240 screen per state side by side, 8 px apart; OUT.png at 1x and OUT_3x.png enlarged 3x without smoothing."""
@@ -72,7 +72,7 @@ def line(img, x0, y0, x1, y1, c):
 
 
 def waves(img, P, st):
-    """ui_draw.c splash_frame, the lines: SPL_N lines of a ribbon, step st of the animation"""
+    """ui_screen.c splash_frame, the lines: SPL_N lines of a ribbon, step st of the animation"""
     m = (st * 0x00800000) & 0xFFFFFFFF
     col = [mix(mix(P["c0"], P["c2"], j * 100 // (SPL_N - 1)), P["bg"], 18) for j in range(SPL_N)]
     for j in range(SPL_N):

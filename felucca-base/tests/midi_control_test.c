@@ -1186,7 +1186,7 @@ static int usb_gone_test(void)
     bad += check("  .. CC121 clears both", !mod_tsrc(&trk[0], MS_AT, 0));
     return bad;
 }
-/* DUCK SRC turned to MIDI while a played note is held that is its trigger note from then on (fx.c duck_note) */
+/* DUCK SRC turned to MIDI while a played note is held that is its trigger note from then on (fx_mix.c duck_note) */
 static int duck_src_test(void)
 {
     int bad = 0, ok; uint8_t sc0 = sc_midi[0], sc1 = sc_midi[1];

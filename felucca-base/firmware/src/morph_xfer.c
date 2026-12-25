@@ -48,7 +48,7 @@
  * Contexts: morph_xplan (the main loop, ~25 times a second, never while a transition runs) works out what differs and, for FM6,
  * each operator's part and the ends' patches; morph_xstep (the audio ISR, morph.c morph_begin, a block) moves tp and sets the
  * levels; morph_xpost (after the blend) writes what the arc moves; morph_xcut (per voice) dips the cutoff; morph_valley (the
- * audio ISR, fx.c part_voice) filters where the part's own filter cannot. Nothing here runs while the ends do not differ: the sound is
+ * audio ISR, fx_mix.c part_voice) filters where the part's own filter cannot. Nothing here runs while the ends do not differ: the sound is
  * then bit for bit what it was. Included by morph.c */
 
 /* The arc spans the whole travel, so a glide of any length spends its time on the change, not on a slice of it (a 1-bar glide:
@@ -594,7 +594,7 @@ static __attribute__((noinline)) int morph_xstep(track_t *t, morph_part_t *mp, u
     return (int)(side >> 1);
 }
 
-/* ---------------------------------------------------------------- the spectral valley (audio ISR, fx.c part_voice) --- */
+/* ---------------------------------------------------------------- the spectral valley (audio ISR, fx_mix.c part_voice) --- */
 typedef struct {
     int32_t y[2][2];                                     /* the two one-poles, for the block (0) and SPREAD's side buffer (1) */
     int64_t pin, pout;                                   /* the mean squares before and after, smoothed (~23 ms) */
@@ -711,7 +711,7 @@ static __attribute__((noinline)) void morph_wash(uint32_t pp, int32_t *b, uint32
     mxt_add(&mxt[pp].wash, MXT_TICKS() - t0, act);
 }
 #endif
-/* the part rendered nothing this block (fx.c part_voice): the valley and the wash at rest, from silence next time */
+/* the part rendered nothing this block (fx_mix.c part_voice): the valley and the wash at rest, from silence next time */
 static __attribute__((noinline)) void morph_vrest(uint32_t pp)
 {
     mxs[pp % NSHOWN].sounding = 0;

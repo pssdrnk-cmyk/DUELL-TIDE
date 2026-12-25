@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Modulation matrix: per track eight slots (DUELL; Felucca had four: slots 5..8 are on ids that were DIGITAL's, core.h PL_*), each SRC -> DST by AMT (-64..63), added to the fixed
- * routings (ENV DEST, LFO DEST). Runs in the audio ISR (fx.c mix_part, voice.c track_render).
+ * routings (ENV DEST, LFO DEST). Runs in the audio ISR (fx_mix.c mix_part, voice.c track_render).
  *
  * Sources, Q15:
  *   LFO   the track LFO with its FADE (as LFO DEST), bipolar; with LFO 2 POL UNI 0..1 (1.2)
@@ -21,8 +21,8 @@
  *         its own S&H draws (lfo2_rand), no S&H / SLEW source of its own. It runs only while an active slot reads it (mod.l2)
  *   MORPH (DUELL 4b) the part's MORPH fader (morph.c), 0..1 = fader 0..127, one value per part (in BOTH both faders
  *         move together); read from t->mf, which morph_begin sets before each block of the part. No feedback: the fader is no parameter (no destination reaches it), the morph never rolls a
- *         route from MORPH nor a route to it (morph.c morph_slot), and the morph's blend is written before the matrix
- *         runs (fx.c mix_block: morph_begin, then mix_part's mod_begin), which reads the fader only
+ *         route from MORPH nor a route to it (morph_roll.c morph_slot), and the morph's blend is written before the matrix
+ *         runs (fx_mix.c mix_block: morph_begin, then mix_part's mod_begin), which reads the fader only
  *   ENV2  (DUELL) the voice's ENV 2 (voice.c env2_tick: ATK2 DEC2 SUS2 REL2, ENV SYNC as ENV's; no engine curve), 0..1.
  *         It runs only while an active slot reads it (mod.e2), so it costs nothing and changes nothing unread
  * Destinations:
@@ -56,7 +56,7 @@
  * envelope of the latest note-on's voice (one block late, 0 when it has ended).
  *
  * Per-block destinations are modulated in place: mod_begin writes the modulated values into t->p for the
- * part's block (its render and its mix in fx.c mix_part) and mod_end puts the stored values back. Both run
+ * part's block (its render and its mix in fx_mix.c mix_part) and mod_end puts the stored values back. Both run
  * in the audio ISR, so nothing outside it ever sees a modulated value (the UI, the editor, projects and
  * presets read and write t->p from the main loop, which the ISR preempts; TIMER5 only fills the MIDI rings),
  * and the engines read t->p as before. An engine reads its parameters in note_on (events_block) unmodulated.
@@ -94,7 +94,7 @@ enum { MD_OFF, MD_PITCH, MD_CUT, MD_SHP, MD_AMP, MD_PAN, MD_DIST, MD_CHO, MD_DLY
         * follower (fx.c space_step, at most 0.25 of a step a block) is its smoothing */
        MD_SPACE,
        MD_N };                                    /* (append-only: the stored values keep their meaning) */
-#define MD_N_026 (MD_DEPTH2 + 1)                  /* the first destinations: the morph's WILD roll picks among these only (morph.c) */
+#define MD_N_026 (MD_DEPTH2 + 1)                  /* the first destinations: the morph's WILD roll picks among these only (morph_roll.c) */
 #define MG_NB (MD_RDAMP + 1 - MD_BUS)             /* the bus values in song.g (MD_BUS .. MD_RDAMP) */
 #define MG_N (MG_NB + 1)                          /* .. and SPACE as the last offset of a part (index MG_NB) */
 #define MD_IS_BUS(d) (((d) >= MD_BUS && (d) < MD_BUS + MG_NB) || (d) == MD_SPACE)
@@ -227,14 +227,14 @@ static __attribute__((noinline)) int mod_dst_removed(uint32_t eng, int32_t d)
  * are global parameters (song.g, one per instrument) while the matrix is a part's. Each part's routes make an OFFSET in the
  * value's own units (AMT 64 at a full source = the whole range, as on the per-block destinations), kept per part
  * (mod_goff, mod_begin). mod_bus writes stored value + the offsets of the parts a bus carries into song.g just before the
- * buses run (fx.c mix_block), clamped to the range, and mod_bus_end puts the stored values back after them: DUEL (SPLIT) has
+ * buses run (fx_mix.c mix_block), clamped to the range, and mod_bus_end puts the stored values back after them: DUEL (SPLIT) has
  * a bus per part, so part 1's routes move bus A's value and part 2's bus B's, never the other's; STEREO and LAYER share one
  * set of buses, so both parts' offsets ADD. As with t->p, all of it runs inside the audio ISR: the UI, the editor and the
  * stores never see a modulated value. Not a bus value: the delay's TIME (a note value: a step moves the read point, a
  * click; the delay modulation's DEPTH is the smooth wobble) */
 static const uint8_t MG_ID[MG_NB] = {G_CRATE, G_CDEPTH, G_DFDBK, G_DMDEP, G_DMRATE, G_RSIZE, G_RDAMP};
 static int16_t mod_goff[NLIVE][MG_N];    /* per part, its offsets (mod_begin) */
-/* per part, in track_t: mgon (0 / 1) an offset is not 0, mdk (0 / 1) an active slot moves DUCK DEPTH (fx.c duck_pump / duck_note let it start) */
+/* per part, in track_t: mgon (0 / 1) an offset is not 0, mdk (0 / 1) an active slot moves DUCK DEPTH (fx_mix.c duck_pump / duck_note let it start) */
 static int16_t mod_gkeep[MG_NB];          /* the stored values mod_bus wrote over */
 static uint8_t mod_gw;                   /* bit per bus value: written (mod_bus_end puts it back) */
 static __attribute__((noinline)) void mod_bus(uint32_t mask)       /* the offsets of the parts in mask (bit per part) onto song.g */
@@ -294,7 +294,7 @@ static __attribute__((noinline)) void mod_part_put(track_t *t, const int32_t *of
 }
 
 
-/* DUELL DUCK (fx.c duck_*): the part's sidechain envelope; dn = how far the gain is down, Q16 (0 = full level, 65536 = silent), ph 0 idle (dn 0), 1 going down, 2 held,
+/* DUELL DUCK (fx_mix.c duck_*): the part's sidechain envelope; dn = how far the gain is down, Q16 (0 = full level, 65536 = silent), ph 0 idle (dn 0), 1 going down, 2 held,
  * 3 coming back, 4 following the PART key (SRC PART); cnt = the hold's samples left; SRC PART: key = this part's level
  * follower (Q: x of mix_part), tg = the reduction it asks of the part now (Q16), on = the other part's key is over THR;
  * SRC PUMP: pos = samples since the last pump, run = it has fired (0: fires at the next tick) */
@@ -416,7 +416,7 @@ static __attribute__((noinline)) int32_t mx_slew(const track_t *t, uint32_t k, i
     c->v[k] = v;
     return v;
 }
-/* per part (0 / 1): an active slot moves the part's PAN, PATCH LEVEL or a send this block, or the part's MORPH window is open (hunt1) (fx.c part_mix ramps them inside the block, mix_ramp).
+/* per part (0 / 1): an active slot moves the part's PAN, PATCH LEVEL or a send this block, or the part's MORPH window is open (hunt1) (fx_mix.c part_mix ramps them inside the block, mix_ramp).
  * A byte for each part, not a bit of one shared byte (join0233): the two parts' mod_begin may run on two cores, and a bit written by a read-modify-write
  * of a shared byte would lose the other core's write */
 static uint8_t mod_mixmv[NLIVE] MXR_BSS;
@@ -570,7 +570,7 @@ static __attribute__((noinline)) const param_desc_t *mod_pd(const track_t *t, ui
     return id >= XW_BASE || id == P_RES2 ? track_desc(t, id) : id >= P_E0 ? &ENGINES[t->engine]->edit[id - P_E0] : &TP[id];
 }
 
-/* before a part's block (fx.c mix_part): the per-track offsets, the per-block destinations into t->p.
+/* before a part's block (fx_mix.c mix_part): the per-track offsets, the per-block destinations into t->p.
  * 0 = no slot active (then nothing changed) */
 /* LOCKS on the destinations that have no stored value (PITCH, TIMBRE, VOICE AMP, the bus values, SPACE): a lock's AMOUNT (-64..+63, motion.c motion_setp) per part and destination number,
  * and how many are not 0. mod_begin adds each as a route from a constant full-size source (MX_AMT: AMT 64 = the whole range), the way a matrix slot does; the bus values and SPACE through the part's

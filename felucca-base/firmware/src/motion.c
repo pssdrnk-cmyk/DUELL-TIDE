@@ -22,7 +22,7 @@ static void motion_setp(track_t *t, uint32_t slot, int16_t v)
     uint32_t k, j;
     if (slot < EXT_P_LEN) {
         t->p[slot] = v;
-        if (slot == P_TRIM || slot == P_LEVEL || slot == P_CHOR || slot == P_DLY || slot == P_REV)   /* (audit S10) the plain mix steps its gains at the block seam: say the next block is one the matrix moves them in, so they ramp (fx.c mix_ramp) */
+        if (slot == P_TRIM || slot == P_LEVEL || slot == P_CHOR || slot == P_DLY || slot == P_REV)   /* (audit S10) the plain mix steps its gains at the block seam: say the next block is one the matrix moves them in, so they ramp (fx_mix.c mix_ramp) */
             mx_was[trk_index(t) % NLIVE] |= 1u;
         return;
     }
@@ -280,11 +280,11 @@ static uint32_t motion_clear_locks(track_t *t, uint32_t step)
  * per step and parameter; the last value stays). The knob's value sounds at once, but the patch's own value is kept as the
  * base (motion_base, motion_active): the next start, a stop and a save put back or store the patch's own value, the lock
  * plays on its step. Record off: the knob only changes the sound, as before.
- * ui_input.c sets these around a panel knob's turn (knob_rec_begin / knob_rec_end); everything here runs in the main loop
+ * ui_knob.c sets these around a panel knob's turn (knob_rec_begin / knob_rec_end); everything here runs in the main loop
  * (the knob handling), never in the audio interrupt; the shared records are written under motion_guard as before. */
 static uint8_t motion_knob_on;                  /* a panel knob's turn is being applied now */
 static uint8_t motion_knob_cursor = NSTEP;      /* the sequencer cursor's step (the lock's step while stopped); NSTEP = none */
-static uint8_t motion_knob_hit;                 /* a lock was recorded during this turn (ui_input.c finishes its undo copy) */
+static uint8_t motion_knob_hit;                 /* a lock was recorded during this turn (ui_knob.c finishes its undo copy) */
 static void (*motion_knob_undo)(track_t *t);    /* the UI's undo copy (ui.c motion_undo_take), taken before a lock is written */
 /* a panel knob's turn begins: the selected part records and the transport is stopped: the patch's values are taken as the
  * base first (when not already), so the value from before this turn is kept as the patch's own */

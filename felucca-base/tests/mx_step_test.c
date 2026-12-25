@@ -4,11 +4,11 @@
  *          through the multimode filter (CUT, RES 40): the largest 2nd difference after the jump, in 1/1000 of the peak, at most 60 (the study: 377 before,
  *          21 with its 6-block slew; 5 blocks here). An LFO 1 sine at the top rate (index 127) and an ENV 2 with a 10 ms attack pass the slew unchanged (the per-block value with
  *          and without it are the same: tested on mx_slew with the values the LFO / envelope produce)
- *   RAMP   fx.c mix_ramp: the same jump on PAN (the left channel), PATCH LEVEL (TRIM, from -12 dB) and the DELAY and CHORUS sends (the wet bus): at most 40
+ *   RAMP   fx_mix.c mix_ramp: the same jump on PAN (the left channel), PATCH LEVEL (TRIM, from -12 dB) and the DELAY and CHORUS sends (the wet bus): at most 40
  *          (the study: 613, 575, 385, 221 before; 19, 17, 11, 6 with the ramp); an 8 Hz LFO on PAN: at most 10 (47 before)
  *   BACK   the route taken away while the value is up (SRC set to OFF, an edit): the way back to the stored value is a line over one block (PAN at most 40,
  *          PATCH LEVEL from +7.5 dB to -12 dB at most 80; as a step it was 575: the source slew does not apply, the slot is gone)
- *   SAT    fx.c track_dist_ramp: SAT 0 + MODW -> SAT, jump into the blend zone (0..12): at most 40 (the study: 103 before, 23 after)
+ *   SAT    fx_mix.c track_dist_ramp: SAT 0 + MODW -> SAT, jump into the blend zone (0..12): at most 40 (the study: 103 before, 23 after)
  *   MORPH  (hunt1) the MORPH fader moves PAN / the sends / SAT by whole steps: the open morph window counts as a route for the mix ramp
  *          (mod.c mod_mixmv): the fader 0 -> 127 at a block boundary on the CHORUS and DELAY sends, at most 40 (241 before)
  *   SAT 0  (hunt1) SAT's first block out of 0 (and the last into 0): the followed SAT is under half a step while the integer is still 0, and the blend ran from nothing at

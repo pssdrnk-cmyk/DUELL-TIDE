@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE 1.0.0-b5 (CPU audit K5): the silent bus and master skip (fx.c sil_dly / sil_mst, fx_bus.c fx_buses_m, mix_master). The plain delay loop is left out of a
+/* TIDE 1.0.0-b5 (CPU audit K5): the silent bus and master skip (fx.c sil_dly, fx_bus.c fx_buses_m, fx_mix.c sil_mst / mix_master). The plain delay loop is left out of a
  * block whose delay input is 0 while the whole line reads back 0 and the loop's states are 0; the master's DC blocker, limiter and knee are left out of a block whose
  * mix is 0 while the DC blockers are at 0 and the limiters' envelopes back at LIM_T. It must be INVISIBLE: bit for bit what the loops give, whenever and wherever.
  * This file is built twice (host_tests.sh "silentskip"): as it is (the skip on) and with -DSIL_NOSKIP (the firmware without it). Both run the same scenario and

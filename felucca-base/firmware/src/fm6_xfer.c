@@ -5,7 +5,7 @@
  * few hooks (fm6_sync, fm6_note_on, fm6_render, fm6_block). fm6_macros is the macro body of fm6_sync, which the OFF build keeps inline. */
 #define FM6_XTOL (1 << 24) / 48                         /* a quarter of a semitone (Q24 log2) */
 #if DUELL_BENCH
-/* Bench builds only (bench.c `tide` words, tools/tide_measure.py; a normal build has none of this and its functions keep their names and code): the time of TIDE's audio
+/* Bench builds only (bench_con.c `tide` words, tools/tide_measure.py; a normal build has none of this and its functions keep their names and code): the time of TIDE's audio
  * stages as the part's own core runs them, in TC_TICKS (24 a us, the free-running clock either core reads). A stage is timed by a wrapper of the same name around the body
  * (MXT_BODY renames the body); `act` counts the calls that really did the stage's work, `sum` and `max` are of those calls. One writer a part (the core that renders it). */
 typedef struct { uint32_t n, act, sum, max; } mxt_stage_t;

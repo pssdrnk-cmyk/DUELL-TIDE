@@ -285,7 +285,7 @@ static void atmos_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     for (i = 0; i < n; i++, ag += ad)
         out[i] += voice_ampg(S->buf[i], ag);
 }
-/* what the scene's moving thing adds to the part's pan this block (fx.c part_fx), Q8 of PAN's steps */
+/* what the scene's moving thing adds to the part's pan this block (fx_mix.c part_fx), Q8 of PAN's steps */
 static inline int32_t atmos_pan(const track_t *t)
 {
     uint32_t p = (uint32_t)(t - trk);

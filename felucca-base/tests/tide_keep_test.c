@@ -457,7 +457,7 @@ static void t_keep_held_b(void)
     trk_note_off(&trk[0],60);
 }
 
-/* 1.0.0-b8, SAVE after JOURNEY: the SAVE dialog's note (tide_ui.c tide_save_note, drawn by ui_draw.c draw_confirm) when the part's heard end is a factory sound MORPH TO or
+/* 1.0.0-b8, SAVE after JOURNEY: the SAVE dialog's note (tide_ui.c tide_save_note, drawn by ui_screen.c draw_confirm) when the part's heard end is a factory sound MORPH TO or
  * JOURNEY put there; none at A, none after KEEP, and with BOTH when either part is. note_drawn: whether it paints anything on a blank card for ui.confirm_trk (2 = BOTH) */
 static int note_drawn(uint32_t confirm_trk)
 {

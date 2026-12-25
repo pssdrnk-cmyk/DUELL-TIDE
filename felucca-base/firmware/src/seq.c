@@ -445,7 +445,7 @@ static void arp_off(track_t *t)                  /* the sounding arp note(s) end
 }
 
 /* the place in a note list of len notes that step i of an arp in MODE m plays (i counts from 0, the first note played); walk: WALK's place (kept between calls, any start); rnd: the source of
- * RANDOM's and WALK's numbers. One copy for the arp (arp_pick: rng) and for the ARP pages' picture (ui_graph.c graph_arp: a fixed sequence), so a new MODE added here shows in the picture
+ * RANDOM's and WALK's numbers. One copy for the arp (arp_pick: rng) and for the ARP pages' picture (ui_curves.c graph_arp: a fixed sequence), so a new MODE added here shows in the picture
  * (audit U06: the picture had its own copy, which had drifted: it started at step 1, so the first column showed the second note) */
 static __attribute__((noinline)) uint32_t arp_index(uint32_t m, uint32_t i, uint32_t len, uint32_t *walk, uint32_t (*rnd)(void))
 {
@@ -1336,7 +1336,7 @@ static void seq_start(void)
     clk_pos = CLK_START;                           /* the metronome's first beat with step 0 */
     song.playing = 1;
     rec_wait = 0;
-    duck_start();                                  /* fx.c: the DUCK's PUMP from the top as well */
+    duck_start();                                  /* fx_mix.c: the DUCK's PUMP from the top as well */
     dlyev_start();                                 /* fx.c: the delay's event clock (RAND / OCT+) from the top as well */
     perf_start();                                  /* perform.c: its 1/16 grid and PUMP's beat too */
 }
@@ -2161,7 +2161,7 @@ static void events_block(uint32_t n)
         arp_step(&trk[i], an, gn);
     }
     ground_tick();                                    /* GROUND: the bar, the beat, the stops (ground_run.c) */
-    duck_pump(beat_adv);                              /* DUCK SRC PUMP: the arp's samples (fx.c) */
+    duck_pump(beat_adv);                              /* DUCK SRC PUMP: the arp's samples (fx_mix.c) */
     beat_pos += beat_adv;            /* the beat the ARP LED flashes on (ui_leds) */
     if (beat_pos >= beat_samples()) {
         beat_pos -= beat_samples();

@@ -3,7 +3,7 @@
  *   G07x ARP TARGET with ARP SEQ honours a TIE like the note arp does (seq.c atg_fire): the gate of a note followed by two TIEs is three steps and a bit, and the TIE steps
  *        leave it open (they used to close it: a rest)
  *   U06  the ARP pages' picture and the arp share one note order (seq.c arp_index): every MODE gives the same places from the first step as arp_pick, WALK and RANDOM stay in range
- *   S10  a motion lock (or any automation) on PATCH TRIM and the CHORUS / DELAY / REVERB sends is ramped across the block like a matrix route's move (fx.c mix_ramp): a lock that doubles TRIM on a held sine leaves no step at the block seam (the first difference at the seam under 10 x the steady maximum, a step gave 76 .. 124)
+ *   S10  a motion lock (or any automation) on PATCH TRIM and the CHORUS / DELAY / REVERB sends is ramped across the block like a matrix route's move (fx_mix.c mix_ramp): a lock that doubles TRIM on a held sine leaves no step at the block seam (the first difference at the seam under 10 x the steady maximum, a step gave 76 .. 124)
  *   P14  ANALOG's DRV 0 -> 1 is not a step (eng_analog.c an_drive): the level of a held saw changes by less than 0.4 dB (it was 0.9 dB), DRV 8 and up as before
  *   P13  the velocity accent in UNISON (core.h ACCENT_VEL): the accent reads the key's velocity; UNISON lowers the voice's own velocity (vel * 36 / 100), which never
  *        reached the accent's 111, so a hard key never opened the filter there
@@ -139,7 +139,7 @@ static void atg_tie(void)
     check("G07x ARP TARGET + SEQ: the rest after them closes it", t->atg_vel == 0);
 }
 
-/* U06: the places of every MODE from the first step (index 0) over a list of 3, and RANDOM / WALK in range over many steps; the picture (ui_graph.c graph_arp) calls the same arp_index with
+/* U06: the places of every MODE from the first step (index 0) over a list of 3, and RANDOM / WALK in range over many steps; the picture (ui_curves.c graph_arp) calls the same arp_index with
  * step i for its column i, so its first column is the first note the arp plays (it used to start at step 1: the first column showed the second note) */
 static uint32_t one_rnd(void) { return 0x5555u; }
 static void arp_modes(void)

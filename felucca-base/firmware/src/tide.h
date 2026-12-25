@@ -103,7 +103,7 @@ static void tide_ghost_real(track_t *t);   /* (seq.c input_on: a real note start
 #define TIDE_POLL() tide_poll()
 #define TIDE_GHOST_STOP() tide_ghost_stop()
 /* H4-H8 (morph.c, main loop unless marked): morph_music.c, morph_fm_shape.c, morph_complement.c and morph_tide.c are included
- * by morph.c; these are the lines morph.c runs for them */
+ * by morph.c (the first two by its morph_roll.c); these are the lines the two run for them */
 #define TIDE_PART_FIELDS uint8_t tok[2][MORPH_HIST];    /* MORPH TO: the factory sound each end is (index + 1), 0 not one */
 #define TIDE_CFG_BITS() (MM_ON() && (MM_LOCK || !(morph.cfg & MC_WILD)) ? MC_MUSIC : 0u)   /* the next roll MUSICAL (TIDE LIST's ROLL) */
 #define TIDE_BLK_CFG_OK(c) (!((c) & ~(MC_SET | MC_STEREO | MC_PART | MC_MUSIC)))   /* a saved roll's cfg byte: MUSICAL too */
@@ -235,7 +235,7 @@ static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c
 /* the pages where the part selection has its third position, BOTH: HOME's MORPH page, TIDE SETTINGS and AUTO TIDE, and PERFORM, whose K1 MORPH and ROLL are the MORPH page's
  * controls (and the test build's CPU TEST page). Everywhere else the selector picks PART 1 or PART 2 and the page shows and edits that part alone; BOTH stays set for these pages */
 #define HOME_BOTH_PAGE(pg) ((pg)->graph == GR_MORPH || TIDE_PAGE(pg) || (pg)->scope == SC_TEST || (pg)->scope == SC_PERF)
-/* PLAY MODE SELECT: ALGORITHM's position names on those pages: PART 1, the middle named by the PLAY MODE row, PART 2 (ui_input.c play_pos; docs/design/PLAY_MODE_SELECT.md) */
+/* PLAY MODE SELECT: ALGORITHM's position names on those pages: PART 1, the middle named by the PLAY MODE row, PART 2 (ui_knob.c play_pos; docs/design/PLAY_MODE_SELECT.md) */
 enum { PLS_P1, PLS_LAYER, PLS_STEREO, PLS_DUEL, PLS_P2, PLS_N };
 static const char *const PLS_NAME[PLS_N] = {"PART 1", "LAYER", "STEREO", "DUEL", "PART 2"};
 static uint32_t play_pos(void);

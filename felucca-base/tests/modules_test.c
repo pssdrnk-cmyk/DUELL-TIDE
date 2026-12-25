@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.14 GLO > MODULES (SPEC "Modules"; core.h MODS_*, ui.c mods_*, seq.c arp_mode / seq_play, fx.c snd_* / pfx_*), against simulated NOR
+/* DUELL 0.2.14 GLO > MODULES (SPEC "Modules"; core.h MODS_*, ui.c mods_*, seq.c arp_mode / seq_play, fx.c snd_*, fx_mix.c pfx_*), against simulated NOR
  * flash and the real sound:
  *   SETTINGS   a fresh unit, ERASE DATA and an older record read all four ON; each switch kept across a save and a power-on; a multi load
  *              never changes them; the page: K1 ARP K2 SEQ K3 SENDS K4 PART FX, right ON / left OFF, OCT- + a knob = ON (RESET), MIDI LEARN

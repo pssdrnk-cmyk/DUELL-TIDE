@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* 1.0.0-b9: HOME page 1's genre knob sets (knob_sets.h; ui_input.c morph_knob, reset_morph; tide_ui.c kn_cur and the KNOBS row).
+/* 1.0.0-b9: HOME page 1's genre knob sets (knob_sets.h; ui_knob.c morph_knob, reset_morph; tide_ui.c kn_cur and the KNOBS row).
  *   MACROS    for every set and every knob K2..K4: eight detents move exactly the macro's parameters, each by its own factor and sign (the quarter steps: 4 a step a detent, 2 every second
  *             detent, 1 every fourth), every other macro parameter of both parts and the other part's stay as they were (a card the selection hides: not moved)
  *   OCT-      OCT- + the knob puts all of the macro's parameters back to the loaded sound's values

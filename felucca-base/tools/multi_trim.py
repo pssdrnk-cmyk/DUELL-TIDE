@@ -7,7 +7,7 @@
 MEASURE.txt is the output of build/host/multi_loudness (tests/multi_loudness.c: C3 held on both parts, the loudest-window level LOUD in dBFS before MASTER).
 A multi whose LOUD is more than WINDOW dB from TARGET gets BOTH parts' TRIM moved by the same number of steps (0.5 dB each), so the ratio between its
 two parts is unchanged; nothing else of the record changes. A part's TRIM stays 0..127, and TRIM + LEVEL together stay within the +7.5 dB the mixer
-allows (fx.c lvl_of); the peak (before MASTER) stays at or under -1 dBFS, which can leave a loud-peaked multi under the window; a multi that cannot get all the way is moved as far as both parts allow and reported. M16 STRESS TEST (a CPU test) is skipped.
+allows (fx_mix.c lvl_of); the peak (before MASTER) stays at or under -1 dBFS, which can leave a loud-peaked multi under the window; a multi that cannot get all the way is moved as far as both parts allow and reported. M16 STRESS TEST (a CPU test) is skipped.
 Prints the plan (slot, LOUD, steps, TRIM before -> after); --apply writes tools/factory_multis/Mnn.bin."""
 import argparse
 import importlib.util

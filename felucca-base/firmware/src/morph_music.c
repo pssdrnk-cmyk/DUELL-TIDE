@@ -16,7 +16,7 @@
  * BRIGHT, MOVE and CHAR step every generation, SHAPE and SPACE from 16 bars, PITCH from 64. The end is always computed from the
  * Original and the dials, never from the end before, so nothing accumulates and it cannot run away (v3 walked the values one by
  * one with a compass, a budget, a neighbourhood and pairs on top: a roll at a factory AMOUNT of 7 moved one value one step).
- * Then the SMART safety rules. Included by morph.c (before morph_roll_full); main loop only. */
+ * Then the SMART safety rules. Included by morph_roll.c (before morph_roll_full); main loop only. */
 
 #define MC_MUSIC 64u                                     /* the end's roll: MUSICAL (cfg bits, saved with the end; mrc while it rolls) */
 #define MM_AMOUNT 40u                                    /* AMOUNT for a factory sound's B and the part's knob (MUSICAL's own scale) */

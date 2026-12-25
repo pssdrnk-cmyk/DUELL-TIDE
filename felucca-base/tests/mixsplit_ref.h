@@ -14,7 +14,7 @@
  * join0233: the text below also carries wip/editor0232's (T0229) changes to mix_part, in the same verbatim way (dist_follow's new signature, SAT's blend ramp, the matrix's mix ramp
  * with its per-part state), so that this stays the combined path of the joined line. OLD_HASH still pins the job-1 sound for the scenes those changes do not touch.
  *
- * hunt1: the SPREAD branch calls fx.c's spread_run and spread_post (SAT's blend ramp and the gains in a line on a SPREAD part), the plain and the silent
+ * hunt1: the SPREAD branch calls fx_mix.c's spread_run and spread_post (SAT's blend ramp and the gains in a line on a SPREAD part), the plain and the silent
  * branches write what the firmware's do (sp_go / sp_ok 0): the comparison with mix_block stays one of the ORDER of the stages, not of the sound of a moving gain. */
 
 /* one synth part into the dry mix and the sends; a part with no voice sounding costs
@@ -22,7 +22,7 @@
 static part_acc_t ref_acc;
 static uint8_t ref_on;
 static int32_t ref_dist_rw0;                            /* (join0233: A's dist_rw0 of mix_part, the followed SAT before this block's step) */
-/* (join0233: wip/editor0232's mix_ramp verbatim, adding into the shared arrays as the old combined mix did; the state it reads is fx.c's per-part mx_lv / mx_sd) */
+/* (join0233: wip/editor0232's mix_ramp verbatim, adding into the shared arrays as the old combined mix did; the state it reads is fx_mix.c's per-part mx_lv / mx_sd) */
 static __attribute__((noinline)) int32_t ref_mix_ramp(const int32_t *b, uint32_t n, uint32_t pp, int32_t pk, int32_t gl, int32_t gr, int32_t lvl,
                                                       int32_t c, int32_t d, int32_t r)
 {
@@ -115,7 +115,7 @@ static void ref_mix_part(track_t *t, uint32_t n)
         rm.t = t, rm.b = b, rm.n = n, rm.pp = pp, rm.acc = &pacc[pp], rm.scr = &pscr[pp], rm.bs = &ref_bs;
         acc_prep(&rm);
         rm.dist_rw0 = ref_dist_rw0;
-        spread_run(&rm, fxm, pq);                       /* (hunt1: fx.c's SPREAD mix: SAT's blend ramp around mix_spread, then the gains in a line (spread_post, which mix_gather calls for the firmware's path) */
+        spread_run(&rm, fxm, pq);                       /* (hunt1: fx_mix.c's SPREAD mix: SAT's blend ramp around mix_spread, then the gains in a line (spread_post, which mix_gather calls for the firmware's path) */
         spread_post(pp, n, &ref_bs);
         for (i = 0; i < n; i++) {
             mix_l[i] += rm.acc->l[i], mix_r[i] += rm.acc->r[i];
@@ -164,7 +164,7 @@ static void ref_mix_part(track_t *t, uint32_t n)
         }
         int32_t xmax = c > d ? c : d;
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
-        if (mx_ok[pp] &&                                /* (1.4.0-b16: whatever moved them, as fx.c part_mix) */
+        if (mx_ok[pp] &&                                /* (1.4.0-b16: whatever moved them, as fx_mix.c part_mix) */
             (mx_lv[pp] != lvl || mx_sd[pp][0] != c || mx_sd[pp][1] != d || mx_sd[pp][2] != r || (pan_gv[pp] && (pan_g[pp][0] != gl || pan_g[pp][1] != gr)))) {
             pk = ref_mix_ramp(b, n, pp, pk, gl, gr, lvl, c, d, r);
         } else if (ramp) {

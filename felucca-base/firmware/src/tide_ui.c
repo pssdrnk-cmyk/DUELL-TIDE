@@ -156,7 +156,7 @@ static const char *tide_tl_keep(track_t *t, uint64_t was, uint32_t len)
     return "";
 }
 
-/* the SAVE dialog (ui_draw.c draw_confirm; trk2 2 = both parts): SAVE stores the sound as loaded, not what JOURNEY moved the heard end to (KEEP freezes what is
+/* the SAVE dialog (ui_screen.c draw_confirm; trk2 2 = both parts): SAVE stores the sound as loaded, not what JOURNEY moved the heard end to (KEEP freezes what is
  * heard); 1 when a part it is about to store plays a factory sound MORPH TO or JOURNEY put there (the footer's name for it, tide_part_name): the dialog says
  * so, as long as it is open */
 static int32_t tide_heard_to(uint32_t pi);
@@ -177,7 +177,7 @@ static void tide_save_note(int32_t w)
 #else
 #define JLK(x) x,
 #endif
-enum { JL_STYLE, JL_GMODE, JL_ARC, JLK(JL_KNOB) JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_input.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
+enum { JL_STYLE, JL_GMODE, JL_ARC, JLK(JL_KNOB) JL_AMOUNT, JL_REC, JL_MODE, JL_XFADE, JL_SPLIT, JL_N };   /* (GMODE: the glide's MODE, AUTO TIDE's K2 too; REC: live recording's; MODE (PLAY MODE), XFADE, SPLIT, the last three: the output mode's own settings; REC and those three no part of STYLE; the three go through ui_knob.c mode_knob, whose header describes the knobs: TIDE's rows are these three) */
 static const char *const JL_NAME[JL_N] = {"STYLE", "MODE", "ARC", JLK("KNOBS") "AMOUNT", "REC", "PLAY MODE", "XFADE", "SPLIT"};   /* (AMOUNT: how far a roll goes, the part's) */
 /* what kind of row each is: the code branches on the kind, not on the row's place. The order matters: JK_OUT .. JK_SPLIT are the output mode's rows (mode_knob, the last three
  * rows), JK_XFADE and JK_SPLIT are LAYER's only. LIST: a value from JL_V (REC), ARC: the same, and it acts only in automatic EVOLVE / TRAVEL */
@@ -203,7 +203,7 @@ static uint32_t kn_cur(void)                             /* the set (KS_*) the k
     }
     return KS_STD;
 }
-static void morph_act(uint32_t kind, uint32_t mask, uint32_t v, uint32_t pi);   /* (ui_input.c) */
+static void morph_act(uint32_t kind, uint32_t mask, uint32_t v, uint32_t pi);   /* (ui_knob.c) */
 static void tide_pick_mode(void) { jl_sel = JL_MODE; }   /* HOME OPENS = MODE (ui.c go_main_to): TIDE SETTINGS with the PLAY MODE row picked */
 
 /* STYLE: one move sets the five values below together. MODE and ARC are rows, TIME and WAIT AUTO TIDE's knobs; WASH is the style's alone (no row; b21: the note

@@ -313,7 +313,7 @@ static int32_t about_sec[2];                           /* ABOUT's CREDITS and LI
 /* the DUELL word of the logo (tools/gen_splash_logo.py SPL_WORD, 80 % of the splash's size), coverage blended onto the canvas in the text colour; (x, y) its top left */
 static void about_word_draw(int32_t x, int32_t y)
 {
-    tide_word(x, y, 28, 6, 5, T_TEXT);                  /* (the splash's wordmark, ui_draw.c) */
+    tide_word(x, y, 28, 6, 5, T_TEXT);                  /* (the splash's wordmark, ui_screen.c) */
 }
 static const char *about_cores(const char **l2)         /* the CORES line: two cores playing, or one (the second core off: it did not start, a fault, or the jobs paused: the automatic fallback);
                                                         * the long form is 234 px, the card holds 220: two lines, "CORES: 1 RUNNING" and "(SECOND CORE OFF)", every word whole */
@@ -807,7 +807,7 @@ static void draw_test_screen(void)
     page_over = 0;
     ui.layer = layer;
 }
-static void edit_param(uint32_t slot, int32_t steps);   /* ui_input.c: the TEST screen's knobs */
+static void edit_param(uint32_t slot, int32_t steps);   /* ui_knob.c: the TEST screen's knobs */
 #endif                                                 /* (TEST screen) */
 
 /* the rows' two bands meet at `split`: in the gap above a row of the page (or below its last, at unit `end`), each band at most 124 rows */
@@ -1040,7 +1040,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
                 menu_leave();
             if (menu_get(ui.menu_sel) != was && !MI_PROJECT(ui.menu_sel) && !MI_SELF(ui.menu_sel)) {   /* a changed setting is saved now, not when the */
                 if (menu_n(ui.menu_sel) == 2u)                                /* menu is left: a two-value switch at once, any other once the */
-                    settings_save();                                          /* knob has rested ~2 s (the AMOUNT knob's debounce, ui_input.c */
+                    settings_save();                                          /* knob has rested ~2 s (the AMOUNT knob's debounce, ui_knob.c */
                 else {                                                        /* morph_settings); while playing the write waits (settings_poll) */
                     ui.mset_dirty = 1;
                     ui.mset_t = fm1_ms;

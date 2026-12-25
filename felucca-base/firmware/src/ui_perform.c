@@ -13,8 +13,8 @@
  *              The footer has no hint rows on grid_on 16, only the engine and the patch name as on every page (perf_foot serves the host tests).
  *   PRESETS    the sound of the part(s) ALGORITHM chose, as on every page (BOTH: each part one step on from its own sound); perf_presets.
  *   ALGORITHM  PART 1 / BOTH / PART 2: the part(s) K1 MORPH and ROLL A / B act on. The same selection as HOME's
- *              (the one part selection, ui_input.c part_select; leaving PERFORM keeps it; the edit pages pick PART 1 / PART 2 only).
- *   SELECT     BALANCE (item 160: LEVEL 1 against LEVEL 2 of the MIXER, push-pull, 0.5 dB a step, never above 0 dB: ui_input.c perf_balance; page_select does nothing here: PERFORM is one page). MASTER as ever.
+ *              (the one part selection, ui_knob.c part_select; leaving PERFORM keeps it; the edit pages pick PART 1 / PART 2 only).
+ *   SELECT     BALANCE (item 160: LEVEL 1 against LEVEL 2 of the MIXER, push-pull, 0.5 dB a step, never above 0 dB: ui_knob.c perf_balance; page_select does nothing here: PERFORM is one page). MASTER as ever.
  *   LEDS       the white keys their map: an effect that can run at the mid level, a held key lit, one that cannot run dark; the black
  *              keys (notes) lit while held or playing. */
 /* the box of each effect (PERFORM_NEW_LAYOUT_V4.png, row by row): its name and whether the picture shows it in the larger size */

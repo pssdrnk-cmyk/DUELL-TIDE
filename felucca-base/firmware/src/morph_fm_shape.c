@@ -4,7 +4,7 @@
  * (the voice's level) move once, through the roll's ATTACK / DECAY / RELEASE on FM6's
  * AMP ENV knobs (eng_fm6.c fm6_env_apply), as on every engine.
  * Moving the carriers' rates and L3 as well, on
- * top of the knobs and past the roll's own carrier caps (morph.c fm_tag: L1..L3 +-1)
+ * top of the knobs and past the roll's own carrier caps (morph_roll.c fm_tag: L1..L3 +-1)
  * would make FM6 rolls at AMOUNT 40 move the level -12 .. +8 dB (69.7 % within +-4.5 dB). Without it
  * 99.7 %, -4.3 .. +4.5 dB, as the other engines. No algorithm, ratios, output levels or
  * additional synthesis state. */

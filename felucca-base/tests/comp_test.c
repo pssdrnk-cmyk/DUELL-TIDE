@@ -1012,9 +1012,9 @@ static void test_control(void)
         expect("  .. nor the project (project_restore_runtime)", song.cp[1] == 2);
     }
     {   /* the stage's place in mix_block: after PERFORM, SPACE's width and BASS MONO, before the MASTER gain and master_out */
-        FILE *f = fopen("firmware/src/fx.c", "r");
+        FILE *f = fopen("firmware/src/fx_mix.c", "r");
         if (!f)
-            f = fopen("felucca-base/firmware/src/fx.c", "r");
+            f = fopen("felucca-base/firmware/src/fx_mix.c", "r");
         ok = 0;
         if (f) {
             size_t n = fread(src, 1, sizeof src - 1u, f);

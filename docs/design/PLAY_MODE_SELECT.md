@@ -11,7 +11,7 @@ ALGORITHM on the HOME pages (MORPH, TIDE SETTINGS, AUTO TIDE) and PERFORM: three
 | PART 2 | as PART 1 | part 2 | part 2, all keys |
 
 - **Nothing new is stored.** The position is BOTH (song.both) and the part (song.sel), as in b6. The PLAY MODE row's byte (duell_mode_req) is saved as ever. The mode the audio uses is derived from them (seq.c MODE_WANT: LAYER with one part selected plays as STEREO, the part alone on every key), so a LAYER multi never plays both parts on PART 1.
-- **The row picks the middle:** a change of the PLAY MODE row (ui_input.c mode_knob) also sets BOTH, so it is heard at once. A MODE CC sets the mode alone. A multi saved in LAYER loads in the middle (multi.c: LAYER after the load sets BOTH).
+- **The row picks the middle:** a change of the PLAY MODE row (ui_knob.c mode_knob) also sets BOTH, so it is heard at once. A MODE CC sets the mode alone. A multi saved in LAYER loads in the middle (multi.c: LAYER after the load sets BOTH).
 - **Held notes:** a change of the mode the audio plays lets every held note go (seq.c mode_apply, ~50 ms dip). With the row on LAYER that happens between a side and the middle (STEREO underneath ↔ LAYER); with STEREO or DUEL nothing changes and held notes stay.
 - **XFADE and SPLIT** act in the middle only (TIDE SETTINGS says 2 PARTS ONLY with one part selected); XFADE needs LAYER, SPLIT any mode.
 - **The header names the position:** in the middle on HOME's pages (not PERFORM, whose footer says ALGORITHM = ..), the title is LAYER, STEREO or DUEL in the theme colour, both part numbers lit (ui_draw.c head_ps_on). PART 1 / PART 2 keep the page's name and one lit number.

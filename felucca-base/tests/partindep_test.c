@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* MIXSPLIT job 2 (partstate): the two parts' stages are independent of each other. The per-part stages of fx.c (part_voice, part_rest / part_fx,
+/* MIXSPLIT job 2 (partstate): the two parts' stages are independent of each other. The per-part stages of fx_mix.c (part_voice, part_rest / part_fx,
  * part_mix + part_end, and the morph window around them) are run by this file in several schedules, each scene from power-on in its own process:
  *   A  part 1 whole, then part 2 whole (the old order, what mix_block does)     B  part 2 whole, then part 1 whole (reversed)
  *   C  stage by stage, 1 then 2:  V1 V2 F1 F2 M1 M2 E1 E2                       D  stage by stage, 2 then 1:  V2 V1 F2 F1 M2 M1 E2 E1
@@ -12,7 +12,7 @@
  *   OLD     the hashes of the commit before the partstate work (job 1, d524422), from its verbatim mixsplit_ref.h: they pin REF itself
  * The scenes (tests/partindep_scn.h) run STEREO, DUEL and LAYER with SPREAD, EQ, SAT, a PART FX crossfade, a PAN step, MUTE, a MODE change, silent
  * parts, MORPH on both parts and the matrix's bus offsets of both parts. They use no DUCK SRC PART on both parts: it makes a
- * part depend on the other one's order (a job 3 blocker, marked TWO-CORE BLOCKER in fx.c duck_part; the engine VOICE's breath noise was the other one).
+ * part depend on the other one's order (a job 3 blocker, marked TWO-CORE BLOCKER in fx_mix.c duck_part; the engine VOICE's breath noise was the other one).
  * Scene 6 (both parts' LFO on S&H, the same rate, so they wrap in the same blocks) was the third blocker, found by this test: the S&H of LFO 1 of parts 1 and 2 was
  * drawn from ONE generator (voice.c lfo_rand, rng_state) in the voice stage, so the draws followed the order the parts ran. Job 3: part 2 has a generator of its own
  * (dsp.c part_rand), part 1 keeps the shared one; the scene is a passing scene now, its job 1 hash differs (OLD_HASH[6] is the new one), the other five are job 1's.
@@ -48,7 +48,7 @@ static int expect(const char *what, int ok)
  * hunt1, on purpose: scene 5 (MORPH on both parts, the fader jumping every 200 ms) was 0xfe89a66bd64ff6bd: the fader's steps of the sends,
  * PATCH LEVEL and PAN are now ramped inside the block (mod.c mod_mixmv counts the open morph window); the largest difference to the render before is 3,211 of a peak of 30,221 at
  * the first fader jump (0.219 s), a step of the old render.
- * hunt1, on purpose, the SPREAD mix (fx.c spread_run / spread_post: the gains of a SPREAD part in a line inside the block while a matrix route or the MORPH window moves them, SAT's
+ * hunt1, on purpose, the SPREAD mix (fx_mix.c spread_run / spread_post: the gains of a SPREAD part in a line inside the block while a matrix route or the MORPH window moves them, SAT's
  * blend ramp): scene 0 was 0xabe8df4fd946cf01 (largest difference to the old render 995 of a peak of 19,305), scene 2 0x6ffaaf71bc8eca2c (261 of 18,252), scene 3
  * 0x04da56e70cc2b28b (1,861 of 20,685), scene 4 0x173a1347e4264436 (3,201 of 20,192): the old render stepped the gains at every block (the stored PAN's follower alone is 11 % of a channel
  * a block for a pan step of 55). Scenes 1, 5, 6, 7, 8 (no SPREAD part with a moving gain, or the plain mix) are unchanged.
@@ -56,7 +56,7 @@ static int expect(const char *what, int ok)
  * scene 5 0x19ca5e538a668b32, scene 6 0xaf557e1adf2c7c71 (the S&H LFO of both parts: its steps glide). Scenes 3 and 5 move the fader (the open morph window cross-fades the LFOs' waves and
  * restarts them), 6 has the S&H steps; 0, 2, 4, 7, 8 never clamp a used LFO and are unchanged. After a pitch step that comes a few ms later the phase differs, so the samples differ by up
  * to the peak from there on (not a click).
- * pedal hunt, on purpose: the ducker keeps 2 more bits (fx.c duck_run: scenes 1, 5, 8 have a PUMP / PART ducker) and PHASE slews a jumping DCW (scene 3's PHASE part): scenes 1, 3, 5, 8 re-made.
+ * pedal hunt, on purpose: the ducker keeps 2 more bits (fx_mix.c duck_run: scenes 1, 5, 8 have a PUMP / PART ducker) and PHASE slews a jumping DCW (scene 3's PHASE part): scenes 1, 3, 5, 8 re-made.
  * final line (2026-10-21), on purpose: re-based to the merged line (cloud wave 6 engines / chain / filters + the click fixes of hunt1..hunt4): all scenes but 7 and 9 re-made; the paths still equal each other bit for bit in every scene.
  * hunt4, on purpose: PHASE's moving DCW no longer steps at the block seams (eng_phase.c phase_render_0; part 2 plays a PHASE preset in every scene but 7, which is VOICE, and 4, where it is silent): scenes 0, 1, 2, 3, 5, 6, 8 re-made. Were: 0x30990c9d0364261d, 0xe12760713fbd74c9, 0xac583d0d32b8789e, 0x68e070f9f3a10cc9, -, 0x73bd71f5bd2850ae, 0x5e8c1fa40e774a01, -, 0x1dba4f8a604d00e7. */
 /* 0.2.32, on purpose: scenes 3, 5, 6 re-made (the direct depth cards reach 100 % at +63: DEP_AMT in voice.c / chain_f2.c; with DEP_AMT(a) = (a) the old pins hold). */
@@ -68,7 +68,7 @@ static int expect(const char *what, int ok)
 /* audit P01 (2026-11-04), on purpose: scenes 9, 10, 11 re-made (part 2 glides, GLIDE 30 in UNISON / LEGATO: voice.c glide_set now takes the time GLD shows);
  * they were 0x10031248d54636c9, 0x00ba6a225b5a3f8f, 0xc6c4863685dfc21c. */
 /* audit P07 (2026-11-05), on purpose: scenes 3, 4, 5 re-made (MORPH on both parts: the rolled End B moves filter 1's RES, whose damping is exponential now, voice.c UF_K);
- * they were 0xd3a928aa44ee293e, 0xb4ae75f1f096399b, 0x65fc43887280e3c0; and again for MORPH's RES ceilings in the new law's steps (morph.c MORPH_UF_RES 28, MORPH_UF_RESBP 17,
+ * they were 0xd3a928aa44ee293e, 0xb4ae75f1f096399b, 0x65fc43887280e3c0; and again for MORPH's RES ceilings in the new law's steps (morph_roll.c MORPH_UF_RES 28, MORPH_UF_RESBP 17,
  * morph_music.c MM_BAND), were 0x6053b27ccd4ca6eb, 0x1527808e8a7232d1, 0xacaf5351d569d877. */
 /* audit P03 + P08 (filter precision, CUT dial slewed), on purpose: scenes 3, 4, 5 re-made on top of the RES law and the master soft knee (their filters; the MORPH fader moves the CUT dial); they were 0x75d39aecdc6ba3c0, 0xdc93ed691e3cdb94, 0xa731ee2b791c3072. */
 /* RE-BASED 2026-11-11 (b9 G1/G2 echo, fork/b9-sound: the first repeat through the loop low-pass, the loop low cut 165 -> 219 Hz; every scene has the delay); were 0x9fae548c51dad1b1, 0xc19677e0bb481284, 0x321bcd236050f770, 0xb27403229af07cd7, 0xe12b52bbff7ca8d9, 0x13df83376957aa38, 0x80666a8ea26dba59, 0x55bc485358552c42, 0x9d7d86e58f2b485d, 0xfb51a137b4ae57c1, 0xc1d23d106b43da58, 0x08dc7348add5b5d7 */
@@ -160,7 +160,7 @@ static uint64_t sched_run(uint32_t id, uint32_t sc)
     return scene_run(id, sched_block);
 }
 
-/* the MORPH page's scope tap (fx.c wv_tap): after a scene the part's rings, counters, gap marks and silent flags must be the same in every schedule and in mix_block (the tap is as part-independent as the sound) */
+/* the MORPH page's scope tap (fx_mix.c wv_tap): after a scene the part's rings, counters, gap marks and silent flags must be the same in every schedule and in mix_block (the tap is as part-independent as the sound) */
 static uint64_t ring_hash(void)
 {
     uint64_t h = 1469598103934665603ull;

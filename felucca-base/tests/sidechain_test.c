@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.22: the sidechain's MIDI setup is a DEVICE setting (DUCK 1/2 and MENU > MIDI; fx.c sc_midi, ui.c sc_get / sc_put, the settings record's bytes favorites.factory[15][14..17]), on the
+/* DUELL 0.2.22: the sidechain's MIDI setup is a DEVICE setting (DUCK 1/2 and MENU > MIDI; fx_mix.c sc_midi, ui.c sc_get / sc_put, the settings record's bytes favorites.factory[15][14..17]), on the
  * firmware's sources (the UI of ui_test.c) against simulated NOR flash.
  *   build/host/sidechain_test         (host_tests.sh sidechain)
  * 1. the defaults (channel 10, note 36 = C2 for both parts); a change is saved ~2 s later in the settings record's bytes 14..17 (a channel 1 + 0..15, a note 1 + 0..127), the same record and

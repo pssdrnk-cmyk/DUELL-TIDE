@@ -15,13 +15,13 @@
  * the part(s) ALGORITHM picks in PERFORM (ui_perform.c; morph.c MQ_ROLL).
  * The master stages, after the master level and before master_out (the limiter and the soft clip), on both channels (stereo; in DUEL
  * the left is part 1 and the right part 2, and every stage keeps the two apart): [the buffer: REPEAT / REVERSE / TAPE STOP / FREEZE /
- * OCT UP / OCT DN] -> FILTER (K3) -> FLANGER -> PHASER -> PUMP; DRIVE before the master level (fx.c perf_master: MASTER scales what it
+ * OCT UP / OCT DN] -> FILTER (K3) -> FLANGER -> PHASER -> PUMP; DRIVE before the master level (fx_mix.c perf_master: MASTER scales what it
  * gives, as every sound). REPEAT and REVERSE start on the next 1/16 (at once while stopped); the others at once; all end when let go,
  * with a 2.9 ms ramp. Effects of different kinds stack; of the buffer ones the last pressed plays, and letting it go returns to the
  * one held before. K4 DEPTH: the buffer effects' level (OCT UP / DN: their shimmer), FLANGER's and PHASER's level, DRIVE's drive,
  * PUMP's depth (not ROLL, not MUTE).
  * Idle (no key held, every ramp over, the knobs at their neutral place): every stage is skipped and the output is bit for bit
- * the output without PERFORM (fx.c mix_block runs its own path). */
+ * the output without PERFORM (fx_mix.c mix_block runs its own path). */
 enum { PF_R8, PF_R16, PF_R32, PF_REV, PF_TAPE, PF_FRZ, PF_OUP, PF_ODN, PF_FLG, PF_PHS, PF_DRV, PF_PUMP, PF_ROLLA, PF_ROLLB,
        PF_M1, PF_M2, PF_N };                  /* white key p (0 = F3) holds effect p */
 #define PF_KEYS 16u                           /* the white keys F3 .. G5 */
@@ -325,7 +325,7 @@ static void perf_buf_select(uint32_t e)
 }
 
 /* each block, after the keys (seq.c) and before the parts: what runs, the 1/16, the mutes. Returns 1 when a master stage has
- * something to do (fx.c perf_master) */
+ * something to do (fx_mix.c perf_master) */
 /* the stages of the last block still sounding (held or ramping out): the non-buffer ones as effect bits */
 static uint32_t perf_live(void)
 {
@@ -412,7 +412,7 @@ static inline void perf_tick(uint32_t n)
     pf.sync = 0;
 }
 
-/* a part muted by MUTE 1 / MUTE 2: its signal ramps to 0 and back (fx.c mix_part, after the EQ, before the DUCK and the level). t: the gain it goes to
+/* a part muted by MUTE 1 / MUTE 2: its signal ramps to 0 and back (fx_mix.c mix_part, after the EQ, before the DUCK and the level). t: the gain it goes to
  * (the block's snapshot, blockstate_t mute_tg: 0 while its key is held, else 32768) */
 static __attribute__((noinline)) void perf_mute(uint32_t k, int32_t *b, uint32_t n, int32_t t)
 {
@@ -424,7 +424,7 @@ static __attribute__((noinline)) void perf_mute(uint32_t k, int32_t *b, uint32_t
     }
     pf.mg[k] = g;
 }
-/* perf_mute with SPREAD's side signal sd (fx.c mix_spread): the same ramp on both */
+/* perf_mute with SPREAD's side signal sd (fx_mix.c mix_spread): the same ramp on both */
 static __attribute__((noinline)) void perf_mute_sd(uint32_t k, int32_t *b, int32_t *sd, uint32_t n, int32_t t)
 {
     uint32_t i;
@@ -436,7 +436,7 @@ static __attribute__((noinline)) void perf_mute_sd(uint32_t k, int32_t *b, int32
     }
     pf.mg[k] = g;
 }
-/* a part silent (fx.c mix_part's early way out): its mute's gain at once where it goes (nothing to ramp) */
+/* a part silent (fx_mix.c mix_part's early way out): its mute's gain at once where it goes (nothing to ramp) */
 static __attribute__((noinline)) void perf_mute_rest(uint32_t k, int32_t t)
 {
     pf.mg[k] = t;
@@ -873,7 +873,7 @@ static __attribute__((noinline)) void perf_phaser(int32_t *bl, int32_t *br, uint
 
 /* PUMP while held (and while its last duck releases): on every beat of the tempo (internal or external clock: seq.c events_block counts
  * them in perf_beat, PLAY starts one) the master ducks: down to K4 DEPTH (100 %: 0.95, -26 dB) in 2 ms, back with the part DUCK's EXP
- * curve (fx.c duck_run CURVE EXP: a share of what is left a sample, three time constants in the release), the release a beat long, so
+ * curve (fx_mix.c duck_run CURVE EXP: a share of what is left a sample, three time constants in the release), the release a beat long, so
  * the next beat finds it all but back. It is its own: no part's DUCK settings change. noinline: its own loop */
 static __attribute__((noinline)) void perf_pump(int32_t *bl, int32_t *br, uint32_t n)
 {
@@ -908,7 +908,7 @@ static __attribute__((noinline)) void perf_pump(int32_t *bl, int32_t *br, uint32
     }
 }
 
-/* DRIVE while held or fading, before the master level (fx.c perf_master), the master's stereo mix (each channel its own): a ~27 Hz
+/* DRIVE while held or fading, before the master level (fx_mix.c perf_master), the master's stereo mix (each channel its own): a ~27 Hz
  * low cut in front, K4 DEPTH the drive (squared: gentle at first), the model's shape (PERF_DRIVE_MODEL), its level, a DC blocker
  * after (~14 Hz: the lopsided models' offset); its share fades in and out over 2.9 ms.
  *   FOLD  the drive 1x .. 15.6x, the fold (fx.c ins_shape IT_FOLD: the wave reflected at +-16384, x 1.5), a hard clip that comes

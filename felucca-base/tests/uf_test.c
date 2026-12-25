@@ -1416,7 +1416,7 @@ static void t_migrate(void)
 
 /* ------------------------------------------------------------------ 10 ROLL --- */
 /* DUELL 0.2.9 (owner, 2026-10-14): the whole filter rolls (CUT RES MODE SLOPE) in SMART and WILD on every engine, bypassed or not; every result audible */
-static int uf_audible(const int8_t *end, const int8_t *o)   /* the same rule as morph.c morph_uf_safe, written out from SPEC 2.5 */
+static int uf_audible(const int8_t *end, const int8_t *o)   /* the same rule as morph_roll.c morph_uf_safe, written out from SPEC 2.5 */
 {
     int32_t m = end[P_FREEC], c = end[P_FREEA], oc = o[P_FREEA], lo = 0, hi = UF_STEPS;
     int32_t bw = m <= 64 ? m : (127 - m) * 64 / 63, lw = m < 64 ? 64 - m : 0, hw = m > 64 ? (m - 64) * 64 / 63 : 0;
