@@ -1694,17 +1694,21 @@ static void pl_load(uint32_t p)
         select_engine(e);
     apply_preset(fk);
 }
-/* factory sound (e, k) by name with its number (b holds 20), whatever is saved in its slot. This is the one rule for every list that names a factory sound (TIDE's parts, TRAVEL,
- * SAVE > MULTIS' parts, a program change) */
-static void ds_label(uint32_t e, uint32_t k, char *b)
+/* b = place p's number and a space, "#8 " / "U26 " (PL_NONE: empty); returns its end, where the name goes (ds_label, ui_draw.c sound_label) */
+static char *pl_prefix(char *b, uint32_t p)
 {
-    const uint32_t p = pl_of_fac(e % NENGINES, k);
     b[0] = 0;
     if (p != PL_NONE) {
         pl_label(b, p);
         str_cpy(b + str_len(b), " ", 2);
     }
-    str_cpy(b + str_len(b), ds_name(e % NENGINES, k), 16);
+    return b + str_len(b);
+}
+/* factory sound (e, k) by name with its number (b holds 20), whatever is saved in its slot. This is the one rule for every list that names a factory sound (TIDE's parts, TRAVEL,
+ * SAVE > MULTIS' parts, a program change) */
+static void ds_label(uint32_t e, uint32_t k, char *b)
+{
+    str_cpy(pl_prefix(b, pl_of_fac(e % NENGINES, k)), ds_name(e % NENGINES, k), 16);
 }
 /* where SAVE offers to write part t's sound: over the saved sound it is, else the next free U place (never over another sound: K1 in the dialog picks one). U1 .. U(OWN_FIRST) come last,
  * so a deleted one of them is not filled by the next new sound: a sequencer may ask for its slot. The store has two rooms (TIDE_PT_NOLD: 126 records for the slots below UP_BANK, 24
