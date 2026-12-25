@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* MIXSPLIT (job 1 of the second-core work): fx.c's mix_block is a chain of stages (mix_events, per part part_voice / part_rest / part_fx /
+/* MIXSPLIT (job 1 of the second-core work): fx_mix.c's mix_block is a chain of stages (mix_events, per part part_voice / part_rest / part_fx /
  * part_mix / part_end, mix_sends, mix_master), the refactor of the code that was inline. This test renders a few scenes three ways, each in a
  * child process from the power-on state (the DSP has no reset), and compares every output sample:
  *   REF      the old combined path: mix_part and mix_block as they were before the refactor (tests/mixsplit_ref.h, a verbatim copy)

@@ -8,7 +8,7 @@
  *              1, time, mode[, seed]  GLIDE (the seed, 0..127, default 0, restarts the draw stream): AUTO TIDE's MODE (GM_*: 4 TRAVEL, 3 EVOLVE) and TIME (an index of GLIDE_BARS), then K1 turned right (glide_launch: PLAY starts with it); replies 1, glide running
  *              2               STOP the glide (K1's two detents): replies 2
  *              3, N            N notes a part whatever the NOTES budget says, under the engine's own cap (0: the budget again): replies 3, N
- *              4               the block trace armed: it stops 42 blocks after the next note start (fx.c trb); replies 4
+ *              4               the block trace armed: it stops 42 blocks after the next note start (fx_mix.c trb); replies 4
  *              5, K            rows K x 6 .. K x 6 + 5 of the trace, oldest first: replies 5, still running, then 8 values a row, 14 bit each, low 7 first
  *              anything else   no reply */
 enum { ED_MEASURE = 91 };
@@ -87,7 +87,7 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         for (p = 0; p < 20u; p++)
             ed_b(w[p / 5u] >> (7u * (p % 5u)) & 127u);
 #if DUELL_PROBE_STAGES
-        {                                               /* then the stage probe's longest blocks since the last READ (fx.c prb_stage_pk: morph_begin, part 1, part 2 wait, fm6_xblock, part 1 voices,
+        {                                               /* then the stage probe's longest blocks since the last READ (fx_mix.c prb_stage_pk: morph_begin, part 1, part 2 wait, fm6_xblock, part 1 voices,
                                                          * the deadline's budget figures, the gather + send buses, the master, part 1's fm6_sync and its whole fm6_block), us, 14 bit each, low 7 first; cleared */
             extern volatile uint32_t prb_stage_pk[10];
             for (p = 0; p < 10u; p++) {
@@ -106,7 +106,7 @@ static int ed_measure_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
             ed_b(bnotes[p]);
         }
 #if DUELL_PROBE_STAGES
-        {                                               /* then the stages' MEANS a block since the last READ (fx.c prb_sum), 0.1 us, 14 bit each, low 7 first; cleared */
+        {                                               /* then the stages' MEANS a block since the last READ (fx_mix.c prb_sum), 0.1 us, 14 bit each, low 7 first; cleared */
             extern volatile uint32_t prb_sum[14], prb_nblk;
             uint32_t nb = prb_nblk ? prb_nblk : 1u;
             for (p = 0; p < 14u; p++) {

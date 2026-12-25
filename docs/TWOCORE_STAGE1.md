@@ -134,8 +134,8 @@ Everything is under `DUELL_TWOCORE`; with the flag off the preprocessed `felucca
 
 | Where | What |
 |---|---|
-| `src/twocore_run.c` (new, included by `fx.c` after `mix_part`) | the job `tc_job_run`; the runner `tcr_begin`, `tcr_part2` (with `tcr_settle`, `tcr_play2`, `tcr_fault`, `tcr_pause`); the deadline `tcr_deadline`; `tc_half_begin`, `tc_trim_poll`; the counters `tcs`, the runner's state `tcr`, the job's context `tc_ctx` |
-| `src/fx.c` | `mix_block`: under the flag `tcr_begin`, part 1's stages, `tcr_part2` in place of the loop over both parts (the flag-off text is the old loop). `mix_gather` and `gather_general`: part 2 is not read while `tcr.skip2` |
+| `src/twocore_run.c` (new, included by `fx_mix.c` after `mix_part`) | the job `tc_job_run`; the runner `tcr_begin`, `tcr_part2` (with `tcr_settle`, `tcr_play2`, `tcr_fault`, `tcr_pause`); the deadline `tcr_deadline`; `tc_half_begin`, `tc_trim_poll`; the counters `tcs`, the runner's state `tcr`, the job's context `tc_ctx` |
+| `src/fx_mix.c` | `mix_block`: under the flag `tcr_begin`, part 1's stages, `tcr_part2` in place of the loop over both parts (the flag-off text is the old loop). `mix_gather` and `gather_general`: part 2 is not read while `tcr.skip2` |
 | `src/audio.c` | `tc_half_begin(t0)` before the half's first block (the half's clock for the deadline) |
 | `src/main.c` | `tc_trim_poll()` beside `tc_watch` |
 | `src/voice.c` | `voice_trim_now(t)`: the fade at once (8.6) |

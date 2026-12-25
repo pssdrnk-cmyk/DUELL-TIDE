@@ -155,7 +155,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 static void lcd_sync(void) {}
 static void lcd_power(uint32_t s) { (void)s; }       /* MENU > SCREEN OFF (lcd.c lcd_power / lcd_wake_now) */
 static void lcd_wake_now(void) {}
-/* (the HOME oscilloscope's buffer, scope_buf: fx.c, with hostsim.c) */
+/* (the HOME oscilloscope's buffer, scope_buf: fx_mix.c, with hostsim.c) */
 static uint32_t host_blit_rows;                    /* rows blitted (what a frame draws) */
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 {

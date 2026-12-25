@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* wave_live_test: HOME's wave picture (the MORPH page's until b22) from REAL sound, end to end: the browser emulator's device (web/emu/felucca_web.c: the synth, fx.c's scope tap in the audio interrupt, the
+/* wave_live_test: HOME's wave picture (the MORPH page's until b22) from REAL sound, end to end: the browser emulator's device (web/emu/felucca_web.c: the synth, fx_mix.c's scope tap in the audio interrupt, the
  * main loop, ui_scope.c's reader, the screen) built natively, a fresh unit (M01, LAYER, the part selection on BOTH), the page reached with HOME, then keys played. The picture is judged on
  * the screen itself: in each part's half, column by column, the lowest lit row is the front ridge's foot; the front is ALIVE in a frame when those rows span 3 rows or more (a flat line
  * spans 0). scope_test feeds synthetic rings and passed while the page showed a flat stack in the emulator (b5 WIP, 2026-11-08: the 8-bit tap at 1/128 of the half scale turned a held chord

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 OSCILL/R (DUELL). Part of DUELL, a modified version of Felucca. */
 /* DUELL TWO-CORE, stage 1 (DUELL_TWOCORE=1 only; docs/TWOCORE_STAGE1.md "Job 5"): the job core 1 plays, and the runner core 0 calls every block.
- * Included by fx.c after mix_part (it needs the stages, mixpart_t and blockstate_t) and before mix_gather and mix_block (they read tcr.skip2 and call the
+ * Included by fx_mix.c after mix_part (it needs the stages, mixpart_t and blockstate_t) and before mix_gather and mix_block (they read tcr.skip2 and call the
  * runner). Stage 1 = core 1 plays part 2 (voices, part effects, part mix into its own pscr / pacc / track); core 0 plays part 1, then waits for part 2 or
  * takes it over, then gathers, sends, master. Bus B (DUEL) stays on core 0.
  *
@@ -323,7 +323,7 @@ static void tcb_settle(void);
  * The master reads mix_l / mix_r / wet, the settings (the UI's, unchanged inside the interrupt), sv.spc / sw_* (SPACE's width: written by mix_sends only), dm_* (written by
  * dm_step / dm_switch / dm_ramp only) and byp_sh, and writes those buffers, its stages' states (sw_*, wdn, bm, cmp, the limiters, the DC blockers) and out. Core 0 waits for the job
  * to close (mpj_sync) before anything of its own that touches them: mix_gather (the next block's mix), dm_step and snd_step (mix_events), a master it runs itself, the
- * deadline's cost read (budget.c reads the master settings); everything else the next block's events and part 1 write is not read by the master (fx.c mix_events' contract).
+ * deadline's cost read (budget.c reads the master settings); everything else the next block's events and part 1 write is not read by the master (fx_mix.c mix_events' contract).
  * One job at a time on core 1: tcr_begin posts part 2 behind it only once core 1 has CLAIMED the master (else core 0 would overwrite the words before core 1 read them); a
  * master core 1 has not claimed in time is taken back and core 0 runs it, with block k's buffers still untouched: the same samples. A claimed master is never taken back.
  * audio.c runs the block's USB tap, DAC level and click after the next block (mpj_fin), with the click's request latched at the block's own end. Same samples, one block of the
@@ -347,7 +347,7 @@ static struct {
     uint8_t io_busy;                    /* audio.c: something reads the block's output before the next block (the USB audio feed): the master stays on core 0 */
     uint8_t posted_now;                 /* this block's master went to core 1 (audio.c defers the block's DAC steps) */
 } mpj TC_BSS;
-static void mix_master(int32_t *out, uint32_t n, int perf, int32_t mg);   /* (fx.c, after this file) */
+static void mix_master(int32_t *out, uint32_t n, int perf, int32_t mg);   /* (fx_mix.c, after this file) */
 /* core 1 (range Z, tools/ram_fns_z.py: core 1's loop in range X cannot call the flash directly): the master of the posted block */
 static __attribute__((noinline)) void mpj_c1(void)
 {

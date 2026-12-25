@@ -7,7 +7,7 @@
   (the clicks of the test: python3 tools/bench_analyze.py RUNS/*/audio/FM6-83.wav ... or the AUDIO section of the run; the sample of a click is the frame
    number, and the log's B<frame> lines are the blocks (32 frames) of the same recording: B<frame> is the first frame of a block)
 
-The firmware is not changed: the script copies firmware/ and tests/ to build/hunt/fb, inserts a few calls (hooks) into the copy of fx.c, eng_fm6.c and
+The firmware is not changed: the script copies firmware/ and tests/ to build/hunt/fb, inserts a few calls (hooks) into the copy of fx.c, fx_mix.c, eng_fm6.c and
 tests/bench_sim.c, and compiles tests/hunt_trace.c (which includes bench_sim.c and defines the hooks) with the flags host_tests.sh uses for bench_sim. The audio is the
 same as bench_sim's, bit for bit (checked: the WAV of a test with and without the probe compare equal).
 
@@ -41,19 +41,20 @@ def sub(path, old, new):
 
 def hooks():
     fx = FB / "firmware/src/fx.c"
+    fm = FB / "firmware/src/fx_mix.c"
     f6 = FB / "firmware/src/eng_fm6.c"
     bs = FB / "tests/bench_sim.c"
     # after mod_begin: the block's values of the part (t->p after the morph and the matrix)
-    sub(fx, "    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */\n", "    mod_begin(t);\n    hunt_blk(t);\n")
+    sub(fm, "    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */\n", "    mod_begin(t);\n    hunt_blk(t);\n")
     sub(fx, "static int32_t pfx_x[NLIVE];", "static void hunt_blk(track_t *t);\nstatic void hunt_dist(uint32_t pp, int32_t dx, int32_t di, int32_t w0);\nstatic void hunt_io(uint32_t pp, const int32_t *a, const int32_t *b, uint32_t n);\n"
                   "static void hunt_stg(uint32_t pp, uint32_t id, const int32_t *b, uint32_t n);\nstatic int32_t pfx_x[NLIVE];")
-    sub(fx, "    m->fxm = fxm;\n    m->pan_mv = pan_mv;", "    hunt_dist(pp, dist_x[pp], t->p[P_DIST], m->dist_rw0);\n    m->fxm = fxm;\n    m->pan_mv = pan_mv;")
-    sub(fx, "    if (track_render(t, b, n))\n", "    if (track_render(t, b, n) | (hunt_stg(m->pp, 1, b, n), 0))\n")
-    sub(fx, "            if (m->dist_rw0 != dist_x[pp] && (m->dist_rw0 < 12 * 256 || dist_x[pp] < 12 * 256))\n",
+    sub(fm, "    m->fxm = fxm;\n    m->pan_mv = pan_mv;", "    hunt_dist(pp, dist_x[pp], t->p[P_DIST], m->dist_rw0);\n    m->fxm = fxm;\n    m->pan_mv = pan_mv;")
+    sub(fm, "    if (track_render(t, b, n))\n", "    if (track_render(t, b, n) | (hunt_stg(m->pp, 1, b, n), 0))\n")
+    sub(fm, "            if (m->dist_rw0 != dist_x[pp] && (m->dist_rw0 < 12 * 256 || dist_x[pp] < 12 * 256))\n",
         "            int32_t hb_[64];\n            memcpy(hb_, b, n * sizeof b[0]);\n            if (m->dist_rw0 != dist_x[pp] && (m->dist_rw0 < 12 * 256 || dist_x[pp] < 12 * 256))\n")
-    sub(fx, "                track_dist(t, b, n);\n            if (t->p[P_ITYPE] | t->ins_run)\n", "                track_dist(t, b, n);\n            hunt_io(pp, hb_, b, n);\n            hunt_stg(pp, 2, b, n);\n            if (t->p[P_ITYPE] | t->ins_run)\n")
-    sub(fx, "                track_insert(t, b, n);                  /* the INSERT (1.5): off, nothing */\n", "                track_insert(t, b, n);\n            hunt_stg(pp, 3, b, n);\n")
-    sub(fx, "                track_eq(t, b, n, 0u);                  /* the EQ (DUELL): all bands at 0 dB, nothing */\n        }\n", "                track_eq(t, b, n, 0u);\n            hunt_stg(pp, 4, b, n);\n        }\n")
+    sub(fm, "                track_dist(t, b, n);\n            if (t->p[P_ITYPE] | t->ins_run)\n", "                track_dist(t, b, n);\n            hunt_io(pp, hb_, b, n);\n            hunt_stg(pp, 2, b, n);\n            if (t->p[P_ITYPE] | t->ins_run)\n")
+    sub(fm, "                track_insert(t, b, n);                  /* the INSERT (1.5): off, nothing */\n", "                track_insert(t, b, n);\n            hunt_stg(pp, 3, b, n);\n")
+    sub(fm, "                track_eq(t, b, n, 0u);                  /* the EQ (DUELL): all bands at 0 dB, nothing */\n        }\n", "                track_eq(t, b, n, 0u);\n            hunt_stg(pp, 4, b, n);\n        }\n")
     # FM6: the patch as the engine reads it
     sub(f6, "static void fm6_render(track_t *t", "struct fm6_note_s;\nstatic void hunt_fm6(uint32_t tr, const uint8_t *p, fm6_note_t *n, voice_t *v);\nstatic void fm6_render(track_t *t")
     sub(f6, "    fm6_note_ol(n, p);", "    hunt_fm6(tr, p, n, v);\n    fm6_note_ol(n, p);")

@@ -683,8 +683,8 @@ static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill
 #define GC_X(k) (6 + 140 * (int32_t)(k))
 /* ------------------------------------------------ GLO's level meters --- */
 /* One bar per part between the columns: the part's own level before MASTER, peak, -48 .. 0 dBFS (0 dBFS = 32768 in the mix's Q15; what
- * the part adds to the mix with its LEVEL, DIST, INSERT, EQ and DUCK applied, before PAN and the sends: fx.c mix_part's t->peak, the
- * MIXER's too; in SPLIT the bus of the part's side as well, with its delay and reverb return: fx.c meter_bus, scanned only while this page
+ * the part adds to the mix with its LEVEL, DIST, INSERT, EQ and DUCK applied, before PAN and the sends: fx_mix.c mix_part's t->peak, the
+ * MIXER's too; in SPLIT the bus of the part's side as well, with its delay and reverb return: fx_mix.c meter_bus, scanned only while this page
  * shows). The audio path keeps a running maximum (no work added in STEREO and LAYER); here each frame takes it and clears it. The bar
  * follows the peak up at once and falls at 36 dB/s; a thin tick holds the highest peak 1.2 s and then falls the same way; the part's
  * colour up to -6 dBFS (the master's limiter starts at -5), the accent from -6 dBFS, red from -1 dBFS; a lamp over the bar stays red 1.5 s
@@ -729,7 +729,7 @@ static void glo_meter_step(void)
     gm.t = now;
     if (!gm.seen || dt > 200u)
         dt = 33u;                                       /* (first frame, or the page was not drawn: one frame's fall) */
-    meter_on = 255;                                     /* fx.c: the SPLIT buses are scanned for a while */
+    meter_on = 255;                                     /* fx_mix.c: the SPLIT buses are scanned for a while */
     for (k = 0; k < NSHOWN; k++) {
         int32_t a = trk[k].peak, u;
         trk[k].peak = 0;

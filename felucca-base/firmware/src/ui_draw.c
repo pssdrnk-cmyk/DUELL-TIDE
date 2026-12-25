@@ -1866,7 +1866,7 @@ static int card_hidden_vp(const int16_t *vp)
         return 1;
     if (vp == &t->p[P_DETUNE] && t->p[P_VOICE] != V_UNISON)   /* UNISON DETUNE acts only in UNISON (voice.c mono_play: the unison voices' offsets) */
         return 1;
-    if (vp == &t->p[P_SPRD] && (t->p[P_VOICE] == V_MONO || t->p[P_VOICE] == V_LEGATO))   /* .. SPREAD only with more than one voice: POLY and UNISON (fx.c spread_on; docs/VOICE_CONTROLS.md) */
+    if (vp == &t->p[P_SPRD] && (t->p[P_VOICE] == V_MONO || t->p[P_VOICE] == V_LEGATO))   /* .. SPREAD only with more than one voice: POLY and UNISON (fx_mix.c spread_on; docs/VOICE_CONTROLS.md) */
         return 1;
     /* (FM6's AMP ENV knobs show; they carry the carrier operators' envelopes, eng_fm6.c fm6_env_derive) */
     if ((vp == &t->p[P_ED_SHP] || vp == &t->p[P_LD_SHP] || vp == &t->p[P_E2SHP] || vp == &t->p[P_L2SHP]) && mod_shp_inert(t))   /* the SHAPE depths

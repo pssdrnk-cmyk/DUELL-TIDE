@@ -155,7 +155,7 @@ static const char *const UNIT_STR[] = {"", "ct", "ms", "st", "Hz"};
 enum {                          /* per-track parameters */
     P_LEVEL,                    /* the MIXER LEVEL, the part's volume the player sets on the mixer: NOT part of a patch (a sound load,
                                  * factory or stored, never touches it; param_kept), kept with a multi and the project, default unity (112 = 0 dB). The sound's own
-                                 * loudness is P_TRIM (below); the part plays at P_TRIM x P_LEVEL (fx.c part_lvl). */
+                                 * loudness is P_TRIM (below); the part plays at P_TRIM x P_LEVEL (fx_mix.c part_lvl). */
     P_ATK, P_DEC, P_SUS, P_REL,
     P_ED_FLT, P_ED_PIT, P_ED_SHP, P_EQLG,      /* P_EQLG: the EQ's LOW gain (core.h PL_*) */
     P_LRATE, P_LWAVE, P_LPHASE, P_LFADE,
@@ -197,7 +197,7 @@ enum {                          /* per-track parameters */
                                                 * part): loading a sound sets it, SAVE stores it, (PATCHES K4 RESTORE reloads the saved one; RESTORE ALL brings the factory one). On the id of the old DUCK HOLD (on no page, never read, always 0 in
                                                 * a record): P_COUNT and every format keep their size; the multi version and the project revision moved so no HOLD is read as a trim (a patch record: PTF_TR).
                                                 * 0..127 as P_LEVEL (F_DB, 112 = 0 dB), default 104. Not morphed (morph.c pins End B to A) */
-    P_DKRLS,                                   /* DUELL DUCK (SPEC 5c.4; fx.c duck_*): the sidechain (P_COUNT 119, P_E0 111). P_DKCRV: the RELEASE's CURVE (LIN, EXP) */
+    P_DKRLS,                                   /* DUELL DUCK (SPEC 5c.4; fx_mix.c duck_*): the sidechain (P_COUNT 119, P_E0 111). P_DKCRV: the RELEASE's CURVE (LIN, EXP) */
     P_DKSRC, P_DKRATE, P_DKTHR,                /* the trigger SOURCE (0 PUMP, 1 PART, 2 MIDI; the channel and the note are the unit's: DUCK 1/2, MENU > MIDI), then KNOB 2 by SRC: PUMP's RATE, PART's THRESHOLD (MIDI: none) (P_COUNT 122, P_E0 114) */
     P_E2FLT, P_E2SHP,                          /* DUELL: ENV 2 DEST (the classic arrangement, SPEC 2.4): ENV 2's direct cutoff and shape depths, */
     P_L2PIT, P_L2FLT, P_L2SHP,                 /* LFO 2 DEST: LFO 2's pitch, cutoff, shape depths (as P_ED_* / P_LD_*; voice.c track_render) (P_COUNT 127, P_E0 119: the last ids
@@ -256,7 +256,7 @@ static const uint16_t BM_HZ[BM_N] = {40, 50, 63, 80, 100, 125, 160, 200, 250, 31
  * G_CR RATIO (0 = 1:1, the stage is not run; 1.5 2 3 4 6 8 12 INF), G_CA ATTACK (0.1 .. 100 ms), G_CL RELEASE (20 ms .. 2 s). They live in song.cp[0..3] and are a DEVICE setting (not in a multi, not in the
  * project): packed in the settings record's `rsv` word (settings_persist.c; cmp_set). The tables below are the nominal times; fx.c holds the shift triples that realise them (comp_stage) */
 /* the sidechain's MIDI SETUP is a DEVICE setting, not part of a sound. MENU > MIDI: per part (K1 P1 CH, K2 P1 NOTE, K3 P2 CH, K4 P2 NOTE) the MIDI channel and the note
- * that start the DUCK of a part whose DUCK SRC is MIDI (fx.c duck_note, sc_midi[]). Kept in the settings record (favorites.factory[15][14..17], 0 = the default; ui.c ui_sc_set), never in a patch, a multi or the
+ * that start the DUCK of a part whose DUCK SRC is MIDI (fx_mix.c duck_note, sc_midi[]). Kept in the settings record (favorites.factory[15][14..17], 0 = the default; ui.c ui_sc_set), never in a patch, a multi or the
  * project, so a load leaves them alone; editable whatever the SRC is. Defaults: channel 10, note 36 (C2, the GM kick). The note 0 is ANY (every note of the channel) */
 #define SC_CH_DEF 9u
 #define SC_NOTE_DEF 36u
@@ -378,7 +378,7 @@ enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
 typedef struct {
     uint8_t note, vel, gate, active;
     uint8_t stage;               /* env: 0 off, 1 attack, 2 decay/sustain, 3 release, VSTAGE_FADE (4) voice_kill's one-block fade */
-    uint8_t side;                /* SPREAD (fx.c mix_spread): 0 left of PAN, 1 right; set as the voice starts */
+    uint8_t side;                /* SPREAD (fx_mix.c mix_spread): 0 left of PAN, 1 right; set as the voice starts */
     uint8_t stage2;              /* ENV 2 (DUELL, voice.c env2_tick): 0 off, 1 attack, 2 decay/sustain, 3 release */
     uint8_t chn;                 /* the voice chain (voice_chain.h): where the voice was last block, VCH_OFF / VCH_RUN, VCH_FRESH for a note that has not rendered, VCH_NEW seen by the stage hooks on a first block (in the pad byte before env: voice_t keeps its size) */
     int32_t env;                 /* Q24 */
@@ -417,7 +417,7 @@ typedef struct {                 /* an LFO's state (voice.c lfo_tick): track_t's
 } lfo_t;
 
 /* DUELL MORPH (morph.c, SPEC 3.3): the cross-fade of a choice that differs between the morph's two ends. While a part's block
- * renders (fx.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
+ * renders (fx_mix.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
  * weight w (Q15, 1..32767; 0 = no fade, the code path unchanged). Readers: the LFO waves (voice.c lfo_tick), ANALOG's
  * WAVE 0..4 (eng_analog.c analog_osc),
  * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it. MX_FTYPE is a reserved index: nothing sets it */
@@ -833,9 +833,9 @@ static volatile uint8_t bench_tl_on __attribute__((section(".bench_bss")));   /*
  * after the parts (the send stage; nothing of a part is alive then) */
 typedef struct {
     int32_t buf[CTL];            /* the part's block: voices in (part_voice), the effects in place (part_fx), the mix out (part_mix) */
-    int32_t dry[CTL], dryd[CTL]; /* PFX_FADE: the dry block (and SPREAD's side) of the PART FX crossfade (fx.c pfx_mix, pfx_mute) */
-    int32_t sbuf[CTL];           /* SPREAD: the left voices (voice.c track_render, fx.c mix_spread) */
-    uint8_t spread_on;           /* SPREAD runs for the part's block (set by fx.c part_voice, read by voice.c track_render) */
+    int32_t dry[CTL], dryd[CTL]; /* PFX_FADE: the dry block (and SPREAD's side) of the PART FX crossfade (fx_mix.c pfx_mix, pfx_mute) */
+    int32_t sbuf[CTL];           /* SPREAD: the left voices (voice.c track_render, fx_mix.c mix_spread) */
+    uint8_t spread_on;           /* SPREAD runs for the part's block (set by fx_mix.c part_voice, read by voice.c track_render) */
 } part_scr_t;
 static part_scr_t pscr[NLIVE];
 #define MXF(t) ((t)->mxw)        /* part t's MORPH cross-fade (morph.c morph_begin / morph_end; the readers: voice.c lfo_tick, the engines' render functions) */
@@ -951,7 +951,7 @@ static uint8_t tide_lvc2[NLIVE];  /* TIDE live graphs: the latest note's effecti
 #ifndef GD_COUNT
 #define GD_COUNT(c) ((void)0)          /* tests/guards_test.c counts the calls and the runs of the two guarded functions (define GD_COUNT(c) (c##_n++) there) */
 #endif
-/* the per-stage timing of the console probe `cpu` (fx.c, eng_fm6.c, console.c): the unit's test-mode build only (the host tests have no TIMER4); defined with or without TIDE */
+/* the per-stage timing of the console probe `cpu` (fx_mix.c, eng_fm6.c, console.c): the unit's test-mode build only (the host tests have no TIMER4); defined with or without TIDE */
 #if (DUELL_TEST_MODE || (DUELL_MEASURE && defined(FELUCCA_OPEN))) && !defined(__x86_64__) && !defined(__i386__) && !defined(__aarch64__)   /* (a measuring build reads them over the editor, editor_measure.c) */
 #define DUELL_PROBE_STAGES 1
 #else

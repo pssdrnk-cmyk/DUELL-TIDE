@@ -55,7 +55,7 @@
  * at both ends only moves its amount, a slot whose route differs fades the A route out over the first half of the fader and
  * the B route in over the second (the switch happens at amount 0: no jump; nothing needs a ninth slot).
  *
- * The hook (where the blend reaches the sound): morph_begin / morph_end, around each part's block (fx.c mix_block) and around
+ * The hook (where the blend reaches the sound): morph_begin / morph_end, around each part's block (fx_mix.c mix_block) and around
  * each note-on (voice.c trk_note_on: what an engine or the voice reads at note-on: DTUNE, LFO PHASE, GLIDE, ..). As the matrix
  * does with its per-block destinations (mod.c mod_begin), morph_begin writes the blended values into t->p for that window
  * only and morph_end puts the stored ones back; the matrix then modulates on top of the morph. Both run in the audio ISR, so

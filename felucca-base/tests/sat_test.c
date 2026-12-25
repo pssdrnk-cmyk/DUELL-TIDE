@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.25: the part SAT (P_DIST, fx.c track_dist) without a zipper. The owner heard a crackle changing a part's SAT on an FM part: the drive
  * (gain, tone, make-up, wet blend) was read once a block and stepped at the block boundary. Now the stored SAT is followed a block at a time
- * (fx.c dist_follow, like pan_follow; not hot code) and track_dist gets the followed value.
+ * (fx_mix.c dist_follow, like pan_follow; not hot code) and track_dist gets the followed value.
  *   STEP    a held note (ANALOG, WAVE, FM6; SAT 0 -> 100, 20 -> 127, 127 -> 20, 100 -> 0, 5 -> 11, 0 -> 127 at block 60): the largest sample-to-sample step of the
  *           output around it is within 1.5 x the largest step of the steady renders (SAT at either end all along), and at every block boundary the step is within
  *           1.5 x the steady renders' step at that very sample + 8 % of the peak (before the fix: up to 45 %; the oscillator does not depend on SAT, so the renders are in phase)

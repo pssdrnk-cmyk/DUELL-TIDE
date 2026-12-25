@@ -98,7 +98,7 @@
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
-#include "morph.c"               /* DUELL MORPH: the ends, the fader's blend (its hook: fx.c mix_block, voice.c) */
+#include "morph.c"               /* DUELL MORPH: the ends, the fader's blend (its hook: fx_mix.c mix_block, voice.c) */
 #include "voice.c"
 #include "slicer.c"              /* the 2.9 ms gain ramp (SL_*); the SLICER insert and the FX layer's buffer are removed */
 #include "fx.c"

@@ -12,7 +12,7 @@
  * is muted costs nothing. Never below 1 a part.
  * THE TWO-CORE RULE: while core 1 plays a part (bd_two_now), each part has its own core and its number
  * no longer depends on the other part: notes(part) = floor((limit - global - this part's stages) / this part's cost) (the hand-over BUDGET_HO is not charged). The globals are counted on BOTH cores:
- * core 0 runs them after it has waited for core 1's part (fx.c mix_block: post, part 1, wait, gather, sends, master), so they are on core 1's path too. The moment core 1
+ * core 0 runs them after it has waited for core 1's part (fx_mix.c mix_block: post, part 1, wait, gather, sends, master), so they are on core 1's path too. The moment core 1
  * pauses or stops, the one-core numbers (bnotes1, always worked out) are in force again (voice.c trk_nvoice reads them while bd_one_now is set by the runner, which fades
  * the notes above them at once: twocore_run.c).
  * The one-core rule: one core runs everything. Nothing here runs per sample: flash code, called when a setting changes
@@ -236,7 +236,7 @@ static void bd_part(const track_t *t, bd_part_t *r)
     if (e == &ENG_PHYS)
         r->eng = phys;
     r->filt = sl == 3u ? BD_FACID : sl == 2u ? BD_F24 : sl ? BD_F12 : 0;
-    if (mods_off & MODS_PFX)                            /* (GLO > MODULES, PART FX OFF: the part's DIST, INSERT, EQ and DUCK are skipped, fx.c: they cost nothing) */
+    if (mods_off & MODS_PFX)                            /* (GLO > MODULES, PART FX OFF: the part's DIST, INSERT, EQ and DUCK are skipped, fx_mix.c: they cost nothing) */
         by |= BY_INS | BY_SAT | BY_EQ;
     i = (uint32_t)p[P_ITYPE];
     r->ins = i == 0 || (by & BY_INS) ? 0 : i < NELEM(BD_INS) ? BD_INS[i] : BD_INS_MAX;

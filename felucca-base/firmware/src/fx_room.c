@@ -1,4 +1,4 @@
-/* TIDE: the room behind the parts (included by fx.c before the mix stages): ECHO TO ROOM, KICK DUCK, DISTANCE.
+/* TIDE: the room behind the parts (included by fx_mix.c before the mix stages): ECHO TO ROOM, KICK DUCK, DISTANCE.
  * ECHO TO ROOM: the delay's repeats go into the reverb, so the echoes of a stab melt into a room instead of standing dry in front of it. One amount for the unit (core.h G_ER,
  * song.rm[0], a device setting; ui.c room_sync; the audio side's copy er_sel), 0..127 on the sends' scale: 127 puts the delay's return (its MIX included, the mid of PING-PONG)
  * into the reverb as a REVERB send of 100 % would put a part. 0: not run, the mix bit for bit as before.

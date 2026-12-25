@@ -31,7 +31,7 @@ enum { ED_MENU_DESC = 72, ED_MENU_SET };
  * (RATIO "1:1" is the stage off). A SET changes the value as the knob does, cmp_sync (ui.c) takes it into the settings word and the record is saved (rc as the MENU's: 0 saved, 3 RAM only, 4 queued). The unit
  * draws no card in DUEL; the values are kept and a SET is still applied */
 #define ED_CP 0x68u
-/* The sidechain's MIDI setup is a DEVICE setting (MENU > MIDI, DUCK 1/2): ids 38..41, P1 CH, P1 NOTE, P2 CH, P2 NOTE (fx.c sc_midi, the settings bytes [15][14..17]; ui.c sc_get / sc_put), rows
+/* The sidechain's MIDI setup is a DEVICE setting (MENU > MIDI, DUCK 1/2): ids 38..41, P1 CH, P1 NOTE, P2 CH, P2 NOTE (fx_mix.c sc_midi, the settings bytes [15][14..17]; ui.c sc_get / sc_put), rows
  * ED_SC + 0..3 (no MI_ rows), tab MTAB_COUNT + 2 named "SIDECHAIN" (the editor shows them on the GLOBAL tab). All four are numbers (EDM_INT): a channel 1..16, a note 0..127 (0 = ANY; the editor names it as the unit does,
  * F_DKNOTE). A SET changes the value as the knob does and saves the settings record (rc as the MENU's); no patch, multi or project holds them. Editable whatever the parts' DUCK SRC is */
 #define ED_SC 0x6Cu

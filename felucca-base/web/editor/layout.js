@@ -136,7 +136,7 @@ export function inertReason(part, id) {
 //   (VOICE ALLOCATION, id 43, was here: POLY only; the id is the TWIN FILTER's TYPE since cloud job B and no voice rule applies to it)
 //   UNISON DETUNE: UNISON only (mono_play: the voices' fine offsets; one voice has none)
 //   GLIDE MODE: only while GLIDE is above 0 (glide_set: no glide, no mode)
-//   STEREO SPREAD: POLY and UNISON only (fx.c spread_on: one voice cannot be spread; the unit also hides it in DUEL, which the editor cannot see)
+//   STEREO SPREAD: POLY and UNISON only (fx_mix.c spread_on: one voice cannot be spread; the unit also hides it in DUEL, which the editor cannot see)
 export const V = { POLY: 0, MONO: 1, LEGATO: 2, UNISON: 3 };
 export function voiceWhy(part, id) {
   const p = part.p, vm = p[ID.P_VOICE] | 0;

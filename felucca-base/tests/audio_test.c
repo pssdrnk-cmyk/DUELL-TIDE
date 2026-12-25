@@ -243,7 +243,7 @@ static void dma(void)
 static int32_t usb_lim_min;                            /* the lowest lim_env of the last usb_run (the limiter's engagement) */
 static int usb_same_as_ref;                            /* the last usb_run's USB feed equals the reference run's, sample for sample */
 static int32_t usb_ref_tap[400][64];
-static int usb_perf;                                   /* PERFORM busy during usb_run: DRIVE held and K3 FILTER a little low-pass (fx.c perf_master) */
+static int usb_perf;                                   /* PERFORM busy during usb_run: DRIVE held and K3 FILTER a little low-pass (fx_mix.c perf_master) */
 static double block_rms(const int32_t *b, uint32_t n)
 {
     double s = 0;

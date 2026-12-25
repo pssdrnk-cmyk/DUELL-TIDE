@@ -6,7 +6,7 @@ stack guard at 0x01C74000 (28.4 KB in that build). From there a direct call reac
 and X (tools/ram_fns_x.py) and the hot block reach it too: so Z takes what the X engines call, and the rest of part 2's voice path
 that is not yet hot (tools/hot_fns.py groups 1..3 stay where they are; the hot block keeps its headroom).
 
-The list: the part_voice stage's call graph (fx.c, with the engines' render / block / done / amp entries) minus the hot set and range X,
+The list: the part_voice stage's call graph (fx_mix.c, with the engines' render / block / done / amp entries) minus the hot set and range X,
 plus the morph window around a part (morph_begin, its blend) and the matrix's mod_end. Measured on cloud/base 85dee78 (-Os, device bytes):
   FM6 (what is not hot)      fm6_sync 678, fm6_block 250, morph_fm6 240, fm6_done 230, fm6_env_advance 170, morph_fm_v 130,
                              atg_fm6 110, fm6_penv_advance 84, fm_byte 56, morph_stale 46                              1,994 B
@@ -41,7 +41,7 @@ GROUPS = {
 GROUPS["MORPH"].append("morph_apply_at")
 # K3 (TIDE 1.0.0-b4): the ease ladder's per-half step (audio.c ease_step, a few compares); its level change ease_set stays in the flash (tools/ram_allow.py)
 GROUPS["EASE"] = ["ease_step"]
-# TIDE 1.0.0-b5 (CPU audit K5): the silent delay and master checks, every block (fx.c sil_dly, sil_mst)
+# TIDE 1.0.0-b5 (CPU audit K5): the silent delay and master checks, every block (fx.c sil_dly, fx_mix.c sil_mst)
 GROUPS["SILENT BUS"] = ["sil_dly", "sil_mst"]
 # B15 (fx lane): the send buses' and the master's every-block code of STEREO / LAYER (bus A) out of the flash's cache: the chorus and
 # delay loop, the reverb's entry, low cut, ROOM (from the hot block, which it no longer fits) and HALL, the master and its knee (about 5 KB). Bus B (SPLIT) stays in the flash

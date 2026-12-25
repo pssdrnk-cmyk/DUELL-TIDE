@@ -1084,7 +1084,7 @@ static int32_t env_tick(track_t *t, voice_t *v)
     return v->env >> 9;
 }
 
-/* SPREAD (#148, fx.c mix_spread): while the part's spread_on (fx.c part_voice sets it for the part it renders), track_render renders
+/* SPREAD (#148, fx_mix.c mix_spread): while the part's spread_on (fx_mix.c part_voice sets it for the part it renders), track_render renders
  * the voices of side 0 into the part's sbuf and the others into out, then adds sbuf to out: out is every voice, as always
  * (the engines add into either the same way), sbuf the left ones. A cost per block, none per voice. The flag and the buffer are the
  * part's own (core.h pscr[]): two parts' blocks share nothing here */
@@ -1571,7 +1571,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     uint32_t i;
     const mod_win_t *mod = &MODW(t);
     uint32_t msl = MXF(t).on && MXF(t).w[MX_SLOPE] ? MXF(t).w[MX_SLOPE] | (MXF(t).b[MX_SLOPE] == 2u ? 0x8000u : 0u) : 0u;   /* the filter's SLOPE cross-fade (uf_run) */
-    const part_scr_t *scr = &pscr[PART_OF(t)];          /* (SPREAD: this part's scratch and flag, set by fx.c part_voice) */
+    const part_scr_t *scr = &pscr[PART_OF(t)];          /* (SPREAD: this part's scratch and flag, set by fx_mix.c part_voice) */
     int32_t *spread_buf = (int32_t *)scr->sbuf;
     uint32_t spread_on = scr->spread_on;
     int32_t lfo = mulq15(t->lfo_val, t->lfo_fade);

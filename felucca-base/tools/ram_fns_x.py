@@ -37,7 +37,7 @@ NAMES = [f for fs in ENGINES.values() for f in fs]
 C1_NAMES = ["fm1_c1_main"]
 # join0234: T0229's mix_ramp (588 B, the ramped mix of PAN, PATCH LEVEL and the sends) is in range X in TWOCORE builds only: range Z had no room for it with the 4,096 B bench pool tail.
 # It is called from Z (part_mix) and calls no function at all (CONFIRMED in the disassembly; the build's ram_place / call-reach checks decide); no flash code calls it.
-# hunt1: spread_run (fx.c: SAT's blend ramp around the hot mix_spread, and the notes spread_post takes) is there too, for the same reason: part 2's chain calls it on core 1. It calls mix_spread (the hot block)
+# hunt1: spread_run (fx_mix.c: SAT's blend ramp around the hot mix_spread, and the notes spread_post takes) is there too, for the same reason: part 2's chain calls it on core 1. It calls mix_spread (the hot block)
 # and track_dist_ramp (range Z); spread_post, which mixes SPREAD's gains in a line, runs on core 0 in the flash (mix_gather).
 # hunt3: mod_tsrc and mod_part_put (296 B; the matrix's source value and a part's put of its values: called by mod_begin / mod_depth in range Z only, they call nothing) moved from range Z
 # to X in TWOCORE builds: the click fixes (INSERT ramp, FM6 start ramp) grew range Z, and the pool tail (4,096 B rule) has only 8 B to spare. X has the room (316 B).

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Job 3, one-sided ducking: DUCK SRC PART on ONE part only (params.c duck_set_part). The ducked part reads the other part's key level from the BLOCK BEFORE
- * (the block's snapshot, fx.c duck_part). Before, a ducked part 2 read part 1's key of THIS block (part 1 had already run): one block (0.73 ms) earlier.
+ * (the block's snapshot, fx_mix.c duck_part). Before, a ducked part 2 read part 1's key of THIS block (part 1 had already run): one block (0.73 ms) earlier.
  * This test renders each scene through the old path (tests/mixsplit_ref.h with the old duck_part below, the shared key read live) and the new one
  * (mix_block) and reports the difference: the largest sample difference and the RMS of the difference against the RMS of the new output, in dB.
  *   scene 0  part 2 ducked by part 1 (the case that changes: expected to differ slightly)

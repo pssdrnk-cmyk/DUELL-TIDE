@@ -222,7 +222,7 @@ static void rp_put(uint32_t f, uint32_t v)
  * reads as the default and is kept as saved until changed: midi_ch_get). Not in the MULTIs (the device's, like the clock) */
 #define ui_midi_p1 (favorites.factory[15][0])
 #define ui_midi_p2 (favorites.factory[15][1])
-/* The ducker's MIDI setup (MENU > MIDI, DUCK 1/2; fx.c sc_midi, core.h SC_CH_DEF), the device's like the channels above: [15][14] part 1's channel, [15][15] its note, [15][16] part 2's channel, [15][17] its note
+/* The ducker's MIDI setup (MENU > MIDI, DUCK 1/2; fx_mix.c sc_midi, core.h SC_CH_DEF), the device's like the channels above: [15][14] part 1's channel, [15][15] its note, [15][16] part 2's channel, [15][17] its note
  * (bytes no engine uses; a value out of range reads as the default). 0 = the default (every older setting); a channel is stored 1 + 0..15, a note 1 + 0..127 (0 = ANY).
  * Not in a patch, a multi or the project: a load never touches them (ui.c sc_get / sc_put / midi_ch_sync) */
 #define ui_sc_set (&favorites.factory[15][14])
@@ -1346,7 +1346,7 @@ static void scale_sync(void)
     }
     scale_last = scale_pack();
 }
-/* The MIDI setup of the ducker (MENU > MIDI, DUCK 1/2; fx.c sc_midi) <-> its settings bytes (ui.c ui_sc_set): i = 0 part 1's channel (0..15), 1 its note (0 ANY .. 127), 2 part 2's channel, 3 its note */
+/* The MIDI setup of the ducker (MENU > MIDI, DUCK 1/2; fx_mix.c sc_midi) <-> its settings bytes (ui.c ui_sc_set): i = 0 part 1's channel (0..15), 1 its note (0 ANY .. 127), 2 part 2's channel, 3 its note */
 static uint32_t sc_get(uint32_t i)
 {
     uint32_t b = ui_sc_set[i & 3u];

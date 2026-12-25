@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* scope_test: the MORPH page's wave (fx.c's scope tap wv_tap, ui_scope.c's reader wl_step / wl_stack; reduced to 512 mono entries of 8 bits) on synthetic ring contents.
+/* scope_test: the MORPH page's wave (fx_mix.c's scope tap wv_tap, ui_scope.c's reader wl_step / wl_stack; reduced to 512 mono entries of 8 bits) on synthetic ring contents.
  * The newest ridge wl_step makes (wl[k].rd[0], read back by front_of: px from its middle, one per point) is the picture: its pixels are a function of it.
- * The rings are written as the tap writes them (fx.c wvr_code), the signals given in the old 1/128 steps of the half scale (32 of the tap's 1/4,096 steps each).
+ * The rings are written as the tap writes them (fx_mix.c wvr_code), the signals given in the old 1/128 steps of the half scale (32 of the tap's 1/4,096 steps each).
  *   code         wvr_code / wl_dec: every value -4,095 .. 4,095 comes back within half a step, in order, 0 as 0
  *   trigger      the same signal at 10 starting offsets gives the same picture (within 1 px as drawn: the two sets of pixels, each to the nearest of the other; a saw, a resonant saw, a sine;
  *                a resonant saw at 100.37 entries a cycle within 4 px: its sharp edge lands in one of two neighbouring points); the same signal as 10 pictures in a row: 0 changed points (all but the 100.37 one)

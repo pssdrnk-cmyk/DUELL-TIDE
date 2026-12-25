@@ -1336,7 +1336,7 @@ static void seq_start(void)
     clk_pos = CLK_START;                           /* the metronome's first beat with step 0 */
     song.playing = 1;
     rec_wait = 0;
-    duck_start();                                  /* fx.c: the DUCK's PUMP from the top as well */
+    duck_start();                                  /* fx_mix.c: the DUCK's PUMP from the top as well */
     dlyev_start();                                 /* fx.c: the delay's event clock (RAND / OCT+) from the top as well */
     perf_start();                                  /* perform.c: its 1/16 grid and PUMP's beat too */
 }
@@ -2161,7 +2161,7 @@ static void events_block(uint32_t n)
         arp_step(&trk[i], an, gn);
     }
     ground_tick();                                    /* GROUND: the bar, the beat, the stops (ground_run.c) */
-    duck_pump(beat_adv);                              /* DUCK SRC PUMP: the arp's samples (fx.c) */
+    duck_pump(beat_adv);                              /* DUCK SRC PUMP: the arp's samples (fx_mix.c) */
     beat_pos += beat_adv;            /* the beat the ARP LED flashes on (ui_leds) */
     if (beat_pos >= beat_samples()) {
         beat_pos -= beat_samples();

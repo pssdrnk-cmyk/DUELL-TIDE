@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* b14 (owner 2026-11-16: "the cpu is skipping hard on the house chord tide. m07 -> travel 32 bars"): AUTO TIDE TRAVEL (GM_JOURNEY) or EVOLVE (GM_WANDER) on a factory multi, as
  * the owner plays it: the multi loaded as MODE RECALL loads it, MODE and TIME set, K1 launched (glide_launch to B, both parts), the multi's own BPM, sequences and arps. Each audio
- * block is rendered by a copy of fx.c mix_block (the one-core path) with a timer around each part, so the two-core picture can be built: core 0 = the globals + part 1, core 1 =
+ * block is rendered by a copy of fx_mix.c mix_block (the one-core path) with a timer around each part, so the two-core picture can be built: core 0 = the globals + part 1, core 1 =
  * the globals + part 2 (budget.c budget_solve2's two-core rule charges the globals on both). Per block: the model's charge per core for the voices sounding (global_cost +
  * part_fixed + voices x part_cost, as tests/glide_cpu_test.c model_now), the voices against the part's number (bnotes), the host cost (ticks x the SAT / EQ scale = host
  * instructions, % of a half: 3281.25 = 100). Per trip (arrival to arrival): the sounds each part travels to, and the worst of each.
@@ -84,7 +84,7 @@ static double host_k(void)
     return ((double)BD_SAT / sat + (double)(BD_EQ_BASE + 3u * BD_EQ_BAND) / eq) / 2.0;
 }
 
-/* ---------------------------------------------------------------- fx.c mix_block, the one-core path, with a timer around each part: t[0] the globals, t[1] part 1, t[2] part 2 (ticks) */
+/* ---------------------------------------------------------------- fx_mix.c mix_block, the one-core path, with a timer around each part: t[0] the globals, t[1] part 1, t[2] part 2 (ticks) */
 static void probe_mix_block(int32_t *out, uint32_t n, double *t)
 {
     int perf;

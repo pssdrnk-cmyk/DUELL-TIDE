@@ -7,7 +7,7 @@ static const char *const N_LWAVE[] = {"SIN", "TRI", "SAW", "SQR", "S&H", "CHAOS"
 static const char *const N_LSYNC[] = {"OFF", "4BAR", "2BAR", "1/1", "1/2", "1/4", "1/8", "8T", "1/16", "16T", "1/32",
                                        "4T", "2T", "32T", "2D", "4D", "8D", "16D"};   /* (append-only; the knob order: LSYNC_ORDER) */
 static const uint8_t LSYNC_DIV[18] = {0, 9, 8, 7, 6, 0, 1, 4, 2, 5, 3, 10, 11, 12, 13, 14, 15, 16};
-static const char *const N_DKSRC[] = {"PUMP", "PART", "MIDI", "OFF"};   /* DUCK SRC: MIDI is a device setting (a channel and a note per part: K2 and K4 of DUCK 1/2, MENU > MIDI; fx.c sc_midi).
+static const char *const N_DKSRC[] = {"PUMP", "PART", "MIDI", "OFF"};   /* DUCK SRC: MIDI is a device setting (a channel and a note per part: K2 and K4 of DUCK 1/2, MENU > MIDI; fx_mix.c sc_midi).
                                                                   * OFF (stored 3, the default of a new / INIT sound: the ducker does nothing, its other cards are hidden; the knob shows it first: DKSRC_ORDER). PUMP / PART / MIDI keep 0 / 1 / 2;
                                                                   * the sparse patch store keeps PUMP as its own default (upreset.c up_def), so a record that leaves SRC out reads PUMP */
 static const char *const N_DKCRV[] = {"LIN", "EXP"};
@@ -209,7 +209,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_LTRIG] = PE("TRIG", N_LTRIG, 1),    /* FREE by default; the sparse patch store keeps NOTE as its own default: upreset.c up_def */
     [P_LPOL] = PE("POL", N_LPOL, 0),
     [P_SQNT] = PE("QNTZ", N_ONOFF, 1),            /* ON: every step on its start */
-    [P_SPRD] = PD("SPRD", F_PCT, 0, 127, 0),      /* #148: 0 = every voice on PAN, as before (fx.c mix_spread) */
+    [P_SPRD] = PD("SPRD", F_PCT, 0, 127, 0),      /* #148: 0 = every voice on PAN, as before (fx_mix.c mix_spread) */
     /* the INSERT (fx.c track_insert): TYPE OFF = none. A B C as the editor protocol names them; the device
      * shows the type's own labels (ins_desc) */
     [P_ITYPE] = PE("INSRT", N_ITYPE, 0),
@@ -228,7 +228,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_DKATK] = {"ATK", F_INT, U_MS, 1, 100, 5, 0},
     [P_TRIM] = PD("TRIM", F_DB, 0, 127, 104),      /* the PATCH TRIM (core.h) */
     [P_DKRLS] = PD("RLS", F_DKRLS, 0, 67, 36),
-    [P_DKSRC] = PE("SRC", N_DKSRC, 3),             /* OFF (stored 3: the default), PUMP (stored 0: every beat of RATE), PART (the other part's level), MIDI (the notes of the part's DUCK channel and note: fx.c sc_midi) */
+    [P_DKSRC] = PE("SRC", N_DKSRC, 3),             /* OFF (stored 3: the default), PUMP (stored 0: every beat of RATE), PART (the other part's level), MIDI (the notes of the part's DUCK channel and note: fx_mix.c sc_midi) */
     [P_DKRATE] = PE("RATE", N_DIV, 0),             /* PUMP's division (N_DIV: 1/4 = four on the floor) */
     [P_DKTHR] = PD("THR", F_PCT, 0, 100, 30),      /* PART: the key level above which the duck starts */
     /* DUELL: ENV 2 DEST and LFO 2 DEST (the classic arrangement, SPEC 2.4): ENV 2 / LFO 2's own depths, ENV 1 DEST's and LFO 1
@@ -965,7 +965,7 @@ static const page_t PAGES[] = {
     {"LFO 2 DEST", FAM_LFO, SC_TRACK, GR_LFO, {XW_BASE + X_LFO2, XW_BASE + X_L2RES2, XW_BASE + X_L2FMODE, XW_BASE + X_L2BLD}},   /* TWIN CUTOFF (the stored X_LFO2, also on TWIN MOD), TWIN RES, MULTI MODE, FILTER BLEND. P_L2PIT / P_L2FLT / P_L2SHP stay stored ids, never read; the matrix reaches the same destinations */
     {"MATRIX 1-4", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the slot (mod_ui_slot) */
     {"MATRIX 5-8", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M5SRC, P_M5DST, P_M5AMT}, VIS_M5}, /* DUELL: slots 5..8, the same layout */
-    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx.c mix_part): the part's SATURATION (EQ 2/2, KNOB 4: the tone's page) -> INSERT -> EQ -> DUCK -> level, pan, DISTANCE
+    /* FAM_FX (only the PART's own pages) in the order the sound flows (fx_mix.c mix_part): the part's SATURATION (EQ 2/2, KNOB 4: the tone's page) -> INSERT -> EQ -> DUCK -> level, pan, DISTANCE
      * (FX page KNOB 1, the dry sound alone) and the sends (FX page KNOBS 2-4); the global buses (CHORUS, the delay, the REVERB) are GLO's pages */
     {"FX", FAM_FX, SC_TRACK, GR_FX, {XW_BASE + X_FAR, P_CHOR, P_DLY, P_REV}},
     {"INSERT 1/2", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* the track's INSERT (fx.c) */
@@ -1080,10 +1080,10 @@ static uint8_t mod_ui_slot;      /* the MOD pages: the matrix slot of the page (
 /* a MOD page's first slot (0: MOD, 4: MOD 2) */
 static uint32_t mod_page_base(const page_t *pg) { return (uint32_t)(pg->id[1] - P_M1SRC) / 3u; }
 
-/* The MIDI channel and note that duck a part whose DUCK SRC is MIDI (fx.c sc_midi: a device setting, ui.c sc_get / sc_put): K2 and K4 of DUCK 1/2 while the
+/* The MIDI channel and note that duck a part whose DUCK SRC is MIDI (fx_mix.c sc_midi: a device setting, ui.c sc_get / sc_put): K2 and K4 of DUCK 1/2 while the
  * selected part's SRC is MIDI, and four rows of MENU > MIDI. NOTE: 0 = ANY, else the note (F_DKNOTE names it); the default is the GM kick */
 static const param_desc_t SC_CH_D = PD("CHANNEL", F_INT, 1, 16, SC_CH_DEF + 1), SC_NOTE_D = PD("NOTE", F_DKNOTE, 0, 127, SC_NOTE_DEF);
-static uint8_t sc_midi[4];                             /* (fx.c) */
+static uint8_t sc_midi[4];                             /* (fx_mix.c) */
 static int16_t sc_ed[4];                               /* the cards' values (the channel as shown, 1..16), filled from sc_midi by page_desc; a change goes to sc_put (ui_input.c) */
 
 /* 1 on FX > DUCK 1/2 while the SELECTED part's DUCK SRC is MIDI: K2 is the CHANNEL and K4 the NOTE that duck it */
@@ -1106,9 +1106,9 @@ static int duck_param(uint32_t i)
 }
 /* DUCK SRC PART on ONE part only (job 3): the part with SRC = PART is ducked by the other part's level, and the other part has NO ducker at all, its SRC
  * is OFF (3) and its cards are not drawn (ui_draw.c card_hidden_vp). So the keying part never reads the ducked part's key, and only one direction of the hand-over is left
- * (fx.c duck_part: the ducked part reads the key of the block before, from the block's snapshot). Where it is applied:
+ * (fx_mix.c duck_part: the ducked part reads the key of the block before, from the block's snapshot). Where it is applied:
  *   duck_set_part(p)   part p's SRC was just set from outside (the knob, the editor SET, a patch load, UNDO): if it is PART, the other part goes OFF (the part set last wins)
- *   duck_src_norm()    both parts at once (a multi, a project, the first block after anything above that was missed; fx.c mix_events): the lower index keeps PART,
+ *   duck_src_norm()    both parts at once (a multi, a project, the first block after anything above that was missed; fx_mix.c mix_events): the lower index keeps PART,
  *                      the other part is OFF. Idempotent: it writes only when the pair breaks the rule
  * MIDI CC and the matrix cannot set SRC (midi_control.c midi_cc_set refuses it; the matrix has no such destination), nor can a morph or motion */
 static void duck_set_part(uint32_t p)

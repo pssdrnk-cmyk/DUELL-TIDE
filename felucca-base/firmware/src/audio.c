@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* I2S output (ALNK0 -> external codec) and the
- * audio ISR: per half buffer, blocks of CTL samples: mix_block (fx.c: events ->
+ * audio ISR: per half buffer, blocks of CTL samples: mix_block (fx_mix.c: events ->
  * each synth part -> dist -> level / pan -> sends -> buses -> master) -> USB audio (uac_tap) -> the metronome's
  * click (click.c, the DAC only) -> 24-bit stereo. */
 /* registers: hal/fm1_audio.h */
@@ -128,7 +128,7 @@ static void audio_post(int32_t *out, uint32_t n)        /* after the block's mas
     master_dac(out, n);                                 /* MASTER's volume for the DAC (speaker, headphones): out is Q15 x 2^OUT_SHIFT from here */
 #if defined(FELUCCA_HOST_SCOPE) && FELUCCA_HOST_SCOPE
     if (!scope_mix)                                     /* host OUT capture: music before the click */
-        for (uint32_t i = 1; i < n; i += 2u)             /* (MIX: fx.c mix_block took it) */
+        for (uint32_t i = 1; i < n; i += 2u)             /* (MIX: fx_mix.c mix_block took it) */
             scope_buf[scope_w++ & (SCOPE_N - 1u)] = (int16_t)(out[2u * i] >> OUT_SHIFT);
 #endif
     click_render(out, n, OUT_SHIFT);                    /* the metronome (click.c): the DAC only, not USB */

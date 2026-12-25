@@ -688,7 +688,7 @@ static void run(uint32_t bpm, int playing, const ev_t *ev, uint32_t nev, uint32_
         else if (perf_begin(CTL)) {
             busy_seen = 1;
             if ((pf.act & PF_BIT(PF_DRV)) || pf.dw)
-                perf_drive(out_l + t, out_r + t, CTL);   /* (fx.c perf_master: DRIVE before the level, here at 1) */
+                perf_drive(out_l + t, out_r + t, CTL);   /* (fx_mix.c perf_master: DRIVE before the level, here at 1) */
             perf_block(out_l + t, out_r + t, CTL);
         }
     }
