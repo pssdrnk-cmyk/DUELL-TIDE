@@ -211,10 +211,21 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
     const real = m.request.bind(m); m.request = async (req, o) => { const x = await real(req, o); if (req[0] === CMD.PRESET) m.parts[0].fm6 = Uint8Array.from(other); return x; };
     u.link.delay = 20;
     const undone = app.doUndo(); await sleep(5); const load = u.loadFactory(0, u.info.engines.indexOf('FM6'), 1);
-    await undone; await load; await u.idle(); u.link.delay = 0; m.request = real;
-    return JSON.stringify({ intact: Array.from(m.parts[0].fm6).join() === other.join() });
+    await undone; await load; await u.idle();
+    const intact = Array.from(m.parts[0].fm6).join() === other.join();
+    // the same with another write still under way when the undo starts: which of the two waits wakes first depends on 5 ms timers, so ten times
+    const { ID } = await import('/editor/layout.js'); let late = 0; u.link.delay = 2;
+    for (let i = 0; i < 10; i++) {
+      m.parts[0].fm6 = Uint8Array.from(now); app.undo.clear(); app.undo.record('f0', 100, 1, 2);
+      u.writeParam(0, ID.P_FREEA, m.parts[0].p[ID.P_FREEA] > 500 ? 0 : 1000);
+      const a = app.doUndo(); await sleep(3); const b = u.loadFactory(0, u.info.engines.indexOf('FM6'), 1);
+      await a; await b; await u.idle(); if (Array.from(m.parts[0].fm6).join() !== other.join()) late++;
+    }
+    u.link.delay = 0; m.request = real;
+    return JSON.stringify({ intact, late });
   })()`));
   ok(r.intact, `editor: a sound loaded while an FM6 undo is on its way keeps its own voice (${JSON.stringify(r)})`);
+  ok(r.late === 0, `editor: and while the undo still waits for another write (${r.late} of 10 got the old voice)`);
 }
 {   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
   const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
