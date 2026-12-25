@@ -10,13 +10,27 @@
  *   stay     what a load leaves alone the undo leaves alone: DISTANCE after a program change of a factory sound, the arp (its settings, the notes it plays) with MODULES
  *            ARP on KEEPS RUNNING; two program changes in a row on a part with a ducker of its own are one row
  *   play     undone while the sequencer plays parameter locks (REVERB, SUB LEVEL): the lock's step over, the value is the sound's that came back
+ *   irq      undo_swap keeps the audio interrupt off for a short time however many locks the part has (host instructions, tests/loadcost_test.c's scale; counted on
+ *            Linux only); an interrupt between its interrupts-off windows, more than a step long, leaves the right values; no room for the locks: nothing changes, and
+ *            the undo works once there is room
  *   render   A played, B played, undo: A then sounds sample for sample as when it is loaded again there; the same for the redo; every factory sound (each render in its
  *            own process)
  *   build/host/undo_test            (DUELL/host_tests.sh "undo") */
+#include <stdint.h>
+static void fm1_irq_off(void);                          /* (ui_test.c: they call host_irq_hook) */
+static void fm1_irq_on(void);
+static uint32_t irq_is_off;                             /* (kept by t_irq's hooks) */
+static uint32_t fm1_icfg(void) { return irq_is_off; }
+static void fm1_icfg_set(uint32_t was_off) { if (was_off) fm1_irq_off(); else fm1_irq_on(); }
+#define FM1_IRQ_TARGET 1                                /* motion.c's guard, MORPH's and WAVE's locks call the hook too */
 #define PATCH_TEST_MAIN patch_main_unused
 #include "patch_test.c"
+#include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#ifdef __linux__
+#include <sys/ptrace.h>
+#endif
 
 static int nbad;
 static void uk(const char *what, int ok)
@@ -453,6 +467,151 @@ static void t_play(void)
     uk("  .. and after STOP", t->p[P_REV] == 21 && XV(t, X_SUBLVL) == 37);
 }
 
+/* n locks on part 1 (CUTOFF 2, SUB LEVEL), the next sound loaded */
+static void locks_load(uint32_t n)
+{
+    uint32_t i;
+    power_cycle();
+    song.sel = 0;
+    load_new(PL_FAC + DS_SHOW[2]);
+    for (i = 0; i < n; i++)
+        motion_set_lock(&trk[0], i / 2u, i & 1u ? XWID(X_SUBLVL) : P_CUT2, 10);
+    pl_load(PL_FAC + DS_SHOW[3]);
+}
+static void irq_mark(int on)
+{
+    if (irq_is_off == !on)
+        return;
+    irq_is_off = !on;
+    raise(SIGUSR1);
+}
+/* undo_swap's interrupts-off windows with n locks on the part, in host instructions: the longest, all of them in *all. A process of its own, single-stepped from mark to
+ * mark. 0 = not counted */
+static uint32_t undo_window(uint32_t n, uint32_t *all)
+{
+    uint32_t most = 0;
+    *all = 0;
+#ifdef __linux__
+    uint32_t c = 0;
+    int st = 0, in = 0;
+    pid_t pid;
+    fflush(stdout);
+    pid = fork();
+    if (!pid) {
+        locks_load(n);
+        if (motion_count(&trk[0]) != n || ptrace(PTRACE_TRACEME, 0, 0, 0))
+            _exit(1);
+        host_irq_hook = irq_mark;
+        undo_swap();
+        host_irq_hook = 0;
+        _exit(motion_count(&trk[0]) != n);
+    }
+    while (waitpid(pid, &st, 0) == pid && WIFSTOPPED(st)) {
+        int sig = WSTOPSIG(st);
+        if (sig == SIGUSR1) {
+            in = !in;
+            if (c > most)
+                most = c;
+            *all += c;
+            c = 0;
+        } else {
+            c++;
+        }
+        ptrace(in ? PTRACE_SINGLESTEP : PTRACE_CONT, pid, 0, sig == SIGUSR1 || sig == SIGTRAP ? 0 : sig);
+    }
+    if (!WIFEXITED(st) || WEXITSTATUS(st))
+        most = 0;
+#else
+    (void)n;
+#endif
+    return most;
+}
+static uint32_t irq_at, irq_n;                          /* the interrupt comes before window irq_at; the windows so far */
+static void irq_play(int on)
+{
+    if (!on && !irq_is_off && irq_n++ == irq_at) {
+        host_irq_hook = 0;
+        ablocks(200);                                   /* (more than a step) */
+        host_irq_hook = irq_play;
+    }
+    irq_is_off = !on;
+}
+static void t_irq(void)
+{
+    track_t *t = &trk[0];
+    uint32_t a0, am, w0 = undo_window(0, &a0), wm = undo_window(MOTION_MAX, &am), i, k, ok, n, bad = 0;
+    if (w0 && wm)
+        printf("undo:   the audio interrupt off, instructions (an audio half: 420000): at most %u, in all %u; with %u locks %u, %u\n", w0, a0, (unsigned)MOTION_MAX, wm, am);
+    else
+        printf("undo:   the audio interrupt off: NOT COUNTED here\n");
+#ifdef __linux__
+    uk("the undo keeps the audio interrupt off for less than 10 % of an audio half at a time; 128 locks add less than 5 % to all of it",
+       w0 && wm && w0 < 42000u && wm < 42000u && am < a0 + 21000u);
+#endif
+    for (i = 0; i < 2u; i++)                            /* a load's undo, a lock's undo */
+        for (k = 0, n = 1; k < n; k++) {
+            uint32_t s, b, seen = 0;
+            int16_t v = 0;
+            power_cycle();
+            song.sel = 0;
+            load_new(PL_FAC + DS_SHOW[2]);
+            my_part(t);
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            for (s = 0; s < 16u; s++) {                 /* (a lock sounds at any time) */
+                motion_set_lock(t, s, P_REV, 100);
+                motion_set_lock(t, s, XWID(X_SUBLVL), 120);
+            }
+            if (i) {
+                motion_undo_take(t, 0);
+                motion_set_lock(t, 5, P_REV, 99);
+                motion_undo_done(t);
+            } else {
+                pl_load(PL_FAC + DS_SHOW[3]);
+                t->p[P_REV] = 60;
+                XV(t, X_SUBLVL) = 90;
+            }
+            transport_req = 1;
+            ablocks(100);
+            irq_at = k;
+            irq_n = irq_is_off = 0;
+            host_irq_hook = irq_play;
+            undo_swap();
+            host_irq_hook = 0;
+            n = irq_n;
+            ok = song.playing && !irq_is_off && motion_count(t) == 32u && motion_enabled(t) && motion_lock_get(t, 5, P_REV, &v) && v == 100 &&
+                 (i || (undo.p[P_REV] == 60 && undo.p[XWID(X_SUBLVL)] == 90));
+            for (b = 0; b < 600u; b++) {
+                ablocks(1);
+                seen |= t->p[P_REV] == 100 && XV(t, X_SUBLVL) == 120;
+            }
+            transport_req = 2;
+            ablocks(4);
+            ok &= seen && t->p[P_REV] == 21 && XV(t, X_SUBLVL) == 37;
+            if (!ok)
+                printf("undo:   %s undo, the interrupt before window %u of %u: after STOP REVERB SEND %d (the sound's 21), SUB LEVEL %d (37); for the redo %d %d\n",
+                       i ? "a lock's" : "a load's", k + 1u, n, t->p[P_REV], XV(t, X_SUBLVL), undo.p[P_REV], undo.p[XWID(X_SUBLVL)]);
+            bad += !ok;
+        }
+    uk("an audio interrupt anywhere in the undo while locks play: the values are the sound's, the locks play on", !bad);
+
+    locks_load(40);
+    for (i = 1; i < 40u; i++)
+        motion_delete_event(t, i / 2u, i & 1u ? XWID(X_SUBLVL) : P_CUT2);
+    for (i = 0; motion.count < MOTION_MAX; i++)
+        motion_set_lock(&trk[1], i / 2u, i & 1u ? XWID(X_SUBLVL) : P_CUT2, 10);
+    k = t->preset;
+    undo_swap();
+    ok = msg_is("PARAMETER LOCKS FULL") && t->preset == k && motion_count(t) == 1u && motion_enabled(t);
+    motion_clear(&trk[1]);
+    undo_swap();
+    ok &= t->preset != k && motion_count(t) == 40u && motion_enabled(t);
+    undo_swap();
+    ok &= t->preset == k && motion_count(t) == 1u && motion_enabled(t);
+    uk("no room for the locks that come back: nothing changes; with room again the undo and the redo work", ok);
+}
+
 /* a chord on the part as a number: A played, B played, then how: 0 A loaded again, 1 the undo, 2 the undo and B loaded again, 3 the undo and the redo */
 static uint64_t render(uint32_t i, uint32_t how)
 {
@@ -531,6 +690,7 @@ int main(void)
     t_paths();
     t_stay();
     t_play();
+    t_irq();
     t_render();
     printf(nbad ? "undo: %d checks FAILED\n" : "undo: ALL CHECKS PASSED\n", nbad);
     return nbad != 0;
