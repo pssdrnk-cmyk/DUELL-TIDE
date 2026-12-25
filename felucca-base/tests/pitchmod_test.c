@@ -102,7 +102,7 @@ static void env_pit(void)
 static void lfo(void)
 {
     track_t *t = fresh();
-    double hz = LFO_HZ_X100[70] / 100.0, got;
+    double hz = lfo_hz_x100(70) / 100.0, got;
     uint32_t n = (uint32_t)(20.0 * FS / CTL / hz + 0.5);
     char s[128];
     t->p[P_LD_PIT] = 1;

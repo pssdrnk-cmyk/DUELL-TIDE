@@ -133,7 +133,7 @@ int main(void)
                     if (fabs(lg[k].loud - LA[i % ns].loud) < fabs(lg[best].loud - LA[i % ns].loud))
                         best = k;
                 gcount[best]++;
-                printf("  %-6s %-12s seed %5u: %+5.1f dB; without:", ENG[q], ds ? ds_get(e, i % ns)->name : ENGINES[e]->presets[i % ns].name,
+                printf("  %-6s %-12s seed %5u: %+5.1f dB; without:", ENG[q], ds ? ds_name(e, i % ns) : ENGINES[e]->presets[i % ns].name,
                        (unsigned)a[i].seed, d[i]);
                 for (k = 0; k < G_N; k++)
                     printf(" %s %+.1f", GNAME[k], lg[k].loud - LA[i % ns].loud);

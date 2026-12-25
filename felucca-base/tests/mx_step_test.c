@@ -163,7 +163,7 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
         uint32_t k, best = 0;
         int32_t bd = 1 << 30;
         for (k = 0; k < 128u; k++) {
-            int32_t dd = (int32_t)LFO_HZ_X100[k] - 800;
+            int32_t dd = (int32_t)lfo_hz_x100(k) - 800;
             dd = dd < 0 ? -dd : dd;
             if (dd < bd)
                 bd = dd, best = k;
@@ -176,7 +176,7 @@ static void render(int32_t *out, int dst, int amt, int src, int base, int send, 
         uint32_t k, best = 0;
         int32_t bd = 1 << 30;
         for (k = 0; k < 128u; k++) {
-            int32_t dd = (int32_t)LFO_HZ_X100[k] - 800;
+            int32_t dd = (int32_t)lfo_hz_x100(k) - 800;
             dd = dd < 0 ? -dd : dd;
             if (dd < bd)
                 bd = dd, best = k;
@@ -326,14 +326,14 @@ int main(void)
     {   /* the slew passes an LFO and an envelope: the values a full sine at the top rate and a 10 ms attack take a block move less than MX_SLEW */
         uint32_t k, ok = 1;
         int32_t x, y, prev = 0;
-        double inc = 2.0 * 3.14159265358979 * (LFO_HZ_X100[127] / 100.0) * CTL / FS;
+        double inc = 2.0 * 3.14159265358979 * (lfo_hz_x100(127) / 100.0) * CTL / FS;
         clean();
         for (k = 0; k < 2000u; k++) {
             x = (int32_t)(32767.0 * sin(inc * k));
             y = mx_slew(&trk[0], 0, x);
             ok &= y == x;
         }
-        snprintf(line, sizeof line, "SLEW: a full sine LFO at the top rate (%.1f Hz) passes unchanged, 2000 blocks", LFO_HZ_X100[127] / 100.0);
+        snprintf(line, sizeof line, "SLEW: a full sine LFO at the top rate (%.1f Hz) passes unchanged, 2000 blocks", lfo_hz_x100(127) / 100.0);
         expect(line, ok);
         clean();
         for (k = 0, ok = 1, prev = 0; k < 40u; k++) {    /* a 10 ms attack: 0 -> 32767 over ~14 blocks */

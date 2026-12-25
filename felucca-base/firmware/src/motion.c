@@ -95,19 +95,15 @@ static int motion_valid(const motion_store_t *m)
     return 1;
 }
 static int motion_enabled(const track_t *t) { return (motion.on >> trk_index(t)) & 1u; }
-static uint32_t motion_count(const track_t *t)
+/* track t's events that have all bits of `need` in their param (0: every event) */
+static uint32_t motion_count_of(const track_t *t, uint32_t need)
 {
     uint32_t i, n = 0, k = trk_index(t);
-    for (i = 0; i < motion.count; i++) n += MOTION_TRK(&motion.event[i]) == k;
+    for (i = 0; i < motion.count; i++) n += MOTION_TRK(&motion.event[i]) == k && (motion.event[i].param & need) == need;
     return n;
 }
-/* track t's parameter locks (of motion_count) */
-static uint32_t motion_lock_count(const track_t *t)
-{
-    uint32_t i, n = 0, k = trk_index(t);
-    for (i = 0; i < motion.count; i++) n += MOTION_TRK(&motion.event[i]) == k && (motion.event[i].param & MOTION_LOCK);
-    return n;
-}
+static uint32_t motion_count(const track_t *t) { return motion_count_of(t, 0u); }
+static uint32_t motion_lock_count(const track_t *t) { return motion_count_of(t, MOTION_LOCK); }   /* .. its parameter locks */
 /* the steps of track k that hold a lock, bit s = step s (the roll and the grid mark them) */
 static uint64_t motion_lock_steps(uint32_t k)
 {

@@ -33,7 +33,7 @@ static uint32_t (*volatile const lv_sync_inc)(uint32_t) = lfo_sync_inc;
 /* what the audio reads (voice.c track_render: l2on, e2on); mod.c mod_begin leaves its flags for the next look (its own on closes after the block) */
 static int lv_l2_on(const track_t *t) { return t->mdw.l2 || (t->p[P_TWTYPE] && XV(t, X_LFO2)); }
 static int lv_e2_on(const track_t *t) { return t->mdw.e2 || t->p[P_E2FLT] || (t->p[P_TWTYPE] && XV(t, X_ENV2)); }
-static int lv_lfo2_page(const page_t *pg)            /* graph_lfo's test */
+static int lv_lfo2_page(const page_t *pg)            /* DUELL: LFO 2's pages (any of its ids in slot 1) draw LFO 2; LFO 2 DEST too (LFO 1 DEST: LFO 1's) */
 {
     return (pg->id[0] >= P_L2RATE && pg->id[0] <= P_L2FADE) || (pg->id[0] >= P_L2SYNC && pg->id[0] <= P_L2POL) || pg->id[0] == XW_BASE + X_LFO2;
 }
@@ -256,14 +256,14 @@ static void lv_fm_take(void)
 #undef LFEGW
 }
 
-/* ---- LFO and INSERT: graph_lfo's wave at its pixel x, graph_insert's sweep: one playhead over two cycles */
+/* ---- LFO and INSERT: graph_lfo's wave at its pixel x (graph_lfo draws it from here), graph_insert's sweep: one playhead over two cycles */
 static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x)
 {
     uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC, ph = (uint32_t)t->p[r + 2u] << 25;
     int32_t cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, uni = t->p[s + 2u] != 0, z = uni ? cy + a : cy;
     int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * LV_LFO_STEP);
     if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)          /* (S&H, CHAOS STEP) */
-        w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
+        w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;   /* (a held value a cycle) */
     return uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
 }
 static int32_t lv_sweep_x(uint32_t rel, uint32_t who)   /* the phase since the start -> the panel's x */
@@ -397,14 +397,12 @@ static uint32_t live_sig(const page_t *pg, const track_t *t)
 /* ---- drawing, over the picture just drawn (canvas rows of graph_ht, cv_oy GOY) */
 static void lv_filt_draw(const track_t *t)           /* MULTI FILTER: graph_filt's response at the live cutoff */
 {
-    int32_t md = clamp(t->p[P_FREEC], 0, UF_HP), res = clamp(t->p[P_FREEB], 0, 127);
-    int32_t wb = md <= 64 ? md << 4 : ((UF_HP - md) * 65) >> 2, wl = md < 64 ? 1024 - wb : 0, wh = md > 64 ? 1024 - wb : 0;
-    int32_t s24 = t->p[P_FREED] == 2, k1 = s24 ? UF_K24A : UF_K(t, res), k2 = UF_K24B(t, res), px = 0, py = 0;
+    int32_t wl, wb, wh, k1, k2, px = 0, py = 0;
     uint32_t i, f = GF_F0, fc = lv.fc;
-    if (clamp(t->p[P_FREEA], 0, UF_STEPS) >= UF_STEPS && md <= 0)   /* (the bypass: graph_filt draws a flat line and no cutoff) */
+    int s24;
+    if (gf_bypass(t))                                  /* (graph_filt draws a flat line and no cutoff) */
         return;
-    if (uf_pic(t, &wl, &wb, &wh, &k1, &fc))            /* (ACID's diode ladder, voice.c) */
-        s24 = 1;
+    s24 = gf_multi(t, &wl, &wb, &wh, &k1, &k2, &fc);
     cv_rect(PANEL_X0 + gf_x(fc << 8), 4, 1, 92, T_ACCENT);
     for (i = 0; i < GF_N; i++, f = (uint32_t)(((uint64_t)f * GF_STEP) >> 16)) {
         int32_t db = svf_db10(f, fc, wl, wb, wh, k1, k1), x = PANEL_X0 + 4 * (int32_t)i, y;

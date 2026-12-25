@@ -326,7 +326,7 @@ int main(void)
         for (k = 0; k < ds_count(e); k++) {
             const ds_sound_t *s = ds_get(e, k);
             printf("%s[", k ? "," : "");
-            js_str(s->name);
+            js_str(DS_NAME(s));
             printf(",%u]", (unsigned)s->cat);
         }
         printf("]}");

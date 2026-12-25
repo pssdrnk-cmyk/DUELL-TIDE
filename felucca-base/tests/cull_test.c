@@ -111,7 +111,7 @@ int main(int argc, char **argv)
                 res_t r;
                 int re;
                 play(e, k, NOTE[a], VEL[v], &r);
-                printf("cull: END %d %-12s note %u vel %u tail %d of peak %d, d2 %d against %d\n", r.end, ds_get(e, k)->name, NOTE[a], VEL[v], r.tail, r.pk, r.win, r.base);
+                printf("cull: END %d %-12s note %u vel %u tail %d of peak %d, d2 %d against %d\n", r.end, ds_name(e, k), NOTE[a], VEL[v], r.tail, r.pk, r.win, r.base);
                 re = rf && nplay < (uint32_t)nref ? ref_end[nplay] : -2;
                 nplay++;
                 if (r.end < 0) {
