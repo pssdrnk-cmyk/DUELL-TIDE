@@ -345,7 +345,9 @@ The lines below are the detailed record, b13 first; b10 to b12 have their own se
 - **Changed (M09 to M16, acid, electro, IDM, Berlin, ambient):** longer, wider echoes and bigger reverbs on all eight; HYPNO 303 sits on a minor-7 fog pad; TWO 303S spreads wider with a hall behind it and still no pad; ACID LINES' pad is darker and the line gets a fixed note; DEEP SEA ARP's pad plays written chords inside the arpeggio's own F sharp minor notes (no more clashes); WARPED TAPE and BERLIN RUN get a darker, longer echo; TWO LOOPS' bells are louder and wetter.
 - **Changed (the drones get a low end):** the two drone multis (M17 DUNE HORN, M18 VOID DEEP) now have a soft sub an octave under their notes, and the low cuts on the drone sounds (HORN SWELL, RAIN STRINGS, SOLAR WIND) are gone. A quarter to a third of their sound now sits under 150 Hz (before: none). VOID SHIMMER is a little louder.
 
-## 1.0.0-b8 (in progress)
+## 1.0.0-b8
+
+(Not released on its own; it is in 1.0.0-b9.)
 
 A polish beta on top of b7: small fixes, leftovers out, tools and docs made true.
 
@@ -361,7 +363,9 @@ A polish beta on top of b7: small fixes, leftovers out, tools and docs made true
 - **Under the hood (test):** the step-display test `tidesteps` plays factory multi 9 (MINIMAL 12) again, also over several ARC DROP arcs, and finds no step shown that does not play. Its two readers of the ARP SEQ step (`ui_draw.c`, `seq_dialogue.c`) were checked: both already follow a POLY stretch.
 - **Under the hood (ARC):** the dead TURNS leftovers are gone: the TURNS variable, ARC's late-rise flag (nothing read either since CALL AND ANSWER became always on) and TURNS' column in the STYLE table. The saved TIDE settings keep their size and every other field as they were; the TURNS byte is always written as 1 and never read back. Nothing you hear or see changes.
 
-## 1.0.0-b7 (in progress)
+## 1.0.0-b7
+
+(Not released on its own; it is in 1.0.0-b9.)
 
 Built overnight on 9-10 November 2026 from the musical review (owner: "your ideas look good, go ahead with all of them", "let's keep what makes musical sense"). Not yet on the FM-1.
 
