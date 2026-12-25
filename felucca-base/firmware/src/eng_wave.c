@@ -749,11 +749,27 @@ static void wave_note_on(track_t *t, voice_t *v)
         wv_stn[t - trk][v - t->v] = 0;                  /* STEPS: no place held yet (wave_steps takes the nearest) */
 }
 
-/* one level's read into dst[n]: the read phases rp (32 bit), the scan place fp (Q16 frames) stepping dfp a sample */
+/* one level's read into dst[n]: the read phases rp (32 bit), the scan place fp (Q16 frames) stepping dfp a sample. A place that stands still (dfp 0, most blocks) has its two
+ * frames and their mix worked out once, and the second frame is read only when the place lies between two: the same numbers */
 static void wv_read(const int8_t *tab, uint32_t lo, uint32_t sh, const uint32_t *rp, int32_t fp, int32_t dfp, int32_t *dst,
                     uint32_t n)
 {
     uint32_t i;
+    if (!dfp) {
+        const int8_t *t0 = tab + ((uint32_t)fp >> 16) * WV_FS + lo;
+        int32_t wq = (int32_t)(((uint32_t)fp >> 4) & 0xFFFu);
+        for (i = 0; i < n; i++) {
+            uint32_t ph = rp[i];
+            const int8_t *a = t0 + (ph >> sh);
+            int32_t fr = (int32_t)((ph >> (sh - 12u)) & 0xFFFu), x0 = a[0], l = x0 * 4096 + (a[1] - x0) * fr;
+            if (wq) {
+                int32_t y0 = a[WV_FS], h = y0 * 4096 + (a[WV_FS + 1u] - y0) * fr;
+                l += (((h - l) >> 6) * wq) >> 6;
+            }
+            dst[i] = l >> 4;                             /* 127 -> 32512 */
+        }
+        return;
+    }
     for (i = 0; i < n; i++) {
         uint32_t ph = rp[i], wq = ((uint32_t)fp >> 4) & 0xFFFu;
         const int8_t *a = tab + ((uint32_t)fp >> 16) * WV_FS + lo + (ph >> sh);
