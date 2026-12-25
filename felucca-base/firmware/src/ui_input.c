@@ -1396,8 +1396,7 @@ static void edit_param(uint32_t slot, int32_t steps)
             else if (rec_on(TSEL) && morph_b_say(3u, bwid))
                 ui_message("B: NOT RECORDED");
         }
-        if (bwid < P_COUNT)
-            ml_knob(TSEL, bwid);                         /* (MIDI LEARN: picked) */
+        ml_knob(TSEL, bwid);                             /* (MIDI LEARN: picked) */
         return;
     }
     v = param_turn(d, *vp, accel(EN_K1 + knob, steps, d->fmt == F_ENUM && d->max - d->min < 24 ? 0 : d->max - d->min));   /* (the encoder turned: its acceleration) */
@@ -1430,8 +1429,7 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->scope != SC_GLOBAL && vp >= TSEL->p && vp < TSEL->p + EXT_P_LEN) {   /* (a global's: no automation or learn) */
         motion_capture(TSEL, (uint32_t)(vp - TSEL->p), *vp);   /* (record on: a lock, motion.c motion_knob_lock; the extension
                                                          * slots too, so SUB LEVEL, a matrix destination, is recorded as well) */
-        if (vp < TSEL->p + P_COUNT)
-            ml_knob(TSEL, (uint32_t)(vp - TSEL->p));    /* (MIDI LEARN: picked) */
+        ml_knob(TSEL, (uint32_t)(vp - TSEL->p));        /* (MIDI LEARN: picked) */
     }
 }
 
@@ -1537,8 +1535,7 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
         dmd_auto = 0;
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN) {
         motion_capture(t, (uint32_t)(vp - t->p), *vp);   /* (the extension slots too, as edit_param) */
-        if (vp < t->p + P_COUNT)
-            ml_knob(t, (uint32_t)(vp - t->p));
+        ml_knob(t, (uint32_t)(vp - t->p));
     }
     (void)name;
     return 1;

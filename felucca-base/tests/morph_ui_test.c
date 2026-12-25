@@ -1471,6 +1471,43 @@ static void t_reset_fader(void)
     }
 }
 
+/* MIDI LEARN picks an extension slot by its knob as it picks an ordinary value: a turn, a turn at the B end, RESET; the CC learned moves it */
+static void t_learn_slot(void)
+{
+    char b[40], want_l[160];
+    uint32_t k, ok;
+    track_t *t = &trk[0];
+    fresh();
+    ml_toggle();
+    k = knob_of(P_ATK);
+    turn(EN_K1 + k, 1);
+    ok = ui.ml.pick && ui.ml.id == P_ATK;
+    frames(300);
+    k = knob_of(XWID(X_SUBLVL));
+    turn(EN_K1 + k, 3);
+    ml_line(b);
+    snprintf(want_l, sizeof want_l, "MIDI LEARN, SUB LEVEL's knob turned: it is picked (the line: %s)", b);
+    expect(want_l, ok && k < 4u && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL) && ui.ml.trk == 0u && str_eq(b, "PART 1 SUB LEVEL: SEND A CC"));
+    cc(0, 33, 9); run();
+    ok = ml_cc_of(0, XWID(X_SUBLVL)) == 34u && !ml_cc_of(0, P_ATK) && !ui.ml.pick;
+    ml_off();
+    cc(0, 33, 127); run();
+    ok &= XV(t, X_SUBLVL) == 127;
+    cc(0, 33, 0); run();
+    expect("  .. the CC is learned to SUB LEVEL, not to the knob turned before, and moves it", ok && XV(t, X_SUBLVL) == 0);
+    fresh();
+    live_b();
+    ml_toggle();
+    k = knob_of(XWID(X_SUBLVL));
+    turn(EN_K1 + k, 3);
+    expect("  .. at the B end the same", ui.ml.pick && ui.ml.id == XWID(X_SUBLVL));
+    morph_set_fader(0);
+    ui.ml.pick = 0;
+    XV(t, X_SUBLVL) = 60;
+    expect("  .. and by RESET", knob_reset(k) == 1 && XV(t, X_SUBLVL) == 0 && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL));
+    ml_off();
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1491,6 +1528,7 @@ int main(void)
     t_settings();
     t_editb();
     t_reset_fader();
+    t_learn_slot();
     printf("morphui: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;
 }
