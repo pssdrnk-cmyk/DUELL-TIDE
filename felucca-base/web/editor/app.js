@@ -283,6 +283,8 @@ async function resetCells(title, cells) {
 const cellsOf = (p, ids, labels = {}, knobs = {}) => ids.filter((i) => i >= 0).map((id) => partCell(p, id, { ...(labels[id] ? { label: labels[id] } : {}), ...(knobs[id] ? { knob: knobs[id] } : {}) }));
 // the knob mark of a control (owner item 47): the number the unit draws beside its card on the firmware page `title` (layout.js unitKnob). ref: a part parameter id, or XW_BASE + k for a slot
 const mark = (p, title, ref) => () => unitKnob(app.unit.parts, p, app.unit.menu, title, ref);
+// an engine control's page is not fixed (ANALOG's WAVE moves OSC 2's INTERVAL and MIX): the one of the three that has it now
+const engineMark = (p, id) => () => ["ENGINE", "EDIT 1", "EDIT 2"].reduce((n, t) => n ?? mark(p, t, id)(), null);
 function knobsFor(p, titles) {   // id -> mark, the first of `titles` that holds it (DUCK's second card shows RATE's or THR's)
   const m = {};
   for (const t of titles) for (const id of pageByTitle(t)?.ids ?? []) if (id >= 0) for (const r of id === ID.P_DKRATE ? [id, ID.P_DKTHR] : [id]) m[r] ??= mark(p, t, r);
@@ -385,7 +387,7 @@ function buildPartTab(p, tab) {
     out.append(app.cols[p].engLine);                      // (the ENGINE selector: first, above the engine's own card)
     if (e && e.name !== "-") {   // T0227 (owner): all eight of the engine's own controls in ONE card, in the unit's order (FM6: SLOT first; the ids are the stored E slots)
       const ids = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => P_E0 + (e.uiord ? e.uiord[j] : j));
-      const kn = Object.fromEntries(ids.map((id, j) => [id, mark(p, j < 3 ? "ENGINE" : j < 7 ? "EDIT 1" : "EDIT 2", id)]));   // (the unit: ENGINE page K2 to K4, its K1 the engine list; EDIT 1, EDIT 2)
+      const kn = Object.fromEntries(ids.map((id) => [id, engineMark(p, id)]));
       if (e.name === "WAVE") { const st = ids.indexOf(P_E0 + 6); ids.splice(st, 1); ids.splice(ids.indexOf(P_E0 + 1) + 1, 0, P_E0 + 6); }   // STEPS (E7) beside POS (cloud job F, C3 of SUB_AND_CYCLE_DESIGN: the editor groups by function)
       ids.forEach((id) => seen.add(id));
       const t = e.titles[0];

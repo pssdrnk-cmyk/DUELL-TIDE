@@ -551,6 +551,11 @@ async function follow() {
   // the marks follow a change on the page
   await U(`u.writeParam(0, 91, 3)`);
   ok(/WAVEFORM=1,TEMPO SYNC=2,FADE IN=3,/.test(await read("lfo", "LFO 1")), `knob marks: LFO 1 with SYNC on: RATE hidden, SYNC K2, FADE K3 (${await read("lfo", "LFO 1")})`);
+  // ANALOG's own card: OSC 2's INTERVAL is on EDIT 1 where no 303 wave plays; a 303 wave moves MIX there and draws no DETUNE
+  const engine = () => read("engine", "OSC AND FILTER");
+  ok(/OSC 2 INTERVAL=3/.test(await engine()), `knob marks / ANALOG SAW: OSC 2's INTERVAL is K3 of EDIT 1 (PULSE WIDTH hidden) (${await engine()})`);
+  await U(`u.writeParam(0, 119, 7)`);
+  ok(/DETUNE=-/.test(await engine()) && /MIX=3/.test(await engine()), `knob marks / ANALOG ACID: no DETUNE on the unit, MIX is K3 of EDIT 1 (${await engine()})`);
   await U(`u.writeParam(0, 119, 4); u.writeParam(0, 43, 1)`);
   await eq("envelope", "AMP ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,PITCH=1,TIMBRE=2,SATURATION=3,ENV SYNC=4", "PWM, nothing hidden");
   await eq("envelope", "FILTER ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,MULTI CUTOFF=1,FILTER BLEND=2,FILTER DRIVE=3,MULTI RES=4", "TWIN FILTER on");

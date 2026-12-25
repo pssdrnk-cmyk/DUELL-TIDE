@@ -214,13 +214,26 @@ function unitHides(parts, p, menu, title, ref) {
   if (ref === ID.P_VOICE && title === "CHORD") return !v[CHRD] || vm === V.POLY;       // (the CHORD page shows VOICE only where it keeps the chord from playing)
   return ref === ID.P_PAN || ref === SPRD ? "mode" : false;
 }
+// the ids of a firmware page's four cards for this part (ui_draw.c's pg_id, params.c): an engine page lists card positions, the engine's uiord says which control sits there.
+// ANALOG's 303 waves (ACID, ACSQ) have the 303's own four (MULTI CUTOFF and DECAY of the FILTER ENV for DETUNE and MIX, MIX on PULSE WIDTH's card); its other waves show OSC 2's INTERVAL
+// where ACCENT would be. DUCK's second card follows SRC
+const ACID_WAVE = 7;
+export function cardIds(part, pg) {
+  const e = L.ENG[part.eng], analog = e.name === "ANALOG", acid = analog && part.p[P_E0] >= ACID_WAVE;
+  return pg.ids.map((id) => {
+    if (id === ID.P_DKRATE && part.p[ID.P_DKSRC] === 1) return ID.P_DKTHR;
+    if (pg.scope !== "ENGINE" || id < P_E0 || id >= XW_BASE) return id;
+    let k = id - P_E0;
+    if (acid && (k === 1 || k === 2 || k === 5)) return k === 1 ? ID.P_E2FLT : k === 2 ? ID.P_E2DEC : P_E0 + 2;
+    if (analog && !acid && k >= 6) k ^= 1;
+    return P_E0 + (e.uiord ? e.uiord[k] : k);
+  });
+}
 // the number of ref's card on the firmware page `title`, or null: the unit draws no card for it, or its number hangs on the MODE
 export function unitKnob(parts, p, menu, title, ref) {
   const pg = pageByTitle(title), part = parts[p];
   if (!pg) return null;
-  const ord = L.ENG[part.eng].uiord;
-  const ids = pg.ids.map((id) => (pg.scope === "ENGINE" && id >= P_E0 && id < XW_BASE ? P_E0 + (ord ? ord[id - P_E0] : id - P_E0)   // (an engine page lists card positions)
-    : id === ID.P_DKRATE && part.p[ID.P_DKSRC] === 1 ? ID.P_DKTHR : id));                                                          // (DUCK's second card follows SRC)
+  const ids = cardIds(part, pg);
   const s = ids.indexOf(ref);
   if (s < 0 || (ref >= P_E0 && ref < XW_BASE && unusedLabel(descOf(part, ref)))) return null;                                     // (a blank slot has no card)
   if (title === "ENGINE") return s + 1;                                                                                            // (the ENGINE page never moves its cards)
