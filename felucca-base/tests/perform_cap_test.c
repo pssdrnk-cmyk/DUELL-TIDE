@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* DUELL 1.1 PERFORM POINTS BUDGET (firmware/src/perform.c PF_BUDGET / PF_W; DUELL/release_drafts/PERFORM_CPU_V1.md option B16): the effects held
+/* DUELL 1.1 PERFORM POINTS BUDGET (firmware/src/perform.c PF_BUDGET / PF_W; option B16): the effects held
  * together weigh 16 points at most; a press over it releases the OLDEST costly effect held. Built on perform_test.c's harness (its main left out):
  *   HELD      FLANGER + DRIVE + PUMP (16) and OCT UP + PHASER (16) are all kept; ROLL A / B, MUTE 1 / 2 weigh 0 and never release anything
  *   RELEASE   OCT UP + PHASER + PUMP (19): OCT UP (the oldest) is released, PHASER + PUMP stay; the order of release over a longer press series

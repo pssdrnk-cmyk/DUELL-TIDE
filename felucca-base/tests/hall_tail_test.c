@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.29: the HALL's tail has no gate (owner, T0226: M07 FINAL REEL's hall "cut like a noise gate"; docs/TAIL_CUT_FINDINGS.md).
- * Until 0.2.28 a quiet HALL line rounded its gain's product towards zero (fx.c hall_end, HL_LOUD): the tail fell at its natural rate to
+/* DUELL 0.2.29: the HALL's tail has no gate (owner, T0226: M07 FINAL REEL's hall "cut like a noise gate").
+ * Until 0.2.28 a quiet HALL line rounded its gain's product towards zero (fx.c hall_end): the tail fell at its natural rate to
  * ~-50 dBFS (the bus, 32767 full scale) and then at ~200 dB/s to silence. Here a 0.3 s noise burst (or an impulse) goes into the reverb send
  * (fx_buses, bus A; bus B is the same code, fx_bus.c), then silence, and the return (wet + the HALL side) is measured in 100 ms windows:
  *   (1) no gate: while the return is above -72 dBFS (GATE_TOP), no window is more than GATE_DB under the one before (the natural fall is 1.5 .. 4 dB

@@ -169,7 +169,7 @@ int main(int argc, char **argv)
     /* 1.1: the factory bank is the firmware's own (sounds.c from tools/duell_sounds.py, End B as exact values); the 1.0 records file
      * (tests/factory_bank_records.txt, PT_VER 3) is no longer read by the store. Every factory sound: loaded, saved through SAVE's path, loaded
      * back from the saved slot: the same sound (every value as the record keeps it, the slots, End B as it sounds, the FM6 patch), and the
-     * record carries End B and the arp / keys block (126 slots with TIDE: its store's limit) */
+     * record carries End B and the arp / keys block (with TIDE up to TIDE_PT_END: its store's limit) */
     for (k = 0; k < TIDE_PT_END; k = TIDE_PT_NEXT(k)) {
         const char *why;
         load_settled((k + 61u) % UP_SLOTS);               /* another sound first: nothing of the one before may leak into this one */

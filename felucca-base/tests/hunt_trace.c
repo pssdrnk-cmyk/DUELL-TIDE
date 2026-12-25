@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Click hunt probe (not part of the test list; tools/hunt_probe.py builds it): the bench twin (tests/bench_sim.c) with a log of what changes from block to block,
- * for the sample-exact trace of an engine click (release_drafts/CLICK_HUNT1.md). The hooks are inserted into a scratch copy of fx.c / eng_fm6.c / bench_sim.c
+ * for the sample-exact trace of an engine click. The hooks are inserted into a scratch copy of fx.c / eng_fm6.c / bench_sim.c
  * by the tool; the firmware sources are not changed, and the audio is the twin's, bit for bit. HUNT_LOG=path: one line per block of a recorded test:
  *   B<frame> p<part> P<id>: old -> new      a track parameter t->p[id] after morph_begin and mod_begin (what the block's engines read)
  *   B<frame> p<part> F<byte>: old -> new    FM6: a byte of fm6_eff (the patch as the engines read it after the macros and the morph)

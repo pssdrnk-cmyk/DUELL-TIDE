@@ -158,7 +158,7 @@ ok(lv[0] == 0 and all(lv[i] <= lv[i + 1] for i in range(127)) and all(abs(ctx.su
 
 # ------------------------------------------------------------------------------------------ 3. the committed data
 cur = (TOOLS / "duell_sounds.py").read_bytes()
-# 0.2.31: the factory sounds were refined by hand after the conversion (the patch pass of 2026-10-21; PATCH_REVIEW.md), so the file is no longer the tool's output: reported, not compared
+# 0.2.31: the factory sounds were refined by hand after the conversion (the patch pass of 2026-10-21), so the file is no longer the tool's output: reported, not compared
 print("convert_twin: tools/duell_sounds.py is %s the tool's output (refined by hand since 0.2.31: not a check)" % ("still" if cur == sl_text else "no longer"))
 # DUELL 1.1 rebuilt the factory multis (MU_VER 8, other values), and the tool reads today's tables, so the committed records no longer descend from the job's output either: reported, not compared
 same = sum(ct.convert_multi(ctx, f.read_bytes(), [], f.stem) is None for f in sorted(FIX.glob("M*.bin")))

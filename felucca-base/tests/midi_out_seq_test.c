@@ -187,7 +187,7 @@ int main(void)
     bad += check("  and the next try ends the note", mo_w - mo_r == 1u && !((mo_bits[0][62 >> 5] >> (62 & 31u)) & 1u));
     clr();
 
-    {   /* the width of the LAYER note on GLO > MIDI (ui_graph.c graph_midi, AF_S at x = 12, the screen is 240 wide) */
+    {   /* the width of the LAYER note of the former GLO > MIDI page (AF_S at x = 12, the screen is 240 wide; no screen draws this text now) */
         int32_t w = text_w(&AF_S, "LAYER: PART 1 CHANNEL COUNTS");
         printf("  LAYER note width %d px (x 12 .. %d of 240)\n", (int)w, (int)(12 + w));
         bad += check("LAYER note fits inside the 240 px screen with a margin (the longest other line on that page is 203 px)", 12 + w <= 228);

@@ -21,7 +21,7 @@
 #include "mode_test.c"
 
 /* the SHIM before this change, rendered by the base commit (ff8df90); DUELL-TIDE T0: re-made with DUELL 1.1, whose REVERB_FIX changed SHIM on purpose (the octave-up line and
- * its return low-passed, fx_bus.c sh_lp / sh_rlp; feedback SH_AMT 13100 -> 11000; gates SH_GATE 24 -> 4, SH_OGATE 6 -> 2). Against 1.0: level -0.1 .. -0.2 dB, the bus tails end
+ * its return low-passed, fx_bus.c sh_lp2; feedback SH_AMT 13100 -> 11000; gates SH_GATE 24 -> 4, SH_OGATE 6 -> 2). Against 1.0: level -0.1 .. -0.2 dB, the bus tails end
  * ~0.1 s sooner, the whole mix's halo up to 10 dB lower late in the tail (docs/JAM11_SOUND_REFERENCES.md). 1.0: bus A 0x3c328d00, B 0x091f03d3; mix 0x379c68a0d823dec8,
  * 0x61248d80e97da59c, 0xea63f53d61b8b378 */
 #define H_BUS_A 0x6e098bfeu /* (audit R05 / R08: the master soft knee and the loops' dead bands closed; re-based on purpose, was 0x867969dc) */

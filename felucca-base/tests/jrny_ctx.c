@@ -2,7 +2,7 @@
 /* TIDE JOURNEY's context table (audit 2026-11-09 finding 1, brief J1): every factory sound's level and brightness as it plays in
  * one fixed pattern, so JOURNEY can travel to sounds near the one it leaves (tide_ui.c tide_journey, jctx_near). A sound's TRIM
  * levels it on one held note; in a pattern a bell rings through the gaps where a stab does not, and the factory sounds of one
- * role family then differ by up to 9 dB (M02 DUB CHORD under STYLE DUB moved 14.6 dB over 128 bars, the audit's tools/tide_long.c).
+ * role family then differ by up to 9 dB (M02 DUB CHORD under STYLE DUB moved 14.6 dB over 128 bars in an audit).
  * The context: part 1 alone, STEREO, the sound as loaded (host_ds_load), 120 BPM, 4 bars, velocity 100, by the class JOURNEY keeps: a
  * stab or keys sound plays a chord C3 E3 G3 on each off-beat 16th at 45 % gate (the factory dub stab: M01, M02, M05); a pad (ATK 60 or more)
  * the chord on beats 1 and 3, held 1.5 beats; a BASS-category sound C2 on beats 1 and 3, held 1.5 16ths. Measured over bars 2..4 (2 s .. 8 s) on the mix before MASTER:

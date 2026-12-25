@@ -135,7 +135,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # --only, --list, --dry-run need no unit
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench_run.py"), "--dry-run", "--only", "DUEL*,SOAK-M07"], capture_output=True, text=True)
     check("--dry-run --only prints the console words of the tests picked, no unit", "bench load patch 1 17" in r.stdout and "bench load patch 2 28" in r.stdout and "bench mode DUEL" in r.stdout and "2 tests" in r.stdout)
-    # ---- core 1 (the two-core build's columns): the twin plays scenarios (BENCH_SIM_TC), the runner's rules for them (BENCH_TWOCORE1.md)
+    # ---- core 1 (the two-core build's columns): the twin plays scenarios (BENCH_SIM_TC), the runner's rules for them
     def tc_run(scn, *extra):
         o = os.path.join(tmp, "tc_" + scn + "_" + str(len(extra)))
         env = dict(os.environ, BENCH_SIM_TC=scn)
@@ -178,7 +178,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r, by, sm = tc_run("failhang")
     check("core 1 stopped in the middle of the session (HANG): FAIL, the reason named", by["SILENCE"]["verdict"] == "FAIL" and "core 1 stopped" in by["SILENCE"]["why"]
           and "FAIL-HANG" in by["SILENCE"]["why"] and r.returncode == 1)
-    # ---- BENCHT2 (BENCH_TWOCORE2.md): the diagnosis suite TWOCORE-1, the tune words, the timing columns, the summary section, the very late events
+    # ---- BENCHT2: the diagnosis suite TWOCORE-1, the tune words, the timing columns, the summary section, the very late events
     nm2, t2 = br.parse_suite(open(os.path.join(ROOT, "tools", "bench_suites", "TWOCORE-1.txt")).read())
     tot2 = sum(br.expand(t)[1] / 1000.0 + t.settle + 0.6 for t in t2)
     tot2l = sum(br.expand(t, 180)[1] / 1000.0 + t.settle + 0.6 for t in t2)
@@ -218,7 +218,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("own blocks are split: the info names core 1 down / flash park / paused / deadline already past, and the four add up to own",
           "paused" in by["PATCH-61"]["info"] and "deadline already past" in by["PATCH-61"]["info"] and int(by["PATCH-61"]["tmownpause"]) == int(by["PATCH-61"]["tcown"]) > 0
           and sum(int(by["PATCH-61"][k]) for k in ("tmowndown", "tmownpark", "tmownpause", "tmowndl", "tmownfl")) == int(by["PATCH-61"]["tcown"]))
-    # ---- BENCHT3 (BENCH_TWOCORE3.md): the suite TWOCORE-2, the tune words vwin and floor, the new columns and counters
+    # ---- BENCHT3: the suite TWOCORE-2, the tune words vwin and floor, the new columns and counters
     nm3, t3 = br.parse_suite(open(os.path.join(ROOT, "tools", "bench_suites", "TWOCORE-2.txt")).read())
     tot3 = sum(br.expand(t)[1] / 1000.0 + t.settle + 0.6 for t in t3)
     words3 = {t.name: [w for w, _ in br.setup_words(t)] for t in t3}
@@ -254,7 +254,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("..a diagnosis suite counts pauses as WARN (not FAIL), naming the reason; exit 0", len(rows) == 1 and rows[0]["verdict"] == "WARN" and "pauses (fault 0, run of very late" in rows[0]["why"] and r.returncode == 0)
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench_run.py"), "--dry-run", "--suite", "TWOCORE-2", "--only", "M07-OLD-F1,STRESS-POFF"], capture_output=True, text=True)
     check("--dry-run prints the TWOCORE-2 words ('bench vrun 1', 'bench floor 0', 'bench pause off')", "bench vrun 1" in r.stdout and "bench floor 0" in r.stdout and "bench pause off" in r.stdout and "2 tests" in r.stdout)
-    # ---- BENCHT4 (BENCH_TWOCORE4.md): the suite TWOCORE-3 and its verdicts
+    # ---- BENCHT4: the suite TWOCORE-3 and its verdicts
     nm4, t4 = br.parse_suite(open(os.path.join(ROOT, "tools", "bench_suites", "TWOCORE-3.txt")).read())
     tot4 = sum(br.expand(t)[1] / 1000.0 + t.settle + 0.6 for t in t4)
     words4 = {t.name: [w for w, _ in br.setup_words(t)] for t in t4}

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 OSCILL/R (DUELL). Part of DUELL, a modified version of Felucca. */
-/* B15 THE RING (audio.c AUDIO_RING, work/b15/cpu/cores/DESIGN.md): the real audio ISR with a simulated DMA and clock, rendering one half ahead.
+/* B15 THE RING (audio.c AUDIO_RING): the real audio ISR with a simulated DMA and clock, rendering one half ahead.
  *   - the DMA's free half gets, bit for bit, the half the interrupt before rendered (one half of latency, nothing else changes);
  *   - the half is acknowledged at the entry (a half that comes due during a long render keeps its pending flag);
  *   - the debt: an on-time entry has none, a late one has exactly its lateness, an entry a whole half late is a miss (cpu_miss, felucca_dbg.late);

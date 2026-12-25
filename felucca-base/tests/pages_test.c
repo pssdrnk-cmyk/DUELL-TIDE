@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Cloud job H, the pages of the TWIN FILTER, SUB OSC, CYCLE ENV and the QUICK EDIT layer (docs/design/FILTER_PAGES_PROPOSAL.md Option B with the owner's answers, SUB_AND_CYCLE_DESIGN.md A4 / B4 / C3).
+/* Cloud job H, the pages of the TWIN FILTER, SUB OSC, CYCLE ENV and the QUICK EDIT layer (the filter pages' option B with the owner's answers, SUB_AND_CYCLE_DESIGN.md A4 / B4 / C3).
  *   (a) fit      every label and value of every new card in every state against the unit's font table (labels 50 px in the small font, values 49 px: medium, then small), and the page titles in the
  *                header (about 150 px): the worst widths are printed
  *   (b) pages    visibility: TWIN MOD and TWIN CHAIN skipped while TYPE is OFF (page buttons, SELECT), the footer's page count, the fall back when the page under the cursor vanishes (TYPE set to OFF

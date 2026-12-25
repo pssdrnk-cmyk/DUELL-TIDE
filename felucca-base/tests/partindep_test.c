@@ -45,7 +45,7 @@ static int expect(const char *what, int ok)
  * the matrix's source slew, the mix and SAT ramps, the HALL tail, the SAT follower). Scenes 6, 7, 8 (S&H LFO of both parts, the VOICE engine's FORMANT noise,
  * one-sided DUCK SRC PART) need both lines (a generator per part and the one-sided duck are job 3's; T0229's changes act on them too): pinned at the join,
  * not provable on either line alone (job 3's own pins were 0x55425a340f33a3fb 0x22458dd549d92db4 0xe9b61d8bc6534f59).
- * hunt1 (release_drafts/CLICK_HUNT1.md), on purpose: scene 5 (MORPH on both parts, the fader jumping every 200 ms) was 0xfe89a66bd64ff6bd: the fader's steps of the sends,
+ * hunt1, on purpose: scene 5 (MORPH on both parts, the fader jumping every 200 ms) was 0xfe89a66bd64ff6bd: the fader's steps of the sends,
  * PATCH LEVEL and PAN are now ramped inside the block (mod.c mod_mixmv counts the open morph window); the largest difference to the render before is 3,211 of a peak of 30,221 at
  * the first fader jump (0.219 s), a step of the old render.
  * hunt1, on purpose, the SPREAD mix (fx.c spread_run / spread_post: the gains of a SPREAD part in a line inside the block while a matrix route or the MORPH window moves them, SAT's

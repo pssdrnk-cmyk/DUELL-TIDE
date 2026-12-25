@@ -3,7 +3,7 @@
  * family stays in its role (a roll of itself); a USER record roams its own category's family; every category is mapped; no factory
  * sound sits in OTHER (the junk drawer that made pads reach hits); the texture family (C3, D39) is the FX sounds with the DSF_TEXT flag, every
  * other FX a one-shot (family NOISE). Prints eligible destinations per engine and family, the walk of
- * tide_jrny_memory_test.c (before: the sound's own category, after: its family). Metric 4.6 (C2, TIDE_ROLES_AND_MULTIS_SPEC.md): the walk also keeps the
+ * tide_jrny_memory_test.c (before: the sound's own category, after: its family). Metric 4.6 (C2): the walk also keeps the
  * Original's attack class (PAD, STAB, KEYS by ATK and SUS), and a family with no other sound of the class still turns (any class). */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"

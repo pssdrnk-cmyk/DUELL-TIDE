@@ -1638,7 +1638,7 @@ static void sweep_leds_play_rec(void)
     ui_power_on();
 }
 
-/* 0.2.18, the page-order audit (docs/PAGE_ORDER_AUDIT.md), the UI-only reorders: top-down (a mode or type first, an amount next, a level or mix last). The stored ids never move */
+/* 0.2.18, the page-order audit, the UI-only reorders: top-down (a mode or type first, an amount next, a level or mix last). The stored ids never move */
 static const page_t *pg_titled(const char *t)
 {
     uint32_t i;

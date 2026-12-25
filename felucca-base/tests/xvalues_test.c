@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Cloud job B (the values): the five TWIN FILTER values on ids (TYPE 43, CUTOFF 2 106, RES 2 25, DRIVE 26, BLEND 101) and the 15 extension slots X0..X14 (ext.h, wide ids 128..142, XV(t, k)) are
- * values like any other, and the places the feature jobs plug into exist and do nothing yet. docs/design/EXTENSION_BLOCK_PLAN.md 2, 3.4, 5; TWIN_FILTER_DESIGN_2.md 3; SUB_AND_CYCLE_DESIGN.md A4, B2.
+ * values like any other, and the places the feature jobs plug into exist and do nothing yet. TWIN_FILTER_DESIGN_2.md 3; SUB_AND_CYCLE_DESIGN.md A4, B2.
  *   TABLES    every slot has a descriptor (params.c XTP) and a morph tag (morph.c MTX); ranges, defaults, names as the plan has them; every label fits a card (50 px) and every name a value (49 px, the
  *             unit's own font table); the five ids' descriptors, the meanings of CUTOFF 2 (OFFSET / CUTOFF / TUNE) and RES 2 (RES / FDBK) by LINK and TYPE; F_DSEMI's text
  *   NOTHING   the values at any setting change nothing while they are not read: a two-part render with the five ids and all 15 slots off their defaults (TYPE OFF) is bit for bit the one without

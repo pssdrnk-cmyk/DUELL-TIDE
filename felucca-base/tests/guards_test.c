@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* FELUCCA_GUARDS (b10 round 7, ROADMAP Later 14): morph_xrest and vs_block run only when their inputs are live. Built twice by host_tests.sh (group "guards": -DFELUCCA_GUARDS=0 and 1); the
  * two builds print the same renders hash and the group compares them, so the guard changes no sample. Scenes (every one from a fresh power-on):
- *   MULTIS   each of the 24 factory multis: an 8-note burst on part 1 and 3 notes on part 2 (the note-start queue fills and drains), the MORPH fader moved in steps and jumped, 200 nblk
+ *   MULTIS   each of the factory multi records M01..M24: an 8-note burst on part 1 and 3 notes on part 2 (the note-start queue fills and drains), the MORPH fader moved in steps and jumped, 200 nblk
  *   NOMORPH  a part with no morph for 300 nblk, then a morph, a fader move and the morph taken away again (the plan's state must be cleared by morph_xrest once it is gone)
  *   QUEUE    a burst on a POLY part, a note-off of a waiting note, STOP ALL, a UNISON part: the queue's counts
  * and the operation counts: how often vs_block and morph_xrest were called and how often they ran their body (off: every call). */

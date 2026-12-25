@@ -12,7 +12,7 @@
  *     of the landing relaxes over ~15 ms to a share of itself (the finger rests); a later squeeze adds to it (aftertouch);
  *     noise of a few counts; a slow drift (temperature, age) added to the reading;
  *   - the release: the reading rises to open in ~0.6 ms.
- * The numbers are Velo's (docs/design/VELO_STUDY.md) and guesses; the unit's own recording will replace them. Host only (doubles). */
+ * The numbers are Velo's and guesses; the unit's own recording will replace them. Host only (doubles). */
 #pragma once
 #include <math.h>
 #include <stdint.h>

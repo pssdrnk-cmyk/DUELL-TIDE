@@ -5,7 +5,7 @@
  *   cc -O2 -Ifirmware/src -Itests tests/velo_test.c -lm        (host_tests.sh velo; ./velo_test --csv FILE writes a recording)
  * The scan is the one of hal/fm1_input.h: one column every 100 us, 11 columns a frame, an analog key once every two frames
  * (rows PA7 on even frames, PA8 on odd ones), the converter reading taken at the tick after it was started; the event step
- * (sense_gate) runs once per audio half (2.9 ms). The numbers of the simulated keys are the owner's unit (item 123: tests/velo_pill.h; before: Velo's, VELO_STUDY.md) and guesses: the
+ * (sense_gate) runs once per audio half (2.9 ms). The numbers of the simulated keys are the owner's unit (item 123: tests/velo_pill.h; before: Velo's) and guesses: the
  * gates below are for THIS simulated hand, not for anyone's keys.
  *   1  the simulated hand: velocity median 60 .. 90, at most 8 % at 110 or more, at most 5 % below 10 (cold start, no stored
  *      calibration; and again from a stored one), the velocity follows the strength (rank correlation)

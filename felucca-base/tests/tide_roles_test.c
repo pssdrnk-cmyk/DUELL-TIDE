@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE roles (design spec work/design/TIDE_ROLES_AND_MULTIS_SPEC.md, task T2, metrics 4.1 - 4.5): the sixteen factory multis, each 64 bars under its own STYLE and under its
+/* TIDE roles (design spec task T2, metrics 4.1 - 4.5): the factory multis (NROW of them), each 64 bars under its own STYLE and under its
  * neighbour's (Appendix B), loaded with project_load, PLAY with no key held (a part with a classic arp gets a C minor chord held: the arp plays nothing else), TIDE as the unit
  * runs it: the style's rows, ROLL MUSIC (b21: TIDE varies no notes, so the note rules hold the stored patterns), the glide launched with PLAY (glide_launch). What a part plays is read off its voices (a voice started: its note and
  * the step the part is on), so these are the notes as the unit sounds them (LAYER sends no MIDI out for part 2, so the ring cannot be used). Everything is run with PITCH OFF
@@ -123,7 +123,7 @@ static const struct { uint8_t slot, style, near, role[2], bass; const char *name
 };
 /* density bounds per role: onsets a bar, averaged over a 4-bar window, as tenths (5 = 0.5) */
 static const struct { uint8_t lo, hi; } DENS[14] = {{0, 0}, {20, 60}, {5, 20}, {0, 10}, {10, 40}, {30, 80}, {5, 20}, {2, 10}, {60, 80}, {20, 50}, {10, 30}, {5, 10}, {10, 80}, {0, 0}};
-/* b10: what TIDE does on today's multis and the spec's rules do not allow, listed per part and sized to exactly what was measured (work/b10/reports/B10-FW.md; ROADMAP Later: "TIDE range overshoot ..").
+/* b10: what TIDE does on today's multis and the spec's rules do not allow, listed per part and sized to exactly what was measured (ROADMAP Later: "TIDE range overshoot ..").
  * Not a role and not a margin: a number here is the measured excess, one more and the check fails again.  up / dn: semitones a note may lie above the lane's top (Original's highest + 12) / below its
  * floor; cut: how many hits fewer than the anchors rule needs a bar may keep; still: bars of a sustained role that may gain an onset; jac: the Jaccard floor in percent (0: 55).
  * TO ADD A ROW for a multi (M17 and on, the sound lane's M19-M24): add its line to TR[] above and raise NROW (the loops and the loudness median follow it; tools/soundlab/build.sh takes this file as it is); a part needs
@@ -159,7 +159,7 @@ static void block_step(void)                           /* one control block of t
             ;
     }
 }
-static void load(uint32_t slot)                        /* a fresh power-on, the factory multi `slot` (0..15) as MODE RECALL ON loads it (tests/multi_loudness.c) */
+static void load(uint32_t slot)                        /* a fresh power-on, the factory multi record `slot` (from 0) as MODE RECALL ON loads it (tests/multi_loudness.c) */
 {
     memset(nor, 0xFF, sizeof nor);
     ui_power_on();

@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.11: STEADY-STATE CPU scenarios (docs/CPU_ANALYSIS.md; loadcost_test.c counts the cost of a CHANGE). Notes held for 160 halves
+/* DUELL 0.2.11: STEADY-STATE CPU scenarios (loadcost_test.c counts the cost of a CHANGE). Notes held for 160 halves
  * after a settle (attacks, ramps, WAVE tables built: wave_service), host instructions per half (proc_pid_rusage) in the loadcost scale:
  * 420 k instructions = 100 % of the device's half (33 a sample = 1 %; the device reads ~10-25 % lower, one calibration point: M15).
  * Build: -O1 -fno-builtin, the device's memset / memcpy (as loadcost_test.c). Needs macOS; elsewhere it prints SKIP.
  * Default run (host_tests.sh "cpuscen"): Q, the factory multis M01 (0.2.13: REESE SWAMP, the first start's), M03..M06 (the four emulator-made
  * ones, M01..M04 before 0.2.13), M14, M15 at fader 0 / 63 / 127 (4 + 4 notes and 8 on part 1), with
- * guards on the fader in the middle (SMART's wake rule, morph.c morph_wake_half: the morph must not creep back up); C, the VOICE CAP
+ * guards on the fader in the middle (the morph must not creep back up); C, the VOICE CAP
  * (voice.c vcap: the caps of heavy pairs and the factory multis, measured with and without, never below 4, new notes only).
  * DUELL 0.2.23: the multis of Q, N, K, O are the TEST SCENES of tests/scenes.h (0.2.22's factory multis and CPU TEST multis, byte for byte, loaded as then);
- * G (default) today's sixteen factory multis (MODE RECALL ON), 4 + 4 notes at fader 63, guarded at 100 % (U2 B: M16 is CELLAR TAPE, guarded too; the STRESS TEST is tests/scenes/M16_STRESS_TEST.bin); S the STRESS TEST
+ * G (default) today's factory multis (MODE RECALL ON), 4 + 4 notes at fader 63, guarded at 100 % (U2 B: M16 is CELLAR TAPE, guarded too; the STRESS TEST is tests/scenes/M16_STRESS_TEST.bin); S the STRESS TEST
  * played from the keys in LAYER / STEREO / DUEL, 1..8 keys (docs/TESTING.md).
  * CPU_SCEN=letters for more: I the INSERT types incl. TAPE, VINYL (0.2.14), N the other factory multis (M02, M07..M10) as Q (no guard), P the cap's per-voice table, E engine pairs x SMART / WILD rolls, M what a factory End B moves, X the
  * stages a small move wakes, W WAVE incl. the kitchen sink, K the faded choices of M04 (WIRED SNAIL) / M14 / M15, F bursts (retrigger, 64 MIDI
