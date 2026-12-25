@@ -1014,7 +1014,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { 
 function wire(u) {
   u.isBusy = () => pointerHeld;                         // (0.2.25: the poll leaves the settings alone while a control is being dragged)
   u.on("menu", (items) => { const c = items?.find((m) => m.id === 0); if (c) setPalette(c.value); app.refresh(); })
-    .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", () => { followSelected(); app.refresh(); })
+    .on("bypass", () => app.refresh()).on("param", () => app.refresh()).on("global", () => app.refresh()).on("reload", () => { app.refresh(); }).on("selected", ({ part, was }) => { if (part !== was) followSelected(); app.refresh(); })
     .on("error", (e) => app.fail(e)).on("patches", () => { app.refresh(); app.patchesChanged?.(); }).on("played", () => app.refresh()).on("step", (d) => { app.stores[d.part]?.external(d.index); app.stepChanged?.(d); });
   u.on("sound", (d) => app.undo.forget(d.part));       // (another sound came into a part: its UNDO history no longer fits. Not on "reload": an engine change reads the part again too and keeps its step)
   u.on("reload", (d) => { for (const st of app.stores) if (st && (d.part < 0 || d.part === st.part)) st.invalidate(); });

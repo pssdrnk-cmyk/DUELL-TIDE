@@ -607,5 +607,25 @@ async function follow() {
   const wrong = ["LIGHTS", "SCALE LIGHTS", "KNOB ACCELERATION", "LEAVING PERFORM"].filter((l) => !set.some(([x]) => x === l) || unitRow(l));
   ok(!wrong.length, `SETTINGS: no second name where the unit shows the editor's${wrong.length ? ` (${wrong.map((l) => `${l}: ${unitRow(l)}`).join("; ")})` : ""}`);
   ok(unitRow("PART EFFECTS") === "On the unit: PART FX", `SETTINGS: a MODULES row names what the unit shows (PART EFFECTS: ${unitRow("PART EFFECTS")})`);
+  // ---- a fresh page, nothing pressed in a part column
+  const fresh = async () => {
+    await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 940);
+    await c.until("window.__app && window.__app.unit && window.__app.mock"); await c.sleep(500);
+    await E(`window.__app.setView('global'); window.__app.setGlobalTab('patches'); true`);
+    await c.until("document.querySelector('.plist li[data-slot]')"); await c.sleep(300);
+  };
+  const unitSelects = async (p) => { await E(`window.__app.mock.deviceSelect(${p}); true`); await c.sleep(700); };
+  const pick = async (i, ctrl = false) => { await E(`document.querySelectorAll('.plist li[data-slot]')[${i}].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: ${ctrl} })), true`); await c.sleep(300); };
+  const button = async (root, re) => { await E(`[...document.querySelectorAll('${root} button')].find((b) => ${re}.test(b.textContent) && !b.disabled && b.offsetParent).click(), true`); await c.sleep(1500); };
+  // the unit's RELOAD for the part it had selected already (a sound load there) leaves the player's own choice in the Target part list
+  await fresh(); await pick(5);
+  const list = () => E(`document.querySelector('.col.glob select[aria-label="Target part"]').value + '/' + window.__app.target`);
+  const choose = async (p) => { await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '${p}'; s.dispatchEvent(new Event('change')); return true; })()`); await c.sleep(200); };
+  await choose(1); await unitSelects(0);
+  ok(await list() === "1/1", `Target part: PART 2 picked, the unit reloads PART 1 as before: the choice stays (list/target ${await list()})`);
+  await unitSelects(1); await choose(0); await unitSelects(0);
+  ok(await list() === "0/0", `Target part: the unit selects the other part: the list follows (list/target ${await list()})`);
+  await unitSelects(1);
+  ok(await list() === "1/1", `Target part: and back (list/target ${await list()})`);
   await c.close(); server.close();
 }
