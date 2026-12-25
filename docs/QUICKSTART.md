@@ -70,13 +70,13 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 1. Turn **PRESETS** to hear sounds. Turn **ALGORITHM** to select part 2 and load another.
 2. On TIDE SETTINGS, the PLAY MODE row, try DUEL, STEREO, LAYER.
 3. Press **HOME** for the first page: the sound you hear, by name, with its waves.
-   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and DRIVE, a pad CUTOFF, DRIFT, ATTACK and REVERB, an ATMOS sound the four of its place (rain has AMOUNT, CLOSE, SIZE and WIND).
+   - Its four knobs belong to that sound and say what they do: a bass has CUTOFF, RES, DECAY and SAT (its SATURATION), a pad CUTOFF, DRIFT, ATTACK and REVERB, an ATMOS sound the four of its place (rain has AMOUNT, CLOSE, SIZE and WIND).
    - Hold **OCT-** and turn a knob: that value goes back to how the sound was loaded.
    - Hold **OCT+** and click knob 1 for a new random End B; hold **OCT-** and turn **PRESETS** left to get the one before back (right: the new one again).
    - **MORPH is on the next page, AUTO TIDE:** knob 1 moves the sound from A to B by hand (two steps a click).
    - **Back to the original:** on AUTO TIDE hold **OCT-** and turn knob 1. The sound goes back to how the multi loaded it and the glide stops. Your knob edits stay.
    - On this page **ALGORITHM** has three positions, PART 1, the middle and PART 2.
-   - The middle selects both parts (the knobs are CUTOFF, DRIVE, DELAY and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
+   - The middle selects both parts (the knobs are CUTOFF, SAT, DELAY and REVERB and move both, each from its own value; both part numbers light up) and plays the mode of the PLAY MODE row on TIDE SETTINGS; the header names it, LAYER, STEREO or DUEL.
    - PART 1 and PART 2 play that part alone on every key.
    Tap HOME once for AUTO TIDE and once more for TIDE SETTINGS. TIDE SETTINGS has eight rows:
    - STYLE, MODE, ARC, AMOUNT, then REC, PLAY MODE, XFADE and SPLIT.

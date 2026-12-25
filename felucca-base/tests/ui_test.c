@@ -2573,6 +2573,17 @@ static int home_shows(uint32_t part, uint32_t k, int32_t vbase)   /* knob k's va
             return 1;
     return 0;
 }
+static int home_says(uint32_t k, int32_t nbase, const char *n)   /* knob k's name on the page: its letters, drawn one by one with their last row nbase, in its column */
+{
+    char w[16];
+    uint32_t i, l = 0;
+    screen_read();
+    for (i = 0; i < txt_n && l < sizeof w - 1u; i++)
+        if (!txt_log[i].s[1] && txt_log[i].x0 >= HM_X0 + HM_PITCH * (int32_t)k - 1 && txt_log[i].x0 < HM_X0 + HM_PITCH * ((int32_t)k + 1) - 1 && txt_log[i].y1 >= nbase && txt_log[i].y1 <= nbase + 3)
+            w[l++] = txt_log[i].s[0];
+    w[l] = 0;
+    return !strcmp(w, n);
+}
 static uint32_t home_slot(const char *n)
 {
     uint32_t i;
@@ -2623,6 +2634,19 @@ static int test_home_oct(void)
                 fit &= nw - (nw > HM_COLW ? (int32_t)strlen(HM_CTL[c].name) / 2 : 0) <= HM_PITCH - 7;
             }
         bad += check("HOME names RES, DELAY, COLOR (NOISE) and DAMPING (PHYS) as their own pages do, and every name fits its column", same && fit);
+        ui_power_on();
+        sl_load(home_slot("LADDER BASS"));
+        go_main_to(HP_MORPH);
+        frames(600);
+        same = home_ctl(0, 3) == HC_DRV && home_says(3, HM_K_NBASE, "SAT") && home_says(0, HM_K_NBASE, "CUTOFF");
+        part_select(2u);
+        frames(600);
+        same &= home_ctl(0, 1) == HC_DRV && home_says(1, UT_HM2_K_NBASE, "SAT");
+        part_select(0);
+        go_title("EQ 2/2");
+        same &= !strcmp(desc_shown(track_desc(TSEL, P_DIST)), "SATURATION") && rows_has(0, 240, "SATURATION");
+        go_title("EDIT 1");
+        bad += check("HOME calls the part's SATURATION (EQ 2/2) SAT, one part chosen and both; DRIVE is the ANALOG engine's own (EDIT 1)", same && rows_has(0, 240, "DRIVE"));
         ui_power_on();
     }
     go_main_to(HP_MORPH);
