@@ -575,5 +575,11 @@ async function follow() {
   await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '0'; s.dispatchEvent(new Event('change')); return true; })()`);
   await press(1);
   ok(await E("window.__app.target") === 1 && await sel() === "1", `PATCHES: a press in the column that is active already takes the target back from the Target part list (target ${await E("window.__app.target")}, the list says PART ${+(await sel()) + 1})`);
+  // every setting of the SETTINGS tab says what it does; a renamed one says the unit's name too
+  await E(`window.__app.setGlobalTab('settings'); true`); await c.sleep(1200);
+  const set = JSON.parse(await E(`JSON.stringify([...document.querySelectorAll('.col.glob .menu .cell')].map((x) => [x.querySelector('.lab').textContent, x.title]))`));
+  const bare = set.filter(([, t]) => !t || /^On the unit: [^\n]*$/.test(t)).map(([l]) => l);
+  ok(set.length >= 20 && !bare.length, `SETTINGS: all ${set.length} settings have a tooltip${bare.length ? ` (${bare.length} without: ${bare.join(", ")})` : ""}`);
+  ok(set.find(([l]) => l === "KNOB ACCELERATION")?.[1].includes("On the unit: KNOB ACCEL"), "SETTINGS: a renamed setting still names the unit's row");
   await c.close(); server.close();
 }

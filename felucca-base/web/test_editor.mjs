@@ -136,7 +136,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- connect, read, live edit with WATCH
 {
   const { m, u } = await connect();
-  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 35, "connect: INFO checked against the firmware tables, both parts and the globals read");
+  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 37, "connect: INFO checked against the firmware tables, both parts and the globals read");
   const seen = []; u.on("param", (d) => seen.push(d));
   u.writeParam(1, ID.P_FREEA, 40); await u.idle();
   ok(m.parts[1].p[ID.P_FREEA] === 40 && u.parts[1].p[ID.P_FREEA] === 40, "edit: a slider moves part 2's CUT on the unit without selecting it (TRACK_PARAM)");
@@ -222,11 +222,16 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- MENU and MIDI learn
 {
   const { m, u } = await connect();
-  const items = await u.readMenu(); ok(items.length === 35 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 35 items (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
+  const items = await u.readMenu(); ok(items.length === 37 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 37 items, as the unit's editor list (KEY VELOCITY, AFTERTOUCH, USB AUDIO; no USB SERIAL outside developer builds) (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
   {   // DUELL 0.2.22: TUNE (id 22) is a number in tenths (kind 2): A4 in 0.1 Hz, v14 as it is (no coarse / fine pair); the page shows it with one decimal
     const t = items.find((i) => i.id === 22);
     ok(t.kind === 2 && t.value === 4400 && t.tabName === "AUDIO" && await u.setMenu(22, 4320) === 4320 && await u.setMenu(22, 8000) === 4662 && await u.setMenu(22, 0) === 4153 && await u.setMenu(22, 4400) === 4400 && (4320 / 10).toFixed(1) === "432.0",
        "menu: TUNE is kind 2 (tenths of Hz, 4153..4662, default 4400), set and clamped as a plain v14 number");
+  {
+    const it = (id) => items.find((x) => x.id === id), words = "OFF,SOFTER,SOFT,NORMAL,HARD,HARDER";
+    ok(it(44)?.name === "KEY VELOCITY" && it(45)?.name === "AFTERTOUCH" && it(44).names.join() === words && it(45).names.join() === words && it(44).tabName === "PANEL" && it(46)?.name === "USB AUDIO" && it(46).names.join() === "OFF,ON" && it(46).tabName === "SYSTEM" && !it(11)
+       && it(25).names.join() === "LAST,SETTINGS,SOUND", "menu: the simulated unit lists the unit's settings (ids 44, 45, 46, HOME OPENS LAST / SETTINGS / SOUND, no USB SERIAL)");
+  }
     const g3 = L.GP[3], f = L.FMTS[g3.fk];
     ok(g3.label === "TUNE" && g3.min === 4153 && g3.max === 4662 && g3.def === 4400 && f[4400 - 4153][0] === "440.0" && f[4400 - 4153][1] === "Hz" && f[0][0] === "415.3" && f[509][0] === "466.2", "layout: the global TUNE shows 440.0 Hz (415.3 .. 466.2)");
   }

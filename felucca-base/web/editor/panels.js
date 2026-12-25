@@ -6,7 +6,7 @@ import * as WTM from "./wavetable.js";
 import { dropZone, hasFiles, filesOf, readBytes, saveText } from "./dropzone.js";
 import * as S from "./stored.js";
 import { multiSlotsOf } from "./duellbackup.js";
-import { MENU_LONG, longDesc } from "./labels.js";
+import { MENU_LONG, MENU_TIP, longDesc } from "./labels.js";
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
 const partSel = (app, label = "Part") => {
@@ -229,7 +229,8 @@ export function buildSettings(app, wrap) {
       ? h("select", { "aria-label": m.name, onchange: (e) => apply(+e.target.value) }, m.names.map((n, i) => h("option", { value: m.min + i, text: n })))
       : h("input", { type: "range", min: m.min, max: m.max, step: 1, "aria-label": m.name, oninput: (e) => { m.value = +e.target.value; show(); }, onchange: (e) => apply(+e.target.value) });
     input.value = m.value; show();
-    return h("div", { class: "cell", title: m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : "" }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
+    const title = [MENU_TIP[m.id], m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : null].filter(Boolean).join("\n");
+    return h("div", { class: "cell", title }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
   }
   load();
 }
