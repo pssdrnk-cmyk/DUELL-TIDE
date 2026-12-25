@@ -735,7 +735,7 @@ static __attribute__((noinline)) void BUS_FN(cho_zrun)(const int32_t *cho_in, ui
  * loop's end at 2 dl + oR (its side goes through dsd as ever, SPREAD applies).
  * Per sample one or two interpolated reads (the read positions run on, one add each); the LFOs once a block: the offsets run on a
  * straight line between the block's two sine values from where they were (so a change of DEPTH, RATE or the delay time never jumps),
- * and the depth reached glides at most half a sample a block (0.6 s from 0 to the top): no click turning DEPTH. State per bus (fxs_t
+ * and the depth reached glides at most half a sample a block (0.3 s from 0 to the top): no click turning DEPTH. State per bus (fxs_t
  * dm_*): the buses never share it. */
 #define DM_DEV_STEP 128                                 /* the depth glides at most 0.5 sample (Q8) a block */
 static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t dl, const int32_t *cho_in, const int32_t *dly_in,
@@ -1006,8 +1006,9 @@ static __attribute__((noinline)) void BUS_FN(fx_buses_mod)(uint32_t dmask, uint3
  * voice starts and the event one fades out. RAND: the event is one of the four, centred. OCT+: always UP, with a random pan (+-0.6, equal power).
  * Stereo: the left channel reads the head, the right 10 ms (441 samples) behind it (Haas), the pan scales both; the feedback is the centre read (no comb
  * in the loop). The return goes out as the PING-PONG's: the mid on the wet bus, half the difference in dsd (dly_side_mix: SPREAD).
- * A change of mode crossfades (dlyev.x, ~11.6 ms) between the delay as it ran (the plain path's output, the ping-pong's, without the modulation) and the
- * events: nothing jumps, either way. The generator is a xorshift32 from a fixed seed at each start: the same input and settings, the same render.
+ * A change of mode crossfades (dlyev.x, ~11.6 ms) between the plain delay as it ran (DIGITAL's return or the PING-PONG's, its modulation standing still, a
+ * TIME slide running on) and the events: nothing jumps, either way. DIGITAL <-> PING-PONG goes over the events' plain voice in the same way, two fades, while
+ * the delay sounds (fx.c fx_buses). The generator is a xorshift32 from a fixed seed at each start: the same input and settings, the same render.
  * No lock (a loop of one delay time on a gesture): left out of this first step. Cost: the voices read two taps each; the plain path runs only
  * while the crossfade does. */
 #ifndef DE_FADE                                         /* (this part is included twice, bus A and bus B: the definitions once) */
@@ -1183,7 +1184,10 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         e->sync = 0;
         e->ecnt = 0;
     }
-    BUS_FX.dly_g = 0;                                   /* (as dly_mod's) */
+    int32_t ms[CTL];                                    /* the crossfade's share of the modulation's side */
+    if (!mono)
+        memset(ms, 0, sizeof ms);
+    uint32_t g = BUS_FX.dly_g ? BUS_FX.dly_g : dlo << 15;   /* (the plain delay's read offset, Q15: a TIME slide runs on in the crossfade, dly_slide's step a sample) */
     if (mode)
         e->md = (uint8_t)mode;
     while (per < 2048u)
@@ -1265,12 +1269,15 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             ye = (yl + yr) >> 1;
             sd = (yl - yr) >> 1;
             lpe = fe;
-            if (e->x != (int32_t)xt || xt == 0u) {      /* the crossfade: the delay as it ran (no modulation), to / from the events */
+            if (e->x != (int32_t)xt || xt == 0u) {      /* the crossfade: the delay as it ran (its modulation stands still: the two taps where dly_mod left them), to / from the events */
                 int32_t xo, yo, so, fo, a, b;
+                int32_t gd = (int32_t)((dlo << 15) - g);
+                g += (uint32_t)clamp((gd >> 12) + (gd > 0), -16384, 16384);
+                uint32_t q = w16 - (g << 1);
                 e->x += clamp((int32_t)xt - e->x, -64, 64);
-                a = (int32_t)BUS_DLY[(w - dlo) & dmask];
+                a = dly_tap(BUS_DLY, dmask, q - (uint32_t)BUS_FX.dm_xl);
+                b = mono ? a : dly_tap(BUS_DLY, dmask, q - (pp ? g << 1 : 0u) - (uint32_t)BUS_FX.dm_xr);
                 if (pp) {
-                    b = BUS_DLY[(w - 2u * dlo) & dmask];
                     BUS_FX.dly_lp += mulq15u(b - BUS_FX.dly_lp, col);
                     xo = mulq15t(BUS_FX.dly_lp, fb);
                     fo = dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(xo, fb));
@@ -1279,10 +1286,16 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                     yo = (yl + yr) >> 1;
                     so = (yl - yr) >> 1;
                 } else {
-                    BUS_FX.dly_lp += mulq15u(a - BUS_FX.dly_lp, col);
+                    BUS_FX.dly_lp += mulq15u(((a + b) >> 1) - BUS_FX.dly_lp, col);
                     fo = dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(BUS_FX.dly_lp, fb));
-                    yo = mulq15(a * 2, dmix);
+                    yo = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (the return is the low-passed repeat, as fx_buses_m's and dly_mod's) */
                     so = 0;
+                    if (!mono) {                        /* (the modulation's side goes straight into the dry mix, past SPREAD, as dly_mod's) */
+                        int32_t m = mulq15(a - b, dmix);
+                        ms[i] = m -= mulsh(m, e->x, 15);
+                        mix_l[i] += m;
+                        mix_r[i] -= m;
+                    }
                 }
                 ye = yo + mulsh(ye - yo, e->x, 15);
                 sd = so + mulsh(sd - so, e->x, 15);
@@ -1296,7 +1309,10 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             i++;
         }
     }
+    if (!mono && kd_run)
+        room_side(ms, n);                               /* (KICK DUCK: down with the return, as room_rev does for dly_mod's) */
     BUS_FX.dly_w = w;
+    BUS_FX.dly_g = e->x == 32768 ? 0 : g;               /* (only the events are heard: the plain delay comes back at its own TIME) */
     if (!mode && e->x == 0)
         e->on = 0;                                      /* the crossfade is down: the plain path takes over from the next block */
 }

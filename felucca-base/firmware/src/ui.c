@@ -1839,7 +1839,7 @@ static int eng_slot_match(const param_desc_t *a, const param_desc_t *b)
         return 0;
     return !a->names || (a->min == b->min && a->max == b->max);   /* (a number: clamped to the new range; a list: the same list only) */
 }
-static void set_engine_of(track_t *t, uint32_t ei)
+static void engine_change(track_t *t, uint32_t ei, uint32_t load)   /* load 1: a sound load begins with it (select_engine) */
 {
     uint32_t k = trk_index(t) % NLIVE, i, j, old;
     const engine_t *e, *oe;
@@ -1876,6 +1876,8 @@ static void set_engine_of(track_t *t, uint32_t ei)
     eng_prev[k].eng = (uint8_t)old;
     eng_prev[k].ok = 1;
     memcpy(eng_prev[k].e, was, sizeof was);
+    if (load)
+        panic_keep |= (uint8_t)(1u << trk_index(t));   /* (ARP KEEPS RUNNING keeps the arp's note list through the whole load; with panic_req, as preset_load) */
     panic_req |= (uint8_t)(1u << trk_index(t));        /* (the voices: an engine's state is its own) */
     t->preset = DS_NONE;
     if (t == TSEL)
@@ -1884,6 +1886,8 @@ static void set_engine_of(track_t *t, uint32_t ei)
     fm1_irq_on();
     load_end(t);
 }
+
+static void set_engine_of(track_t *t, uint32_t ei) { engine_change(t, ei, 0); }
 
 static void apply_preset(uint32_t pi) { apply_preset_to(TSEL, pi); }
 static void set_engine(uint32_t ei) { set_engine_of(TSEL, ei); }
@@ -1905,11 +1909,11 @@ static void init_sound(void)
     TSEL->p[P_E2FLT] = 40;                       /* a NEW / INIT sound has the FILTER ENV to MULTI CUTOFF depth +40 (inaudible at the open cutoff, it works as soon as the cutoff is turned down); a loaded sound keeps its own, so no stored sound changes */
 }
 
-/* switch engine (the common settings stay, the engine's own eight to its defaults / carried over). No header message,
+/* the engine of a sound about to be loaded (PATCHES, a program change, a bank slot: the sound's values follow, preset_load), the selected part's. No header message,
  * on no page: the ENGINE page's card and the footer show the engine */
 static void select_engine(uint32_t e)
 {
-    set_engine(e);
+    engine_change(TSEL, e, 1);
     ui_refresh();
 }
 

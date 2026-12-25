@@ -1384,6 +1384,130 @@ static void t_settings(void)
            mph[1].amount == MORPH_AMOUNT_DEF && SEL_BOTH);
 }
 
+/* RESET (OCT- held + a knob) with the fader between A and B: the card comes to its default, an extension slot as an ordinary value, with End B rolled or set by hand (then a turn of the
+ * stored value moves the card by less than a step). Where the fader's place keeps the default out of reach: as near as it goes, and the stored value no further from the default than that takes */
+static void t_reset_fader(void)
+{
+    static const struct { uint32_t id; const char *n; } R[6] = {{P_KTRK, "KEY TRACK"}, {P_REV, "REVERB SEND"}, {XWID(X_KTRK2), "TWIN KEY TRACK"}, {XWID(X_ENV2), "TWIN ENV 2"},
+                                                                {XWID(X_CYCUT2), "CYCLE TO TWIN CUTOFF"}, {XWID(X_SUBLVL), "SUB LEVEL"}};
+    static const uint8_t F[5] = {1, 32, 64, 96, 126};
+    track_t *t = &trk[0];
+    uint32_t i, f, s, near_ok = 1, least_ok = 1, far_n = 0;
+    char w[160];
+    for (i = 0; i < 6u; i++) {
+        uint32_t wrong = 0, n = 0;
+        int32_t shown64 = 999, def = 0;
+        for (f = 0; f < 5u; f++)
+            for (s = 0; s < 6u; s++) {                  /* (End B 50, 100 % and 0 of the knob's way, set by hand; the same rolled) */
+                const param_desc_t *d;
+                int32_t v, best, x, was;
+                fresh();
+                pl_load(PL_FAC + DS_SHOW[2]);
+                frames(64);
+                twin_type_set(t, TT_LADDER);
+                XV(t, X_LINK) = 0;
+                (void)morph_ready(0);
+                d = R[i].id >= XW_BASE ? xdesc(t, R[i].id - XW_BASE) : &TP[R[i].id];
+                def = d->def;
+                t->p[R[i].id] = 20;
+                morph_rebase_part(0);
+                v = s % 3u == 0u ? 50 : s % 3u == 1u ? d->max : d->min;
+                (void)morph_b_set(0, R[i].id, v);
+                if (s > 2u) {                           /* (as a roll leaves it: no mark) */
+                    morph_pins(&mph[0])[R[i].id >> 3] &= (uint8_t)~(1u << (R[i].id & 7u));
+                    morph_build(&mph[0]);
+                }
+                morph_set_fader(F[f]);
+                mph[0].sm_r = 32768;
+                if (card_hidden_vp(&t->p[R[i].id]))     /* (a card that is not shown has no reset) */
+                    continue;
+                n++;
+                if (reset_desc(d, &t->p[R[i].id], t, "") != 1)
+                    wrong++;
+                x = morph_view(0, R[i].id);
+                if (F[f] == 64u && s == 0u)
+                    shown64 = x;
+                was = t->p[R[i].id];
+                for (v = d->min, best = 999; v <= d->max; v++) {   /* (the nearest any stored value shows) */
+                    t->p[R[i].id] = (int16_t)v;
+                    if (abs(morph_view(0, R[i].id) - def) < best)
+                        best = abs(morph_view(0, R[i].id) - def);
+                }
+                for (v = d->min; v <= d->max; v++) {    /* (.. and none nearer the default shows it as well) */
+                    t->p[R[i].id] = (int16_t)v;
+                    if (abs(v - def) < abs(was - def) && abs(morph_view(0, R[i].id) - def) == best)
+                        least_ok = 0;
+                }
+                t->p[R[i].id] = (int16_t)was;
+                far_n += best != 0;
+                if (best)
+                    near_ok &= abs(x - def) == best;
+                else
+                    wrong += x != def;
+            }
+        snprintf(w, sizeof w, "RESET with the fader between A and B, %s: the card shows its default (A 20, B 50, fader 64: shows %d, the default %d; %u of %u cases wrong)", R[i].n, (int)shown64,
+                 (int)def, (unsigned)wrong, (unsigned)n);
+        expect(w, n == 30u && !wrong);
+    }
+    snprintf(w, sizeof w, "  .. the default out of reach there (%u cases): the card comes as near as it can", (unsigned)far_n);
+    expect(w, far_n && near_ok);
+    expect("  .. the stored value moves from the default no further than that takes", least_ok);
+    {   /* a choice whose stored value is the default already: the fader shows End B's, no stored value shows the default: the stored one stays on it */
+        fresh();
+        pl_load(PL_FAC + DS_SHOW[2]);
+        frames(64);
+        XV(t, X_SUBWAVE) = 1;
+        XV(t, X_SUBLVL) = 60;
+        XV(t, X_SUBOCT) = xdesc(t, X_SUBOCT)->def;
+        (void)morph_ready(0);
+        morph_rebase_part(0);
+        (void)morph_b_set(0, XWID(X_SUBOCT), xdesc(t, X_SUBOCT)->max);
+        morph_pins(&mph[0])[XWID(X_SUBOCT) >> 3] &= (uint8_t)~(1u << (XWID(X_SUBOCT) & 7u));
+        morph_build(&mph[0]);
+        morph_set_fader(100);
+        mph[0].sm_r = 32768;
+        expect("  .. a choice (SUB OCTAVE) that has its default stored, End B's shown: RESET leaves the stored one on the default",
+               reset_desc(xdesc(t, X_SUBOCT), &XV(t, X_SUBOCT), t, "") == 1 && XV(t, X_SUBOCT) == xdesc(t, X_SUBOCT)->def);
+    }
+}
+
+/* MIDI LEARN picks an extension slot by its knob as it picks an ordinary value: a turn, a turn at the B end, RESET; the CC learned moves it */
+static void t_learn_slot(void)
+{
+    char b[40], want_l[160];
+    uint32_t k, ok;
+    track_t *t = &trk[0];
+    fresh();
+    ml_toggle();
+    k = knob_of(P_ATK);
+    turn(EN_K1 + k, 1);
+    ok = ui.ml.pick && ui.ml.id == P_ATK;
+    frames(300);
+    k = knob_of(XWID(X_SUBLVL));
+    turn(EN_K1 + k, 3);
+    ml_line(b);
+    snprintf(want_l, sizeof want_l, "MIDI LEARN, SUB LEVEL's knob turned: it is picked (the line: %s)", b);
+    expect(want_l, ok && k < 4u && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL) && ui.ml.trk == 0u && str_eq(b, "PART 1 SUB LEVEL: SEND A CC"));
+    cc(0, 33, 9); run();
+    ok = ml_cc_of(0, XWID(X_SUBLVL)) == 34u && !ml_cc_of(0, P_ATK) && !ui.ml.pick;
+    ml_off();
+    cc(0, 33, 127); run();
+    ok &= XV(t, X_SUBLVL) == 127;
+    cc(0, 33, 0); run();
+    expect("  .. the CC is learned to SUB LEVEL, not to the knob turned before, and moves it", ok && XV(t, X_SUBLVL) == 0);
+    fresh();
+    live_b();
+    ml_toggle();
+    k = knob_of(XWID(X_SUBLVL));
+    turn(EN_K1 + k, 3);
+    expect("  .. at the B end the same", ui.ml.pick && ui.ml.id == XWID(X_SUBLVL));
+    morph_set_fader(0);
+    ui.ml.pick = 0;
+    XV(t, X_SUBLVL) = 60;
+    expect("  .. and by RESET", knob_reset(k) == 1 && XV(t, X_SUBLVL) == 0 && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL));
+    ml_off();
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1403,6 +1527,8 @@ int main(void)
     t_both_ro();
     t_settings();
     t_editb();
+    t_reset_fader();
+    t_learn_slot();
     printf("morphui: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;
 }

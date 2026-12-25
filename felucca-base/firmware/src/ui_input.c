@@ -1339,7 +1339,7 @@ static void edit_param(uint32_t slot, int32_t steps)
         return;
     }
     if (pg->graph == GR_ENGINE && slot == 0u) {           /* EDIT's first page (SPEC 1.2): KNOB 1 the next / previous engine (the PRESETS order, as the PRESETS */
-        select_engine(eng_step(TSEL->eng_req, steps));    /* page's KNOB 2: select_engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
+        set_engine(eng_step(TSEL->eng_req, steps));       /* page's KNOB 2: set_engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
         preset_hinted();
         return;
     }
@@ -1396,8 +1396,7 @@ static void edit_param(uint32_t slot, int32_t steps)
             else if (rec_on(TSEL) && morph_b_say(3u, bwid))
                 ui_message("B: NOT RECORDED");
         }
-        if (bwid < P_COUNT)
-            ml_knob(TSEL, bwid);                         /* (MIDI LEARN: picked) */
+        ml_knob(TSEL, bwid);                             /* (MIDI LEARN: picked) */
         return;
     }
     v = param_turn(d, *vp, accel(EN_K1 + knob, steps, d->fmt == F_ENUM && d->max - d->min < 24 ? 0 : d->max - d->min));   /* (the encoder turned: its acceleration) */
@@ -1430,8 +1429,7 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->scope != SC_GLOBAL && vp >= TSEL->p && vp < TSEL->p + EXT_P_LEN) {   /* (a global's: no automation or learn) */
         motion_capture(TSEL, (uint32_t)(vp - TSEL->p), *vp);   /* (record on: a lock, motion.c motion_knob_lock; the extension
                                                          * slots too, so SUB LEVEL, a matrix destination, is recorded as well) */
-        if (vp < TSEL->p + P_COUNT)
-            ml_knob(TSEL, (uint32_t)(vp - TSEL->p));    /* (MIDI LEARN: picked) */
+        ml_knob(TSEL, (uint32_t)(vp - TSEL->p));        /* (MIDI LEARN: picked) */
     }
 }
 
@@ -1473,6 +1471,41 @@ static void off_knob(uint32_t knob, int32_t steps)
     glo_knob_jump(i, knob);
 }
 
+/* RESET under a live morph (the fader off A): the card shows the blend (morph.c morph_view), so the default is the value to be SHOWN, not the one to be stored.
+ * reset_shows: what value id of part pi shows with v stored; worked out on a copy (the audio interrupt never plays a value that is only tried), an End just replaced as arrived */
+static int32_t reset_shows(uint32_t pi, uint32_t id, int32_t v)
+{
+    int16_t p[EXT_P_LEN];
+    mxf_t xf;
+    memcpy(p, trk[pi].p, sizeof p);
+    memset(&xf, 0, sizeof xf);
+    p[id] = (int16_t)v;
+    morph_apply_at(&mph[pi], p, morph_wb(mph[pi].fader), 0, &xf, 0);
+    return p[id];
+}
+/* .. the stored value that shows def (of several the one nearest to def). Where End B, set by hand, pulls the card so far that no stored value shows def: the one that comes nearest to it.
+ * The card never moves by more than the stored value does (with End B set by hand by less: only A's share follows), and in the same direction: the distance from def is found by halving.
+ * A choice (a switch, a wave) shows End B's only while its stored value is the sound's own: no other choice is taken instead, it stays on def */
+static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
+{
+    int32_t s = reset_shows(pi, id, def), dir = s > def ? -1 : 1, lo = 0, hi = dir < 0 ? def - d->min : d->max - def, goal, mid;
+    if (s == def)
+        return def;
+    goal = (reset_shows(pi, id, def + dir * hi) - def) * dir;   /* (how far past def the end of the range shows; below 0: out of reach) */
+    if (goal > 0)
+        goal = 0;
+    if ((s - def) * dir >= goal)
+        return def;                                     /* (nothing brings it nearer) */
+    while (hi - lo > 1) {
+        mid = (lo + hi) / 2;
+        if ((reset_shows(pi, id, def + dir * mid) - def) * dir >= goal)
+            hi = mid;
+        else
+            lo = mid;
+    }
+    return (reset_shows(pi, id, def + dir * hi) - def) * dir > 0 ? def : def + dir * hi;
+}
+
 /* 0: no reset on this card (the turn goes on as ever); 1: reset (said); 2: the card is not shown (a selection makes it inapplicable): nothing */
 static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char *name)
 {
@@ -1491,16 +1524,10 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
         twin_link_set(t, d->def);
     else
         *vp = (int16_t)want;
-    if (t && vp >= t->p && vp < t->p + P_COUNT && morph_view_on((uint32_t)(t - trk))) {   /* under a live morph the card shows
-                                                         * live + (blend - Original) (morph.c morph_view), so the stored default is not what is heard or shown. The reset means the SOUNDING value:
-                                                         * the stored one is moved by the difference (a continuous value: once; a stepped one: up to three tries), clamped to the range */
-        uint32_t id = (uint32_t)(vp - t->p), tries;
-        for (tries = 0; tries < 3u; tries++) {
-            int32_t shown = morph_view((uint32_t)(t - trk), id);
-            if (shown == want)
-                break;
-            *vp = (int16_t)clamp(*vp + (want - shown), d->min, d->max);
-        }
+    if (t && vp >= t->p && vp < t->p + EXT_P_LEN && morph_view_on((uint32_t)(t - trk))) {   /* the fader off A: the reset means the value shown and heard (the extension slots too) */
+        int32_t v = reset_stored((uint32_t)(t - trk), (uint32_t)(vp - t->p), want, d);
+        if (v != want)
+            *vp = (int16_t)v;
     }
     if (vp == &song.g[G_DMODE])
         dly_mode_changed(was);                          /* MODE reset to DIGITAL: an unchanged CHANCE of the unit's own goes back to 0 */
@@ -1508,8 +1535,7 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
         dmd_auto = 0;
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN) {
         motion_capture(t, (uint32_t)(vp - t->p), *vp);   /* (the extension slots too, as edit_param) */
-        if (vp < t->p + P_COUNT)
-            ml_knob(t, (uint32_t)(vp - t->p));
+        ml_knob(t, (uint32_t)(vp - t->p));
     }
     (void)name;
     return 1;

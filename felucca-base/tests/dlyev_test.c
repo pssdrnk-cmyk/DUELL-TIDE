@@ -119,6 +119,188 @@ static void scene(uint32_t mode, int dm, int pp, int dep, int fdbk, int chance_s
         mblk(1);
     }
 }
+/* the largest second difference of a held 220 Hz sine (ANALOG, its delay send and MIX 127, FDBK 60, 1/8) from the switch of the MODE m0 to m1 on, the worst of 8 blocks in a row;
+ * *own: before the switch. off: the key goes up that many blocks before it (0: held), so the repeats alone sound. gap: the read head still glides at the switch: that many
+ * blocks before it the TIME is turned from t0 to 1/8, or (t0 T0_CLK) the external clock's estimate moves by the 1/4 ms a beat that 1 ms of jitter over 4 beats gives */
+#define T0_CLK (-1)
+static int32_t d2_of(uint32_t i, uint32_t e)
+{
+    int32_t m = 0, a, b;
+    for (; i + 2u < e; i++) {
+        a = abs(rec_l[i] - 2 * rec_l[i + 1u] + rec_l[i + 2u]);
+        b = abs(rec_r[i] - 2 * rec_r[i + 1u] + rec_r[i + 2u]);
+        a = b > a ? b : a;
+        m = a > m ? a : m;
+    }
+    return m;
+}
+static void click_at(uint32_t dm, uint32_t p, int mode, int colr, int dep, int spread)   /* everything at rest in the multi mode dm, part p + 1 the sine */
+{
+    track_t *t = &trk[p];
+    uint32_t i;
+    dsp_clean(dm);
+    CLR_EV();
+    t->eng_req = t->engine = 0;
+    eng_mem_claim(t);
+    for (i = 0; i < 8u; i++)
+        t->p[P_E0 + i] = ENGINES[0]->edit[i].def;
+    t->p[P_E0] = 3;                                     /* SINE */
+    t->p[P_FREEA] = 70;
+    t->p[P_AMODE] = 0;
+    t->p[P_SUS] = 127;
+    t->p[P_LEVEL] = 100;
+    t->p[P_TRIM] = 90;
+    t->p[P_CHOR] = t->p[P_REV] = 0;
+    t->p[P_DLY] = 127;
+    song.g[G_BPM] = 120;
+    song.g[G_CLOCK] = 0;
+    song.g[G_DTIME] = 1;
+    song.g[G_DFDBK] = 60;
+    song.g[G_DMIX] = 127;
+    song.g[G_DCOLOR] = (int16_t)colr;
+    song.g[G_DMDEP] = (int16_t)dep;
+    song.g[G_DMRATE] = 44;
+    song.g[G_PINGSPREAD] = (int16_t)spread;
+    song.g[G_DMODE] = (int16_t)mode;
+    dly_plain_pp = mode == DMD_PING;
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
+    rec_n = 0;
+}
+static void click_start(int mode, int colr, int dep, int spread) { click_at(DM_STEREO, 0, mode, colr, dep, spread); }
+static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_t off, int t0, uint32_t gap, int32_t *own)
+{
+    track_t *t = &trk[0];
+    int32_t w = 0, d;
+    uint32_t k, i;
+    *own = 0;
+    for (k = 0; k < 8u; k++) {
+        click_start(m0, colr, dep, spread);
+        song.g[G_CLOCK] = gap && t0 == T0_CLK;
+        if (gap && t0 != T0_CLK)
+            song.g[G_DTIME] = (int16_t)t0;
+        mblk(2);
+        trk_note_on(t, 57, 100);
+        mblk(1200u + k - off);
+        if (off) {
+            trk_note_off(t, 57);
+            mblk(off);
+        }
+        if (gap) {
+            song.g[G_DTIME] = 1;
+            midi_beat_samples = FS / 2u + 11u;          /* (from none yet: the 120 BPM of the song) */
+            mblk(gap);
+        }
+        i = rec_n;
+        song.g[G_DMODE] = (int16_t)m1;
+        mblk(100);
+        d = d2_of(i - 100u * CTL, i);
+        *own = d > *own ? d : *own;
+        d = d2_of(i - 2u, rec_n);
+        w = d > w ? d : w;
+    }
+    song.g[G_CLOCK] = 0;
+    midi_beat_samples = 0;
+    return w;
+}
+/* the MODE m0 to m1 while the repeats of one short note sound (len blocks, after wait blocks; ends 0 hard .. 127 soft: ATTACK and RELEASE), gap .. gap + 7 blocks after its end, where the TIME
+ * was turned from t0 to t1. *own: the same scenes without the change */
+static int32_t note_click(int m0, int m1, int dep, uint32_t wait, uint32_t len, int ends, int t0, int t1, uint32_t gap, int32_t *own)
+{
+    int32_t w[2] = {0, 0}, d;
+    uint32_t k, at;
+    for (k = 0; k < 16u; k++) {
+        click_start(m0, 70, dep, 100);
+        song.g[G_DFDBK] = 40;
+        song.g[G_DTIME] = (int16_t)t0;
+        trk[0].p[P_ATK] = trk[0].p[P_REL] = (int16_t)ends;
+        mblk(wait);
+        trk_note_on(&trk[0], 57, 100);
+        mblk(len);
+        trk_note_off(&trk[0], 57);
+        song.g[G_DTIME] = (int16_t)t1;
+        mblk(gap + (k >> 1));
+        at = rec_n;
+        if (k & 1u)
+            song.g[G_DMODE] = (int16_t)m1;
+        mblk(60);
+        d = d2_of(at - 2u, rec_n);
+        w[k & 1u] = d > w[k & 1u] ? d : w[k & 1u];
+    }
+    *own = w[0];
+    return w[1];
+}
+/* the same under the held sine while KICK DUCK (kdp %) holds the returns down: 6 to 126 blocks after a kick; the worst of four phases. *own: before the change, the kick in it */
+static int32_t kick_click(int m0, int m1, int dep, int kdp, int32_t *own)
+{
+    int32_t w = 0, d;
+    uint32_t k, at;
+    *own = 0;
+    for (k = 0; k < 20u; k++) {
+        click_start(m0, 90, dep, 100);
+        kd_sel = (uint8_t)kdp;
+        mblk(2);
+        trk_note_on(&trk[0], 57, 100);
+        mblk(1200u + 5u * (k & 3u));
+        room_kick(sc_midi[0], sc_midi[1], 127);
+        mblk(6u + 30u * (k >> 2));
+        at = rec_n;
+        song.g[G_DMODE] = (int16_t)m1;
+        mblk(60);
+        d = d2_of(at - 200u * CTL, at);
+        *own = d > *own ? d : *own;
+        d = d2_of(at - 2u, rec_n);
+        w = d > w ? d : w;
+    }
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
+    return w;
+}
+/* the overload guard (ovl_lite: RANDOM and OCTAVE UP run as the plain delay) after the plain mode m0 ran with DEPTH dep, part p + 1's sine in STEREO or DUEL (each part its own bus).
+ * w[0], w[1]: the guard comes on and goes off again in the event mode m1 (CHANCE 0); w[2], w[3]: the MODE turned from m0 to m1 while the guard is on, and back. The worst of four
+ * phases of the modulation; kdp: KICK DUCK % at work as the guard comes on. *own: before all of it */
+static void guard_click(uint32_t mode, uint32_t p, int m0, int m1, int dep, int kdp, int32_t w[4], int32_t *own)
+{
+    uint32_t k, i, at;
+    int32_t d;
+    for (k = 0; k < 8u; k++) {
+        track_t *t = &trk[p];
+        click_at(mode, p, m0, 90, dep, 100);
+        mblk(2);
+        trk_note_on(t, 57, 100);
+        mblk(1000u + 170u * (k >> 1));
+        d = d2_of(rec_n - 100u * CTL, rec_n);
+        *own = d > *own ? d : *own;
+        for (i = 0; i < 2u; i++) {
+            if (k & 1u) {                               /* the guard is on, the MODE is turned */
+                ovl_lite = 1;
+                mblk(20);
+                at = rec_n;
+                song.g[G_DMODE] = (int16_t)(i ? m0 : m1);
+            } else {                                    /* the guard comes on and goes off */
+                song.g[G_DMODE] = (int16_t)m1;
+                song.g[G_DMDEP] = 0;
+                mblk(i ? 0u : 1200u);                   /* (long after the change of the MODE: what is heard is the guard) */
+                if (kdp && !i) {
+                    kd_sel = (uint8_t)kdp;
+                    room_kick(sc_midi[0], sc_midi[1], 127);
+                    mblk(40);
+                }
+                at = rec_n;
+                ovl_lite = (uint8_t)!i;
+            }
+            mblk(600);
+            d = d2_of(at - 2u, rec_n);
+            w[(k & 1u) * 2u + i] = d > w[(k & 1u) * 2u + i] ? d : w[(k & 1u) * 2u + i];
+        }
+        ovl_lite = 0;
+    }
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
+}
 static double cost(uint32_t mode, int dm, int pp, int dep)
 {
     uint64_t i0;
@@ -499,6 +681,82 @@ int main(void)
             printf("dlyev: DIGITAL <-> PING-PONG in jumps: largest step %d (steady: DIGITAL %d, PING-PONG %d); all four modes in jumps: %d (base %d)\n", st_tg, st_plain, st_plainp, st_all, base > basep ? base : basep);
             expect("CLICK: DIGITAL <-> PING-PONG switched in jumps, no click (under 1.3 x the steady steps + 50: the old PING switch's smoothness)", st_tg < 13 * bt / 10 + 50);
             expect("CLICK: DIGITAL, PING-PONG, RANDOM, OCT UP in any order, no click", st_all < 13 * (base > basep ? base : basep) / 10 + 50);
+        }
+        {                                                   /* the same under a steady tone, where the plucks' own steps hide nothing: the old delay fades to the new one while the delay sounds */
+            static const struct { const char *nm; int m0, m1, colr, dep, spread; uint32_t off; int t0; uint32_t gap; } M[] = {
+                {"DIGITAL to PING-PONG", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0},
+                {"PING-PONG to DIGITAL", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0},
+                {"DIGITAL to PING-PONG, COLR 0", DMD_DIGITAL, DMD_PING, 0, 0, 100, 0},
+                {"PING-PONG to DIGITAL, COLR 0", DMD_PING, DMD_DIGITAL, 0, 0, 100, 0},
+                {"DIGITAL to PING-PONG, DEPTH 100", DMD_DIGITAL, DMD_PING, 90, 100, 100, 0},
+                {"PING-PONG to DIGITAL, DEPTH 100", DMD_PING, DMD_DIGITAL, 90, 100, 100, 0},
+                {"DIGITAL to PING-PONG, SPREAD 30, DEPTH 60", DMD_DIGITAL, DMD_PING, 90, 60, 30, 0},
+                {"DIGITAL to PING-PONG, the key up", DMD_DIGITAL, DMD_PING, 90, 0, 100, 60},
+                {"PING-PONG to DIGITAL, the key up", DMD_PING, DMD_DIGITAL, 90, 0, 100, 60},
+                {"DIGITAL to RANDOM, COLR and CHANCE 0", DMD_DIGITAL, DMD_RAND, 0, 0, 100, 0},
+                {"RANDOM to DIGITAL, COLR and CHANCE 0", DMD_RAND, DMD_DIGITAL, 0, 0, 100, 0},
+                {"DIGITAL to PING-PONG, 200 blocks after TIME 1/4 to 1/8", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0, 0, 200},
+                {"DIGITAL to PING-PONG, 700 blocks after TIME 1/4 to 1/8", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0, 0, 700},
+                {"DIGITAL to PING-PONG, 1400 blocks after TIME 1/4 to 1/8", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0, 0, 1400},
+                {"PING-PONG to DIGITAL, 200 blocks after TIME 1/16 to 1/8", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0, 2, 200},
+                {"PING-PONG to DIGITAL, 700 blocks after TIME 1/4 to 1/8", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0, 0, 700},
+                {"PING-PONG to DIGITAL, 1000 blocks after TIME 1/16 to 1/8", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0, 2, 1000},
+                {"DIGITAL to PING-PONG, DEPTH 20, 1000 blocks after TIME 1/4 to 1/8", DMD_DIGITAL, DMD_PING, 90, 20, 100, 0, 0, 1000},
+                {"PING-PONG to DIGITAL, DEPTH 20, 700 blocks after TIME 1/16 to 1/8", DMD_PING, DMD_DIGITAL, 90, 20, 100, 0, 2, 700},
+                {"DIGITAL to RANDOM, CHANCE 0, 700 blocks after TIME 1/4 to 1/8", DMD_DIGITAL, DMD_RAND, 90, 0, 100, 0, 0, 700},
+                {"DIGITAL to PING-PONG, 60 blocks after an external clock's tempo moved", DMD_DIGITAL, DMD_PING, 90, 0, 100, 0, T0_CLK, 60},
+                {"PING-PONG to DIGITAL, 60 blocks after an external clock's tempo moved", DMD_PING, DMD_DIGITAL, 90, 0, 100, 0, T0_CLK, 60},
+            };
+            uint32_t k;
+            for (k = 0; k < sizeof M / sizeof M[0]; k++) {
+                int32_t own, d = mode_click(M[k].m0, M[k].m1, M[k].colr, M[k].dep, M[k].spread, M[k].off, M[k].t0, M[k].gap, &own);
+                char w[160];
+                snprintf(w, sizeof w, "CLICK: %s, a sine: second difference %d (its own %d), at most 80", M[k].nm, (int)d, (int)own);
+                expect(w, d <= 80 && own > 1 && own < 60);
+            }
+            {                                               /* one short note: its repeat sounds where the plain path reads, not at the TIME (a slide on its way, the modulation's 203 samples) */
+                static const struct { const char *nm; int m0, m1, dep; uint32_t wait, len; int ends, t0, t1; uint32_t gap; } N[] = {
+                    {"PING-PONG to DIGITAL, 300 blocks after a short note's end and TIME 1/8 to 1/4", DMD_PING, DMD_DIGITAL, 0, 300, 200, 60, 1, 0, 300},
+                    {"the same with DEPTH 20", DMD_PING, DMD_DIGITAL, 20, 300, 200, 60, 1, 0, 300},
+                    {"PING-PONG to DIGITAL, DEPTH 100, a short note's first repeat about to end", DMD_PING, DMD_DIGITAL, 100, 1500, 60, 0, 1, 1, 344},
+                    {"PING-PONG to DIGITAL, DEPTH 100, a short note's first repeat just come", DMD_PING, DMD_DIGITAL, 100, 2900, 60, 0, 1, 1, 280},
+                };
+                for (k = 0; k < sizeof N / sizeof N[0]; k++) {
+                    int32_t own, d = note_click(N[k].m0, N[k].m1, N[k].dep, N[k].wait, N[k].len, N[k].ends, N[k].t0, N[k].t1, N[k].gap, &own);
+                    char w[200];
+                    snprintf(w, sizeof w, "CLICK: %s: second difference %d (without the change %d)", N[k].nm, (int)d, (int)own);
+                    expect(w, d <= own + 60);
+                }
+            }
+            for (k = 0; k < 8u; k++) {                      /* KICK DUCK takes its share out of the modulation's side in the fade too */
+                static const int KD[2] = {65, 100}, DP[2] = {20, 100};
+                int32_t own, d = kick_click(k & 1u ? DMD_PING : DMD_DIGITAL, k & 1u ? DMD_DIGITAL : DMD_PING, DP[(k >> 1) & 1u], KD[k >> 2], &own);
+                char w[160];
+                snprintf(w, sizeof w, "CLICK: %s, DEPTH %d, after a kick with KICK DUCK %d: second difference %d (its own %d), at most 80", k & 1u ? "PING-PONG to DIGITAL" : "DIGITAL to PING-PONG",
+                         DP[(k >> 1) & 1u], KD[k >> 2], (int)d, (int)own);
+                expect(w, d <= 80 && own > 1 && own < 60);
+            }
+            for (k = 0; k < 14u; k++) {                     /* the overload guard while the modulation of the plain delay before stands off its place */
+                static const char *const PN[3] = {"STEREO", "DUEL, part 1", "DUEL, part 2"};
+                static const int DP[3] = {20, 60, 100};
+                uint32_t pl = k < 12u ? k >> 2 : 0, j;
+                int32_t own = 0, g[4] = {0, 0, 0, 0};
+                char w[260];
+                for (j = 0; j < 3u; j++)
+                    guard_click(pl ? DM_SPLIT : DM_STEREO, pl == 2u, k & 1u ? DMD_PING : DMD_DIGITAL, k & 2u ? DMD_OCTUP : DMD_RAND, DP[j], k < 12u ? 0 : 100, g, &own);
+                snprintf(w, sizeof w, "CLICK: %s, %s with DEPTH 20 to 100, %s%s: the overload guard on %d, off %d, the MODE turned under it %d, back %d (its own %d), at most 80", PN[pl],
+                         k & 1u ? "PING-PONG" : "DIGITAL", k & 2u ? "OCTAVE UP" : "RANDOM", k < 12u ? "" : ", KICK DUCK 100", (int)g[0], (int)g[1], (int)g[2], (int)g[3], (int)own);
+                expect(w, g[0] <= 80 && g[1] <= 80 && g[2] <= 80 && g[3] <= 80 && own > 1 && own < 60);
+            }
+            /* a delay at rest (a load) takes the other mode at once: the first block runs it, no fade */
+            for (k = 0; k < 2u; k++) {
+                dsp_clean(DM_STEREO);
+                CLR_EV();
+                song.g[G_DMODE] = k ? DMD_DIGITAL : DMD_PING;
+                dly_plain_pp = (uint8_t)k;
+                mblk(1);
+                expect(k ? "LOAD: PING-PONG to DIGITAL with the delay at rest: at once" : "LOAD: DIGITAL to PING-PONG with the delay at rest: at once", dly_plain_pp == !k && !dlyev.x);
+            }
         }
     }
 
