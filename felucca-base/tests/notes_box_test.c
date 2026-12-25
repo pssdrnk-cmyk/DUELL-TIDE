@@ -159,6 +159,13 @@ static void switching(void)
     expect("  .. a note held from BOX to UNIT and let go there: nothing hangs", !n && ngate(0) == 0u);
     mods_put(MODS_ARP, 1); run(100); midi(on, 62, 100); run(200); mods_put(MODS_ARP, 0); run(100); midi(on & 0x8Fu, 62, 0); run(1000);
     expect("  .. nor with MODULES' ARP switched under it", ngate(0) == 0u);
+    midi(on, 60, 100); midi(on, 64, 100); midi(on & 0x8Fu, 60, 0); run(300);
+    notes_put(1); run(1000);
+    n = ngate(0);
+    midi(on & 0x8Fu, 64, 0); run(300);
+    expect("  .. to BOX with one of two latched keys still down: the other's voice ends at once, this one's with its note-off", n == 1u && ngate(0) == 0u);
+    notes_put(0); run(1000);
+    expect("  .. and back on UNIT the arp holds neither", !trk[0].nheld && ngate(0) == 0u);
 }
 
 /* GROUND plays by itself while the transport runs: a key latches it on UNIT; on BOX it ends as a MIDI note does, with the next beat */

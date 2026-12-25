@@ -298,6 +298,7 @@ static int32_t lim_env = LIM_T;
 /* BIT DEPTH: the level stages do not cut the signal's two low bits before the multiplication. The cut is on the gain, whose low bits only
  * make a gain error of at most 0.05 %: (x * LV4(g)) >> 10 is the gain with every bit of the signal kept; the product is no larger than ((x >> 2) * g) >> 10, so nothing overflows */
 #define LV4(g) (((g) + 2) >> 2)
+#define LV4_TOP 0x1FFFFF                                /* the largest (x * LV4(g)) >> 10 of a 32-bit product. The voices alone reach a little over half of what it takes (the loudest random play: 493000 of 884000 at the top level); a part's EQ can lift them above: eq_hold */
 #define MASTER_FULL 4096                /* main.c: the MASTER knob's top, Q12 */
 #define MASTER_USB_REF 2048             /* the level master_out gets (Q12), the default master_q12 */
 /* The level mix_block makes the mix at (Q12). The device: always MASTER_USB_REF. HOST TESTS ONLY (-DHOST_MIX_FOLLOWS_MASTER=1, host_tests.sh): the level is song.master_q12 unless
@@ -1543,8 +1544,8 @@ static __attribute__((noinline)) void space_width(uint32_t n)
     g = sw_g;
     a1 = sp ? (g * (4096 + gs)) >> 13 : 4096;
     b1 = sp ? (g * (4096 - gs)) >> 13 : 0;
-    a = sw_a << 8, b = sw_b << 8;                       /* (Q20 while they glide) */
-    da = ((a1 - sw_a) << 8) / (int32_t)n, db = ((b1 - sw_b) << 8) / (int32_t)n;
+    a = sw_a * 256, b = sw_b * 256;                     /* (Q20 while they glide; multiplied, not shifted: a negative value shifted left is undefined in C) */
+    da = ((a1 - sw_a) * 256) / (int32_t)n, db = ((b1 - sw_b) * 256) / (int32_t)n;
     for (i = 0; i < n; i += 8u) {                       /* the energies: every 8th sample (enough for a ~23 ms average) */
         int32_t l = clamp(mix_l[i] + wet[i], -524287, 524287), r = clamp(mix_r[i] + wet[i], -524287, 524287);
         int32_t m = (l + r) >> 8, d = (l - r) >> 8;     /* (4096 at most: 4 of them fit) */
@@ -1675,7 +1676,7 @@ static __attribute__((noinline)) void width_stage(uint32_t n)
     } else if (k == kt) {                                /* steady, wider: the side above the crossover */
         for (i = 0; i < n; i++) {
             s = mix_l[i] - mix_r[i];
-            x = clamp(s, -BM_XMAX, BM_XMAX) << BM_SH;
+            x = clamp(s, -BM_XMAX, BM_XMAX) * (1 << BM_SH);
             BM_STEP;
             d = (int32_t)(((int64_t)(s - low) * k) >> 16);
             mix_l[i] += d;
@@ -1685,7 +1686,7 @@ static __attribute__((noinline)) void width_stage(uint32_t n)
         for (i = 0; i < n; i++) {
             k += clamp(kt - k, -WD_GLIDE, WD_GLIDE);
             s = mix_l[i] - mix_r[i];
-            x = clamp(s, -BM_XMAX, BM_XMAX) << BM_SH;
+            x = clamp(s, -BM_XMAX, BM_XMAX) * (1 << BM_SH);
             BM_STEP;
             d = (int32_t)(((int64_t)(k < 0 ? s : s - low) * k) >> 16);
             mix_l[i] += d;
@@ -2229,6 +2230,18 @@ static inline int32_t lvl_of(int32_t trim, int32_t level)
     return g > (int32_t)LEVEL_Q12[127] ? (int32_t)LEVEL_Q12[127] : g;
 }
 static __attribute__((noinline)) int32_t part_lvl(const track_t *t) { return lvl_of(t->p[P_TRIM], t->p[P_LEVEL]); }
+/* before the mix of a part whose EQ runs: its block (and SPREAD's side d, 0: none) held at what the products with the level take (LV4_TOP). Three bands at +12 dB on top of each other
+ * lift a loud chord past it; nothing below it is touched. Here, not in the mix loops: a part without EQ pays nothing */
+static inline __attribute__((always_inline)) void eq_hold(const track_t *t, int32_t *b, int32_t *d, uint32_t n)
+{
+    int32_t g = LV4(part_lvl(t)), top = 0x7FFFFFFF / (g ? g : 1);
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        b[i] = clamp(b[i], -top, top);
+        if (d)
+            d[i] = clamp(d[i], -top, top);
+    }
+}
 /* GLO > MODULES, PART FX (core.h MODS_PFX): each part's DIST, INSERT, EQ and DUCK (the DUCK's key follower too) skipped while
  * OFF: the part's block passes as it came out of the voices (PERFORM's MUTE still applies: it is no part effect), bit for bit. A change
  * is a crossfade of 993 samples (22.5 ms) between the processed and the dry block (pfx_x: the dry share, Q15; 0 = all processed, as
@@ -2508,7 +2521,7 @@ static __attribute__((noinline)) int32_t mix_ramp(const mixpart_t *m, int32_t pk
     uint32_t n = m->n, pp = m->pp;
     uint32_t on = pacc_on[pp];
     int32_t gl0 = pan_gv[pp] ? pan_g[pp][0] : gl, gr0 = pan_gv[pp] ? pan_g[pp][1] : gr, ni = (int32_t)n, i, xmax = 1;
-    int32_t glq = gl0 << 16, grq = gr0 << 16, dgl = ((gl - gl0) * 65536) / ni, dgr = ((gr - gr0) * 65536) / ni;
+    int32_t glq = gl0 * 65536, grq = gr0 * 65536, dgl = ((gl - gl0) * 65536) / ni, dgr = ((gr - gr0) * 65536) / ni;
     int32_t lq = mx_lv[pp] << 8, dl = ((lvl - mx_lv[pp]) * 256) / ni;
     int32_t cq = mx_sd[pp][0] << 8, dq = mx_sd[pp][1] << 8, rq = mx_sd[pp][2] << 8;
     int32_t dc = ((c - mx_sd[pp][0]) * 256) / ni, dd = ((d - mx_sd[pp][1]) * 256) / ni, dr = ((r - mx_sd[pp][2]) * 256) / ni;
@@ -2526,7 +2539,7 @@ static __attribute__((noinline)) int32_t mix_ramp(const mixpart_t *m, int32_t pk
         } else {
             l = lq >> 8, sc = cq >> 8, sd = dq >> 8, sr = rq >> 8, gli = glq >> 16, gri = grq >> 16;
         }
-        x = (b[i] * (l >> 2)) >> 10;
+        x = clamp(mulsh(b[i], l >> 2, 10), -LV4_TOP, LV4_TOP);   /* (eq_hold holds the block at what this block's level takes: a level on its way down starts above it) */
         a = x < 0 ? -x : x;
         xs = clamp(x, -xmax, xmax);
         if (a > pk)
@@ -2537,8 +2550,8 @@ static __attribute__((noinline)) int32_t mix_ramp(const mixpart_t *m, int32_t pk
             ac->sd[i] = mulq15(xs, sd);
         if (on & 8u)
             ac->sr[i] = mulq15(xs, sr);
-        ac->l[i] = (x * gli) >> 12;
-        ac->r[i] = (x * gri) >> 12;
+        ac->l[i] = mulsh(x, gli, 12);                   /* (a loud chord at a high level passes 2^19: 64-bit products, here and in the other mix loops) */
+        ac->r[i] = mulsh(x, gri, 12);
     }
     return pk;
 }
@@ -2560,7 +2573,10 @@ static __attribute__((noinline)) void spread_fx(track_t *t, int32_t *b, int32_t 
 }
 static __attribute__((noinline)) void spread_duck(track_t *t, int32_t *b, int32_t *d, uint32_t n, uint32_t pp)
 {
-    FXSTAGE(pp, BY_DUCK, b, d, n, duck_run(t, b, d, n));
+    if (duck_st[(uint32_t)(t - trk) % NTRK].ph)
+        FXSTAGE(pp, BY_DUCK, b, d, n, duck_run(t, b, d, n));
+    if (t->eqlv)
+        eq_hold(t, b, d, n);
 }
 static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_t n, uint32_t fxm, int32_t pan, const mixpart_t *m)
 {
@@ -2594,8 +2610,8 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
         else
             perf_mute_sd(m->pp, b, d, n, bs->mute_tg[m->pp]);
     }
-    if (fxm != PFX_SKIP && duck_st[(uint32_t)(t - trk) % NTRK].ph)
-        spread_duck(t, b, d, n, m->pp);                 /* the DUCK (DUELL): the sum and the side alike */
+    if (fxm != PFX_SKIP && (duck_st[(uint32_t)(t - trk) % NTRK].ph | t->eqlv))
+        spread_duck(t, b, d, n, m->pp);                 /* the DUCK (DUELL), then eq_hold: the sum and the side alike */
     if (fxm == PFX_FADE)
         pfx_mix(t, b, d, n, bs);
     for (i = 0; i < n; i++) {
@@ -2609,8 +2625,8 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
             ac->sd[i] = mulq15(xs, dl);
         if (r)
             ac->sr[i] = mulq15(xs, r);
-        ac->l[i] = ((x * glm) >> 12) + ((y * gld) >> 12);
-        ac->r[i] = ((x * grm) >> 12) + ((y * grd) >> 12);
+        ac->l[i] = mulsh(x, glm, 12) + mulsh(y, gld, 12);
+        ac->r[i] = mulsh(x, grm, 12) + mulsh(y, grd, 12);
     }
     t->peak = pk;
     if (bs->sp_tap)
@@ -2718,8 +2734,8 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
                 } else {
                     cq = cur[1] * 256, eq = cur[2] * 256, rq = cur[3] * 256;
                 }
-                x = (b[i] * (l >> 2)) >> 10;
-                y = (d[i] * LV4(l)) >> 10;
+                x = clamp(mulsh(b[i], l >> 2, 10), -LV4_TOP, LV4_TOP);   /* (as mix_ramp) */
+                y = clamp(mulsh(d[i], LV4(l), 10), -LV4_TOP, LV4_TOP);
                 if (on & 14u) {
                     int32_t xs = clamp(x, -xmax, xmax);
                     if (on & 2u)
@@ -2729,8 +2745,8 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
                     if (on & 8u)
                         ac->sr[i] = mulq15(xs, rq >> 8);
                 }
-                ac->l[i] = ((x * ga) >> 12) + ((y * gc) >> 12);
-                ac->r[i] = ((x * gb) >> 12) + ((y * gd) >> 12);
+                ac->l[i] = mulsh(x, ga, 12) + mulsh(y, gc, 12);
+                ac->r[i] = mulsh(x, gb, 12) + mulsh(y, gd, 12);
             }
         }
     }
@@ -3106,6 +3122,8 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
     int32_t pan_mv = m->pan_mv;
     if (!m->spread) {                                   /* (the mix's values read after the calls: none is held over
                                                          * them, no spill in the loop: the ISR's cost) */
+        if (t->eqlv)
+            eq_hold(t, b, 0, n);
         int32_t lvl = part_lvl(t);
         int32_t gl = 4096 - (pq > 0 ? pq >> 2 : 0), gr = 4096 + (pq < 0 ? pq >> 2 : 0);   /* (pq Q8: pq >> 2 = pan x 64, the gains of before) */
         int32_t c = Q15_FROM_127(t->p[P_CHOR]), d = Q15_FROM_127(t->p[P_DLY]), r = Q15_FROM_127(t->p[P_REV]), pk = t->peak;
@@ -3126,7 +3144,7 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
             pacc_on[pp] |= (uint8_t)((mx_sd[pp][0] ? 2u : 0u) | (mx_sd[pp][1] ? 4u : 0u) | (mx_sd[pp][2] ? 8u : 0u));   /* (a send ramping down to 0 still has samples to write) */
             pk = mix_ramp(m, pk, gl, gr, lvl, c, d, r);
         } else if (ramp) {
-            int32_t glq = pan_g[pp][0] << 16, grq = pan_g[pp][1] << 16, dgl = ((gl - pan_g[pp][0]) * 65536) / (int32_t)n, dgr = ((gr - pan_g[pp][1]) * 65536) / (int32_t)n;
+            int32_t glq = pan_g[pp][0] * 65536, grq = pan_g[pp][1] * 65536, dgl = ((gl - pan_g[pp][0]) * 65536) / (int32_t)n, dgr = ((gr - pan_g[pp][1]) * 65536) / (int32_t)n;
             for (i = 0; i < n; i++) {
                 int32_t x = (b[i] * LV4(lvl)) >> 10, a = x < 0 ? -x : x;
                 int32_t xs = clamp(x, -xmax, xmax);
@@ -3140,8 +3158,8 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
                     ac->sr[i] = mulq15(xs, r);
                 glq += dgl;
                 grq += dgr;
-                ac->l[i] = (x * (glq >> 16)) >> 12;
-                ac->r[i] = (x * (grq >> 16)) >> 12;
+                ac->l[i] = mulsh(x, glq >> 16, 12);
+                ac->r[i] = mulsh(x, grq >> 16, 12);
             }
         } else
         for (i = 0; i < n; i++) {
@@ -3155,8 +3173,8 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
                 ac->sd[i] = mulq15(xs, d);
             if (r)
                 ac->sr[i] = mulq15(xs, r);
-            ac->l[i] = (x * gl) >> 12;
-            ac->r[i] = (x * gr) >> 12;
+            ac->l[i] = mulsh(x, gl, 12);
+            ac->r[i] = mulsh(x, gr, 12);
         }
         pan_g[pp][0] = gl;
         pan_g[pp][1] = gr;

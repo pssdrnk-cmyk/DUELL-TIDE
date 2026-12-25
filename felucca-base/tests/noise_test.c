@@ -13,8 +13,11 @@
  * 5. determinism: a note from silence renders the same samples again.
  * 6. cost: host instructions per sample per voice (8 notes held, the idle mix taken off) for every preset and
  *    the heaviest corner, the device estimate (1.7 % per 100, drum_test's ratio); fails above NOISE_COST_MAX.
+ * 7. range: DIGITAL and METAL coloured (COLR up) on loud, slow clocks have no step above the signal's own (the cross-fade's
+ *    product passes 32 bits there), METAL sounds at every PITCH of the knob, BYPASS of the MULTI FILTER is the open filter's
+ *    level at every CUT.
  * 8. the two air sounds (VENT SHAFT, HISS CHORD): air_sound.h.
- * 7. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
+ * 9. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -318,6 +321,85 @@ static void determinism(void)
     check("a note from silence renders the same samples again (every preset)", same);
 }
 
+/* --------------------------------------------------------------- range --- */
+/* a new sound (the knobs' defaults) in mode m with COLR and one knob k (P_E0 + k, 0: none) at v */
+static const int16_t *init_e(int m, int colr, uint32_t k, int v)
+{
+    static int16_t e[8];
+    uint32_t i;
+    for (i = 0; i < 8u; i++)
+        e[i] = ENG_NOISE.edit[i].def;
+    e[0] = (int16_t)m, e[1] = (int16_t)colr;
+    if (k)
+        e[k] = (int16_t)v;
+    return e;
+}
+/* the part's peak over a held note: velocity 100, MIXER LEVEL 60 (under the limiter), filter 1 at cut, the BYPASS switches by */
+static int32_t byp_peak(int mode, int cut, uint32_t by)
+{
+    static int32_t o[2 * CTL];
+    uint32_t i, j;
+    int32_t pk = 0;
+    setup(init_e(mode, 0, 0, 0));
+    trk[0].p[P_LEVEL] = 60;
+    trk[0].p[P_FREEA] = (int16_t)cut;
+    byp_m[0] = (uint16_t)by;
+    trk_note_on(&trk[0], 60, 100);
+    for (i = 0; i < FS / 2 / CTL; i++) {
+        mix_block(o, CTL);
+        for (j = 0; j < CTL && i > 60u; j++)
+            pk = abs(pacc[0].l[j]) > pk ? abs(pacc[0].l[j]) : pk;
+    }
+    byp_m[0] = 0;
+    return pk;
+}
+static void range_test(void)
+{
+    static const struct { const char *n; int m, colr; uint32_t k; int v; uint32_t note; double lim; } S[] = {
+        {"DIGITAL, COLR 64 (a new sound), C4", 2, 64, 0, 0, 60, 16000}, {"DIGITAL, COLR 127, C4", 2, 127, 0, 0, 60, 16000},
+        {"DIGITAL, COLR 64, C3", 2, 64, 0, 0, 48, 16000},               {"METAL, COLR 64, LENGTH 112, C2", 3, 64, 5, 112, 36, 24000},
+        {"METAL, COLR 96, LENGTH 112, C2", 3, 96, 5, 112, 36, 24000}};
+    static const uint32_t N[] = {48, 60, 84, 96};
+    char what[160];
+    uint32_t i, k, lo_n = 0, lo_p = 0;
+    double lo = 1e9, m1;
+    for (i = 0; i < sizeof S / sizeof S[0]; i++) {
+        static int32_t b[CTL];
+        int32_t st = 0, pk = 0, last = 0;
+        setup(init_e(S[i].m, S[i].colr, S[i].k, S[i].v));
+        trk_note_on(&trk[0], S[i].note, 127);
+        for (k = 0; k < FS; k++) {                    /* (from the note's first sample: the DC blocker is furthest out at the start) */
+            if (k % CTL == 0)
+                track_render(&trk[0], b, CTL);
+            if (k > 4u)
+                st = abs(b[k % CTL] - last) > st ? abs(b[k % CTL] - last) : st;
+            last = b[k % CTL];
+            pk = abs(last) > pk ? abs(last) : pk;
+        }
+        snprintf(what, sizeof what, "%s: the largest step %d at a peak of %d (limit %.0f)", S[i].n, st, pk, S[i].lim);
+        check(what, st < S[i].lim);
+    }
+    for (i = 0; i < 4u; i++)
+        for (k = 0; k < 128u; k += 4u) {
+            double r;
+            voice_render(init_e(3, 64, 7, (int)k), N[i], Y, FS / 4);
+            r = rms(Y, FS / 4, &m1) * 32768;
+            if (r < lo)
+                lo = r, lo_n = N[i], lo_p = k;
+        }
+    snprintf(what, sizeof what, "METAL sounds at every PITCH: the quietest rms %.0f (note %u, PITCH %u; at least 1000)", lo, lo_n, lo_p);
+    check(what, lo >= 1000);
+    for (i = 0; i < 2u; i++) {
+        int32_t open = byp_peak(i ? 2 : 0, UF_STEPS, 0), worst = open, c;
+        for (c = 4; c <= 60; c += 8) {
+            int32_t b = byp_peak(i ? 2 : 0, c, BY_MULTI);
+            worst = abs(b - open) > abs(worst - open) ? b : worst;
+        }
+        snprintf(what, sizeof what, "%s: BYPASS of the MULTI FILTER at CUT 4 .. 60: peak %d, the open filter's %d", i ? "DIGITAL" : "ANALOG", worst, open);
+        check(what, worst == open);
+    }
+}
+
 /* ---------------------------------------------------------------- cost --- */
 static uint64_t instr_now(void)
 {
@@ -438,6 +520,7 @@ int main(int argc, char **argv)
     clock_test();
     dc_and_clip();
     determinism();
+    range_test();
     air_sound(&AIR[0]);
     air_sound(&AIR[1]);
     if (!getenv("NOCOST"))
