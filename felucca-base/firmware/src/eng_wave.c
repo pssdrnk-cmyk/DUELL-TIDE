@@ -1157,11 +1157,11 @@ static void wave_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         }
         v->s[6] = !bend && !sync && dc > -1024 && dc < 1024 ? 0 : dc;   /* (off again once it has settled near 0) */
     }
-    mg = *m;                                             /* the table gain on the amplitude ramp (the fades) */
-    mg.amp0 = mulq15(m->amp0, g0);
+    mg.amp0 = mulq15(m->amp0, g0);                       /* the table gain on the amplitude ramp (the fades): mg holds the ramp's two ends, nothing else */
     mg.amp1 = mulq15(m->amp1, g1);
-    for (i = 0; i < n; i++)
-        out[i] += voice_amp(s1[i], &mg, i);
+    AMP_RUN(&mg, ag, ad);
+    for (i = 0; i < n; i++, ag += ad)
+        out[i] += voice_ampg(s1[i], ag);
 }
 
 /* STEPS (E7, P_E6): OFF, 2 .. 19 places the scan's position is rounded to (stored 0 = OFF, n = n + 1 places: no stored value is meaningless). 19 places = every frame of a table. POS, and every

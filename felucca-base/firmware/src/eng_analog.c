@@ -91,6 +91,7 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
     int32_t nz = noise * 200, drv = p[P_E6];
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], inc1 = m->inc, inc2;
     int32_t nst = v->s[2];
+    AMP_RUN(m, ag, ad);
     int32_t jl = v->s[3];                             /* SYNC: 1 + the step of a restart a sample ago (16 bits), 0 none */
     int32_t pb = m->pitch16;                          /* OSC B's pitch (ARP TARGET: the arp's, SPEC 2.3) */
     if (m->amask) {
@@ -131,7 +132,8 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
             s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
         if (drv)
             s = an_drive(s, drive, drv);
-        out[i] += voice_amp(s, m, i) * 2;
+        out[i] += voice_ampg(s, ag) * 2;
+        ag += ad;
     }
     v->ph[0] = ph0;
     v->ph[1] = ph1;
@@ -167,6 +169,7 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
     if (m->amask)                                               /* ARP TARGET: the units on the arp (SPEC 2.3) */
         atg_analog(m, p, &inc1, &inc2, &m1, &m2);
     int32_t nz = noise * 200;
+    AMP_RUN(m, ag, ad);
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
     int32_t nst = v->s[2];
     /* DRV on a 303 wave alone (OSC 2 and the noise silent): the plain wave is driven and the finished edge band-limited (b22), jh its half height (the saw falls, the square rises); driving the band-limited wave made the edge hard again */
@@ -208,7 +211,8 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
             s += acid_edge(ph0, inc1, jh);
         ph0 += inc1;
         ph1 += inc2;
-        out[i] += voice_amp(s, m, i) * 2;
+        out[i] += voice_ampg(s, ag) * 2;
+        ag += ad;
     }
     v->ph[0] = ph0;
     v->ph[1] = ph1;
@@ -249,6 +253,7 @@ static __attribute__((noinline)) void analog_render_m(track_t *t, voice_t *v, in
     if (m->amask)
         atg_analog(m, p, &inc1, &inc2, &m1, &m2);
     int32_t nz = noise * 200, drv = p[P_E6];
+    AMP_RUN(m, ag, ad);
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];
     int32_t nst = v->s[2];
     for (i = 0; i < n; i++) {
@@ -264,7 +269,8 @@ static __attribute__((noinline)) void analog_render_m(track_t *t, voice_t *v, in
             s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
         if (drv)
             s = an_drive(s, drive, drv);
-        out[i] += voice_amp(s, m, i) * 2;
+        out[i] += voice_ampg(s, ag) * 2;
+        ag += ad;
     }
     v->ph[0] = ph0;
     v->ph[1] = ph1;
