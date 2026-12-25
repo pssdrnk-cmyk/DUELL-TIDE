@@ -894,6 +894,12 @@ typedef struct {
 } ins_t;
 static ins_t ins[NLIVE] __attribute__((section(".pool")));
 
+/* part p sounded in the block before, through its effects: mx_ok, by the plain mix (whose last values mx_lv, mx_sd then hold), sp_ok, by SPREAD's (sp_prv). Not in the block
+ * where PART FX comes back (pfx_x all dry: pfx_mix fades the effects in from there) */
+static uint8_t mx_ok[NLIVE] MXR_BSS, sp_ok[NLIVE] MXR_BSS;
+static int32_t pfx_x[NLIVE];
+#define PART_WAS(p) ((mx_ok[p] | sp_ok[p]) && pfx_x[p] != 32768)
+
 static inline int32_t ins_mixq(int32_t m) { return m >= 127 ? 32768 : m <= 0 ? 0 : Q15_FROM_127(m); }   /* MIX -> Q15 */
 /* the one-pole low-pass (topology-preserving) coefficient of cutoff index c, Q16: G = g / (1 + g), g = tan(pi fc / FS) */
 #ifdef FELUCCA_OPEN
@@ -1191,7 +1197,8 @@ static __attribute__((noinline)) void track_insert(track_t *t, int32_t *b, uint3
  * multiply-accumulate, no 64 x 64 multiply) and carries the output's rounding remainder into the next sample, so a quiet tail
  * comes back to exactly 0 (no stuck DC, no limit cycle). A band switched on starts from rest; all switched off, or the part silent and its
  * tail run out (eq_rest), the states are cleared. Changing a value of a running band glides the coefficients from the old to the new over
- * the block (eq_band: at once, a loud low tone would click). */
+ * the block (eq_band: at once, a loud low tone would click). So does a band that leaves 0 dB while the part sounds (from
+ * the flat filter with its new poles: eq_flat), or goes back to it. A part that starts to sound takes its coefficients at once. */
 typedef struct {
     int32_t b0, b1, b2, a1, a2;          /* Q28, divided by a0 (32 bit; every setting fits, the largest is |b1| 5.94: tests/eq32_test.c) */
 } eqc_t;
@@ -1205,7 +1212,7 @@ typedef struct {
     int64_t s[2][3][2];                  /* the states (Q36): [0] the part's signal, [1] SPREAD's side; band; s1 s2 */
 } eq_t;
 static eq_t eqs[NLIVE];
-#define EQ_DRAIN 16u                             /* blocks the bands ring out flat before they rest (23 ms) */
+#define EQ_DRAIN 64u                             /* blocks the bands ring out flat before they rest (93 ms: LOW at 30 Hz and MID at 250 Hz with Q 4 still hold a step after 23 ms) */
 /* eq_live: t->eqlv (0 / 1), the part's EQ states may hold a signal (eq_rest clears them) */
 #define EQ_ONE (1ll << 28)
 static const uint32_t EQ_A[25] = {      /* 10^(dB / 40), dB -12 .. 12, Q28: the shelf / bell amplitude A */
@@ -1321,6 +1328,13 @@ static void eq_band(eq_t *e, uint32_t k, uint32_t side, int32_t *b, uint32_t n)
  * a band turned to 0 rings out flat (EQ_DRAIN blocks) and then rests, a band whose values moved is designed again (the others are not). */
 static const uint8_t EQ_GK[3] = {0u, 2u, 5u};           /* band k's gain in key[]; its values: EQ_GK[k] .. EQ_GK[k] + EQ_KN[k] - 1 */
 static const uint8_t EQ_KN[3] = {2u, 3u, 2u};
+/* the flat filter (0 dB) with c's poles: from rest its output is the input, and between it and c only the zeros move */
+static inline __attribute__((always_inline)) void eq_flat(eqc_t *f, const eqc_t *c)
+{
+    f->b0 = (int32_t)EQ_ONE;
+    f->b1 = f->a1 = c->a1;
+    f->b2 = f->a2 = c->a2;
+}
 static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t n, uint32_t side)
 {
     uint32_t p = (uint32_t)(t - trk) % NLIVE, k, on = 0;
@@ -1328,6 +1342,8 @@ static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t 
     int8_t key[7];
     if (TRK_HIDDEN(t))
         return;
+    if (!t->eqlv && PART_WAS(p))                        /* (the part sounds and no band ran in the block before: all of them are new, whatever they were last) */
+        e->on = 0;
     key[0] = (int8_t)clamp(t->p[P_EQLG], -12, 12), key[1] = (int8_t)clamp(t->p[P_EQLF], -24, 24);
     key[2] = (int8_t)clamp(t->p[P_EQMG], -12, 12), key[3] = (int8_t)clamp(t->p[P_EQMF], -24, 24);
     key[4] = (int8_t)clamp(t->p[P_EQMQ], -12, 12);
@@ -1338,14 +1354,17 @@ static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t 
             if (!was)                                   /* (newly on: from rest) */
                 memset(e->s[0][k], 0, sizeof e->s[0][k]), memset(e->s[1][k], 0, sizeof e->s[1][k]);
             if (!was || e->dr[k] || memcmp(key + gk, e->key + gk, EQ_KN[k])) {
-                e->pc[k] = e->c[k], e->gl[k] = was ? 3u : 0u;   /* (a running band glides from the old coefficients over this block, each side once) */
+                e->pc[k] = e->c[k], e->gl[k] = was || PART_WAS(p) ? 3u : 0u;   /* (a running band glides from the old coefficients over this block, each side once) */
                 eq_design(&e->c[k], k, key[gk], key[gk + 1u], k == 1u ? key[4] : 0);
+                if (!was)                               /* (a new one in a part that sounded before: from flat) */
+                    eq_flat(&e->pc[k], &e->c[k]);
                 memcpy(e->key + gk, key + gk, EQ_KN[k]);
             }
             e->dr[k] = 0;
             on |= 1u << k;
         } else if (was && t->eqlv && e->dr[k] < EQ_DRAIN) {   /* turned to 0: ring out flat, then rest */
             if (!e->dr[k]) {
+                e->pc[k] = e->c[k], e->gl[k] = 3u;
                 eq_design(&e->c[k], k, 0, e->key[gk + 1u], k == 1u ? e->key[4] : 0);
                 e->key[gk] = 0;
             }
@@ -2248,7 +2267,6 @@ static inline __attribute__((always_inline)) void eq_hold(const track_t *t, int3
  * ever; zero at power-on). Switching ON again starts the four from rest (pfx_restart: no stale filter or DIST state, no duck in the middle
  * of a dip; a SRC PUMP keeps its place in the beat). A silent part takes the new state at once (nothing to fade). The stored values of
  * the four are never touched (the morph, the matrix, CCs still change them: they act again when ON) */
-static int32_t pfx_x[NLIVE];
 enum { PFX_RUN, PFX_FADE, PFX_SKIP };
 static __attribute__((noinline)) void pfx_restart(track_t *t)
 {
@@ -2504,12 +2522,10 @@ static __attribute__((noinline)) void acc_prep(const mixpart_t *m)
  * block's. A part with no such route mixes as ever (bit for bit); the stored pan's own follower (pan_follow) is unchanged. Not the SPREAD mix (mix_spread is
  * hot code: its gains still step a block, as before). 1 .. 15 host instructions a sample while the values move; flash code */
 static int32_t mx_lv[NLIVE] MXR_BSS, mx_sd[NLIVE][3] MXR_BSS;   /* the level and the sends the plain mix's last block ended at (mod.c MXR_BSS: a section of their own) */
-static uint8_t mx_ok[NLIVE] MXR_BSS;                    /* .. valid (the block before was a plain or SPREAD sounding block) */
 #define SPG_N 8
 static int32_t sp_cur[NLIVE][SPG_N] MXR_BSS;            /* hunt1: SPREAD's mix of this block, as spread_run notes it for spread_post: P_TRIM, P_LEVEL, the CHORUS / DELAY / REVERB sends (0..127), P_SPRD, the Q8 pan, SENDS OFF (1) (BALANCE's word gone) */
 static int32_t sp_prv[NLIVE][SPG_N] MXR_BSS;            /* .. and the SPREAD block before's */
 static uint8_t sp_go[NLIVE] MXR_BSS;                    /* .. 1: this block was a SPREAD one (bit 1: a route or the MORPH moves the gains); the plain mix and a silent part write 0 */
-static uint8_t sp_ok[NLIVE] MXR_BSS;                    /* .. sp_prv holds the block before's (the block before was a SPREAD one) */
 static uint8_t mx_was[NLIVE] MXR_BSS;                   /* per part (0 / 1): mod_mixmv[pp] of the block before (the ramp back after a route stops). A byte each, not bits of one byte: join0233,
                                                          * the two parts' stages may run on two cores */
 /* the ramped plain mix (join0233: A's mix_ramp on the two-core line's per-part accumulators): the part's block m->b into m->acc (assigned, not added: part_mix's
