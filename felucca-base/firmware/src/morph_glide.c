@@ -282,7 +282,7 @@ static void glide_arrive(void)
 }
 
 /* main loop, every pass: count the beats, move the lanes, notice a hand on a fader */
-/* GLIDE's movement, part of every trip (the FM-1 as a background that breathes by itself, docs/design/JAM_ROADMAP.md on branch jam): a
+/* GLIDE's movement, part of every trip (the FM-1 as a background that breathes by itself): a
  * bump over the trip, sin^2 (pi p) (0 at both ends: each end is the sound itself), as deep as the trip is long (1 bar 0.3 ..
  * 16 bars and more 1.0). The audio reads it (morph_xfer.c): the filter breathes (morph_xcut, up to two octaves down, never under
  * the notes), the sends swell (half of it), the wash fills what that takes. Out of the patch's own values, back to them */

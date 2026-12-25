@@ -5,10 +5,10 @@
     python3 tools/drone_pack.py        (needs build/gen: python3 ../gen_only.py; a C compiler)
     python3 tools/drone_pack.py verify  the committed records equal a rebuild, byte for byte (writes nothing in tools/)
 
-M17 and M18 are ROM-only multis past the sixteen stored slots (firmware/src/multi.c MU_SHOWN): tools/gen_duell_multis.py puts these two records into
-build/gen/duell_multis.h with DF_SLOT 16 and 17, next to the factory multis M01..M16, and checks them against the rows below. Each is a LAYER of two
+M17 and M18 are the two built-in drone multis (the records past them, M19 on, are made here too): tools/gen_duell_multis.py puts the records into
+build/gen/duell_multis.h next to the factory multis M01..M16, each at its slot (factory_multis.py DISPLAY_ORDER), and checks them against the rows below. Each is a LAYER of two
 latched drones (HOLD ALL) of the W15 drone sounds (tools/duell_sounds.py), one of them on a slow ARP SEQ pattern (b6, DRONES below), a 60 BPM ping-pong echo and a big hall. TIDE plays them as STYLE
-DRONE (tide.c). The records are made by the same code as the factory multis (tools/factory_multis.py's table machinery, tests/gen_factory_multis.c),
+DRONE (tide_ui.c). The records are made by the same code as the factory multis (tools/factory_multis.py's table machinery, tests/gen_factory_multis.c),
 built in scratch slots M01, M02 of a host build (a record does not hold its slot) and copied here. (b4 shipped eight of these as a file pack,
 packs/drones/; b6 builds two in and drops the pack, owner 9 November 2026.)"""
 import os
@@ -44,7 +44,7 @@ def multi(rom, slot, name, what, a, b, la=98, lb=82, seq=None, sets=None):
 # note under the held chord. At 60 BPM a 1/4 step is a second. The intervals are the ones that keep the moving part at its latched level (host
 # render, the part alone, against the root): the horn's fifth is +5 dB and the wind's fifth +6, octave +4.5, so neither is used.
 # DUNE HORN: the horn (it speaks at once) swells once a bar, root, root, fourth, root: three beats on and a beat to breathe, a 4-bar loop.
-# b9 rework2 (owner, 11 November 2026: "I would like at least one deep growling drone"; research work/b9/research/drone.md): M18 AMB GROWL replaces VOID DEEP.
+# b9 rework2 (owner, 11 November 2026: "I would like at least one deep growling drone"; from research on the genre): M18 AMB GROWL replaces VOID DEEP.
 # The bed is REESE BASS (two detuned saws beating slowly, its own sub an octave under) on C2 with the sub on C1 with no key held (an ARP SEQ step two octaves under TIDE's
 # stand-in C4 = MIDI 60: the stand-in ignores a sound's TRN, a held key does not, so TRN 0), PRIO LOW (b9 rework3: a held chord plays its lowest key; the chord the docs
 # ask for, "around C3" on the unit's keys at octave 0, is MIDI 60 64 67, the stand-in's octave: it sounds where PLAY alone does), overdriven a little, its low-pass on a slow LFO,
@@ -63,9 +63,9 @@ DRONES = [
 ]
 
 
-# b10 (owner, 11 November 2026: more factory multis: "hypnotic techno, cinematic hypnotic techno, ..."; recipes work/b9/research/attack/, MAPPING.md
-# "Systematic round"): ROM-only factory multis past the drones, M19.., built here like M17 / M18 (scratch slots 3..), each a genre the sixteen do not have.
-# Unlike the drones TIDE does not force a STYLE on them (tide_ui.c tide_drone_style: M17, M18 only).
+# b10 (owner, 11 November 2026: more factory multis: "hypnotic techno, cinematic hypnotic techno, ..."; recipes from the genre research's
+# "Systematic round"): factory multis past the drones, M19.., built here like M17 / M18 (scratch slots 3..), each a genre the sixteen do not have.
+# Unlike the drones TIDE does not force a STYLE on them (tide_ui.c tide_drone: the two drones only).
 MORE = [
     dict(rom=19, slot=3, name="TECH HYPNO", mode="LAYER",
          what="hypnotic techno, F sharp minor (131 BPM, straight): a low dark bass stab, F sharp 1 with an octave pop, every third 16th so it turns against the bar (a 12-step loop), its filter snapping shut, a little soft clip, into a ping-pong echo; above it a dark FM pad holding F sharp minor 7 open, its filter drifting at 0.1 Hz",
@@ -79,10 +79,10 @@ MORE = [
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - -", len=64, bseed=27687, amt=30, b={"P_FREEA": 50})]),
-    # b13-multis (2026-11-15): M20 re-voiced (was DUB HOUSE, DARK MIN7 + PEDAL BASS, deep house / dub techno "near" only): the dub / roots gap. Sources: GENRES.md 2 [T6 T8 T11 T31].
+    # b13-multis (2026-11-15): M20 re-voiced (was DUB HOUSE, DARK MIN7 + PEDAL BASS, deep house / dub techno "near" only): the dub / roots gap. Sources: the genre research, section 2 [T6 T8 T11 T31].
     dict(rom=20, slot=4, name="DUB ROOTS", mode="LAYER",
          what="dub / roots, G minor (75 BPM, one drop): a deep round sine bass with its sub an octave under, a little saturation, mono, playing the line laid back: on the one, then the 'and's, the third beat left to the kick (G1 to G2, G minor then C minor, 2 bars); a short organ skank chord on beats 2 and 4, high-passed, thrown into a dark triplet echo of 4-5 repeats and a spring",
-         # GENRES.md 2: core pair "deep round bass that plays the line (forward, mono)" + "an offbeat chord skank ... that gets dubbed" (derived); the bass laid back, accents falling
+         # The genre research, section 2: core pair "deep round bass that plays the line (forward, mono)" + "an offbeat chord skank ... that gets dubbed" (derived); the bass laid back, accents falling
          # away from the main beats [T6]; bass recipe: a sine / triangle sub under a mid layer [T31], TIDE: ANALOG sine with a little SAT, mono; echo ~0.7 s, 4-5 repeats, timed in
          # triplets, high-cut on the return [T6]; spring "clang" [T8]; "No phasers. High-pass filter." [T11]. No source gives a BPM (gap): 75, the one-drop's slow feel.
          g=dict(G_BPM=75, G_DTIME="4T", G_DFDBK=84, G_DMIX=80, G_DMODE="DIGI", G_DCOLOR=22, G_DMDEP=16, G_RTYPE="SPRING", G_RSIZE=60, G_RDAMP=66),
@@ -102,10 +102,10 @@ MORE = [
                      steps="n61+63+66+68v100 - - n61+63+66+68v80 - . n54+56+59+61v100 - - - n54+56+59+61v84 - . n61+63+66+68v72 . n54+56+59+61v92", len=16, bseed=25255, amt=30, b={"P_FREEA": 56}),
                 dict(sound="FM BASS 2", set={"P_AMODE": "OFF", "P_SGATE": 90, "P_SSWING": 70, "P_TRANS": 0, "P_DKDEP": 0, "P_DLY": 0, "P_REV": 8, "P_TRIM": 115, "P_LEVEL": 104},
                      steps=". . . n39v104 . . . . . n44v96 . . . . n39v90 .", len=16, bseed=4325, amt=30, b={})]),
-    # b13-multis (2026-11-15): M22 re-voiced (was TECH CINEMA, VELVET BOW + BREATH PAD: two pads, the second far darker than its role): the synthwave gap. Sources: GENRES.md 16 [W22 W23 W24].
+    # b13-multis (2026-11-15): M22 re-voiced (was TECH CINEMA, VELVET BOW + BREATH PAD: two pads, the second far darker than its role): the synthwave gap. Sources: the genre research, section 16 [W22 W23 W24].
     dict(rom=22, slot=6, name="ELEC OUTRUN", mode="LAYER",
          what="synthwave (outrun), A minor (100 BPM, straight): a driving 16th mono saw bass of three saws, two an octave under, its filter snapping on each note, A1 to C2, the note on every beat left out so it pulls against the kick (A minor, F, C, G, a bar each); above it chorused pulse-width string-machine chords held legato, their tops on C5 and B4, widened, into a dotted echo and a big hall",
-         # GENRES.md 16: "A driving 16th saw bass on F1-C2 with beat-one notes removed, syncopated against the kick" + "long legato strings on C5 / F4" [W24]; NI "unhurried" 100 [W24];
+         # The genre research, section 16: "A driving 16th saw bass on F1-C2 with beat-one notes removed, syncopated against the kick" + "long legato strings on C5 / F4" [W24]; NI "unhurried" 100 [W24];
          # Nightcall bass "two saws an octave apart" [W23]; core pair "the sequenced saw bass" + "a chorused arp or string pad" (derived); strings widened [W22 W23]
          g=dict(G_BPM=100, G_DTIME="8D", G_DFDBK=44, G_DMIX=60, G_DMODE="PING", G_DCOLOR=36, G_RTYPE="HALL", G_RSIZE=100, G_RDAMP=60),
          parts=[dict(sound="FAT MONO", set={"P_AMODE": "OFF", "P_SGATE": 80, "P_TRANS": 0, "P_GLIDE": 0, "P_DKDEP": 0, "P_CHOR": 0, "P_SPRD": 0, "P_DLY": 10, "P_REV": 6, "P_TRIM": 108, "P_LEVEL": 120},
@@ -136,7 +136,7 @@ MORE = [
                      steps="n57v110 . n64v84 . . n57v96 . n64v80 . . n57v100 . n64v88 . . .", len=16, bseed=36321, amt=30, b={"P_FREEA": 64}),
                 dict(sound="SUB PLUCK", set={"P_AMODE": "OFF", "P_SDIV": "1/16", "P_SGATE": 80, "P_TRANS": 0, "P_SPRD": 30, "P_DLY": 16, "P_REV": 6, "P_TRIM": 98, "P_LEVEL": 120},
                      steps=". . n45v110 n45v70 . . n45v100 . . . n45v110 . . . n45v100 .", len=16, bseed=35683, amt=30, b={})]),
-    # b10 MR9 (musical review M5: the roles the set lacked; research work/b9/research/minimal-dub.md, deep-house.md, attack/dub-house.md, attack/minimal.md)
+    # b10 MR9 (musical review M5: the roles the set lacked, from research on each genre)
     dict(rom=25, slot=9, name="DUB MINIMAL", mode="LAYER",
          what="minimal dub, G minor (115 BPM): a soft low-passed saw blip two or three times a bar, off the beat (G3, D4; G3, B flat 3, F3 over two bars), thrown into a long dark drifting ping-pong echo that does the rest; under it a quiet floor of tape hiss, held, steady and about 15 dB under the blip, its lows cut (b10 round 5: was held three bars of four, 5 dB under, and swelled every four bars)",
          g=dict(G_BPM=115, G_DTIME="8D", G_DFDBK=72, G_DMIX=80, G_DMODE="PING", G_DCOLOR=26, G_DMDEP=20, G_RTYPE="PLATE", G_RSIZE=80, G_RDAMP=70),
@@ -150,10 +150,10 @@ MORE = [
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - -", len=64, bseed=17761, amt=30, b={})]),
     # b13-multis (2026-11-15): M26 re-voiced (was HSE KEYS, SUNDAY KEYS + ROTOR HAZE: deep house had five multis, SUNDAY KEYS also plays M08): the atmospheric drum & bass gap.
-    # Sources: GENRES.md 15 [W2 W3 W4 W7 W11].
+    # Sources: the genre research, section 15 [W2 W3 W4 W7 W11].
     dict(rom=26, slot=10, name="AMB JUNGLE", mode="LAYER",
          what="atmospheric drum & bass, D minor (174 BPM, half-time against the break): the Reese, two saws beating slowly over a sine sub, mono with glide, D2 down to A1, a note a half-bar or longer, moving where the break's kicks fall (the 1 and the 'and' of 3), its low-pass drifting and a light duck; above it soft phase-distortion strings, D minor 9, B flat major 7, G minor 9, A suspended, two bars each, high-passed, a light reverb",
-         # GENRES.md 15: core pair "sub / Reese bass (mono)" + "a slow pad or string bed", "At 170 the parts play half-time against the break" (derived); 174 [W11], mid-170s [W2];
+         # The genre research, section 15: core pair "sub / Reese bass (mono)" + "a slow pad or string bed", "At 170 the parts play half-time against the break" (derived); 174 [W11], mid-170s [W2];
          # the Reese on a Casio CZ phase-distortion synth [W3]; modern Reese: slow LFO, kick-ducked [W4]; NI kicks on the 1st and 6th 8th [W11]; pad high-passed at 200 Hz,
          # ~20 % reverb [W11]; "Timeless": string parts [W7]; light side: ambient pads, strings [W2]
          g=dict(G_BPM=174, G_DTIME="4D", G_DFDBK=40, G_DMIX=56, G_DMODE="PING", G_DCOLOR=30, G_RTYPE="HALL", G_RSIZE=96, G_RDAMP=64),

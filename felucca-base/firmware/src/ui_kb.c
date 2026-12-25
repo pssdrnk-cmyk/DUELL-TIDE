@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The keyboard drawing of GLOBAL SCALE (one octave) and CHORD (two octaves): block F of LAYOUT_IMPLEMENTATION_PLAN.md.
- * Not included anywhere yet; the wiring job includes it in ui_graph.c, after gfx.c (cv_rrect, ux_mix and the T_* tokens) and before graph_scale.
+/* The keyboard drawing of GLOBAL SCALE (one octave) and CHORD (two octaves).
+ * Included by ui_graph.c, after gfx.c (cv_rrect, ux_mix and the T_* tokens) and before graph_scale.
  *
  * Look (SCALE_CHORD_NEW_LAYOUT_V3.png, CHORD_NEW_LAYOUT_V5.png): white keys fill the width evenly with a gap of 2 px and rounded corners; black keys on top,
  * 60 percent of the height, each with a 1 px ring of the page background around it so that it reads as a separate key. A lit white key and a lit black key

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE K4 (1.0.0-b6; firmware/src/twocore_run.c tcb_*, docs/TWOCORE_STAGE1.md section 9): the 16 factory multis rendered on two cores with the reverb job, bit for bit
+/* TIDE K4 (1.0.0-b6; firmware/src/twocore_run.c tcb_*, docs/TWOCORE_STAGE1.md section 9): the factory multis rendered on two cores with the reverb job, bit for bit
  * against the one-core render (B14: every factory multi, M01..M26, plus the STRESS TEST scene; and each REVERB TYPE switched and BYPASSED in the middle of a render). Each multi in a child process of its own (the firmware keeps generator states a load does not reset), the way tests/budget_test.c renders them:
  * MODE RECALL on, loaded, 40 halves to settle, both parts selected and the MORPH fader in the middle, four notes held on each part, 160 halves of which the last 80 are hashed.
  *   one core   core 1 not started (the record says why: no start armed): the firmware's one-core path

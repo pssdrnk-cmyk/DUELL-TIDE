@@ -3,7 +3,7 @@
  * cost the budget has from the unit (SAT 28.3, EQ x3 83.6: COST-CAL rows), the way tests/tide_cost_probe.c does it. The host's instruction counter is macOS only (tests/cpu_bench.c), so this probe times
  * with the processor's time stamp counter (fastest of several runs); a figure is "ticks x k" host instructions, k from the SAT and EQ stages timed here. Every figure is a LOWER BOUND of what the
  * unit does (x86 against a Cortex-M7 with the code in the flash, its caches cold after a half's audio): docs/BUDGET_HONEST.md lists which numbers only the unit can confirm.
- *   (a) ISR     what tcr_deadline's block 0 costs core 0: part_dl of both parts + global_cost_dl (budget.c; they call morph_apply per part and morph end), on the 24 factory multis as loaded, with
+ *   (a) ISR     what tcr_deadline's block 0 costs core 0: part_dl of both parts + global_cost_dl (budget.c; they call morph_apply per part and morph end), on the factory multi records M01..M24 as loaded, with
  *               the fader at the middle (the dearest case: both ends blended) .. as microseconds of a half, 100 % = 2,902 us = 420,000 host instructions
  *   (b) BLEND   a hand-moved fader's blend (morph_begin, every block), as a part cost: instructions a sample, against BD_MORPH x the part's voices (finding 34)
  *   (c) WASH    the wash's power meter with WASH on and nothing moving (the meter runs on every block of a part with WASH on; the noise only while it moves): instructions a sample
@@ -131,7 +131,7 @@ int main(void)
     k = ((double)BD_SAT / sat + (double)(BD_EQ_BASE + 3u * BD_EQ_BAND) / eq) / 2.0;
     printf("budgetcal: calibration, ticks a sample: SAT %.2f (row %u), EQ x3 %.2f (row %u); k = %.2f instructions per tick\n", sat, BD_SAT, eq, BD_EQ_BASE + 3u * BD_EQ_BAND, k);
 
-    /* (a) the ISR: tcr_deadline's block 0 on the 24 factory multis */
+    /* (a) the ISR: tcr_deadline's block 0 on the factory multi records M01..M24 */
     printf("budgetcal: (a) block 0 of tcr_deadline: part_dl x2 + global_cost_dl, instructions and microseconds of the half (100 %% = %.0f us), fader at the middle:\n", HALF_US);
     for (unsigned i = 0; i < 24u; i++) {
         double best = 1e30;

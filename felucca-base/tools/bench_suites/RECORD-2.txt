@@ -1,4 +1,4 @@
-# RECORD-2: the repeat suite for the recorder with a start mark (release_drafts/BENCH_RECORD2.md). About 22 minutes. Run it with --record (python3 with numpy), two cores.
+# RECORD-2: the repeat suite for the recorder with a start mark. About 22 minutes. Run it with --record (python3 with numpy), two cores.
 # Each heavy scene is run three times on one core (core 1 given no jobs: the reference) and three times on two cores, back to back, to see whether clicks near the start repeat;
 # M07 once each. `repeat N` runs a test N times in a row (each repeat does its own `bench reset`; no restart); the summary has an aggregate line per test, and a test passes only if
 # every repeat is clean. `--repeat N` on the command line overrides these lines. The reference runs first for each scene; repeat k of the two-core test is compared with repeat k

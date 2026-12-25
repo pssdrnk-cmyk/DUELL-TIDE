@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* soundlab rules: the measurable part of work/b9/MUSICAL_RULES_B9.md (rules 1 .. 10) on one render, PASS / FAIL / UNSURE with the numbers.
+/* soundlab rules: the measurable part of the b9 musical rules (1 .. 10) on one render, PASS / FAIL / UNSURE with the numbers.
  * A rule that needs more than one render, a source or an ear is UNSURE and says what is missing; the coordinator decides those. */
 #include "sl_lab.h"
 #include <stdlib.h>

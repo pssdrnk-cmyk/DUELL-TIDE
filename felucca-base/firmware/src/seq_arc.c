@@ -70,7 +70,7 @@ static void tarc_tset(void)                              /* the phase's progress
  * +k a high-pass at about 20 Hz x 2^(k / 10), -k a low-pass at about 20 kHz x 2^(-k / 10)) while the player's K3 is at rest (perform.c PF_FILT).
  * RISE: a low-pass opening from about 400 Hz (the first arc after PLAY or a load from about 2.5 kHz: a multi does not start muffled) to open over its bars but the last 2, which pull the lows out (a high-pass rising to about 120 Hz,
  * a step a beat: the build's riser); PEAK: open, the full low end on its first beat; DROP and BREAK: the lows out (about 140 Hz: the bass keeps its
- * line, without its weight); RECOVER: open, the low end back. Sources: Attack Magazine, the breakdown recipe and Filter Fills (work/b9/research/arc.md) */
+ * line, without its weight); RECOVER: open, the low end back. Sources: Attack Magazine, the breakdown recipe and Filter Fills */
 #define TARC_LP 56
 #define TARC_HPR 26
 #define TARC_HPB 28

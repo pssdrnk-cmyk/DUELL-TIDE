@@ -1,4 +1,4 @@
-# TWOCORE-2: the BENCHT3 suite (release_drafts/BENCH_TWOCORE3.md). About 10 minutes: three scenes, each under five settings of the runner, so one command shows what the two changes of BENCHT3 do.
+# TWOCORE-2: the BENCHT3 suite. About 10 minutes: three scenes, each under five settings of the runner, so one command shows what the two changes of BENCHT3 do.
 # The two changes: (1) a very late block whose job still finished inside its half no longer pauses core 1 by itself (it pauses for a real fault, for 4 very late blocks in a row, or 8 within 2 s);
 #                  (2) the deadline has a floor from core 1's own measured run time (`bench floor 1`).
 # The five settings (each test sets them itself after its `bench reset`; reset puts them back):

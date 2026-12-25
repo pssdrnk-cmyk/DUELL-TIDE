@@ -4,7 +4,7 @@
  *
  *   chain_voice  one voice's block through the whole chain:
  *                  1. a cleared scratch block; the engine rendered into it with the amp ramp at UNITY (amp0 = amp1 = 32767, Q15 full scale): every engine scales its own signal by the ramp
- *                     (dsp.c amp_at / voice_amp, PHASE's stepped ramp, WAVE's gain pair, FM6's a / da), so the scratch holds the signal at full level. FM6 owns its envelope (ownenv): its
+ *                     (dsp.c amp_at / voice_amp, WAVE's gain pair, FM6's a / da), so the scratch holds the signal at full level. FM6 owns its envelope (ownenv): its
  *                     ramp in track_render already is the envelope's 32767 times the LAYER share, the LFO -> AMP and the engine-switch fade, which the chain applies in step 5 as for the others
  *                  2. chain_sub (the SUB LAYER, job F), on the scratch; chain_f2_pre (job E): in PARALLEL DRIVE acts here, before both filters, and the unfiltered signal is kept for filter 2
  *                  3. filter 1, the multimode filter, uf_run, as track_render has it: not run while bypassed (MODE LP and the effective cutoff at the open end), and the bypass edge cross-faded

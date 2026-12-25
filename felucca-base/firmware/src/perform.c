@@ -78,7 +78,7 @@ static volatile uint32_t perf_fxb;    /* main: FX's button bit while a key press
 static volatile uint8_t perf_fx_hit;  /* ISR: a white key was taken while FX was held (main: PERFORM opens) */
 static volatile uint32_t kb_perf;     /* ISR: the keys held that are PERFORM's, a bit per key */
 static volatile uint32_t perf_held;   /* ISR: the effects held (PF_*) */
-/* POINTS BUDGET (weights = the effect's measured cost alone, rounded, DUELL/release_drafts/PERFORM_CPU_V1.md).
+/* POINTS BUDGET (weights = the effect's measured cost alone, rounded).
  * THE ONE PLACE for both numbers: PF_BUDGET and PF_W. The effects held together may weigh PF_BUDGET points at most;
  * a press that would pass it releases the OLDEST costly effect held (press order) until it fits (perf_press). The buffer group (REPEAT,
  * REVERSE, TAPE STOP, FREEZE, OCT UP / DN) shares one capture buffer, only the last pressed runs: it counts once, as the one that runs.

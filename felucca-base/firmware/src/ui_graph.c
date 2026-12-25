@@ -32,7 +32,7 @@ static uint32_t knob_slot(const page_t *pg, uint32_t k);   /* (ui_draw.c, T0227:
 #define CARD_LABEL_HOOK(c, l, need, room) ((void)0)    /* host: a label wider than its room (ui_draw.c); here the PARAMETER LOCKS row's long name */
 #endif
 #include "ui_fm6op.c"                                /* EDIT > OPERATOR, OP ENV, OPERATOR 2: FM6's operators (their charts below) */
-#include "ui_kb.c"                                   /* the keyboard drawing of GLOBAL SCALE and CHORD (kb_draw; LAYOUT_IMPLEMENTATION_PLAN.md block F) */
+#include "ui_kb.c"                                   /* the keyboard drawing of GLOBAL SCALE and CHORD (kb_draw) */
 static void area_rect(int32_t *y, int32_t *h);       /* (ui_draw.c, TEMPLATE 9: the big area of the area page, screen rows) */
 /* TEMPLATE 9 (grid_on 16, the AREA page): every picture of the page is drawn into the big area (area_rect), one canvas the area's height, blitted at its first row */
 #define AREA_PIC (grid_on == 16)
@@ -121,7 +121,7 @@ static void graph_lfo(const track_t *t, uint16_t c)
  * the row centred: x 12 .. 228 */
 static int32_t bar_x(uint32_t i) { return 12 + (int32_t)(i % 16u) * 13 + (int32_t)(i % 16u / 4u) * 4; }
 
-/* THE NOTE STRIP (LANGUAGE.md 5a): the one painter of a part's 16 steps, for the footer, AUTO TIDE, MULTIS and PATTERNS, in AUTO TIDE's
+/* THE NOTE STRIP: the one painter of a part's 16 steps, for the footer, AUTO TIDE, MULTIS and PATTERNS, in AUTO TIDE's
  * look. A state byte a step: pv_bar_of's class (0 past the end, 1 rest, 2 tie, 3 note, 4 chord), |8 an accent,
  * the high nibble the pitch rank (ui.c pv_rank). Bottom-aligned on row yb - 1, the bar_x columns, hmax the tallest bar the place's row holds.
  * A note (a chord: its top note) is never shorter than AUTO TIDE's 9 x 6 rounded note (manager on rc10-test: a 3 px note read as a rest); its pitch
@@ -1338,10 +1338,9 @@ static void graph_eq(const track_t *t, uint16_t c)
     }
 }
 
-/* MULTI FILTER and ANALOG's VCF: the response of the state-variable filter (voice.c uf_run, eng_analog.c analog_tap) at its CUT and RES, from the
+/* MULTI FILTER and ANALOG's VCF: the response of the state-variable filter (voice.c uf_run; ANALOG's VCF is this filter) at its CUT and RES, from the
  * analog prototype the trapezoidal SVF follows: H(s) = (wl + wb kb s + wh s^2) / (s^2 + k s + 1), s = j f / fc; the MULTI FILTER's MODE as uf_run's weights (LP .. BP .. HP),
- * its band-pass normalised (kb = k), SLOPE 24 dB a second stage of the same MODE with the Butterworth pair's dampings; ANALOG's BP is the SVF's plain band output (kb = 1:
- * its peak rises with RES). +18 .. -42 dB over the panel (0 dB RAISE), a tick at the cutoff. The MULTI FILTER at its open end with MODE LP is not run: a flat line */
+ * its band-pass normalised (kb = k), SLOPE 24 dB a second stage of the same MODE with the Butterworth pair's dampings. +18 .. -42 dB over the panel (0 dB RAISE), a tick at the cutoff. The MULTI FILTER at its open end with MODE LP is not run: a flat line */
 static int32_t svf_db10(uint32_t f_q8, uint32_t fc, int32_t wl, int32_t wb, int32_t wh, int32_t k, int32_t kb)
 {
     uint64_t r = ((uint64_t)f_q8 << 8) / (fc ? fc : 1u), u;   /* f / fc, Q16 */
@@ -2041,7 +2040,7 @@ static void graph_events(void)
             cv_text_on(LK_X, UT_TY(M, base), &AF_M, ui.ev_id == EV_CHANCE ? "+ ADD CHANCE" : ui.ev_id == EV_RATCH ?
                        "+ ADD RATCHET" : ui.ev_id == EV_NUDGE ? "+ ADD NUDGE" : ui.ev_id == EV_VEL ?
                        (ui.ev_vel ? "+ HIDE VEL" : "+ SHOW VEL") : "+ ADD LOCK", sel ? T_INK : T_DIM, bg);
-            /* (HIDDEN_BUTTONS_V1.md) the button that does it, said on the row: turning the knobs only chooses the step and the parameter, OCTAVE + adds the lock */
+            /* the button that does it, said on the row: turning the knobs only chooses the step and the parameter, OCTAVE + adds the lock */
             cv_free_hint(142, UT_TY(S, base), ui.ev_id == EV_VEL ? "[OCT+] TOGGLE" : "[OCT+] ADD", sel ? T_INK : T_MID, bg, 88);
             break;
         }
@@ -2318,7 +2317,7 @@ static void knob(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const uint
 
 
 
-/* HOME's MORPH (4b, SPEC 3.5): the morph as a picture: a field of thin wave lines across the whole width of
+/* HOME's MORPH (4b, SPEC 3.5). The picture before TIDE (what TIDE draws is said at the end of this comment): a field of thin wave lines across the whole width of
  * the panel's box (x 6..233, y 2..75), A at its left edge, B at its right, blending from one to the other (colour and
  * shape) across a soft front the fader sweeps: at A the whole field is A-like, at B all of it B-like; between them the
  * left is A, the right B, the front (a faint vertical glow) where they meet, moving right to left as the fader goes A -> B.
@@ -2333,8 +2332,8 @@ static void knob(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const uint
  * field in the upper half, part 2's in the lower, each with its own front and colours.
  * Under it the A..B track with the value in its thumb (BOTH: the other part's fader a tick), the key hints, "HOLD SAVE =
  * SAVE PATCH". Integer only; the motion is integrated a step every 4th UI frame (~16 /s, ui.frame; MENU > ANIM OFF: still).
- * TIDE: no motion field (flash for the planned wave card, which takes this place): the picture keeps a calm
- * flat rule per part across the field's rows (as ARP's empty picture) and HOLD SAVE = SAVE PATCH; the value is K1's own card (ui_draw.c) */
+ * TIDE: none of this; the parts' real sound as a stack of ridges (ui_scope.c), the value on K1's own card
+ * (ui_draw.c) */
 #define MV_BX0 6                                     /* the picture's box: x 6..233, y 2..75 */
 #define MV_BX1 234
 #define MV_BY0 2
@@ -2570,7 +2569,7 @@ static void draw_graph(void)
         tide_graph(pg->graph);
         return;
     }
-    if (AREA_PIC && pg->graph != GR_PERF) {          /* TEMPLATE 9 (LAYOUT_IMPLEMENTATION_PLAN.md J7): the page's picture into the big area, one canvas of the area's rows blitted at its first row;
+    if (AREA_PIC && pg->graph != GR_PERF) {          /* TEMPLATE 9: the page's picture into the big area, one canvas of the area's rows blitted at its first row;
                                                       * every picture here draws in SCREEN rows (cv_oy = minus the area's first row). PERFORM keeps its own path below (ui_perform.c) */
         int32_t ay, ah;
         area_rect(&ay, &ah);

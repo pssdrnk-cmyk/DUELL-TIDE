@@ -3,7 +3,7 @@
 /* The editor's full backup (editor_backup.c: LIST / GET / PUT) against simulated NOR flash:
  * CRC before any write, stale runtime copies, USB resets and timeouts, malformed objects, older
  * project formats, settings values and user preset banks kept byte for byte. The cloud plan's job A: the PATCH store is carried one patch at a time as LOGICAL
- * records (object id 40 plus a slot byte, LIST pages), the same bytes PATCH_RAW moves: 128 patches (a part of them with the extension slots and the hand-set B
+ * records (object id 40 plus a slot byte, LIST pages), the same bytes PATCH_RAW moves: NSAVE patches (a part of them with the extension slots and the hand-set B
  * edit list) read, the store erased, every record written back through PUT: the same patches, the same bytes; refusals leave the store as it was. */
 #define main hostsim_main
 #include "multi_names.h"      /* (MIDX: a test names a multi by its record number) */
@@ -571,7 +571,7 @@ int BACKUP_TEST_MAIN(void)
                  put_all(0, &st, sizeof st, st_crc32(&st, sizeof st)) == 0 && trk[1].step[5].note[0] == 67u &&
                  trk[1].p[P_LEVEL] == 77);
 
-    /* the PATCH store, one patch at a time: object 40 + a slot byte. 128 patches (a part with the extension slots and the hand-set B edits) are listed in pages,
+    /* the PATCH store, one patch at a time: object 40 + a slot byte. NSAVE patches (a part with the extension slots and the hand-set B edits) are listed in pages,
      * read in pieces, the store is erased and every record written back through PUT: the same patches, the same bytes */
     {
         static uint8_t rec[UP_SLOTS][PT_WORST + 8], got[PT_WORST + 8];
@@ -686,7 +686,7 @@ int BACKUP_TEST_MAIN(void)
         bad += check("PUT of length 0 for a slot: its record is removed, the factory sound is back (as RESTORE)",
                      put_patch(5, rec[5], 0, 0) == 0 && !up_used(5u) && up_count() == NSAVE - 2u);
         put_patch(5, rec[5], rlen[5], rcrc[5]);
-        /* the worst record into all 128 slots through PUT */
+        /* the worst record into all 150 places of the store through PUT */
         {
             for (k = 0, ok = 1; k < TIDE_PT_END; k = TIDE_PT_NEXT(k)) {
                 for (i = 0; i < NX; i++)

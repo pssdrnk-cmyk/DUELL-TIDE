@@ -45,7 +45,7 @@
 #define DUELL_TWOCORE 0          /* DUELL: the second core plays part 2 (on in every build.py build except DUELL_BENCH=1; env DUELL_TWOCORE=0 turns it off: docs/TWOCORE_STAGE1.md) */
 #endif
 #ifndef DUELL_VELO
-#define DUELL_VELO 0             /* DUELL: key velocity and aftertouch from the keys (sense.c, docs/design/VELO_STUDY.md; on in every build.py build; env DUELL_VELO=0 turns it off) */
+#define DUELL_VELO 0             /* DUELL: key velocity and aftertouch from the keys (sense.c; on in every build.py build; env DUELL_VELO=0 turns it off) */
 #endif
 #ifndef DUELL_VELO_CAPTURE
 #define DUELL_VELO_CAPTURE 0     /* DUELL developer build ONLY (tools/build.py: env DUELL_VELO_CAPTURE=1 with FELUCCA_CDC=1; never with --release): the raw key readings over the USB serial console (velocap.h, velocap.c, docs/VELO_CSV.md) */

@@ -255,7 +255,7 @@ static __attribute__((noinline)) void px_modal_exciter(px_modal_blk_t *B, px_mod
     if (!bow && !M->trig && !(M->e1 | M->e2))            /* at rest (a struck note once the strike has rung out): px_modal_run does not read the rest */
         return;
     /* exciter low-pass: cutoff = min(f 2^((b (2 - b) - 0.5) range / 12), 0.499). from the key's BRIT, not from b (the velocity's accent): a resonant low-pass swept across the modes
-     * (and the strike's 1 / cut) made the level fall as the velocity rose, by up to 4 dB and more (VELOCITY_AFTERTOUCH_V1.md 10) */
+     * (and the strike's 1 / cut) made the level fall as the velocity rose, by up to 4 dB and more */
     ex = (int32_t)(((int64_t)px_m(brightness, 131072 - brightness, 16) - 32768) * (bow ? 36 : 60) / 12);   /* octaves, Q16 */
     fr = ((uint64_t)f0c * (bow ? 4u : 2u) * px_exp2(ex)) >> 16;
     cut = fr > 2143260078u ? 2143260078u : fr < 65536u ? 65536u : (uint32_t)fr;

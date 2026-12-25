@@ -245,7 +245,7 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 #define PS_STEP_N 9u                             /* patslot.c PS_STEP */
 #define AK_STEP_N 7u                             /* PT_VER 4: a step in the AK block: ps_pack_step's bytes 0..5 and 8 (6 and 7, a drum lane, are always 0: left out) */
 #define AK_VMAX 8u                               /* the AK block's fifteen values at the bits of their ranges (64 bits; pt_limits_ok) */
-/* the worst record (PT_VER 4, measured on every engine's ranges, ROLL_CHAIN_CHANGE.md): PT_VMAX_SEQ the Original's values when the AK block carries its
+/* the worst record (PT_VER 4, measured on every engine's ranges): PT_VMAX_SEQ the Original's values when the AK block carries its
  * fifteen (the worst engine: 827 bits, every value off its default), PT_VMAX all of them but the MIXER LEVEL (891 bits). AK_WORST is a block with all its
  * values and all sixteen steps (u16 length, g, ordinal bitmap, values, step map, steps); PT_W_SEQ a record that carries it with an FM6 patch and End B at
  * its biggest (MBV_MAX: every value the morph moves differs, the marks, the FM6 bytes) and no pattern of its own (the block's steps are it); PT_W_PLAIN one
@@ -263,9 +263,9 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values cl
 _Static_assert(PT_CAP + ST_PAYLOAD_OFF == ST_PAYLOAD_END && PT_CAP <= ST_PAYLOAD_MAX, "a patch chunk is one storage object whose payload ends at 0xF00");
 #endif
 _Static_assert(PT_WORST == 579u + TIDE_MBV_FMT_N && PT_K == 6u && PT_WORST * PT_K + PT_HDR <= PT_CAP && PT_MAX == 150u && PT_MAX <= UP_SLOTS && AK_WORST <= AK_MAX, "the store's limit: 6 records of the worst size fit a chunk; b12: 25 chunks, 150 records for the 192 slots");
-_Static_assert(TIDE_PT_NOLD * PT_K == 126u && (PT_NCH - TIDE_PT_NOLD) * PT_K == 24u, "b12: the two rooms, 126 records for slots 1..128 and 24 for 129..175 (editor duellbackup.js PATCH_CAP_*)");
+_Static_assert(TIDE_PT_NOLD * PT_K == 126u && (PT_NCH - TIDE_PT_NOLD) * PT_K == 24u, "b12: the two rooms, 126 records for slots 1..128 and 24 for 129..192 (editor duellbackup.js PATCH_CAP_*)");
 _Static_assert(UP_SLOTS <= UP_VSLOTS && UP_SLOTS <= 255u && TIDE_PT_NOLD < PT_NCH, "b12: a slot per place (the record's slot byte, pt_dir; UP_SLOTS itself is pt_write's 'no slot to cut'); the shipped"
-               " list has exactly 175 places (patch_test), a test list with more (xvalues' extra sound) has read-only places past the slots, as before b12");
+               " list has exactly 192 places (patch_test), a test list with more (xvalues' extra sound) has read-only places past the slots, as before b12");
 _Static_assert(PT_NCH == TIDE_PT_NCH, "pt_obj, the erase list (erase_data.c), the backup (editor_backup.c)");   /* TIDE hook (21: chunk 21 is left to the earlier TIDE builds' settings record) */
 _Static_assert(PT_FIX + PT_VB + PT_VMAX + MBV_MAX + 32u + UPF_PK + AK_MAX <= 768u, "pt_enc holds a record");
 _Static_assert(EXT_P_LEN <= PT_VB * 8u && P_COUNT < 255u, "the values' bitmap holds every wide id");
@@ -1101,7 +1101,7 @@ static uint32_t up_cat(uint32_t k)             /* a used slot's category (an unu
 static int up_put(uint32_t k, const up_rec_t *r);
 #include "up_fm6.c"                            /* an FM6 sound's patch in its record */
 #include "fm6_vbank.c"                         /* FM6's voice bank (SLOT B1..B32) */
-#include "patslot.c"                           /* DUELL: the pattern slots P1..P16 (SAVE > PATTERNS) */
+#include "patslot.c"                           /* DUELL: the pattern slots P01..P32 (SAVE > PATTERNS) */
 #include "wtab.c"                              /* the user wavetables USR1..USR3 (eng_wave.c reads them) */
 
 static void pt_boot(void)                      /* the directory from the chunks in flash (a power-on's RAM: all gone before) */
@@ -1385,7 +1385,7 @@ static void up_ldv_rec(const track_t *t, uint8_t *bv)
     morph_ldv = t->user && t->user <= UP_SLOTS ? up_ldv(t->user - 1u, bv) : 0;
 }
 
-/* a saved sound's record holds a pattern (not listed by SAVE > PATTERNS, its list is the sixteen slots: the tests ask) */
+/* a saved sound's record holds a pattern (not listed by SAVE > PATTERNS, its list is the pattern slots: the tests ask) */
 __attribute__((unused)) static int up_has_pat(uint32_t k) { return up_used(k) && !up_pat_empty(up_rec(k)); }
 
 /* the engine a record's sound plays on (a retired engine's record: itself, the silent placeholder) */

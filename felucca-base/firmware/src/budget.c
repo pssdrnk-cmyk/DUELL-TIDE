@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL NOTES budget (docs/CPU_PLAN.md section 5, MIXSPLIT job 4; the API and the units: budget.h). The number of notes each part may play at
+/* DUELL NOTES budget (MIXSPLIT job 4; the API and the units: budget.h). The number of notes each part may play at
  * once, from what is switched on in the settings, so that every note the budget allows can sound together without the audio running out of
  * time: the idle mix + the sends and master stages + each part's own stages + the voices of both parts <= BUDGET_LIMIT of the time budget.
  *
@@ -10,7 +10,7 @@
  * makes the numbers depend on the settings only, not on the order of the calls, on what plays or on a half-solved other number, and switching an item on
  * can only lower them (an earlier version that gave the cheaper part the leftover notes raised one part's number when the other got dearer). A part that
  * is muted costs nothing. Never below 1 a part.
- * THE TWO-CORE RULE (release_drafts/TWO_CORE_DESIGN.md 3.4): while core 1 plays a part (bd_two_now), each part has its own core and its number
+ * THE TWO-CORE RULE: while core 1 plays a part (bd_two_now), each part has its own core and its number
  * no longer depends on the other part: notes(part) = floor((limit - global - this part's stages) / this part's cost) (the hand-over BUDGET_HO is not charged). The globals are counted on BOTH cores:
  * core 0 runs them after it has waited for core 1's part (fx.c mix_block: post, part 1, wait, gather, sends, master), so they are on core 1's path too. The moment core 1
  * pauses or stops, the one-core numbers (bnotes1, always worked out) are in force again (voice.c trk_nvoice reads them while bd_one_now is set by the runner, which fades
@@ -97,7 +97,7 @@ static const uint8_t BD_INS[] = {0, 69, 65, 65, 70, 52, 68, 62, 65, 75, 88};   /
 #define BD_LFO 5u               /* an LFO that a slot reads (lin: under 5; LFO 1 / LFO 2) */
 #define BD_ARP 18u              /* the arp's own step work a part (bench scene fixed, STEREO / DUEL: 36 for two parts) */
 /* the mix with nothing playing, by MODE [0 STEREO and LAYER, 1 DUEL]: BD_IDLE is the mix with SENDS OFF (bench idle 455 less bench bus/STEREO/nothing_fed 221;
- * DUEL: CPU_PLAN section 1, 21.7 % less the bench's 492), then the buses (bench bus/<MODE>/<row>: the whole bus section against SENDS OFF with only that effect fed;
+ * DUEL: 21.7 % less the bench's 492), then the buses (bench bus/<MODE>/<row>: the whole bus section against SENDS OFF with only that effect fed;
  * the delay and the reverb run whenever SENDS is ON, the chorus only while some part sends to it) */
 /* (measured on the 1.1 sources, tests/cpu_bench.c and tests/poly_calib.c: idle with the power-on sends 501 STEREO, 745 DUEL, less the bus row) */
 static const uint16_t BD_IDLE[2] = {317, 319};                                 /* COST-CAL (OK: one run spreads 21 %), rounded up */

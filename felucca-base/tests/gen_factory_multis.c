@@ -4,7 +4,7 @@
  * (set_engine_of + apply_preset_to: its values, End B seed and AMOUNT), then the multi's own per-part settings (the mix, the sends,
  * HOLD, chord keys, a matrix route, the arp and its SEQUENCER pattern, the insert, EQ and ducker), the globals (tempo, chorus, delay,
  * reverb), the MODE, XFADE and SPLIT (item 157: no BALANCE; the record's spare byte is 0), saved by multi.c's packer (project_save_as) and read back from the store. The table is
- * tools/factory_multis.py's; run that tool (`build`), which writes the C table, compiles and runs this. The recipes: DUELL/SOUND_RECIPES.md, chapter 7.
+ * tools/factory_multis.py's; run that tool (`build`), which writes the C table, compiles and runs this.
  *   build/host/gen_factory_multis build tools/factory_multis    writes the built slots' Mnn.bin (tools/factory_multis.py build does it)
  *   build/host/gen_factory_multis dump [SLOT ..]                 what the factory multis of the generated header hold (default: all)
  *   build/host/gen_factory_multis loud                           the loudness of the factory multis (needs the header regenerated with them)

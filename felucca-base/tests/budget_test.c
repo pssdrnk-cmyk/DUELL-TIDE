@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL NOTES budget (firmware/src/budget.c; docs/CPU_PLAN.md section 5; host_tests.sh "budget"). No instruction counter is needed: the model is
+/* DUELL NOTES budget (firmware/src/budget.c; host_tests.sh "budget"). No instruction counter is needed: the model is
  * checked against the figures of tests/cost_cal.txt (DUELL 1.1 item 116: COST-CAL, measured on the unit) and, for the rows not re-measured (the master stages, the worst-case
  * scene), tests/bench_baseline.txt (the bench's Mac run), so it runs on any host.
  *   (a) MODEL    the cost table reproduces the bench rows within 5 %: one voice of each engine, each INSERT type, SAT, EQ, DUCK, each bus effect in STEREO and
  *                DUEL, the master stages; the worst-case scene of each MODE: its fixed part within 5 %, the totals at 1 + 1 and 4 + 4 notes never below the bench
  *                (the model errs high: a first voice costs more than the following ones) and within 12 % over it
- *   (b) FACTORY  the 16 factory multis as loaded: each part's NOTES, what limits it, the VOICE CAP of 0.2.11 beside it (printed; the old cap must not be
+ *   (b) FACTORY  the factory multis as loaded: each part's NOTES, what limits it, the VOICE CAP of 0.2.11 beside it (printed; the old cap must not be
  *                stricter in a way that matters: reported, the stricter one holds in voice.c)
- *   (c) MONOTONE switching on an INSERT, a 24 dB slope, SAT, an EQ band, the ducker or a heavier send effect never raises that part's number (the 16 multis and
+ *   (c) MONOTONE switching on an INSERT, a 24 dB slope, SAT, an EQ band, the ducker or a heavier send effect never raises that part's number (the factory multis and
  *                5000 random settings)
  *   (d) STEAL    12 note-ons on a part whose budget is 4: at most 4 voices at any block, and the largest sample step at a steal within 1.5 x the calm before it
  *                (the limit of regress.c's steal-fade check); also with the budget worked out from settings (budget_poll)
@@ -1051,7 +1051,7 @@ static void t_loaded(void)
             tide_count(&b, tide_n, &tide_parts, &tide_valley);
             nl++;
         }
-    for (s = 1; s <= MU_SLOTS; s++) {                   /* and the 16 factory multis (MODE RECALL; the reference hash: M17, M18 are in the other sweeps here) */
+    for (s = 1; s <= MU_SLOTS; s++) {                   /* and the factory multis (MODE RECALL) */
         load_multi(s - 1u);
         spin(40);                                       /* (the parts' engines settle: before that the morph is stale and not charged at all) */
         nm += (mph[0].nid || mph[0].fnid) && (mph[1].nid || mph[1].fnid) && !morph_stale(&trk[0], &mph[0]) && !morph_stale(&trk[1], &mph[1]);

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* b9 musical rules probe (work/b9/MUSICAL_RULES_B9.md rules 6, 7, 8, 9) for one factory multi, in this process (no fork; run it once a case):
+/* b9 musical rules probe (the b9 rules 6, 7, 8, 9) for one factory multi, in this process (no fork; run it once a case):
  *   b9_rules_probe SLOT CASE
  *   CASE a   End A  (both MORPH faders 0), PLAY / the arps' chord held, 10 s, 2..10 s measured
  *        m   the middle (faders 63)

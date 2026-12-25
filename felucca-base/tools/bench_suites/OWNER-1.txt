@@ -1,5 +1,5 @@
-# OWNER-1: the owner's manual test list (release_drafts/RAM1_GUIDE.md) as a bench suite, stage 1 of the automated bench suite
-# (release_drafts/BENCH_SUITE_DESIGN.md 5.2; the format: tools/bench_run.py --help). About 9 minutes without the two soaks, about 29 with them (settling included).
+# OWNER-1: the owner's manual test list as a bench suite, stage 1 of the automated bench suite
+# (the format: tools/bench_run.py --help). About 9 minutes without the two soaks, about 29 with them (settling included).
 # Notes: C4 = 60; channel 1 is part 1, channel 2 part 2. Patch names are checked on the unit: a wrong name SKIPS the test and says why.
 suite OWNER-1
 
@@ -74,7 +74,7 @@ tail 4
 measure 1.0 10.0
 expect exact
 
-# ---- two patches of every engine (RAM1_GUIDE.md), part 1, STEREO: one note, a chord, MORPH while held, aftertouch, release, tail
+# ---- two patches of every engine, part 1, STEREO: one note, a chord, MORPH while held, aftertouch, release, tail
 test ANALOG-3  ANALOG #3 LADDER BASS
 mode STEREO
 load patch 1 #3 "LADDER BASS"

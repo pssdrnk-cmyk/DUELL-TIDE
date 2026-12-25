@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The BOX GRID (DUELL/release_drafts/LAYOUT_IMPLEMENTATION_PLAN.md block D; the pictures PERFORM_NEW_LAYOUT_V4.png and
+/* The BOX GRID (the pictures PERFORM_NEW_LAYOUT_V4.png and
  * QUICK_SEQ_NEW_LAYOUT.png). One function for the PERFORM page's 16 effects (4 x 4) and the QUICK SEQ layer's 8 tools (4 x 2), drawn into the big
  * area of the area page (template 9, grid_on 16: ui_draw.c area_rect). Included by ui_layer.c after its cell states (LS_OFF, LS_HELD, LS_WAIT,
  * LS_DIM) and after ui_draw.c (area_rect, the faces, the theme colours).

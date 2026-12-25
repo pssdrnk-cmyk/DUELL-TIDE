@@ -376,7 +376,7 @@ static int32_t menu_document(int32_t y, int draw)
         }
         cv_text(6, y + 112, &AF_S, "USB", T_MID);                /* the link (INFO's USB row): OFF, WAIT, BUS, ENUM or MIDI */
         cv_text(34, y + 112, &AF_S, (const char *const[5]){"OFF", "WAIT", "BUS", "ENUM", "MIDI"}[info_usb()], vt(T_THEME, T_BG));
-        if (ovl_lite)                                   /* the overload guard is engaged (fx.c ovl_step: RANDOM / OCT UP as the plain delay) */
+        if (ovl_lite)                                   /* the overload guard is engaged (audio.c ease_set: RANDOM / OCT UP as the plain delay) */
             cv_text_r(222, y + 112, &AF_S, "LIGHT FX", col, T_BG);
         {   /* which core is working, in full words (two lines when it is one core with the second off) */
             const char *l2, *l1 = about_cores(&l2);
@@ -692,7 +692,7 @@ static void test_reset(void)                           /* K4: peak hold, missed 
     cpuh.armed = 1;
     test_t = fm1_ms ? fm1_ms : 1u;
 }
-static uint8_t test_pick = 0xFFu;                      /* K3's multi (0..15): the last one stepped to or loaded */
+static uint8_t test_pick = 0xFFu;                      /* K3's multi: the last one stepped to or loaded */
 static uint32_t test_slot(void)                        /* the multi K3 shows: the pick, else the one the music came from, else the first used */
 {
     uint32_t k;

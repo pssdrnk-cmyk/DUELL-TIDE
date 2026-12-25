@@ -24,7 +24,7 @@ typedef struct {                                        /* one voice's filter 2 
     uint8_t ty, oty, fade, par, dv, lk, lg, dk;         /* TYPE run last block, the outgoing; fade blocks left; ROUTE weight 0..8; DRIVE; LINK; its glide's blocks left; what dry holds */
     int8_t bv;                                          /* BLEND of the last block */
     uint8_t byp;                                        /* BYPASS: the TWIN FILTER was bypassed last block */
-    uint16_t dcp;                                       /* DRIVE's level factor for dv (F2_COMP's law), 0 = not worked out */
+    uint16_t dcp;                                       /* DRIVE's level factor for dv (f2_comp's law), 0 = not worked out */
 } f2s_t;
 static f2s_t f2s[NLIVE][NVOICE];   /* 72 B a voice, 1,152 B: ordinary RAM (.bss), not the pool (pool-tail rule: wave 5; it was in the pool in waves 3 and 4) */
 static inline f2s_t *f2_st(const track_t *t, const voice_t *v) { return &f2s[PART_OF(t)][(uint32_t)(v - t->v)]; }

@@ -438,7 +438,7 @@ static uint32_t badge_lit(void)
 /* HEADER (HEADER_MORPH_MARKER_V1.png, the CAPSULE): on a PART page part 1's capsule [number | letter] stands top left, part 2's top right,
  * 4 px from the screen's side and top, full capsules (all four corners round); the number cell is filled in the part's colour (the other part's grey), the letter (A or B: the morph end the part's knobs
  * edit) and the AVAILABLE VOICES number are plain text on the dim part. The cells have fixed widths, so only the letter and the number ever change. The page title stands centred between them, on
- * their baseline; no line, no bar. DUEL shows both capsules, STEREO and LAYER one number in both capsules: the selected part's own (UT_CAP_VOICES_OWN 1: each its own). A GLOBAL page (screen_global: GLO, SCALE, MODE, SAVE, MENU, the
+ * their baseline; no line, no bar. DUEL shows both capsules, STEREO and LAYER one number in both capsules: the selected part's own. A GLOBAL page (screen_global: GLO, SCALE, MODE, SAVE, MENU, the
  * guide, UPDATE MODE) shows NO capsule: its title centred in the gradient of the two part colours with the gradient rule under it. The battery is in the footer (draw_foot). */
 #define CAP_X UT_CAP_X                                 /* (the numbers are ui_tokens.h's: measured on FINAL_V1_01_morph.png: 37 x 16, radius 5, cells 12 / 12 / 13) */
 #define CAP_Y UT_CAP_Y
@@ -618,9 +618,9 @@ static void k2_pill(int32_t x, const char *s, uint16_t edge, uint16_t fill, uint
 }
 #endif
 /* AUTO TIDE's loop dots: while PLAY runs, a 5 px dot a bar of each part's loop beside its capsule (part 1's
- * from 4 px right of its capsule, part 2's ending 4 px left of its own, on the capsules' middle row), the bar playing in the part's colour, the others dim (take_text's maths:
+ * from 4 px right of its capsule, part 2's ending 4 px left of its own, on the capsules' middle row), the bar playing in the part's colour, the others dim (
  * the part's grid, its loop's length); none for a loop shorter than a bar or longer than 8. draw_head draws the header again each beat while they show.
- * On every part page, playing or stopped. Stopped: the loop's full length (a stretch ends at PLAY: tide_poly_start),
+ * On every part page, playing or stopped. Stopped: the loop's full length,
  * the bar PLAY starts from (the first) lit, the others dim */
 static uint32_t head_dot_len(uint32_t k)               /* the loop's length the dots show: the one playing, or stopped the whole loop */
 {
@@ -858,9 +858,9 @@ static uint8_t grid_mot;                               /* the next grid card's p
 static uint8_t cell_n, cell_at[4] = {0xFFu, 0xFFu, 0xFFu, 0xFFu}, cell_seg_n, cell_seg_i;
 #define CELLS_ON (grid_on == 14 || grid_on == 15)       /* the cells of template 8, also on the ENGINE page of NOISE / GROUND (grid_on 15: K1 is the engine row, the cards K2 .. K4 are cells) */
 #define ENG_LIST_ON (grid_on == 15 && ui.hot_t && ui.hot_col == 0u)   /* K1 turning on that page: the engine list in the top cell's place (ui_graph.c draw_graph) */
-/* TEMPLATE 9, the AREA page (grid_on 16, ui_tokens.h UT_A_*; LAYOUT_IMPLEMENTATION_PLAN.md block A): knob 1 is a LINE (no card) on rows 27 .. 47, the page's picture is drawn into the big area (area_rect),
- * knobs 2 .. 4 are cards in ONE card row. area_cols: 3 (columns of 76) or 2 (columns of 118); area_two: a card label of this page needs two lines, so every card of the page starts one label line higher
- * (FIRMWARE_CHANGE_LIST section C). Both are set by area_plan (ui_draw_page, before the frame is drawn) and, for the QUICK SEQ layer, by ui_draw_page's layer choice; a change of either draws the page whole.
+/* TEMPLATE 9, the AREA page (grid_on 16, ui_tokens.h UT_A_*): knob 1 is a LINE (no card) on rows 27 .. 47, the page's picture is drawn into the big area (area_rect),
+ * knobs 2 .. 4 are cards in ONE card row. area_cols: 3 (columns of 76) or 2 (columns of 118); area_two: a card label of this page needs two lines, so every card of the page starts one label line higher.
+ * Both are set by area_plan (ui_draw_page, before the frame is drawn) and, for the QUICK SEQ layer, by ui_draw_page's layer choice; a change of either draws the page whole.
  * The ENGINE page (grid_on 5) keeps its K1 row and its picture but uses the same card row, always three columns. */
 #define AREA_ON (grid_on == 16)
 #define AREA_ROW_ON (grid_on == 16 || grid_on == 5)   /* the pages whose knobs 2 .. 4 are cards of the area card row */
@@ -1764,7 +1764,7 @@ static void draw_column_hide(uint32_t c)
     card_hide_next = 1;
     draw_column(c, "", "", "", T_THEME, -1, ICON_NONE);
 }
-/* The TWIN FILTER's hide-inert rules (cloud job H, FILTER_PAGES_PROPOSAL 5.2): TYPE OFF: filter 2 does nothing, so its TYPE card is the only one that shows (LINK, CUTOFF 2, RES 2, DRIVE, BLEND, ROUTE and the
+/* The TWIN FILTER's hide-inert rules (cloud job H): TYPE OFF: filter 2 does nothing, so its TYPE card is the only one that shows (LINK, CUTOFF 2, RES 2, DRIVE, BLEND, ROUTE and the
  * four amounts have nothing to act on); COMB: LINK (the comb follows the key by itself) and KEY TRACK hide. A value of 0 never hides; filter 1's cards never hide */
 static int twin_card_hidden(const track_t *t, const int16_t *vp)
 {
@@ -2408,7 +2408,7 @@ static uint32_t knob_slot(const page_t *pg, uint32_t k)
 }
 /* the CELL pages (TEMPLATE 8, grid_on 14): the pages with no picture of their own, the graph GR_NONE: CHORUS + STEREO, DELAY 1/2, DELAY 2/2, REVERB, SHIMMER, DUCK 1/2,
  * DUCK 2/2, VOICE 1/2, VOICE 2/2, EDIT 1, EDIT 2. Not EDIT 1 / EDIT 2 of WHEEL and FM6: they keep their picture (ui_graph.c draw_graph, the drawbars and the operator chart).
- * ARP 3/3 is a CELL page now (LAYOUT_IMPLEMENTATION_PLAN.md block E, ARP_3of3_new_layout.png: one wide cell, TARGET; there is no live output scope). TEMPO too: K1 CLOCK a choice cell, TEMPO and SWING value cells, TAP its own card (no bar) */
+ * ARP 3/3 is a CELL page now (one wide cell, TARGET; there is no live output scope). TEMPO too: K1 CLOCK a choice cell, TEMPO and SWING value cells, TAP its own card (no bar) */
 static int cells_page(const page_t *pg)
 {
     uint32_t e = TSEL->eng_req % NENGINES;
@@ -2452,7 +2452,7 @@ static int cells_plan(const page_t *pg)
         cell_at[c] = at[c];
     return moved;
 }
-/* TEMPLATE 9 (grid_on 16, LAYOUT_IMPLEMENTATION_PLAN.md block C): the AREA pages, knob 1 a line, the big area for the page's picture, knobs 2 .. 4 in the card row: ARP 1/3, ARP 2/3, PARAMETER LOCKS,
+/* TEMPLATE 9 (grid_on 16): the AREA pages, knob 1 a line, the big area for the page's picture, knobs 2 .. 4 in the card row: ARP 1/3, ARP 2/3, PARAMETER LOCKS,
  * SEQUENCER (its roll in the area), GLOBAL SCALE, CHORD, PATCHES, MULTIS, PATTERNS (PERFORM and the QUICK SEQ layer are chosen by ui_draw_page: PERFORM through perf_pg, the layer through `want`) */
 static int area_page(const page_t *pg)
 {
@@ -2903,7 +2903,7 @@ static void cols_pats(void)
     draw_act_column(2, "SAVE", T_THEME, ICON_AUTO);   /* (SAVE is knob 3) */
     draw_column_hide(3);
 }
-/* MULTI: SLOT M01..M16, then LOAD SAVE (GO buttons) */
+/* MULTI: SLOT M01..M27, then LOAD SAVE (GO buttons) */
 static void cols_slots(char *val)
 {
     uint32_t k = (uint32_t)(song.g[G_SLOT] - 1) % MU_SHOWN;

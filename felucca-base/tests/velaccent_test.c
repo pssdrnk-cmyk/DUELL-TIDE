@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 1.1: the velocity ACCENT LIFT is smooth and loudness never falls as velocity rises (release_drafts/VELOCITY_AFTERTOUCH_V1.md). Before, a velocity
+/* DUELL 1.1: the velocity ACCENT LIFT is smooth and loudness never falls as velocity rises. Before, a velocity
  * above 110 added the envelope x 24 >> 7 to the filter at once (a step at 111): 24 of 127 sounds got QUIETER there, by up to 5.2 dB. Causes and fixes:
  * core.h (accent_lift, accent_dir_*): the lift now ramps from 0 at 110 to 24 at 127, and a filter opens the way its MODE / TYPE opens (LP up, HP down, BP none);
  * eng_noise.c: the make-up gain no longer follows the lifted cutoff; eng_phys.c: the lift

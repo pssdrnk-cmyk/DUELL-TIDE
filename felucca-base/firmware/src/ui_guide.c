@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* the first-start GUIDE (SPEC "First-start guide"; docs/GUIDE_PLAN.md). Included at the end of ui_layer.c.
+/* the first-start GUIDE (SPEC "First-start guide"). Included at the end of ui_layer.c.
  *   WHEN       once, after the power-on splash, while the settings bit "guide seen" (ui.c PREF_GUIDE_SEEN, bit 5 of [15][24]) is clear: a
  *              new unit, a flash erase, and any settings record of an older build (the bit was never written before), so an update
  *              shows it once too. The splash then stays GUIDE_SPLASH_MS longer (ui_draw.c splash_draw). Leaving it, or finishing it,

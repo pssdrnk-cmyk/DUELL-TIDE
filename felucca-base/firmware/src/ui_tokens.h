@@ -94,7 +94,7 @@
 #define UT_CARD_PAD 6           /* left edge of the dot, the value and the bar; also the room kept free at the right */
 #define UT_CARD_LBL_BASE 20     /* rel: the label's and the dot's baseline */
 #define UT_CARD_LBL_DX 15       /* label pen = dot x + this (11 px dot + 4) */
-#define UT_CARD_LBL_PAD_R 4     /* the room a label may use ends this far from the card's right edge (room 91 px: a label wider than that is cut by the card's edge, see ui_draw.c card_t1_paint) */
+#define UT_CARD_LBL_PAD_R 4     /* the room a label may use ends this far from the card's right edge (room 91 px: a label wider than that is cut by the card's edge, see ui_draw.c card_paint) */
 #define UT_CARD_VAL_BASE 42     /* rel: every value's baseline (and its unit's) */
 #define UT_CARD_VAL2_BASE1 35   /* rel: the two lines of a two-line value (no bar then) */
 #define UT_CARD_VAL2_BASE2 50
@@ -280,7 +280,7 @@
 #define UT_T6_G_HT 16           /* heading baseline -> its first sentence line's baseline */
 #define UT_T6_G_LINE 16         /* sentence line pitch */
 #define UT_T6_G_TH 26           /* a sentence's last baseline -> the next heading's baseline */
-/* MODE (live page): its list rows keep their place (ui_graph.c graph_mode); the picked row takes the same fill and corners */
+/* MODE (live page): its list rows keep their place; the picked row takes the same fill and corners */
 
 /* ---- TEMPLATE 7, the STEP sequencer page (FINAL_V1_07_sequencer; final_pages.py page_step / roll_draw2) ----
  * The roll card: x 3 .. 236, rows 27 .. 173 (hard corners). Inside: 17 semitone rows of UT_T7_RH px from row UT_T7_Y0 (the highest on top), the step columns from x UT_T7_X0, 12 px each, the keyboard strip at UT_T7_KX
@@ -351,7 +351,7 @@
 #define UT_T8E_H 79
 #define UT_T8E_DY 83
 
-/* ---- TEMPLATE 9, the AREA page (grid_on 16; LAYOUT_IMPLEMENTATION_PLAN.md block A; the pictures NEW_LAYOUT_SHEET_V2, SCALE_CHORD_NEW_LAYOUT_V3, CHORD_NEW_LAYOUT_V5,
+/* ---- TEMPLATE 9, the AREA page (grid_on 16; the pictures NEW_LAYOUT_SHEET_V2, SCALE_CHORD_NEW_LAYOUT_V3, CHORD_NEW_LAYOUT_V5,
  * PERFORM_NEW_LAYOUT_V4, QUICK_SEQ_NEW_LAYOUT, PATCHES_MULTIS_NEW_LAYOUT_V3, PATTERNS_NEW_LAYOUT; 240 x 240, 1 px = 1 px, rows measured by counting lit pixel rows, about 1 px error; screen rows unless "rel" = inside its card) ----
  * Three parts under the header: the LINE for knob 1 (no card: the numbered dot, the label, the value, its unit and an optional text after it, all on one baseline, left aligned), the big AREA (the page's picture code
  * draws into it: ui_draw.c area_rect), and ONE card row (the LOWER row of the pictures, label 171, value 197, line 205 .. 207, on every area page and on the ENGINE page) of 1 to 3 cards in

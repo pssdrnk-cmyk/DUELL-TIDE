@@ -84,7 +84,7 @@ SOUNDS = [
          }),
     # b13-acid (2026-11-15, owner: "make the acid real"): was SQUELCH (a plain SAW: the 303 path never ran in the sound itself). The classic Chicago saw 303 on WAVE ACID:
     # one oscillator into ACID's diode ladder (voice.c acid_lad; b18: CUT 37 and E2FLT 26 put its harmonics within 2.5 dB of Open303's at the same 303 knobs), RES 90 (~70 %), ENV MOD ~50 %, filter decay tau ~270 ms
-    # (E2DEC 98), 3 ms envelope attack, flat amp, short release, LEGATO + glide for the slides, dry (the echo comes from the multi). Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking; work/b13/acid/NOTES.md.
+    # (E2DEC 98), 3 ms envelope attack, flat amp, short release, LEGATO + glide for the slides, dry (the echo comes from the multi). Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking.
     # End B is the hand on the knobs: cutoff, resonance, env mod and decay up (the "Acid Tracks" ride).
     dict(engine='ANALOG', idx=4, name='SAW 303', cat='ACID', lcat='BASS', bseed=57877,  # #5 (b13-acid: was SQUELCH; the name keeps every browse number)
          p={
@@ -94,7 +94,7 @@ SOUNDS = [
          },
          bend={'FREEA': 51, 'FREEB': 104, 'E2FLT': 32, 'E2DEC': 108}),
     # b13-acid (2026-11-15): was TIDAL SUB (a sine sub, no filter envelope). The deep, rubbery square 303 on WAVE ACSQ (Plastikman / hypnotic acid): the 303 square (eng_analog.c osc_acsq) into
-    # ACID's diode ladder resting low (b18: CUT 34, within 2.5 dB of Open303's square), RES 84, little env mod (E2FLT 20, a 303 at ~35 %), the shortest decay (E2DEC 94 = tau 200 ms, the 303's minimum), flat amp, LEGATO + glide, dry. Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking; work/b13/acid/NOTES.md.
+    # ACID's diode ladder resting low (b18: CUT 34, within 2.5 dB of Open303's square), RES 84, little env mod (E2FLT 20, a 303 at ~35 %), the shortest decay (E2DEC 94 = tau 200 ms, the 303's minimum), flat amp, LEGATO + glide, dry. Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking.
     # End B: cutoff, env mod and decay up (MORPH); TIDE rolls it from seed 19222 (x1.6 brighter, +1.2 dB, inside the audit's window).
     dict(engine='ANALOG', idx=1, name='SQUARE 303', cat='ACID', lcat='BASS', bseed=19222,  # #6 (b13-acid: was TIDAL SUB; the name keeps every browse number)
          p={
@@ -373,7 +373,7 @@ SOUNDS = [
          }),
     # b13-acid (2026-11-15): was RAZORWIRE (a sync lead, one of four flat ANALOG leads). The screaming saw 303 (the Hardfloor / Josh Wink squelch): WAVE ACID, RES 118 (near the top,
     # never self-oscillating), ENV MOD at the 303's maximum (E2FLT 40; b18: CUT 34 on ACID's diode ladder, within 2 dB of Open303 dry), a little drive into the filter (DRV 24) and an overdrive after it (DIST 45: the pedal), decay tau ~300 ms,
-    # flat amp, LEGATO + glide. Played where it sounds (TRANS 0): a 303 line an octave over the bass. Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking; work/b13/acid/NOTES.md. End B (TIDE rolls it from the seed): seed 45205, the one that opens it (x1.3 brighter, -1.2 dB) inside the audit's window.
+    # flat amp, LEGATO + glide. Played where it sounds (TRANS 0): a 303 line an octave over the bass. Open303 (Robin Schmidt, MIT) as ported in fm1-x0x bass303.c: cutoff knob 314 .. 2394 Hz, ENV MOD sweep 0.8 .. 4.6 octaves (Open303's measured mapping), filter decay a time constant of 200 .. 2000 ms, accent = the shortest decay, amp flat (tau 1230 ms), 1 ms release; no key tracking. End B (TIDE rolls it from the seed): seed 45205, the one that opens it (x1.3 brighter, -1.2 dB) inside the audit's window.
     dict(engine='ANALOG', idx=6, name='SCREAM 303', cat='ACID', lcat='LEAD', bseed=45205,  # #27 (b13-acid: was RAZORWIRE; the name keeps every browse number)
          p={
             'ATK': 15, 'DEC': 110, 'SUS': 110, 'REL': 28, 'KTRK': 0, 'DIST': 45, 'DLY': 35, 'VOICE': 2, 'GLIDE': 61, 'GLMODE': 1,
@@ -2181,7 +2181,7 @@ SOUNDS = [
          bend={
             'LRATE': 44, 'DLY': 90, 'FREEA': 58, 'FREEB': 72, 'FREEC': 44, 'M1AMT': 24, 'IA': 50, 'E8': 12,
          }),
-    # ACID library (b18): three more 303s beside SAW 303, SQUARE 303 and SCREAM 303 (work/research/acid-2026-11-27/RESEARCH_303.md: the 303 gives the squelch,
+    # ACID library (b18): three more 303s beside SAW 303, SQUARE 303 and SCREAM 303 (research on the 303: the 303 gives the squelch,
     # an overdrive after it the loudness and grit, the player's slow ride of cutoff, env mod and decay the arc). All WAVE ACID / ACSQ: the diode ladder, the accent
     # sweep and level, the RC slide; one voice, LEGATO + glide, flat amp, short release, dry (the echo comes from the multi). End B is the knob ride; TIDE rolls each
     # from its seed (the sound audit's search: one that opens it, x1.5 .. x1.8 brighter, within 0.6 dB).

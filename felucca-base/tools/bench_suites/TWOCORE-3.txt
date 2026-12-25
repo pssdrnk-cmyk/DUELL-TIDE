@@ -1,4 +1,4 @@
-# TWOCORE-3: the BENCHT4 suite (release_drafts/BENCH_TWOCORE4.md). About 8 minutes: the three scenes once each with the BENCHT4 defaults, and the heavy scene once more with BENCHT3's
+# TWOCORE-3: the BENCHT4 suite. About 8 minutes: the three scenes once each with the BENCHT4 defaults, and the heavy scene once more with BENCHT3's
 # run and window pause rules switched on, for contrast.
 # BENCHT4's rule ("pause only for real faults"): the jobs pause for a fault (a wrong answer, a refused job, no answer, a crash), for a job that did not finish by its wait limit
 # (a silent block), and for a run of 4 late blocks (core 1 not picking up jobs). A very late block whose job finished by the wait limit NEVER pauses, however many in a row or in a

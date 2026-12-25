@@ -5,13 +5,13 @@
  * both random variations of the Original rolled with ONE percentage AMOUNT; the fader blends A .. B.
  * ROLL CHAINED: the player's ROLL of an end starts from the
  * sound that end has now (the result of its previous roll), so repeated rolls wander further; AMOUNT is the size of one step. Zero / off locks are those of
- * the saved patch (the Original); the tags' limits and the loudness windows stay measured against the Original (morph_roll_step; ROLL_CHAIN_CHANGE.md in
- * DUELL/release_drafts). A sound's saved or factory End B, a SAVE's re-make and the settings' fresh B still roll once from the Original (morph_roll_cfg).
+ * the saved patch (the Original); the tags' limits and the loudness windows stay measured against the Original (morph_roll_step).
+ * A sound's saved or factory End B, a SAVE's re-make and the settings' fresh B still roll once from the Original (morph_roll_cfg).
  *
  * SMART rules: a smooth value rolls also from 0 (no wake-up coin); a matrix amount rolls only when it is not 0 (WILD wakes zeros); never rolled: switches and
  * choices, whole-semitone pitch (WILD only), the LFO LEVELs, WAVE's SPECTRAL and the five stored values with no card and no sound (T_GONE); pitch that is not whole semitones rolls (
  * PHYSICAL BOW, WAVE DETUNE, the ANALOG SYNC interval); GLIDE only with the PITCH switch on, the ARP gate only with the ARP switch on (both OFF by default: morph.cfg 0).
- * Tags (MT[] below, the engines' MET[]; SPEC appendix B, REVIEW_LIST.md):
+ * Tags (MT[] below, the engines' MET[]; SPEC appendix B):
  *   MK_CONT  continuous: an end = the original + an offset uniform over 0 .. AMOUNT % of the range (truncated, so never
  *            more; at least one step), random sign (every parameter moves: many small changes,
  *            audible at AMOUNT 10-20 %; morph_move; MF_CAP: at most the cap).
@@ -196,7 +196,7 @@ static const mtag_t MT[P_E0] = {
     [P_L2PIT] = T_GONE(1), [P_L2FLT] = T_GONE(1), [P_L2SHP] = T_GONE(1),   /* LFO 2 to MULTI CUTOFF, LFO 2 to TIMBRE): they never roll, in no mode (MF_GONE: one draw each, so the streams stay) */
 };
 
-/* The TWIN FILTER, SUB and CYCLE values with no id (ext.h slots X0..X14; EXTENSION_BLOCK_PLAN 2B, TWIN_FILTER_DESIGN 3.3 and _2 3.5, SUB_AND_CYCLE_DESIGN A4, B2). Together with the five TWIN ids
+/* The TWIN FILTER, SUB and CYCLE values with no id (ext.h slots X0..X14; TWIN_FILTER_DESIGN 3.3 and _2 3.5, SUB_AND_CYCLE_DESIGN A4, B2). Together with the five TWIN ids
  * (above: CUTOFF 2 in dial steps = octaves, RES 2, DRIVE, BLEND continuous; TYPE a switch):
  *   continuous (they blend, a roll moves them by the one AMOUNT): the four amounts (KEY TRK 2, ENV 2, LFO 1, LFO 2: like filter 1's FLT depths, a LFO's at most 32 steps; morph_twin_gate: they, like
  *     all TWIN values, stay put while TYPE is OFF in SMART), SUB LEVEL and HARMONICS (never more than 48 above the original: loudness), CYCLE RISE and FALL (the ATK / DEC time tables: log), CURVE
@@ -452,7 +452,7 @@ static int morph_route_fixed(const engine_t *e, const int8_t *o, uint32_t s, uin
 }
 
 /* a continuous value of id (tag g, range pd): one step from the start v (ROLL CHAINED: the end's value before this roll; the Original
- * itself on a first roll), the limits measured against the Original o (ROLL_CHAIN_CHANGE.md): MF_CAP a window of lim around o (and a step of at most lim),
+ * itself on a first roll), the limits measured against the Original o: MF_CAP a window of lim around o (and a step of at most lim),
  * MF_FLOOR / MF_CEIL min(o, lim) / max(o, lim), MF_RISE o + lim, MF_ZERO a zero of o. The start itself is always inside (a WILD end or an edit may have left it
  * outside: the step never jumps back). v == o: exactly the roll of before (the same draws, the same end) */
 static int32_t morph_cont(uint32_t *rs, mtag_t g, const param_desc_t *pd, int32_t v, int32_t o, uint32_t amount)
@@ -764,8 +764,8 @@ static void morph_fm_roll(const uint8_t *bo, const uint8_t *bs, uint32_t car, ui
 /* rule 4, simply: values moved back toward the original only (the AMOUNT bound holds) */
 #define MORPH_CUT_DOWN 32                                /* a roll's net cutoff closing at most (morph_cut_steer) */
 #define MORPH_UF_LO 45                                   /* the multimode filter: a low-pass / band-pass share never below this dial step (~1.3 kHz) ... */
-#define MORPH_UF_HI 25                                   /* ... a high-pass / band-pass one never above this (~210 Hz); a pure band-pass up to MORPH_UF_BP */
-#ifndef MORPH_UF_RESBP                                   /* (tools/multi_v7_to_v8.py defines the ceilings 40 and 60, to roll the End B that 1.0 rolled) */
+#define MORPH_UF_HI 25                                   /* ... a high-pass / band-pass one never above this (~210 Hz); a pure band-pass up to MORPH_UF_BP1 */
+#ifndef MORPH_UF_RESBP                                   /* (the retired record converter from version 7 to 8 defined the ceilings 40 and 60, to roll the End B that 1.0 rolled) */
 #define MORPH_UF_RESBP 17                                /* the band-pass side: RES at most this (or the original's); audit P07: 17 has the damping 40 had under the linear RES law */
 #endif
 #define MORPH_UF_BP0 36                                  /* the band-pass side's CUT window */
@@ -1072,7 +1072,7 @@ static void morph_twin_rules(const int8_t *o, const int8_t *st, int8_t *end)
 
 /* an end from the start st, one step (ROLL CHAINED: st is the end's sound before this roll; the Original itself on a first roll), with the
  * Original org (EXT_P_LEN values of the part: the ids, a gap at 127, the extension slots; its engine e): AMOUNT 0..100 (the size of the one step), seed 1..65535,
- * the part (its own stream), stereo: STEREO mode. What reads which (ROLL_CHAIN_CHANGE.md): the values step from st; the tags read st's modes (o below: the
+ * the part (its own stream), stereo: STEREO mode. What reads which: the values step from st; the tags read st's modes (o below: the
  * tag view) but the Original's on / off locks (DUCK DEPTH, INSERT TYPE, TWIN TYPE); every zero lock (a matrix amount, MF_ZERO, ARP off, the pitch draws) is a
  * zero of the Original; the limits of the tags (MF_CAP, MF_FLOOR, MF_CEIL, MF_RISE) and the loudness rules' windows stay around the Original; the moves of a
  * rule (the other way, back toward) and the sides a value keeps are the start's. Pure: the same arguments give the same end; st == org: the roll of before */
@@ -2482,7 +2482,7 @@ static int morph_blk_make(uint32_t pi, uint8_t *b)
     if (!seed)
         return 0;
     if (dep <= 1u) {   /* ROLL CHAINED: only an End B of one roll from the Original is what its seed makes again; a chain (2 rolls or more) is written as its last roll and NOT
-                        * re-made here (no change of the heard B at SAVE; a load gives that last roll from the Original: ROLL_CHAIN_CHANGE.md, open question 1) */
+                        * re-made here (no change of the heard B at SAVE; a load gives that last roll from the Original; an open question) */
         MORPH_LOCK();
         morph_fold(pi);
         MORPH_UNLOCK();
@@ -2520,7 +2520,7 @@ static int morph_blk_make(uint32_t pi, uint8_t *b)
     return 1;
 }
 
-/* a MULTI loaded (project.c multi_load), after the parts' sounds: part pi's AMOUNT, and End B as the multi stored it (blk: an
+/* a MULTI loaded (multi.c project_load), after the parts' sounds: part pi's AMOUNT, and End B as the multi stored it (blk: an
  * MB_N block as morph_blk_make writes; none or damaged: a fresh roll at that AMOUNT), the fader at A: the rule of a patch load */
 static void morph_load_part(uint32_t pi, const uint8_t *blk, uint32_t amount, const xb_edit_t *ed, uint32_t ne)
 {
@@ -2850,7 +2850,7 @@ static int morph_unpack(const uint8_t *b, uint32_t n)
             mp->rdep[e][0] = q[6u + e] ? q[6u + e] : mp->seed[e][0] ? 1u : 0u;   /* (a block of before: 0, one roll) */
             TIDE_TOK_SET(mp, e, 0, 0);                   /* TIDE hook */
             memcpy(mp->h[e][0], q + 8u + e * P_COUNT, P_COUNT);
-            if (morph_isfm(mp) && mp->seed[e][0])        /* (the FM6 bytes are not stored: the seed regenerates them, from the Original: exact for one roll; a chain's are its last roll's: ROLL_CHAIN_CHANGE.md) */
+            if (morph_isfm(mp) && mp->seed[e][0])        /* (the FM6 bytes are not stored: the seed regenerates them, from the Original: exact for one roll; a chain's are its last roll's) */
                 morph_fm_roll(mp->fb, mp->fb, morph_fm_car(pi, mp->base), mp->fh[e][0], mp->amount, mp->seed[e][0], pi);
         }
         morph_build(mp);

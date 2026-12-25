@@ -1005,8 +1005,8 @@ static double cost(uint32_t mode)
             endw(p, 1)[P_LWAVE] = 3;
             endw(p, 0)[P_E0] = (int8_t)(p ? 0 : 3);
             endw(p, 1)[P_E0] = (int8_t)(p ? 5 : 2);
-            for (i = P_FREEA; i <= P_FREED; i++)        /* (0.2.11: the same stages on at both ends, as End B's: morph_wake_half's coins */
-                endw(p, 0)[i] = endw(p, 1)[i];          /* differ per seed, and a stage on at one end only is not a fade) */
+            for (i = P_FREEA; i <= P_FREED; i++)        /* (0.2.11: the same stages on at both ends, as End B's: a stage on at one end */
+                endw(p, 0)[i] = endw(p, 1)[i];          /* only is not a fade) */
             morph_build(&mph[p]);
             if (mode == 3u) {                           /* End A's sound written plainly: no morph */
                 int16_t v[P_COUNT];

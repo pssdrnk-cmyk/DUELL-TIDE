@@ -194,7 +194,7 @@
 # factory multis (tools/factory_multis.py); the CPU TEST multis of before are test scenes (tests/scenes/, tests/scenes.h).
 # The default build/gen/duell_multis.h is regenerated here with the switch off (the emulator step builds the release).
 # uitest: tests/ui_test.c (also the helper library the other UI tests include)
-# motion: tests/motion_test.c, its DRUM-grid / SAVE-held-undo groups are parked under -DMOTION_TEST_STALE (not run)
+# motion: tests/motion_test.c
 # modules: tests/modules_test.c, 0.2.14's GLO > MODULES (ARP SEQ SENDS PART FX): the settings bits (fresh, saved, ERASE, an older record), the page, ARP OFF's keys,
 #   SEQ OFF's PLAY / Start / count-in, SENDS OFF and PART FX OFF bit for bit after their fades, PERFORM with all OFF, the faded cards and the footer's line
 # wtab: tests/wtab_test.c, 0.2.14's USER WAVETABLES USR1..USR3 (wtab.c, editor_wtab.c, backup ids 24..26) on simulated NOR: the flash places (0xA0000..0xA5FFF, nothing else written), the commit record and
@@ -230,7 +230,7 @@
 #   the pages (EQ 1/2 LOW FREQ, LOW GAIN, MID FREQ, MID GAIN; EQ 2/2 MID Q, HIGH FREQ, HIGH GAIN, two-line labels); the panel's EQ curve against the exact response of the same coefficients (within 0.25 dB)
 # eq32: tests/eq32_test.c (0.2.25), the part EQ's loop in 32-bit multiplies (fx.c eq_run): every setting's coefficients fit int32 and cannot overflow the 64-bit sums, full scale bit for bit a 128-bit copy (no wrap),
 #   against 0.2.24's 64-bit loop and the ideal filter (LSB, dB), the response against the exact RBJ curve, silence comes back to exactly 0 (no stuck DC, no limit cycle); prints the figures
-# ovlguard: tests/ovl_test.c (0.2.25), the OVERLOAD GUARD (fx.c ovl_step, audio.c shed_check): the real ISR with a simulated clock forces the load: two halves over 85 % engage it, 3 s under 70 % (the meter's) release it, hysteresis,
+# ovlguard: tests/ovl_test.c (0.2.25), the OVERLOAD GUARD (fx.c ovl_lite, audio.c ease_step): the real ISR with a simulated clock forces the load: the fourth half in a row over 85 % (or a missed one) engages it, 3 s with no half over 80 % release it, hysteresis,
 #   single slow halves never; engaged SHIM BOTH runs as UP and RANDOM / OCT UP as the plain delay (STEREO, LAYER, DUEL), the fades' lengths, no click (1.3 x the steady steps + 50), the cost saved; built twice (-DOVL_NOGUARD: compiled out), the HASH lines of renders under the threshold must be equal
 # matrixpack: tests/matrix_pack_test.c (0.2.24), the matrix stays packed (mod.c mod_compact): 200 random matrices with gaps render the same packed or not, the knob's SRC -> OFF moves the slots up, MATRIX 5-8 only with slot 4 used, a load packs
 # engswitch: tests/engine_switch_test.c (0.2.24), an engine change keeps every common parameter and the slot, carries CUT RES DTN .. over, restores the engine before's eight, plays after every switch; INIT still resets all

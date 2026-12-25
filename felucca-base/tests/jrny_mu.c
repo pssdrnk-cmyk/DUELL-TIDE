@@ -80,7 +80,7 @@ static double measure(uint32_t slot, uint32_t p)
     t->p[P_AMODE] = 0;
     nt = ds_cat_of(t->eng_req, t->preset) == CAT_BASS ? BASS : CH;
     nn = nt == BASS ? 1u : 3u;
-    ctx = nt == BASS ? 2u : ds_value(ds_get(t->eng_req, t->preset), P_ATK, TP[P_ATK].def) >= 60 ? 1u : 0u;   /* (morph_tide.c jctx_cx: the Original's class) */
+    ctx = nt == BASS ? 2u : ds_value(ds_get(t->eng_req, t->preset), P_ATK, TP[P_ATK].def) >= 60 ? 1u : 0u;   /* (a PAD by its ATK as in tide_ui.c tide_cls, the class JOURNEY keeps; a bass by its category) */
     lz_kw_init(&kw);
     for (b = 0; b < nb; b++) {
         double tm = (double)b * CTL / FS, beat = fmod(tm, bar) / (bar / 4.0), st = beat * 4.0, ph = fmod(st, 4.0);

@@ -6,7 +6,7 @@
  * method and its measurements, no code taken.
  *
  * The first recording from the unit will change THIS FILE only (data, not code). The values below are Velo's
- * numbers from one author's unit (docs/design/VELO_STUDY.md section 1.1) and educated guesses; the readings and the per-key ranges come from
+ * numbers from one author's unit and educated guesses; the readings and the per-key ranges come from
  * the OWNER'S OWN unit (velo_captures/velo_20261026_091617.csv, 105 presses on 10 keys, guided hard / normal / soft x 5): each line says which.
  *   [V] a Velo measurement   [G] a guess for the recording to replace   [D] a DUELL design choice   [R] fitted to the owner's recording (tests/data/velo_owner_20261026.csv)
  * Converter counts are 10 bit, 0 .. 1023. Times are microseconds. */

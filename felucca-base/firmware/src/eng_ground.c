@@ -3,7 +3,7 @@
 /* GROUND (b22): the deep layer. One voice that plays a techno rumble (RUN 0) which turns into a rolling 16th sub (RUN 127), locked to the kick. What it hears and when it plays is
  * ground_run.c (the ears, the latch, the root); this file is the sound, driven by the few words ground_run.c leaves in ground_t.
  *
- * The whole signal is below a few kHz, so it is made at a quarter of the sample rate (GR_FS = 11,025 Hz, 8 samples a block) and drawn in straight lines to the full rate at the end: the
+ * The whole signal is below a few kHz, so it is made at a quarter of the sample rate (FS / GR_FS_DIV = 11,025 Hz, 8 samples a block) and drawn in straight lines to the full rate at the end: the
  * diffusion's memory lasts four times as long and the engine costs about as much as a plain oscillator.
  *
  *   sub     one sine whose phase never restarts (so its pitch is exact and nothing clicks), bent by itself (TONE: a growl of low harmonics) for the direct path, plain into the diffusion

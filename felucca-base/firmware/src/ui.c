@@ -72,7 +72,7 @@ static uint8_t pv_bar_of(const step_t *s)
     uint8_t b = s->time == ST_NOTE && s->n ? (s->n > 1u ? 4u : 3u) : s->time == ST_TIE ? 2u : 1u;
     return (uint8_t)(b | (b >= 3u && (s->flags & SF_ACCENT) ? 8u : 0u));
 }
-/* the standard note strip (LANGUAGE.md 5a; ui_graph.c note_strip): a note's height is its pitch, the step's top note ranked 0..15 between
+/* the standard note strip (ui_graph.c note_strip): a note's height is its pitch, the step's top note ranked 0..15 between
  * the lowest and the highest of the 16 shown, in the state's high nibble */
 static uint8_t pv_top(const step_t *s, uint32_t first)   /* the pitch a step sounds, + 1 (0: none): its top note; an ARP SEQ part's (first) only note[0], the one it plays (seq.c arp_seq_notes) */
 {
@@ -224,7 +224,7 @@ static void rp_put(uint32_t f, uint32_t v)
 #define ui_midi_p2 (favorites.factory[15][1])
 /* The ducker's MIDI setup (MENU > MIDI, DUCK 1/2; fx.c sc_midi, core.h SC_CH_DEF), the device's like the channels above: [15][14] part 1's channel, [15][15] its note, [15][16] part 2's channel, [15][17] its note
  * (bytes no engine uses; a value out of range reads as the default). 0 = the default (every older setting); a channel is stored 1 + 0..15, a note 1 + 0..127 (0 = ANY).
- * Not in a patch, a multi or the project: a load never touches them (ui_input.c sc_get / sc_put / sc_sync) */
+ * Not in a patch, a multi or the project: a load never touches them (ui.c sc_get / sc_put / midi_ch_sync) */
 #define ui_sc_set (&favorites.factory[15][14])
 static const char *const DM_NAME[DM_N] = {"DUEL", "STEREO", "LAYER"};
 
@@ -1088,7 +1088,7 @@ static struct {
     motion_store_t motion_backup; /* one track only, swaps with the shared event pool on undo */
     uint32_t after;              /* track_sig right after the last load */
     uint32_t pat;                /* pat_sig[] of the copy */
-    uint32_t from_h;             /* pat_from_h[], pat_from[] of the copy (the header's slot letter) */
+    uint32_t from_h;             /* pat_from_h[], pat_from[] of the copy (UNDO's) */
     uint8_t from;
     uint8_t fac;                 /* fac_from[] of the copy */
     uint32_t t_ms;               /* time of the last load (the editor's SETs after it belong to it) */
@@ -1100,9 +1100,9 @@ static uint8_t undo_depth;       /* loads nest (an engine jump loads its first p
 static uint32_t pat_sig[NTRK];   /* steps_sig of the pattern the last pattern load put into each track: such
                                   * steps, untouched, are replaced by the next pattern without asking */
 static uint8_t pat_last[NTRK];   /* that pattern's list index + 1, 0 = none */
-/* the header's slot mark (ui_draw.c head_slot): the MULTI each track's working pattern came from (the last MULTI load or
- * save: 1..16 = M01..M16, shown as its number; 0 none: power-on, a PATTERNS pattern, the editor's restore) and pat_from_sig() of
- * it then: an edit since shows the letter with a mark */
+/* the MULTI each track's working pattern came from (the last MULTI load or
+ * save: 1..MU_SHOWN = M01..M27; 0 none: power-on, a PATTERNS pattern, the editor's restore) and pat_from_sig() of
+ * it then; kept for UNDO, no header shows it now */
 static uint8_t pat_from[NTRK];
 static uint32_t pat_from_h[NTRK];
 static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
@@ -1146,7 +1146,7 @@ static uint32_t pat_from_sig(const track_t *t)
     uint32_t h = fnv(fnv(steps_sig(t), &t->p[P_SLEN], 4u * sizeof t->p[0]), &q, sizeof q);
     return h ^ motion_sig(t);
 }
-static void pat_from_set(uint32_t slot)             /* every track's pattern is slot's now (1..16), 0 none */
+static void pat_from_set(uint32_t slot)             /* every track's pattern is slot's now (1..MU_SHOWN), 0 none */
 {
     for (uint32_t k = 0; k < NTRK; k++) {
         pat_from[k] = (uint8_t)slot;
@@ -2113,7 +2113,7 @@ static uint32_t preset_at(uint32_t n)                    /* entry n of the list 
 }
 static void preset_go(uint32_t n);
 /* PATCHES (SPEC 3.6): the cursor is on the sound the selected part plays; K1 steps on and loads it. */
-/* KNOB ACCEL ON: K1 on PATCHES steps the cursor by the turn speed (accel, ui_input.c: x2..x8 over this list of 128 places) and loads
+/* KNOB ACCEL ON: K1 on PATCHES steps the cursor by the turn speed (accel, ui_input.c: x2..x8 over this long list) and loads
  * ONLY THE SOUND IT ENDS ON: an accelerated step moves the cursor (pl_pend) and loads nothing; the load follows PL_SETTLE_MS after the last step
  * (pl_poll, every frame), so a fast turn never loads the sounds it passes. A single step (a slow turn, KNOB ACCEL OFF) loads at once. */
 #define PL_SETTLE_MS 150u
@@ -2367,9 +2367,9 @@ static uint32_t act_cols(void)                   /* the columns that are actions
     uint32_t c, m = 0;
     if (pg->graph == GR_EVENTS) return 16u;     /* PARAMETER LOCKS: no knob is an action; OCT+ by the row (ev_oct) */
     if (pg->graph == GR_PATS)
-        return 6u;                               /* LOAD SAVE (K2, K3: a pattern slot P1..P16) */
+        return 6u;                               /* LOAD SAVE (K2, K3: a pattern slot P01..P32) */
     if (pg->graph == GR_SLOTS)
-        return 6u;                               /* LOAD SAVE (K2, K3: a multi M01..M16) */
+        return 6u;                               /* LOAD SAVE (K2, K3: a multi) */
     if (pg->scope == SC_GLOBAL)
         for (c = 0; c < 4u; c++)
             if (go_id(pg->id[c]))

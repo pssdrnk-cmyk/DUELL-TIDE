@@ -182,9 +182,9 @@ static uint32_t eng_step(uint32_t e, int32_t dir)
 #include "sounds.c"              /* DUELL: the factory sounds the browser lists (build/gen/duell_sounds.h) */
 
 /* DUELL's 32 default patterns: the content the 32 slots P01..P32 of SAVE > PATTERNS hold on a new unit and after ERASE (patslot.c
- * ps_default; they are ordinary slots, all overwritable, no second list: the arp's SEQ mode, the sequencer and the editor read the
+ * ps_def_rec; they are ordinary slots, all overwritable, no second list: the arp's SEQ mode, the sequencer and the editor read the
  * same slots). Our own set of classic rhythmic / melodic idioms, written for this firmware (no melody of a recording; no drum
- * imitations: this is not a drum machine, PATTERNS_PROPOSAL.md). A pattern has LEN steps (8..32) on DIV (2 = 1/16, 1 = 1/8, 4 = 1/8T); SWING and
+ * imitations: this is not a drum machine). A pattern has LEN steps (8..32) on DIV (2 = 1/16, 1 = 1/8, 4 = 1/8T); SWING and
  * GATE the pattern's own where it gives them (the swung and gated chord patterns), else the sequencer's defaults (50, 64). EVERY note is ROOT + offset in semitones (O(x), ROOT = C4 = 60,
  * the note the SEQUENCER arp mode reads as offset 0: arp_seq_notes uses note - 60), so a pattern works on any engine and
  * in the SEQ arp on the held notes; in the step sequencer it plays from C4 (OCT- / SCL TRANS move it; it is the same bar

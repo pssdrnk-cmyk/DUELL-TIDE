@@ -14,7 +14,7 @@
  *     bit 3 of 0x10008 held while it starts, C1_CON 0x1EEE004 bit 3 set and bit 1 cleared, 20 ms for an "alive" word; the PC limits open
  *     meanwhile because core 1 boots through the chip ROM), the hold (hal/fm1_sys.h fm1_cpu1_halt), the mailbox with one writer per cache
  *     line, the check word of every job (a misreading core 1 runs nothing it read wrong), core 1's own stack limit (its EMU bank at 0x1EEF2D0).
- *   - DUELL's own probe (wip/core1probe: read from M-VAVE's fm1_open runtime with objdump) and docs/CPU_PLAN.md.
+ *   - DUELL's own probe (wip/core1probe: read from M-VAVE's fm1_open runtime with objdump).
  *
  * PLACEMENT (local stage 1 work, docs/TWOCORE_STAGE1.md "what the local build needs"; NOT in this repo's linker scripts yet, so a
  * DUELL_TWOCORE=1 link is not ready): core 1's loop and entry go to the section .c1_text, which must be KEEP'd inside the PC limit's RAM window
@@ -129,7 +129,7 @@ static int fm1_cpu1_start(void)
     fm1_cpu1_halt();
     for (i = 0; i < sizeof tc_mb / 4u; i++)
         w[i] = 0;
-    tc_stack_fill(fm1_c1_stack, FM1_C1_STACK_WORDS + 64u);   /* (the stack mark: src/twocore.c tc_stack_peak) */
+    tc_stack_fill(fm1_c1_stack, FM1_C1_STACK_WORDS + 64u);   /* (the stack mark: src/twocore.h tc_stack_peak) */
     fm1_c1_sync();
     for (i = 0; i < 32u; i++)
         FM1_C1_ICFG(i) = 0;                     /* its interrupt bank: all off */

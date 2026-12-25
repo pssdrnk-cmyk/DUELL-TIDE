@@ -11,7 +11,7 @@
   python3 tools/bench_run.py --record [--two-core] [--suite NAME]   (stage 2) also record the unit's USB audio during every test and analyze it
                                                                      (clicks, gaps, level, DC, centroid, tail: tools/bench_analyze.py); --keep N runs keep their audio
   python3 tools/bench_run.py --record --repeat 3 --only STRESS-DEF   (BENCHR2) the test three times back to back; the summary has an aggregate line per test
-  python3 tools/bench_run.py --record --suite RECORD-2              (BENCHR2) the recorder suite with repeats, about 22 minutes: working docs/BENCH_RECORD2.md
+  python3 tools/bench_run.py --record --suite RECORD-2              (BENCHR2) the recorder suite with repeats, about 22 minutes
   python3 tools/bench_run.py --onset --suite POLY-MAX-BUDGET-A   (DUELL 1.1 item 142) also the run-wide counters: the unit's `status` before `bench run` and after the result line, so
                                                      missed halves, shed voices and LIGHT FX from 0.0 s (the note-on burst) count, not only those inside the CPU window
                                                      (`measure`, 1.0 .. 6.0 s in the POLY-MAX suites). Columns run_late, run_shed, run_lfx; any missed half or shed voice
@@ -45,7 +45,7 @@ A suite is a plain text file (tools/bench_suites/*.txt), one test after another,
   ref     41.8 62.2                  (BENCHT3) the CPU average and peak the same test gave in an earlier build; the summary prints them beside this run's
   onecore-of NAME                    (inside a test, with --record) this test is the ONE-CORE REFERENCE of the test NAME: it must play the same scene with core 1 given no jobs
                                      (`tune core1 off` since BENCHV3; `tune slack 400000` no longer does it since DUELL 1.1 item 90, HANDOFF_V2 item 110; no power-cycle). The summary compares the
-                                     recorded clicks and gaps of NAME with this one's: only those above the reference count against NAME (BENCH_JOIN1.md)
+                                     recorded clicks and gaps of NAME with this one's: only those above the reference count against NAME
   repeat N                           (inside a test) run this test N times back to back (--repeat N on the command line overrides it); each repeat does its own bench reset
   diag                               (a line of its own, before the first test) a diagnosis suite: very late blocks and pauses are WARN, not FAIL; inside a test: that test only (BENCHT4)
 Notes: C4 = 60. Channel 1 is part 1, channel 2 part 2 (MENU > MIDI). `curve` is accepted; the ramps are linear.
@@ -741,7 +741,7 @@ def tc_info(r):
 
 
 def verdict(r, base, test):
-    """PASS / WARN / FAIL and the reasons (stage 1: no baseline run yet, so only the thresholds of BENCH_SUITE_DESIGN.md 5.4 that need none)"""
+    """PASS / WARN / FAIL and the reasons (stage 1: no baseline run yet, so only the thresholds that need none)"""
     why, level = [], 0
 
     def bump(l, text):
@@ -774,7 +774,7 @@ def verdict(r, base, test):
             bump(1, f"USB audio rate {r['uac_hz']}")
         if test.name.startswith("FLASH") and int(r["flashes"]) < 1:
             bump(2, "no flash write happened")
-        if r.get("tc") in ("1", "2"):                       # core 1 (rules of BENCH_TWOCORE1.md): very late or silent = FAIL, late = WARN, own = info
+        if r.get("tc") in ("1", "2"):                       # core 1: very late or silent = FAIL, late = WARN, own = info
             vl, sl, lt = tc_int(r, "tcvlate"), tc_int(r, "tcsilent"), tc_int(r, "tclate")
             if base.get("cores") == "2" and r["tc"] == "1" and r.get("tcwhy") != "CORE1OFF":   # (CORE1OFF: the test switched core 1 off with `tune core1 off`: intended)
                 bump(2, f"core 1 stopped during the session ({r['tcwhy']})")

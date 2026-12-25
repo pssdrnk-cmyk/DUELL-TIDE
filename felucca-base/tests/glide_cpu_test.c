@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* GLIDE against the NOTES budget (wave 16, owner: AUTO TIDE, GLIDE in BACK AND FORTH, A AND B = MODE LOOP, "cpu skipping" on the unit): the cost of the audio path while a GLIDE moves the faders,
- * against what the budget charged. Each of the sixteen factory multis is loaded as MODE RECALL ON loads it, TIDE as a STYLE sets it (MODE LOOP, TARGET BOTH, ROLL MUSIC), PLAY with the multi's own
+ * against what the budget charged. Each of the first 16 factory multis is loaded as MODE RECALL ON loads it, TIDE as a STYLE sets it (MODE LOOP, TARGET BOTH, ROLL MUSIC), PLAY with the multi's own
  * sequences and arps, the glide launched as the TIDE page's K1 does (glide_launch). Every audio block is timed (the time stamp counter; ticks a sample, turned into host instructions with the
  * budget's own SAT and EQ rows as tests/tide_cost_probe.c does) and set against the model's figure for the voices sounding then (budget.c: global + both parts' fixed + voices x their cost, as the
  * budget would charge it NOW, from the live values), by the part's fader in 16 bins.

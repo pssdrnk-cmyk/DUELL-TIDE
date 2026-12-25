@@ -2,7 +2,7 @@
 /* TIDE SMOOTH TRANSITIONS: how a part crosses the middle of its morph when the two ends differ in what cannot blend (the
  * operator structure of FM6, a wave, a filter type, a model, a sub's wave: MK_STEP values). Before this, every one of them
  * flipped inside one 32-sample block at the fader's middle while the voices sounded: a discontinuity (a click) and a jump.
- * Measured over every pair of factory sounds JOURNEY can pick (636 pairs, docs/design/TIDE_ROADMAP.md): nearly all switch
+ * Measured over every pair of factory sounds JOURNEY can pick (636 pairs): nearly all switch
  * something; 36 of the 80 FM6 pairs change the algorithm.
  *
  * The idea: a structural switch is made only while what it changes cannot be heard, and the sound around it moves smoothly
@@ -227,7 +227,7 @@ static void morph_xplan(uint32_t pi)
             if (role[k] == XR_GLIDE)
                 glide |= (uint8_t)(1u << k);
         }
-        for (k = 0; k < 6u; k++)                         /* an arriving carrier at a leaving one's frequency: the two in phase (eng_fm6.c fm6_xphase) */
+        for (k = 0; k < 6u; k++)                         /* an arriving carrier at a leaving one's frequency: the two in phase (fm6_xfer.c fm6_xphase) */
             if (role[k] == XR_ARRIVE)
                 for (j = 0; j < 6u; j++) {
                     const uint8_t *oj = pa + j * FP_OP, *ok = pb + k * FP_OP;

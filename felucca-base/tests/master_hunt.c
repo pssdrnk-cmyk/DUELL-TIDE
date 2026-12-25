@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* MASTER volume hunt (release_drafts/HUNT4.md). Not part of the test list. Three tools in one program:
+/* MASTER volume hunt. Not part of the test list. Three tools in one program:
  *  - the real audio block (audio.c audio_block: mix, USB tap, master_dac, click) with a simulated MASTER pot (master.c master_poll) and a held chord, the DAC feed written to a WAV
  *    (and the Q12 gain per block to OUT.wav.csv) for tools/bench_analyze.py:   master_hunt OUT.wav PATTERN POLL_BLOCKS
  *  - SINE=Hz: the gain stage alone on a sine, the 0.2.24 stage (one Q15 gain a block) and master_dac side by side as raw int32 (OUT.old.i32 / OUT.new.i32)

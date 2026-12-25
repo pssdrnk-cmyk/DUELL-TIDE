@@ -12,7 +12,7 @@
 
 static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
 
-/* THE RING (AUDIO_RING; +2.9 ms latency; work/b15/cpu/cores/DESIGN.md). The interrupt renders one half AHEAD: at its entry it copies the half it
+/* THE RING (AUDIO_RING; +2.9 ms latency). The interrupt renders one half AHEAD: at its entry it copies the half it
  * rendered last time (rbuf) into the DMA's free half and acknowledges at once, then renders the next half into rbuf. A half is then late only when its interrupt ENTERS a
  * whole half after it came due (the copy is the deadline, not the render's end), so a render over 100 % borrows from the next half and a lighter one pays it back (Deluge's
  * output ring, research #1). The "debt" is how late an entry is: ring_due is when this interrupt came due (the entry of an on-time one, else the last due + a half: the DMA and
@@ -80,7 +80,7 @@ static uint32_t meter_est_us(void)
  *    signal to truncation (distortion and grain in headphones at a low volume).
  * (The knob has no boost, its top is unity; the saturation stays as a safety.) A gain above 1 saturates at the ceiling, never wraps. mdac_g < 0: not started (power-on: the first block takes the
  * knob's level, no fade-in).
- * The DAC level (work/b13/level/REPORT.md): 8 dB of gain at every knob position, all of it after the limiter
+ * The DAC level: 8 dB of gain at every knob position, all of it after the limiter
  * (the mix, the limiter and USB are unaffected): OUT_SHIFT 8 (+6 dB: the 16-bit scale is the DAC's full scale, not -6 dBFS of it) and the target x 1.2588 (+2 dB); fx.c's knee holds the
  * mix to 21900 (-3.5 dBFS), so the DAC's loudest sample is -1.5 dBFS and the saturation is never reached by the music (the click, added after, can). */
 #ifndef MDAC_SHIFT

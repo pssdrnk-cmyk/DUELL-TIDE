@@ -6,7 +6,7 @@
  * Reserved engine numbers: ENGI_RETIRED below.
  * Sections: sizes, parameters, voices and engines, tracks and the song, system. */
 #include <stdint.h>
-#include "ext.h"            /* (docs/design/CLOUD_FEAT_PLAN.md s3) NX, XV(t,k), the slot names; constants part */
+#include "ext.h"            /* NX, XV(t,k), the slot names; constants part */
 
 /* ------------------------------------------------------------ sizes --- */
 #define NVOICE 8                 /* voices per part, and the budget shared by all parts */
@@ -23,7 +23,7 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define PV_LEN 32                /* no name is cut for length: the room of a value text that param_format (params.c) or a list name fills, with its 0; the longest name (a two-line RESONANT\nTRAPEZOID, TRI+PULSE\nRING SYNC: 19) is well inside; every buffer given to param_format is PV_LEN */
 #ifndef DUELL_TEST_MODE
 #define DUELL_TEST_MODE 0        /* DUELL developer switch (-DDUELL_TEST_MODE=1; env DUELL_TEST_MODE=1 for build.py / web/emu/build.sh / host_tests.sh): 1 builds in MENU > SYSTEM > TEST (the CPU test screen)
-                                  * (tools/gen_duell_multis.py must be run with the same switch: both builds hold the same sixteen factory multis); 0 (the release default) leaves it out */
+                                  * (tools/gen_duell_multis.py must be run with the same switch: both builds hold the same factory multis); 0 (the release default) leaves it out */
 #endif
 #ifndef DUELL_BENCH
 #define DUELL_BENCH 0            /* DUELL developer switch (-DDUELL_BENCH=1; env DUELL_BENCH=1 + BENCH_TAG for tools/build.py): 1 builds in MENU > SYSTEM > BENCH, the
@@ -63,7 +63,7 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define UP_SLOTS 192u            /* the patch slots (upreset.c), one per place of the PATCHES list: the bank's 128, then the
                                  * factory sounds the USER slots displaced and the ones past the 128 (#125..#188); each holds its saved record, else its factory sound */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
-/* The velocity ACCENT LIFT (release_drafts/VELOCITY_AFTERTOUCH_V1.md): above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
+/* The velocity ACCENT LIFT: above velocity ACCENT_V0 the envelope opens the filter / the engine's tone
  * (cutoff += envq15 x ACCENT_MAX >> 7). A step lift made sounds QUIETER at a harder key (up to 5 dB), so it grows
  * linearly from 0 at ACCENT_V0 to ACCENT_MAX (24) at ACCENT_V1 (Q8 weight, 256 at 127): no step. All sites (voice.c twice,
  * voice_chain.c, chain_f2.c) call accent_lift(); the engine PHYS reads the engine's lift through m->cutoff.
@@ -77,7 +77,7 @@ _Static_assert(NSHOWN <= NPART, "core.h: NSHOWN parts are shown, NPART parts exi
 #define ACCENT_MAX 24
 #endif
 #define ACCENT_V0 110
-#define ACID_WAVE 7u             /* ACID: ANALOG WAVE 7 (saw) and 8 (square) play like a 303 (voice.c acid_on, trk_vmode, the accent in track_render); work/b8/acid/DESIGN.md */
+#define ACID_WAVE 7u             /* ACID: ANALOG WAVE 7 (saw) and 8 (square) play like a 303 (voice.c acid_on, trk_vmode, the accent in track_render) */
 #ifndef ACID_BASE
 #define ACID_BASE 9495          /* Q15: an ACID note's level whatever its velocity. ENV 2 adds 0.45 of it on a plain note and bursts an accent up to unity (32767): an accent
                                  * peaks 7.5 dB over a plain note, as Open303's VCA (amp + 0.45 x MEG + 4 x accent x MEG at its middle ACCENT). Above unity the amp ramp's multiplies overflow (dsp.c mulq15) */
@@ -223,7 +223,7 @@ enum {                          /* global parameters */
                                  * G_ENGGO, so G_COUNT and the formats do not move): the REVERB LOW CUT, K4 of the REVERB page. 0 OFF, 1..127 a one-pole
                                  * high-pass on the reverb bus's input, exponential (F_LOCUT; fx_bus.c rev_locut),
                                  * 20 Hz .. 2 kHz over the 127 values (3.7 % a step), default 75 = 299 Hz */
-    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page TAILS K1), 0..15 (x 8 COLR units each, CLFO_MAX), 0 = off, on the id of G_CLRSEQ (stored 0, read by
+    G_DCLFO, G_INITSND,         /* G_DCLFO: the delay colour's slow LFO (CLFO, page TAILS K1), 0..15 (x 8 COLR units each), 0 = off, on the id of G_CLRSEQ (stored 0, read by
                                  * nothing). The project stores it in g[] as ever; a multi keeps it in bits 1..4 of its byte 5 (multi.c), so MU_NG and the record do not move */
     G_RTYPE,                    /* REVERB TYPE: 0 ROOM, 1 SPRING, 2 HALL (the power-on default), 3 SHIM, 4 RESO (JIANT ports), 5 PLATE (fx.c) */
     G_PINGSPREAD,               /* DUELL: the PING-PONG's SPREAD (DLY 2), 0..100 %, stored directly, default 100 (GP def; 0 = the repeats
@@ -246,7 +246,7 @@ enum {                          /* global parameters */
  * value reads 0, params.c PFREE) and the EQ follows its three gains (a band at 0 dB is not run, fx.c track_eq). Editor: one BYPASS sets the gains to 0 dB and brings them back */
 /* BASS MONO is a SOUND setting, the page MASTER's (GLO family, after SHIMMER; no MENU row). Every global id is used, so it has the pseudo id
  * G_BM = G_COUNT: not a stored global (the project and multi formats keep G_COUNT 27 and their size), it lives in song.bm and is stored in a spare byte of the
- * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (fx.c BM_HZ: 40 .. 400 Hz). The page machinery (ui.c page_desc, params.c GP)
+ * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (BM_HZ below: 40 .. 400 Hz). The page machinery (params.c page_desc, GP)
  * treats it as a global parameter; the editor reaches it as MENU setting id 33 (editor_menu.c) */
 #define G_BM G_COUNT
 #define BM_N 11u
@@ -576,7 +576,7 @@ static void step_set_nudge(step_t *s, int32_t v)
  * sounds on that step only and goes back after it (motion.c motion_step); without it an automation event, the
  * value holds until another one changes it. One record per (track, step, id), of either kind */
 #define MOTION_LOCK 0x80u
-#define MOTION_ESC 127u          /* the "extension escape" (EXTENSION_BLOCK_PLAN 3.3, format only: nothing writes or reads it yet): a record whose id is 127 names an
+#define MOTION_ESC 127u          /* the "extension escape" (format only: nothing writes or reads it yet; an extension slot is recorded by MOTION_XFLAG, below): a record whose id is 127 names an
                                   * extension slot in its value byte and the next record carries the value. No real parameter id is 127 (the assert below) */
 #define MOTION_ID(e) ((uint32_t)(e)->param & 0x7Fu)
 /* Every matrix destination can be locked: the record's target is a 0..255 "TARGET ID" (MOTION_TID). 0..126 are the P_ ids; the place byte uses bit 6 for the track
@@ -621,7 +621,7 @@ typedef struct {                 /* the part in mix_part, its window: one per pa
 /* The multis SHOWN (lists, labels, pickers, previews, MIDI program change) are the stored ones: every position has a flash slot (storage.c), the factory multi shows
  * while it holds nothing (multi.c mu_fact), and SAVE writes over it */
 #define MU_SHOWN (MU_SLOTS + 1u)                 /* one more than the stored ones: M27 EMPTY (multi.c: ROM only, no flash object; SAVE on it picks another slot) */
-#define MU_DRONE(k) ((uint32_t)(k) - 24u < 2u)   /* M25, M26: the built-in drone multis (TIDE plays them as STYLE DRONE, tide_ui.c tide_drone); the list is in genre order (tools/factory_multis.py DISPLAY_ORDER): M17 .. M24 are ROM-only multis of other genres */
+#define MU_DRONE(k) ((uint32_t)(k) - 24u < 2u)   /* M25, M26: the built-in drone multis (TIDE plays them as STYLE DRONE, tide_ui.c tide_drone); the list is in genre order (tools/factory_multis.py DISPLAY_ORDER), which puts the two after the other genres */
 typedef struct track {
     int16_t p[EXT_P_LEN];        /* P_COUNT ids, a gap at 127, then the NX extension slots (ext.h XV); every store and format still counts P_COUNT */
     uint8_t engine, preset;      /* engine: what the audio ISR renders */
@@ -716,7 +716,7 @@ typedef struct track {
     uint8_t mwon, mwpi, mgon, mdk, eqlv;
     uint32_t esk[3], esk2[3];    /* job 3: the envelope's ENV SYNC steps of this block (voice.c esync_coef / env_tick; ENV 2's: esk2): the part's own */
     uint32_t rngs;               /* job 3: this part's own random state for the voice stage (voice.c part_rand: parts 2.. draw here, part 1 from libc.c rng()) */
-    /* (docs/design/EXTENSION_BLOCK_PLAN.md 3.4, CLOUD_FEAT_PLAN) the matrix's SECOND LIST, for what the hot mod_voice must not learn (mod.c mod_begin fills it, mod_f2_voice and
+    /* The matrix's SECOND LIST, for what the hot mod_voice must not learn (mod.c mod_begin fills it, mod_f2_voice and
      * mod_cycle_voice read it; the part's own, written by the one core that renders the part): the slots whose destination is CUTOFF 2 (per-voice sources: f2m; the per-track sources' sum:
      * f2add, Q8 dial steps) and whose source is CYCLE with a per-note destination (cym), CYCLE read by an active slot (cy: the cycle ticks), the latest note's CYCLE (m_cycle, Q15: the
      * per-block destinations read it as ENV 2's m_env2) and this voice's ENV for filter 2 (venv, Q15). All 0 with the second list empty */
@@ -886,7 +886,7 @@ _Static_assert(sizeof byp_m / sizeof byp_m[0] >= NLIVE, "core.h: byp_m is indexe
 static volatile uint8_t byp_sh;
 #define BYP(t, bit) ((MODW(t).byp & (bit)) != 0u)   /* (the block's copy, set by mod.c mod_begin before the part's voices render) */
 #define E2Q(t, v) (BYP(t, BY_ENV2) ? 0 : (v)->env2 >> 9)   /* FILTER ENV's output, Q15 (0 while bypassed: it keeps running) */
-/* (ARP_SEQ_RUN_SWITCH_V1.md) The ARP and SEQ cards of GLO > MODULES have a third value, KEEPS RUNNING (OFF, FOLLOWS PATCH, KEEPS RUNNING). mods_keep: bit 0 ARP, bit 1 SEQ = KEEPS RUNNING
+/* The ARP and SEQ cards of GLO > MODULES have a third value, KEEPS RUNNING (OFF, FOLLOWS PATCH, KEEPS RUNNING). mods_keep: bit 0 ARP, bit 1 SEQ = KEEPS RUNNING
  * (a module that is OFF has its bit clear). FOLLOWS PATCH, the default, is the plain behaviour. ui.c mods_apply sets it from the settings byte; ui.c ds_arp / ds_keys / the pattern lend and seq.c's panic read it */
 #define MODK_ARP 1u
 #define MODK_SEQ 2u

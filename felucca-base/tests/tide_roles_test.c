@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* TIDE roles (design spec work/design/TIDE_ROLES_AND_MULTIS_SPEC.md, task T2, metrics 4.1 - 4.5): the sixteen factory multis, each 64 bars under its own STYLE and under its
+/* TIDE roles (design spec task T2, metrics 4.1 - 4.5): the factory multis (NROW of them), each 64 bars under its own STYLE and under its
  * neighbour's (Appendix B), loaded with project_load, PLAY with no key held (a part with a classic arp gets a C minor chord held: the arp plays nothing else), TIDE as the unit
  * runs it: the style's rows, ROLL MUSIC (b21: TIDE varies no notes, so the note rules hold the stored patterns), the glide launched with PLAY (glide_launch). What a part plays is read off its voices (a voice started: its note and
  * the step the part is on), so these are the notes as the unit sounds them (LAYER sends no MIDI out for part 2, so the ring cannot be used). Everything is run with PITCH OFF
@@ -110,7 +110,7 @@ static const struct { uint8_t slot, style, near, role[2], bass; const char *name
     {14, STY_AMBIENT, STY_DEEP,    {R_MOTIF, R_PROG},  0, "ELEC WARPED", {25, 80, 0, 0}},   /* (2.8 .. 4.5 a bar) */
     {15, STY_DEEP,    STY_MINIMAL, {R_PULSE, R_ATMOS}, 0, "AMB BERLIN", {60, 90, 0, 0}},   /* (6.5 .. 8.5 a bar; the second part plays once in eight bars) */
     {16, STY_AMBIENT, STY_DEEP,    {R_AIR,   R_ATMOS}, 0, "AMB LOOPS"},     /* (the second part 0.25 .. 0.5 a bar) */
-    /* b10 sound lane: the ROM-only factory multis M19-M24 (tools/drone_pack.py MORE; M17, M18 are STYLE DRONE and not here) */
+    /* b10 sound lane: the factory multi records M19-M24 (tools/drone_pack.py MORE; M17, M18 are STYLE DRONE and not here) */
     {19, STY_MINIMAL, STY_PEAK,    {R_BASS,  R_ATMOS}, 1, "TECH HYPNO", {35, 70, 0, 0}},   /* (the bass figure every third 16th, 5.0 .. 6.75 a bar, 3.75 .. 6.75 since b13-grid (the pad on its grid: TIDE's dialogue thins it a little more): its own band 3.5 .. 7.0; the pad one chord in eight bars) */
     {20, STY_DUB,     STY_DEEP,    {R_BASS,  R_SKANK}, 1, "DUB ROOTS", {40, 80, 0, 0}},   /* (b13-multis: the roots bass 6 a bar: its own band 4 .. 8; the skank on 2 and 4, 2 a bar) */
     {21, STY_DEEP,    STY_DUB,     {R_MOTIF, R_BASS},  1, "HSE LOFI"},      /* (the electric-piano chord riff, 6 hits a bar, 5.0 .. 6.0 under TIDE: a MOTIF; the off-beat bass 2.25 .. 5.0) */
@@ -123,7 +123,7 @@ static const struct { uint8_t slot, style, near, role[2], bass; const char *name
 };
 /* density bounds per role: onsets a bar, averaged over a 4-bar window, as tenths (5 = 0.5) */
 static const struct { uint8_t lo, hi; } DENS[14] = {{0, 0}, {20, 60}, {5, 20}, {0, 10}, {10, 40}, {30, 80}, {5, 20}, {2, 10}, {60, 80}, {20, 50}, {10, 30}, {5, 10}, {10, 80}, {0, 0}};
-/* b10: what TIDE does on today's multis and the spec's rules do not allow, listed per part and sized to exactly what was measured (work/b10/reports/B10-FW.md; ROADMAP Later: "TIDE range overshoot ..").
+/* b10: what TIDE does on today's multis and the spec's rules do not allow, listed per part and sized to exactly what was measured (ROADMAP Later: "TIDE range overshoot ..").
  * Not a role and not a margin: a number here is the measured excess, one more and the check fails again.  up / dn: semitones a note may lie above the lane's top (Original's highest + 12) / below its
  * floor; cut: how many hits fewer than the anchors rule needs a bar may keep; still: bars of a sustained role that may gain an onset; jac: the Jaccard floor in percent (0: 55).
  * TO ADD A ROW for a multi (M17 and on, the sound lane's M19-M24): add its line to TR[] above and raise NROW (the loops and the loudness median follow it; tools/soundlab/build.sh takes this file as it is); a part needs
@@ -159,7 +159,7 @@ static void block_step(void)                           /* one control block of t
             ;
     }
 }
-static void load(uint32_t slot)                        /* a fresh power-on, the factory multi `slot` (0..15) as MODE RECALL ON loads it (tests/multi_loudness.c) */
+static void load(uint32_t slot)                        /* a fresh power-on, the factory multi record `slot` (from 0) as MODE RECALL ON loads it (tests/multi_loudness.c) */
 {
     memset(nor, 0xFF, sizeof nor);
     ui_power_on();

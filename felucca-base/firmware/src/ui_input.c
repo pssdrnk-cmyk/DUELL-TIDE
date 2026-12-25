@@ -654,7 +654,7 @@ static void part_select(uint32_t pos)                   /* 0 PART 1, 1 PART 2, 2
 #endif
 }
 /* docs/design/PLAY_MODE_SELECT.md: on the BOTH pages ALGORITHM is PART 1, the middle, PART 2 (part_select's three positions); the middle
- * selects both parts and is named by the PLAY MODE row: LAYER, STEREO or DUEL. PART 1 / PART 2 play that part alone on every key (core.h MODE_WANT: LAYER plays as STEREO there) */
+ * selects both parts and is named by the PLAY MODE row: LAYER, STEREO or DUEL. PART 1 / PART 2 play that part alone on every key (seq.c MODE_WANT: LAYER plays as STEREO there) */
 static uint32_t play_pos(void)
 {
     uint32_t m = duell_mode_req < DM_N ? duell_mode_req : DM_SPLIT;
@@ -1130,7 +1130,7 @@ static void mode_settings(void)
 
 #if DUELL_TEST_MODE
 /* MENU > SYSTEM > TEST (ui_menu.c graph_test): KNOB 1 MORPH and KNOB 2 ROLL are the MORPH page's (the same code: the morph fader of the part(s) the
- * MORPH TARGET names; ROLL A|B with its twist gesture), KNOB 3 LOAD MULTI steps through the used multis M01..M16 (clamped at the
+ * MORPH TARGET names; ROLL A|B with its twist gesture), KNOB 3 LOAD MULTI steps through the used multis (clamped at the
  * ends, empty slots skipped) and loads the one it stops on at once (no dialog; playing goes on), KNOB 4 RESET clears the peak hold, the
  * missed count and restarts the average window */
 static void test_knob(uint32_t slot, int32_t s)
@@ -1267,7 +1267,7 @@ static void scale_knob(uint32_t slot, int32_t steps)
     }
 }
 
-/* the matrix's DEST knob (the hide rule for modulation; release_drafts/MATRIX_DESTINATIONS.md): from `was`, the turn param_turn made to v
+/* the matrix's DEST knob (the hide rule for modulation): from `was`, the turn param_turn made to v
  * goes on in its direction past every destination the selected part does not offer now (mod.c mod_dst_offered: the EQ gains and list engine slots,
  * the slots and the SHAPE the current wave does not use, ..); with none left that way it stays where it was. A stored route to one stays and plays: the knob
  * only does not stop on it (turning away from it leaves it) */

@@ -73,7 +73,7 @@ EXTRA = {
     "x_folder": "symbol_folder", "x_warn": "symbol_error", "x_speaker": "control_speaker_2", "x_info": "symbol_info_f",
     "x_left": "symbol_carret_left", "x_right": "symbol_carret_right",
     # page and state icons (Fukiai 0.8.0): MIXER / PHRASES / SONG pages, motion, calibration, the battery
-    # (battery_2 is not used: the stock level 0..3 maps to battery_0 / 1 / 3 / 4, see ui_draw.c batt_icon)
+    # (battery_2 is not used: the stock level 0..3 maps to battery_0 / 1 / 3 / 4, see ui_draw.c batt_level)
     "x_mixer": "ui_slider_vertical", "x_pattern": "symbol_grid_nine", "x_song": "symbol_disc",
     "x_motion": "symbol_motion", "x_motion_rec": "symbol_motion_rec", "x_motion_del": "symbol_motion_delete",
     "x_doctor": "symbol_doctor", "x_bat0": "system_battery_0", "x_bat1": "system_battery_1",
@@ -113,7 +113,7 @@ SMALL_EXTRA = ["x_star", "x_star_o", "x_lock", "x_folder", "x_right",
 NOT_DRAWN = []   # (tape, slice, loop: gone in DUELL 0.2.14; sample, drum too)
 
 # the 24 px set: the header battery (Fukiai's battery is a wide, short glyph: at 16 px its body was 12 x 6)
-# (up to 1.1.5 also the FX map's effect cells; 1.2's map names the 16 keys' effects instead, ui_layer.c layer_fx)
+# (up to 1.1.5 also the FX map's effect cells; 1.2's map names the 16 keys' effects instead)
 HUGE_DEFAULT = ["x_bat0", "x_bat1", "x_bat3", "x_bat4", "x_bat_chg", "x_usb"]   # (+ the USB-C plug: as flat)
 
 # the 16 px set: header, footer, dialogs and menu rows (everything else only exists at 12 px)

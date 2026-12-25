@@ -145,7 +145,7 @@ static __attribute__((noinline)) void at_windy(atmos_t *S, int32_t *b)
 
 /* INSECTS: SWARM how many of the seven sing, SPEED their pulses (a cold night .. a hot one), FAR near and sharp .. a carpet far off, AIR the night's own breath under them.
  * KEY moves the whole swarm so that its leader sits on the note, each keeps its place in it; on BEAT lines they start their chirps together. A kick they do not expect silences them: they come
- * back one after the other, and they get used to a steady one (a thing no other instrument was found to do: work/b22/atmos/research/original.md) */
+ * back one after the other, and they get used to a steady one (a thing no other instrument was found to do) */
 #define AT_LOW 2                                        /* the low one, half a frog: the third to wake */
 static const struct { int16_t p16; uint16_t gap; uint8_t on, per, n, lev; } AT_BUG[AT_BUGS] = {   /* tone (1/16 semitone: 4.2 .. 5.4 kHz, a low one 2.1), the pause after a chirp, a pulse's length and distance (blocks), its pulses, its level: field crickets chirp three to five pulses, a tree cricket trills for two seconds. No two times have a common measure */
     {1746, AT_BLK(420), AT_BLK(16), AT_BLK(33), 4, 47},

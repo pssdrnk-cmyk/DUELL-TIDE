@@ -176,7 +176,7 @@ static void t_warp(void)
     expect("b21 BOTH (STD K4): part 0 (WAVE) WARP AMOUNT 6 steps and its ECH unmoved, part 1 ECH 6 steps", trk[0].p[P_E2] == walk(dw, 40, 6) && a[0][K_DLY] == b[0][K_DLY] &&
            a[1][K_DLY] == walk(desc(K_DLY), b[1][K_DLY], 6));
 }
-/* the design's table (work/b9/QUICK_KNOBS_DESIGN.md v2) as parameters, factors in quarter steps and signs, written out here on its own so the macro table cannot drift from it unseen */
+/* the design's table (version 2) as parameters, factors in quarter steps and signs, written out here on its own so the macro table cannot drift from it unseen */
 static const struct { uint8_t id; int8_t mul; } SPEC[KS_N][3][3] = {
     {{{P_FREEA, 4}}, {{P_FREEB, 4}}, {{P_DLY, 4}}},
     {{{P_DLY, 14}, {P_REV, 3}}, {{G_DFDBK, 16}, {G_DCOLOR, -8}, {P_DLY, 8}}, {{G_DTIME, 1}}},

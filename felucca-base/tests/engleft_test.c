@@ -3,8 +3,7 @@
  *   G07x ARP TARGET with ARP SEQ honours a TIE like the note arp does (seq.c atg_fire): the gate of a note followed by two TIEs is three steps and a bit, and the TIE steps
  *        leave it open (they used to close it: a rest)
  *   U06  the ARP pages' picture and the arp share one note order (seq.c arp_index): every MODE gives the same places from the first step as arp_pick, WALK and RANDOM stay in range
- *   S10  a motion lock (or any automation) on PATCH TRIM and the CHORUS / DELAY / REVERB sends is ramped across the block like a matrix route's move (mod.c motion_mix,
- *        fx.c mix_ramp): a lock that doubles TRIM on a held sine leaves no step at the block seam (the first difference at the seam under 10 x the steady maximum, a step gave 76 .. 124)
+ *   S10  a motion lock (or any automation) on PATCH TRIM and the CHORUS / DELAY / REVERB sends is ramped across the block like a matrix route's move (fx.c mix_ramp): a lock that doubles TRIM on a held sine leaves no step at the block seam (the first difference at the seam under 10 x the steady maximum, a step gave 76 .. 124)
  *   P14  ANALOG's DRV 0 -> 1 is not a step (eng_analog.c an_drive): the level of a held saw changes by less than 0.4 dB (it was 0.9 dB), DRV 8 and up as before
  *   P13  the velocity accent in UNISON (core.h ACCENT_VEL): the accent reads the key's velocity; UNISON lowers the voice's own velocity (vel * 36 / 100), which never
  *        reached the accent's 111, so a hard key never opened the filter there

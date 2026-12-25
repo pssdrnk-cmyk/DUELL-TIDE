@@ -347,7 +347,7 @@ static void t_limit(void)
 {
     uint32_t k, ok = 1, n = 0;
     fresh();
-    for (k = 0; k < TIDE_PT_END; k = TIDE_PT_NEXT(k))                        /* (b12: 150 of the 175 slots) */
+    for (k = 0; k < TIDE_PT_END; k = TIDE_PT_NEXT(k))                        /* (b12: 150 of the 192 slots) */
         ok &= up_store(k, 0) == 0;
     for (k = 0; k < UP_SLOTS; k++)
         n += (uint32_t)up_used(k);

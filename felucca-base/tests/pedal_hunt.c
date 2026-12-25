@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * PEDAL BASS hunt (release_drafts/PEDAL_BASS_HUNT.md): the twin (tests/bench_sim.c) with its own main. build/host/pedal_hunt dump N: patch N's
+ * PEDAL BASS hunt: the twin (tests/bench_sim.c) with its own main. build/host/pedal_hunt dump N: patch N's
  * values with names, End A and End B and what differs (what the fader moves). Not part of the test list.
  * Build (bench_sim.c has its own main, so a copy with that one renamed is included):
  *   sed 's/^int main(int argc, char \*\*argv)$/int bench_main(int argc, char **argv)/' tests/bench_sim.c > tests/.bs_copy.c

@@ -28,7 +28,7 @@
  * DUELL MIDI MAP (docs/design/MIDI_MAP_DESIGN_2.md): favorites.factory[14], 32 bytes, is the map's header: [0] the VERSION (MAP_REC_VER), [1] the flags (bit 0: the map differs
  *   from the shipped list, derived at every export), [2] the revision of the shipped list the stored map was made with (midi_map_defaults.h MIDI_MAP_DEFAULTS_REV: a different one
  *   fills the numbers of a later firmware's new shipped lines that are empty and were never cleared), [3..31] zero. The record ends with `map`, the 128 lines (midi_map.h) and `map_tail`,
- *   64 reserved bytes (zero; for the velocity settings and a second table, EXTENSION_BLOCK_PLAN 3.3). A record of another size is no record (settings_import).
+ *   64 reserved bytes (zero; for the velocity settings and a second table). A record of another size is no record (settings_import).
  * MENU's flags (ui.c PREF_*) are append-only bits whose 0 is the default: bit 16 (BPM LOCK, unused: SELECT is no tempo) stays clear, the LARGE (32) bit is ignored, RESTORE LAST OFF (128) = ON, read as saved (nothing to migrate, so importing twice changes nothing; but for settings_defaults, once, below). */
 /* New defaults: KNOB ACCEL ON, CLICK REC, USB SERIAL OFF. A bit's 0 is the previous default in every one of them
  * ([15][30] bit 2 clear = ACCEL OFF, [15][28] bits 0-1 = 0 CLICK OFF, [15][30] bit 6 clear = USB SERIAL ON), and a value the user chose

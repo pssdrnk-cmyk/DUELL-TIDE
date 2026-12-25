@@ -694,7 +694,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         break;
     }
     case ED_PROJECT:                                       /* 0 = load, 1 = save, 2 = query; slot 0..MU_SHOWN - 1 (DUELL: the
-                                                            * multis M01..M24, project.c multi.c; Felucca's editor asks 0..3; every slot is stored) */
+                                                            * multis M01..M26 and M27 EMPTY, project.c multi.c; Felucca's editor asks 0..3; M27 is not stored and takes no save) */
         if (na < 2u || a[0] > 2u || a[1] >= MU_SHOWN)
             return;
         if (a[0] == 1u) {

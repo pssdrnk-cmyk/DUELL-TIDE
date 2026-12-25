@@ -29,7 +29,7 @@ static const char *const N_SLOPE[] = {"-", "12dB", "24dB"};   /* the multimode f
 /* The TWIN FILTER's stored values (ext.h): TYPE on id 43, CUTOFF 2 on 106, RES 2 on 25, DRIVE on 26, BLEND on 101, and the
  * extension slots X0..X14 (XTP below). ANALOG has no filter TYPE: id 101 is BLEND, the engine runs its low-pass only (eng_analog.c) */
 static const char *const N_TWTYPE[] = {"OFF", "LP", "BP", "HP", "NOTCH", "LADDER", "COMB"};   /* (append-only: stored; COMB is not offered on WAVE and PHYS) */
-static const char *const N_TWROUTE[] = {"SERIES", "PARAL"};   /* PARAL: the card's value must fit 49 px (PARALLEL does not, FILTER_PAGES_PROPOSAL 2.6) */
+static const char *const N_TWROUTE[] = {"SERIES", "PARAL"};   /* PARAL: the card's value must fit 49 px (PARALLEL does not) */
 static const char *const N_SUBOCT[] = {"-2", "-1", "0"};      /* stored 0..2 */
 static const char *const N_SUBWAVE[] = {"SINE", "TRI", "SQUARE", "PULSE"};   /* (append-only) */
 static const char *const N_CYMODE[] = {"LOOP", "ONCE"};
@@ -106,7 +106,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
                                      "CRT", "CDP", "FDBK", "DMDEP", "DMRAT", "RSIZE", "RDAMP",
                                      "FMODE",
                                      "AATK", "ADEC", "ASUS", "AREL",
-                                     "CUT2", "FRES2", "FDRV", "FBLND", "SUBLV", "SPACE"};   /* (SPACE: mod.c MD_SPACE) */   /* cloud job B (mod.c MD_CUT2 ..; FILTER_PAGES_PROPOSAL 5.1's factory-sound names): filter 2's cutoff, RES, DRIVE, BLEND, the SUB LAYER's LEVEL */   /* T0229: the AMP ENV's times (mod.c MD_AATK ..; shown AMP / ATTACK ..) */          /* the multimode filter's MODE (mod.c MD_FMODE; shown in full "MULTI FILTER MODE", the editor's "FILTER MODE") */
+                                     "CUT2", "FRES2", "FDRV", "FBLND", "SUBLV", "SPACE"};   /* (SPACE: mod.c MD_SPACE) */   /* cloud job B (mod.c MD_CUT2 ..; the factory sounds' names): filter 2's cutoff, RES, DRIVE, BLEND, the SUB LAYER's LEVEL */   /* T0229: the AMP ENV's times (mod.c MD_AATK ..; shown AMP / ATTACK ..) */          /* the multimode filter's MODE (mod.c MD_FMODE; shown in full "MULTI FILTER MODE", the editor's "FILTER MODE") */
 /* (a DST name is never an engine's EDIT label: the factory sounds' MOD routes name an engine slot by its label, RES = ANALOG's E6,
  * and tools/gen_duell_sounds.py takes an N_MDST name first; mod_test checks it) */
 static const char *const N_ENGNAME[] = {"ANALOG", "-" /* DIGITAL: unused id */, "-" /* 2: unused id */, "-" /* 3: unused id */, "-" /* SAMPLE: unused id */, "-" /* 5: unused id */,
@@ -241,7 +241,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_L2SHP] = PD("SHP", F_BIPCT, -64, 63, 0),
 };
 
-/* The extension slots' descriptors (ext.h, EXTENSION_BLOCK_PLAN 2A; cloud job B): one for each of the NX slots, wide id 128 + k, beside TP[]. Ranges and defaults are the plan's; where it left a
+/* The extension slots' descriptors (ext.h; cloud job B): one for each of the NX slots, wide id 128 + k, beside TP[]. Ranges and defaults are the plan's; where it left a
  * default open this table picks (and the report says so): CYCLE MODE LOOP, RISE 10 and FALL 70 (ENV 2's ATK2 and DEC2 defaults: TP[P_E2ATK], TP[P_E2DEC]), RES 2 0.
  * Every label fits a 50 px card in the small font (tests/xvalues_test.c measures them with the unit's own font table); a longer name would break at a space or be cut.
  * The pages (job H) and the editor's layout generator (tests/editordump.c, job I) read this table: they need no other. A value read by other code through XV(t, k) */
@@ -367,13 +367,13 @@ static const param_desc_t GP[G_COUNT + 8u] = {
      * stored with the project. */
     [G_ROUTE] = PE("ROUT", N_ROUTE, 0),
     [G_DMODE] = PE("MODE", N_DMODE, DMD_DIGITAL),   /* the delay's mode, DIGI(TAL) (the plain delay) / PING(-PONG) / RAND(OM) / OCT+ (UP) */
-    [G_SLOT] = PD("SLOT", F_INT, 1, (int)MU_SHOWN, 1),   /* SAVE > MULTI's slot, M01..M18 (core.h MU_SHOWN; project.c multi.c) */
+    [G_SLOT] = PD("SLOT", F_INT, 1, (int)MU_SHOWN, 1),   /* SAVE > MULTI's slot, M01..M26 and M27 EMPTY (core.h MU_SHOWN; project.c multi.c) */
     [G_SHMOD] = PD("MOD", F_PCT, 0, 100, 0),   /* SHIM's drift of the return's pitch, 0 = off */
     [G_LOAD] = PE("LOAD", N_GO, 0),
     [G_SAVE] = PE("SAVE", N_GO, 0),
     [G_ENGSEL] = PE("ENG", N_ENGNAME, 0),
     [G_RLOCUT] = PD("LOCUT", F_LOCUT, 0, 127, 75),   /* the reverb's low cut: 20 Hz .. 2 kHz, the default 75 = 299 Hz */
-    [G_DCLFO] = PD("CLFO", F_CLFO, 0, 15, 0),   /* the delay colour's slow LFO, 0 = off, x 8 COLR units each way at 0.25 Hz (fx_bus.c dly_col) */
+    [G_DCLFO] = PD("CLFO", F_CLFO, 0, 15, 0),   /* the delay colour's slow LFO, 0 = off, x 8 COLR units each way at 0.25 Hz (fx.c dly_col) */
     [G_INITSND] = PE("INIT", N_GO, 0),
     /* the reverb's model on the REVERB page */
     [G_RTYPE] = PE("TYPE", N_RTYPE, 2),         /* HALL at power-on (projects keep theirs) */
@@ -1028,12 +1028,12 @@ static const page_t PAGES[] = {
                                                                              * turning it up switches it on), K2 THRESH, K3 ATTACK, K4 RELEASE; at OFF the other three have nothing to act on: their cards are not drawn; not in DUEL either
                                                                              * (ui_draw.c card_hidden_vp); the panel: the transfer curve and the gain reduction (ui_graph.c graph_comp) */
     {"MODULES", FAM_GLO, SC_MODS, GR_MODS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* K1 ARP, K2 SEQ, K3 SENDS, K4 PART FX, each ON / OFF (core.h MODS_*) */
-    /* SAVE's taps (#173): PATCHES (one list of the sounds; SAVE's first tap), PATTERNS (Felucca's PHRASES, with DUELL's slots P1..P16), MULTI
-     * (DUELL: Felucca's PROJECT, sixteen multis M01..M16: SLOT, LOAD SAVE; project.c multi.c). INITIALIZE SOUND and DELETE ALL MY SOUNDS are rows of the MENU.
+    /* SAVE's taps (#173): PATCHES (one list of the sounds; SAVE's first tap), PATTERNS (Felucca's PHRASES, with DUELL's slots P01..P32), MULTI
+     * (DUELL: Felucca's PROJECT, the multis M01..M26 and M27 EMPTY: SLOT, LOAD SAVE; project.c multi.c). INITIALIZE SOUND and DELETE ALL MY SOUNDS are rows of the MENU.
      * DUELL has no song mode: GLO keeps the TEMPO page */
     {"PATCHES", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},  /* DUELL: ONE list, factory sounds, user patches, empty places: K1 PATCH, K2 TYPE, K3 left the star, right SAVE (opens the save window), K4 ENGINE
                                                                              * (ui.c pl_*, ui_input.c) */
-    {"PATTERNS", FAM_SAVE, SC_GLOBAL, GR_PATS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* SLOT, LOAD SAVE (ui.c pat_load; the 16 slots
+    {"PATTERNS", FAM_SAVE, SC_GLOBAL, GR_PATS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* SLOT, LOAD SAVE (ui.c pat_load; the 32 slots
                                                                              * patslot.c) */
     {"MULTIS", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, G_LOAD, G_SAVE, 0xFF}},   /* KNOB 1 the multi, K2 LOAD, K3 SAVE */
     {"ARP 1/3", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_AHOLD, P_AORDER, P_AOCT}},   /* what it plays: MODE, HOLD (also REC outside the sequencer), ORD, OCT */

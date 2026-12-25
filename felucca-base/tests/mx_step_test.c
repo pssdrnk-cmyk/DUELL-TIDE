@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.25 (owner, the matrix round; release_drafts/MATRIX_DESTINATIONS.md): matrix moves without a step.
+/* DUELL 0.2.25 (owner, the matrix round): matrix moves without a step.
  *   SLEW   mod.c mx_slew: each slot's source value moves at most MX_SLEW a block. A MODW 0 -> 127 jump at a block boundary on a held sine (ANALOG SIN)
  *          through the multimode filter (CUT, RES 40): the largest 2nd difference after the jump, in 1/1000 of the peak, at most 60 (the study: 377 before,
  *          21 with its 6-block slew; 5 blocks here). An LFO 1 sine at the top rate (index 127) and an ENV 2 with a 10 ms attack pass the slew unchanged (the per-block value with
@@ -9,7 +9,7 @@
  *   BACK   the route taken away while the value is up (SRC set to OFF, an edit): the way back to the stored value is a line over one block (PAN at most 40,
  *          PATCH LEVEL from +7.5 dB to -12 dB at most 80; as a step it was 575: the source slew does not apply, the slot is gone)
  *   SAT    fx.c track_dist_ramp: SAT 0 + MODW -> SAT, jump into the blend zone (0..12): at most 40 (the study: 103 before, 23 after)
- *   MORPH  (hunt1, release_drafts/CLICK_HUNT1.md) the MORPH fader moves PAN / the sends / SAT by whole steps: the open morph window counts as a route for the mix ramp
+ *   MORPH  (hunt1) the MORPH fader moves PAN / the sends / SAT by whole steps: the open morph window counts as a route for the mix ramp
  *          (mod.c mod_mixmv): the fader 0 -> 127 at a block boundary on the CHORUS and DELAY sends, at most 40 (241 before)
  *   SAT 0  (hunt1) SAT's first block out of 0 (and the last into 0): the followed SAT is under half a step while the integer is still 0, and the blend ran from nothing at
  *          the first block with the integer 1 (a cold wet at a 4 % blend): SAT 0 -> +2 by the matrix and by the MORPH fader (0 -> 1) on a sine, and the way back into 0 (a route switched off at SAT +3), at most 10 (17, 29 and 15 before)
@@ -381,7 +381,7 @@ int main(void)
     v = d2max(rb, JB, JB + 60u);
     snprintf(line, sizeof line, "SAT: SAT 0, the jump -> SAT +5 (into the blend zone 0..12): %d (<= 40; 103 before)", v);
     expect(line, v <= 40);
-    /* T0229 (owner, MATRIX_LIST_PREVIEW.md): the AMP ENV times as destinations (MD_AATK .. MD_AREL: P_ATK .. P_REL per block, voice.c esync_coef): the
+    /* T0229 (owner): the AMP ENV times as destinations (MD_AATK .. MD_AREL: P_ATK .. P_REL per block, voice.c esync_coef): the
      * envelope stays continuous, only its slope or its sustain target moves. Measured as the study did: a held sine, an 8 Hz LFO and the MODW jump,
      * against the same render without the route (the floor) */
     {

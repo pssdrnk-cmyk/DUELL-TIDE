@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL PATCHES (upreset.c the compact PATCH store and the slot layer, SAVE > PATCHES, SPEC 3.6; 0.2.17: ONE list of 128 slots, a slot is its saved
+/* DUELL PATCHES (upreset.c the compact PATCH store and the slot layer, SAVE > PATCHES, SPEC 3.6; 0.2.17: ONE list of slots, a slot is its saved
  * record or else the factory sound at that browse position) against simulated NOR flash; a few fast checks:
  *   1. a saved record is a sparse record in the patch store only (22 chunks: 0xC8000..0xCDFFF, 0xDC000..0xDFFFF, 0x9F000 / 0xFE000, 0xA6000..0xC5FFF):
  *      small, equal after a power cycle (values, name, End B block, FM6 patch); overwrite and RESTORE; a power cut during a write
@@ -1460,7 +1460,7 @@ int PATCH_TEST_MAIN(void)
         ck("  Restore of slot 151: its record is gone, the others stay", sl_restore(150u) == 0 && !up_used(150u) && up_count() == 3u);
     }
 
-    /* 3: the slots: a fresh unit holds the factory sound in all 175 (b12) but the USER slots */
+    /* 3: the slots: a fresh unit holds the factory sound in every slot (UP_SLOTS) but the USER slots */
     memset(nor, 0xFF, sizeof nor);
     power_cycle();
     song.playing = 0;

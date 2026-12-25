@@ -674,7 +674,7 @@ static uint16_t lc_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t fill
     { CV_HL(x, y, w, h); cv_rrect(x, y, w, h, 4, fill, T_BG); }
     return fill;
 }
-#include "ui_boxes.c"                                   /* the box grid of PERFORM and QUICK SEQ (box_grid; LAYOUT_IMPLEMENTATION_PLAN.md block D) */
+#include "ui_boxes.c"                                   /* the box grid of PERFORM and QUICK SEQ (box_grid) */
 /* GLO (DUELL 5b.3), two parts: a column each (88 px, x 6 and 146; part 1 is the left of KNOB 1 and 2, part 2 the right): one tall
  * cell with the part's badge and the word in M; between the columns (x 98 .. 142) the parts' level meters (glo_meters; a muted part's bar greyed
  * and empty). The word is always MUTE: muted, the cell is lit in the part's colour (the badge dark); sounding, the cell is

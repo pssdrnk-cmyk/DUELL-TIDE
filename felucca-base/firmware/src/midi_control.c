@@ -695,8 +695,8 @@ static void midi_control(uint32_t ch, uint32_t cc, uint32_t value)
  * sent. A recall is far too heavy for the audio ISR: it is queued here and the main loop runs it (ui.c pc_poll), as the
  * MORPH's actions. The channel's part as for its notes (ROUT CH1-4: channel 1 part 1, 2 part 2, the hidden parts' channels
  * ignored; SEL: the selected part; LAYER: part 1's channel, SEL any).
- *   LAYER: bank 0, program 0..15 = MULTI M01..M16 (the MULTI page's LOAD; an empty slot nothing); any other bank / program
- *   ignored. SPLIT, STEREO: a SOUND for the channel's part only: program n = patch slot n, #n + 1 of the ONE list of 128 slots (ui.c pc_recall),
+ *   LAYER: bank 0, program 0..MU_SHOWN - 1 = MULTI M01..M27 (the MULTI page's LOAD; an empty slot nothing); any other bank / program
+ *   ignored. SPLIT, STEREO: a SOUND for the channel's part only: program n = patch slot n, #n + 1 of the bank's 128 (ui.c pc_recall),
  *   bank 0 and bank 1 alike; every slot holds a sound (its record, else its factory sound). Bank 2: program n =
  *   the place #129 + n, the factory sounds past the 128, and programs 124..127 the places #125..#128 (ui.c pc_recall checks the count). Banks 3 and 4: always the FACTORY sound, whatever
  *   is saved on its place: bank 3 program n = #n + 1, bank 4 program n = #129 + n. Other banks ignored. Dropped if PCQ_N recalls are already waiting */

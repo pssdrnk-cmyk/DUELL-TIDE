@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* Projects: the music as one record. SAVE > MULTI's sixteen multis (multi.c, its own
+/* Projects: the music as one record. SAVE > MULTI's multis (multi.c, their own
  * compact record, two per storage object). The project format below is used for the autosave (OBJ_AUTOSAVE)
  * and the editor's backup / restore of the music (editor_backup.c id 0); project_capture and project_restore_runtime
  * are shared with the multis.
@@ -285,7 +285,7 @@ static project_t proj_scratch               /* decoded main-loop work, never aud
 static char proj_name[PROJ_NAME_LEN + 1u]    /* the name of the music as it is now (loaded, saved, the editor's */
     __attribute__((section(".pool")));       /* runtime restore); "" = none. A save takes it unless one is given */
 #define PROJ_NO_SLOT 0xFFu
-static uint8_t proj_cur = PROJ_NO_SLOT;      /* DUELL: the MULTI (0..15) the music was loaded from or last saved to (a rename
+static uint8_t proj_cur = PROJ_NO_SLOT;      /* DUELL: the MULTI (0..MU_SHOWN - 1) the music was loaded from or last saved to (a rename
                                               * of it renames the music too); PROJ_NO_SLOT none (the editor's restore) */
 static union {                               /* serialized main-loop work; no retained expansion */
     project_store_t s;
@@ -370,7 +370,7 @@ static void project_capture(project_t *p)
     p->sum = proj_sum(p);
 }
 
-#include "multi.c"                              /* DUELL: SAVE > MULTI, the sixteen multis M01..M16 */
+#include "multi.c"                              /* DUELL: SAVE > MULTI, the multis */
 
 static int project_restore_runtime(const project_t *input)
 {
@@ -401,7 +401,7 @@ static int project_restore_runtime(const project_t *input)
         fslot[k] = e == ENGI_FM6 ? fm6_adopt_slot(fv[k], fit[k][P_E7]) : fit[k][P_E7];
     }
     fm1_irq_off();                                      /* the audio ISR must not see half a project */
-    if (!proj_keep_play) {                              /* (a MULTI load keeps the transport: multi_load) */
+    if (!proj_keep_play) {                              /* (a MULTI load keeps the transport: multi.c project_load) */
         seq_stop();
         transport_req = 0;
     }
@@ -447,7 +447,7 @@ static int project_restore_runtime(const project_t *input)
     fm1_irq_on();
     proj_name_get(proj_name, (const uint8_t *)p->name);
     proj_cur = PROJ_NO_SLOT;                            /* (project_load: its slot) */
-    pat_from_set(0);                                    /* (project_load: its slot; the header's letter) */
+    pat_from_set(0);                                    /* (project_load: no MULTI's pattern; multi.c sets the slot after a MULTI load) */
     undo.trk = 0;                                       /* (ui.c) the undo copy belongs to the previous project */
     undo_depth++;                                       /* and these loads take none */
     for (k = 0; k < NTRK; k++)
@@ -492,7 +492,7 @@ static uint8_t persist_pending;                 /* 1 requested, 2 waiting after 
 static uint32_t persist_retry_ms;
 #endif
 
-/* The velocity calibration (docs/design/VELO_STUDY.md): up to VELO_CAL_MAX bytes of the key calibration in their own
+/* The velocity calibration: up to VELO_CAL_MAX bytes of the key calibration in their own
  * storage object (OBJ_VELO, an A/B pair, 0xC6000 / 0xC7000, commit record last: a power cut leaves the old record). The bytes belong to the caller: the store keeps
  * them whole and checks only the length. Without flash (host tests, the browser build) a RAM copy stands in, gone at power-off. Main loop only, and the transport
  * must be stopped for a save (the same flash erase as every store: the caller checks transport_busy).

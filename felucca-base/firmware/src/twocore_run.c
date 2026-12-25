@@ -5,7 +5,7 @@
  * runner). Stage 1 = core 1 plays part 2 (voices, part effects, part mix into its own pscr / pacc / track); core 0 plays part 1, then waits for part 2 or
  * takes it over, then gathers, sends, master. Bus B (DUEL) stays on core 0.
  *
- * THE JOB (tc_job_run, core 1, called by tc_c1_step after its claim): the stages of mix_part / tests/twocore_sim.c run_part in their order. Its inputs are a
+ * THE JOB (tc_job_run, core 1, called by tc_c1_step after its claim): the stages of mix_part in their order. Its inputs are a
  * static context core 0 fills before tc_post (tc_ctx: the block's snapshot), not a pointer into core 0's stack; n and a 16-bit hash of the snapshot are in
  * arg. A snapshot that does not fit its hash (read wrong) runs nothing and is refused as a wrong check value is: core 1 writes bad_job / bad (its own
  * words), still answers done, and core 0 sees the refusal at the done word (tcr_part2).
@@ -316,7 +316,7 @@ static void tcb_settle(void);
 #endif
 
 /* ---------------------------------------------------------------- MPJ: the master of block k on core 1 during block k+1's events ---
- * (work/b15/cpu/cores/DESIGN.md section 3: MPJ_ON = TCB_ON.) At the end of blocks 0 .. 2 of a half, when the master is the plain one (no PERFORM stage, no MODE dip,
+ * (MPJ_ON = TCB_ON.) At the end of blocks 0 .. 2 of a half, when the master is the plain one (no PERFORM stage, no MODE dip,
  * not DUEL) and core 1 is free, core 0 posts "the master of this block" (arg CTL | TCJ_MST) instead of running mix_master, and goes on with the next block's events; core 1 runs
  * mix_master into the block's own slice of the output. The half's last block keeps its master on core 0 (its BYPASS writes wd_sel / bm_sel / cmp_cfg for the block, which the
  * main loop must never see), so no master job is open when the interrupt returns.
@@ -384,7 +384,7 @@ static void tc_job_refuse(void)
     TC_ST(&tc_mb.bad, TC_LD(&tc_mb.bad) + 1u);
 }
 
-/* core 1: part 2 for one block, the stages of mix_part with the morph window around them (the order of tests/twocore_sim.c run_part). arg: n | hash << 16 */
+/* core 1: part 2 for one block, the stages of mix_part with the morph window around them (mix_part's order). arg: n | hash << 16 */
 static void tc_job_run(uint32_t arg)
 {
     track_t *t = &trk[1];

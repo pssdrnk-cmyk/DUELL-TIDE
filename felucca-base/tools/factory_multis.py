@@ -81,8 +81,8 @@ def note(s):
 SEND = ("P_CHOR", "P_DLY", "P_REV")
 MULTIS = [
     # ---- 1-9: the grooves of the set ----
-    # ---- the reel (10 November 2026, owner: "sounds good, go ahead with all changes"; the design, its research and the survey of the instrument: work/reel-2026-11-10/REEL.md,
-    # RESEARCH.md, SOUNDS.md in the owner's notes): 18 multis as one curated programme, a genre each, the patterns written "in the manner of", the voices set for their roles
+    # ---- the reel (10 November 2026, owner: "sounds good, go ahead with all changes"; the design, its research and the survey of the instrument are in
+    # the owner's notes): 18 multis as one curated programme, a genre each, the patterns written "in the manner of", the voices set for their roles
     # in the multi (no new factory sound). ARP SEQ parts play one chord shape in parallel on TIDE's stand-in C4 (the key is written in the offsets; a held key moves it by its
     # distance from C); an ARP SEQ step's vNN is not read (seq.c arp_seq_notes), so those parts have two loudnesses, plain and A. A pad is written at the coarsest ARP RATE that
     # fits (a chord held four bars is one step). A part with len=N says its own pattern length.
@@ -138,12 +138,12 @@ MULTIS = [
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - - "
                            "- - - - - - - - - - - - - - - -", len=64, bseed=25230, amt=30, b={"P_FREEA": 76, "P_CHOR": 100})]),
-    # ---- b13-multis (2026-11-15, owner: real sounds, documented practice; the gap genres of work/b13/genres/MULTIS_VS_GENRES.md): M05 and M06 re-voiced. Pattern sources are
-    # GENRES.md's source tags ([H3] = its section 4 line "Roles and register", [A8] = section 10 "Roles and register" / "Recipes"). Was: M05 HSE ORGAN (DUB DRAWBAR + ORGAN WASH,
+    # ---- b13-multis (2026-11-15, owner: real sounds, documented practice; the gap genres of the multis against the genre research): M05 and M06 re-voiced. Pattern sources are
+    # the genre research's source tags ([H3] = its section 4 line "Roles and register", [A8] = section 10 "Roles and register" / "Recipes"). Was: M05 HSE ORGAN (DUB DRAWBAR + ORGAN WASH,
     # house "near" only), M06 HSE FRENCH (MELLOW EP + FRETLESS, French house is outside the genre list); their records are in the git history (jam11 7af108b8).
     dict(slot=5, name="HSE CHICAGO", mode="LAYER",
          what="classic Chicago house, C minor (123 BPM, swing 54): an imported FM house piano stabbing two alternating minor-seventh chords on the off-beat eighths (C minor 7, F minor 7, a bar each, the last stab pushed a 16th early), into a dotted echo and a small room; under it an FM bass jacking in 16ths with octave jumps through the key, C2 to C3, never on the beat (the kick's)",
-         # GENRES.md 4: 80s Chicago 120-125 BPM at 50-55 % swing [H21]; "an active bass moving through the key with an FM-type bite, two alternating ... minor chords" [H3];
+         # The genre research, section 4: 80s Chicago 120-125 BPM at 50-55 % swing [H21]; "an active bass moving through the key with an FM-type bite, two alternating ... minor chords" [H3];
          # the M1 piano stab of early-90s house [H32]; piano house on minor chords ("Move Your Body") [b9 S1]; dotted-1/8 delay [H4]; tape-style echo and reverb (Owens) [H4]
          g=dict(G_BPM=123, G_DTIME="8D", G_DFDBK=40, G_DMIX=60, G_DMODE="DIGI", G_DCOLOR=30, G_RTYPE="ROOM", G_RSIZE=50, G_RDAMP=61),
          parts=[dict(sound="HOUSE PIANO", set={"P_AMODE": "OFF", "P_SGATE": 64, "P_SSWING": 54, "P_CHOR": 40, "P_SPRD": 50, "P_DLY": 34, "P_REV": 26, "P_TRIM": 118, "P_LEVEL": 98},
@@ -154,7 +154,7 @@ MULTIS = [
                            ". n41v110 n53v90 . . n41v104 n53v88 n41v96 . n41v108 n53v90 n51v84 . n48v100 n46v92 n48v96", bars=2, bseed=13225, amt=30, b={"P_FREEA": 58})]),
     dict(slot=6, name="ELEC CRISP", mode="LAYER",
          what="IDM, the crisp side, D minor (125 BPM, swing 52): a detuned two-oscillator triangle bass that is the melody, mono with glide, D2 to F3, a 2-bar line of 16ths and rests that climbs and falls through D dorian, into a 1/8 ping-pong echo; above it an FM string pad holding D minor 9 and B flat major 7, a bar each, its low-pass at about 1.1 kHz, chorused into one big hall",
-         # GENRES.md 10: Aphex "Ageispolis": "a detuned triangle bass that doubles as the melody, a square pluck, a DX7 string pad" [A8]; recipe: chords from DX7 STRINGS with
+         # The genre research, section 10: Aphex "Ageispolis": "a detuned triangle bass that doubles as the melody, a square pluck, a DX7 string pad" [A8]; recipe: chords from DX7 STRINGS with
          # LP ~1.12 kHz, bass triangle, 2-voice unison [A8]; stab 1/8 ping-pong 29 % [A8]; Autechre "Bike" 125 with an 8th-note 52 swing [D16]; melody first [b9 1]
          g=dict(G_BPM=125, G_DTIME="1/8", G_DFDBK=40, G_DMIX=64, G_DMODE="PING", G_DCOLOR=30, G_RTYPE="HALL", G_RSIZE=96, G_RDAMP=64),
          parts=[dict(sound="FOLD BASS", set={"P_AMODE": "OFF", "P_SGATE": 90, "P_SSWING": 52, "P_TRANS": 0, "P_VOICE": "LEG", "E:WAVE": 2, "E:DTN": 14, "E:MIX": 64, "P_DKDEP": 0,
@@ -319,13 +319,13 @@ def apply_owner(multis):
 
 
 MULTIS = apply_owner(MULTIS)
-# The ORDER the unit lists the multis in (owner, 12 November 2026: genre by genre, not in the order they were made): the record numbers (M01 .. M24 as these tools, the tests' names and the
+# The ORDER the unit lists the multis in (owner, 12 November 2026: genre by genre, not in the order they were made): the record numbers (M01 .. M27 as these tools, the tests' names and the
 # docs call a record: the files tools/factory_multis/Mnn.bin and tools/drone_multis/Mnn.bin) in the order of the slots. tools/gen_duell_multis.py gives each record the slot of its place here (the unit's
-# M01 .. M24, MIDI program changes 1 .. 24, DF_SLOT, multi_names.h); a record keeps its number in every tool. Slots 1 .. 16 can be saved over (flash objects), 17 .. 24 are ROM only, the last two the drones.
-# The KEY of each multi (b10 round 9, live assist phase 2): record number -> "A min" / "F# maj", None where the multi has no key worth naming (a drone, a bed of two or three notes). TAKE + ANSWER
-# (firmware/src/tide_take.c) takes the key from SCL, else from here, else from the take itself (the header then shows a ?). Read by tools/gen_duell_multis.py (DF_KEY in duell_multis.h, one byte
-# a multi: 0xFF none, else the root 0 .. 11 | 16 for minor). The keys were read off each multi's own patterns (the key estimate of tide_take.c over both parts; M03, M06, M08, M15 agree with the
-# design report's hand-made keys). The record format is untouched: a multi saved by the player carries no key (0xFF) until it is saved with SCL.
+# M01 .. M27, DF_SLOT, multi_names.h); a record keeps its number in every tool. Slots M01 .. M26 can be saved over (flash objects), M25 and M26 are the drones, M27 is EMPTY.
+# The KEY of each multi: record number -> "A min" / "F# maj", None where the multi has no key worth naming (a drone, a bed of two or three notes). The QUICK SEQ tools
+# (firmware/src/ui_tools.c tl_rules) take the part's SCL, else this key, else chromatic. Read by tools/gen_duell_multis.py (DF_KEY in duell_multis.h, one byte
+# a multi: 0xFF none, else the root 0 .. 11 | 16 for minor). The keys were read off each multi's own patterns (a key estimate over both parts; M03, M06, M08, M15 agree with the
+# design report's hand-made keys). The record format holds no key: project_key (multi.c) gives the key of the slot's factory multi.
 KEYS = {1: "G min", 2: "C min", 3: "A min", 4: "F min", 5: "C min", 6: "D min", 7: "E maj", 8: "C# min", 9: "A min", 10: "D min", 11: "E min", 12: "G min", 13: "F# min", 14: "D maj", 15: "F min",
         16: "D# maj", 17: "C min", 18: "C min", 19: "F# min", 20: "G min", 21: "G# min", 22: "A min", 23: "A min", 24: "A maj", 25: "G min", 26: "D min"}
 # b13-multis (2026-11-15): M06 ELEC CRISP and M22 ELEC OUTRUN join the ELEC run, M26 AMB JUNGLE the AMB run (they left the HSE and TECH runs); M05 HSE CHICAGO, M20 DUB ROOTS stay in place

@@ -14,7 +14,7 @@
  * join0233: the text below also carries wip/editor0232's (T0229) changes to mix_part, in the same verbatim way (dist_follow's new signature, SAT's blend ramp, the matrix's mix ramp
  * with its per-part state), so that this stays the combined path of the joined line. OLD_HASH still pins the job-1 sound for the scenes those changes do not touch.
  *
- * hunt1 (release_drafts/CLICK_HUNT1.md): the SPREAD branch calls fx.c's spread_run and spread_post (SAT's blend ramp and the gains in a line on a SPREAD part), the plain and the silent
+ * hunt1: the SPREAD branch calls fx.c's spread_run and spread_post (SAT's blend ramp and the gains in a line on a SPREAD part), the plain and the silent
  * branches write what the firmware's do (sp_go / sp_ok 0): the comparison with mix_block stays one of the ORDER of the stages, not of the sound of a moving gain. */
 
 /* one synth part into the dry mix and the sends; a part with no voice sounding costs

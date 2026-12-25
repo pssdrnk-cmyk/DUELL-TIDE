@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL release build (DUELL_TEST_MODE off, the default): no MENU > SYSTEM > TEST row and no TEST page; the sixteen factory multis M01..M16
- * (0.2.23: the same as in the test mode, M16 the STRESS TEST; the CPU test multis of before are test scenes, tests/scenes.h) are intact. Built WITHOUT -DDUELL_TEST_MODE=1 and with build/gen/duell_multis.h
+/* DUELL release build (DUELL_TEST_MODE off, the default): no MENU > SYSTEM > TEST row and no TEST page; the factory multis of all the stored
+ * slots (0.2.23: the same as in the test mode; the CPU test multis of before are test scenes, tests/scenes.h) are intact. Built WITHOUT -DDUELL_TEST_MODE=1 and with build/gen/duell_multis.h
  * made without the switch (host_tests.sh "release"). The test-mode side is multi_test / select_test / erase_test / ui_test (built with the switch on).
  *   build/host/release_test            (DUELL/host_tests.sh "release") */
 #define UI_TEST_NO_MAIN 1
@@ -40,7 +40,7 @@ int main(void)
     flash_ok = 1;
     multi_boot();
     frame();
-    ck("the switch is off by default", DUELL_TEST_MODE == 0 && DF_TEST_MULTIS == 0 && DF_N == MU_SHOWN);   /* (TIDE b6: 16 + the two ROM drone multis M17, M18) */
+    ck("the switch is off by default", DUELL_TEST_MODE == 0 && DF_TEST_MULTIS == 0 && DF_N == MU_SHOWN);   /* (every multi shown has its factory record: the drones M25, M26 and M27 EMPTY too) */
     for (k = 0; k < MI_COUNT; k++) {
         test_rows += str_eq(MI_NAME[k], "TEST");
         sys_rows += MI_TAB[k] == MTAB_SYSTEM;

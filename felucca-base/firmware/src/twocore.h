@@ -47,7 +47,7 @@
 #define TC_C1_INLINE static inline
 #endif
 
-/* BENCHT2 (docs/BENCH_TWOCORE2.md): core 1 timestamps every job it runs and core 0 turns them into the diagnosis counters (twocore_run.c tcm_*). Developer
+/* BENCHT2: core 1 timestamps every job it runs and core 0 turns them into the diagnosis counters (twocore_run.c tcm_*). Developer
  * bench builds only (DUELL_BENCH); a normal build, and every TWOCORE build without the bench, have none of it. A test may define TC_MEAS itself. */
 #ifndef TC_MEAS
 #if defined(DUELL_BENCH) && DUELL_BENCH
@@ -59,7 +59,7 @@
 
 /* TIDE K4 (docs/TWOCORE_STAGE1.md section 9): a second job kind, "the reverb of this block", that core 1 runs while core 0 runs the chorus and the delay
  * (twocore_run.c tcb_*). TIDE builds only (DUELL_TIDE, which core.h sets to 1 when it is not given; this file is read before core.h, hence the test of "not defined"),
- * and not with DUELL_K4=0 (tools/build.py: env DUELL_K4=0). Without it every line below is the plain DUELL one (jam/check_off.sh) */
+ * and not with DUELL_K4=0 (tools/build.py: env DUELL_K4=0). Without it every line below is the plain DUELL one */
 #ifndef TCB_ON
 #if (!defined(DUELL_TIDE) || DUELL_TIDE) && (!defined(DUELL_K4) || DUELL_K4)
 #define TCB_ON 1

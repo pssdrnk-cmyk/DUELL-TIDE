@@ -266,7 +266,7 @@ static void ui_power_on(void)
     scale_g = 0; root_g = 0; offscale_g = OS_SNAP; scale_last = 0xFFFFFFFFu;   /* the global scale: the settings bytes are 0 (favorites cleared above): CHROMATIC, C, SNAP */
     fop_op = fop_stg = 0;                         /* (FM6's operator pages: OP 1, stage 1, as at power-on) */
     memset(pat_last, 0, sizeof pat_last);
-    memset(pat_from, 0, sizeof pat_from);                /* (the header's slot letter: none) */
+    memset(pat_from, 0, sizeof pat_from);                /* (no MULTI's pattern) */
     multi_ram_reset();                                   /* DUELL: the multis (project.c multi.c) */
     up_ram_reset();                                      /* (DUELL: no patch stored; the PATCH store, upreset.c) */
     for (i = 0; i < G_COUNT; i++)
@@ -1304,7 +1304,7 @@ static int test_retired_engines(void)
         for (k = 0; k < NENG_SHOWN; k++)
             ok &= eng_vis(k) != e;
         for (n = 0, k = 0; n < UP_SLOTS; n++)
-            k += n == slot;                              /* (the list is the 128 slots: it is the one entry, in its slot's place) */
+            k += n == slot;                              /* (the UP_SLOTS slots: it is one entry, its slot's) */
         ok &= k == 1u && list_keep(slot);
         bad += check("  listed once in ALL (the owner finds and erases it), under no engine filter", ok);
         up_load(slot);
@@ -1498,7 +1498,7 @@ static int test_engines_shown(void)
     ui_power_on();
     bad += check("power-on: track 2 is FM6 PAD (TRK_DEF, was DIGITAL PAD)", trk[1].eng_req == ENGI_FM6 &&
                  str_eq(ENGINES[ENGI_FM6]->presets[trk[1].preset].name, "PAD"));
-    for (i = 0; i < UP_SLOTS; i++)                      /* (0.2.17: the list is the 128 slots, a fresh unit shows the factory sounds in all) */
+    for (i = 0; i < UP_SLOTS; i++)                      /* (the UP_SLOTS slots: on a fresh unit each plays its factory sound, but the USER slots) */
         seen |= 1u << sl_engine(i);
     total = UP_SLOTS;
     bad += check("PRESETS: the list holds every engine's presets but the retired DIGITAL SAMPLE DRUM SLICE and the cut PHASE, LOFI, VOICE, TRIO",
@@ -2330,7 +2330,7 @@ static int test_flat_only(void)
     return bad;
 }
 
-/* DUELL 0.2.9: the CPU bar under the header's battery (ui_draw.c cpu_bar_poll / draw_cpu_bar; MENU > DISPLAY > CPU METER). The load of the
+/* DUELL 0.2.9: the CPU bar under the header's battery (ui_draw.c cpu_bar_poll; the bar itself is no longer drawn). The load of the
  * last second from the audio counters (cpu_sum / cpu_n / cpu_miss), 8 steps, amber from 70 %, red from 85 %, the whole bar red for the
  * second after a missed half; the header redraws only when the step or colour changes; the setting's bit (ui_prefs2 bit 4, clear = ON) */
 static void cpu_window(uint32_t pct, uint32_t miss)    /* a second of 100 halves at pct % of their time, then the bar's poll */
@@ -2393,7 +2393,7 @@ static int test_cpu_bar(void)
     cpu_bar_poll();
     ok &= cpub.step == 2u && cpub.lvl == 0u;
     bad += check("0.2.9 CPU bar: a missed block flashes the whole bar red for the next second; a long gap starts a fresh window", ok);
-    /* (DUELL 1.1: the bar is no longer drawn anywhere, ui_draw.c draw_cpu_bar / cpu_bar_state have no caller since the battery moved to the footer: the two checks of its pixels, "x 215..236, y 19..23 .. in the
+    /* (DUELL 1.1: the bar is no longer drawn anywhere, ui_draw.c's draw_cpu_bar / cpu_bar_state went when the battery moved to the footer: the two checks of its pixels, "x 215..236, y 19..23 .. in the
      * header .. OFF draws nothing" and "under the battery .. no ink between x 208 and 214", are gone with the feature (item 127); the window, steps and colour levels above stay, cpu_bar_poll is still there) */
     ui_prefs2 = 0;
     ui_power_on();
@@ -3220,7 +3220,7 @@ static int test_item157_pc(void)
     go_main_to(HP_MORPH);
     frames(160);
     for (part = 0; part < 2u; part++)
-        for (i = 0; i < UP_BANK; i++) {                    /* (bank 0 / 1: programs 0..127, the bank's 128; b12 has 175 slots) */
+        for (i = 0; i < UP_BANK; i++) {                    /* (bank 0 / 1: programs 0..127, the bank's 128; UP_SLOTS is 192) */
             uint32_t s0 = song.sel, k0 = slot_of(&trk[part]);
             int32_t aw = (AF_T_CAP_H + 1) / 2, ag = text_w(&AF_T, " ");
             ui.msg_t = 0;
@@ -4684,7 +4684,7 @@ static int test_item158_edges(void)
     return bad158 + check("item 158:   .. no label is left over the cap: the eight of item 158 fit as two-line labels (DUELL 1.1; FILTER ENV DEPTH since t0-ui2: a template 1 card breaks a too wide label into two lines)", open_seen == 0u);
 }
 
-/* ---------------------------------------------------------------- item 165 (owner decisions A .. F on ENGINE_PAGES_REVIEW.md: the ENGINE pictures true, NOISE cells, full wave names) --- */
+/* ---------------------------------------------------------------- item 165 (owner decisions A .. F on the engine pages: the ENGINE pictures true, NOISE cells, full wave names) --- */
 #include <math.h>
 static uint32_t c165_eng(const engine_t *e)              /* an engine's index */
 {
