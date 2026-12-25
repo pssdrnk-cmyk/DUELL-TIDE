@@ -1227,7 +1227,7 @@ static void clock_poll(void)
 {
 }
 /* MENU > MIDI > NOTES on BOX: the buttons whose pages and layers are the unit's own notes. They do nothing and say where the switch is */
-#define BOX_SAYS "MENU > NOTES IS BOX"
+#define BOX_SAYS "MENU > MIDI > NOTES IS BOX"
 static uint32_t box_btns(void)
 {
     return notes_box ? 1u << panel.btn[B_ARP] | 1u << panel.btn[B_SEQ] | 1u << panel.btn[B_SCL] | 1u << panel.btn[B_REC] : 0u;
@@ -1992,7 +1992,7 @@ static int leave_pressed(uint32_t pressed)
 }
 
 static void tl_undo_take(track_t *t);                  /* (ui_tools.c: the undo copy of a SEQ tool) */
-#define STEP_UNDO_HINT "[OCT-] + PRESETS: UNDO"         /* (the STEP clear's second message and QUICK SEQ's line: hold OCT-, turn PRESETS) */
+#define STEP_UNDO_HINT "[OCT-] + PRESETS: UNDO"         /* (the STEP clear's second message: hold OCT-, turn PRESETS) */
 /* step c of t holds something EDIT's clear would take: notes, a tie, a step setting, or a lock (a NOTE step with no notes, as a fresh pattern's, is empty) */
 static int step_full(const track_t *t, uint32_t c)
 {
@@ -2247,7 +2247,7 @@ static void confirm_do(uint32_t kind)
         load_end(t);
         panic_req |= (uint8_t)(1u << trk_index(t));   /* and the latched chord, its voices too (HOLD ALL: forgotten without a note-off they sounded on) */
         if (kind != CF_CLEAR_TRK)
-            ui_message("PATTERN CLEARED");
+            ui_message("SEQUENCE CLEARED");
     }
 }
 /* a dialog is open: OCT+ does it, OCT- cancels, nothing else reacts; SAVE held picks the slot with K1, K2 RENAME */

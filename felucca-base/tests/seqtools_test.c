@@ -151,7 +151,7 @@ static void step_case(uint32_t rec, uint32_t play)
                                                          !memcmp(pre, trk[1].step, c * sizeof pre[0]) && !memcmp(pre + c + 1, trk[1].step + c + 1, (63u - c) * sizeof pre[0]));
     SCHECK("... the header says which step, then how to undo", msg_is("STEP 4 CLEARED") && str_eq(ui.msg2, "[OCT-] + PRESETS: UNDO") && ui.cursor == c + 1u);
     undo_gesture();
-    SCHECK("... OCT- + PRESETS brings the step back", !memcmp(pre, trk[1].step, sizeof pre) && said("UNDO/REDO"));
+    SCHECK("... OCT- + PRESETS brings the step back", !memcmp(pre, trk[1].step, sizeof pre) && msg_is("UNDO/REDO PART 2"));
     undo_gesture();
     SCHECK("... again: cleared again (the undo swaps)", trk[1].step[c].time == ST_REST && !trk[1].step[c].n);
     undo_gesture();

@@ -2702,7 +2702,7 @@ int main(int argc, char **argv)
         boxf = fopen(ap, "w");
     }
     {   /* TIDE's header messages: each must fit the title room (a long one wrapped onto a second line and overlapped the first) */
-        static const char *const M[] = {"BACK TO ORIGINAL", "DROP NEEDS EVOLVE/TRAVEL",
+        static const char *const M[] = {"BACK TO ORIGINAL", "DROP NEEDS TIDE RUNNING", "UNDO/REDO PART 1", BOX_SAYS, "SAME SOUND: PICK A PART",
             "DROP CANCELLED", "STYLE AMBIENT", "STYLE MINIMAL", "GLIDE STOPPED", "NOTHING TO KEEP", "GLIDE TO B", "WASH HIGH", "SOUND KEPT",
             "STEP 64 CLEARED", "STEP EMPTY", "SWELL  64 STEPS", "RIPPLE  64 STEPS", "NOTHING CHANGED", "NOTHING TO RIPPLE"};   /* (B16 lane A: the SEQ tools' words; b21: the take's and the SEQ lane's went) */
         uint32_t m;

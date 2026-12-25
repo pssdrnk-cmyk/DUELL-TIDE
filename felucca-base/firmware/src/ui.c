@@ -1510,7 +1510,7 @@ static __attribute__((noinline)) void undo_swap(void)
 {
     track_t *t;
     uint32_t i;
-    char b[4] = {'T', 0, 0, 0};
+    char b[2] = {0, 0};
     if (!undo.trk) {
         ui_message("NOTHING TO UNDO");
         return;
@@ -1634,8 +1634,8 @@ static __attribute__((noinline)) void undo_swap(void)
         motion_set_enabled(t, 1);                 /* (the locks that came back play: after the MORPH has taken the values, or it would take a lock's) */
     if (t == TSEL)
         sync_reload = 1;
-    b[1] = (char)('1' + trk_index(t));
-    ui_say("UNDO/REDO ", b);
+    b[0] = (char)('1' + trk_index(t));
+    ui_say("UNDO/REDO PART ", b);
     ui_redraw();
 }
 

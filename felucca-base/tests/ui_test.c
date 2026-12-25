@@ -4782,6 +4782,33 @@ static int c165_seg(uint32_t c, uint32_t i, uint32_t n, const char *what)   /* a
 }
 /* fix/load-undo (audit T01, T05, T06; owner decision D26): OCT- held + a PRESETS turn undoes the last sound load (again: redo), only where
  * PRESETS loads and never on the TIDE pages; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
+static int test_words(void)
+{
+    static const char *const REC_L[3] = {"CLICK", "COUNT-IN", "CLICK LEVEL"};
+    int bad = 0, ok;
+    uint32_t i;
+    ui_power_on();
+    go_page(GR_ROLL);
+    btn_down(B_SEQ);
+    frames(900);
+    ok = ui.layer == LAYER_SEQ && rows_has(0, 240, "G4 KEEP") && rows_has(0, 240, "PUT BACK") && !rows_has(0, 240, "UNDO");
+    btn_up(B_SEQ);
+    frames(300);
+    bad += check("QUICK SEQ (SEQ held) names what OCT- does there: PUT BACK", ok);
+    btn_down(B_REC);
+    frames(900);
+    for (ok = ui.layer == LAYER_REC, i = 0; i < 3u; i++)
+        ok &= rows_has(0, 240, REC_L[i]);
+    btn_up(B_REC);
+    frames(300);
+    bad += check("QUICK REC's three settings have MENU > AUDIO's names: CLICK, COUNT-IN, CLICK LEVEL", ok && str_eq(menu_label(MI_COUNTIN), REC_L[1]) && str_eq(menu_label(MI_CLKLVL), REC_L[2]));
+    confirm_open(CF_CLEAR_SEQ, 0);
+    frames(16);
+    press(B_OCTUP);
+    bad += check("REC held + knob 4, OCT+: SEQUENCE CLEARED, as SEQ held + F3 says", !ui.confirm && msg_is("SEQUENCE CLEARED"));
+    bad += check("ERASE DATA spells FAVORITES as the lists do", str_eq(ERASE_LINES[0], "SETTINGS, FAVORITES,"));
+    return bad;
+}
 static int test_load_undo(void)
 {
     int bad = 0;
@@ -4800,7 +4827,7 @@ static int test_load_undo(void)
     btn_down(B_OCTDN);
     frame();
     turn(EN_PRESET, 1);
-    bad += check("load undo: OCT- held + a PRESETS turn puts the sound back (UNDO/REDO T1)", same_sound(t, &before) && msg_is("UNDO/REDO T1"));
+    bad += check("load undo: OCT- held + a PRESETS turn puts the sound back (UNDO/REDO PART 1)", same_sound(t, &before) && msg_is("UNDO/REDO PART 1"));
     turn(EN_PRESET, 1);
     bad += check("..the rest of that turn loads nothing (swallowed)", same_sound(t, &before));
     btn_up(B_OCTDN);
@@ -4812,7 +4839,7 @@ static int test_load_undo(void)
     turn(EN_PRESET, -1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..the next gesture is the redo (the load again)", !same_sound(t, &before) && msg_is("UNDO/REDO T1"));
+    bad += check("..the next gesture is the redo (the load again)", !same_sound(t, &before) && msg_is("UNDO/REDO PART 1"));
     frames(400);
     /* no OCT-: PRESETS loads as ever; the undo copy is not touched by a plain turn of OCT- */
     turn(EN_PRESET, 1);
@@ -4826,7 +4853,7 @@ static int test_load_undo(void)
     turn(EN_PRESET, 1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..on PATTERNS (PRESETS loads nothing): no undo", same_sound(t, &before) && !msg_is("UNDO/REDO T1"));
+    bad += check("..on PATTERNS (PRESETS loads nothing): no undo", same_sound(t, &before) && !msg_is("UNDO/REDO PART 1"));
     /* PARAMETER LOCKS: PRESETS loads there, OCT- is an action's button: a lock deleted with EDIT comes back, the sound stays, OCT- let go does nothing more */
     go_auto_add(P_FREEA, 2);
     frame();
@@ -4844,7 +4871,7 @@ static int test_load_undo(void)
     btn_up(B_OCTDN);
     frame();
     bad += check("..on PARAMETER LOCKS: the lock deleted with EDIT is back, the same sound and page, no octave", a == 1u && !b && motion_count(t) == 1u && same_sound(t, &before) &&
-                 cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO T1"));
+                 cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO PART 1"));
     motion_clear(t);
     frames(400);
     go_page(GR_TIDE);
@@ -4855,7 +4882,7 @@ static int test_load_undo(void)
     turn(EN_PRESET, 1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO T1"));
+    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO PART 1"));
     /* T06: the PRESETS knob steps like PATCHES' K1 on every page: a fast turn loads only where it settles */
     ui_power_on();
     ui_prefs |= PREF_ACCEL;
@@ -4927,7 +4954,7 @@ static int test_load_undo(void)
         if (!str_eq(was, now))
             printf("    undo of %s%s: the footer said %s, now %s\n", say, a & 1u ? ", part 2 loaded a sound" : "", was, now);
         bad += check(a < 2u ? "undo of an FM6 operator edit: the factory sound's number and name stay" : "undo of KEEP: the factory sound's number and name stay",
-                     was[0] == '#' && str_eq(was, now) && msg_is("UNDO/REDO T1"));
+                     was[0] == '#' && str_eq(was, now) && msg_is("UNDO/REDO PART 1"));
     }
     return bad;
 }
@@ -5223,6 +5250,7 @@ int main(void)
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
     bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG), NOISE cells, full wave names) */
+    bad += test_words();                            /* (one thing, one word: QUICK SEQ, QUICK REC, CLEAR, ERASE DATA) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 
     printf(bad ? "ui: %d FAILED\n" : "ui: all passed\n", bad);

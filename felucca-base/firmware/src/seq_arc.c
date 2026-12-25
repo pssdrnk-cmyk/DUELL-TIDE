@@ -114,7 +114,7 @@ static void tarc_poll(void)
 static const char *tarc_drop_hand(void)
 {
     if (!sqm_arc || !sqm_auto)
-        return sqm_arc ? "DROP NEEDS EVOLVE/TRAVEL" : "ARC OFF";
+        return sqm_arc ? "DROP NEEDS TIDE RUNNING" : "ARC OFF";   /* (started, and neither stopped nor recording: morph_glide.c sqm_auto) */
     if (tarc.hand && tarc.phase != AP_DROP) {
         tarc.hand = 0;
         tarc.next = (uint8_t)tarc_next_of(tarc.phase);

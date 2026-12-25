@@ -3605,7 +3605,7 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
 }
 /* MENU > SYSTEM > ERASE DATA's dialog: exactly what goes and what stays, then NO / YES as every dialog. At the floor (S 15) the same words take five lines of at most 200 px on a card 224 px wide
  * (x 8 .. 231); the card is 188 rows high, the canvas holds 124: two strips (a single strip would cut at row 143 and lose the NO / YES buttons) */
-static const char *const ERASE_LINES[5] = {"SETTINGS, FAVOURITES,", "AUTOSAVE, PATCHES, MULTIS,", "PATTERNS, TABLES, FM6 BANK.",
+static const char *const ERASE_LINES[5] = {"SETTINGS, FAVORITES,", "AUTOSAVE, PATCHES, MULTIS,", "PATTERNS, TABLES, FM6 BANK.",
                                            "FACTORY SOUNDS COME BACK.", "THIS CANNOT BE UNDONE."};   /* (the FM6 voice bank and the three user wave tables are erased too: named) */
 #define ERASE_X 8
 #define ERASE_W 224

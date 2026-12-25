@@ -286,7 +286,7 @@ Hold SEQ for QUICK SEQ. Its header names the part the tools act on, QUICK SEQ  P
 | E4, F4 | TRANS +, TRANS - | Every note one semitone up or down. |
 | G4 | KEEP | What you hear becomes the part's own (below). |
 
-- Each press is one undo: hold **OCT-** and turn **PRESETS** (the line under the tools says so). While SEQ is still held, OCT- puts the part back as it was when you opened the layer.
+- Each press is one undo: let go of SEQ, hold **OCT-** and turn **PRESETS**. While SEQ is still held, OCT- puts the part back as it was when you opened the layer (`OCT- PUT BACK` under the tools).
 - SWELL and RIPPLE change the part at once and say how many steps changed (SWELL  12 STEPS) for 4 bars.
 - Whole-sequence clear has two doors that do the same: F3 here, and REC held + knob 4 (which asks first).
 

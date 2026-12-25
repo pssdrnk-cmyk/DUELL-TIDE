@@ -564,7 +564,7 @@ static void graph_chord(const track_t *t, uint16_t c)
         chord_kb(0u, 0xFFu, c);
         area_rect(&ay, &ah);
         if (base < ay + ah)
-            cv_text_on(UT_A_KB_X, UT_TY(S, base), &AF_S, "KEYS PLAY CHORDS IN THE SCALE", T_MID, T_BG);
+            cv_text_on(UT_A_KB_X, UT_TY(S, base), &AF_S, "PICK A TYPE: KEYS PLAY CHORDS", T_MID, T_BG);
         return;
     }
     {
