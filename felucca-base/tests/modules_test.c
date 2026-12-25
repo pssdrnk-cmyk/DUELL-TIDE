@@ -816,10 +816,51 @@ static void test_ui(void)
     set(MODS_SENDS, 0u);
 }
 
+/* ARP on KEEPS RUNNING, a sound load: the audio interrupt takes the request (panic_req) and what it keeps (panic_keep) together, so both are written with the
+ * interrupts off; an interrupt between them forgets the latched notes. The hook sees every fm1_irq_off (on 0, before it acts) and fm1_irq_on (on 1): at the
+ * first sight of either byte both are there and the interrupts are off, and the interrupt that comes right then leaves the arp its notes */
+static uint32_t pk_seen;                                /* 0 neither byte yet, 1 both and at once with the lock let go, 2 one of them before the lock or alone */
+static void pk_hook(int on)
+{
+    static int32_t out[2 * CTL];
+    if (pk_seen || !((panic_keep | panic_req) & 1u))
+        return;
+    pk_seen = on && (panic_keep & panic_req & 1u) ? 1u : 2u;
+    mix_block(out, CTL);
+}
+static void test_keeps_running_load(void)
+{
+    static int32_t out[2 * CTL];
+    track_t *t = &trk[0];
+    uint32_t i, k;
+    boot();
+    t->p[P_AMODE] = 1;
+    t->p[P_AHOLD] = 2;
+    mods_run_put(0, 2u);
+    expect("a sound saved, to be loaded below", !up_store_trk(t, 130u, "KEPT", CAT_PAD));
+    for (k = 0; k < 2u; k++) {
+        t->nheld = t->arp_phys = 0;
+        input_on(t, 60, 100); input_on(t, 64, 100); input_on(t, 67, 100);
+        input_off(t, 60); input_off(t, 64); input_off(t, 67);
+        for (i = 0; i < 40u; i++) mix_block(out, CTL);
+        t->p[P_AHOLD] = 2;
+        pk_seen = 0;
+        host_irq_hook = pk_hook;
+        if (k) sl_load(130u); else apply_preset_to(t, t->preset + 1u);
+        host_irq_hook = 0;
+        for (i = 0; i < 40u; i++) mix_block(out, CTL);
+        expect(k ? "  .. a saved sound: the same" : "ARP KEEPS RUNNING, a factory sound loaded: the panic and what it keeps are written together, the interrupts off", pk_seen == 1u);
+        expect("  .. and the latched chord plays on", t->nheld == 3u && arp_mode(t));
+        t->p[P_AMODE] = 1;
+    }
+    mods_run_put(0, 1u);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     test_settings();
+    test_keeps_running_load();
     test_arp();
     test_seq();
     test_sends(DM_STEREO);
