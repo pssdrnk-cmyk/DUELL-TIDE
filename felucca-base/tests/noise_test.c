@@ -14,7 +14,7 @@
  * 6. cost: host instructions per sample per voice (8 notes held, the idle mix taken off) for every preset and
  *    the heaviest corner, the device estimate (1.7 % per 100, drum_test's ratio); fails above NOISE_COST_MAX.
  * 7. range: DIGITAL and METAL coloured (COLR up) on loud, slow clocks have no step above the signal's own (the cross-fade's
- *    product passes 32 bits there).
+ *    product passes 32 bits there), METAL sounds at every PITCH of the knob.
  * 8. the two air sounds (VENT SHAFT, HISS CHORD): air_sound.h.
  * 9. demos into DEMODIR: every preset playing its suggested pattern, and a sweep of the modes. */
 #define main hostsim_main
@@ -339,8 +339,10 @@ static void range_test(void)
         {"DIGITAL, COLR 64 (a new sound), C4", 2, 64, 0, 0, 60, 16000}, {"DIGITAL, COLR 127, C4", 2, 127, 0, 0, 60, 16000},
         {"DIGITAL, COLR 64, C3", 2, 64, 0, 0, 48, 16000},               {"METAL, COLR 64, LENGTH 112, C2", 3, 64, 5, 112, 36, 24000},
         {"METAL, COLR 96, LENGTH 112, C2", 3, 96, 5, 112, 36, 24000}};
+    static const uint32_t N[] = {48, 60, 84, 96};
     char what[160];
-    uint32_t i, k;
+    uint32_t i, k, lo_n = 0, lo_p = 0;
+    double lo = 1e9, m1;
     for (i = 0; i < sizeof S / sizeof S[0]; i++) {
         static int32_t b[CTL];
         int32_t st = 0, pk = 0, last = 0;
@@ -357,6 +359,16 @@ static void range_test(void)
         snprintf(what, sizeof what, "%s: the largest step %d at a peak of %d (limit %.0f)", S[i].n, st, pk, S[i].lim);
         check(what, st < S[i].lim);
     }
+    for (i = 0; i < 4u; i++)
+        for (k = 0; k < 128u; k += 4u) {
+            double r;
+            voice_render(init_e(3, 64, 7, (int)k), N[i], Y, FS / 4);
+            r = rms(Y, FS / 4, &m1) * 32768;
+            if (r < lo)
+                lo = r, lo_n = N[i], lo_p = k;
+        }
+    snprintf(what, sizeof what, "METAL sounds at every PITCH: the quietest rms %.0f (note %u, PITCH %u; at least 1000)", lo, lo_n, lo_p);
+    check(what, lo >= 1000);
 }
 
 /* ---------------------------------------------------------------- cost --- */

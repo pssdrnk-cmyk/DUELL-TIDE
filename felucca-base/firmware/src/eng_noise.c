@@ -152,7 +152,10 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             reg = (uint32_t)rng | 1u;
         reg &= mask;
     } else if (mode == NZ_META) {
-        inc = p[P_E7] || d16 ? noise_inc(m->pitch16 + p[P_E7] * 16 + d16) : m->inc;
+        int32_t pp = m->pitch16 + p[P_E7] * 16 + d16;
+        while (pp > 2047)                             /* above the table's top an octave down at a time: a period a sample or more would stand still (silence) */
+            pp -= 192;
+        inc = p[P_E7] || d16 ? noise_inc(pp) : m->inc;
     }
     for (i = 0; i < n; i++) {
         int32_t w, x, y;
