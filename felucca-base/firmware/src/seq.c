@@ -1958,11 +1958,12 @@ static void midi_in_take(uint32_t at)                 /* one event of the ring (
 /* STRUM (chord.c): once a block, before the keys and MIDI of the block (so a tone due now starts before a release of this block ends it: never a
  * stuck note either way). Each chord with tones waiting counts down its blocks; at 0 its next tone starts (key_tone / key_tone2 / mchord_tone: through input_on,
  * so the voices' start limit, voice.c vs_*, applies as to any note) and the count starts again from the part's STRUM as it is now (turned to OFF: the rest at once).
- * The arp switched on meanwhile: the rest go to it as held notes, as a key's would. Not inlined: out of the audio ISR's loops */
+ * The arp switched on meanwhile: the rest go to it as held notes, as a key's would. A key's tone waits only while that key is down (key_off forgets it), so with
+ * no key down (kb_prev 0) the keys are not looked at. Not inlined: out of the audio ISR's loops */
 static __attribute__((noinline)) void strum_block(void)
 {
     uint32_t k, f, hi = 0;
-    for (k = 0; k < 27u; k++) {
+    for (k = kb_prev ? 0u : 27u; k < 27u; k++) {
         if (kb_sw[k] && !--kb_sw[k]) {
             track_t *t = &trk[kb_trk[k] % NTRK];
             in_key = (uint8_t)(k + 1u);
