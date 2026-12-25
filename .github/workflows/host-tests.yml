@@ -311,12 +311,12 @@ jobs:
         env:
           REQUIRE_CHROME: "1"     # (rollbrowser, sliders, editorjson: a missing browser fails, it no longer reports PASS)
         run: |
-          # Deal: host_tests.sh's own default list (emu needs ~/emsdk: not here) split over the 8 machines by each group's time (the table: the group's time in a recent full CI run, seconds;
+          # Deal: host_tests.sh's own default list (emu needs ~/emsdk: not here) split over the 8 machines by each group's time (the table: the group's time in a recent full CI run, seconds, from 13 s up;
           # a group not in it counts 8). tcmeas times two cores against each other and took 5 to 13 minutes next to other groups: it has a machine to itself. The others go, longest first, to the machine
           # whose finish (its groups on 3 at a time) grows least. Every machine works out the same split from the same list, so each group runs exactly once (the assert in the script fails the job if not).
           groups=$(SHARD=${{ matrix.shard }} python3 - <<'PY'
           import os, re
-          T = "undo:15"
+          T = "tcmeas:949 twocore:525 editorjson:335 twin:208 inherited:176 productcfg:174 stophang:144 tideroles:136 ubsanrender:122 fuzz:105 perflevelmut:100 movecost:95 subcyc:76 tidejrnymemory:76 handskip:75 tidecontrols:70 partindep:60 editb:58 audiopolish:51 perform:50 velaccent:49 tidebuild:47 ui:45 uitruth:45 seqtools:44 sounds:44 tidejrnyfamily:43 silentskip:41 xbmut:41 benchrun:40 liverec:40 velo:40 fm6liveol:39 tidecrossings:39 benchaudio:37 backorig:36 jrnymu:36 sliders:36 shimmer:32 mode:31 rolllock:31 morph:30 overflow:30 panic:30 uf:30 benchsim:29 atmos:28 uitest:27 knobs:26 midimapmut:26 pages:26 perflevel:26 step3:26 tidekeep:26 guards:25 arpdrift:24 midimap:24 wave:22 ground:21 emu_smoke:20 notesbox:20 reverb:20 engine:18 knobjump:18 ownerimport:18 rolls:18 comp:17 halltail:17 loadcost:17 rollbrowser:17 deadline:16 multi:16 physpoly:16 regress:16 dlyev:15 ovlguard:15 slopehandoff:15 tidemeasure:15 undo:15 wavetable:15 xvalues:15 cutconv:14 master:14 morphui:14 mrender:14 patchraw:14 sidechain:14 uigaps:14 clockguard:13 cull:13 engswitch:13 eqon:13 fun10:13 guidesetup:13 jrnyctx:13 k4multis:13 level:13 midiout:13 motion:13 patch:13 physintune:13 release:13 resetwalk:13"
           W = {k: int(v) for k, v in (x.split(":") for x in T.split())}
           ALONE, SHARDS, SLOTS, DEFAULT = ("tcmeas",), 8, 3, 8
           m = re.search(r'^want="\$\{\*:-([^"]*)}"$', open("host_tests.sh").read(), re.M)
