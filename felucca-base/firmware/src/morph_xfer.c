@@ -227,7 +227,7 @@ static void morph_xplan(uint32_t pi)
             if (role[k] == XR_GLIDE)
                 glide |= (uint8_t)(1u << k);
         }
-        for (k = 0; k < 6u; k++)                         /* an arriving carrier at a leaving one's frequency: the two in phase (eng_fm6.c fm6_xphase) */
+        for (k = 0; k < 6u; k++)                         /* an arriving carrier at a leaving one's frequency: the two in phase (fm6_xfer.c fm6_xphase) */
             if (role[k] == XR_ARRIVE)
                 for (j = 0; j < 6u; j++) {
                     const uint8_t *oj = pa + j * FP_OP, *ok = pb + k * FP_OP;

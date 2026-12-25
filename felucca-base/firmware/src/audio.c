@@ -80,7 +80,7 @@ static uint32_t meter_est_us(void)
  *    signal to truncation (distortion and grain in headphones at a low volume).
  * (The knob has no boost, its top is unity; the saturation stays as a safety.) A gain above 1 saturates at the ceiling, never wraps. mdac_g < 0: not started (power-on: the first block takes the
  * knob's level, no fade-in).
- * The DAC level (work/b13/level/REPORT.md): 8 dB of gain at every knob position, all of it after the limiter
+ * The DAC level: 8 dB of gain at every knob position, all of it after the limiter
  * (the mix, the limiter and USB are unaffected): OUT_SHIFT 8 (+6 dB: the 16-bit scale is the DAC's full scale, not -6 dBFS of it) and the target x 1.2588 (+2 dB); fx.c's knee holds the
  * mix to 21900 (-3.5 dBFS), so the DAC's loudest sample is -1.5 dBFS and the saturation is never reached by the music (the click, added after, can). */
 #ifndef MDAC_SHIFT

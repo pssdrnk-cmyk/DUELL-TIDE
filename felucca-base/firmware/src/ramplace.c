@@ -36,7 +36,7 @@ enum { BP_RT, BP_DATA, BP_RZ, BP_RX };
 #define BP_HDR (3u + 3u * BP_NSEC)              /* words: magic, unpacked, packed; per section address, length, hash */
 #define BP_SEC(i, f) (_boot_pack[3u + 3u * (i) + (f)])
 
-static uint32_t bp_hash(const uint32_t *d, const uint32_t *e)   /* FNV-1a over words (build.py bp_hash) */
+static uint32_t bp_hash(const uint32_t *d, const uint32_t *e)   /* FNV-1a over words (tools/bootpack.py bp_hash) */
 {
     uint32_t h = 0x811C9DC5u;
     while (d < e)

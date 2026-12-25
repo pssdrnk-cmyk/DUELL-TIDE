@@ -129,7 +129,7 @@ static int fm1_cpu1_start(void)
     fm1_cpu1_halt();
     for (i = 0; i < sizeof tc_mb / 4u; i++)
         w[i] = 0;
-    tc_stack_fill(fm1_c1_stack, FM1_C1_STACK_WORDS + 64u);   /* (the stack mark: src/twocore.c tc_stack_peak) */
+    tc_stack_fill(fm1_c1_stack, FM1_C1_STACK_WORDS + 64u);   /* (the stack mark: src/twocore.h tc_stack_peak) */
     fm1_c1_sync();
     for (i = 0; i < 32u; i++)
         FM1_C1_ICFG(i) = 0;                     /* its interrupt bank: all off */

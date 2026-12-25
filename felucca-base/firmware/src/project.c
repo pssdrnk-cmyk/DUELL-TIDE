@@ -285,7 +285,7 @@ static project_t proj_scratch               /* decoded main-loop work, never aud
 static char proj_name[PROJ_NAME_LEN + 1u]    /* the name of the music as it is now (loaded, saved, the editor's */
     __attribute__((section(".pool")));       /* runtime restore); "" = none. A save takes it unless one is given */
 #define PROJ_NO_SLOT 0xFFu
-static uint8_t proj_cur = PROJ_NO_SLOT;      /* DUELL: the MULTI (0..15) the music was loaded from or last saved to (a rename
+static uint8_t proj_cur = PROJ_NO_SLOT;      /* DUELL: the MULTI (0..MU_SHOWN - 1) the music was loaded from or last saved to (a rename
                                               * of it renames the music too); PROJ_NO_SLOT none (the editor's restore) */
 static union {                               /* serialized main-loop work; no retained expansion */
     project_store_t s;

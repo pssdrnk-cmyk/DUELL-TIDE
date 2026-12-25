@@ -700,7 +700,7 @@ static void project_load(uint32_t slot)
         song.both = 1;
     if (!fact)                                         /* a factory multi leaves ROLL ARP / ROLL PITCH / ROLL TYPE as the player set them (a saved one restores its own byte) */
         morph.cfg = set[2];
-    if (fact)                                          /* a factory multi keeps the player's AMOUNT (a saved one restores its own); M17, M18 too (their STYLE DRONE is not AMOUNT) */
+    if (fact)                                          /* a factory multi keeps the player's AMOUNT (a saved one restores its own); the drones too (their STYLE DRONE is not AMOUNT) */
         for (pi = 0; pi < NSHOWN; pi++) {
             amt[pi] = (uint8_t)(mph[pi].n[0] ? mph[pi].aset : MORPH_AMOUNT_DEF);
             tide_mu[pi] = (uint8_t)(df_of(k) + 1u);    /* (TRAVEL's level, morph_tide.c; the restore above cleared it) */

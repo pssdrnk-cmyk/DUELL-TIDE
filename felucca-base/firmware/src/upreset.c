@@ -1101,7 +1101,7 @@ static uint32_t up_cat(uint32_t k)             /* a used slot's category (an unu
 static int up_put(uint32_t k, const up_rec_t *r);
 #include "up_fm6.c"                            /* an FM6 sound's patch in its record */
 #include "fm6_vbank.c"                         /* FM6's voice bank (SLOT B1..B32) */
-#include "patslot.c"                           /* DUELL: the pattern slots P1..P16 (SAVE > PATTERNS) */
+#include "patslot.c"                           /* DUELL: the pattern slots P01..P32 (SAVE > PATTERNS) */
 #include "wtab.c"                              /* the user wavetables USR1..USR3 (eng_wave.c reads them) */
 
 static void pt_boot(void)                      /* the directory from the chunks in flash (a power-on's RAM: all gone before) */

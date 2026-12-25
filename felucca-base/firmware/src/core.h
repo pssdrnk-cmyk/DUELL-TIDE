@@ -246,7 +246,7 @@ enum {                          /* global parameters */
  * value reads 0, params.c PFREE) and the EQ follows its three gains (a band at 0 dB is not run, fx.c track_eq). Editor: one BYPASS sets the gains to 0 dB and brings them back */
 /* BASS MONO is a SOUND setting, the page MASTER's (GLO family, after SHIMMER; no MENU row). Every global id is used, so it has the pseudo id
  * G_BM = G_COUNT: not a stored global (the project and multi formats keep G_COUNT 27 and their size), it lives in song.bm and is stored in a spare byte of the
- * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (fx.c BM_HZ: 40 .. 400 Hz). The page machinery (ui.c page_desc, params.c GP)
+ * project (byte 65) and of the multi record (byte 5, bits 1..4). 0 OFF, 1..BM_N the corner (fx.c BM_HZ: 40 .. 400 Hz). The page machinery (params.c page_desc, GP)
  * treats it as a global parameter; the editor reaches it as MENU setting id 33 (editor_menu.c) */
 #define G_BM G_COUNT
 #define BM_N 11u
@@ -621,7 +621,7 @@ typedef struct {                 /* the part in mix_part, its window: one per pa
 /* The multis SHOWN (lists, labels, pickers, previews, MIDI program change) are the stored ones: every position has a flash slot (storage.c), the factory multi shows
  * while it holds nothing (multi.c mu_fact), and SAVE writes over it */
 #define MU_SHOWN (MU_SLOTS + 1u)                 /* one more than the stored ones: M27 EMPTY (multi.c: ROM only, no flash object; SAVE on it picks another slot) */
-#define MU_DRONE(k) ((uint32_t)(k) - 24u < 2u)   /* M25, M26: the built-in drone multis (TIDE plays them as STYLE DRONE, tide_ui.c tide_drone); the list is in genre order (tools/factory_multis.py DISPLAY_ORDER): M17 .. M24 are ROM-only multis of other genres */
+#define MU_DRONE(k) ((uint32_t)(k) - 24u < 2u)   /* M25, M26: the built-in drone multis (TIDE plays them as STYLE DRONE, tide_ui.c tide_drone); the list is in genre order (tools/factory_multis.py DISPLAY_ORDER), which puts the two after the other genres */
 typedef struct track {
     int16_t p[EXT_P_LEN];        /* P_COUNT ids, a gap at 127, then the NX extension slots (ext.h XV); every store and format still counts P_COUNT */
     uint8_t engine, preset;      /* engine: what the audio ISR renders */
