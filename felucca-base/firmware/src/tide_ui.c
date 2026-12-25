@@ -131,21 +131,26 @@ static void tide_hold_poll(void)
             th_mu = 0;
     }
 }
-/* KEEP (SEQ TOOLS: ui_tools.c TL_KEEP): what part pi sounds like now becomes its own (tide_keep_sound), one undo (OCT- + a PRESETS turn).
+/* KEEP (SEQ TOOLS: ui_tools.c TL_KEEP): what part pi sounds like now becomes its own (tide_keep_sound), one undo (OCT- + a PRESETS turn). Without the
+ * value a lock or an automation event holds at the moment (as a load, ui.c load_begin): the kept values are the sound's own for motion.c too, SAVE and the locks go on from them.
  * What it kept, or NOTHING TO KEEP, stays in the header 3 s (long enough to be read); "" said, 0 = nothing kept */
 #define KEEP_SAY_MS 3000u
 static const char *tide_tl_keep(track_t *t, uint64_t was, uint32_t len)
 {
-    uint32_t pi = trk_index(t);
+    uint32_t pi = trk_index(t), on = (uint32_t)motion_enabled(t);
     (void)was, (void)len;
     if (!tide_sound_moved(pi)) {
         ui_message("NOTHING TO KEEP");
         tide_hold_ms(KEEP_SAY_MS);
         return 0;
     }
+    motion_restore(t);
     tl_undo_take(t);
     undo.what |= UNDO_SOUND;
+    motion_set_enabled(t, 0);                            /* (playing: no lock starts until the kept values are the sound's own) */
     tide_keep_sound(pi);
+    motion_rebase(t);
+    motion_set_enabled(t, on);
     ui_message("SOUND KEPT");
     tide_hold_ms(KEEP_SAY_MS);
     return "";

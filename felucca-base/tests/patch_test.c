@@ -402,6 +402,93 @@ static void lock_cc_save(void)
         }
     midi_map_ready = 0;                                 /* (the map as shipped again) */
 }
+static void keep_blocks(uint32_t n)
+{
+    static int32_t o[2 * CTL];
+    while (n--) {
+        memset(o, 0, sizeof o);
+        mix_block(o, CTL);
+        while (wave_service())
+            ;
+    }
+}
+/* KEEP (SEQ held + G4) while a lock sounds, the fader at the B end, then SAVE (the dialog's KEEP FIRST = AS HEARD): stored as without the lock, both ends and
+ * the project; undone, the sound's own value is back; and pressed in the lock's step while the pattern plays, the kept value is there after STOP */
+static void lock_keep(void)
+{
+    static const struct { uint32_t id; int own; const char *n; } L[2] = {{P_REV, 21, "REVERB SEND"}, {XWID(X_SUBLVL), 37, "SUB LEVEL"}};
+    static uint8_t plain[sizeof nor];
+    static project_t q;
+    track_t *t = &trk[0];
+    uint32_t k, w, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++) {
+        const uint32_t id = L[k].id;
+        int a[4] = {0}, b[4] = {0}, pj[4] = {0}, on = 1, same = 0;
+        for (w = 0; w < 4u; w++) {                      /* 0 without the lock, 1 with it, 2 undone, 3 playing */
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            morph_rebase_part(0);
+            (void)morph_b_set(0, id, 100);
+            if (w) {
+                song.rec = 1;
+                motion_knob_begin(0, 0);
+                t->p[id] = 60;
+                (void)motion_capture(t, id, 60);
+                on &= motion_knob_end() && motion_lock_count(t) == 1u && motion_base_value(t, id) == L[k].own;
+                song.rec = 0;
+            }
+            morph_set_fader(127);
+            mph[0].fader = 127;
+            mph[0].sm_r = 32768;
+            if (w == 3u) {
+                transport_req = 1;
+                keep_blocks(3);
+                on &= song.playing && t->p[id] == 60;   /* (in the lock's step) */
+            }
+            tools_key(TL_KEEP);
+            on &= !strcmp(ui.msg, "SOUND KEPT") && !mph[0].fader;
+            if (w == 2u) {
+                undo_swap();
+                on &= motion_lock_count(t) == 1u && motion_enabled(t);
+            }
+            if (w == 3u) {
+                transport_req = 2;
+                keep_blocks(3);
+                on &= !song.playing && motion_lock_count(t) == 1u && motion_enabled(t);
+            }
+            if (w >= 2u) {
+                a[w] = t->p[id];
+                continue;
+            }
+            project_capture(&q);
+            pj[w] = k ? q.t[0].x[X_SUBLVL] : q.t[0].p[P_REV];
+            on &= up_patch_save_part(0, sl) == 0;
+            if (!w)
+                memcpy(plain, nor, sizeof nor);
+            else
+                same = !memcmp(plain, nor, sizeof nor);
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            a[w] = t->p[id];
+            b[w] = *morph_bval(&mph[0], id);
+        }
+        snprintf(s, sizeof s, "KEEP at the B end (100) while a lock on %s sounds (own %d), SAVE: loaded again %d, End B %d (without the lock %d, %d), a project holds %d", L[k].n, L[k].own, a[1], b[1], a[0], b[0], pj[1]);
+        ck(s, on && a[0] == 100 && a[1] == a[0] && b[1] == b[0] && pj[0] == 100 && pj[1] == 100);
+        ck("  .. the flash byte for byte as without the lock", same);
+        snprintf(s, sizeof s, "  .. undone: the sound's own value is back (%d)", a[2]);
+        ck(s, a[2] == L[k].own);
+        snprintf(s, sizeof s, "  .. KEEP in the lock's step while the pattern plays: after STOP the kept value (%d)", a[3]);
+        ck(s, a[3] == 100);
+    }
+}
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -2324,6 +2411,7 @@ int PATCH_TEST_MAIN(void)
 
     lock_save();
     lock_cc_save();
+    lock_keep();
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }
