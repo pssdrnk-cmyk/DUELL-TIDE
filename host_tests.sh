@@ -193,7 +193,7 @@
 # build/gen_test/duell_multis.h) so it can exercise the TEST screen; "release" is built with it off and checks it is gone. Since 0.2.23 both headers hold the same sixteen
 # factory multis (tools/factory_multis.py); the CPU TEST multis of before are test scenes (tests/scenes/, tests/scenes.h).
 # The default build/gen/duell_multis.h is regenerated here with the switch off (the emulator step builds the release).
-# uitest: tests/ui_test.c (also the helper library the other UI tests include); its Felucca-era groups are parked under -DUI_TEST_STALE (not run)
+# uitest: tests/ui_test.c (also the helper library the other UI tests include)
 # motion: tests/motion_test.c, its DRUM-grid / SAVE-held-undo groups are parked under -DMOTION_TEST_STALE (not run)
 # modules: tests/modules_test.c, 0.2.14's GLO > MODULES (ARP SEQ SENDS PART FX): the settings bits (fresh, saved, ERASE, an older record), the page, ARP OFF's keys,
 #   SEQ OFF's PLAY / Start / count-in, SENDS OFF and PART FX OFF bit for bit after their fades, PERFORM with all OFF, the faded cards and the footer's line
