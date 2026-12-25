@@ -319,7 +319,13 @@ static void morph_row(void)
     cv_blit(0, MROW_Y);
 }
 #endif
-/* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE */
+/* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE; at the right of ROW's line the button that acts on the row (+ ADD says it on its own row) */
+static void ev_says(const char *s)
+{
+    k1_after_next = s;
+    k1_after_col = T_MID;
+    k1_after_r = 1;
+}
 static void cols_events(char *val)
 {
     const char *unit;
@@ -330,6 +336,8 @@ static void cols_events(char *val)
     char nm[32];
     const param_desc_t *d;
     if (k == EVK_TOP) {                            /* PLAY: the counts, PLAY ON / OFF (OCT+: CLEAR) */
+        if (motion_count(t))
+            ev_says("[OCT+] CLEAR");
         draw_column(0, "ROW", "ALL", "", VAL(0u), -1, ICON_AUTO);
         fmt_int(val, (int32_t)(motion_count(t) - motion_lock_count(t)));
         draw_column(1, "EVENT", val, "", T_MID, -1, ICON_NONE);
@@ -348,7 +356,7 @@ static void cols_events(char *val)
         return;
     }
     if (k == EVK_QNT) {                            /* QUANTIZE (1.2): the steps with a NUDGE, QNTZ ON / OFF */
-        draw_column(0, "ROW", "ALL", "", VAL(0u), -1, ICON_AUTO);
+        draw_column(0, "ROW", "QUANTIZE", "", VAL(0u), -1, ICON_AUTO);
         fmt_int(val, (int32_t)ev_nudged(t));
         draw_column(1, "NUDGED", val, "", T_MID, -1, ICON_NONE);
         draw_column(2, "", "", "", T_THEME, -1, ICON_NONE);
@@ -362,6 +370,7 @@ static void cols_events(char *val)
         fmt_int(val, (int32_t)r - 1);
         str_cpy(val + str_len(val), "/", 4);
         fmt_int(val + str_len(val), (int32_t)n - 3);
+        ev_says("[EDIT] DELETE");
     }
     step = ev_step_of(c);
     id = k == EVK_REC ? MOTION_TID(&motion.event[c & 0xFFu]) : k == EVK_ADD ? ui.ev_id :

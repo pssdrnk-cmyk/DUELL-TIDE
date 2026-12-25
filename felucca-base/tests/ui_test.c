@@ -4910,6 +4910,28 @@ static int test_page_words(void)
     bad += check("MENU: BUTTON MAP and ERASE DATA say [OCT+] OPEN in the footer (a knob does not open them); ABOUT says knob 1, a row with a value VALUE",
                  ok && !rows_has(216, 240, "OCT+") && !rows_has(216, 240, "OPEN") && rows_has(216, 240, "VALUE"));
     menu_close();
+    motion_clear(TSEL);                             /* PARAMETER LOCKS: knob 1's line (rows 28 .. 48) */
+    go_title("PARAMETER LOCKS");
+    ui.ev_row = 0;
+    ui.ev_keep = 0;
+    frames(64);
+    ok = rows_has(28, 50, "ALL") && !rows_has(28, 50, "CLEAR");   /* (nothing recorded: nothing to clear) */
+    (void)motion_set_lock(TSEL, 3u, P_REV, 50);
+    frames(64);
+    ok &= rows_has(28, 50, "ALL") && rows_has(28, 50, "OCT+") && rows_has(28, 50, "CLEAR");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "QUANTIZE") && !rows_has(28, 50, "ALL") && !rows_has(28, 50, "CLEAR") && !rows_has(28, 50, "DELETE");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "1/1") && rows_has(28, 50, "EDIT") && rows_has(28, 50, "DELETE");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "ADD") && !rows_has(28, 50, "DELETE") && !rows_has(28, 50, "CLEAR");
+    turn(EN_K1, -1);
+    frames(600);
+    press(B_EDIT);
+    bad += check("PARAMETER LOCKS: the first row says [OCT+] CLEAR, a lock [EDIT] DELETE (and EDIT deletes it), the second row is called QUANTIZE", ok && !motion_count(TSEL));
     return bad;
 }
 static int test_load_undo(void)

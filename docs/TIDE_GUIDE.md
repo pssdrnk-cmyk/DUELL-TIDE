@@ -292,6 +292,8 @@ Hold SEQ for QUICK SEQ. Its header names the part the tools act on, QUICK SEQ  P
 - SWELL and RIPPLE change the part at once and say how many steps changed (SWELL  12 STEPS) for 4 bars.
 - Whole-sequence clear has two doors that do the same: F3 here, and REC held + knob 4 (which asks first).
 
+**PARAMETER LOCKS.** The first row (ALL) is every lock of the part: **OCT+** clears them, after a question. The second is QUANTIZE. On a lock **EDIT** deletes it. The page says so at the right of knob 1's line.
+
 **Clear one step.** On the SEQ > STEP page move the cursor with knob 1 and tap **EDIT**: the step and its parameter locks are cleared, the header says STEP 5 CLEARED and then how to undo, and the cursor moves to the next step. Hold **OCT-** and turn **PRESETS** to bring the step back. An empty step says STEP EMPTY and keeps your last undo.
 
 ## KEEP
