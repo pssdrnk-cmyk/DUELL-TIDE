@@ -1463,14 +1463,17 @@ static __attribute__((noinline)) void undo_swap(void)
     motion_restore(t);
     motion_store_t current_motion;
     motion_snapshot_track(t, &current_motion);
+    fm1_irq_off();                                /* the audio ISR must not see half a sound, nor play a lock on the values that go */
     if (motion_replace_track(t, &undo.motion_backup) != 0) {
+        fm1_irq_on();
         ui_message("PARAMETER LOCKS FULL");
         return;
     }
     undo.motion_backup = current_motion;
-    fm1_irq_off();                                /* the audio ISR must not see half a sound */
-    if (undo.what & UNDO_SOUND) {
+    if (undo.what & UNDO_SOUND) {                 /* (as a load does it: load_begin, preset_load) */
         uint8_t e = t->eng_req, pr = t->preset, u = t->user, *from = &fac_from[trk_index(t) % NSHOWN], ff = *from;
+        bd_dl_ok = 0;
+        panic_keep |= (uint8_t)(1u << trk_index(t));
         panic_req |= (uint8_t)(1u << trk_index(t));
         t->eng_req = undo.eng;
         t->preset = undo.preset;
@@ -1487,6 +1490,7 @@ static __attribute__((noinline)) void undo_swap(void)
                 undo.p[i] = v;
             }
         duck_set_part(trk_index(t));                    /* (DUCK SRC PART on one part only, params.c) */
+        lchaos_reset(t);
     }
     if (undo.what & UNDO_PAT) {
         uint32_t ps = pat_sig[trk_index(t)];
@@ -1512,6 +1516,7 @@ static __attribute__((noinline)) void undo_swap(void)
             undo.step[i] = s;
         }
     }
+    motion_rebase(t);                             /* (playing: a lock's step ends on the values that came back) */
     fm1_irq_on();
     if (undo.what & UNDO_SOUND) {                 /* FM6: the track's patch as it was (edited, a project's, a
                                                    * converted DIGITAL sound), not a factory one */
