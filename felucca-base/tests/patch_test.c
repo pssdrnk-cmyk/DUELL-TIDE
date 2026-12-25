@@ -310,6 +310,318 @@ static void pc_check(void)
     sl_load(20u);
 }
 
+/* A lock sounds while the transport stands: the part armed, a knob turned (motion.c motion_knob_lock). Its value is not the sound's own: SAVE writes the flash as without the turn, End B's block too */
+static void lock_save(void)
+{
+    static const struct { uint32_t id, knob; const char *page, *n; } L[2] = {{P_REV, 3, "FX", "REVERB SEND"}, {XWID(X_SUBLVL), 2, "SUB OSC", "SUB LEVEL"}};
+    static uint8_t plain[sizeof nor];
+    track_t *t = &trk[0];
+    uint32_t k, w, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++) {
+        int a[2], b[2], own = 0, on = 0, rc = 0, same = 0;
+        for (w = 0; w < 2u; w++) {
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            own = t->p[L[k].id];
+            go_title(L[k].page);
+            frames(32);
+            if (w) {
+                song.rec = 1;
+                turn(EN_K1 + L[k].knob, 9);
+                on = t->p[L[k].id];
+                rc |= motion_lock_count(t) != 1u || on == own || motion_base_value(t, L[k].id) != own;
+            }
+            rc |= up_patch_save_part(0, sl);
+            rc |= w && t->p[L[k].id] != on;             /* (the lock sounds on) */
+            if (!w)
+                memcpy(plain, nor, sizeof nor);
+            else
+                same = !memcmp(plain, nor, sizeof nor);
+            song.rec = 0;
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            a[w] = t->p[L[k].id];
+            b[w] = *morph_bval(&mph[0], L[k].id);
+        }
+        snprintf(s, sizeof s, "SAVE while a lock on %s sounds (stopped, armed: %d, own %d): loaded again its own (%d)", L[k].n, on, own, a[1]);
+        ck(s, !rc && a[0] == own && a[1] == own);
+        snprintf(s, sizeof s, "  .. End B as without the lock (%d, with it %d), the flash byte for byte", b[0], b[1]);
+        ck(s, b[0] == b[1] && same);
+    }
+}
+/* .. and a CC on the value while the lock sounds is a live edit: the sound's own from then on, for the autosave, a project and SAVE (REC armed or off again) */
+static void lock_cc_save(void)
+{
+    static const struct { uint32_t id; uint8_t cc; const char *n; } L[2] = {{P_REV, 91, "REVERB SEND"}, {XWID(X_SUBLVL), 20, "SUB LEVEL"}};
+    static project_t q;
+    track_t *t = &trk[0];
+    uint32_t k, r, sg, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++)
+        for (r = 0; r < 2u; r++) {
+            int on, now, seen, pj, own;
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            (void)map_line(20);                         /* (the map is there) */
+            midi_map[20] = MAP_LINE(MAP_T_X(X_SUBLVL), MAP_R_CHANNEL, MAP_W_TYPED);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            song.rec = 1;
+            motion_knob_begin(0, 0);
+            t->p[L[k].id] = 60;
+            (void)motion_capture(t, L[k].id, 60);
+            on = motion_knob_end() && motion_lock_count(t) == 1u && motion_base_value(t, L[k].id) == (k ? 37 : 21);
+            song.rec = (uint8_t)r;
+            sg = autosave_sig();
+            midi_control(0, L[k].cc, 90);
+            now = t->p[L[k].id];
+            seen = autosave_sig() != sg;
+            project_capture(&q);
+            pj = k ? q.t[0].x[X_SUBLVL] : q.t[0].p[P_REV];
+            on &= up_patch_save_part(0, sl) == 0;
+            song.rec = 0;
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            own = t->p[L[k].id];
+            snprintf(s, sizeof s, "a CC (90) on %s while a lock on it sounds (stopped, REC %s): it sounds (%d), the autosave %s it, a project holds %d, SAVE and loaded again %d", L[k].n, r ? "armed" : "off", now,
+                     seen ? "sees" : "does not see", pj, own);
+            ck(s, on && now == 90 && seen && pj == 90 && own == 90);
+        }
+    midi_map_ready = 0;                                 /* (the map as shipped again) */
+}
+static void keep_blocks(uint32_t n)
+{
+    static int32_t o[2 * CTL];
+    while (n--) {
+        memset(o, 0, sizeof o);
+        mix_block(o, CTL);
+        while (wave_service())
+            ;
+    }
+}
+/* KEEP (SEQ held + G4) while a lock sounds, the fader at the B end, then SAVE (the dialog's KEEP FIRST = AS HEARD): stored as without the lock, both ends and
+ * the project; undone, the sound's own value is back; and pressed in the lock's step while the pattern plays, the kept value is there after STOP */
+static void lock_keep(void)
+{
+    static const struct { uint32_t id; int own; const char *n; } L[2] = {{P_REV, 21, "REVERB SEND"}, {XWID(X_SUBLVL), 37, "SUB LEVEL"}};
+    static uint8_t plain[sizeof nor];
+    static project_t q;
+    track_t *t = &trk[0];
+    uint32_t k, w, sl = OWN_SLOT[2];
+    char s[200];
+    for (k = 0; k < 2u; k++) {
+        const uint32_t id = L[k].id;
+        int a[4] = {0}, b[4] = {0}, pj[4] = {0}, on = 1, same = 0;
+        for (w = 0; w < 4u; w++) {                      /* 0 without the lock, 1 with it, 2 undone, 3 playing */
+            memset(nor, 0xFF, sizeof nor);
+            power_cycle();
+            song.sel = 0;
+            pl_load(PL_FAC + DS_SHOW[2]);
+            (void)morph_ready(0);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            morph_rebase_part(0);
+            (void)morph_b_set(0, id, 100);
+            if (w) {
+                song.rec = 1;
+                motion_knob_begin(0, 0);
+                t->p[id] = 60;
+                (void)motion_capture(t, id, 60);
+                on &= motion_knob_end() && motion_lock_count(t) == 1u && motion_base_value(t, id) == L[k].own;
+                song.rec = 0;
+            }
+            morph_set_fader(127);
+            mph[0].fader = 127;
+            mph[0].sm_r = 32768;
+            if (w == 3u) {
+                transport_req = 1;
+                keep_blocks(3);
+                on &= song.playing && t->p[id] == 60;   /* (in the lock's step) */
+            }
+            tools_key(TL_KEEP);
+            on &= !strcmp(ui.msg, "SOUND KEPT") && !mph[0].fader;
+            if (w == 2u) {
+                undo_swap();
+                on &= motion_lock_count(t) == 1u && motion_enabled(t);
+            }
+            if (w == 3u) {
+                transport_req = 2;
+                keep_blocks(3);
+                on &= !song.playing && motion_lock_count(t) == 1u && motion_enabled(t);
+            }
+            if (w >= 2u) {
+                a[w] = t->p[id];
+                continue;
+            }
+            project_capture(&q);
+            pj[w] = k ? q.t[0].x[X_SUBLVL] : q.t[0].p[P_REV];
+            on &= up_patch_save_part(0, sl) == 0;
+            if (!w)
+                memcpy(plain, nor, sizeof nor);
+            else
+                same = !memcmp(plain, nor, sizeof nor);
+            pl_load(PL_FAC + DS_SHOW[9]);
+            pl_load(sl);
+            a[w] = t->p[id];
+            b[w] = *morph_bval(&mph[0], id);
+        }
+        snprintf(s, sizeof s, "KEEP at the B end (100) while a lock on %s sounds (own %d), SAVE: loaded again %d, End B %d (without the lock %d, %d), a project holds %d", L[k].n, L[k].own, a[1], b[1], a[0], b[0], pj[1]);
+        ck(s, on && a[0] == 100 && a[1] == a[0] && b[1] == b[0] && pj[0] == 100 && pj[1] == 100);
+        ck("  .. the flash byte for byte as without the lock", same);
+        snprintf(s, sizeof s, "  .. undone: the sound's own value is back (%d)", a[2]);
+        ck(s, a[2] == L[k].own);
+        snprintf(s, sizeof s, "  .. KEEP in the lock's step while the pattern plays: after STOP the kept value (%d)", a[3]);
+        ck(s, a[3] == 100);
+    }
+}
+/* The page knob of a value: the page shown, the knob in *kn */
+static void page_to(uint32_t id, uint32_t *kn)
+{
+    uint32_t i, j;
+    for (i = 0; i < NPAGES; i++)
+        for (j = 0; j < 4u; j++)
+            if (PAGES[i].scope == SC_TRACK && PAGES[i].id[j] == id) {
+                ui.page = (uint8_t)i;
+                *kn = EN_K1 + j;
+                page_entered();
+                frames(48);
+                return;
+            }
+    ck("a page with the value", 0);
+}
+/* Values written beside the one a hand turns, or put back after a load: TWIN's TYPE and LINK (CUTOFF 2 and RES 2 with them), QUICK FILTER's OCT-, the ducker a program change of a
+ * factory sound keeps. While a lock sounds on one of them, stopped or playing: what is stored after it (SAVE's flash, a project) is, byte for byte, what is stored without the lock */
+static void lock_beside(void)
+{
+    enum { B_COMB, B_LADDER, B_RESET, B_LINKON, B_LINKOFF, B_LINKCUT, B_QUICK, B_QLATE, B_DUCK, B_DLATE, B_N };
+    static const struct { uint32_t id; int own, lock; const char *n; } C[B_N] = {
+        {P_CUT2, 50, 60, "TWIN TYPE to COMB, a lock on CUTOFF 2"},
+        {P_RES2, 30, 60, "TWIN TYPE from COMB to LADDER, a lock on RES 2"},
+        {P_RES2, 30, 60, "TWIN TYPE reset from COMB, a lock on RES 2"},
+        {P_CUT2, 50, 60, "LINK to ON, a lock on CUTOFF 2"},
+        {P_CUT2, 10, 20, "LINK to OFF, a lock on CUTOFF 2"},
+        {P_FREEA, 40, 60, "LINK to ON, a lock on CUTOFF"},
+        {P_FREEA, 40, 60, "QUICK FILTER: CUTOFF turned, OCT-, a lock on it"},
+        {P_FREEA, 40, 60, "QUICK FILTER opened in a lock's step, nothing turned, OCT- after the step (what sounds then), a lock on CUTOFF"},
+        {P_DKDEP, 30, 90, "a program change of a factory sound, a lock on DUCK DEPTH"},
+        {P_DKDEP, 30, 90, "a program change before the lock's step"}};
+    static uint8_t plain[sizeof nor];
+    static project_t q[2];
+    track_t *t = &trk[0];
+    uint32_t a, w, pl, kn = 0, g, sl = OWN_SLOT[2];
+    char s[200];
+    for (a = 0; a < B_N; a++)
+        for (pl = 0; pl < 2u; pl++) {
+            const uint32_t id = C[a].id, late = a == B_QLATE || a == B_DLATE, comb = a == B_LADDER || a == B_RESET, link = a == B_LINKOFF;
+            int v[2][3], on = 1;
+            if (late && !pl)                            /* (the lock's step comes or goes: playing only) */
+                continue;
+            for (w = 0; w < 2u; w++) {
+                memset(nor, 0xFF, sizeof nor);
+                power_cycle();
+                song.sel = 0;
+                pl_load(PL_FAC + DS_SHOW[2]);
+                (void)morph_ready(0);
+                t->p[P_AMODE] = 0;
+                t->p[P_SLEN] = 16;
+                twin_type_set(t, comb ? TT_COMB : TT_LADDER);
+                XV(t, X_LINK) = (int16_t)link;
+                t->p[P_CUT2] = comb || link ? 10 : 50;
+                t->p[P_RES2] = 30;
+                t->p[P_FREEA] = 40;
+                t->p[P_DKSRC] = 0;
+                t->p[P_DKDEP] = 30;
+                morph_rebase_part(0);
+                if (w && pl) {
+                    (void)motion_set_lock(t, a == B_DLATE ? 2u : 0u, id, (int16_t)C[a].lock);
+                } else if (w) {
+                    song.rec = 1;
+                    motion_knob_begin(0, 0);
+                    t->p[id] = (int16_t)C[a].lock;
+                    (void)motion_capture(t, id, (int16_t)C[a].lock);
+                    on &= motion_knob_end();
+                    song.rec = 0;
+                }
+                if (pl) {
+                    transport_req = 1;
+                    keep_blocks(3);
+                }
+                on &= t->p[id] == (w && a != B_DLATE ? C[a].lock : C[a].own) && motion_base_value(t, id) == C[a].own && song.playing == (int)pl;
+                switch (a) {
+                case B_COMB:
+                    page_to(P_TWTYPE, &kn);
+                    for (g = 0; g < 9u && t->p[P_TWTYPE] != TT_COMB; g++)
+                        turn(kn, 1);
+                    on &= t->p[P_TWTYPE] == TT_COMB;
+                    break;
+                case B_LADDER:
+                    page_to(P_TWTYPE, &kn);
+                    turn(kn, -1);
+                    on &= t->p[P_TWTYPE] == TT_LADDER;
+                    break;
+                case B_RESET:
+                    on &= reset_desc(track_desc(t, P_TWTYPE), &t->p[P_TWTYPE], t, 0) == 1 && t->p[P_TWTYPE] == TT_OFF;
+                    break;
+                case B_LINKON:
+                case B_LINKCUT:
+                case B_LINKOFF:
+                    page_to(XWID(X_LINK), &kn);
+                    turn(kn, link ? -1 : 1);
+                    on &= XV(t, X_LINK) == !link;
+                    break;
+                case B_QUICK:
+                case B_QLATE:
+                    btn_down(B_EDIT);
+                    frames(640);
+                    if (a == B_QUICK)
+                        turn(EN_K1, 4);
+                    for (g = 0; a == B_QLATE && g < 20000u && t->seq_idx % 16u != 2u; g++)
+                        keep_blocks(1);
+                    press(B_OCTDN);
+                    btn_up(B_EDIT);
+                    frames(64);
+                    on &= a == B_QLATE || msg_is("VALUES PUT BACK");
+                    break;
+                default:
+                    pc_recall(0u, 20u, 3u);
+                    for (g = 0; pl && g < 20000u && t->seq_idx % 16u != 4u; g++)
+                        keep_blocks(1);
+                    break;
+                }
+                v[w][0] = t->p[id];
+                transport_req = pl ? 2u : 0u;
+                keep_blocks(3);
+                on &= !song.playing && motion_lock_count(t) == w;
+                project_capture(&q[w]);
+                memset(&q[w].motion, 0, sizeof q[w].motion);
+                q[w].sum = 0;
+                on &= up_patch_save_part(0, sl) == 0;
+                if (!w)
+                    memcpy(plain, nor, sizeof nor);
+                if (a != B_QLATE)
+                    v[w][0] = q[w].t[0].p[id];
+                v[w][1] = q[w].t[0].p[P_CUT2];
+                v[w][2] = q[w].t[0].p[P_RES2];
+            }
+            snprintf(s, sizeof s, "%s sounds (%s): %d (CUTOFF 2 %d, RES 2 %d), without the lock %d (%d, %d)", C[a].n, pl ? "playing" : "stopped", v[1][0], v[1][1], v[1][2], v[0][0], v[0][1], v[0][2]);
+            ck(s, on && v[0][0] == v[1][0] && !memcmp(&q[0], &q[1], sizeof q[0]) && !memcmp(plain, nor, sizeof nor));
+        }
+}
 int PATCH_TEST_MAIN(void)
 {
     uint32_t k, n, i, ok, total, occ, e, kk, rec0;
@@ -2230,6 +2542,10 @@ int PATCH_TEST_MAIN(void)
         set_engine_of(t, ENGI_WAVE);
     }
 
+    lock_save();
+    lock_cc_save();
+    lock_keep();
+    lock_beside();
     printf(bad ? "patch: FAILED (%d)\n" : "patch: all ok\n", bad);
     return bad ? 1 : 0;
 }

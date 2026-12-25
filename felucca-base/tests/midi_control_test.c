@@ -1276,9 +1276,94 @@ static int layer_load_test(void)
     mods_keep = 0; song.both = 0; duell_mode_req = DM_STEREO; events_block(CTL);
     return bad;
 }
+/* A CC on a value with a lock in the pattern, playing, nothing armed: the sound's own from then on, sent in the lock's step (it sounds on when the step ends) or before it (it comes back after it).
+ * On an extension slot (SUB LEVEL) as on an ordinary value (REVERB SEND) */
+static int cc_lock_test(void)
+{
+    static const struct { uint32_t id; uint8_t cc; const char *n; } L[2] = {{P_REV, 91, "REVERB SEND"}, {XWID(X_SUBLVL), 20, "SUB LEVEL"}};
+    track_t *t = &trk[0];
+    int bad = 0;
+    uint32_t k, i, n;
+    char s[160];
+    for (k = 0; k < 2u; k++)
+        for (n = 0; n < 2u; n++) {
+            const uint32_t id = L[k].id;
+            int ok, in, after, stop;
+            midi_test_reset();
+            motion_clear(t);
+            (void)map_line(20);                         /* (the map is there) */
+            midi_map[20] = MAP_LINE(MAP_T_X(X_SUBLVL), MAP_R_CHANNEL, MAP_W_TYPED);
+            for (i = 0; i < 16u; i++)
+                t->step[i] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0};
+            t->p[P_SLEN] = 16;
+            t->p[P_AMODE] = 0;
+            t->p[P_REV] = 21;
+            XV(t, X_SUBLVL) = 37;
+            if (!n) {                                   /* (armed first: it is recorded) */
+                song.rec = 1;
+                seq_start();
+                events_block(CTL);
+                queued(0xB0, L[k].cc, 90, 1);
+                i = motion_count(t);
+                ok = i == 1u && !motion_lock_count(t) && MOTION_TID(&motion.event[0]) == id && motion.event[0].value == 90 && t->p[id] == 90;
+                for (in = 1; in < 7; in++) {            /* (a controller that sends its value again and again) */
+                    for (after = 0; after < 20000 && t->seq_idx < (uint32_t)in; after++)
+                        events_block(CTL);
+                    queued(0xB0, L[k].cc, 90, 1);
+                }
+                after = (int)motion_count(t);
+                seq_stop();
+                song.rec = 0;
+                snprintf(s, sizeof s, "a CC on %s, armed and playing: recorded (%u records)", L[k].n, (unsigned)i);
+                bad += check(s, ok && t->p[id] == (k ? 37 : 21));   /* (its own value again: the CC was a record) */
+                snprintf(s, sizeof s, "  .. the same value sent again in the next six steps makes no more of them (%d)", after);
+                bad += check(s, after == 1);
+                motion_clear(t);
+            }
+            (void)motion_set_lock(t, 2, id, 111);
+            seq_start();
+            events_block(CTL);
+            if (n)
+                queued(0xB0, L[k].cc, 90, 1);
+            for (i = 0; i < 20000u && !((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                events_block(CTL);
+            ok = t->p[id] == 111;
+            if (!n)
+                queued(0xB0, L[k].cc, 90, 1);
+            in = t->p[id];
+            for (i = 0; i < 20000u && ((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                events_block(CTL);
+            after = t->p[id];
+            seq_stop();
+            stop = t->p[id];
+            snprintf(s, sizeof s, "a CC (90) on %s sent %s: after that step %d, after STOP %d", L[k].n, n ? "before the step of a lock on it" : "in the step of a lock on it", after, stop);
+            bad += check(s, ok && in == (n ? 111 : 90) && after == 90 && stop == 90 && motion_count(t) == 1u);
+            for (in = 0; !n && in < 2; in++) {          /* (.. the very value the lock sounds at that moment; then with the part armed while the other one is selected) */
+                motion_own_set(t, id, 90);
+                t->p[id] = 90;
+                song.sel = (uint8_t)in;
+                song.rec = (uint8_t)in;
+                seq_start();
+                for (i = 0; i < 20000u && !((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                    events_block(CTL);
+                ok = t->p[id] == 111 && motion_base_value(t, id) == 90;
+                queued(0xB0, L[k].cc, 111, 1);
+                for (i = 0; i < 20000u && ((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                    events_block(CTL);
+                after = t->p[id];
+                seq_stop();
+                snprintf(s, sizeof s, "  .. with the value the lock sounds (111)%s: after that step %d, after STOP %d", in ? ", armed, the other part selected" : "", after, t->p[id]);
+                bad += check(s, ok && after == 111 && t->p[id] == 111 && motion_count(t) == 1u);
+                song.sel = song.rec = 0;
+            }
+            motion_clear(t);
+        }
+    midi_map_ready = 0;                                 /* (the map as shipped again) */
+    return bad;
+}
 int main(void)
 {
     int bad = usb_gone_test() + duck_src_test() + layer_load_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
-              arp_ext_stop_test() + arp_ext_clock_test() + auto_clock_test() + usb_burst_test() + drain_test() + route_test() + cc_map_test() + learn_test() + editb_midi_test() + stop_all_test() + fr8_test();
+              arp_ext_stop_test() + arp_ext_clock_test() + auto_clock_test() + usb_burst_test() + drain_test() + route_test() + cc_map_test() + learn_test() + editb_midi_test() + cc_lock_test() + stop_all_test() + fr8_test();
     printf("%s\n", bad ? "MIDI CONTROL/CLOCK TEST FAILED" : "MIDI control/clock integration tests passed"); return bad != 0;
 }

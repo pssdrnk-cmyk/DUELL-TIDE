@@ -1403,11 +1403,11 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (d->names == N_MDST && pg->scope != SC_GLOBAL)
         v = dst_turn(d, was, v);                         /* the matrix DEST passes what is not offered (mod.c mod_dst_offered) */
     if (vp == &TSEL->p[P_TWTYPE])
-        twin_type_set(TSEL, v == TT_COMB && ENGI_NO_COMB(TSEL->eng_req) ? TT_LADDER : v);   /* cloud job H: filter 2's TYPE (COMB is not in the list on WAVE and PHYS: the knob ends at LADDER, and twin_type_set refuses it anyway; entering or leaving COMB gives RES and CUTOFF 2 the new kind's defaults) */
+        motion_twin_set(TSEL, P_TWTYPE, v == TT_COMB && ENGI_NO_COMB(TSEL->eng_req) ? TT_LADDER : v);   /* cloud job H: filter 2's TYPE (COMB is not in the list on WAVE and PHYS: the knob ends at LADDER, and twin_type_set refuses it anyway; entering or leaving COMB gives RES and CUTOFF 2 the new kind's defaults) */
     else if (sc_ed_put(vp, v))
         return;                                          /* DUCK 1/2's CHANNEL and NOTE: a device setting, nothing to record or learn */
     else if (vp == &XV(TSEL, X_LINK))
-        twin_link_set(TSEL, v);                          /* .. and LINK keeps the sound (CUTOFF 2 converted between OFFSET and CUTOFF) */
+        motion_twin_set(TSEL, XWID(X_LINK), v);          /* .. and LINK keeps the sound (CUTOFF 2 converted between OFFSET and CUTOFF) */
     else
         *vp = (int16_t)v;
     if (bm == 2u && v != was && morph_b_say(2u, bwid))
@@ -1519,22 +1519,22 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
     if (sc_ed_put(vp, want))                            /* (DUCK 1/2's CHANNEL and NOTE) */
         return 1;
     if (t && vp == &t->p[P_TWTYPE])
-        twin_type_set(t, d->def);                       /* (cloud job H: TYPE and LINK reset through their setters) */
+        motion_twin_set(t, P_TWTYPE, d->def);           /* (cloud job H: TYPE and LINK reset through their setters) */
     else if (t && vp == &XV(t, X_LINK))
-        twin_link_set(t, d->def);
+        motion_twin_set(t, XWID(X_LINK), d->def);
     else
         *vp = (int16_t)want;
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN && morph_view_on((uint32_t)(t - trk))) {   /* the fader off A: the reset means the value shown and heard (the extension slots too) */
         int32_t v = reset_stored((uint32_t)(t - trk), (uint32_t)(vp - t->p), want, d);
         if (v != want)
-            *vp = (int16_t)v;
+            *vp = (int16_t)(want = v);
     }
     if (vp == &song.g[G_DMODE])
         dly_mode_changed(was);                          /* MODE reset to DIGITAL: an unchanged CHANCE of the unit's own goes back to 0 */
     else if (vp == &song.g[G_DMDEP])
         dmd_auto = 0;
     if (t && vp >= t->p && vp < t->p + EXT_P_LEN) {
-        motion_capture(t, (uint32_t)(vp - t->p), *vp);   /* (the extension slots too, as edit_param) */
+        motion_capture(t, (uint32_t)(vp - t->p), (int16_t)want);   /* (the extension slots too, as edit_param; the value put back, not read again: a lock's step may have started during the search) */
         ml_knob(t, (uint32_t)(vp - t->p));
     }
     (void)name;

@@ -343,7 +343,8 @@ static void project_capture(project_t *p)
     p->phys = PROJ_PHYS;
     p->bm = 0;                                          /* (byte 65: BASS MONO is a unit setting (ui.c ms_sync): written 0, not read) */
     for (i = 0; i < NTRK; i++) {
-        for (uint32_t j = 0; j < P_COUNT; j++) p->t[i].p[j] = motion_base_value(&trk[i], j);
+        motion_swap_own(&trk[i]);                       /* (the sound's own values, not the ones a lock or an event sounds now: the values, the slots and End B) */
+        for (uint32_t j = 0; j < P_COUNT; j++) p->t[i].p[j] = trk[i].p[j];
         for (uint32_t j = 0; j < NX; j++) p->t[i].x[j] = (int16_t)(XV(&trk[i], j) < -64 ? -64 : XV(&trk[i], j) > 127 ? 127 : XV(&trk[i], j));   /* (the hand-set B edits, p->xe: none live yet, job G) */
         p->t[i].engine = trk[i].eng_req;
         p->t[i].preset = trk[i].preset;
@@ -361,6 +362,7 @@ static void project_capture(project_t *p)
                 memset(p->mb[i], 0, PROJ_MB_N);
             p->xe_n[i] = (uint8_t)morph_edits(i, p->xe[i]);
         }
+        motion_swap_own(&trk[i]);
     }
     p->motion = motion;
     motion_unguard(f);
@@ -403,9 +405,8 @@ static int project_restore_runtime(const project_t *input)
         seq_stop();
         transport_req = 0;
     }
+    motion_end();                                       /* (a MULTI in the step of a lock: what it holds beside t->p, PITCH's offset, ends with it) */
     motion = p->motion;
-    memset(motion_active, 0, sizeof motion_active);
-    motion_base_valid = 0;
     for (i = 0; i < G_COUNT; i++)
         if (i != G_SLOT && i != G_LOAD && i != G_SAVE)
             song.g[i] = (int16_t)(i == G_TUNE && (p->g[i] < TUNE_MIN || p->g[i] > TUNE_MAX) ? TUNE_DEF :
@@ -440,6 +441,8 @@ static int project_restore_runtime(const project_t *input)
         mod_preselect(t);
         mod_compact(t);
     }
+    if (song.playing)
+        motion_begin();                                 /* (it plays on: the sounds' own values are known before a knob records its first lock) */
     song.sel = (uint8_t)(p->sel < NTRK ? p->sel : 0u);
     fm1_irq_on();
     proj_name_get(proj_name, (const uint8_t *)p->name);
@@ -659,8 +662,10 @@ static uint32_t autosave_sig(void)
             int16_t v = motion_base_value(t, j);
             h = as_mix(h, &v, sizeof v);
         }
-        for (j = 0; j < NX; j++)                    /* (cloud plan, job A: the extension slots are part of the music) */
-            h = as_mix(h, &XV(t, j), 2u);
+        for (j = 0; j < NX; j++) {                  /* (cloud plan, job A: the extension slots are part of the music) */
+            int16_t v = motion_base_value(t, XWID(j));
+            h = as_mix(h, &v, sizeof v);
+        }
         h = as_mix(h, &t->eng_req, 1);
         h = as_mix(h, &t->preset, 1);
         h = as_mix(h, &t->user, 1);                 /* (a SAVE changes nothing else: the name after the next power-on) */

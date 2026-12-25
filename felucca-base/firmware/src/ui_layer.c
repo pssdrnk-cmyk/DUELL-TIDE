@@ -133,7 +133,7 @@ static struct {
     uint8_t rp_dirty;                  /* REC: a setting changed (settings_save when the layer lets go) */
     uint8_t qid[4];                    /* QUICK EDIT: the ids of its four when it opened (OCT-: put back) */
     int16_t v[9];                      /* the values when it opened: SEQ LEN DIV SWING GATE; REC the settings
-                                        * (ui_rec_prefs); EDIT its four (4 .. 7); the tempo (8) */
+                                        * (ui_rec_prefs); EDIT its four (0 .. 3 the sound's own, 4 .. 7 as they sounded); the tempo (8) */
     uint8_t quiet;                     /* #39: a layer closed after it opened: KNOB 1..4 do nothing until quiet_t + */
     uint32_t quiet_t;                  /* LY_QUIET_MS (fm1_ms) */
     uint8_t dt_l, dt_hint, dtap;       /* #83: the layer of the last tap that opened a page (0 none), its hint said; the
@@ -298,6 +298,7 @@ static void layer_opened(uint32_t l)
         for (k = 0; k < 4u; k++) {
             lys.qid[k] = ly_page(l)->id[k];
             lys.v[4u + k] = ly_page(l)->id[k] == 0xFFu ? 0 : TSEL->p[ly_page(l)->id[k]];
+            lys.v[k] = ly_page(l)->id[k] == 0xFFu ? 0 : motion_base_value(TSEL, ly_page(l)->id[k]);   /* (the sound's own, where a lock or an event sounds now) */
         }
     lys.v[8] = song.g[G_BPM];
     if (l == LAYER_REC)
@@ -384,16 +385,19 @@ static void layer_tap(uint32_t l)
     }
 }
 
-/* QUICK FILTER, OCT-: its four as the layer opened (1 = one of them changed). Not recorded (a put back, not a turn) */
+/* QUICK FILTER, OCT-: its four as the layer opened, the sound's own values (1 = one of them changed). Not recorded (a put back, not a turn) */
 static int quick_put_back(void)
 {
     uint32_t k;
     int d = 0;
-    for (k = 0; k < 4u; k++)
-        if (lys.qid[k] != 0xFFu && TSEL->p[lys.qid[k]] != lys.v[4u + k]) {
-            TSEL->p[lys.qid[k]] = lys.v[4u + k];
+    for (k = 0; k < 4u; k++) {
+        const uint32_t id = lys.qid[k];
+        if (id != 0xFFu && (motion_base_value(TSEL, id) != lys.v[k] || (TSEL->p[id] != lys.v[k] && TSEL->p[id] != lys.v[4u + k]))) {   /* (a lock that sounds as it did then sounds on) */
+            motion_own_set(TSEL, id, lys.v[k]);
+            TSEL->p[id] = lys.v[k];
             d = 1;
         }
+    }
     return d;
 }
 

@@ -1306,6 +1306,7 @@ static int32_t morph_fm_v(const morph_part_t *mp, uint32_t i, int32_t w, int ram
 static uint32_t morph_fm6(uint32_t tr, uint8_t *p);
 static int morph_stale(const track_t *t, const morph_part_t *mp);
 static void morph_fm_live(uint32_t pi, uint8_t *live);
+static void motion_swap_own(track_t *t);                 /* (motion.c: the Original is the sound's own values, not the ones a lock or an event sounds now) */
 
 #if defined(FM1_IRQ_TARGET) || defined(HOST_IRQ_HOOK)    /* (HOST_IRQ_HOOK: tests/loadcost_test.c counts the windows) */
 #define MORPH_LOCK() fm1_irq_off()
@@ -1752,8 +1753,10 @@ static void morph_rebase_part(uint32_t pi)               /* ends = the Original,
     uint32_t id, e;
     MORPH_LOCK();
     morph_xreset(pi);
+    motion_swap_own(&trk[pi]);
     for (id = 0; id < EXT_P_LEN; id++)
         mp->base[id] = (int8_t)clamp(t->p[id], -128, 127);
+    motion_swap_own(&trk[pi]);
     mp->eng = t->eng_req;
     if (morph_isfm(mp))
         morph_fm_live(pi, mp->fb);
@@ -1826,8 +1829,12 @@ static uint32_t home_ix(uint32_t id)                     /* the parameter's plac
 static void h1_take(uint32_t pi)
 {
     uint32_t i;
+    MORPH_LOCK();
+    motion_swap_own(&trk[pi]);
     for (i = 0; i < HM_NID; i++)
         hm_orig[pi][0][i] = (int8_t)trk[pi].p[HM_ID[i]];   /* (every one of them lies in -64 .. 127) */
+    motion_swap_own(&trk[pi]);
+    MORPH_UNLOCK();
 }
 #else
 /* the loaded sound's FILTER, RESONANCE and ECHO (HOME's MORPH page K2..K4, ui_input.c H1_PG: OCT- + the knob puts its value back; every parameter the genre macros move), taken when a sound is
@@ -1917,6 +1924,7 @@ static void morph_fold(uint32_t pi)
     morph_part_t *mp = &mph[pi];
     int16_t v[EXT_P_LEN];
     uint32_t e, id;
+    motion_swap_own(&trk[pi]);
     for (e = 0; e < 2u; e++) {
         int8_t *c = mp->h[e][mp->top[e]], *cx = mp->hx[e][mp->top[e] % XH];
         morph_effective_x(pi, e, v);
@@ -1927,6 +1935,7 @@ static void morph_fold(uint32_t pi)
     }
     for (id = 0; id < EXT_P_LEN; id++)
         mp->base[id] = (int8_t)clamp(trk[pi].p[id], -128, 127);
+    motion_swap_own(&trk[pi]);
     if (morph_isfm(mp)) {                                /* the FM6 patch bytes the same way */
         uint8_t live[NFM];
         morph_fm_live(pi, live);

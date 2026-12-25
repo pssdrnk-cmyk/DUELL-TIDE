@@ -1231,7 +1231,7 @@ static int up_store_trk(track_t *t, uint32_t k, const char *name, uint32_t cat)
     up_pat_from(&r, t->step);
     up_set_cat(&r, cat ? cat : track_cat(t));
     for (i = 0; i < NX; i++)                            /* the extension slots (ext.h XV), through the accessor only */
-        up_set_xval(&r, i, XV(t, i));
+        up_set_xval(&r, i, motion_base_value(t, XWID(i)));
     /* (End B: up_bv_in, set by the caller, up_patch_save_part; its values set by hand are in it) */
     {
         uint8_t pk[FM6_PACKED], akb[AK_MAX];
@@ -1712,15 +1712,13 @@ static uint8_t both_names;                       /* 1 while both parts are saved
 static void up_bv_take(uint32_t pi, uint8_t *bv)
 {
     track_t *t = &trk[pi];
-    int16_t ref[EXT_P_LEN];
-    uint32_t i;
+    uint32_t f;
     (void)morph_ready(pi);
-    memset(ref, 0, sizeof ref);
-    for (i = 0; i < P_COUNT; i++)
-        ref[i] = motion_base_value(t, i);
-    for (i = 0; i < NX; i++)
-        ref[XW_BASE + i] = (int16_t)clamp(XV(t, i), -64, 127);
-    up_bv_n = morph_bv_make(pi, ref, bv);
+    f = motion_guard();
+    motion_swap_own(t);                                 /* (both ends from the sound's own values, not from the ones a lock or an event sounds now) */
+    up_bv_n = morph_bv_make(pi, t->p, bv);
+    motion_swap_own(t);
+    motion_unguard(f);
     up_bv_in = up_bv_n ? bv : 0;
 }
 static int up_patch_save_part(uint32_t pi, uint32_t k)

@@ -2,6 +2,13 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  * Real sequencer/project/UI sources: motion lifecycle and compact migration. */
 #define UI_TEST_NO_MAIN 1
+#include <stdint.h>
+static void fm1_irq_off(void);                          /* (ui_test.c: they call host_irq_hook) */
+static void fm1_irq_on(void);
+static uint32_t irq_is_off;                             /* (kept by irq_play) */
+static uint32_t fm1_icfg(void) { return irq_is_off; }
+static void fm1_icfg_set(uint32_t was_off) { if (was_off) fm1_irq_off(); else fm1_irq_on(); }
+#define FM1_IRQ_TARGET 1                                /* motion.c's guard calls the hook too */
 #include "ui_test.c"
 
 static int motion_recording(void)
@@ -162,6 +169,201 @@ static int loads(void)
                               t->eng_req == e0);
     undo_swap(); bad += check("sound redo restores the loaded motion state", motion_count(t) == 1u && t->eng_req == e1);
     undo_swap();                                   /* (DUELL has no song mode: the SONG checks that were here went with it) */
+    return bad;
+}
+static uint32_t irq_at, irq_n;                          /* the audio interrupt comes as window irq_at ends; the windows so far */
+static void next_step(void)
+{
+    const uint32_t was = trk[0].seq_idx;
+    uint32_t g;
+    for (g = 0; g < 90000u && trk[0].seq_idx == was; g++)
+        seq_tick(&trk[0], CTL);
+}
+static void irq_play(int on)
+{
+    irq_is_off = !on;
+    if (on && irq_n++ == irq_at) {
+        host_irq_hook = 0;
+        next_step();
+        host_irq_hook = irq_play;
+    }
+}
+/* A sound load, its undo, its redo and INIT SOUND while a lock plays on every step: a step starts as one of their interrupts-off windows ends, one run for each window. A step later
+ * and after STOP the values, and MORPH's Original, are the ones of the same without locks */
+static int loads_playing(void)
+{
+    static const char *const N[4] = {"a sound load", "its undo", "its redo", "INIT SOUND"};
+    static const uint32_t ID[3] = {P_REV, P_E2FLT, XWID(X_SUBLVL)};
+    static int16_t ref[2u * EXT_P_LEN], now[2u * EXT_P_LEN];   /* (the values, then the Original) */
+    track_t *t = &trk[0];
+    uint32_t a, i, k, n, s, wrong, runs, id = 0;
+    int bad = 0, on, was = 0, want = 0;
+    char w[200];
+    for (a = 0; a < 4u; a++) {
+        for (wrong = runs = 0, k = 0, n = 1; k <= n; k++) {   /* (k 0: without locks, then the interrupt at window k - 1) */
+            ui_power_on();
+            song.sel = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_AMODE] = 0;
+            t->p[P_REV] = 21;
+            t->p[P_E2FLT] = 33;
+            XV(t, X_SUBLVL) = 37;
+            morph_rebase_part(0);
+            undo.keep = 0;
+            for (i = 0; k && i < 3u; i++)
+                for (s = 0; s < 16u; s++)
+                    (void)motion_set_lock(t, s, ID[i], 55);
+            seq_start();
+            next_step();
+            on = !k || (t->p[P_REV] == 55 && XV(t, X_SUBLVL) == 55);
+            irq_at = k - 1u;
+            irq_n = irq_is_off = 0;
+            host_irq_hook = irq_play;
+            if (a == 3u)
+                init_sound();
+            else
+                apply_preset_to(t, 1);
+            for (i = 0; a < 3u && i < a; i++)
+                undo_swap();
+            host_irq_hook = 0;
+            n = irq_n;
+            next_step();
+            seq_stop();
+            for (i = 0; i < EXT_P_LEN; i++) {
+                now[i] = t->p[i];
+                now[EXT_P_LEN + i] = mph[0].base[i];
+            }
+            if (!k) {
+                memcpy(ref, now, sizeof ref);
+                continue;
+            }
+            for (i = 0; i < 2u * EXT_P_LEN && now[i] == ref[i]; i++) ;
+            if (i < 2u * EXT_P_LEN || !on) {
+                id = i;
+                was = i < 2u * EXT_P_LEN ? now[i] : 0;
+                want = i < 2u * EXT_P_LEN ? ref[i] : 0;
+                wrong++;
+            }
+            runs++;
+        }
+        i = (uint32_t)snprintf(w, sizeof w, "%s while locks play, a step starting in each of its %u gaps: the sound's own values after STOP, in the MORPH too (%u wrong", N[a], (unsigned)runs, (unsigned)wrong);
+        if (wrong)
+            i += (uint32_t)snprintf(w + i, sizeof w - i, ", the last: %s %u is %d, without locks %d", id < EXT_P_LEN ? "value" : "the Original's", (unsigned)(id % EXT_P_LEN), was, want);
+        snprintf(w + i, sizeof w - i, ")");
+        bad += check(w, runs > 1u && !wrong);
+    }
+    /* a value the editor sends right after a load, in a lock's step, is part of that load: one undo goes back past it and the next load */
+    for (k = 0; k < 2u; k++) {
+        ui_power_on();
+        song.sel = 0;
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        t->p[P_REV] = 21;
+        morph_rebase_part(0);
+        undo.keep = 0;
+        for (s = 0; k && s < 16u; s += 2u)
+            (void)motion_set_lock(t, s, P_REV, 90);
+        seq_start();
+        next_step();
+        next_step();
+        apply_preset_to(t, 1);
+        next_step();
+        on = (t->p[P_REV] == 90) == (int)k;
+        t->p[P_DEC] = 33;
+        (void)motion_capture(t, P_DEC, 33);
+        load_extend(t);
+        next_step();
+        apply_preset_to(t, 2);
+        undo_swap();
+        seq_stop();
+        snprintf(w, sizeof w, "a load, a value sent right after it%s, the next load: one undo goes back past both (REVERB SEND %d, before them 21)", k ? " in a lock's step" : "", t->p[P_REV]);
+        bad += check(w, on && t->p[P_REV] == 21);
+    }
+    ui_power_on();
+    return bad;
+}
+/* A multi loaded while it plays, then a knob turned with REC armed: the lock is recorded, and the multi's own value is the one after STOP */
+static int multi_playing(void)
+{
+    static const uint32_t ID[3] = {P_REV, P_FREEA, XWID(X_SUBLVL)};
+    track_t *t = &trk[0];
+    uint32_t i, k, locks;
+    int bad = 0, own, end;
+    char w[160];
+    for (k = 0; k < 2u; k++)                             /* (loaded before PLAY, loaded while it plays) */
+        for (i = 0; i < 3u; i++) {
+            ui_power_on();
+            song.sel = 0;
+            motion_clear(t);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 30;
+            t->p[P_FREEA] = 38;
+            XV(t, X_SUBLVL) = 34;
+            project_save(2);
+            if (k)
+                seq_start();
+            project_load(2);
+            if (!k)
+                seq_start();
+            own = t->p[ID[i]];
+            song.rec = 1;
+            motion_knob_on = 1;
+            t->p[ID[i]] = 61;
+            (void)motion_capture(t, ID[i], 61);
+            motion_knob_on = 0;
+            locks = motion_lock_count(t);
+            next_step();
+            next_step();
+            next_step();
+            song.rec = 0;
+            seq_stop();
+            end = t->p[ID[i]];
+            snprintf(w, sizeof w, "a multi loaded %s, value %u turned with REC armed: recorded, after STOP its own again (%d, now %d)", k ? "while it plays" : "and played", (unsigned)ID[i], own, end);
+            bad += check(w, locks == 1u && end == own && own != 61);
+        }
+    ui_power_on();
+    return bad;
+}
+/* MORPH takes its Original from the sound (HOME, a part's first use, a roll) while a lock sounds: the sound's own values */
+static int morph_original(void)
+{
+    static const char *const N[3] = {"HOME (OCT- + K1)", "MORPH's first use", "a new End B"};
+    static const uint32_t ID[3] = {P_FREEA, P_REV, XWID(X_SUBLVL)};
+    static const int16_t OWN[3] = {40, 21, 37};
+    track_t *t = &trk[0];
+    uint32_t a, i, s;
+    int bad = 0, ok;
+    char w[160];
+    for (a = 0; a < 3u; a++) {
+        ui_power_on();
+        song.sel = 0;
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        for (i = 0; i < 3u; i++)
+            t->p[ID[i]] = OWN[i];
+        morph_rebase_part(0);
+        for (s = 0; s < 16u; s++)
+            for (i = 0; i < 3u; i++)
+                (void)motion_set_lock(t, s, ID[i], 60);
+        seq_start();
+        next_step();
+        ok = t->p[P_FREEA] == 60 && t->p[P_REV] == 60 && XV(t, X_SUBLVL) == 60;
+        if (a == 0u)
+            tide_home(1u);
+        else if (a == 1u) {
+            mph[0].n[0] = 0;
+            (void)morph_ready(0);
+        } else
+            morph_roll_cfg(0, 1u, 0x1234u, 50u, morph_cfg_of(0));
+        ok = ok && t->p[P_REV] == 60;                   /* (the lock sounds on) */
+        for (i = 0; i < 3u; i++)
+            ok = ok && mph[0].base[ID[i]] == OWN[i];
+        seq_stop();
+        snprintf(w, sizeof w, "%s while locks sound: the Original is the sound's own (CUTOFF %d, REVERB SEND %d, SUB LEVEL %d)", N[a], mph[0].base[P_FREEA], mph[0].base[P_REV], mph[0].base[XWID(X_SUBLVL)]);
+        bad += check(w, ok);
+    }
+    ui_power_on();
     return bad;
 }
 static int repeat_mode(void)
@@ -809,11 +1011,112 @@ static int knob_lock_step(void)
     song.rec = 0;
     return bad;
 }
+/* KNOB 3 on a lock's row: every parameter of the list to the right and back again, the ones past the 127 P_ ids too (SUB LEVEL, PITCH, the bus values): it stops at the list's ends only, before the step fields.
+ * KNOB 4 at each of them: a detent moves the value by one */
+static int lock_knob3(void)
+{
+    int bad = 0;
+    uint32_t d, i, id, from, was, n, want, over, still;
+    int v, w;
+    track_t *t;
+    char s[160];
+    ui_power_on();
+    song.sel = 0;
+    t = &trk[0];
+    track_defaults_steps(t);
+    t->p[P_SLEN] = 16;
+    for (d = 0; d < 2u; d++) {
+        for (i = 0, from = 0xFFu, want = over = 0; i < MD_N; i++) {   /* the list's first (to the right) or last (to the left), how many it has, how many past the P_ ids */
+            id = ev_id_at((int32_t)i + 4);
+            if (!ev_id_ok(t, id))
+                continue;
+            want++;
+            over += id >= P_COUNT;
+            if (from == 0xFFu || d)
+                from = id;
+        }
+        motion_clear(t);
+        (void)motion_set_lock(t, 4, from, motion_base_value(t, from));
+        go_page(GR_EVENTS);
+        frame();
+        ev_follow(EVC(EVK_REC, 0));
+        for (n = 1, still = 0; n < 100u; n++) {
+            was = MOTION_TID(&motion.event[0]);
+            v = motion.event[0].value;
+            w = v < lock_desc(t, was)->max ? 1 : -1;
+            turn(EN_K4, w);
+            still += motion.event[0].value != v + w;
+            turn(EN_K3, d ? -1 : 1);
+            if (MOTION_TID(&motion.event[0]) == was)
+                break;
+        }
+        snprintf(s, sizeof s, "KNOB 3 on a lock's row, to the %s: all %u parameters of the list, %u of them past the P_ ids (reached %u)", d ? "left" : "right", (unsigned)want, (unsigned)over, (unsigned)n);
+        bad += check(s, n == want && over > 1u && motion_count(t) == 1u && motion_lock_count(t) == 1u);
+        snprintf(s, sizeof s, "  .. KNOB 4, one detent at each of them: the value moves by one (%u do not)", (unsigned)still);
+        bad += check(s, !still);
+    }
+    motion_clear(t);
+    (void)motion_set_lock(t, 4, MOTION_VBASE + MD_PITCH, 24);
+    frame();
+    ev_follow(EVC(EVK_REC, 0));
+    turn(EN_K4, 1);
+    snprintf(s, sizeof s, "  .. a lock on PITCH at +24, KNOB 4 a detent to the right: +25 (%d)", motion.event[0].value);
+    bad += check(s, motion.event[0].value == 25);
+    motion_clear(t);
+    return bad;
+}
+/* The stored value that shows a value asked for with the fader between A and B (ui_input.c reset_stored: RESET's, and the editor's for any value, editor.c ed_put): as good as trying every one */
+static int shown_search(void)
+{
+    static const uint32_t ID[4] = {P_KTRK, P_REV, XWID(X_KTRK2), XWID(X_SUBLVL)};
+    static const uint8_t F[4] = {1, 40, 64, 100};
+    int bad = 0;
+    uint32_t i, f, s, n = 0, wrong = 0, far = 0;
+    track_t *t = &trk[0];
+    char w[160];
+    for (i = 0; i < 4u; i++)
+        for (f = 0; f < 4u; f++)
+            for (s = 0; s < 2u; s++) {                  /* (End B's value set by hand; as a roll leaves it) */
+                const param_desc_t *d;
+                int32_t v, x, best, want, sh[256];
+                ui_power_on();
+                (void)morph_ready(0);
+                d = param_desc_of(eng_idx(t->eng_req), ID[i]);
+                t->p[P_TWTYPE] = TT_LADDER;
+                t->p[ID[i]] = 20;
+                morph_rebase_part(0);
+                (void)morph_b_set(0, ID[i], 50);
+                if (s) {
+                    morph_pins(&mph[0])[ID[i] >> 3] &= (uint8_t)~(1u << (ID[i] & 7u));
+                    morph_build(&mph[0]);
+                }
+                morph_set_fader(F[f]);
+                mph[0].sm_r = 32768;
+                for (v = d->min; v <= d->max; v++) {
+                    t->p[ID[i]] = (int16_t)v;
+                    sh[v - d->min] = morph_view(0, ID[i]);
+                }
+                for (want = d->min; want <= d->max; want++) {
+                    for (v = d->min, best = 999; v <= d->max; v++) {
+                        x = abs(sh[v - d->min] - want);
+                        best = x < best ? x : best;
+                    }
+                    t->p[ID[i]] = (int16_t)want;        /* (as ed_put and reset_desc: the value itself first) */
+                    v = reset_stored(0, ID[i], want, d);
+                    n++;
+                    far += best != 0;
+                    wrong += v < d->min || v > d->max || abs(sh[v - d->min] - want) != best;
+                }
+            }
+    snprintf(w, sizeof w, "a value asked for between A and B: the stored one that shows it is found (%u asked, %u out of reach: the nearest; %u wrong)", (unsigned)n, (unsigned)far, (unsigned)wrong);
+    bad += check(w, n > 1000u && far && !wrong);
+    return bad;
+}
 int main(void)
 {
-    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + repeat_mode();
+    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + multi_playing() + morph_original() + repeat_mode();
     bad += arp_new_modes();
-    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + knob_full_undo() + knob_lock_step();
+    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE
     /* Felucca-era groups that need the DRUM grid (track 4) or SAVE held = undo, both gone in DUELL: compiled, not run. Port, then move up. */
     bad += lock_ui() + lock_undo();

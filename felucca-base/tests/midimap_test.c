@@ -565,7 +565,7 @@ static int targets_and_values(void)
     map_target_info(P_LWAVE, t, &r);
     ok &= r.kind == MAP_K_STEPPED;
     map_target_info(XW_BASE + X_SUBLVL, t, &r);
-    ok &= r.kind == MAP_K_CONTINUOUS && r.saved == MAP_S_PATCH && r.automation == 0u;
+    ok &= r.kind == MAP_K_CONTINUOUS && r.saved == MAP_S_PATCH && r.automation == 1u;
     map_target_info(XW_BASE + X_ROUTE, t, &r);
     ok &= r.kind == MAP_K_SWITCH;
     map_target_info(MAP_T_ROLL_A, t, &r);
@@ -603,7 +603,7 @@ static int targets_and_values(void)
     map_target_info(MAP_T_XFADE, t, &r);
     ok &= r.inert == 0u;
     bad += check("  inert now: DRIVE while the filter 2 is OFF, BLEND in SERIES, the INSERT's values while its TYPE is OFF, XFADE outside LAYER", ok);
-    /* an extension value: End A only, not recorded; a part value is */
+    /* an extension value: End A only; SUB LEVEL, the slot PARAMETER LOCKS knows, is recorded as a part value is, the others are not */
     scen_reset(0, DM_SPLIT, 0, 6);
     load_table(MIDI_MAP_SHIPPED);
     t = &trk[0];
@@ -612,7 +612,7 @@ static int targets_and_values(void)
         memcpy(&mp0, &mph[0], sizeof mp0);
         song.rec = 1; seq_start(); events_block(CTL);
         ev(0, 0, 14, 127);                                           /* SUB LEVEL */
-        ok = XV(t, X_SUBLVL) == 127 && motion.count == 0u;
+        ok = XV(t, X_SUBLVL) == 127 && motion.count == 1u && MOTION_TID(&motion.event[0]) == XWID(X_SUBLVL) && motion.event[0].value == 127;
         ev(0, 0, 14, 0);
         ok &= XV(t, X_SUBLVL) == 0;
         ev(0, 0, 15, 127);                                           /* SUB OCTAVE 0..2 (stored) */
@@ -628,11 +628,11 @@ static int targets_and_values(void)
         ev(0, 1, 14, 127);                                           /* part 2 on its channel */
         ok &= XV(&trk[1], X_SUBLVL) == 127 && XV(t, X_SUBLVL) == 0;
         ev(0, 0, 73, 40);                                            /* a part value is recorded (AMP ATTACK) */
-        ok &= motion.count == 1u && motion.event[0].param == P_ATK;
+        ok &= motion.count == 2u && motion.event[1].param == P_ATK;
         seq_stop(); events_block(CTL);
         song.rec = 0;
         ok &= !memcmp(&mph[0], &mp0, sizeof mp0);                    /* (End A and End B of the morph untouched) */
-        bad += check("a CC on an extension slot writes the part's value (End A only) and is not recorded by AUTOMATION; a part value is", ok);
+        bad += check("a CC on an extension slot writes the part's value (End A only); AUTOMATION records SUB LEVEL and a part value, the other slots not", ok);
     }
     /* the effects block: global, any channel (also one ROUT does not play) */
     scen_reset(0, DM_SPLIT, 0, 6);

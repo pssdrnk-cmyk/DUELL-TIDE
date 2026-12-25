@@ -149,6 +149,18 @@ static int16_t motion_base_value(const track_t *t, uint32_t id)
     slot = id;
     return (motion_active[k][slot / 32u] >> (slot % 32u)) & 1u ? motion_base[k][slot] : t->p[id];
 }
+/* the values of part t that a lock or an automation event holds now change places with the sound's own ones (again: back). A store reads the sound between
+ * two calls, under the audio lock: End B is worked out from t->p too (morph.c morph_bv_make) */
+static void motion_swap_own(track_t *t)
+{
+    uint32_t k = trk_index(t), id;
+    for (id = 0; k < NLIVE && id < EXT_P_LEN; id++)
+        if ((motion_active[k][id / 32u] >> (id % 32u)) & 1u) {
+            int16_t v = t->p[id];
+            t->p[id] = motion_base[k][id];
+            motion_base[k][id] = v;
+        }
+}
 static void motion_restore(track_t *t)
 {
     uint32_t k = trk_index(t), id, f;
@@ -179,7 +191,7 @@ static void motion_begin(void)
     }
     motion_base_valid = (1u << NLIVE) - 1u;
 }
-static void motion_end(void)
+static inline __attribute__((always_inline)) void motion_end(void)   /* (into seq_stop, which the audio interrupt runs from RAM, and into a project's load) */
 {
     for (uint32_t k = 0; k < NLIVE; k++) motion_restore(&trk[k]);
     motion_base_valid = 0;
@@ -187,6 +199,7 @@ static void motion_end(void)
 static void motion_set_enabled(track_t *t, uint32_t on)
 {
     uint32_t f = motion_guard(), b = 1u << trk_index(t);
+    if (on && !(motion.on & b)) motion_rebase(t);       /* (nothing sounds while off: t->p is the sound's own, a sound loaded meanwhile too; the next step may start at once) */
     motion.on = (uint8_t)(on ? motion.on | b : motion.on & ~b);
     if (!on) motion_restore(t);
     motion_unguard(f);
@@ -350,6 +363,37 @@ static int motion_knob_lock(track_t *t, uint32_t id, int16_t value)
     motion_knob_hit = 1;
     return motion_set_lock(t, step, id, value) == 0;
 }
+/* a live edit: value is part t's own from now on, even when a lock or an earlier automation event is currently
+ * sounding there. Recorded events can still override it (inline: a CC comes in the audio interrupt) */
+static inline __attribute__((always_inline)) void motion_own_set(const track_t *t, uint32_t id, int16_t value)
+{
+    uint32_t k = trk_index(t), f = motion_guard();
+    if (k < NLIVE && ((motion_base_valid >> k) & 1u)) motion_base[k][id] = value;
+    motion_unguard(f);
+}
+/* TWIN's TYPE or LINK (wid) of part t set by a hand: the knob, its reset, the editor. Their setters (chain_f2.c) write CUTOFF 2 and RES 2 too, LINK from filter 1's CUTOFF: they go by the
+ * sound's own values, not by what a lock or an event holds there now, and what they write is the sound's own. What they leave as it was sounds on */
+static void motion_twin_set(track_t *t, uint32_t wid, int32_t v)
+{
+    static const uint8_t ID[3] = {P_FREEA, P_CUT2, P_RES2};
+    int16_t now[3], own[3];
+    uint32_t i, f = motion_guard();
+    for (i = 0; i < 3u; i++) {
+        now[i] = t->p[ID[i]];
+        t->p[ID[i]] = own[i] = motion_base_value(t, ID[i]);
+    }
+    if (wid == P_TWTYPE)
+        twin_type_set(t, v);
+    else
+        twin_link_set(t, v);
+    for (i = 0; i < 3u; i++) {
+        if (t->p[ID[i]] == own[i])
+            t->p[ID[i]] = now[i];
+        else
+            motion_own_set(t, ID[i], t->p[ID[i]]);
+    }
+    motion_unguard(f);
+}
 static int motion_capture(track_t *t, uint32_t id, int16_t value)
 {
     uint32_t k = trk_index(t), idx, len, period, f;
@@ -359,11 +403,7 @@ static int motion_capture(track_t *t, uint32_t id, int16_t value)
         (r = motion_knob_lock(t, id, value)) >= 0)
         return r;                                /* (a panel knob: a lock, never an automation event) */
     if (!rec_on(t) || t != &trk[song.sel] || motion_knob_on) {   /* (a panel knob that records nothing: a live edit, as with record off) */
-        /* A live edit becomes a new base, even when an earlier motion value is
-         * currently sounding. Subsequent recorded events can still override it. */
-        f = motion_guard();
-        if ((motion_base_valid >> k) & 1u) motion_base[k][id] = value;
-        motion_unguard(f);
+        motion_own_set(t, id, value);
         return 0;
     }
     len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP);

@@ -709,6 +709,89 @@ static void locks_all(void)
     ck("  it loads with every lock as it was, on its part, step and target", motion.count == was.count && i == was.count);
     slot_empty(4u);
 }
+/* A multi loaded while a lock on a destination with no value of its own sounds (PITCH, SPACE, a bus value: the lock's amount stands beside the values): the amount goes with the lock */
+static void lock_virtual(void)
+{
+    static const struct { uint32_t d; const char *n; } L[3] = {{MD_PITCH, "PITCH"}, {MD_SPACE, "SPACE"}, {MD_DFB, "DELAY FEEDBACK"}};
+    track_t *t = &trk[0];
+    uint32_t k;
+    char s[200];
+    for (k = 0; k < 3u; k++) {
+        int in, af, c;
+        power_cycle();
+        song.playing = 0;
+        song.sel = 0;
+        project_load(4u);
+        motion_clear(&trk[0]);
+        motion_clear(&trk[1]);
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        (void)project_save_as(4u, "NO LOCK");
+        c = motion_set_lock(t, 0, MOTION_VBASE + L[k].d, 24);
+        seq_start();
+        seq_tick(t, CTL);
+        in = lk_virt[0][L[k].d];
+        project_load(4u);
+        af = lk_virt[0][L[k].d];
+        snprintf(s, sizeof s, "a multi without locks loaded in the step of a lock on %s (amount %d): the amount after it %d", L[k].n, in, af);
+        ck(s, !c && in == 24 && song.playing && !motion_count(t) && !af && !lk_virt_n[0]);
+        seq_stop();
+        slot_empty(4u);
+    }
+}
+/* A lock sounds while the transport stands (the part armed, a knob turned): a multi, a project, the autosave and a backup hold the sound's own values, End B's too. project_capture is
+ * what they all store */
+static void lock_stores(void)
+{
+    static const struct { uint32_t id, knob; const char *page, *n; } L[2] = {{P_REV, 3, "FX", "REVERB SEND"}, {XWID(X_SUBLVL), 2, "SUB OSC", "SUB LEVEL"}};
+    static project_t q[2];
+    static motion_store_t m;
+    track_t *t = &trk[0];
+    uint32_t k, sg[2];
+    char s[200];
+    for (k = 0; k < 2u; k++) {
+        int own, on, a, b, ok;
+        power_cycle();
+        song.playing = 0;
+        song.sel = 0;
+        project_load(4u);
+        motion_clear(t);
+        (void)morph_ready(0);
+        t->p[P_AMODE] = 0;
+        t->p[P_SLEN] = 16;
+        t->p[P_REV] = 21;
+        XV(t, X_SUBLVL) = 37;
+        own = t->p[L[k].id];
+        go_title(L[k].page);
+        frames(32);
+        project_capture(&q[0]);
+        song.rec = 1;
+        turn(EN_K1 + L[k].knob, 9);
+        song.rec = 0;
+        on = t->p[L[k].id];
+        ok = motion_lock_count(t) == 1u && on != own && motion_base_value(t, L[k].id) == own;
+        project_capture(&q[1]);
+        ok &= t->p[L[k].id] == on && motion_base_value(t, L[k].id) == own;   /* (it sounds on) */
+        a = L[k].id >= XW_BASE ? q[1].t[0].x[L[k].id - XW_BASE] : q[1].t[0].p[L[k].id];
+        q[1].motion = q[0].motion;                      /* (all but the lock itself) */
+        q[1].sum = q[0].sum;
+        snprintf(s, sizeof s, "a lock on %s sounds (stopped, armed: %d, own %d): what a multi, a project and the autosave store holds its own (%d)", L[k].n, on, own, a);
+        ck(s, ok && a == own);
+        ck("  .. and is the same, byte for byte, as without it (End B's block too)", !memcmp(&q[0], &q[1], sizeof q[0]));
+        ok = project_save_as(4u, "ONE LOCK") == 0u && t->p[L[k].id] == on;
+        m = motion;
+        sg[0] = autosave_sig();
+        motion_restore(t);                              /* (the value put back, as a start does) */
+        sg[1] = autosave_sig();
+        ck("  .. the autosave's signature does not change when its value goes", sg[0] == sg[1] && !memcmp(&m, &motion, sizeof m));
+        power_cycle();
+        project_load(4u);
+        b = t->p[L[k].id];
+        snprintf(s, sizeof s, "  .. a multi saved then, loaded after a power cycle: its own (%d), the lock with it", b);
+        ck(s, ok && b == own && motion_lock_count(t) == 1u);
+        slot_empty(4u);
+    }
+}
 int main(void)
 {
     static track_t ref[NSHOWN];
@@ -1839,6 +1922,8 @@ int main(void)
     }
     drones();                                        /* TIDE b6: M17 AMB DUNEHORN, M18 AMB GROWL, ROM only */
     locks_all();
+    lock_stores();
+    lock_virtual();
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
     editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed: last) */
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);

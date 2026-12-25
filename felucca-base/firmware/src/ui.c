@@ -1122,7 +1122,12 @@ static uint32_t steps_sig(const track_t *t) { return fnv(2166136261u, t->step, s
 static uint32_t track_sig(const track_t *t)      /* the sound (its extension slots and an FM6 track's patch too), the steps */
 {
     uint8_t id[3] = {t->eng_req, t->preset, t->user};
-    uint32_t h = fnv(fnv(steps_sig(t), t->p, sizeof t->p), id, 3), k = trk_index(t);
+    uint32_t h = steps_sig(t), k = trk_index(t);
+    for (uint32_t j = 0; j < EXT_P_LEN; j++) {     /* (its own values, whatever a lock sounds now) */
+        int16_t v = motion_base_value(t, j);
+        h = fnv(h, &v, sizeof v);
+    }
+    h = fnv(h, id, 3);
     h = fnv(h, fm6_patch[k], sizeof fm6_patch[k]); /* (a patch the editor sent between two loads) */
     for (uint32_t j = 0; j < motion.count; j++)
         if (MOTION_TRK(&motion.event[j]) == k) h = fnv(h, &motion.event[j], sizeof motion.event[j]);
@@ -1195,7 +1200,7 @@ static void lent_swap(track_t *t, step_t *st, int16_t *p, uint32_t ids)   /* ids
 /* the undo copy of the part as it is: one action (a load, a lock or step edit, a SEQ tool, KEEP) */
 static void undo_copy(track_t *t, uint32_t what)
 {
-    uint32_t i = trk_index(t);
+    uint32_t i = trk_index(t), k, f;
     undo.trk = (uint8_t)(i + 1u);
     undo.what = (uint8_t)what;
     undo.keep = 0;                                /* (the next load or action takes its own, unless load_end / motion_undo_done says it goes on) */
@@ -1203,7 +1208,12 @@ static void undo_copy(track_t *t, uint32_t what)
     undo.preset = t->preset;
     undo.user = t->user;
     undo.fac = fac_from[i % NSHOWN];
+    f = motion_guard();
     memcpy(undo.p, t->p, sizeof undo.p);
+    for (k = 0; i < NLIVE && k < EXT_P_LEN; k++)  /* (the sound's own values: playing, a lock's step may start at any moment. motion_base_value's rule, written out: the audio path reaches this function) */
+        if ((motion_active[i][k / 32u] >> (k % 32u)) & 1u)
+            undo.p[k] = motion_base[i][k];
+    motion_unguard(f);
     memcpy(undo.step, t->step, sizeof undo.step);
     memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
     undo.fm6_slot = fm6_slot[i];
@@ -1602,7 +1612,6 @@ static __attribute__((noinline)) void undo_swap(void)
         }
     }
     motion_rebase(t);                             /* (playing: a lock's step ends on the values that came back) */
-    motion.on |= mo;                              /* (.. and the locks that came back play) */
     fm1_irq_on();
     if (undo.what & UNDO_SOUND) {                 /* FM6: the track's patch as it was (edited, a project's, a
                                                    * converted DIGITAL sound), not a factory one */
@@ -1622,6 +1631,8 @@ static __attribute__((noinline)) void undo_swap(void)
         up_ldv_rec(t, bv);                        /* (a USER record back with its own End B) */
         morph_rebase(t);                          /* another sound, the MORPH starts from it (morph.c) */
     }
+    if (mo)
+        motion_set_enabled(t, 1);                 /* (the locks that came back play: after the MORPH has taken the values, or it would take a lock's) */
     if (t == TSEL)
         sync_reload = 1;
     b[1] = (char)('1' + trk_index(t));
@@ -1950,6 +1961,7 @@ static void init_sound(void)
 {
     init_engine_of(TSEL, TSEL->eng_req);
     TSEL->p[P_KTRK] = TP[P_KTRK].def;
+    motion_own_set(TSEL, P_E2FLT, 40);           /* (playing: a lock's step ends on it) */
     TSEL->p[P_E2FLT] = 40;                       /* a NEW / INIT sound has the FILTER ENV to MULTI CUTOFF depth +40 (inaudible at the open cutoff, it works as soon as the cutoff is turned down); a loaded sound keeps its own, so no stored sound changes */
 }
 
@@ -2270,7 +2282,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         int16_t dk[P_COUNT];
         uint32_t i, ok = 1;
         for (i = 0; i < P_COUNT; i++)
-            dk[i] = trk[pi].p[i];
+            dk[i] = motion_base_value(&trk[pi], i);  /* (its own, not what a lock on DUCK DEPTH sounds now) */
         pc_far = (uint8_t)fac;
         if (fac) {                                   /* (as sl_load loads one) */
             if (e != TSEL->eng_req)
@@ -2282,8 +2294,10 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         if (ok) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
-                if (duck_param(i))
+                if (duck_param(i)) {
                     trk[pi].p[i] = dk[i];
+                    motion_own_set(&trk[pi], i, dk[i]);   /* (playing: a lock's step ends on it) */
+                }
             fm1_irq_on();
             load_extend(&trk[pi]);                   /* (part of that load: the next one in a row keeps the undo copy from before it) */
             if (!fac)
