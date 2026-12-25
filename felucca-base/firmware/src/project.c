@@ -441,6 +441,8 @@ static int project_restore_runtime(const project_t *input)
         mod_preselect(t);
         mod_compact(t);
     }
+    if (song.playing)
+        motion_begin();                                 /* (it plays on: the sounds' own values are known before a knob records its first lock) */
     song.sel = (uint8_t)(p->sel < NTRK ? p->sel : 0u);
     fm1_irq_on();
     proj_name_get(proj_name, (const uint8_t *)p->name);

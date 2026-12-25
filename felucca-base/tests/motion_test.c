@@ -282,6 +282,49 @@ static int loads_playing(void)
     ui_power_on();
     return bad;
 }
+/* A multi loaded while it plays, then a knob turned with REC armed: the lock is recorded, and the multi's own value is the one after STOP */
+static int multi_playing(void)
+{
+    static const uint32_t ID[3] = {P_REV, P_FREEA, XWID(X_SUBLVL)};
+    track_t *t = &trk[0];
+    uint32_t i, k, locks;
+    int bad = 0, own, end;
+    char w[160];
+    for (k = 0; k < 2u; k++)                             /* (loaded before PLAY, loaded while it plays) */
+        for (i = 0; i < 3u; i++) {
+            ui_power_on();
+            song.sel = 0;
+            motion_clear(t);
+            t->p[P_AMODE] = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_REV] = 30;
+            t->p[P_FREEA] = 38;
+            XV(t, X_SUBLVL) = 34;
+            project_save(2);
+            if (k)
+                seq_start();
+            project_load(2);
+            if (!k)
+                seq_start();
+            own = t->p[ID[i]];
+            song.rec = 1;
+            motion_knob_on = 1;
+            t->p[ID[i]] = 61;
+            (void)motion_capture(t, ID[i], 61);
+            motion_knob_on = 0;
+            locks = motion_lock_count(t);
+            next_step();
+            next_step();
+            next_step();
+            song.rec = 0;
+            seq_stop();
+            end = t->p[ID[i]];
+            snprintf(w, sizeof w, "a multi loaded %s, value %u turned with REC armed: recorded, after STOP its own again (%d, now %d)", k ? "while it plays" : "and played", (unsigned)ID[i], own, end);
+            bad += check(w, locks == 1u && end == own && own != 61);
+        }
+    ui_power_on();
+    return bad;
+}
 /* MORPH takes its Original from the sound (HOME, a part's first use, a roll) while a lock sounds: the sound's own values */
 static int morph_original(void)
 {
@@ -1071,7 +1114,7 @@ static int shown_search(void)
 }
 int main(void)
 {
-    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + morph_original() + repeat_mode();
+    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + multi_playing() + morph_original() + repeat_mode();
     bad += arp_new_modes();
     bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE

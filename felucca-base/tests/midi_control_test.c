@@ -1338,7 +1338,11 @@ static int cc_lock_test(void)
             stop = t->p[id];
             snprintf(s, sizeof s, "a CC (90) on %s sent %s: after that step %d, after STOP %d", L[k].n, n ? "before the step of a lock on it" : "in the step of a lock on it", after, stop);
             bad += check(s, ok && in == (n ? 111 : 90) && after == 90 && stop == 90 && motion_count(t) == 1u);
-            if (!n) {                                   /* (.. the very value the lock sounds at that moment) */
+            for (in = 0; !n && in < 2; in++) {          /* (.. the very value the lock sounds at that moment; then with the part armed while the other one is selected) */
+                motion_own_set(t, id, 90);
+                t->p[id] = 90;
+                song.sel = (uint8_t)in;
+                song.rec = (uint8_t)in;
                 seq_start();
                 for (i = 0; i < 20000u && !((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
                     events_block(CTL);
@@ -1348,8 +1352,9 @@ static int cc_lock_test(void)
                     events_block(CTL);
                 after = t->p[id];
                 seq_stop();
-                snprintf(s, sizeof s, "  .. with the value the lock sounds (111): after that step %d, after STOP %d", after, t->p[id]);
-                bad += check(s, ok && after == 111 && t->p[id] == 111);
+                snprintf(s, sizeof s, "  .. with the value the lock sounds (111)%s: after that step %d, after STOP %d", in ? ", armed, the other part selected" : "", after, t->p[id]);
+                bad += check(s, ok && after == 111 && t->p[id] == 111 && motion_count(t) == 1u);
+                song.sel = song.rec = 0;
             }
             motion_clear(t);
         }

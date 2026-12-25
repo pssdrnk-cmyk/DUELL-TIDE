@@ -433,11 +433,11 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
     MCC_UF,                                           /* WAVE UF (DUELL) */
     MCC_UF,                                           /* GROUND UF (TIDE) */
 };
-/* a CC's value v for wide id id of track t. While the track records, a value that sounds already makes no second record; otherwise it is the sound's own from then on, also when a
- * lock or an event sounds the very same value now */
+/* a CC's value v for wide id id of track t. Where the CC is recorded (motion_capture: the selected part, armed), a value that sounds already makes no second record; otherwise it is
+ * the sound's own from then on, also when a lock or an event sounds the very same value now */
 static inline __attribute__((always_inline)) void midi_part_set(track_t *t, uint32_t id, int32_t v)
 {
-    if (t->p[id] == v && rec_on(t))
+    if (t->p[id] == v && rec_on(t) && t == &trk[song.sel])
         return;
     t->p[id] = (int16_t)v;
     (void)motion_capture(t, id, (int16_t)v);
