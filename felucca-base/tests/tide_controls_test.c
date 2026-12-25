@@ -824,6 +824,76 @@ static void test_hold_ghost_irq(void)
     a->p[P_CHRD] = 0;
 }
 
+/* GROUND under the ghost chord: it latches the chord as it latches a key (ground_run.c), but that latch ends with the ghost. The panel key of the ghost's own last note (C with CHRD OFF, the
+ * chord's top note with MIN7) takes the part over at its FIRST press as every key does, and stops it at the second; HOLD switched off first changes nothing; when AUTO TIDE ends, it ends */
+static void gg_key(uint32_t note, uint32_t ms)           /* the panel key of that note, down for ms and up for ms */
+{
+    uint32_t k;
+    for (k = 0; k < 26u && kb_map(&trk[0], k) != note; k++)
+        ;
+    fm1_in.notes = host_notes = 1u << k;
+    run(ms);
+    fm1_in.notes = 0;
+    run(ms);
+}
+static void test_hold_ghost_ground(void)
+{
+    static const char *const W[4] = {"C, CHRD OFF", "the top note, CHRD MIN7", "C, HOLD switched off before it", "AUTO TIDE ends, PLAY goes on"};
+    track_t *a = &trk[0], *b = &trk[1];
+    char l[128];
+    uint32_t i, k;
+    for (k = 0; k < 4u; k++) {
+        uint32_t top = k == 1u ? 70u : 60u, gh;
+        ground_t *S;
+        ui_power_on(); frame();
+        transport_req = 2u; run(48);
+        song.sel = 0;
+        init_engine_of(a, ENGI_GROUND); preset_load(a, 0, NENGINES); run(208);
+        memset(a->step, 0, sizeof a->step); memset(b->step, 0, sizeof b->step);
+        a->p[P_AMODE] = 0; a->p[P_AHOLD] = 0; a->nheld = a->arp_phys = 0;
+        a->p[P_CHRD] = k == 1u ? 7 : 0; a->p[P_VOIC] = 0;
+        b->p[P_AMODE] = 0; b->p[P_AHOLD] = 0;
+        tide_gh = 0;
+        tide_style_apply(STY_DUB);
+        morph_musical = 1; morph.cfg = (uint8_t)(morph.cfg & ~MC_PIT);
+        glide_launch(1u, 2u, 1u);                        /* (the trip moves part 2 alone: GROUND stays what it is) */
+        for (i = 0; i < 200u && !(glide_tide_on() && song.playing); i++)
+            run(16);
+        a->p[P_AHOLD] = 2;
+        run(1008);
+        S = ground_of(a);
+        gh = S && TIDE_GH_ON(0) && S->last == top && gated(a, 200u) == 1u;
+        snprintf(l, sizeof l, "hold ghost, GROUND, %s: the ghost chord sounds", W[k]);
+        CHECK(l, gh);
+        if (!S)
+            continue;
+        if (k == 2u)
+            a->p[P_AHOLD] = 0, run(496);
+        if (k == 3u) {
+            glide_stop(); run(3008);                     /* (more than the two beats GROUND has after its last note) */
+            snprintf(l, sizeof l, "hold ghost, GROUND, %s: it ends with the ghost chord", W[k]);
+            CHECK(l, song.playing && !TIDE_GH_ON(0) && gated(a, 200u) == 0u);
+        }
+        gg_key(top, 800);
+        if (!gated(a, 200u) || S->root != 24u + top % 12u)
+            printf("  GROUND, %s: note %u pressed once: %u voices, the root %u\n", W[k], top, gated(a, 200u), S->root);
+        snprintf(l, sizeof l, "hold ghost, GROUND, %s: the key's first press takes the part over, it sounds on the key's root", W[k]);
+        CHECK(l, song.playing && !TIDE_GH_ON(0) && gated(a, 200u) == 1u && S->latch && S->root == 24u + top % 12u);
+        if (k != 1u) {
+            gg_key(top, 800);
+            snprintf(l, sizeof l, "hold ghost, GROUND, %s:   the second press stops it", W[k]);
+            CHECK(l, song.playing && gated(a, 200u) == 0u && !S->latch);
+        }
+        transport_req = 2u; run(500);
+        snprintf(l, sizeof l, "hold ghost, GROUND, %s:   STOP: silent", W[k]);
+        CHECK(l, !song.playing && !TIDE_GH_ON(0) && gated(a, 200u) == 0u);
+        gl.on = gl.armed = 0;
+        a->p[P_CHRD] = 0;
+    }
+    init_engine_of(a, 0);
+    run(208);
+}
+
 /* owner 2026-11-01: TIDE SETTINGS flickered while playing: a glide moves the part colour, the page is drawn again, and the hidden
  * cards cleared the card row under the list each time */
 static void test_settings_flicker(void)
@@ -1400,6 +1470,7 @@ int main(void)
     test_seq_ghost_chord();
     test_hold_ghost();
     test_hold_ghost_irq();
+    test_hold_ghost_ground();
     test_settings_flicker();
     test_hand_returns();
     test_page1_no_hold();

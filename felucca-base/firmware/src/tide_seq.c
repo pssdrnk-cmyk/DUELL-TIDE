@@ -103,7 +103,10 @@ static uint32_t tide_gh_gated(const track_t *t)
 }
 static void tide_gh_end(track_t *t, uint32_t p)          /* the part's gated voices are the ghost chord's (a real note ends it first, tide_ghost_real) */
 {
+    ground_t *S = ground_of(t);
     uint32_t i;
+    if (S)
+        S->latch = 0;                                    /* (GROUND: the latch is the ghost chord's, no key's: left on, it plays on, and the key of that same note is taken for its second press, which stops it) */
     for (i = 0; i < NVOICE; i++)
         if (t->v[i].active && t->v[i].gate)
             trk_note_off(t, t->v[i].note);
