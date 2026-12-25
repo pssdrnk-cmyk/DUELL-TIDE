@@ -188,18 +188,18 @@ static void irq_play(int on)
         host_irq_hook = irq_play;
     }
 }
-/* A sound load and its redo while a lock plays on every step: a step starts as one of their interrupts-off windows ends, one run for each window. A step later
- * and after STOP the values are the ones of the same without locks */
+/* A sound load, its undo, its redo and INIT SOUND while a lock plays on every step: a step starts as one of their interrupts-off windows ends, one run for each window. A step later
+ * and after STOP the values, and MORPH's Original, are the ones of the same without locks */
 static int loads_playing(void)
 {
-    static const char *const N[2] = {"a sound load", "its redo"};
+    static const char *const N[4] = {"a sound load", "its undo", "its redo", "INIT SOUND"};
     static const uint32_t ID[3] = {P_REV, P_E2FLT, XWID(X_SUBLVL)};
-    static int16_t ref[EXT_P_LEN];
+    static int16_t ref[2u * EXT_P_LEN], now[2u * EXT_P_LEN];   /* (the values, then the Original) */
     track_t *t = &trk[0];
     uint32_t a, i, k, n, s, wrong, runs, id = 0;
     int bad = 0, on, was = 0, want = 0;
     char w[200];
-    for (a = 0; a < 2u; a++) {
+    for (a = 0; a < 4u; a++) {
         for (wrong = runs = 0, k = 0, n = 1; k <= n; k++) {   /* (k 0: without locks, then the interrupt at window k - 1) */
             ui_power_on();
             song.sel = 0;
@@ -219,31 +219,65 @@ static int loads_playing(void)
             irq_at = k - 1u;
             irq_n = irq_is_off = 0;
             host_irq_hook = irq_play;
-            apply_preset_to(t, 1);
-            for (i = 0; i < 2u * a; i++)
+            if (a == 3u)
+                init_sound();
+            else
+                apply_preset_to(t, 1);
+            for (i = 0; a < 3u && i < a; i++)
                 undo_swap();
             host_irq_hook = 0;
             n = irq_n;
             next_step();
             seq_stop();
+            for (i = 0; i < EXT_P_LEN; i++) {
+                now[i] = t->p[i];
+                now[EXT_P_LEN + i] = mph[0].base[i];
+            }
             if (!k) {
-                memcpy(ref, t->p, sizeof ref);
+                memcpy(ref, now, sizeof ref);
                 continue;
             }
-            for (i = 0; i < EXT_P_LEN && t->p[i] == ref[i]; i++) ;
-            if (i < EXT_P_LEN || !on) {
+            for (i = 0; i < 2u * EXT_P_LEN && now[i] == ref[i]; i++) ;
+            if (i < 2u * EXT_P_LEN || !on) {
                 id = i;
-                was = i < EXT_P_LEN ? t->p[i] : 0;
-                want = i < EXT_P_LEN ? ref[i] : 0;
+                was = i < 2u * EXT_P_LEN ? now[i] : 0;
+                want = i < 2u * EXT_P_LEN ? ref[i] : 0;
                 wrong++;
             }
             runs++;
         }
-        i = (uint32_t)snprintf(w, sizeof w, "%s while locks play, a step starting in each of its %u gaps: the sound's own values after STOP (%u wrong", N[a], (unsigned)runs, (unsigned)wrong);
+        i = (uint32_t)snprintf(w, sizeof w, "%s while locks play, a step starting in each of its %u gaps: the sound's own values after STOP, in the MORPH too (%u wrong", N[a], (unsigned)runs, (unsigned)wrong);
         if (wrong)
-            i += (uint32_t)snprintf(w + i, sizeof w - i, ", the last: value %u is %d, without locks %d", (unsigned)id, was, want);
+            i += (uint32_t)snprintf(w + i, sizeof w - i, ", the last: %s %u is %d, without locks %d", id < EXT_P_LEN ? "value" : "the Original's", (unsigned)(id % EXT_P_LEN), was, want);
         snprintf(w + i, sizeof w - i, ")");
         bad += check(w, runs > 1u && !wrong);
+    }
+    /* a value the editor sends right after a load, in a lock's step, is part of that load: one undo goes back past it and the next load */
+    for (k = 0; k < 2u; k++) {
+        ui_power_on();
+        song.sel = 0;
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        t->p[P_REV] = 21;
+        morph_rebase_part(0);
+        undo.keep = 0;
+        for (s = 0; k && s < 16u; s += 2u)
+            (void)motion_set_lock(t, s, P_REV, 90);
+        seq_start();
+        next_step();
+        next_step();
+        apply_preset_to(t, 1);
+        next_step();
+        on = (t->p[P_REV] == 90) == (int)k;
+        t->p[P_DEC] = 33;
+        (void)motion_capture(t, P_DEC, 33);
+        load_extend(t);
+        next_step();
+        apply_preset_to(t, 2);
+        undo_swap();
+        seq_stop();
+        snprintf(w, sizeof w, "a load, a value sent right after it%s, the next load: one undo goes back past both (REVERB SEND %d, before them 21)", k ? " in a lock's step" : "", t->p[P_REV]);
+        bad += check(w, on && t->p[P_REV] == 21);
     }
     ui_power_on();
     return bad;
