@@ -4,7 +4,7 @@
  *   build/host/union_test        (host_tests.sh inherited)
  *
  * Every pair (and A -> B -> A) of PHYS, WAVE and FM6 (state in the region) and ANALOG and WHEEL (state outside it), on
- * part 1 while part 2 plays the same engines in another order alongside, at three presets: a chord and a low note held,
+ * part 1 while part 2 goes through WAVE, FM6 and ANALOG alongside, at three presets: a chord and a low note held,
  * released, still ringing at the next switch (the fade on the old engine), and once more with the next notes inside the
  * fade (they wait for the switch). Each sequence runs in its own fork()ed child from boot state. It fails when the child
  * does not run to its end (a signal, an exit status, no answer), or when a part stays silent through a step (all five
