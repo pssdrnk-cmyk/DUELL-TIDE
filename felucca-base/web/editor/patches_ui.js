@@ -17,11 +17,14 @@ const label = (slot) => (LU ? LU.label(slot) : `#${slot + 1}`);
 const ownOf = (u, t) => { const m = /^\s*[uU]?\s*(\d{1,3})\s*$/.exec(t); return m ? u.own.slots[+m[1] - 1] ?? null : null; };   // b24: "U26" or "26" typed: the slot of that place of your own
 // what a copy of a factory sound's values lacks (a file holds no more, nor can a unit of before make a whole one); and what the b24 unit's own copy does to a part
 const LACKS = "the TWIN FILTER's extra settings, SUB OSC, CYCLE, End B, the arp and the pattern are not in it, so many of them sound different";
-const viaPart = (app, n = 1) => `PART ${app.target + 1} loads ${n > 1 ? "each of them" : "it"} for the copy, as if you saved it on the unit, and plays the copy afterwards: what PART ${app.target + 1} plays now is replaced.`;
+const viaPart = (part, n = 1) => `PART ${part + 1} loads ${n > 1 ? "each of them" : "it"} for the copy, as if you saved it on the unit, and plays the copy afterwards: what PART ${part + 1} plays now is replaced.`;
 const pad3 = (n) => String(n + 1).padStart(3, " ");
 const partSel = (app, name = "Part") => {
   const s = h("select", { "aria-label": name }, h("option", { value: 0, text: "PART 1" }), h("option", { value: 1, text: "PART 2" }));
   s.value = app.target; s.addEventListener("change", () => { app.target = +s.value; });
+  const follow = () => {}; follow.col = 2; follow.target = () => { s.value = app.target; s.dispatchEvent(new Event("change")); };   // (the lines under it name the part)
+  if (app.partSel) app.refreshers.delete(app.partSel);   // (one list at a time)
+  app.refreshers.add(app.partSel = follow);
   return s;
 };
 
@@ -58,6 +61,7 @@ export async function importDialog(app, o) {
   const NUM = u.numbered;
   return new Promise((resolve) => {
     const dlg = h("dialog", { class: "ask wide imp", "aria-label": o.title });
+    const part = app.target;                                  // (the part the lines name; the unit may select the other one while the dialog is open)
     const copies = NUM && !o.copy && o.items.length > 1;          // (b24: a file with the factory sounds in it: they are on the unit already, so their copies start unticked)
     const rows = o.items.map((it, i) => ({ it, i, on: !it.damaged && !it.error && !(copies && it.kind === "approx"), manual: null, slotInput: null }));
     const withNumbers = o.numbers && rows.some((r) => r.it.number != null);
@@ -92,7 +96,7 @@ export async function importDialog(app, o) {
       for (const n of o.problems || []) body.append(h("p", { class: "warn small", text: n }));
       const approx = rows.filter((r) => r.on && r.it.kind === "approx").length;
       const whole = rows.filter((r) => r.on && r.it.fac != null && NUM).length;
-      if (whole) body.append(h("p", { class: "small", text: `${whole} of these ${whole > 1 ? "are factory sounds" : "is a factory sound"}. ${viaPart(app, whole)}` }));
+      if (whole) body.append(h("p", { class: "small", text: `${whole} of these ${whole > 1 ? "are factory sounds" : "is a factory sound"}. ${viaPart(part, whole)}` }));
       if (approx > whole) body.append(h("p", { class: "warn small", text: `${approx - whole} of these ${approx - whole > 1 ? "are copies" : "is a copy"} of a factory sound's values only: ${LACKS}.` }));
       // where they go
       const modeSel = h("select", { "aria-label": "Where the patches go", onchange: (e) => { st.mode = e.target.value; rows.forEach((r) => { r.manual = null; }); draw(); } },
@@ -150,7 +154,7 @@ export async function importDialog(app, o) {
       clear(body).append(h("p", { text: "Writing to the unit. Do not unplug it." }), bar, line);
       let res;
       try {
-        res = await LIB.runPlan(u, pl, { part: app.target, safety: st.safety ? async (text, items) => { const name = `tide-safety-copy-${items.length}-patches.duell-patches.json`; saveText(app, name, text); line.textContent = `A safety copy was saved as ${name}.`; } : null,
+        res = await LIB.runPlan(u, pl, { part, safety: st.safety ? async (text, items) => { const name = `tide-safety-copy-${items.length}-patches.duell-patches.json`; saveText(app, name, text); line.textContent = `A safety copy was saved as ${name}.`; } : null,
           onProgress: (p) => { if (p.phase === "write") { bar.value = p.index; line.textContent = `${p.index + 1} of ${p.total}: ${label(p.slot)} ${p.name}`; } else bar.value = bar.max; } });
       } catch (e) { res = { done: [], failed: { error: e }, mismatched: [] }; }
       st.running = false;
@@ -362,9 +366,10 @@ export function buildPatches(app, wrap) {
       } else {
         const plan = await LIB.planCopy(u, src, dst);
         if (plan.problems.length) { app.say(plan.problems[0], "warn"); return; }
-        const lines = LIB.confirmLines(plan); if (!a.saved) lines.push(NUM ? `It is a factory sound. ${viaPart(app)}` : `It is a factory sound, and only its values are copied: ${LACKS}.`);
+        const part = app.target;                            // (the one the dialog names, also when the unit selects the other one meanwhile)
+        const lines = LIB.confirmLines(plan); if (!a.saved) lines.push(NUM ? `It is a factory sound. ${viaPart(part)}` : `It is a factory sound, and only its values are copied: ${LACKS}.`);
         if (!(await ask(`Copy ${a.label} to ${b.label}`, [`"${a.name}" is copied to ${b.label}; ${a.label} stays as it is.`, ...lines], b.saved ? "Overwrite" : "Copy", b.saved))) return;
-        app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part: app.target });
+        app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part });
         if (a.fac) partChanged();
         if (r.failed) throw r.failed.error;
         st.sel = new Set([dst]); st.cur = dst; await load(); app.say(`Copied ${a.label} to ${b.label}.`, "good");
@@ -433,12 +438,12 @@ export function buildPatches(app, wrap) {
         if (r?.done.length) { st.sel = new Set(r.done); st.cur = r.done[0]; await load(); }
         return;
       }
-      const a = LIB.describeSlot(u, slots[0]);
-      const to = await askSlot(app, { title: `Copy ${a.label} ${a.name}`, value: u.nextFree(), okLabel: "Copy", intro: [`The copy is a sound of your own; ${a.label} stays.`, ...(a.fac ? [viaPart(app)] : [])],
+      const a = LIB.describeSlot(u, slots[0]), part = app.target;   // (the part the dialog names)
+      const to = await askSlot(app, { title: `Copy ${a.label} ${a.name}`, value: u.nextFree(), okLabel: "Copy", intro: [`The copy is a sound of your own; ${a.label} stays.`, ...(a.fac ? [viaPart(part)] : [])],
         describe: (n) => { const b = LIB.describeSlot(u, n); return n === slots[0] ? { lines: ["That is the sound itself."], bad: true } : { lines: [b.empty ? `${b.label} is free.` : `${b.label} "${b.name}" is replaced.`], danger: b.saved }; } });
       if (to == null) return;
       const plan = await LIB.planCopy(u, slots[0], to); if (plan.problems.length) { app.say(plan.problems[0], "warn"); return; }
-      app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part: app.target }); if (a.fac) partChanged(); if (r.failed) throw r.failed.error;
+      app.say("Copying ..."); const r = await LIB.runPlan(u, plan, { part }); if (a.fac) partChanged(); if (r.failed) throw r.failed.error;
       st.sel = new Set([to]); st.cur = to; await load(); app.say(`Copied ${a.label} to ${label(to)}.`, "good");
     } catch (e) { app.fail(e); load(); }
   }
@@ -525,7 +530,7 @@ export function buildPatches(app, wrap) {
       go.disabled = t == null || !lib || !nm.value.trim(); go.classList.toggle("danger", !!was);
       go.textContent = t == null ? "Save" : was ? `Replace ${label(t)} ${was.name}` : `Save as ${label(t)}`;
       go.title = !lib ? "Needs firmware 0.2.19 or newer" : t == null ? "Pick the sound it replaces" : `${label(it.slot)} ${it.name} is stored as ${label(t)} under the name and category above${it.fac ? "" : " (no part is changed)"}`;
-      via.textContent = it.fac ? viaPart(app) : "";
+      via.textContent = it.fac ? viaPart(app.target) : "";
     };
     target.addEventListener("change", upd); nm.addEventListener("input", upd); part.addEventListener("change", upd); upd();
     detail.append(h("div", { class: "row" }, h("span", { text: "SAVE AS" }), nm, sc), h("div", { class: "row" }, h("span", { text: "INTO" }), target, go), via);

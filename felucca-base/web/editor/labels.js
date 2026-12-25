@@ -304,8 +304,36 @@ VALUE_NAMES[86] = { OP1: "OPERATOR 1", OP2: "OPERATOR 2", OP3: "OPERATOR 3", OP4
 // engine value names (the engines' own lists): only plain abbreviations, the sound names stay as the unit has them. The WAVE lists are the unit's words (item 165: unit and editor spell them the same; ANALOG's SAW SQUARE TRIANGLE SINE: params.c val_shown)
 export const ENGINE_VALUES = { SIN: "SINE", TRI: "TRIANGLE", SQR: "SQUARE", PLS: "PULSE", NOIS: "NOISE", ANLG: "ANALOG", MEMB: "DRUM", SYMP: "SITAR", "DOUBLE\nSINE": "DOUBLE SINE", "SAW\nSYNC": "SAW SYNC", "PULSE\nSYNC": "PULSE SYNC", "SAW+TRI\nSYNC": "SAW+TRI SYNC", "TRI\nRING": "TRI RING", "TRI+SAW\nRING SYNC": "TRI+SAW RING SYNC", "TRI+PULSE\nRING SYNC": "TRI+PULSE RING SYNC", "2ND": "SECOND", "3RD": "THIRD", "2SOFT": "SECOND SOFT", "3SOFT": "THIRD SOFT", "2SLOW": "SECOND SLOW", "3SLOW": "THIRD SLOW",
   CLARI: "CLARINET", CHAPL: "CHAPEL", BRITE: "BRIGHT", MODAL: "BELL" };   // (owner 2026-10-25: WHEEL's BARS and PERCUSSION lists, PHYSICAL's MODEL; the unit says the same: params.c VAL_SHOWN)
-// the unit's MENU names (SETTINGS tab), where the unit abbreviates
+// the SETTINGS tab's names where the name the unit sends is short (its own MENU shows these words too, menu_items.c MI_LABEL; GLO > MODULES shows the short one)
 export const MENU_LONG = { "KNOB ACCEL": "KNOB ACCELERATION", "COUNT-IN": "COUNT-IN", "PERF LEAVE": "LEAVING PERFORM", "ARP": "ARPEGGIATOR", "SEQ": "SEQUENCER", "PART FX": "PART EFFECTS", "SCALE LEDS": "SCALE LIGHTS", "LEDS": "LIGHTS" };
+// the SETTINGS tab's tooltips, by the unit's menu id (editor_menu.c ED_MENU): what the setting does, as the unit does it
+export const MENU_TIP = {
+  0: "The colors of the unit's screen. This page takes them too.",
+  3: "ON: the numbers on the unit's screen roll and its pictures move. OFF: everything snaps and stays still. IDLE: as ON, and after a minute with nothing touched the button lights play an animation.",
+  4: "The lights of the buttons and keys: OFF, LOW or MEDIUM glow while idle (the active ones are lit fully). MAX: the idle ones are lit and the active ones dark.",
+  5: "How long a button is held before its held layer opens.",
+  6: "ON: a fast turn of a knob moves a wide value several steps at once.",
+  11: "The serial console over USB (developer builds only). A change makes the unit leave USB and come back.",
+  12: "The metronome. OFF, REC (only while a part records and plays) or ON (whenever the sequencer plays).",
+  13: "How loud the metronome is.",
+  14: "The bars of clicks before a recording that starts from stop.",
+  15: "ON: the unit switches on with the music as you left it. OFF: it switches on as new.",
+  16: "AUTO: while a scale other than CHROMATIC is set, the key lights show it. OFF: they do not.",
+  17: "The unit's screen goes dark after this long with nothing touched on its panel. The sound goes on.",
+  19: "ON: with the sequencer stopped, moving the cursor on SEQ > STEP with a knob plays the step it lands on.",
+  20: "A key played on a step that holds notes: REPLACE them, or ADD to them.",
+  22: "The tuning: the frequency of the A above middle C, in Hz.",
+  25: "The page HOME opens: LAST (the HOME page you were on), SETTINGS (TIDE SETTINGS, the PLAY MODE row picked) or SOUND (the first page).",
+  27: "A multi load keeps your PLAY MODE, XFADE and SPLIT, or sets the ones saved in the multi.",
+  28: "The arpeggiator as a whole (on the unit: GLO > MODULES). OFF: it does not run, and its controls are not shown.",
+  29: "The sequencer as a whole (on the unit: GLO > MODULES). OFF: it does not run, and its controls are not shown.",
+  30: "The shared CHORUS, DELAY and REVERB (on the unit: GLO > MODULES). OFF: none of them runs.",
+  31: "Each part's own effects: saturation, insert, equalizer, ducking (on the unit: GLO > MODULES). OFF: none of them runs.",
+  32: "PERFORM's SPACE and KILL when you leave PERFORM or load a sound: FADE back to neutral, or KEEP where they are.",
+  44: "How hard you strike a key sets how loud the note is, on the curve picked (SOFTER to HARDER). OFF: every note is as loud.",
+  45: "Pressing a held key harder gives aftertouch, on the curve picked (SOFTER to HARDER). OFF: no aftertouch.",
+  46: "ON: the unit also sends its sound to the computer over USB. A change makes it leave USB for a moment and come back.",
+};
 const SRC_IDS = new Set([49, 52, 55, 58, 61, 64, 67, 70]), DST_IDS = new Set([50, 53, 56, 59, 62, 65, 68, 71]);
 export const valueMapOf = (key) => (typeof key === "number" && SRC_IDS.has(key) ? VALUE_NAMES.src : typeof key === "number" && DST_IDS.has(key) ? VALUE_NAMES.dst : VALUE_NAMES[key]);
 export const longValue = (key, short) => valueMapOf(key)?.[short] ?? short;
