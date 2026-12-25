@@ -10,7 +10,10 @@
  *   3. a power cut during a slot write leaves both multis of the pair as they were (A/B, the commit record last);
  *   4. MU_VER 8 records: round trips, refused versions and damage, the worst multi;
  *   5. the factory multis; 6. (0.2.12) 0.2.11's six (0.2.13: M01 M02 M07..M10) played from the keys in LAYER, the transport stopped and with PLAY: both parts answer
- *      a key, follow another key, stop or stay latched on the release, and nothing plays without a key (TIDE: an ARP SEQ part's stand-in plays on PLAY).
+ *      a key, follow another key, stop or stay latched on the release, and nothing plays without a key (TIDE: an ARP SEQ part's stand-in plays on PLAY);
+ *   7. the worst multi through SAVE;
+ *   8. power off and on through the autosave, the main loop running: End B, and the multi loaded with everything it sets around the music; what the
+ *      player changed after the LOAD; the multi's place holding another one by then; older, damaged and refused records; the writes to the flash.
  *   build/host/multi_test            (DUELL/host_tests.sh "multi") */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
@@ -870,6 +873,306 @@ static void autosave_endb(void)
     am_run(300000u);
     ck("  .. and the unchanged music is not written again", !as.writes);
 }
+/* .. with a multi loaded the unit is where it was (project.c proj_mu_get: the autosave holds the multi's number and what the player changed of its marks) */
+typedef struct {
+    uint32_t cur, key, pick, drone, style, mu[NSHOWN], from[NSHOWN], motion;
+    uint8_t row[STY_N];
+    char name[PROJ_NAME_LEN + 1u], snd[NSHOWN][24];
+} am_t;
+static void am_get(am_t *a)
+{
+    uint32_t i;
+    memset(a, 0, sizeof *a);
+    a->cur = project_cur_slot();
+    a->key = project_key();
+    a->pick = (uint32_t)song.g[G_SLOT];
+    a->drone = tide_drone_on;
+    a->style = tide_style;
+    a->motion = motion.count;
+    tide_rows_get(a->row);
+    project_cur_name(a->name);
+    for (i = 0; i < NSHOWN; i++) {
+        a->mu[i] = tide_mu[i];
+        a->from[i] = pat_from[i];
+        sound_name(&trk[i], a->snd[i]);
+    }
+}
+static int am_same(const char *what, const am_t *a, const am_t *b)   /* (a before, b after; a difference is printed) */
+{
+    const am_t *q[2] = {a, b};
+    uint32_t i;
+    if (!memcmp(a, b, sizeof *a))
+        return 1;
+    for (i = 0; i < 2u; i++)
+        printf("multi:   %s, %s: number %u '%s' key %u pick %u, STYLE %u (drone %u) rows %u %u %u %u %u, level marks %u %u, pattern marks %u %u, %s + %s\n", what, i ? "after " : "before",
+               (unsigned)q[i]->cur, q[i]->name, (unsigned)q[i]->key, (unsigned)q[i]->pick, (unsigned)q[i]->style, (unsigned)q[i]->drone, q[i]->row[0], q[i]->row[1], q[i]->row[2],
+               q[i]->row[3], q[i]->row[4], (unsigned)q[i]->mu[0], (unsigned)q[i]->mu[1], (unsigned)q[i]->from[0], (unsigned)q[i]->from[1], q[i]->snd[0], q[i]->snd[1]);
+    return 0;
+}
+static int am_cycle(const char *what, am_t *a)       /* saved, off, on: the same? (a: the state before; the autosave and the store have had their time) */
+{
+    am_t b;
+    am_run(75000u);
+    am_get(a);
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    am_get(&b);
+    return am_same(what, a, &b) & am_restored;
+}
+/* the autosave's record: the reserved byte the number is in (step 1 of part 1, its second one), rewritten with a right hash into the flash */
+static uint32_t am_byte_at(const uint8_t *b) { return 68u + P_COUNT + 1u + NX + 1u + b[68u + P_COUNT + 1u + NX] + 2u + 7u; }
+static uint32_t am_byte(void) { static uint8_t b[PROJ_STORE_SIZE]; return st_load(OBJ_AUTOSAVE, b, sizeof b) == (int)sizeof b ? b[am_byte_at(b)] : 999u; }
+static int am_byte_put(uint32_t v)
+{
+    static uint8_t b[PROJ_STORE_SIZE];
+    uint32_t sum;
+    if (st_load(OBJ_AUTOSAVE, b, sizeof b) != (int)sizeof b)
+        return 0;
+    b[am_byte_at(b)] = (uint8_t)v;
+    sum = proj_hash(b, sizeof b - 4u);
+    memcpy(b + sizeof b - 4u, &sum, 4);
+    return st_save(OBJ_AUTOSAVE, b, sizeof b) == 0;
+}
+static int am_slot_name(uint32_t k, const char *name)   /* another multi in slot k, not through SAVE (an editor's restore writes the objects the same way): its record under another name */
+{
+    uint32_t cut, o = k / 2u, len, l;
+    static uint8_t r[MU_REC_MAX];
+    mu_obj_read(o);
+    if (project_factory(k))
+        memmove(r, dm_rec(df_of(k), r), l = DM_LEN[df_of(k)]);
+    else
+        memcpy(r, mu_rec(k & 1u, &l), l);
+    memset(r + MU_NAME_AT, 0, PROJ_NAME_LEN);
+    memcpy(r + MU_NAME_AT, name, str_len(name));
+    mu_obj_read(o);
+    len = mu_put_rec(k & 1u, 1, &cut, r, l);
+    if (mu_obj_write(o, len))
+        return 0;
+    mu_obj_read(o);
+    mu_note(o);
+    return 1;
+}
+static void autosave_multi(void)
+{
+    static uint8_t snap[sizeof nor];
+    am_t a, b;
+    uint32_t k, i, ok, n, w;
+    am_new();
+    ck("autosave + multi: a new unit's first start loads M02 and saves it", proj_cur == TIDE_FIRST_MULTI && as.writes == 1u);
+    /* every multi, as loaded */
+    for (k = 0, ok = 1, n = 0, w = 0; k < MU_SHOWN; k++) {
+        char what[24];
+        am_run(61000u);                              /* (the minute between two writes) */
+        am_load(k);
+        snprintf(what, sizeof what, "M%02u", (unsigned)k + 1u);
+        n += am_cycle(what, &a);
+        ok &= a.cur == k && a.drone == MU_DRONE(k);
+        w += a.cur == k && proj_cur == k && am_byte() == k + 1u && project_cur_slot() == k;
+        for (i = 0; i < 300u; i++)                   /* (the audio side runs: nothing plays that no key or PLAY asked for) */
+            events_block(CTL);
+        for (i = 0; i < NVOICE; i++)
+            ok &= !trk[0].v[i].active && !trk[1].v[i].active;
+        ok &= !song.playing && !transport_req && !glide_running();
+    }
+    printf("multi:   power off and on with M01 .. M27 loaded: %u of %u come back as they were\n", (unsigned)n, (unsigned)MU_SHOWN);
+    ck("  power off and on: every factory multi comes back with its number, name, key, STYLE and rows, level and pattern marks, and the MULTIS pick on it", n == MU_SHOWN);
+    ck("  .. the number is the byte (1 .. 27, nothing else in it)", w == MU_SHOWN);
+    ck("  .. and nothing sounds, plays or glides by itself", ok);
+    /* the drone's STYLE */
+    am_run(61000u);
+    am_load(4u);
+    jl_put(JL_STYLE, STY_PEAK);                      /* (the player's own STYLE; a setting of the unit) */
+    am_run(4000u);
+    ok = am_cycle("M05, STYLE PEAK by hand", &a) && a.style == STY_PEAK;
+    ck("  M05 with STYLE turned to PEAK: both come back", ok);
+    am_run(61000u);
+    am_load(MU_SLOTS - 1u);
+    ok = am_cycle("M26 over STYLE PEAK", &a) && a.style == STY_DRONE && a.row[1] == STY[STY_DRONE][1] && tide_drone_keep[STY_N] == STY_PEAK;
+    am_load(4u);
+    ok &= tide_style == STY_PEAK && tide_style_holds() && !tide_drone_on;
+    ck("  M26 comes back with STYLE DRONE and TIME 64; another multi after it: the player's PEAK again", ok);
+    for (k = MU_SLOTS - 2u, ok = 1; k < MU_SLOTS; k++)
+        for (i = 0; i < STY_DRONE; i++) {
+            am_run(61000u);
+            am_load(4u);
+            am_load(k);
+            jl_put(JL_STYLE, i);
+            ok &= am_cycle("a drone multi, its STYLE turned by hand", &a) && a.style == i && a.drone;
+            am_run(180000u);
+            ok &= !as.writes;
+            am_load(4u);
+            ok &= tide_style == STY_PEAK && tide_style_holds();
+        }
+    ck("  M25 / M26 with STYLE turned to any of the other five: the player's STYLE comes back, not DRONE; no write after it; another multi: PEAK again", ok);
+    am_run(61000u);
+    am_load(MU_SLOTS - 1u);
+    gl.time = 2;                                     /* (AUTO TIDE's TIME knob: STYLE CUSTOM; five rows are more than the byte holds) */
+    frame();
+    ok = tide_style == STY_CUSTOM;
+    am_run(75000u);
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("  a single row changed by hand (CUSTOM) under a drone multi: STYLE DRONE and its rows come back with the number", ok && proj_cur == MU_SLOTS - 1u && tide_style == STY_DRONE && tide_style_holds());
+    am_load(4u);
+    jl_put(JL_STYLE, STY_DUB);
+    /* what the player changes after the load */
+    am_run(61000u);
+    am_load(4u);
+    song.sel = 0;
+    preset_load(&trk[0], 3u, trk[0].eng_req);
+    trk[1].step[5].time = ST_NOTE;
+    trk[1].step[5].n = 1;
+    trk[1].step[5].note[0] = 61;
+    ok = am_cycle("M05, another sound and a step", &a) && a.cur == 4u && trk[1].step[5].note[0] == 61;
+    ck("  M05 with another sound in part 1 and a step changed: the player's sound and step, the number still M05", ok);
+    am_run(61000u);
+    am_load(4u);
+    pat_load(&trk[0], 2u);                           /* PATTERNS: part 1 plays no pattern of the multi any more */
+    frame();
+    ok = am_cycle("M05, a pattern into part 1", &a) && a.cur == 4u && !a.mu[0] && a.mu[1] && !a.from[0] && a.from[1] == 5u;
+    ck("  M05 with a pattern loaded into part 1: part 1's marks stay off, part 2's come back", ok);
+    am_run(61000u);
+    am_load(4u);
+    song.sel = 1;
+    init_sound();
+    ok = am_cycle("M05, INITIALIZE SOUND", &a) && a.cur == 4u;
+    song.sel = 0;
+    ck("  M05 with INITIALIZE SOUND on part 2: as it was", ok);
+    /* a multi of the player's */
+    am_run(61000u);
+    am_load(4u);
+    trk[0].p[P_ATK] = 40;
+    ok = project_save_as(6u, "MINE") == 0;
+    song.g[G_SLOT] = 7;
+    am_run(61000u);
+    am_load(1u);
+    am_run(61000u);
+    am_load(6u);
+    ok &= am_cycle("M07, the player's own", &a) && a.cur == 6u && str_eq(a.name, "MINE") && !a.mu[0];
+    ck("  a multi of the player's (M07 MINE): the same", ok);
+    am_run(61000u);
+    ok = project_rename(6u, "MINE TOO") == 0 && am_cycle("M07 renamed", &a) && a.cur == 6u && str_eq(a.name, "MINE TOO");
+    ck("  .. renamed while it is loaded: the number, under the new name", ok);
+    /* the flash */
+    am_run(61000u);
+    w = as.writes;
+    am_load(2u);
+    am_run(300000u);
+    ok = as.writes == w + 1u;
+    am_off();
+    am_on(1);
+    am_run(300000u);
+    ck("  a load is one write, as before; 5 minutes after the power-on: none", ok && !as.writes && proj_cur == 2u);
+    am_load(2u);
+    am_run(300000u);
+    ck("  the same multi loaded again: none", !as.writes);
+    /* the place is another multi's now (the number alone would point at it) */
+    memcpy(snap, nor, sizeof snap);                  /* (M03 loaded and saved) */
+    am_off();
+    ok = am_slot_name(2u, "OTHER");
+    am_on(1);
+    am_run(1000u);
+    ck("  M03's place holds a multi of another name at the next power-on: the music comes back, without a number", ok && am_restored && proj_cur == PROJ_NO_SLOT && str_eq(proj_name, MULTI_NAME[2]) &&
+       !tide_mu[0] && !tide_mu[1] && !pat_from[0]);
+    am_run(300000u);
+    ck("  .. and nothing is written for it", !as.writes);
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    ok = am_slot_name(2u, MULTI_NAME[2]);            /* (the player's own copy of it under the same name) */
+    am_on(1);
+    am_run(1000u);
+    ck("  .. a saved multi of the same name: the number, no factory level mark", ok && proj_cur == 2u && !project_factory(2u) && !tide_mu[0] && pat_from[0] == 3u);
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    mu_obj_read(1u);
+    {
+        uint32_t cut, bad4;
+        mu_obj_write(1u, mu_put_rec(0u, 1, &cut, (const uint8_t *)"\7damaged", 8u));
+        am_on(1);
+        am_run(1000u);
+        bad4 = multi_bad(2u);
+        ck("  .. a damaged record there: no number", bad4 && am_restored && proj_cur == PROJ_NO_SLOT);
+    }
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    am_on(1);
+    am_run(61000u);
+    am_load(MU_SLOTS - 1u);
+    am_run(75000u);
+    am_off();
+    ok = am_slot_name(MU_SLOTS - 1u, MULTI_NAME[MU_SLOTS - 1u]);
+    am_on(1);
+    am_run(1000u);
+    ck("  M26 saved over under its own name: the number, STYLE as the player had it (an ordinary multi)", ok && proj_cur == MU_SLOTS - 1u && !tide_drone_on && tide_style == STY_DUB);
+    memcpy(nor, snap, sizeof nor);
+    for (i = 0, ok = 1; i < 256u; i++) {             /* every value of the byte in M03's record: only M03's own number is taken */
+        uint32_t c = i & 63u;
+        am_off();
+        ok &= am_byte_put(i);
+        am_on(1);
+        ok &= am_restored && proj_cur == (c == 3u ? 2u : PROJ_NO_SLOT) && str_eq(proj_name, MULTI_NAME[2]) && tide_mu[0] == (i == 3u || i == 131u ? df_of(2u) + 1u : 0u) &&
+              tide_mu[1] == (i == 3u || i == 67u ? df_of(2u) + 1u : 0u);
+    }
+    ck("  all 256 values of the byte: the music always loads, a number is taken only if the name is that multi's", ok);
+    /* an autosave of the firmware before: byte 0 */
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    ok = am_byte_put(0u);
+    am_on(1);
+    am_run(1000u);
+    am_get(&b);
+    ok &= am_restored && b.cur == PROJ_NO_SLOT && b.key == 0xFFu && b.pick == 1u && !b.mu[0] && !b.mu[1] && !b.from[0] && str_eq(b.name, MULTI_NAME[2]);
+    am_run(300000u);
+    ck("an autosave of an older firmware (the byte 0): the music and its name, no number, as before; nothing written", ok && !as.writes);
+    /* the ways that restore nothing, or something older */
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    am_on(0);
+    am_run(1000u);
+    ck("after a crash (autosave_boot(0)): nothing restored, no number", !am_restored && proj_cur == PROJ_NO_SLOT && song.g[G_SLOT] == 1 && !tide_mu[0]);
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    am_on(1);
+    am_run(61000u);
+    am_load(8u);
+    am_run(5000u);                                   /* (the autosave waits 10 s) */
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("M09 loaded and switched off 5 s later: the music, the name and the number of before (M03)", am_restored && proj_cur == 2u && str_eq(proj_name, MULTI_NAME[2]) && trk[0].preset == mu_vp[2][0][1]);
+    ui_prefs |= PREF_RESTORE_OFF;
+    settings_save();
+    am_run(75000u);
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("RESTORE LAST OFF: nothing restored, no number", (ui_prefs & PREF_RESTORE_OFF) && !am_restored && proj_cur == PROJ_NO_SLOT && song.g[G_SLOT] == 1);
+    memcpy(nor, snap, sizeof nor);
+    for (i = 0; i < 2u; i++)
+        nor[st_sector(OBJ_AUTOSAVE, i) + ST_PAYLOAD_OFF + 300u] ^= 1u;
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("a damaged autosave: nothing restored, no number", !am_restored && proj_cur == PROJ_NO_SLOT);
+    /* the editor's music backup is the same record: its restore takes no number (editor_backup.c ed_bk_commit's calls) */
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    {
+        static project_store_t file;
+        project_capture(&proj_scratch);
+        ok = proj_pack(&file, &proj_scratch) && file.raw[am_byte_at(file.raw)] == 3u;
+        am_load(8u);
+        ok &= proj_import(&proj_scratch, &file, sizeof file);
+        proj_bound(&proj_scratch);
+        ok &= !project_restore_runtime(&proj_scratch) && proj_cur == PROJ_NO_SLOT && str_eq(proj_name, MULTI_NAME[2]) && !tide_mu[0] && !pat_from[0];
+        ck("the editor's restore of the music: the number in the file is not taken", ok);
+    }
+    am_new();
+}
 int main(void)
 {
     static track_t ref[NSHOWN];
@@ -1706,13 +2009,13 @@ int main(void)
                 if (autosave_boot(1))
                     first_boot_pending = 0;
                 frames(300);
-                if (!pass) {
+                if (!pass) {                               /* (no number: that autosave was made with no multi loaded; with one: autosave_multi) */
                     ck("  power-on restores the autosave as left (tempo 77, no M01, not a first start)", first_boot_pending == 0u && song.g[G_BPM] == 77 &&
                        proj_cur == PROJ_NO_SLOT && !str_eq(proj_name, MULTI_NAME[TIDE_FIRST_MULTI ? 1 : 0]));
                     ck("  .. the muted part 1 starts audible (MUTE cleared at power-on)", !trk[0].p[P_MUTE] && !trk[1].p[P_MUTE]);
                     ck("  .. the theme (4), MODE (STEREO), scale 5 and root 7 stay as stored", settings.palette == palette_from_stored(pb.palette) &&
                        duell_mode_req == DM_STEREO && (ui_scale_set & 0xCFu) == (0x80u | 5u) && ui_root_set == 7u);
-                } else {
+                } else {                                   /* (no number: nothing is restored) */
                     ck("  RESTORE LAST OFF: the autosave is not restored, and it is not a first start either (no M01)", first_boot_pending == 0u &&
                        song.g[G_BPM] != 77 && !str_eq(proj_name, MULTI_NAME[TIDE_FIRST_MULTI ? 1 : 0]) && proj_cur == PROJ_NO_SLOT);
                 }
@@ -2005,6 +2308,7 @@ int main(void)
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
     editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed) */
     autosave_endb();                                 /* 8: power off and on, from an erased flash: the rest of the state does not matter */
+    autosave_multi();
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);
     return bad ? 1 : 0;
 }
