@@ -26,7 +26,7 @@ export function valueFromText(d, text) {
 export class Cell {
   // src: { desc(): descriptor, value(): number, set(v), inert(): reason|null (null: it applies; a reason: it is not drawn), tip?(d): plain tooltip, whyText?(code): the reason in words,
   //   optLabel?(v), optHidden?(v), optDisabled?(v), groups?: [[heading, [values]]] (a select with group headings, T0229: the matrix lists) }
-  // opt: { soft: always drawn (a matrix destination), bare: no label (the matrix rows: the column heads say it), label: an override }
+  // opt: { soft: always drawn (a matrix destination), knob: the unit's knob number (or a function giving it), bare: no label (the matrix rows: the column heads say it), label: an override }
   constructor(src, opt = {}) {
     this.src = src; this.desc = null; this.opt = opt;
     this.el = h("div", { class: "cell" + (opt.bare ? " bare" : "") });
@@ -34,7 +34,7 @@ export class Cell {
   build(d) {
     this.desc = d; this.extra = null;
     // DUELL 1.1 (owner item 47/48): a knob mark in front of the label: a white circle with the knob's number cut out of it (opt.knob: 1 to 4, the knob of the unit's page)
-    const km = this.opt.knob && !this.opt.bare ? h("span", { class: "km", text: String(this.opt.knob), title: `Knob ${this.opt.knob} of the unit's page` }) : null;
+    const km = this.km = this.opt.knob && !this.opt.bare ? h("span", { class: "km" }) : null;   // (its number: refresh, the unit moves cards as the sound changes)
     const label = h("span", { class: "lab", ondblclick: () => !this.disabled && this.src.set(d.def) }, km, this.opt.bare ? "" : d.label);
     this.labEl = label;
     this.valEl = h("span", { class: "val", tabindex: "0", role: "button", onclick: () => this.typeValue(), onkeydown: (e) => { if (e.key === "Enter") this.typeValue(); } }); this.unitEl = h("span", { class: "unit" });
@@ -91,6 +91,10 @@ export class Cell {
     const d = this.src.desc();
     if (d !== this.desc) this.build(d);
     const v = this.src.value(), t = valueText(d, v), why = this.src.inert();
+    if (this.km) {                                      // opt.knob: the number, or a function giving it (null: no mark)
+      const n = typeof this.opt.knob === "function" ? this.opt.knob() : this.opt.knob;
+      this.km.hidden = !n; this.km.textContent = n ? String(n) : ""; this.km.title = n ? `Knob ${n} of the unit's page` : "";
+    }
     const sel = this.input?.tagName === "SELECT" ? this.input : null;
     if (this.src.optLabel && sel) {                     // names that follow the sound (the matrix destinations E1..E8, INS A..C)
       t.val = this.src.optLabel(v);

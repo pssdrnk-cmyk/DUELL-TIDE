@@ -338,7 +338,7 @@ static int motion_knob_lock(track_t *t, uint32_t id, int16_t value)
         step = t->seq_pos >= 0x7FFFFFFFu ? 0u : t->seq_idx % len;   /* (seq_start: step 1 fires on the first block) */
     if (song.playing && MOTION_ARP_IDX(t, len, 0) != 0xFFFFFFFFu)
         step = MOTION_ARP_IDX(t, len, 0);              /* (an ARP SEQ part: the arp's step) */
-    else
+    else if (!song.playing)
         step = motion_knob_cursor;
     if (step < len && ((motion_base_valid >> k) & 1u))
         motion_active[k][id / 32u] |= 1u << (id % 32u);   /* the knob's value is not the patch's: put back at a stop / start */

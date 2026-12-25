@@ -51,7 +51,7 @@ ALLOW = {
     "wave_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (156 B); reached through the engine table",
     "wheel_note_on": "event rate: a note-on of that engine (once per note, in engine_t.note_on), not per sample; in flash since the K6 baseline (216 B); reached through the engine table",
     # ---- Event rate (notes, MIDI, sequencer, arp, locks, clears) (177)
-    "tide_gh_end": "event rate (the transport stops, a real note arrives on a part holding AUTO TIDE's ghost chord), not per sample; in flash (82 B, b7 MULTIS); reached from seq_stop",
+    "tide_gh_end": "event rate (the transport stops, a real note arrives on a part holding AUTO TIDE's ghost chord), not per sample; in flash (104 B, b7 MULTIS); reached from seq_stop",
     "arp_add": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~352 B); reached from input_on",
     "arp_chord": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~202 B); reached from arp_fire",
     "arp_chord_off": "event rate (a note, a MIDI message, a sequencer step, a lock or a clear), not per sample; in flash at the K6 baseline (~84 B); reached from arp_silence",

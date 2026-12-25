@@ -798,6 +798,36 @@ static void t_hanging(void)
     midi(0xB0, 0, 64, 0);
     mblk(FS / CTL);
     expect("  .. the key and the pedal let go after: nothing sounds (no stuck note)", !active_any());
+    /* part 2's channel is not heard in LAYER: a pedal or a bend whose release falls into that time must not stay on it */
+    dsp_clean(DM_STEREO);
+    host_preset(&trk[0], eng_of("ANALOG"), 0);
+    host_preset(&trk[1], eng_of("ANALOG"), 0);
+    trk[0].p[P_VOICE] = trk[1].p[P_VOICE] = V_POLY;
+    midi(0xB0, 1, 64, 127);
+    midi(0xE0, 1, 127, 127);
+    midi(0xB0, 0, 64, 127);
+    mblk(1);
+    expect("STEREO, the pedal and the bend wheel of part 2's channel, the pedal of part 1's", midi_ch[1].pedal && midi_bend_target[1] && midi_ch[0].pedal);
+    duell_mode_req = DM_LAYER;
+    mblk(1);
+    midi(0xB0, 1, 64, 0);
+    midi(0xE0, 1, 0, 64);
+    mblk(1);
+    duell_mode_req = DM_STEREO;
+    mblk(1);
+    midi(0x90, 1, 62, 100);
+    mblk(1);
+    expect("  .. both let go while LAYER plays, back in STEREO: part 2's next note is in tune", vgated(&trk[1], 62) && !midi_bend_target[1]);
+    midi(0x80, 1, 62, 0);
+    mblk(1);
+    expect("  .. and ends with its note-off (no pedal left on)", !gated_any(&trk[1]));
+    midi(0x90, 0, 60, 100);
+    midi(0x80, 0, 60, 0);
+    mblk(1);
+    expect("  .. part 1's channel, heard all the time: its pedal is still down and holds a note", vgated(&trk[0], 60));
+    midi(0xB0, 0, 64, 0);
+    mblk(1);
+    expect("  .. until it goes up", !gated_any(&trk[0]));
     /* SPLIT: part 2 held on its channel; -> LAYER: channel 2's note-off is not heard there, the note must not hang */
     song.g[G_ROUTE] = 0;
     midi(0x90, 1, 55, 100);

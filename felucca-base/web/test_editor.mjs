@@ -2,7 +2,7 @@
 // The sound editor (web/editor/): layout from the firmware tables, descriptors that follow the sound, the honesty rule, and every unit operation
 // against the simulated unit (editor/mockunit.js): live GET / SET with WATCH both ways, patches, multis, MENU, MIDI learn, steps, refusals.
 //   node web/test_editor.mjs      (use the emsdk node: the Homebrew one is broken here)
-import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
+import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero, unitKnob, X, XW_BASE } from "./editor/layout.js";
 import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
@@ -105,6 +105,15 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     ok(lab("ARP 1/3") === "MODE HOLD ORD OCT" && lab("ARP 2/3") === "RATE GATE SWG PROB" && lab("DUCK 2/2") === "CURVE ATK RLS", "page order: ARP 1/3 MODE HOLD ORD OCT, ARP 2/3 RATE GATE SWG PROB, DUCK 2/2 CURVE ATK RLS");
     ok(lab("VOICE 1/2") === "VCE PRIO DTUNE TRN" && lab("VOICE 2/2") === "GLMOD GLD SPRD TRIM", "page order: VOICE 1/2 VCE PRIO DTUNE TRN (T0227: no ALLOC; DUELL 1.1: TRANSPOSE, the patch's, is K4), VOICE 2/2 GLMOD GLD SPRD TRIM (0.2.19: the patch trim; the mixer level is the part header's LVL)");
   }
+  {   // the knob marks: the unit's own order, a hidden card leaves no hole (ui_draw.c page_cards)
+    const two = [mk("ANALOG"), mk("FM6")], k = (p, title, ref) => unitKnob(two, p, null, title, ref), slot = (n) => XW_BASE + X[n];
+    two[0].p[P_E0] = 0; two[0].p[ID.P_TWTYPE] = 0; two[0].p[ID.P_LSYNC] = 0; two[0].p[ID.P_VOICE] = 0;
+    ok([k(0, "AMP DEST", 6), k(0, "AMP DEST", ID.P_ED_SHP), k(0, "AMP DEST", slot("X_AMPSAT")), k(0, "AMP DEST", ID.P_ESYNC)].join() === "1,,2,3" && k(0, "ENV 2 DEST", slot("X_E2RES")) === 2 && k(0, "LFO 2 DEST", slot("X_L2MOD")) === 1,
+       "knob marks: a card the sound hides leaves no hole (ANALOG with no shape input, TWIN FILTER off)");
+    ok([k(1, "AMP DEST", 6), k(1, "AMP DEST", slot("X_AMPSAT")), k(1, "AMP DEST", ID.P_ESYNC)].join() === ",,1", "knob marks: FM6 has SYNC alone on AMP DEST, on K1");
+    ok(k(0, "CYCLE ENV 2/2", slot("X_CYPAN")) === 2 && k(0, "CYCLE ENV 2/2", slot("X_CYPIT")) === null && k(0, "CYCLE ENV 2/2", slot("X_CYCURVE")) === 1,
+       "knob marks: PITCH is K2 in DUEL (no PAN) and K3 in LAYER, the editor cannot tell: no number");
+  }
   const r = mk("ANALOG"); r.p[ID.P_LSYNC] = 3; ok(inertReason(r, ID.P_LRATE) === "SYNC ON" && inertReason(r, ID.P_L2RATE) === null, "hide rule: a synced LFO's RATE is hidden");
   const unused = L.ENG.findIndex((e, i) => i !== 1 && i !== 4 && i !== 8 && i !== 10 && i !== 13 && e.edit.some((d) => d.label === "-"));
   if (unused >= 0) { const k = L.ENG[unused].edit.findIndex((d) => d.label === "-"); ok(inertReason(mk(L.ENG[unused].name), P_E0 + k) === "UNUSED", `hide rule: an engine slot labelled "-" is UNUSED (${L.ENG[unused].name} E${k + 1})`); }
@@ -127,7 +136,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- connect, read, live edit with WATCH
 {
   const { m, u } = await connect();
-  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 35, "connect: INFO checked against the firmware tables, both parts and the globals read");
+  ok(u.writable && u.parts.length === 2 && u.parts[0].eng === 0 && u.parts[1].eng === E("FM6") && u.g.length === 27 && u.info.menuCount === 37, "connect: INFO checked against the firmware tables, both parts and the globals read");
   const seen = []; u.on("param", (d) => seen.push(d));
   u.writeParam(1, ID.P_FREEA, 40); await u.idle();
   ok(m.parts[1].p[ID.P_FREEA] === 40 && u.parts[1].p[ID.P_FREEA] === 40, "edit: a slider moves part 2's CUT on the unit without selecting it (TRACK_PARAM)");
@@ -213,11 +222,17 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
 // ---- MENU and MIDI learn
 {
   const { m, u } = await connect();
-  const items = await u.readMenu(); ok(items.length === 35 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 35 items (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
+  const items = await u.readMenu(); ok(items.length === 37 && items.some((i) => i.name === "COLOR" && i.names.length === L.PALETTES.LIST.length && i.names.join() === L.PALETTES.LIST.map((p) => p.name).join()) && items.find((i) => i.name === "TUNE").unit === "Hz" && items.find((i) => i.name === "TUNE").kind === 2 && items.find((i) => i.name === "TUNE").min === 4153 && items.find((i) => i.name === "TUNE").max === 4662 && items.find((i) => i.name === "TUNE").value === 4400, "menu: 37 items, as the unit's editor list (KEY VELOCITY, AFTERTOUCH, USB AUDIO; no USB SERIAL outside developer builds) (NOTES added in TIDE b21; ECHO TO ROOM, KICK DUCK added; 1.1: no CPU METER; 0.2.25: no USB LEVEL) with names, ranges, units and tabs as the unit describes them");
   {   // DUELL 0.2.22: TUNE (id 22) is a number in tenths (kind 2): A4 in 0.1 Hz, v14 as it is (no coarse / fine pair); the page shows it with one decimal
     const t = items.find((i) => i.id === 22);
     ok(t.kind === 2 && t.value === 4400 && t.tabName === "AUDIO" && await u.setMenu(22, 4320) === 4320 && await u.setMenu(22, 8000) === 4662 && await u.setMenu(22, 0) === 4153 && await u.setMenu(22, 4400) === 4400 && (4320 / 10).toFixed(1) === "432.0",
        "menu: TUNE is kind 2 (tenths of Hz, 4153..4662, default 4400), set and clamped as a plain v14 number");
+  {
+    const it = (id) => items.find((x) => x.id === id), words = "OFF,SOFTER,SOFT,NORMAL,HARD,HARDER";
+    ok(it(44)?.name === "KEY VELOCITY" && it(45)?.name === "AFTERTOUCH" && it(44).names.join() === words && it(45).names.join() === words && it(44).tabName === "PANEL" && it(46)?.name === "USB AUDIO" && it(46).names.join() === "OFF,ON" && it(46).tabName === "SYSTEM" && !it(11)
+       && it(25).names.join() === "LAST,SETTINGS,SOUND"
+       && it(27).names.join() === "KEEPS PLAY MODE,SETS PLAY MODE", "menu: the simulated unit lists the unit's settings (ids 44, 45, 46, HOME OPENS LAST / SETTINGS / SOUND, MULTI LOAD KEEPS / SETS PLAY MODE, no USB SERIAL)");
+  }
     const g3 = L.GP[3], f = L.FMTS[g3.fk];
     ok(g3.label === "TUNE" && g3.min === 4153 && g3.max === 4662 && g3.def === 4400 && f[4400 - 4153][0] === "440.0" && f[4400 - 4153][1] === "Hz" && f[0][0] === "415.3" && f[509][0] === "466.2", "layout: the global TUNE shows 440.0 Hz (415.3 .. 466.2)");
   }
@@ -609,5 +624,12 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(await rejects(() => u.learnSet(22, 0, ID.P_FREEC, { track: 1, id: ID.P_FREEB }), /already moves/) && u.learn.find((e) => e.cc === 22).id === ID.P_FREEA, "learn: a row gone stale takes no number that is another's by now");
 }
 
+// ---- the cheat sheet names the buttons as the unit and the emulator do
+{
+  const sheet = await readFile(new URL("./cheatsheet/index.html", import.meta.url), "utf8");
+  const row = sheet.split("\n").find((l) => l.includes("Switches between the modules.")) ?? "";
+  const names = [...row.matchAll(/<b>([^<]+)<\/b>/g)].map((x) => x[1]);
+  ok(names.join() === "FX,SCL,ENV,LFO,EDIT,GLO,ARP,SEQ", `cheat sheet: the module buttons are FX SCL ENV LFO EDIT GLO ARP SEQ (${names.join(" ")})`);
+}
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
 process.exit(fails ? 1 : 0);

@@ -6,7 +6,7 @@ import * as WTM from "./wavetable.js";
 import { dropZone, hasFiles, filesOf, readBytes, saveText } from "./dropzone.js";
 import * as S from "./stored.js";
 import { multiSlotsOf } from "./duellbackup.js";
-import { MENU_LONG, longDesc } from "./labels.js";
+import { MENU_LONG, MENU_TIP, longDesc } from "./labels.js";
 
 const pad = (n, w = 2) => String(n).padStart(w, "0");
 const partSel = (app, label = "Part") => {
@@ -121,7 +121,7 @@ export function buildMultis(app, wrap) {
 }
 
 // ---------------------------------------------------------------- PATTERNS (0.2.25: the pattern slots P01.., stored.js; editor2: ONE list for the whole device, none empty, nothing protected)
-// Recall into part / Save to unit act on the part the editor has selected (app.target: the part whose tab was used last); the part is named in the buttons' tooltips only.
+// Recall into part / Save to unit act on the part the editor has selected (app.target: the part the player worked in last); the part is named in the buttons' tooltips only.
 export function buildPatterns(app, wrap) {
   const u = app.unit, box = h("div", { class: "multis pats", role: "list" });
   const fileIn = h("input", { type: "file", accept: ".json,application/json", hidden: true, "aria-label": "Pattern file", onchange: async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await importFile(f); } });
@@ -193,6 +193,7 @@ export function buildPatterns(app, wrap) {
     if (pick.to[0] === "p") { const p = +pick.to[1]; await app.run(`Recalling "${pick.m.name}" into PART ${p + 1}`, () => S.recallPattern(u, p, pick.m.bytes)); app.stores?.[p]?.invalidate(); app.refresh(); }
     else { const s = +pick.to.slice(1); await app.run(`Writing "${pick.m.name}" into ${S.P_LABEL(s)}`, () => S.storePattern(u, s, pick.m.bytes)); await load(); }
   }
+  const follow = () => {}; follow.col = 2; follow.target = draw; app.refreshers.add(follow);   // (the tooltips name the part)
   draw(); load();
 }
 
@@ -228,7 +229,9 @@ export function buildSettings(app, wrap) {
       ? h("select", { "aria-label": m.name, onchange: (e) => apply(+e.target.value) }, m.names.map((n, i) => h("option", { value: m.min + i, text: n })))
       : h("input", { type: "range", min: m.min, max: m.max, step: 1, "aria-label": m.name, oninput: (e) => { m.value = +e.target.value; show(); }, onchange: (e) => apply(+e.target.value) });
     input.value = m.value; show();
-    return h("div", { class: "cell", title: m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : "" }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
+    // the unit's MENU shows the same words as this page; only GLO > MODULES (ids 28..31) shows the short name
+    const title = [MENU_TIP[m.id], m.id >= 28 && m.id <= 31 && m.name !== (MENU_LONG[m.name] ?? m.name) ? `On the unit: ${m.name}` : null].filter(Boolean).join("\n");
+    return h("div", { class: "cell", title }, h("div", { class: "top" }, h("span", { class: "lab", text: MENU_LONG[m.name] ?? m.name }), h("span", { class: "right", hidden: m.kind === 0 }, val, unit)), input);
   }
   load();
 }
