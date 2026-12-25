@@ -638,6 +638,10 @@ static int multi_autosave_test(void)
     ok &= autosave_boot(1) == 1 && proj_cur == PROJ_NO_SLOT && str_eq(proj_name, MULTI_NAME[4]) && !pat_from[0];
     as_run(600000u);
     bad += check("autosave: a record without the number (an older firmware's): the music and its name, no multi; no write", ok && !as.writes && as_erases == w);
+    project_load(4u);                                    /* (the same music, and now it has a number) */
+    as_run(600000u);
+    ok = as.writes == 1u && as_erases == w + 1u && st_load(OBJ_AUTOSAVE, &now, sizeof now) == (int)sizeof now;
+    bad += check("  .. then M05 loaded: one write, one erase; the number is in the record", ok && now.raw[at] == 5u);
     return bad;
 }
 int main(void)

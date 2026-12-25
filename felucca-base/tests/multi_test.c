@@ -941,8 +941,10 @@ static int am_slot_name(uint32_t k, const char *name)   /* another multi in slot
     mu_obj_read(o);
     if (project_factory(k))
         memmove(r, dm_rec(df_of(k), r), l = DM_LEN[df_of(k)]);
-    else
-        memcpy(r, mu_rec(k & 1u, &l), l);
+    else {
+        const uint8_t *q = mu_rec(k & 1u, &l);       /* (first: it sets l) */
+        memcpy(r, q, l);
+    }
     memset(r + MU_NAME_AT, 0, PROJ_NAME_LEN);
     memcpy(r + MU_NAME_AT, name, str_len(name));
     mu_obj_read(o);
@@ -1068,8 +1070,41 @@ static void autosave_multi(void)
     am_load(2u);
     am_run(300000u);
     ck("  the same multi loaded again: none", !as.writes);
-    /* the place is another multi's now (the number alone would point at it) */
     memcpy(snap, nor, sizeof snap);                  /* (M03 loaded and saved) */
+    /* the number or the mark changes a while after the load, the music does not: that is a change to write too (project.c autosave_sig) */
+    am_load(4u);
+    am_run(75000u);
+    w = as.writes;
+    ok = am_byte() == 5u && project_save_as(6u, MULTI_NAME[4]) == 0;
+    am_run(75000u);
+    ok &= as.writes == w + 1u;
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    ck("  M05 saved unchanged to M07 under its name, a minute after the load: one write, and M07 at the next power-on", ok && am_restored && proj_cur == 6u && song.g[G_SLOT] == 7);
+    am_off();
+    ok = !project_factory(6u) && am_slot_name(6u, "OTHER");
+    am_on(1);
+    am_run(1000u);
+    ck("  .. another multi in that place then: no number", ok && am_restored && proj_cur == PROJ_NO_SLOT && str_eq(proj_name, MULTI_NAME[4]) && str_eq(mu_names[6], "OTHER"));
+    am_run(61000u);
+    am_load(MU_SLOTS - 1u);
+    am_run(75000u);
+    w = as.writes;
+    jl_put(JL_STYLE, STY_PEAK);
+    ok = am_cycle("M26, STYLE PEAK a minute later", &a) && a.cur == MU_SLOTS - 1u && a.style == STY_PEAK && a.drone;
+    ck("  M26 with STYLE turned to PEAK a minute after the load: PEAK comes back, not DRONE", ok);
+    memcpy(nor, snap, sizeof nor);
+    am_off();
+    ok = am_byte_put(0u);
+    am_on(1);
+    am_run(61000u);
+    ok &= am_restored && proj_cur == PROJ_NO_SLOT && !as.writes;
+    am_load(2u);
+    am_run(75000u);
+    ck("  an older firmware's autosave of M03 (no number), then M03 loaded: the number is stored", ok && as.writes == 1u && am_byte() == 3u);
+    /* the place is another multi's now (the number alone would point at it) */
+    memcpy(nor, snap, sizeof nor);
     am_off();
     ok = am_slot_name(2u, "OTHER");
     am_on(1);
