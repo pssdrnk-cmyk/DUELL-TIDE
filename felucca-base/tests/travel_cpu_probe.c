@@ -7,7 +7,7 @@
  * instructions, % of a half: 3281.25 = 100). Per trip (arrival to arrival): the sounds each part travels to, and the worst of each.
  *   build/host/travel_cpu_probe [SLOT1 [MODE [TIME [TRIPS [BPM]]]]]   SLOT1 1..26 the list number (0: all), MODE 4 TRAVEL / 3 EVOLVE, TIME the GLIDE_BARS index (5 = 32 bars),
  *   TRIPS arrivals to run (6), BPM 0 = the multi's own.  TRAVELCPU_V=1 per-trip voice detail.
- * Report only (host_tests.sh travelcpu, not in the default list: it times code). -O1 -fno-builtin, like the load bench. */
+ * Report only, built by hand (no host_tests.sh group: it times code): -O1 -fno-builtin, like the load bench, with the includes and defines of host_tests.sh's CC line. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
 #define HOST_IRQ_HOOK 1
