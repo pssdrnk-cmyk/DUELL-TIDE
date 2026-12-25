@@ -33,7 +33,7 @@ static uint32_t (*volatile const lv_sync_inc)(uint32_t) = lfo_sync_inc;
 /* what the audio reads (voice.c track_render: l2on, e2on); mod.c mod_begin leaves its flags for the next look (its own on closes after the block) */
 static int lv_l2_on(const track_t *t) { return t->mdw.l2 || (t->p[P_TWTYPE] && XV(t, X_LFO2)); }
 static int lv_e2_on(const track_t *t) { return t->mdw.e2 || t->p[P_E2FLT] || (t->p[P_TWTYPE] && XV(t, X_ENV2)); }
-static int lv_lfo2_page(const page_t *pg)            /* graph_lfo's test */
+static int lv_lfo2_page(const page_t *pg)            /* DUELL: LFO 2's pages (any of its ids in slot 1) draw LFO 2; LFO 2 DEST too (LFO 1 DEST: LFO 1's) */
 {
     return (pg->id[0] >= P_L2RATE && pg->id[0] <= P_L2FADE) || (pg->id[0] >= P_L2SYNC && pg->id[0] <= P_L2POL) || pg->id[0] == XW_BASE + X_LFO2;
 }
@@ -256,14 +256,14 @@ static void lv_fm_take(void)
 #undef LFEGW
 }
 
-/* ---- LFO and INSERT: graph_lfo's wave at its pixel x, graph_insert's sweep: one playhead over two cycles */
+/* ---- LFO and INSERT: graph_lfo's wave at its pixel x (graph_lfo draws it from here), graph_insert's sweep: one playhead over two cycles */
 static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x)
 {
     uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC, ph = (uint32_t)t->p[r + 2u] << 25;
     int32_t cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, uni = t->p[s + 2u] != 0, z = uni ? cy + a : cy;
     int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * LV_LFO_STEP);
     if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)          /* (S&H, CHAOS STEP) */
-        w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
+        w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;   /* (a held value a cycle) */
     return uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
 }
 static int32_t lv_sweep_x(uint32_t rel, uint32_t who)   /* the phase since the start -> the panel's x */

@@ -100,20 +100,17 @@ static void graph_adsr(const track_t *t, uint16_t c)
 #undef EGY
 }
 
+static int lv_lfo2_page(const page_t *pg);                             /* ui_live.c: the page draws LFO 2 */
+static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x);          /* .. the wave at pixel x of the panel: the picture and the live dot share it */
 static void graph_lfo(const track_t *t, uint16_t c)
 {
-    const page_t *pg = cur_page();
-    int l2 = (pg->id[0] >= P_L2RATE && pg->id[0] <= P_L2FADE) || (pg->id[0] >= P_L2SYNC && pg->id[0] <= P_L2POL) || pg->id[0] == XW_BASE + X_LFO2;   /* DUELL: LFO 2's pages (any of its ids in slot 1) draw LFO 2; LFO 2 DEST too (LFO 1 DEST: LFO 1's) */
+    int l2 = lv_lfo2_page(cur_page());
     uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC;
     int32_t x, cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, py = cy, uni = t->p[s + 2u] != 0;   /* (template 1: the zero line on screen row 65, the picture's) */
-    uint32_t ph = (uint32_t)t->p[r + 2u] << 25;
     int32_t z = uni ? cy + a : cy;                   /* the zero line: POL UNI draws 0..+1 over it */
     cv_rect(PANEL_X0, z, PANEL_W, 1, GR_GUIDE);
     for (x = 0; x < PANEL_W; x++) {                  /* two cycles (the wave of the page's LFO) */
-        int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * (0xFFFFFFFFu / (PANEL_W / 2u))), y;
-        if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)      /* (S&H, CHAOS STEP: a held value a cycle) */
-            w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
-        y = uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
+        const int32_t y = lv_lfo_y(t, l2, x);
         if (x)
             cv_line_t(PANEL_X0 + x - 1, py, PANEL_X0 + x, y, c, 2);
         py = y;
