@@ -31,7 +31,7 @@ Turn **SELECT** (or press **OCT+** / **OCT-**) to go through it; on the two ques
   - It steps the list the way PATCHES' knob 1 does.
   - With KNOB ACCELERATION on, a fast turn loads only the sound where it stops.
   - **Hold OCT- and turn PRESETS to undo the last load** (the same again puts it back; "NOTHING TO UNDO" says there is none).
-  - **A change of the sound drops what you turned on the one before and did not save**, its arp and its chord too; the undo brings it back. LEVEL, PAN, MUTE and the pattern (steps, LENGTH, DIVISION, SWING, GATE, QUANTIZE) are the part's and stay. MENU > MODULES, ARP on KEEPS RUNNING keeps the arp and the chord.
+  - **A change of the sound drops what you turned on the one before and did not save**, its arp and its chord too; the undo brings it back. LEVEL, PAN, MUTE and the pattern (steps, LENGTH, DIVISION, SWING, GATE, QUANTIZE) are the part's and stay. GLO > MODULES, ARP on KEEPS RUNNING keeps the arp and the chord.
   - It works on the pages where PRESETS loads a sound.
   - It does not work in PERFORM, a dialog or the menu.
   - It does not work on the SAVE list and action pages (PATTERNS, MULTIS).
