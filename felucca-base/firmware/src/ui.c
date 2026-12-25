@@ -1462,14 +1462,17 @@ static __attribute__((noinline)) void undo_swap(void)
     t = &trk[(undo.trk - 1u) % NTRK];
     motion_restore(t);
     motion_store_t current_motion;
+    uint8_t mo = undo.motion_backup.on;
     motion_snapshot_track(t, &current_motion);
-    fm1_irq_off();                                /* the audio ISR must not see half a sound, nor play a lock on the values that go */
+    undo.motion_backup.on = 0;                    /* the locks go in with the interrupts on (the check of 128 takes long: motion_valid) and switched off:
+                                                   * the audio ISR must not play one on the values that go */
     if (motion_replace_track(t, &undo.motion_backup) != 0) {
-        fm1_irq_on();
+        undo.motion_backup.on = mo;
         ui_message("PARAMETER LOCKS FULL");
         return;
     }
     undo.motion_backup = current_motion;
+    fm1_irq_off();                                /* the audio ISR must not see half a sound */
     if (undo.what & UNDO_SOUND) {                 /* (as a load does it: load_begin, preset_load) */
         uint8_t e = t->eng_req, pr = t->preset, u = t->user, *from = &fac_from[trk_index(t) % NSHOWN], ff = *from;
         bd_dl_ok = 0;
@@ -1517,6 +1520,7 @@ static __attribute__((noinline)) void undo_swap(void)
         }
     }
     motion_rebase(t);                             /* (playing: a lock's step ends on the values that came back) */
+    motion.on |= mo;                              /* (.. and the locks that came back play) */
     fm1_irq_on();
     if (undo.what & UNDO_SOUND) {                 /* FM6: the track's patch as it was (edited, a project's, a
                                                    * converted DIGITAL sound), not a factory one */
