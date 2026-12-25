@@ -640,7 +640,8 @@ typedef struct {
 static dlyev_t dlyev;
 static dlyev_t dlyev_b __attribute__((section(".pool")));                  /* DUEL's bus B (part 2) has its own copy: the event modes run per part, mono (fx_bus.c; 76 bytes) */
 /* OVERLOAD GUARD (SPEC 6.3; automatic, always on, nothing stored). When the audio is near its limit, by the voice shedding's own
- * measure (audio.c ease_step: two halves in a row over 85 % of their time), the delay's RANDOM / OCT UP runs as the plain delay it
+ * measure (audio.c ease_step: its level 3, LIGHT FX, reached by the fourth half in a row over 85 % of its time, or at once by a missed
+ * half), the delay's RANDOM / OCT UP runs as the plain delay it
  * cross-fades from (fx_buses, split_buses: the events' ~11.6 ms crossfade; a modulation that ran before the events glides to depth 0 there, dly_dep0). Back when the ease ladder falls below LIGHT FX again (audio.c ease_step),
  * the same way. Nothing changes while it is not engaged: the stored values are never touched, ovl_lite only steers the delay's switches below
  * (tests/ovl_test.c renders bit for bit with it compiled out, -DOVL_NOGUARD). Shown on ABOUT (LIGHT FX); flash code only */

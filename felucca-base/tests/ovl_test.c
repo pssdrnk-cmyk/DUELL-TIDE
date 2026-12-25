@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.25: the OVERLOAD GUARD (fx.c ovl_lite, audio.c ease_step; SPEC 6.3). When the audio is near its limit (the 85 % rule of the voice
- * shedding: two halves in a row over 85 % of their time), the dearest effect fades to its lighter version through its own crossfade: the
- * delay's RANDOM / OCT UP plays as the plain delay (its ~11.6 ms crossfade); after the meter's load (the meter's average) has stayed under 70 %
- * for ~3 s it comes back the same way. Automatic, always on, nothing stored. (Built for SHIM's PITCH BOTH too, which the owner removed in 0.2.25.)
+/* DUELL 0.2.25: the OVERLOAD GUARD (fx.c ovl_lite, audio.c ease_step; SPEC 6.3). When the audio is near its limit (the ease ladder's level 3, LIGHT FX:
+ * the fourth half in a row over 85 % of its time, or one missed half), the dearest effect fades to its lighter version through its own
+ * crossfade: the delay's RANDOM / OCT UP plays as the plain delay (its ~11.6 ms crossfade); after ~3 s with no half over 80 %, or with the
+ * meter's average under 70 %, it comes back the same way (~9 s when the level was entered again soon after it was left). Automatic, always on, nothing stored. (Built for SHIM's PITCH BOTH too, which the owner removed in 0.2.25.)
  * The real audio ISR with a simulated clock (as tests/audio_test.c), the measure forced by the render time it reports (host_us):
- *   MEASURE   one slow half does not engage it, two in a row do; a load between 70 and 85 % holds it (hysteresis); under 70 % it lets go after
- *             3 s (not before), a rise over 70 % on the way starts the 3 s again; single slow halves never engage it
+ *   MEASURE   three slow halves in a row do not engage it, the fourth does; a load of 82 % holds it (hysteresis); at 20 % it lets go after 3 s
+ *             (not before); entered again at once, it lets go only after 9 s; single slow halves never engage it
  *   EFFECTS   engaged: RAND and OCT+ run the plain delay (no event voice, the delay's modulation not run in its place), SHIM untouched; released:
  *             the events again. STEREO, LAYER, DUEL (both buses)
  *   FADES     how long the crossfades take (ms) on the way down and back
