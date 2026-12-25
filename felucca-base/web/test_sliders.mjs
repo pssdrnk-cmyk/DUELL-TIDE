@@ -166,6 +166,25 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.closed && r.edited && r.ctrlz && r.left === 1, `editor: UNDO of an FM6 voice edit with the voice editor closed writes the voice back (${JSON.stringify(r)})`);
   ok(r.button && r.after === "0", `editor: the part's Undo button takes the FM6 voice edit, not an older one (${r.after})`);
 }
+{   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
+    app.setGlobalTab('midimap', true); await sleep(300);
+    const box = () => document.querySelector('.mmcard'), add = () => box().querySelector('.mmadd'), row = () => box().querySelector('.mmrows .mmrow');
+    const press = async () => { [...add().querySelectorAll('button')].find((b) => b.textContent === 'Assign').click(); await sleep(250); };
+    const set = async (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); await sleep(250); };
+    await press(); const shipped = msg();
+    add().querySelector('input').value = '20'; await press(); const first = JSON.stringify(u.learn);
+    const ds = row().querySelectorAll('select')[1], next = ds.options[ds.selectedIndex + 1].value; await set(ds, next);
+    const moved = u.learn.length === 1 && u.learn[0].cc === 20 && u.learn[0].id === +next, movedMsg = msg();
+    await set(row().querySelector('input'), '74'); const kept = u.learn.length === 1 && u.learn[0].cc === 20, refused = msg(), shown = row().querySelector('input').value;
+    add().querySelector('input').value = '20'; const pid = add().querySelectorAll('select')[1]; pid.value = [...pid.options].find((o) => +o.value !== u.learn[0].id).value; await press(); const owner = msg();
+    return JSON.stringify({ shipped, moved, movedMsg, kept, refused, shown, owner });
+  })()`));
+  ok(/CC 74 already moves CUTOFF/.test(r.shipped), `editor: MIDI MAP: Assign of a number the unit uses says who has it (${r.shipped})`);
+  ok(r.moved, `editor: MIDI MAP: a row changes its destination and keeps its number (${r.movedMsg})`);
+  ok(r.kept && r.shown === "20" && /already moves CUTOFF/.test(r.refused), `editor: MIDI MAP: a refused new number leaves the assignment (${r.refused})`);
+  ok(/CC 20 already moves PART 1 \S/.test(r.owner), `editor: MIDI MAP: a row's number is named as the page names it (${r.owner})`);
+}
 const errs = c.errors().filter((e) => !/favicon|"source":"network"/.test(JSON.stringify(e)));   /* (a missing favicon is no page error) */
 for (const e of errs) console.log("  page error: " + String(JSON.stringify(e.params?.exceptionDetails?.exception?.description || e.params?.args?.map((a) => a.value) || e.params || e)).slice(0, 300));
 ok(errs.length === 0, `sliders: no page errors (${errs.length})`);

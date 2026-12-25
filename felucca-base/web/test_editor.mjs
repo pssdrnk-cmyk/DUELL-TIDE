@@ -250,10 +250,10 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   }
   const top = L.PALETTES.LIST.length - 1; ok(await u.setMenu(0, 99) === top && m.menu.find((x) => x[0] === 0)[6] === top, "menu: a value out of range comes back clamped by the unit");
   await u.readLearn(); ok(Array.isArray(u.learn) && u.learn.length === 0, "learn: the map is read (empty)");
-  await u.learnSet(74, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 74 && u.learn[0].track === 1, "learn: assign CC74 to part 2's CUT");
+  await u.learnSet(70, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 70 && u.learn[0].track === 1, "learn: assign CC70 to part 2's CUT");
   ok(await rejects(() => u.learnSet(1, 0, 5), /never learned/), "learn: a CC the unit never learns is refused with a plain message");
   for (let cc = 2; cc < 17; cc++) await u.learnSet(cc + 40, 0, 5 + cc); ok(await rejects(() => u.learnSet(100, 0, 3), /full/), "learn: the 17th entry says the map is full");
-  await u.learnClear(74); ok(u.learn.every((e) => e.cc !== 74), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
+  await u.learnClear(70); ok(u.learn.every((e) => e.cc !== 70), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
 }
 // ---- steps
 {
@@ -580,5 +580,23 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(only1(), "undo: a sound loaded on the unit itself forgets that part's history");
   edit(); await u.readPart(0); await u.readBoth(true); ok(seen.length === 0, "undo: reading a part again forgets nothing");
 }
+// ---- the MIDI MAP: a number that already moves something else is refused with its owner's name; a row that keeps its number is moved
+{
+  const { m, u } = await connect();
+  await u.readLearn();
+  ok(await rejects(() => u.learnSet(74, 0, ID.P_FREEA), /CC 74 already moves CUTOFF/), "learn: a shipped number is not taken, and the message names who has it");
+  await u.learnSet(20, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(20, 1, ID.P_FREEA), /already moves PART 1 /) && u.learn.length === 1 && u.learn[0].track === 0, "learn: a number of another row is not taken (rc 6)");
+  await u.learnSet(20, 0, ID.P_FREEB, { track: 0, id: ID.P_FREEA });
+  ok(u.learn.length === 1 && u.learn[0].id === ID.P_FREEB, "learn: a row that keeps its number changes its destination");
+  await u.learnSet(20, 1, ID.P_FREEB, { track: 0, id: ID.P_FREEB });
+  ok(u.learn.length === 1 && u.learn[0].track === 1, "learn: and its part");
+  await u.learnSet(21, 1, ID.P_FREEB);
+  ok(u.learn.length === 1 && u.learn[0].cc === 21, "learn: a new number: the parameter moves to it, no clear first");
+  ok(await rejects(() => u.learnSet(74, 1, ID.P_FREEB), /already moves CUTOFF/) && u.learn.length === 1 && u.learn[0].cc === 21, "learn: a refused new number leaves the row where it was");
+  await u.learnSet(22, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(22, 0, ID.P_FREEC, { track: 1, id: ID.P_FREEB }), /already moves/) && u.learn.find((e) => e.cc === 22).id === ID.P_FREEA, "learn: a row gone stale takes no number that is another's by now");
+}
+
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
 process.exit(fails ? 1 : 0);

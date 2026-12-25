@@ -290,14 +290,24 @@ export function buildMidiMap(app, wrap, card) {
       const pi = Math.min(e.track, 1), ccIn = h("input", { type: "number", min: 0, max: 127, value: e.cc, "aria-label": "CC number" });
       const ps = h("select", { "aria-label": "Part" }, h("option", { value: 0, text: "PART 1" }), h("option", { value: 1, text: "PART 2" })); ps.value = pi;
       const ds = h("select", { "aria-label": "Destination" }); fillSelect(ds, u.parts[pi], e.id);
-      const change = async () => { await app.run("Changing", async () => { if (+ccIn.value !== e.cc) await u.learnClear(e.cc); await u.learnSet(+ccIn.value, +ps.value, +ds.value); }); draw(u.learn); };
+      // a new number: the unit moves the parameter to it, and a refused one leaves the row as it was. The same number: the row's own line is taken over
+      const change = async () => { await app.run("Changing", () => learn(+ccIn.value, +ps.value, +ds.value, +ccIn.value === e.cc ? e : null)); draw(u.learn); };
       ccIn.addEventListener("change", change); ds.addEventListener("change", change);
       ps.addEventListener("change", async () => { fillSelect(ds, u.parts[+ps.value], ds.value); await change(); });
       rows.append(h("div", { class: "mmrow" }, ccIn, ps, ds, h("button", { class: "ghost small", text: "Clear", onclick: async () => { await app.run("Clearing", () => u.learnClear(e.cc)); draw(u.learn); } })));
     }
     if (!map.length) rows.append(h("p", { class: "small", text: "No assignment yet. Pick a CC, a part and a destination, then press Assign." }));
   }
-  async function assign() { await app.run("Assigning", () => u.learnSet(+cc.value, +part.value, +pid.value)); draw(u.learn); }
+  // a refusal names the owner as this page does: a row's part and destination; a line this page does not list by the unit's name
+  async function learn(n, track, id, from) {
+    try { await u.learnSet(n, track, id, from); }
+    catch (err) {
+      const o = err.rc === 6 && u.learn.find((x) => x.cc === n), name = o && u.parts[o.track] && [...options(u.parts[o.track])].flatMap(([, items]) => items).find(([i]) => i === o.id)?.[1];
+      if (name) throw new Error(`CC ${n} already moves PART ${o.track + 1} ${name}. Pick another CC number.`);
+      throw err;
+    }
+  }
+  async function assign() { await app.run("Assigning", () => learn(+cc.value, +part.value, +pid.value, null)); draw(u.learn); }
   async function clearAll() { if (await ask("Clear MIDI map", ["Every assignment is cleared (the unit saves the empty map)."], "Clear all", true)) { await app.run("Clearing", () => u.learnClear(null)); draw(u.learn); } }
   load();
 }

@@ -559,11 +559,15 @@ export class Unit {
     if (a[0] !== 0 && a[0] !== 3 && a[0] !== 4) throw new UnitError(`The unit refused (error ${a[0]}).`, a[0]);
     this.learn = parseLearn(a); this.emit("learn", this.learn);
   }
-  async learnSet(cc, track, id) {
-    this.guard(); const a = await this.req(CMD.LEARN_SET, [0, cc, track, id], 4000);
+  // from: a row's {track, id} of now, when it keeps its number and changes where it goes. The unit refuses a number that moves something else (rc 6), the row's own old
+  // destination too: force (a fifth byte) takes it, sent only while the reply's list shows the number still on that row
+  async learnSet(cc, track, id, from = null) {
+    this.guard(); let a = await this.req(CMD.LEARN_SET, [0, cc, track, id], 4000);
+    if (a[0] === 6 && from && parseLearn(a).some((e) => e.cc === cc && e.track === from.track && e.id === from.id)) a = await this.req(CMD.LEARN_SET, [0, cc, track, id, 1], 4000);
     if (a[0] === 5) throw new UnitError("The learn map is full (16 entries): clear one first.", 5);
     if (a[0] === 1) throw new UnitError("The unit does not accept that CC (some are never learned: bank select, mod wheel, expression, pedal ...).", 1);
     this.learn = parseLearn(a); this.emit("learn", this.learn);
+    if (a[0] === 6) throw new UnitError(`CC ${cc} already moves ${text(a, 66, 40) || "something else"}. Pick another CC number.`, 6);   // (the owner's name follows the 16 entries)
   }
 
   // ---- steps of a part (TRACK_STEP reaches any part)
