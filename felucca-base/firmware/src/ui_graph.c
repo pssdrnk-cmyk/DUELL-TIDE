@@ -102,12 +102,14 @@ static void graph_adsr(const track_t *t, uint16_t c)
 
 static int lv_lfo2_page(const page_t *pg);                             /* ui_live.c: the page draws LFO 2 */
 static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x);          /* .. the wave at pixel x of the panel: the picture and the live dot share it */
+#define LFO_CY (graph_ht / 2 - 7)                    /* the wave's middle row and its height each way, on every LFO page: the dot at its lowest place ends above the PREVIEW caption (ui_live.c LV_LINE: the bar) */
+#define LFO_A (31 * graph_ht / 100)
 static void graph_lfo(const track_t *t, uint16_t c)
 {
     int l2 = lv_lfo2_page(cur_page());
     uint32_t s = l2 ? P_L2SYNC : P_LSYNC;
-    int32_t x, cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, py = cy, uni = t->p[s + 2u] != 0;   /* (template 1: the zero line on screen row 65, the picture's) */
-    int32_t z = uni ? cy + a : cy;                   /* the zero line: POL UNI draws 0..+1 over it */
+    int32_t x, py = LFO_CY, uni = t->p[s + 2u] != 0;
+    int32_t z = uni ? LFO_CY + LFO_A : LFO_CY;       /* the zero line: POL UNI draws 0..+1 over it */
     cv_rect(PANEL_X0, z, PANEL_W, 1, GR_GUIDE);
     for (x = 0; x < PANEL_W; x++) {                  /* two cycles (the wave of the page's LFO) */
         const int32_t y = lv_lfo_y(t, l2, x);
@@ -2079,8 +2081,11 @@ static void draw_graph(void)
             if (pg->graph == GR_ARP) {
                 if (arp_drawn(t))
                     graph_arp(t, c);
-                else                                     /* MODE OFF or SEQ: the calm flat baseline across the area's middle (the picture), not the live output scope */
+                else {                                   /* MODE OFF or SEQ: the calm flat baseline across the area's middle (the picture), not the live output scope */
                     cv_rect(PANEL_X0, ay + ah / 2, PANEL_W, 1, T_RAISE);   /* (the panel's width, as every picture's zero line and MORPH's placeholder; no full-bleed rule) */
+                    if (t->p[P_AMODE] == AM_OFF && pg->id[0] != P_AMODE)   /* (ARP 2/3 has no MODE card; with SEQ the arp plays the steps) */
+                        cv_text_on(UT_GR_NOTE_X, UT_TY(S, ay + ah / 2 - 8), &AF_S, "ARP OFF", T_MID, T_BG);
+                }
             } else if (pg->graph == GR_EVENTS)
                 graph_events();
             else if (pg->graph == GR_ROLL)

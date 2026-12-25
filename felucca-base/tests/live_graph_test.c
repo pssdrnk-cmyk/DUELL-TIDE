@@ -505,6 +505,51 @@ static void t_lfo_audio(void)
     for (i = 0; i < NMSLOT; i++) t->p[MSLOT_ID(i)] = 0;
     morph_rebase_part(song.sel);
 }
+/* LFO 2's silent preview, every wave, both polarities: nothing of the picture runs into the word PREVIEW: its box on the screen stays as it is while the dot goes round, and the dot never
+ * leaves the playhead's bar */
+static uint32_t cap_hash(uint32_t *ink)
+{
+    const int32_t x1 = UT_GR_NOTE_X + text_w(&AF_S, "PREVIEW");
+    int32_t x, y;
+    uint32_t h = 2166136261u;
+    for (*ink = 0, y = UT_GR_NOTE_BASE - AF_S_CAP_H; y <= UT_GR_NOTE_BASE + 1; y++)
+        for (x = UT_GR_NOTE_X - 1; x <= x1; x++) {
+            h = (h ^ host_screen[y * 240 + x]) * 16777619u;
+            *ink += swap16(host_screen[y * 240 + x]) != T_BG;
+        }
+    return h;
+}
+static void t_lfo_caption(void)
+{
+    track_t *t;
+    uint32_t w, u, i, h0 = 0, ink, runs = 0, hit = 0, off = 0, looks = 0;
+    int32_t x, y;
+    ui_power_on(); frame();
+    t = TSEL;
+    for (i = 0; i < NMSLOT; i++) t->p[MSLOT_ID(i)] = 0;
+    t->p[P_TWTYPE] = TT_OFF, XV(t, X_LFO2) = 0;
+    t->p[P_L2RATE] = 96, t->p[P_L2SYNC] = 0;
+    for (w = 0; w <= (uint32_t)TP[P_L2WAVE].max; w++)
+        for (u = 0; u < 2u; u++) {
+            t->p[P_L2WAVE] = (int16_t)w, t->p[P_L2POL] = (int16_t)u;
+            morph_rebase_part(song.sel); render(4);
+            go_title("LFO 2");
+            for (i = 0; i < 24u; i++) {
+                uint32_t h;
+                frames(80);
+                h = cap_hash(&ink);
+                looks += lv.kind == LV_LFO && lv.n && lv.pv && ink > 40u;
+                h0 = runs++ ? h0 : h;
+                hit += h != h0;
+            }
+            for (x = 0; x < PANEL_W; x++) {
+                y = lv_lfo_y(t, 1, x);
+                off += y - 3 < LV_LINE[LV_LFO][0] || y + 3 > LV_LINE[LV_LFO][0] + LV_LINE[LV_LFO][1] - 1;
+            }
+        }
+    printf("livegraph: LFO 2 preview: %u of %u looks with the picture in the caption's box, %u places of the dot past the bar\n", (unsigned)hit, (unsigned)runs, (unsigned)off);
+    expect("LFO 2 preview: the wave, its zero line and the playhead stay clear of the word PREVIEW, every wave, both polarities", looks == runs && !hit && !off);
+}
 static void t_lfo2(void)
 {
     static const char *const pages[] = {"LFO 2", "LFO 2 TRIG", "LFO 2 DEST"};
@@ -909,6 +954,7 @@ int main(int argc, char **argv)
     t_on_line_sweeps();
     t_on_line_more();
     t_lfo2();
+    t_lfo_caption();
     t_cycle();
     t_filt();
     t_twin();

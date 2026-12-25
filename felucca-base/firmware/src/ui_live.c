@@ -12,7 +12,7 @@ enum { LV_NONE, LV_ENV, LV_LFO, LV_FILT, LV_CHORD, LV_TWIN, LV_INS, LV_MOD, LV_C
 /* one look every LV_EVERY frames (15 a second: a picture redraw is 87 .. 150 k basic blocks, the animation costs by the redraw rate); the marker's line: first canvas row, rows */
 #define LV_EVERY 4u
 #define LV_BUSY 205u                                 /* the audio's load (song.cpu_q8, the figure ABOUT shows and the overload guard reads; 256 = 100 %): above 80 % no look is taken, the marker stands where it was */
-static const uint8_t LV_LINE[10][2] = {{0, 0}, {2, 66}, {6, 64}, {0, 0}, {0, 0}, {0, 0}, {6, 64}, {0, 0}, {4, 54}, {20, 46}};
+static const uint8_t LV_LINE[10][2] = {{0, 0}, {2, 66}, {4, 54}, {0, 0}, {0, 0}, {0, 0}, {6, 64}, {0, 0}, {4, 54}, {20, 46}};
 
 static struct {
     uint32_t sig, kind, n, pv;                       /* the look's signature, the page's kind, a marker is there, it is a PREVIEW */
@@ -260,11 +260,10 @@ static void lv_fm_take(void)
 static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x)
 {
     uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC, ph = (uint32_t)t->p[r + 2u] << 25;
-    int32_t cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, uni = t->p[s + 2u] != 0, z = uni ? cy + a : cy;
     int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * LV_LFO_STEP);
     if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)          /* (S&H, CHAOS STEP) */
         w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;   /* (a held value a cycle) */
-    return uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
+    return t->p[s + 2u] ? LFO_CY + LFO_A - (w + 32768) * LFO_A / 32768 : LFO_CY - w * LFO_A / 32768;
 }
 static int32_t lv_sweep_x(uint32_t rel, uint32_t who)   /* the phase since the start -> the panel's x */
 {

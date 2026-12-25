@@ -205,7 +205,7 @@ static page_t H1_PG = {"MORPH", FAM_TRK, SC_TRACK, GR_MORPH, {0xFFu, 0xFFu, 0xFF
 #if TIDE_HOME
 static void tide_launch(int32_t s);                      /* (tide_ui.c) */
 /* HOME as the sound (ui_home.c): knob slot turns the control the page shows there, as on the parameter's own page (edit_param: motion, locks, MIDI LEARN, EDITABLE B); one that goes
- * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF DRIVE DELAY REVERB and a turn moves both parts, each from its own value.
+ * along (the filter's decay with the loudness's) by the same steps. With both parts chosen the four are CUTOFF SAT DELAY REVERB and a turn moves both parts, each from its own value.
  * Nothing is said over the header: the knob's own value lights up on the page (home_knobs) */
 static void home_knob(uint32_t slot, int32_t s)
 {

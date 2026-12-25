@@ -43,16 +43,18 @@ The four knobs follow the kind of sound. On an ANALOG sound:
 
 | Sound | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 |---|---|---|---|---|
-| Bass | CUTOFF | RES | DECAY | DRIVE |
-| Lead | CUTOFF | RES | DRIVE | DELAY |
+| Bass | CUTOFF | RES | DECAY | SAT |
+| Lead | CUTOFF | RES | SAT | DELAY |
 | Pad | CUTOFF | DRIFT | ATTACK | REVERB |
 | Pluck, keys, percussion | CUTOFF | RES | DECAY | DELAY |
 | FX | CUTOFF | RES | RELEASE | DELAY |
 | A 303 (WAVE ACID, ACSQ) | CUTOFF | RES | ENV MOD | DECAY |
 
+SAT is the part's saturation, warm distortion; EQ 2/2, knob 4, is the same value and writes the word in full. DRIVE on an engine's own page (ANALOG, WHEEL) is another control.
+
 The other engines bring their own control:
 - **WAVE** has POSITION on knob 2, the place in the wavetable. WARP is on the WAVE page.
-- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, DELAY, REVERB).
+- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, SAT, DELAY, REVERB).
 - **PHYSICAL** has BRIGHT and DAMPING on knobs 2 and 3: how hard it is struck and how long it rings.
 - **WHEEL** has BARS on knob 2, the drawbars.
 - **NOISE** has COLOR.
@@ -80,7 +82,7 @@ The other engines bring their own control:
 - **TIMBRE** of an LFO or an envelope moves the scene's first knob: a slow LFO 1 TIMBRE makes the rain come and go. The matrix reaches all four knobs, not SCENE, KEY and BEAT.
 - **The kick:** one the insects do not expect silences them, a steady one they get used to. In SPACE it can be the lightning that starts a whistler.
 
-**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, DELAY and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
+**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, SAT, DELAY and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 
 These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example DELAY with GLO > MODULES SENDS OFF or the delay's MIX at 0.
 
@@ -142,13 +144,13 @@ STYLE DUB, DEEP, MINIMAL and DRONE use EVOLVE; AMBIENT and PEAK use TRAVEL. On t
 
 Where two very different sounds cross, a short filter dip hides the change (the STYLE's wash, below). On a trip of 8 bars or more the sound closes over 2 bars, stays closed for 1 and opens over 2 (on a 1 to 4 bar trip, across the trip); FM6 sounds keep their sparkle through it. TRAVEL is the mode of STYLE AMBIENT and PEAK, or yours by hand; DUB, DEEP, MINIMAL and DRONE EVOLVE.
 
-**OCT- + knob**: K1 goes back to your original sound (the glide stops), K2 drops the ARC at the next phrase (see ARC), K3 and K4 reset TIME and WAIT to the values of the STYLE on TIDE SETTINGS (the style you last chose, DUB if none: 16 bars, 2 bars). The page says what it set: TIME 16 or WAIT 2 (WAIT OFF).
+**OCT- + knob**: K1 goes back to your original sound (the glide stops), K2 drops the ARC at the next phrase (see ARC), K3 and K4 reset TIME and WAIT to the values of the STYLE on TIDE SETTINGS (the style you last chose, DUB if none: 16 bars, 2 bars). The page says what it set: TIME 16 or WAIT 2 (WAIT OFF). **OCT- + PRESETS** undoes the last sound you loaded, here as on every page where PRESETS loads a sound (UNDO/REDO PART 1).
 
 ## 3. TIDE SETTINGS (set and forget)
 
 Eight rows: STYLE, MODE, ARC and AMOUNT for the tide, then REC, PLAY MODE, XFADE and SPLIT.
 - K1 picks the row.
-- **OCT+** the next value, **OCT-** the one before.
+- **OCT+** the next value, **OCT-** the one before. Hold **OCT-** and turn **PRESETS** to undo the last sound you loaded; the value stays.
 - Knobs 2 to 4 turn it too, one step a click.
 - On AMOUNT, PLAY MODE, XFADE and SPLIT a knob moves by the clicks you turn.
 - OCT+ and OCT- step AMOUNT by 5 %, XFADE by 10 % and SPLIT by an octave.
@@ -289,6 +291,8 @@ Hold SEQ for QUICK SEQ. Its header names the part the tools act on, QUICK SEQ  P
 - Each press is one undo: let go of SEQ, hold **OCT-** and turn **PRESETS**. While SEQ is still held, OCT- puts the part back as it was when you opened the layer (`OCT- PUT BACK` under the tools).
 - SWELL and RIPPLE change the part at once and say how many steps changed (SWELL  12 STEPS) for 4 bars.
 - Whole-sequence clear has two doors that do the same: F3 here, and REC held + knob 4 (which asks first).
+
+**PARAMETER LOCKS.** The first row (ALL) is every lock of the part: **OCT+** clears them, after a question. The second is QUANTIZE. On a lock **EDIT** deletes it. The page says so at the right of knob 1's line.
 
 **Clear one step.** On the SEQ > STEP page move the cursor with knob 1 and tap **EDIT**: the step and its parameter locks are cleared, the header says STEP 5 CLEARED and then how to undo, and the cursor moves to the next step. Hold **OCT-** and turn **PRESETS** to bring the step back. An empty step says STEP EMPTY and keeps your last undo.
 

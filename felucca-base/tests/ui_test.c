@@ -1926,6 +1926,49 @@ static int test_cancel_words(void)
     confirm_open(CF_SAVE_OVER, 0u); frame();
     press(B_HOME); frames(50);
     bad += check("HOME in the SAVE dialog: NOT SAVED", !ui.confirm && msg_is("NOT SAVED"));
+    {                                               /* OCT- (NO) answers as HOME does, in every dialog, the MENU's too */
+        static const struct { uint8_t kind, menu, saves; } D[] = {
+            {CF_CLEAR_SEQ, 0, 0}, {CF_CLEAR_TRK, 0, 0}, {CF_OVR_PROJ, 0, 1}, {CF_OVR_USER, 0, 1}, {CF_LOAD_PAT, 0, 0}, {CF_INIT_SOUND, 0, 0}, {CF_CLEAR_MOTION, 0, 0},
+            {CF_OVR_PSLOT, 0, 1}, {CF_SAVE_OVER, 0, 1}, {CF_HOLD_PSLOT, 0, 1}, {CF_HOLD_MULTI, 0, 1},
+            {CF_INIT_SOUND, 1, 0}, {CF_CLEAR_LEARN, 1, 0}, {CF_RESTORE_ALL, 1, 0}};
+        uint32_t i;
+        int ok = 1, ok2;
+        for (i = 0; i < sizeof D / sizeof D[0]; i++) {
+            ui.menu = D[i].menu;
+            ui.msg_t = 0;
+            confirm_open(D[i].kind, 0u);
+            frames(300);
+            press(B_OCTDN);
+            if (ui.confirm || ui.menu != D[i].menu || !msg_is(D[i].saves ? "NOT SAVED" : "CANCELLED")) {
+                printf("    dialog %u%s, NO: '%s'\n", (unsigned)D[i].kind, D[i].menu ? " (MENU)" : "", ui.msg_t ? ui.msg : "");
+                ok = 0;
+            }
+        }
+        bad += check("OCT- (NO) in every dialog: NOT SAVED where something was to be saved, else CANCELLED; the MENU stays open", ok);
+        menu_close();
+        frames(300);
+        ok = 1;
+        for (i = 0; i < 2u; i++) {
+            ui.msg_t = 0;
+            name_open(i ? NK_PATTERN : NK_PROJ_SAVE, 3u);
+            frames(300);
+            press(B_OCTDN);
+            ok &= !name_on() && msg_is("NOT SAVED");
+        }
+        ui.msg_t = 0;
+        confirm_open(CF_SAVE_OVER, 0u);             /* RENAME in the SAVE dialog: back to it, the rename CANCELLED */
+        frames(300);
+        turn(EN_K2, 1);
+        frames(600);
+        ok2 = name_on();
+        press(B_OCTDN);
+        ok2 &= !name_on() && ui.confirm == CF_SAVE_OVER && msg_is("CANCELLED");
+        frames(800);
+        ok2 &= ui.confirm == CF_SAVE_OVER && !ui.msg_t && rows_has(0, 24, "CONFIRM");
+        bad += check("OCT- (NO) on the NAME screen: NOT SAVED; from RENAME back to the SAVE dialog, CANCELLED, then CONFIRM again", ok && ok2);
+        press(B_OCTDN);
+        frames(300);
+    }
     return bad;
 }
 /* DUELL 0.2.16: KNOB ACCEL ON, PATCHES' K1 steps by the turn speed and loads only the sound the turn ends on (ui.c pl_step / pl_poll);
@@ -2566,12 +2609,25 @@ static int home_shows(uint32_t part, uint32_t k, int32_t vbase)   /* knob k's va
 {
     const uint32_t c = home_ctl(part, k);
     char v[PV_LEN + 4];
+    const char *unit;
     uint32_t i;
-    h1_fmt(track_desc(&trk[part], HM_CTL[c].id), morph_view(part, HM_CTL[c].id), v);
+    param_format(track_desc(&trk[part], HM_CTL[c].id), morph_view(part, HM_CTL[c].id), v, &unit);
+    str_cpy(v + str_len(v), unit, 4);                /* (the unit the parameter's own page shows) */
     for (i = 0; i < txt_n; i++)
         if (!strcmp(txt_log[i].s, v) && txt_log[i].x0 >= HM_X0 + HM_PITCH * (int32_t)k - 1 && txt_log[i].x0 <= HM_X0 + HM_PITCH * (int32_t)k + 3 && txt_log[i].y1 >= vbase - 1 && txt_log[i].y1 <= vbase + 3)
             return 1;
     return 0;
+}
+static int home_says(uint32_t k, int32_t nbase, const char *n)   /* knob k's name on the page: its letters, drawn one by one with their last row nbase, in its column */
+{
+    char w[16];
+    uint32_t i, l = 0;
+    screen_read();
+    for (i = 0; i < txt_n && l < sizeof w - 1u; i++)
+        if (!txt_log[i].s[1] && txt_log[i].x0 >= HM_X0 + HM_PITCH * (int32_t)k - 1 && txt_log[i].x0 < HM_X0 + HM_PITCH * ((int32_t)k + 1) - 1 && txt_log[i].y1 >= nbase && txt_log[i].y1 <= nbase + 3)
+            w[l++] = txt_log[i].s[0];
+    w[l] = 0;
+    return !strcmp(w, n);
 }
 static uint32_t home_slot(const char *n)
 {
@@ -2623,6 +2679,46 @@ static int test_home_oct(void)
                 fit &= nw - (nw > HM_COLW ? (int32_t)strlen(HM_CTL[c].name) / 2 : 0) <= HM_PITCH - 7;
             }
         bad += check("HOME names RES, DELAY, COLOR (NOISE) and DAMPING (PHYS) as their own pages do, and every name fits its column", same && fit);
+        ui_power_on();
+        sl_load(home_slot("LADDER BASS"));
+        go_main_to(HP_MORPH);
+        frames(600);
+        same = home_ctl(0, 3) == HC_DRV && home_says(3, HM_K_NBASE, "SAT") && home_says(0, HM_K_NBASE, "CUTOFF");
+        part_select(2u);
+        frames(600);
+        same &= home_ctl(0, 1) == HC_DRV && home_says(1, UT_HM2_K_NBASE, "SAT");
+        part_select(0);
+        {   /* the values with their units, and every value of every knob ends clear of the next column */
+            int16_t p[EXT_P_LEN];
+            char v[PV_LEN + 4];
+            int32_t x, w = 0;
+            int hz;
+            memcpy(p, TSEL->p, sizeof p);
+            p[P_FREEA] = 0; home_val(0, HC_CUT, p, v);
+            hz = strlen(v) > 2u && !strcmp(v + strlen(v) - 2u, "Hz") && strcmp(v + strlen(v) - 3u, "kHz");
+            p[P_FREEA] = 126; home_val(0, HC_CUT, p, v);
+            hz &= !strcmp(v, "16.0kHz");
+            for (i = 0; i < DS_N; i++) {                 /* (every factory sound's four; ATMOS' differ by scene) */
+                pl_load(PL_FAC + i);
+                for (k = 0; k < 4u; k++) {
+                    c = home_ctl(0, k);
+                    const param_desc_t *d = track_desc(TSEL, HM_CTL[c].id);
+                    memcpy(p, TSEL->p, sizeof p);
+                    for (x = d->min; x <= d->max; x++) {
+                        p[HM_CTL[c].id] = (int16_t)x;
+                        home_val(0, c, p, v);
+                        w = text_w(&AF_S, v) > w ? text_w(&AF_S, v) : w;
+                    }
+                }
+            }
+            bad += check("HOME's CUTOFF shows its unit (Hz, 16.0kHz), and every value ends clear of the next column", hz && w <= HM_PITCH - 7);
+            ui_power_on();
+            sl_load(home_slot("LADDER BASS"));
+        }
+        go_title("EQ 2/2");
+        same &= !strcmp(desc_shown(track_desc(TSEL, P_DIST)), "SATURATION") && rows_has(0, 240, "SATURATION");
+        go_title("EDIT 1");
+        bad += check("HOME calls the part's SATURATION (EQ 2/2) SAT, one part chosen and both; DRIVE is the ANALOG engine's own (EDIT 1)", same && rows_has(0, 240, "DRIVE"));
         ui_power_on();
     }
     go_main_to(HP_MORPH);
@@ -3125,7 +3221,7 @@ static int test_item153_capsule(void)
     return bad;
 }
 /* item 157 (owner): (A) no "ENGINE <name>" header message on any page; (B) a MIDI program change of a sound says "#NN NAME" in the TITLE's place, face (T) and
- * baseline, in the part's colour, with an arrow (part 1 at its left pointing left, part 2 at its right pointing right), 40 frames; a LAYER multi's "LOADED M05" in the
+ * baseline, in the part's colour, with an arrow (part 1 at its left pointing left, part 2 at its right pointing right), a message's time; a LAYER multi's "LOADED M05" in the
  * title's face too (white, no arrow); the MULTI page's own LOAD keeps the message face (M) */
 static int i157_find(const char *s, uint32_t *at)       /* the header text s in txt_log (after screen_read) */
 {
@@ -3227,7 +3323,7 @@ static int test_item157_pc(void)
             pc_recall(part, i, i & 1u);                    /* (bank 0 and 1 alike) */
             ok_sel &= song.sel == s0 && slot_of(&trk[part]) == (sl_empty_user(i) ? k0 : i);
             i157_want(part, i, want);
-            ok_eng &= ui.msg_t == 40u && ui.msg[0] == (part ? MSG_PC2[0] : MSG_PC1[0]) && !strcmp(ui.msg + 1, want) && strncmp(ui.msg + 1, "ENGINE", 6);
+            ok_eng &= ui.msg_t == 40u + (strlen(want) > 10u ? 4u * (strlen(want) - 10u) : 0u) && ui.msg[0] == (part ? MSG_PC2[0] : MSG_PC1[0]) && !strcmp(ui.msg + 1, want) && strncmp(ui.msg + 1, "ENGINE", 6);
             if (text_w(&AF_T, want) + aw + ag > UT_TITLE_R - UT_TITLE_L) {   /* too wide for the room: shortened in T (counted) */
                 cut++;
                 continue;
@@ -3251,14 +3347,14 @@ static int test_item157_pc(void)
                 ok_arrow &= r > txt_log[at].x1 && l >= txt_log[at].x0 - 1 && i157_col(T_PTHEME(part), r) == 1 && i157_col(T_PTHEME(part), r - aw + 1) == AF_T_CAP_H && r <= 240 - UT_CAP_X - UT_CAP_W - 1;
         }
     printf("    item 157 B (info): %u of 256 program changes have a label too wide for T in the title room (shortened)\n", cut);
-    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch ('U26 EMPTY' for an empty USER place, b24), marked part 1 / part 2, for 40 frames; never an engine name", ok_eng);
+    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch ('U26 EMPTY' for an empty USER place, b24), marked part 1 / part 2, for its length's frames; never an engine name", ok_eng);
     bad += check("item 157 B:   .. the selected part stays, the part gets slot n (an empty USER place: it keeps its sound, b24)", ok_sel);
     bad += check("item 157 B:   .. drawn in the title's face T, its capitals on the title's rows (as AUTO TIDE)", ok_face && ty0 > 0);
     bad += check("item 157 B:   .. inside the title room; no white ink there (the part's colour)", ok_fit && ok_col);
     bad += check("item 157 B:   .. the arrow: part 1 at the left pointing left, part 2 at the right pointing right (tip 1 px, base as tall as the capitals)", ok_arrow);
     ui.msg_t = 0;
     pc_recall(1, 9, 0);
-    frames(40 * 16);
+    frames(ui.msg_t * 16u);
     screen_read();
 #if TIDE_HOME
     home_title(want);
@@ -3266,7 +3362,7 @@ static int test_item157_pc(void)
     str_cpy(want, "MORPH", sizeof want);
 #endif
     ok_dur = !ui.msg_t && want[0] && i157_find(want, &ta);
-    bad += check("item 157 B:   .. after its 40 frames the title is back (HOME's: the sound's type and number)", ok_dur);
+    bad += check("item 157 B:   .. after its frames the title is back (HOME's: the sound's type and number)", ok_dur);
     /* a long name: shortened in T, never in a smaller face (the room minus the arrow; item 158: the cut text then placed as the title) */
     {
         ok = 0;
@@ -4790,7 +4886,7 @@ static int c165_seg(uint32_t c, uint32_t i, uint32_t n, const char *what)   /* a
     return 1;
 }
 /* fix/load-undo (audit T01, T05, T06; owner decision D26): OCT- held + a PRESETS turn undoes the last sound load (again: redo), only where
- * PRESETS loads and never on the TIDE pages; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
+ * PRESETS loads, AUTO TIDE and TIDE SETTINGS among them; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
 static int test_words(void)
 {
     static const char *const REC_L[3] = {"CLICK", "COUNT-IN", "CLICK LEVEL"};
@@ -4825,6 +4921,95 @@ static int test_words(void)
     TSEL->p[P_ITYPE] = 0;
     return bad;
 }
+/* the pages say what is off and which button acts */
+static int test_page_words(void)
+{
+    int bad = 0, ok;
+    uint32_t i;
+    uint16_t rw[EV_ROWS];
+    ui_power_on();                                  /* a header message stays for a time that fits its length */
+    ui_message("LOCK ADDED");
+    ok = ui.msg_t == 40u;
+    ui_message("NOTHING TO UNDO");
+    ok &= ui.msg_t == 60u;
+    ui_say("UNDO/REDO PART ", "1");
+    ok &= ui.msg_t == 64u;
+    ui_say(MSG_PC1, "#2 LADDER BASS");              /* (the mark is no character) */
+    ok &= ui.msg_t == 56u;
+    ui_message("PARAMETER LOCKS CLEARED");
+    ok &= ui.msg_t == 92u;
+    for (i = 0; ui.msg_t && i < 200u; i++)
+        frame();
+    ok &= i == 92u;
+    ui_message("PARAMETER LOCKS CLEARED");
+    ui_message("DELETED");                          /* (another one replaces it, with its own time) */
+    ok &= ui.msg_t == 40u && msg_is("DELETED");
+    play_stop_all();
+    bad += check("a message stays 40 frames, 4 more for each character over 10; the next one takes its place; a time set by hand (STOP ALL) wins", ok && ui.msg_t == 50u);
+    transport_req = 0;
+    ui_power_on();
+    TSEL->p[P_AMODE] = AM_OFF;
+    go_title("ARP 2/3");
+    ok = rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = AM_SEQ;
+    frames(64);
+    ok &= !rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = 1;
+    frames(64);
+    ok &= !rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = AM_OFF;
+    go_title("ARP 1/3");
+    bad += check("ARP 2/3 with MODE OFF says ARP OFF; with MODE SEQ, with an arp and on ARP 1/3 (its MODE card) it does not", ok && !rows_has(0, 130, "ARP OFF"));
+    ui.menu = 1;
+    for (ok = 1, i = 0; i < 2u; i++) {
+        ui.menu_sel = i ? MI_ERASE : MI_PANEL;
+        frames(64);
+        ok &= rows_has(216, 240, "OCT+") && rows_has(216, 240, "OPEN");
+    }
+    ui.menu_sel = MI_ABOUT;
+    frames(64);
+    ok &= !rows_has(216, 240, "OCT+") && rows_has(216, 240, "OPEN");
+    ui.menu_sel = MI_RESTORE;
+    frames(64);
+    bad += check("MENU: BUTTON MAP and ERASE DATA say [OCT+] OPEN in the footer (a knob does not open them); ABOUT says knob 1, a row with a value VALUE",
+                 ok && !rows_has(216, 240, "OCT+") && !rows_has(216, 240, "OPEN") && rows_has(216, 240, "VALUE"));
+    menu_close();
+    motion_clear(TSEL);                             /* PARAMETER LOCKS: knob 1's line (rows 28 .. 48) */
+    go_title("PARAMETER LOCKS");
+    ui.ev_row = 0;
+    ui.ev_keep = 0;
+    frames(64);
+    ok = rows_has(28, 50, "ALL") && !rows_has(28, 50, "CLEAR");   /* (nothing recorded: nothing to clear) */
+    (void)motion_set_lock(TSEL, 3u, P_REV, 50);
+    frames(64);
+    ok &= rows_has(28, 50, "ALL") && rows_has(28, 50, "OCT+") && rows_has(28, 50, "CLEAR");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "QUANTIZE") && !rows_has(28, 50, "ALL") && !rows_has(28, 50, "CLEAR") && !rows_has(28, 50, "DELETE");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "1/1") && rows_has(28, 50, "EDIT") && rows_has(28, 50, "DELETE");
+    turn(EN_K1, 1);
+    frames(600);
+    ok &= rows_has(28, 50, "ADD") && !rows_has(28, 50, "DELETE") && !rows_has(28, 50, "CLEAR");
+    turn(EN_K1, -1);
+    frames(600);
+    press(B_EDIT);
+    bad += check("PARAMETER LOCKS: the first row says [OCT+] CLEAR, a lock [EDIT] DELETE (and EDIT deletes it), the second row is called QUANTIZE", ok && !motion_count(TSEL));
+    TSEL->step[0].time = ST_NOTE;
+    TSEL->step[0].n = 1;
+    TSEL->step[0].note[0] = 60;
+    ev_sput(&TSEL->step[0], EVK_CHANCE, 50);
+    ev_follow(EVC(EVK_CHANCE, 0));
+    frames(64);
+    ok = ev_cur(rw, 0) == EVC(EVK_CHANCE, 0) && rows_has(28, 50, "DELETE");
+    ui.ev_vel = 1;
+    ev_follow(EVC(EVK_VEL, 0));
+    frames(64);
+    ok &= ev_cur(rw, 0) == EVC(EVK_VEL, 0) && !rows_has(28, 50, "DELETE");
+    bad += check("..a step's CHANCE says [EDIT] DELETE too, a VEL does not (EDIT puts it back to 96, the row stays)", ok);
+    return bad;
+}
 static int test_load_undo(void)
 {
     int bad = 0;
@@ -4832,6 +5017,7 @@ static int test_load_undo(void)
     track_t before;
     uint32_t n, pos0, pos1, a, b;
     int16_t oct0;
+    int ok;
     ui_power_on();
     t = &trk[0];
     my_steps(t);
@@ -4890,15 +5076,30 @@ static int test_load_undo(void)
                  cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO PART 1"));
     motion_clear(t);
     frames(400);
-    go_page(GR_TIDE);
-    ui.msg_t = 0;
-    before = *t;
-    btn_down(B_OCTDN);
-    frame();
-    turn(EN_PRESET, 1);
-    btn_up(B_OCTDN);
-    frame();
-    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO PART 1"));
+    for (n = 0; n < 2u; n++) {                    /* AUTO TIDE and TIDE SETTINGS: the same gesture, the same words */
+        go_page(n ? GR_TIDELIST : GR_TIDE);
+        jl_sel = JL_ARC;                          /* (the row ARC, off its first value: a step back would show) */
+        jl_put(JL_ARC, 0);
+        if (n)
+            press(B_OCTUP);
+        b = jl_get(JL_ARC);
+        before = *t;
+        turn(EN_PRESET, 1);
+        ok = !same_sound(t, &before) && b == n;
+        frames(400);
+        ui.msg_t = 0;
+        oct0 = song.octave;
+        btn_down(B_OCTDN);
+        frame();
+        turn(EN_PRESET, -1);
+        btn_up(B_OCTDN);
+        frame();
+        bad += check(n ? "..and on TIDE SETTINGS: undone, no octave, the row's value stays" : "..on AUTO TIDE too: OCT- + PRESETS undoes, no octave",
+                     ok && cur_page()->graph == (n ? GR_TIDELIST : GR_TIDE) && same_sound(t, &before) && msg_is("UNDO/REDO PART 1") && song.octave == oct0 && jl_get(JL_ARC) == b);
+        frames(400);
+    }
+    press(B_OCTDN);
+    bad += check("..a tap of OCT- on TIDE SETTINGS still changes the value", jl_get(JL_ARC) == 0u && song.octave == oct0);
     /* T06: the PRESETS knob steps like PATCHES' K1 on every page: a fast turn loads only where it settles */
     ui_power_on();
     ui_prefs |= PREF_ACCEL;
@@ -5267,6 +5468,7 @@ int main(void)
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
     bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG), NOISE cells, full wave names) */
     bad += test_words();                            /* (one thing, one word: QUICK SEQ, QUICK REC, CLEAR, ERASE DATA) */
+    bad += test_page_words();
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 
     printf(bad ? "ui: %d FAILED\n" : "ui: all passed\n", bad);

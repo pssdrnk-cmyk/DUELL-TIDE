@@ -1738,6 +1738,8 @@ static void test_move_left(void)
 {
     int16_t sp, tr;
     int32_t g, mx;
+    uint32_t l;
+    int ok;
     ui_power_on();
     init_engine_of(TSEL, 0u);                            /* (ANALOG) */
     TSEL->p[P_VOICE] = V_MONO;                           /* VOICE 2/2: GLIDE MODE, GLIDE, SPREAD (hidden: one voice), PATCH LEVEL */
@@ -1779,6 +1781,32 @@ static void test_move_left(void)
     turn(EN_K1, 1);
     expect("move left: DUCK 2/2 with SOURCE OFF: not in the page order (another page shown), CURVE untouched", page_visible(ui.page) && !str_eq(PAGES[ui.page].title, "DUCK 2/2") && TSEL->p[P_DKCRV] == g);
     TSEL->p[P_DKSRC] = 0;
+    /* LFO 1 and LFO 2 do not close up: SYNC's own knob hides RATE, so SYNC stays on K3 and FADE on K4 */
+    for (l = 0; l < 2u; l++) {
+        const uint32_t rate = l ? P_L2RATE : P_LRATE, sync = l ? P_L2SYNC : P_LSYNC, fade = l ? P_L2FADE : P_LFADE;
+        int16_t r, f;
+        TSEL->p[sync] = 0;
+        go_title(l ? "LFO 2" : "LFO 1"); frames(48);
+        r = TSEL->p[rate]; f = TSEL->p[fade];
+        ok = card_is(1, "RATE|") && card_is(2, "SYNC|") && card_is(3, "FADE|");
+        turn(EN_K3, 1); frames(48);
+        ok &= TSEL->p[sync] == 1 && card_is(0, "WAVE|") && str_eq(ui.col[1], "\x7f") && card_is(2, "SYNC|") && card_is(3, "FADE|");
+        turn(EN_K3, 1);
+        ok &= TSEL->p[sync] == 2 && TSEL->p[fade] == f;
+        expect(l ? "fixed places: LFO 2: K3 goes on through SYNC, RATE's place is empty" : "fixed places: LFO 1: K3 goes on through SYNC, RATE's place is empty", ok);
+        ui.ml.on = 1; ui.ml.pick = 0;
+        turn(EN_K2, 3);
+        ok = TSEL->p[rate] == r && TSEL->p[sync] == 2 && TSEL->p[fade] == f && !ui.ml.pick;
+        ui.ml.on = 0; ui.ml.pick = 0;
+        btn_down(B_OCTDN); frame(); turn(EN_K2, 1); btn_up(B_OCTDN); frames(400);
+        ok &= TSEL->p[rate] == r && TSEL->p[sync] == 2 && TSEL->p[fade] == f;
+        expect("  .. K2 (the empty place) does nothing, with OCT- held or in MIDI LEARN neither", ok);
+        turn(EN_K4, 2);
+        ok = TSEL->p[fade] == f + 2 && TSEL->p[sync] == 2;
+        turn(EN_K3, -2); frames(48);
+        expect("  .. K4 is FADE; K3 turned back brings RATE back to K2", ok && !TSEL->p[sync] && card_is(1, "RATE|") && card_is(2, "SYNC|"));
+        TSEL->p[fade] = f;
+    }
 }
 
 /* 0.2.25 (owner: the hide rule applies to modulation; docs/MOD_INERT_TABLE.md): the SHAPE depth cards hide with a wave that has no shape input (they move left), and the

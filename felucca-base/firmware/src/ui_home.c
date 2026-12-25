@@ -47,7 +47,7 @@ static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_REL] = {"RELEASE", P_REL, 0},
     [HC_ECHO] = {"DELAY", P_DLY, 0},                      /* (as the FX page) */
     [HC_REV] = {"REVERB", P_REV, 0},
-    [HC_DRV] = {"DRIVE", P_DIST, 0},
+    [HC_DRV] = {"SAT", P_DIST, 0},                        /* (SATURATION on EQ 2/2, 77 px, is wider than its column; DRIVE is an engine's own knob, EDIT 1) */
     [HC_DRFT] = {"DRIFT", P_LD_FLT, 0},                   /* a pad's slow movement: LFO on the cutoff (its name in the AMB set before) */
     [HC_POS] = {"POSITION", P_E1, 0},                     /* WAVE: the place in the table */
     [HC_BRT] = {"BRIGHT", P_E2, 0},                       /* FM6: the modulators' level */
@@ -183,7 +183,9 @@ static void home_val(uint32_t pi, uint32_t c, const int16_t *p, char *v)
 {
     const param_desc_t *d = track_desc(&trk[pi % NSHOWN], HM_CTL[c].id);
     const int32_t x = p[HM_CTL[c].id];
-    h1_fmt(d, x, v);
+    const char *unit;
+    param_format(d, x, v, &unit);                        /* (with its whole unit, Hz and kHz too: the widest, 16.0kHz, is 50 px) */
+    str_cpy(v + str_len(v), unit, 4);
     if (c == HC_BARS && text_w(&AF_S, v) > HM_COLW)      /* (CLARINET does not fit the column: the drawbars' own short word, CLARI) */
         str_cpy(v, d->names[x - d->min], PV_LEN);
 }

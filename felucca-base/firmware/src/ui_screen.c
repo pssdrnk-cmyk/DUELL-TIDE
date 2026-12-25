@@ -31,7 +31,7 @@ static void engine_card(uint32_t c)
  * RANDOM / OCT UP, DUCK's cards with SOURCE OFF, an external clock's TEMPO and TAP, ...) leave no hole: the cards that show take K1, K2, .. in the page's order
  * and the columns after them stay empty; K1..K4 address the n-th card that shows (ui_knob.c edit_param, knob_reset), the stored ids and their order do not move.
  * A page with nothing hidden is drawn as ever (its blank slots where they are). Not on the pages with cards of their own (PARAMETER LOCKS, the action pages, the
- * matrix, FM6's operators, the step page) nor in the QUICK layers, whose group cells sit over fixed knobs (ui_layer.c layer_quick).
+ * matrix, FM6's operators, the step page), nor on LFO 1 and LFO 2, nor in the QUICK layers, whose group cells sit over fixed knobs (ui_layer.c layer_quick).
  * -> n, the page slots K1..Kn show in vis[] */
 static int page_compacts(const page_t *pg)
 {
@@ -39,6 +39,8 @@ static int page_compacts(const page_t *pg)
     if (ui.layer || (pg->scope != SC_TRACK && pg->scope != SC_GLOBAL && pg->scope != SC_ENGINE))
         return 0;
     if (g == GR_EVENTS || g == GR_ENGINE || g == GR_MORPH || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
+        return 0;
+    if (g == GR_LFO && (pg->id[1] == P_LRATE || pg->id[1] == P_L2RATE))   /* LFO 1 / LFO 2: four fixed places: the turn that sets SYNC hides RATE, and SYNC stays under the hand (RATE's place is empty) */
         return 0;
     return !act_cols();
 }
@@ -317,7 +319,13 @@ static void morph_row(void)
     cv_blit(0, MROW_Y);
 }
 #endif
-/* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE */
+/* PARAMETER LOCKS (ui_events.c): ROW STEP PARAM VALUE; at the right of ROW's line the button that acts on the row (+ ADD says it on its own row) */
+static void ev_says(const char *s)
+{
+    k1_after_next = s;
+    k1_after_col = T_MID;
+    k1_after_r = 1;
+}
 static void cols_events(char *val)
 {
     const char *unit;
@@ -328,6 +336,8 @@ static void cols_events(char *val)
     char nm[32];
     const param_desc_t *d;
     if (k == EVK_TOP) {                            /* PLAY: the counts, PLAY ON / OFF (OCT+: CLEAR) */
+        if (motion_count(t))
+            ev_says("[OCT+] CLEAR");
         draw_column(0, "ROW", "ALL", "", VAL(0u), -1, ICON_AUTO);
         fmt_int(val, (int32_t)(motion_count(t) - motion_lock_count(t)));
         draw_column(1, "EVENT", val, "", T_MID, -1, ICON_NONE);
@@ -346,7 +356,7 @@ static void cols_events(char *val)
         return;
     }
     if (k == EVK_QNT) {                            /* QUANTIZE (1.2): the steps with a NUDGE, QNTZ ON / OFF */
-        draw_column(0, "ROW", "ALL", "", VAL(0u), -1, ICON_AUTO);
+        draw_column(0, "ROW", "QUANTIZE", "", VAL(0u), -1, ICON_AUTO);
         fmt_int(val, (int32_t)ev_nudged(t));
         draw_column(1, "NUDGED", val, "", T_MID, -1, ICON_NONE);
         draw_column(2, "", "", "", T_THEME, -1, ICON_NONE);
@@ -360,6 +370,8 @@ static void cols_events(char *val)
         fmt_int(val, (int32_t)r - 1);
         str_cpy(val + str_len(val), "/", 4);
         fmt_int(val + str_len(val), (int32_t)n - 3);
+        if (k != EVK_VEL)                          /* (EDIT puts a VEL back to 96, its row stays) */
+            ev_says("[EDIT] DELETE");
     }
     step = ev_step_of(c);
     id = k == EVK_REC ? MOTION_TID(&motion.event[c & 0xFFu]) : k == EVK_ADD ? ui.ev_id :
@@ -1539,6 +1551,11 @@ static void ui_draw_page(uint32_t counting)
             ui.force = 0;
         }
         draw_head();                                    /* recording remains visible over confirmations */
+        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {   /* (a message has its time here too, then CONFIRM) */
+            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+            ui.msg2[0] = 0;
+            ui.msg_t = 60;
+        }
         return;
     }
     if (name_on()) {                                    /* NAME: a user preset's or a project's (ui_name.c) */
