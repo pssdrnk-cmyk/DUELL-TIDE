@@ -716,8 +716,9 @@ static void test_hold_ghost(void)
 }
 
 /* the ghost chord's notes start in the main loop while the audio interrupt runs the same note code: each note starts with the interrupts off, and what comes in
- * between two of them (the next block; a key; STOP) finds a chord in order */
-static uint32_t gi_n, gi_held[16], gi_do;                /* the places so far, the notes latched at each; what comes in at the place after the second note: 0 a block, 1 a key first, 2 STOP */
+ * between two of them (the next block; a key; STOP) finds a chord in order. STOP comes as the ONE interrupt after the third note: with no block since the first, that note still
+ * waits for its start (voice.c: two new voices a block) */
+static uint32_t gi_n, gi_held[16], gi_do;                /* the places so far, the notes latched at each; what comes in: 0 a block at every place, 1 the same and a key after the second note, 2 STOP */
 static void ghost_irq(void)
 {
     static int32_t out[2 * CTL];
@@ -726,15 +727,28 @@ static void ghost_irq(void)
         gi_held[gi_n++] = held;
     if (held == 2u && gi_do == 1u)
         input_on(&trk[0], 50, 100);
-    if (held == 2u && gi_do == 2u)
+    if (gi_do == 2u) {
+        if (held != 3u)
+            return;
         transport_req = 2u;
+    }
     mix_block(out, CTL);
+}
+static uint32_t gi_waiting(void)                         /* blocks, the main loop's poll after each, until the chord waits out an engine change; -> its notes that wait */
+{
+    static int32_t out[2 * CTL];
+    uint32_t n;
+    for (n = 0; n < 4u && !trk[0].xp_n; n++) {
+        mix_block(out, CTL);
+        tide_ghost_poll();
+    }
+    return TIDE_GH_ON(0) ? trk[0].xp_n : 0u;
 }
 static void test_hold_ghost_irq(void)
 {
     track_t *a = &trk[0], *b = &trk[1];
-    uint32_t i, k, seen;
-    for (k = 0; k < 3u; k++) {
+    uint32_t i, k, seen, wait;
+    for (k = 0; k < 7u; k++) {
         ui_power_on(); frame();
         transport_req = 2u; run(48);
         memset(a->step, 0, sizeof a->step); memset(b->step, 0, sizeof b->step);
@@ -744,13 +758,13 @@ static void test_hold_ghost_irq(void)
         tide_gh = 0;
         tide_style_apply(STY_DUB);
         morph_musical = 1; morph.cfg = (uint8_t)(morph.cfg & ~MC_PIT);
-        glide_launch(1u, 3u, 0u);
+        glide_launch(1u, k < 4u ? 3u : 2u, k < 4u ? 0u : 1u);   /* (4 to 6: the trip moves part 2 alone; a load on a part it moves ends it) */
         for (i = 0; i < 200u && !(glide_tide_on() && song.playing); i++)
             run(16);
         run(160);
         a->p[P_AHOLD] = 2;
         gi_n = 0; gi_do = k;
-        at_guard = ghost_irq;
+        at_guard = k < 3u ? ghost_irq : 0;
         tide_ghost_poll();
         at_guard = 0;
         for (i = 0, seen = 0; i < gi_n; i++)
@@ -759,6 +773,24 @@ static void test_hold_ghost_irq(void)
             if ((seen & 0xFu) != 0xFu)
                 printf("  %u places with the interrupts let in, the notes latched there %x (a bit each)\n", gi_n, seen);
             CHECK("hold ghost, the interrupt in between: locked out for one note at a time (0, 1, 2, 3 notes latched as each lock is taken)", (seen & 0xFu) == 0xFu);
+        }
+        wait = 0;
+        if (k == 3u)
+            transport_req = 2u;                          /* (the very next block) */
+        if (k > 3u) {                                    /* another engine's sound under the chord: its notes wait out the fade (voice.c xp_note) */
+            run(480);
+            set_engine_of(a, a->engine == ENGI_FM6 ? 0 : ENGI_FM6);
+            panic_req |= 1u;
+            a->p[P_VOICE] = V_POLY; a->p[P_AHOLD] = 2; a->p[P_AMODE] = 0; a->p[P_CHRD] = 7;
+            wait = gi_waiting();
+            if (wait != 4u)
+                printf("  another engine loaded: %u notes of the chord wait out the fade\n", wait);
+            if (k == 4u)
+                transport_req = 2u;
+            else if (k == 5u)
+                input_on(a, 50, 100);
+            else
+                tide_ghost_poll();                       /* (no voice sounds yet: this pass takes the chord back, a later one starts it again) */
         }
         run(160);
         if (!k)
@@ -771,7 +803,21 @@ static void test_hold_ghost_irq(void)
             CHECK("hold ghost, a key in between:   let go, it stays latched", !a->arp_phys && a->nheld == 1u && gated(a, 200u) == 1u);
         }
         if (k == 2u)
-            CHECK("hold ghost, STOP in between: silent, nothing latched", !song.playing && !TIDE_GH_ON(0) && !a->nheld && !a->arp_phys && gated(a, 200u) == 0u);
+            CHECK("hold ghost, STOP after the third note, which still waits for its start: silent, nothing latched", (seen & 8u) && !song.playing && !TIDE_GH_ON(0) && !a->nheld && !a->arp_phys &&
+                  gated(a, 200u) == 0u);
+        if (k == 3u)
+            CHECK("hold ghost, STOP in the block after the chord's start: silent, nothing latched", !song.playing && !TIDE_GH_ON(0) && !a->nheld && !a->arp_phys && gated(a, 200u) == 0u);
+        if (k == 4u)
+            CHECK("hold ghost, another engine loaded, STOP while the chord waits out the fade: silent, nothing latched", wait == 4u && !song.playing && !TIDE_GH_ON(0) && !a->nheld && gated(a, 200u) == 0u);
+        if (k == 5u) {
+            CHECK("hold ghost, another engine loaded, a key while the chord waits out the fade: the key's note alone", wait == 4u && !TIDE_GH_ON(0) && a->nheld == 1u && gated(a, 200u) == 1u && gated(a, 50u) == 1u);
+            input_off(a, 50);
+        }
+        if (k == 6u) {
+            CHECK("hold ghost, another engine loaded, two passes of the main loop within the fade: the chord that sounds is the ghost's", wait == 4u && TIDE_GH_ON(0) && a->nheld == 4u && gated(a, 200u) == 4u);
+            transport_req = 2u; run(160);
+            CHECK("hold ghost, another engine loaded, two passes of the main loop within the fade:   STOP ends it", !song.playing && !a->nheld && gated(a, 200u) == 0u);
+        }
         transport_req = 2u; run(500);
         gl.on = gl.armed = 0;
     }

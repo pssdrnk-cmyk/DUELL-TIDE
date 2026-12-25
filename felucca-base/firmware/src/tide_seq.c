@@ -107,8 +107,9 @@ static void tide_gh_end(track_t *t, uint32_t p)          /* the part's gated voi
     for (i = 0; i < NVOICE; i++)
         if (t->v[i].active && t->v[i].gate)
             trk_note_off(t, t->v[i].note);
-    if (hold_all_keys(t))
-        t->nheld = 0;
+    if (hold_all_keys(t))                                /* (and those of its notes that still wait: for the start limit's next block, or an engine change's fade; voice.c vs_q, xp_note) */
+        while (t->nheld)
+            trk_note_off(t, t->held[--t->nheld]);
     tide_gh &= (uint8_t)~(1u << p);
 }
 static void tide_ghost_real(track_t *t)                  /* input_on: a real note is about to start on t */
