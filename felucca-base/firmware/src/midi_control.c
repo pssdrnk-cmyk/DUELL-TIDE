@@ -384,7 +384,7 @@ static int midi_track_held(uint32_t track)
     if (midi_owners[track])
         return 1;
     for (k = 0; k < 27u; k++)
-        if ((fm1_in.notes & (1u << k)) && kb_trk[k] == track)
+        if ((fm1_in.notes & (1u << k)) && (kb_trk[k] == track || (track == 1u && kb_chn2[k])))   /* (LAYER: part 2's copy of the key) */
             return 1;
     return 0;
 }

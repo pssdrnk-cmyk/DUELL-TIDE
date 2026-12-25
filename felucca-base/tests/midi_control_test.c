@@ -1251,6 +1251,13 @@ static int layer_load_test(void)
     bad += check("LAYER with SPLIT, bass notes on part 1 alone: part 2's arp still counts its two keys", trk[1].nheld == 2u && trk[1].arp_phys == 2u);
     queued(0x80, 72, 0, 1); queued(0x80, 74, 0, 1);
     bad += check("  .. and none after their note-offs", !trk[1].nheld && !trk[1].arp_phys && owners_clear());
+    /* All Notes Off ends MIDI's notes, not part 2's copy of a key still down */
+    for (i = 0; i < 2u; i++) {
+        layer_on(0); mix_split = 0; queued(0x90, 72, 100, 1); if (i) load_part1(); fm1_in.notes = 1u << 7; events_block(CTL); local = kb_note[7]; queued(0xB0, 123, 0, 1);
+        bad += check(i ? "LAYER, a load on part 1, a key down, All Notes Off: the key sounds on on both parts" : "LAYER, a key down, All Notes Off: the key sounds on on both parts",
+                     gate_note(&trk[0], local) && gate_note(&trk[1], local) && !gate_note(&trk[1], 72) && owners_clear());
+        fm1_in.notes = 0; events_block(CTL);
+    }
     mix_split = 0;
     /* ARP KEEPS RUNNING on part 2, a new sound on both: the kept arp still hears the note-off */
     layer_on(1); trk[0].p[P_AMODE] = 0; mods_keep = MODK_ARP; events_block(CTL); queued(0x90, 60, 100, 1); panic_req |= 3u; panic_keep |= 3u; events_block(CTL); ok = trk[1].nheld == 1u; queued(0x80, 60, 0, 1);
