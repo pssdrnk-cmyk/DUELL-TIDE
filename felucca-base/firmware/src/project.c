@@ -9,7 +9,7 @@
  * only (NPART = 2: no hidden parts 3 and 4, no song chain block). From byte 0: the magic, the size, the 27 globals (int16), the selected part (62), NPART (63),
  * PROJ_PHYS (64), BASS MONO (65: 0 OFF, 1..11 the corner), P_COUNT (66), the revision PROJ_REV (67); from byte 68 per part its P_COUNT values (+64, a byte
  * each), then nx and nx extension slots (+64) and ne and ne hand-set B edits (wide id, value + 64; revision 6), engine, preset and 64 steps of 9 bytes (notes with the NUDGE in bit 7, time / count / flags, velocity with RATCH bit 0, two
- * reserved bytes written 0 and ignored, chance with RATCH bit 1); then the motion (388 bytes: 128 records), the parts' FM6 patches
+ * bytes only step 1 uses (its first: the part's saved sound, proj_trk_t.own; its second, part 1's only: the multi, project_t.mu; the others written 0 and ignored), chance with RATCH bit 1); then the motion (388 bytes: 128 records), the parts' FM6 patches
  * (PROJ_FM6_OFF, NPART x 128 just before the name), the 12-byte name and the FNV-1a hash. 68 + 2 x (127 + 2 + 576) + 388 = 1866 of the 3568
  * bytes before the patches (the _Static_assert at proj_pack keeps it inside).
  *
@@ -41,6 +41,7 @@ typedef struct {
     uint8_t parts;                             /* NPART (always; a stored project that says another number is refused) */
     uint8_t phys;                              /* PROJ_PHYS (always) */
     uint8_t bm;                                /* byte 65: BASS MONO, 0 OFF .. BM_N (core.h G_BM); a larger byte reads OFF */
+    uint8_t mu;                                /* the multi the music came from (proj_mu_get below), 0 none: stored in part 1's step 1, its second reserved byte (a firmware before 1.4.0-b25 writes 0 there and skips it). Only autosave_boot reads it */
     proj_trk_t t[NTRK];
     uint8_t xe_n[NSHOWN];                      /* each shown part's hand-set B edits (up_xb.h): their number .. */
     xb_edit_t xe[NSHOWN][XB_MAX];              /* .. and the edits (project_capture fills them from the morph; project_restore_runtime hands them back) */
@@ -153,7 +154,7 @@ static int proj_pack(project_store_t *out, const project_t *q)
                                                          * velocity 0..127, accents */
             b[pos++] = (uint8_t)(s->n | s->time << 3 | (s->flags & 3u) << 5);   /* only on hits */
             b[pos++] = (uint8_t)((s->vel > 127u ? 127u : s->vel) | (r & 1u) << 7);
-            b[pos++] = i ? 0 : q->t[t].own; b[pos++] = 0;   /* (two reserved bytes, written 0; step 1's first one is the part's own; an earlier build ignores it) */
+            b[pos++] = i ? 0 : q->t[t].own; b[pos++] = i || t ? 0 : q->mu;   /* (two reserved bytes, written 0; step 1's first one is the part's own, part 1's second one the multi; an earlier build ignores them) */
             b[pos++] = (uint8_t)(s->probability | (r >> 1) << 7);
         }
     }
@@ -251,6 +252,7 @@ static int proj_unpack(project_t *q, const uint8_t *b, uint32_t st)
             s->n = meta & 7u; s->time = (meta >> 3) & 3u; s->flags = (meta >> 5) & 3u;
             s->vel = b[pos] & 127u; meta |= (b[pos++] & 128u) << 1;      /* (RATCH bit 0 at bit 8 of meta) */
             if (!i) q->t[t].own = b[pos];
+            if (!i && !t) q->mu = b[pos + 1u];
             pos += 2u;                                  /* (the reserved bytes) */
             s->probability = b[pos] & 127u; meta |= (b[pos++] & 128u) << 2;   /* (bit 1 at bit 9) */
             if ((meta & 255u) > 127u || s->n > 4u || s->time > ST_REST || s->probability > 101u) return 0;
@@ -286,7 +288,7 @@ static char proj_name[PROJ_NAME_LEN + 1u]    /* the name of the music as it is n
     __attribute__((section(".pool")));       /* runtime restore); "" = none. A save takes it unless one is given */
 #define PROJ_NO_SLOT 0xFFu
 static uint8_t proj_cur = PROJ_NO_SLOT;      /* DUELL: the MULTI (0..MU_SHOWN - 1) the music was loaded from or last saved to (a rename
-                                              * of it renames the music too); PROJ_NO_SLOT none (the editor's restore) */
+                                              * of it renames the music too; the autosave keeps it: proj_mu_get); PROJ_NO_SLOT none (the editor's restore) */
 static union {                               /* serialized main-loop work; no retained expansion */
     project_store_t s;
     uint8_t raw[3840];                         /* (the staging of a backup object, up to a storage object: editor_backup.c) */
@@ -329,6 +331,7 @@ static void proj_bound(project_t *q)
 }
 
 _Static_assert(PROJ_BV_MAX == MBV_MAX, "project.c PROJ_BV_MAX: morph.c MBV_MAX");
+static uint32_t proj_mu_get(void);
 static void project_capture(project_t *p)
 {
     uint32_t i;
@@ -341,6 +344,7 @@ static void project_capture(project_t *p)
     p->sel = song.sel;
     p->parts = NPART;
     p->phys = PROJ_PHYS;
+    p->mu = (uint8_t)proj_mu_get();
     p->bm = 0;                                          /* (byte 65: BASS MONO is a unit setting (ui.c ms_sync): written 0, not read) */
     for (i = 0; i < NTRK; i++) {
         motion_swap_own(&trk[i]);                       /* (the sound's own values, not the ones a lock or an event sounds now: the values, the slots and End B) */
@@ -371,6 +375,53 @@ static void project_capture(project_t *p)
 }
 
 #include "multi.c"                              /* DUELL: SAVE > MULTI, the multis */
+
+/* project_t.mu, what the autosave keeps of the multi loaded: 0 none (and every record of a firmware before 1.4.0-b25), else the multi's number, 1..MU_SHOWN, as long as the player
+ * left its marks alone. What he changed is in the same byte: bits 6 and 7, part 1 / part 2 plays a pattern of PATTERNS since (ui.c pat_load: its pattern and level marks are off);
+ * and a built-in drone multi (MU_DRONE) with its STYLE turned by hand is PMU_HAND + 2 x that STYLE + (0 M25, 1 M26) instead of its number. A single row changed by hand (STYLE
+ * CUSTOM) under a drone multi has no value of its own: it is stored as the number, so DRONE's rows come back */
+#define PMU_HAND 32u
+#define PMU_NSTY 5u                             /* the STYLEs before DRONE (tide_ui.c STY_*) */
+_Static_assert(MU_SHOWN < PMU_HAND && PMU_HAND + 2u * PMU_NSTY <= 64u && MU_DRONE(MU_SLOTS - 2u) && MU_DRONE(MU_SLOTS - 1u) && !MU_DRONE(MU_SLOTS) && !MU_DRONE(MU_SLOTS - 3u), "project_t.mu: 6 bits");
+static uint32_t proj_mu_get(void)
+{
+    uint32_t k = proj_cur, m, pi;
+    if (k >= MU_SHOWN)
+        return 0;
+    m = k + 1u;
+#ifdef STY_N                                    /* (tide_ui.c; some host tests are built without it) */
+    _Static_assert(STY_DRONE == PMU_NSTY, "project_t.mu: a STYLE");
+    if (MU_DRONE(k) && tide_drone_on && tide_style < STY_DRONE)
+        m = PMU_HAND + 2u * tide_style + (k - (MU_SLOTS - 2u));
+#endif
+    for (pi = 0; pi < NSHOWN; pi++)
+        if (!pat_from[pi] || (project_factory(k) && !tide_mu[pi]))
+            m |= 64u << pi;
+    return m;
+}
+/* .. and back, at power-on, the music restored: the state a LOAD of that multi leaves around the music, with what the player changed of it. The multi may be another one by now (its
+ * place saved over, an editor's restore, another firmware's factory multis): only with the name the music has is it still that multi, else the music has no number */
+static void proj_mu_put(uint32_t m)
+{
+    uint32_t c = m & 63u, k = c < PMU_HAND ? c - 1u : MU_SLOTS - 2u + (c & 1u), pi;
+    if (k >= MU_SHOWN || c >= PMU_HAND + 2u * PMU_NSTY || !project_used(k) || !str_eq(mu_names[k], proj_name))
+        return;
+    proj_cur = (uint8_t)k;
+    song.g[G_SLOT] = (int16_t)(k + 1u);         /* (the MULTIS page's pick: SAVE offers its place) */
+    pat_from_set(k + 1u);
+    for (pi = 0; pi < NSHOWN; pi++)
+        if (m >> (6u + pi) & 1u)
+            pat_from[pi] = 0;
+        else if (project_factory(k))
+            tide_mu[pi] = (uint8_t)(df_of(k) + 1u);
+#ifdef STY_N
+    if (c >= PMU_HAND) {
+        tide_settings();                        /* (the settings' STYLE is kept, DRONE's rows are set: tide_drone) */
+        if (tide_drone_on)
+            tide_style_apply((c - PMU_HAND) >> 1);
+    }
+#endif
+}
 
 static int project_restore_runtime(const project_t *input)
 {
@@ -621,8 +672,8 @@ static void settings_save(void)
  * (OBJ_AUTOSAVE, A/B at 0xE5000 / 0xE6000, never one of the four project slots), and put back at power-on
  * (autosave_boot) with MENU > SYSTEM > RESTORE LAST ON (the default). Flash wear: a 4 KiB erase per write, the two
  * sectors taking turns, so a write only when
- *   - something a project holds changed since the last one (autosave_sig: a hash of those values, no copy; not the
- *     selected track, nor the PROJECT page's own controls),
+ *   - something a project holds changed since the last one (autosave_sig: a hash of those values, no copy, the multi's
+ *     number with them; not the selected track, nor the PROJECT page's own controls),
  *   - and it has stayed the same for AS_IDLE_MS (10 s) with the transport stopped, no key or button down, no voice
  *     sounding and no editor transfer (a backup or a sample: autosave_hold); an erase stops the audio for its
  *     ~40 ms, as every save does, so it never happens while anything plays,
@@ -677,6 +728,7 @@ static uint32_t autosave_sig(void)
             h = as_mix(h, &song.g[i], sizeof song.g[i]);
     h = as_mix(h, &motion, sizeof motion);
     h = as_mix(h, &(uint32_t){morph_sig()}, 4u);        /* (End B's roll and the values set by hand are part of the music) */
+    h = as_mix(h, &(uint32_t){proj_mu_get()}, 4u);      /* (another multi may hold the same music) */
     return as_mix(h, proj_name, sizeof proj_name);
 }
 
@@ -732,7 +784,7 @@ static void autosave_poll(void)
  * before) and RESTORE LAST is ON; an autosave that does not load (none, torn, damaged, another format) is ignored.
  * A part never starts muted (MUTE is a part's setting, kept in multis and the autosave while editing, but
  * power-on is audible, see boot_unmute); a restored autosave is cleared of it, a later multi LOAD keeps its stored mute.
- * The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
+ * The multi it came from is loaded as before (proj_mu_put). The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
 static void boot_unmute(void)                     /* power-on is audible: no part starts muted */
 {
     uint32_t k;
@@ -744,16 +796,23 @@ static int autosave_boot(int allowed)
 {
     int rc = 0;
 #if FELUCCA_FLASH
+#ifdef STY_N                                         /* (ui_knob.c and tide_ui.c; some host tests are built without them) */
+    morph_settings();                                /* the MORPH's settings bytes first, on every start: their first read rolls End B (ui_knob.c). In the main loop it would roll over
+                                                      * the one restored here, or, with nothing restored, count as a change: the power-on sounds written over the music stored */
+#endif
     if (flash_ok && allowed && !(ui_prefs & PREF_RESTORE_OFF)) {
         int n;
+        uint32_t mu;
         proj_wire_gen++;
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
             proj_bound(&proj_scratch);
+            mu = proj_scratch.mu;
             if (!project_restore_runtime(&proj_scratch)) {
                 ui_message("RESTORED");
                 rc = 1;
                 boot_unmute();
+                proj_mu_put(mu);
             }
         }
     }

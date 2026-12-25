@@ -789,7 +789,7 @@ static BENCH_FN void bench_extras_back(void)
     if (tide_drone_on) {                               /* (a built-in drone multi (M25, M26) had TIDE on STYLE DRONE: the rows it kept come back, as when another multi is loaded; a reset leaves no multi, and a drone multi loaded next
                                                         * then plays DRONE again, not as the one before it left things: a drone played another WASH after one multi than after another: the note cap, the repeat check) */
         tide_rows_set(tide_drone_keep);
-        tide_style = tide_drone_keep[8];
+        tide_style = tide_drone_keep[STY_N];
         tide_drone_on = 0;
     }
     morph_wlvl = bench_xk.wash;                        /* (TIDE: WASH as the session began; GLIDE stopped; the forced valley off, the stage timers cleared: `tide` words) */

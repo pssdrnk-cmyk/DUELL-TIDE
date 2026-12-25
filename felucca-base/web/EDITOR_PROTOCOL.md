@@ -133,7 +133,9 @@ MIDI LEARN mark; DUELL 0.2.14 reads none of them) loaded, up to 0.2.13, with eve
 DUELL parameter. A DIGITAL sound in such a store still converts with its OP ENV values (read before the reset).
 User presets DUELL writes are version 6 (7 with a drum grid); `UP_PUT` records are taken as DUELL's layout.
 Projects are FUN11 (`46 55 4E 42`, "FUNB", 3840 bytes): FUN10's layout with only parts A and B (tracks 1..2) stored,
-their FM6 patches at 3824 − 2 × 128 (memory trim 1: revision 6 has no song chain block and no tracks 3..4 at all; older revisions are refused). (Up to 0.2.13 FUN10 and older loaded, then as above, tracks 3..4
+their FM6 patches at 3824 − 2 × 128 (memory trim 1: revision 6 has no song chain block and no tracks 3..4 at all; older revisions are refused). The two reserved bytes of a step are 0, but for
+step 1: its first holds the part's saved sound, and part 1's second the multi the music came from (0 none; `project.c proj_mu_get`). Only the unit's own power-on reads that second one: a
+`BACKUP_PUT` of id 0 takes the music without a multi, whatever the byte says. (Up to 0.2.13 FUN10 and older loaded, then as above, tracks 3..4
 not kept; 0.2.14 refuses them.) Firmware before DUELL step 3 (and Felucca) refuses a FUN11. Byte 67 of a FUN11 (0 until DUELL 0.2.13) is 1 since 0.2.14: CRUSH's BITS (INS A) is the new curve; a 0 there (and every FUN10 and older) holds the old one, which 0.2.13 and before converted on load and 0.2.14 refuses.
 
 ## Framing

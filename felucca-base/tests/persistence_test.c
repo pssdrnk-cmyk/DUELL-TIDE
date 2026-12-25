@@ -594,6 +594,56 @@ static int lock_autosave_test(void)
     motion_clear(t);
     return bad;
 }
+/* the multi's number in the autosave (project.c proj_mu_get, one spare byte of the record): the writes and erases it costs, its place, a record without it */
+static uint32_t mu_byte_at(const uint8_t *b) { return 68u + P_COUNT + 1u + NX + 1u + b[68u + P_COUNT + 1u + NX] + 2u + 7u; }   /* (part 1's step 1, the second of its two reserved bytes) */
+static int multi_autosave_test(void)
+{
+    static project_store_t was, now;
+    int bad = 0, ok;
+    uint32_t at, i, d, w, e, sum;
+    memset(nor + 0xE5000u, 0xFF, 0x2000u);
+    as_power_on();
+    multi_boot();
+    proj_cur = PROJ_NO_SLOT;
+    ok = autosave_boot(1) == 0;
+    project_load(4u);
+    e = as_erases;
+    as_run(300000u);
+    ok &= as.writes == 1u && as_erases == e + 1u && st_load(OBJ_AUTOSAVE, &was, sizeof was) == (int)sizeof was;
+    at = mu_byte_at(was.raw);
+    bad += check("autosave: a multi loaded (M05): one write, one erase; the number is in the record's spare byte", ok && was.raw[at] == 5u);
+    proj_cur = PROJ_NO_SLOT;                             /* (the same music without the number: every other byte of the record is the same) */
+    proj_wire_gen++;
+    project_capture(&proj_scratch);
+    ok = proj_pack(&now, &proj_scratch);
+    for (i = d = 0; i < sizeof now.raw - 4u; i++)
+        d += now.raw[i] != was.raw[i];
+    bad += check("  .. and nothing else of the record is another one for it", ok && d == 1u && !now.raw[at]);
+    as_power_on();
+    proj_cur = PROJ_NO_SLOT;
+    w = as_erases;
+    ok = autosave_boot(1) == 1 && proj_cur == 4u && song.g[G_SLOT] == 5 && pat_from[0] == 5u && pat_from[1] == 5u && str_eq(proj_name, MULTI_NAME[4]);
+    as_run(600000u);
+    bad += check("  .. power-on: M05 is the multi loaded again; 10 min unchanged: no write, no erase", ok && !as.writes && as_erases == w);
+    project_load(4u);
+    as_run(600000u);
+    bad += check("  .. M05 loaded again: no write", !as.writes && as_erases == w);
+    was.raw[at] = 0;                                     /* the record as a firmware without the number writes it */
+    sum = proj_hash(was.raw, sizeof was.raw - 4u);
+    memcpy(was.raw + sizeof was.raw - 4u, &sum, 4);
+    ok = st_save(OBJ_AUTOSAVE, &was, sizeof was) == 0;
+    as_power_on();
+    proj_cur = PROJ_NO_SLOT;
+    w = as_erases;
+    ok &= autosave_boot(1) == 1 && proj_cur == PROJ_NO_SLOT && str_eq(proj_name, MULTI_NAME[4]) && !pat_from[0];
+    as_run(600000u);
+    bad += check("autosave: a record without the number (an older firmware's): the music and its name, no multi; no write", ok && !as.writes && as_erases == w);
+    project_load(4u);                                    /* (the same music, and now it has a number) */
+    as_run(600000u);
+    ok = as.writes == 1u && as_erases == w + 1u && st_load(OBJ_AUTOSAVE, &now, sizeof now) == (int)sizeof now;
+    bad += check("  .. then M05 loaded: one write, one erase; the number is in the record", ok && now.raw[at] == 5u);
+    return bad;
+}
 int main(void)
 {
     int bad = 0, ok;
@@ -795,6 +845,7 @@ int main(void)
     bad += check("PLAY consumed before the settings snapshot defers the write",
                   irq_races == 1u && song.playing && !transport_req && persist_pending && erases == before);
     bad += autosave_test();
+    bad += multi_autosave_test();
     bad += lock_autosave_test();
     bad += editb_power_test();
     bad += defaults_0214_test();
