@@ -50,17 +50,17 @@ static __attribute__((noinline)) void chain_f1(const engine_t *e, track_t *t, vo
     v->uft = UF_BYP;
 }
 
-/* the real amp ramp on a unity-level sample: NOISE's make-up puts the raw block above 65536 (its shift 2^sh is put back after the engine's own ramp, eng_noise.c), which mulq15's int32 product cannot take; mulq16 can */
+/* the real amp ramp on a unity-level sample: NOISE's make-up can put the raw block above 65536 (its shift 2^sh is put back after the engine's own ramp, eng_noise.c), which mulq15's int32 product cannot take: the 64-bit product takes every sample */
 static inline int32_t chain_amp(int32_t x, int32_t a)
 {
-    return x > 65535 || x < -65535 ? mulq16(x, (uint32_t)a << 1) : mulq15(x, a);
+    return mulsh(x, a, 15);
 }
 
-/* the block tmp (CTL samples) through the real amp ramp, added to dst: chain_amp(tmp[i], amp_at(m, i)) with the ramp as one running sum (dsp.c amp_at: towards zero, so a falling ramp starts
- * CTL - 1 higher) */
+/* the block tmp (CTL samples) through the real amp ramp, added to dst: chain_amp(tmp[i], amp_at(m, i)) with the ramp as one running sum (dsp.c AMP_RUN) */
 static inline __attribute__((always_inline)) void chain_out(int32_t *dst, const int32_t *tmp, const vmod_t *m)
 {
-    int32_t d = m->amp1 - m->amp0, a = m->amp0 * CTL + ((d >> 31) & (CTL - 1)), *e = dst + CTL;
+    int32_t *e = dst + CTL;
+    AMP_RUN(m, a, d);
     do {
         *dst++ += chain_amp(*tmp++, a >> CTL_LOG2);
         UF_KEEP(dst);

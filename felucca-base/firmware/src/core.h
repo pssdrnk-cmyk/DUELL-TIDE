@@ -419,8 +419,8 @@ typedef struct {                 /* an LFO's state (voice.c lfo_tick): track_t's
 /* DUELL MORPH (morph.c, SPEC 3.3): the cross-fade of a choice that differs between the morph's two ends. While a part's block
  * renders (fx.c mix_block: morph_begin .. morph_end) t->p holds the choice of one end (value a) and mxf the other (b) with its
  * weight w (Q15, 1..32767; 0 = no fade, the code path unchanged). Readers: the LFO waves (voice.c lfo_tick), ANALOG's
- * WAVE 0..4 and filter TYPE (eng_analog.c analog_render_m),
- * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it */
+ * WAVE 0..4 (eng_analog.c analog_osc),
+ * WHEEL's REG (eng_wheel.c). mxf.on = 0: every reader skips it. MX_FTYPE is a reserved index: nothing sets it */
 enum { MX_LWAVE, MX_L2WAVE, MX_FTYPE, MX_SLOPE, MX_E0, MX_N = MX_E0 + 8 };   /* MX_E0 + k: P_E0 + k of the part's engine; MX_SLOPE: the multimode filter's SLOPE */
 typedef struct {
     uint8_t on;                  /* some w below is not 0 */

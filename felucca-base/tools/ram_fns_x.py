@@ -19,7 +19,7 @@ ENGINES = {
              "px_string_excite", "px_symp_run", "px_symp_block", "px_modal_exciter", "px_exp2",
              "phys_symp_pitches", "px_sin", "px_modal_q", "px_atan2t", "px_atan",
              "px_mode_set", "px_modes_due", "px_modes_done", "px_fasttan"],   # (b27: a mode's coefficients, worked out when something moved)
-    "ANALOG": ["analog_render", "an_drive", "acid_level", "analog_render_m", "analog_render_x", "atg_analog", "atg_osc_b"],
+    "ANALOG": ["analog_render", "an_drive", "acid_level", "analog_osc", "an_osc", "analog_render_x", "atg_analog", "atg_osc_b"],
     "NOISE": ["noise_render", "noise_inc", "noise_mk"],   # (b22: noise_mk, the make-up by mode, once a block: range Z has no room for it)
     "GROUND": ["ground_block"],                   # (b22: once a block, from range Z, which has no room for it any more; it calls div_samples there)
     # (b22: ATMOS, eng_atmos.c: the frame once a block, its helpers, and one function a scene; they call pitch_inc, div_samples, lchaos_step and memset in RAM)
