@@ -193,7 +193,7 @@ export function modulesWhy(menu, id, part = null) {
   for (const mid of [29, 30, 31]) if (MOD_IDS[mid].includes(id) && modOff(menu, mid)) return mid === 29 ? "MODULES SEQ" : mid === 30 ? "MODULES SENDS" : "MODULES PART FX";
   return null;
 }
-// ---- the knob mark: the number the unit draws beside a card. On a parameter page the cards a selection hides leave no hole (ui_draw.c page_cards): K1..K4 are the n-th card that
+// ---- the knob mark: the number the unit draws beside a card. On a parameter page the cards a selection hides leave no hole (ui_screen.c page_cards): K1..K4 are the n-th card that
 // shows. ref: a part parameter id, or XW_BASE + k for extension slot k. unitHides is the unit's card_hidden_vp (not the editor's own hide rule, voiceWhy, which hides more): true / false,
 // or "mode" where it hangs on the output MODE (DUEL draws no PAN, no SPREAD), which the editor cannot read
 const PRIO = 42, DETUNE = 44, SPRD = 95, CHRD = 81;   // (core.h ids layout.json's ID does not list; PAN is ID.P_PAN)

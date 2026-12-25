@@ -261,7 +261,7 @@ static int strum_midi_hold(void)
         char val[PV_LEN];
         const char *u;
         param_format(&XTP[X_STRUM], 25, val, &u);
-        bad += check("  the card: '25' 'ms' (0 says OFF: ui_draw.c)", str_eq(val, "25") && str_eq(u, "ms"));
+        bad += check("  the card: '25' 'ms' (0 says OFF: ui_screen.c)", str_eq(val, "25") && str_eq(u, "ms"));
     }
     /* LAYER: each part its own STRUM */
     duell_mode_force(DM_LAYER); blk(2);

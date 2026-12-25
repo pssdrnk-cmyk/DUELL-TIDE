@@ -161,7 +161,7 @@ typedef struct {
     X("DRFT", ICON_SWEEP) /* NOISE (COLR, DENS, CRSH: above) */ \
     X("MLVL", ICON_MOD) X("MRAT", ICON_RATIO) X("MEG", ICON_DECAY) X("VMOD", ICON_ACCENT) X("DTUN", ICON_DETUNE) \
     X("SLOT", ICON_LOAD) /* FM6 (ALG, FB: above) */ \
-    /* fixed columns drawn by ui_draw.c (STEP page, preset browser) */ \
+    /* fixed columns drawn by ui_screen.c (STEP page, preset browser) */ \
     X("NOTE", ICON_PITCH) X("STEP", ICON_STEPS) X("FLAG", ICON_ACCENT) X("ACC", ICON_ACCENT) \
     X("RLS", ICON_RELEASE) X("DEPTH", ICON_MIX) /* (DUCK, INSERT's DEPTH) */ \
     X("KTRK", ICON_KEYTRACK) X("MKTRK", ICON_KEYTRACK) X("ENV 2", ICON_ENV) X("LFO 1", ICON_LFO_WAVE)

@@ -524,7 +524,7 @@ async function linked() {
 }
 
 // ---- the editor follows the unit
-// the knob marks are the unit's (ui_draw.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
+// the knob marks are the unit's (ui_screen.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
 // the unit's MODE (which the editor cannot read) is not drawn
 async function follow() {
   const { launch, CHROME } = await import("./cdp.mjs");

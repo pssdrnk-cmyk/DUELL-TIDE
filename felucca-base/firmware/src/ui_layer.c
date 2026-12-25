@@ -102,7 +102,7 @@ static const page_t *ly_page(uint32_t l)
     return &ly_qp;
 }
 static int ly_two(void) { return twin_on(TSEL) && !XV(TSEL, X_LINK) && TSEL->p[P_TWTYPE] != TT_COMB; }   /* QUICK EDIT shows both filters' cutoffs and resonances (ly_page) */
-/* the name a QUICK card shows where the generic one does not say which filter: QUICK EDIT with both filters on (ui_draw.c draw_columns), MULTI CUTOFF / MULTI RES / TWIN CUTOFF / TWIN RES in
+/* the name a QUICK card shows where the generic one does not say which filter: QUICK EDIT with both filters on (ui_screen.c draw_columns), MULTI CUTOFF / MULTI RES / TWIN CUTOFF / TWIN RES in
  * two lines (the group cells above say MULTI FILTER and TWIN FILTER; the page keeps its name); QUICK LFO's K2 and K4 (each LFO's cutoff depth) MULTI CUTOFF; 0: the card's own */
 static const char *quick_label(const page_t *pg, uint32_t s)
 {
@@ -855,7 +855,7 @@ static void layer_glo(void)
         }
     }
 }
-/* Item 120: the four QUICK EDIT layers are template 1 (grid_on 1: ui_draw.c ui_draw_page `want`): the picture card (76 rows) holds one line a group, the numbers of the group's knobs in dots and its name; the four cards are
+/* Item 120: the four QUICK EDIT layers are template 1 (grid_on 1: ui_screen.c ui_draw_page `want`): the picture card (76 rows) holds one line a group, the numbers of the group's knobs in dots and its name; the four cards are
  * template 1's. QUICK SEQ is an area page (grid_on 16: the tools' box grid, layer_seq), QUICK REC four cells (grid_on 14, layer_cards).
  * the QUICK EDIT layers' panel: a cell over each group of their cards, its name (M) on its middle, so the cards that share
  * a label (LFO 1's FLT and LFO 2's) are told apart: QUICK FILTER: FILTER (K1..K3), AMP (K4); QUICK LFO: LFO 1, LFO 2; QUICK ENV: AMP ENV,

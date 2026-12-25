@@ -11,7 +11,7 @@ a 240 x 240 coverage mask at 1x: the vector paths directly at the target scale (
 supersampled grid (Lanczos up, box down). The mask is cropped to its ink box, quantised to 4 bits (0 .. 15 -> x 17) and
 stored as a byte-run list: byte = value << 4 | (run - 1), runs of 1 .. 16 pixels, row after row from the top-left of the box.
 In SPL_LOGO only, 0x0f plus the following byte skips 16..271 transparent pixels; SPL_WORD keeps the original format.
-Only small Pillow is needed (no SVG library). The firmware (ui_draw.c splash_frame) blends T_TEXT by the coverage.
+Only small Pillow is needed (no SVG library). The firmware (ui_screen.c splash_frame) blends T_TEXT by the coverage.
 """
 import argparse, base64, io, math, re, sys
 import xml.etree.ElementTree as ET

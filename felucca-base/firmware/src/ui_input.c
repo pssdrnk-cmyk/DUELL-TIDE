@@ -495,7 +495,7 @@ static int live_rec_sel(void)
     return ((song.rec >> song.sel) & 1u) && (song.playing || transport_req == 1u || seq_counting() || ((rec_wait >> song.sel) & 1u));
 }
 
-/* the OCT- / OCT+ dialog (ui_draw.c draws it); trk: the track or the slot it is about */
+/* the OCT- / OCT+ dialog (ui_screen.c draws it); trk: the track or the slot it is about */
 static void confirm_open(uint32_t kind, uint32_t trk)
 {
     ui.confirm = (uint8_t)kind;
@@ -1297,7 +1297,7 @@ static void edit_param(uint32_t slot, int32_t steps)
         return;
     }
     uint32_t knob = slot;                                 /* (the knob turned; slot: the page's card it addresses) */
-    if (page_compacts(pg)) {                              /* the cards that show moved left: knob k is the k-th of them (ui_draw.c page_cards) */
+    if (page_compacts(pg)) {                              /* the cards that show moved left: knob k is the k-th of them (ui_screen.c page_cards) */
         slot = knob_slot(pg, slot);
         if (slot > 3u)
             return;
@@ -1631,7 +1631,7 @@ static int knob_reset(uint32_t k)
         return 0;
     if (op)                                             /* a page with a controller of its own (ui.c SCOPE_OPS) */
         return op->reset ? op->reset(k) : 0;
-    if (page_compacts(pg)) {                            /* T0227: knob k is the k-th card that shows (ui_draw.c page_cards); none: nothing to reset */
+    if (page_compacts(pg)) {                            /* T0227: knob k is the k-th card that shows (ui_screen.c page_cards); none: nothing to reset */
         k = knob_slot(pg, k);
         if (k > 3u)
             return 2;

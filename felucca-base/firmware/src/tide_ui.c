@@ -156,7 +156,7 @@ static const char *tide_tl_keep(track_t *t, uint64_t was, uint32_t len)
     return "";
 }
 
-/* the SAVE dialog (ui_draw.c draw_confirm; trk2 2 = both parts): SAVE stores the sound as loaded, not what JOURNEY moved the heard end to (KEEP freezes what is
+/* the SAVE dialog (ui_screen.c draw_confirm; trk2 2 = both parts): SAVE stores the sound as loaded, not what JOURNEY moved the heard end to (KEEP freezes what is
  * heard); 1 when a part it is about to store plays a factory sound MORPH TO or JOURNEY put there (the footer's name for it, tide_part_name): the dialog says
  * so, as long as it is open */
 static int32_t tide_heard_to(uint32_t pi);

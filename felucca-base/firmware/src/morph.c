@@ -1807,7 +1807,7 @@ static void h1_take(uint32_t pi)
  * In the pool (main loop; .bss is the tighter) */
 static int16_t h1_orig[NSHOWN][KN_NP] __attribute__((section(".pool")));   /* (every parameter a genre macro can move, per part; the globals too, below) */
 static int16_t h1_gorig[KN_NID - KN_NP] __attribute__((section(".pool")));
-/* b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro (ui_input.c morph_knob, ui_draw.c morph_row); its loaded value for OCT- + K4 */
+/* b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro (ui_input.c morph_knob, ui_screen.c morph_row); its loaded value for OCT- + K4 */
 static int h1_wrp(const track_t *t) { return t->eng_req == ENGI_WAVE; }
 static int16_t h1_worig[NSHOWN] __attribute__((section(".pool")));
 static void h1_take(uint32_t pi)

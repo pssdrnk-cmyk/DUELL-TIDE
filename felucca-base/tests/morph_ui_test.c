@@ -79,7 +79,7 @@ static int32_t rail_fill_pct(uint32_t k)                /* B16: part k's track o
     }
     return best > 0 ? bf * 100 / best : -1;
 }
-/* TIDE b6: the MORPH page has no card row; KNOB 2 and KNOB 4 are one slim row above the footer (ui_draw.c morph_row, rows MROW_Y .. + MROW_H - 1), the waves above it.
+/* TIDE b6: the MORPH page has no card row; KNOB 2 and KNOB 4 are one slim row above the footer (ui_screen.c morph_row, rows MROW_Y .. + MROW_H - 1), the waves above it.
  * mrow_at: the text s drawn in that row (its box, after screen_read); mrow_only: every text drawn in the row is one of ok[] (the knob dots "2" and "4", ROLL and its way,
  * AMOUNT and its value: no KNOB 3 dot, no UNDO or any other control); mrow_bar: ink between AMOUNT and the value (b6: AMOUNT has no bar any more, owner 2026-11-09); no_k3: no "3" knob dot and no UNDO anywhere
  * from the knob-1 line down to the footer */
@@ -967,7 +967,7 @@ static void t_amount_keep(void)
 }
 /* the slim row (owner on the unit, 2026-11-10; b9: every genre set, knob_sets.h): every value each column can show, in every form (the engine and ENV SYNC loops are left from when K4 was LEN),
  * fits its column: the name, 5 px, the widest value, then 12 px or more before the next column; the last ends by x 237. b21: a WAVE part's K4, WRP and WARP
- * AMOUNT, ends by x 237 too, moved left where it must (ui_draw.c h1_wrp_x), 8 px or more after K3's widest */
+ * AMOUNT, ends by x 237 too, moved left where it must (ui_screen.c h1_wrp_x), 8 px or more after K3's widest */
 static int h1_fits(void)
 {
     uint32_t set, i, f, v, ok = 1;

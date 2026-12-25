@@ -726,7 +726,7 @@ static uint32_t layer_btn(void);
 /* a page about the notes the unit plays by itself (ARP, STEP, PARAMETER LOCKS, SCALE, CHORD, PATTERNS): with MENU > MIDI > NOTES on BOX it is not in the page order */
 static int page_notes(const page_t *pg) { return pg->fam == FAM_ARP || pg->fam == FAM_SEQ || pg->fam == FAM_SCL || pg->graph == GR_PATS; }
 static int page_twin_sub(uint32_t i) { return PAGES[i].vis == VIS_TWIN; }   /* TWIN MOD, TWIN CHAIN: the pages that exist only while filter 2's TYPE is not OFF */
-static int page_empty(const page_t *pg);              /* (ui_draw.c: a CELL page with no card to show) */
+static int page_empty(const page_t *pg);              /* (ui_screen.c: a CELL page with no card to show) */
 /* Whether PAGES[i] is in the page order: a page that would show no card at all is not (DUCK 2/2 with SOURCE OFF; DUCK 1/2 and 2/2 of the part the other part ducks), and
  * a page with a rule (page_t.vis) only while it holds. The page buttons, SELECT and the footer's count skip the others, as a hidden control */
 static int page_visible(uint32_t i)
@@ -758,7 +758,7 @@ static int page_visible(uint32_t i)
 
 /* The pages with a controller of their own, by scope: one row each (the plain parameter pages have none). A new such page adds its row here and nowhere else.
  *   hot   the knobs (bit k) whose turn lights their column
- *   grid  the layout template ui_draw.c draws it with (0: by the generic rules there)
+ *   grid  the layout template ui_screen.c draws it with (0: by the generic rules there)
  *   knob  what the four knobs do (edit_param); 0: the page's own rules in edit_param
  *   reset what OCT- held + a knob does (knob_reset): 0 = nothing; the handlers are in ui_input.c */
 typedef struct {
@@ -827,7 +827,7 @@ static void ui_message(const char *s) { ui_say(s, ""); }
  * between the strips and cards is NOT filled first (ui_draw.c draw_frame): that fill went to the panel before the cards and the picture landed on it, and the whole
  * body blinked on every change. Any other reason (a page, a layer, a dialog, a theme with a new background) sets force = 1 and still fills; 1 wins over 2 */
 /* MENU > COLOR's theme, applied at most every 100 ms: a theme repaints the whole screen, 57,600 px over the
- * 12 MHz SPI (~77 ms), so a turn through the themes queued one repaint a step. menu_items.c marks it due, ui_draw.c ui_draw applies it; the last one always lands */
+ * 12 MHz SPI (~77 ms), so a turn through the themes queued one repaint a step. menu_items.c marks it due, ui_screen.c ui_draw applies it; the last one always lands */
 static struct {
     uint32_t t;                              /* (fm1_ms when a theme was last applied) */
     uint8_t due;

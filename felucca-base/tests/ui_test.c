@@ -1397,7 +1397,7 @@ static uint32_t gated(const track_t *t, uint32_t note)   /* voices of t sounding
 /* L is a sparse face (tools/gen_aa_font.py L_CHARS): every string drawn in it has all its glyphs */
 static int test_large_face(void)
 {
-    static const char *const FIXED[] = {"FELUCCA", "0123456789"};   /* main.c, ui_menu.c; ui_draw.c draw_uboot */
+    static const char *const FIXED[] = {"FELUCCA", "0123456789"};   /* main.c, ui_menu.c; ui_screen.c draw_uboot */
     uint32_t i, missing = 0;
     const char *s;
     for (i = 0; i < NB + NE + 2u; i++)                              /* ui_input.c setup_show: the control names */
@@ -2044,7 +2044,7 @@ static int test_transpose_patch(void)
     turn(EN_K4, -40); frame();
     ok = t->p[P_TRANS] == -24 && card_match(3, "TRANSPOSE") && card_match(2, "DETUNE");
     bad += check("  VOICE 1/2 in UNISON: K4 turns TRANSPOSE down to -24 (held there), the card says TRANSPOSE", ok);
-    t->p[P_VOICE] = V_POLY; frame();                                            /* (POLY: PRIORITY and DETUNE hide, the cards after them move left: ui_draw.c) */
+    t->p[P_VOICE] = V_POLY; frame();                                            /* (POLY: PRIORITY and DETUNE hide, the cards after them move left: ui_screen.c) */
     turn(EN_K2, 3); frame();
     ok = card_match(1, "TRANSPOSE") && card_hidden(2) && card_hidden(3) && t->p[P_TRANS] > -24 && t->p[P_TRANS] <= -21;
     t->p[P_TRANS] = -24;

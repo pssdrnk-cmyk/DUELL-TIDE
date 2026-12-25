@@ -68,7 +68,7 @@ const splash = colours(a.screen());
 a.render(800);
 check("  over by 1 s (~0.70 s)", a.ex.web_anim_levels() === 0);
 const splash1 = a.screen();
-a.render(1000);                                    // DUELL splash (ui_draw.c): 1.2 s + 0.5 s before the first-start GUIDE, drawn by the loop, notes play through it
+a.render(1000);                                    // DUELL splash (ui_screen.c): 1.2 s + 0.5 s before the first-start GUIDE, drawn by the loop, notes play through it
 const home = a.screen();
 check("DUELL splash: still moving at 1 s, gone at 2 s (the GUIDE drawn)", splash1.some((v, i) => v !== home[i]) && colours(home) > 0);
 a.tap(B.OCTUP);                                    // DUELL 1.1: the first start's splash waits for OCT + (to the GUIDE) or HOME (skip it) and uses the press up

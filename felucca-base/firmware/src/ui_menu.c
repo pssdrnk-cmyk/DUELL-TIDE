@@ -313,7 +313,7 @@ static int32_t about_sec[2];                           /* ABOUT's CREDITS and LI
 /* the DUELL word of the logo (tools/gen_splash_logo.py SPL_WORD, 80 % of the splash's size), coverage blended onto the canvas in the text colour; (x, y) its top left */
 static void about_word_draw(int32_t x, int32_t y)
 {
-    tide_word(x, y, 28, 6, 5, T_TEXT);                  /* (the splash's wordmark, ui_draw.c) */
+    tide_word(x, y, 28, 6, 5, T_TEXT);                  /* (the splash's wordmark, ui_screen.c) */
 }
 static const char *about_cores(const char **l2)         /* the CORES line: two cores playing, or one (the second core off: it did not start, a fault, or the jobs paused: the automatic fallback);
                                                         * the long form is 234 px, the card holds 220: two lines, "CORES: 1 RUNNING" and "(SECOND CORE OFF)", every word whole */

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* HOME as the sound (b22, TIDE_HOME 2, the default; tide.h): the chosen part's sound by its name in large capitals (face Y) with its type beside it, both parts' moving waves
- * (ui_scope.c), and four knobs that belong to that sound, named in whole words. Included by ui_draw.c.
+ * (ui_scope.c), and four knobs that belong to that sound, named in whole words. Included by ui_screen.c.
  * All of it in the colour of the wave it belongs to: the name and the knobs' values in the part's colour itself (T_PTHEME, which follows its MORPH fader from End A's to End B's), the knobs'
  * names, the engine, the type and the number in quieter tints of it (part_tint, ui_graph.c). What belongs to no part (the tempo, the page's number, the battery; both chosen: the knobs' names and
  * the header's word) is in the theme's quiet colour let down as far as those tints (home_mid), so the two parts' colours are what stands out.

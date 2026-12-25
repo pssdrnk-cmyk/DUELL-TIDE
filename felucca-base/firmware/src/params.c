@@ -945,7 +945,7 @@ enum { VIS_ALWAYS, VIS_SHIM,        /* SHIMMER: the reverb TYPE is SHIM */
        VIS_FM6,                     /* FM6's operator pages */
        VIS_M5 };                    /* MATRIX 5-8: slots 1..4 are all in use */
 
-#define TEMPO_TAP_SLOT 2u        /* TEMPO's TAP card: the knob that is no parameter (ui_input.c edit_param, tempo_tap; ui_draw.c) */
+#define TEMPO_TAP_SLOT 2u        /* TEMPO's TAP card: the knob that is no parameter (ui_input.c edit_param, tempo_tap; ui_screen.c) */
 
 /* The title of the page that holds the chorus and the master's two stereo stages (header, tests, help) */
 #define CHORUS_PAGE_TITLE "CHORUS + STEREO"   /* K1 RATE, K2 DEPTH, K3 BASS MONO, K4 WIDTH: this exact title */

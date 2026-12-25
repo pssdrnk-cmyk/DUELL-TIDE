@@ -122,7 +122,7 @@ static void fm1_main(void)
     settings_init();
     usb_serial_apply();                                 /* (#67: the saved USB SERIAL before usb_start) */
     lcd_init();
-    draw_splash();                                      /* ui_draw.c */
+    draw_splash();                                      /* ui_screen.c */
     if (felucca_dbg.magic != DBG_MAGIC) {
         memset(&felucca_dbg, 0, sizeof felucca_dbg);
         felucca_dbg.magic = DBG_MAGIC;
@@ -169,7 +169,7 @@ static void fm1_main(void)
     }
     if (autosave_boot(boot_clean))            /* the last session's music, under the splash */
         first_boot_pending = 0;               /* (a restored session is not a new unit's start) */
-    splash_begin();                           /* DUELL: the splash proper (ui_draw.c): drawn by the main loop, the synth already
+    splash_begin();                           /* DUELL: the splash proper (ui_screen.c): drawn by the main loop, the synth already
                                                * runs, MIDI IN and (after 0.1 s) the keys play through it, any key ends it */
     scrn.idle = fm1_ms;                        /* (MENU > SCREEN OFF: from here) */
 

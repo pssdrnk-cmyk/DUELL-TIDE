@@ -1640,7 +1640,7 @@ static void draw(int s)
             if (rep) fprintf(rep, "FIND %-26s the splash lines: part 1 colour %u px, part 2 colour %u px, %u px of a blend in POLICE\n", cur_name, c0, c1, other);
             nfind++;
         }
-        if (ink + soft < 800u || (!pl->hc && pl->name[0] != 'M' && !ink)) {   /* (MONO's two-level screen may blend every edge; TIDE's splash is set in the fonts' glyphs, ui_draw.c splash_logo_draw: font texts by design) */
+        if (ink + soft < 800u || (!pl->hc && pl->name[0] != 'M' && !ink)) {   /* (MONO's two-level screen may blend every edge; TIDE's splash is set in the fonts' glyphs, ui_screen.c splash_logo_draw: font texts by design) */
             if (rep) fprintf(rep, "FIND %-26s the splash lockup: %u px of the text colour, %u soft edge px, %u font texts (want >= 800 together, text colour, none)\n", cur_name, ink, soft, n_text);
             nfind++;
         } else {

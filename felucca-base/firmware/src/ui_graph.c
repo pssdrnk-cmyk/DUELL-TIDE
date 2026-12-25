@@ -27,7 +27,7 @@ static void graph_cap(const char *s, uint16_t col) { graph_cap_at(grid_on ? UT_G
 static void live_mod(const track_t *t, int32_t y0);          /* TIDE LIVE GRAPHS (ui_live.c, below the pictures): the matrix rows' bars, the chord keys' bars */
 static void live_chord(const track_t *t);
 static int32_t guide_wrap(int32_t x, int32_t y, int32_t w, const aafont_t *f, const char *s, uint16_t fg, int32_t p);   /* (ui_guide.c) */
-static uint32_t knob_slot(const page_t *pg, uint32_t k);   /* (ui_draw.c, T0227: the page slot a knob addresses once the cards moved left) */
+static uint32_t knob_slot(const page_t *pg, uint32_t k);   /* (ui_screen.c, T0227: the page slot a knob addresses once the cards moved left) */
 #ifndef CARD_LABEL_HOOK
 #define CARD_LABEL_HOOK(c, l, need, room) ((void)0)    /* host: a label wider than its room (ui_draw.c); here the PARAMETER LOCKS row's long name */
 #endif

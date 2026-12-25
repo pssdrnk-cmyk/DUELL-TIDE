@@ -2,7 +2,7 @@
 /* the first-start GUIDE (SPEC "First-start guide"). Included at the end of ui_layer.c.
  *   WHEN       once, after the power-on splash, while the settings bit "guide seen" (ui.c PREF_GUIDE_SEEN, bit 5 of [15][24]) is clear: a
  *              new unit, a flash erase, and any settings record of an older build (the bit was never written before), so an update
- *              shows it once too. The splash then stays GUIDE_SPLASH_MS longer (ui_draw.c splash_draw). Leaving it, or finishing it,
+ *              shows it once too. The splash then stays GUIDE_SPLASH_MS longer (ui_screen.c splash_draw). Leaving it, or finishing it,
  *              sets the bit and writes the settings once (settings_save: the write waits for silence, as every settings write: project.c settings_poll).
  *              Power off with the guide up: the bit stays clear, so the next start shows it again.
  *              MENU > SYSTEM > GUIDE opens the same pages at any time; that never touches the bit.

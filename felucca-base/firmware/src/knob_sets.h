@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* HOME page 1's knobs 2..4 follow the genre. Knob 1 is always MORPH; each of the other three is a MACRO: one knob moves up to three
  * parameters together, each from the part's own value by its own step factor and sign. The sets are tables, included once
- * (morph.c: the sound's values are taken there; ui_draw.c: the row; ui_input.c: the knobs; tide_ui.c: the KNOBS row picks the set).
+ * (morph.c: the sound's values are taken there; ui_screen.c: the row; ui_input.c: the knobs; tide_ui.c: the KNOBS row picks the set).
  *
  * A factor is in quarters of a knob step: 4 = one step for one step of the knob (the macro's main parameter), 2 = half the rate, 1 = a quarter ("a touch"); the sign
  * is the direction (-4: the parameter goes down while the knob goes up). The design gives the factors in words; the numbers are these: the main parameter 4, "resonance

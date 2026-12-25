@@ -39,6 +39,8 @@ SIZE_FILES += ["multi.c", "morph.c"]
 # ui.c's categories and MIDI LEARN, upreset.c's FM6 bank, pattern slots and user wavetables; and twin_graph.c, ui_graph.c's TWIN picture)
 SIZE_FILES += ["editor_wtab.c", "editor_patchraw.c", "editor_learn.c", "editor_map.c", "editor_bypass.c", "editor_erase.c",
                "erase_data.c", "category.c", "midi_learn.c", "fm6_vbank.c", "patslot.c", "wtab.c", "twin_graph.c"]
+# the second half of a listed file (each #included by the first): read by name here too, or its functions would fall back to -Os
+SIZE_FILES += ["ui_screen.c"]
 ISR_ROOTS = ("fm1_alnk0_irq", "fm1_timer5_irq")      # hal/fm1_isr.S: the audio ISR, the key / LED scan (+ USB poll)
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",

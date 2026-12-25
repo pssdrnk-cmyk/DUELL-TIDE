@@ -105,7 +105,7 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
     ok(lab("ARP 1/3") === "MODE HOLD ORD OCT" && lab("ARP 2/3") === "RATE GATE SWG PROB" && lab("DUCK 2/2") === "CURVE ATK RLS", "page order: ARP 1/3 MODE HOLD ORD OCT, ARP 2/3 RATE GATE SWG PROB, DUCK 2/2 CURVE ATK RLS");
     ok(lab("VOICE 1/2") === "VCE PRIO DTUNE TRN" && lab("VOICE 2/2") === "GLMOD GLD SPRD TRIM", "page order: VOICE 1/2 VCE PRIO DTUNE TRN (T0227: no ALLOC; DUELL 1.1: TRANSPOSE, the patch's, is K4), VOICE 2/2 GLMOD GLD SPRD TRIM (0.2.19: the patch trim; the mixer level is the part header's LVL)");
   }
-  {   // the knob marks: the unit's own order, a hidden card leaves no hole (ui_draw.c page_cards)
+  {   // the knob marks: the unit's own order, a hidden card leaves no hole (ui_screen.c page_cards)
     const two = [mk("ANALOG"), mk("FM6")], k = (p, title, ref) => unitKnob(two, p, null, title, ref), slot = (n) => XW_BASE + X[n];
     two[0].p[P_E0] = 0; two[0].p[ID.P_TWTYPE] = 0; two[0].p[ID.P_LSYNC] = 0; two[0].p[ID.P_VOICE] = 0;
     ok([k(0, "AMP DEST", 6), k(0, "AMP DEST", ID.P_ED_SHP), k(0, "AMP DEST", slot("X_AMPSAT")), k(0, "AMP DEST", ID.P_ESYNC)].join() === "1,,2,3" && k(0, "ENV 2 DEST", slot("X_E2RES")) === 2 && k(0, "LFO 2 DEST", slot("X_L2MOD")) === 1,
