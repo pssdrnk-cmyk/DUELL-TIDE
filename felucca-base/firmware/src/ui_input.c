@@ -1473,6 +1473,41 @@ static void off_knob(uint32_t knob, int32_t steps)
     glo_knob_jump(i, knob);
 }
 
+/* RESET under a live morph (the fader off A): the card shows the blend (morph.c morph_view), so the default is the value to be SHOWN, not the one to be stored.
+ * reset_shows: what value id of part pi shows with v stored; worked out on a copy (the audio interrupt never plays a value that is only tried), an End just replaced as arrived */
+static int32_t reset_shows(uint32_t pi, uint32_t id, int32_t v)
+{
+    int16_t p[EXT_P_LEN];
+    mxf_t xf;
+    memcpy(p, trk[pi].p, sizeof p);
+    memset(&xf, 0, sizeof xf);
+    p[id] = (int16_t)v;
+    morph_apply_at(&mph[pi], p, morph_wb(mph[pi].fader), 0, &xf, 0);
+    return p[id];
+}
+/* .. the stored value that shows def, the nearest to def of them; def out of reach at this place of the fader (End B set by hand pulls the card its way): the nearest that shows the nearest.
+ * The shown value rises with the stored one, by a step at most a step (a value set by hand on End B: by less, B's share stays), so the distance from def is halved until it is found.
+ * A choice (a switch, a wave) shows End B's only while its stored value is the sound's own: no other choice is taken for it, it stays on def */
+static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
+{
+    int32_t s = reset_shows(pi, id, def), dir = s > def ? -1 : 1, lo = 0, hi = dir < 0 ? def - d->min : d->max - def, goal, mid;
+    if (s == def)
+        return def;
+    goal = (reset_shows(pi, id, def + dir * hi) - def) * dir;   /* (how far past def the end of the range shows; below 0: out of reach) */
+    if (goal > 0)
+        goal = 0;
+    if ((s - def) * dir >= goal)
+        return def;                                     /* (nothing brings it nearer) */
+    while (hi - lo > 1) {
+        mid = (lo + hi) / 2;
+        if ((reset_shows(pi, id, def + dir * mid) - def) * dir >= goal)
+            hi = mid;
+        else
+            lo = mid;
+    }
+    return (reset_shows(pi, id, def + dir * hi) - def) * dir > 0 ? def : def + dir * hi;
+}
+
 /* 0: no reset on this card (the turn goes on as ever); 1: reset (said); 2: the card is not shown (a selection makes it inapplicable): nothing */
 static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char *name)
 {
@@ -1491,16 +1526,10 @@ static int reset_desc(const param_desc_t *d, int16_t *vp, track_t *t, const char
         twin_link_set(t, d->def);
     else
         *vp = (int16_t)want;
-    if (t && vp >= t->p && vp < t->p + P_COUNT && morph_view_on((uint32_t)(t - trk))) {   /* under a live morph the card shows
-                                                         * live + (blend - Original) (morph.c morph_view), so the stored default is not what is heard or shown. The reset means the SOUNDING value:
-                                                         * the stored one is moved by the difference (a continuous value: once; a stepped one: up to three tries), clamped to the range */
-        uint32_t id = (uint32_t)(vp - t->p), tries;
-        for (tries = 0; tries < 3u; tries++) {
-            int32_t shown = morph_view((uint32_t)(t - trk), id);
-            if (shown == want)
-                break;
-            *vp = (int16_t)clamp(*vp + (want - shown), d->min, d->max);
-        }
+    if (t && vp >= t->p && vp < t->p + EXT_P_LEN && morph_view_on((uint32_t)(t - trk))) {   /* the fader off A: the reset means the value shown and heard (the extension slots too) */
+        int32_t v = reset_stored((uint32_t)(t - trk), (uint32_t)(vp - t->p), want, d);
+        if (v != want)
+            *vp = (int16_t)v;
     }
     if (vp == &song.g[G_DMODE])
         dly_mode_changed(was);                          /* MODE reset to DIGITAL: an unchanged CHANCE of the unit's own goes back to 0 */
