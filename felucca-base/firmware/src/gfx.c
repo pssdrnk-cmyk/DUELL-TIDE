@@ -750,19 +750,7 @@ static int32_t text_w16(const aafont_t *f, const char *s)   /* the advance, 1/16
     return pen;
 }
 
-static int32_t text_w(const aafont_t *f, const char *s)
-{
-    int32_t pen = 0;
-    uint32_t prev = 0;
-    for (; *s; s++) {
-        uint32_t c = fold(f, (uint8_t)*s);
-        if (prev)
-            pen += kern(f, prev, c);
-        pen += f->metrics[glyph(f, c) >> f->psh].adv;
-        prev = c;
-    }
-    return (pen + 8) >> 4;
-}
+static int32_t text_w(const aafont_t *f, const char *s) { return (text_w16(f, s) + 8) >> 4; }   /* .. rounded to whole pixels */
 
 static const uint16_t *text_rv;                      /* cv_text_x16: its linear ramp (on its caller's stack) while it draws, else 0: ramp() */
 static uint8_t text_exact;                           /* cv_text_x16: the design pictures' placement: every glyph on the phase nearest its own pen (a tie to the even phase), no memory of the glyph before */

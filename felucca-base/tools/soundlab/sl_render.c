@@ -349,7 +349,7 @@ static int sl_run(const sl_opt_t *o, int argc, char **argv)
             host_ds_load(&trk[1], e, (uint32_t)o->pad - (uint32_t)DS_ENG_AT[e]);
             trk[1].p[P_LEVEL] = (int16_t)o->pad_level;
         }
-        snprintf(sname, sizeof sname, "%s", s ? s->name : "?");
+        snprintf(sname, sizeof sname, "%s", s ? DS_NAME(s) : "?");
     }
     song.master_q12 = 2048;
     if (o->echo_room >= 0) {                            /* (the settings byte: ui.c room_sync reads it at the first frame) */
@@ -1038,7 +1038,7 @@ int sl_render_main(int argc, char **argv)
             } else {
                 int i;
                 for (i = 0; i < (int)DS_N; i++)
-                    if (sl_ieq(v, DS_SOUNDS[i].name)) {
+                    if (sl_ieq(v, DS_NAME(&DS_SOUNDS[i]))) {
                         o.sound = i;
                         break;
                     }
@@ -1143,7 +1143,7 @@ int sl_render_main(int argc, char **argv)
             int i;
             NEEDV;
             for (i = 0; i < (int)DS_N; i++)
-                if (sl_ieq(v, DS_SOUNDS[i].name))
+                if (sl_ieq(v, DS_NAME(&DS_SOUNDS[i])))
                     o.pad = i;
             if (o.pad < 0)
                 return sl_die("--pad: no factory sound of that name", v);
@@ -1235,7 +1235,7 @@ int sl_params_main(int argc, char **argv)
         song.g[G_RTYPE] = GP[G_RTYPE].def;
         duell_mode_force(DM_STEREO);
         host_ds_load(&trk[0], e, 0);
-        printf("ENG\t%u\t%s\t%u\t%s\n", (unsigned)e, ENGINES[trk[0].engine]->name, (unsigned)DS_ENG_AT[e] + 1u, s ? s->name : "?");
+        printf("ENG\t%u\t%s\t%u\t%s\n", (unsigned)e, ENGINES[trk[0].engine]->name, (unsigned)DS_ENG_AT[e] + 1u, s ? DS_NAME(s) : "?");
         for (id = 0; id < (uint32_t)EXT_P_LEN; id++) {
             const param_desc_t *d = track_desc(&trk[0], id);
             char lab[64], *c;

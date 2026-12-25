@@ -110,7 +110,7 @@ int main(int argc, char **argv)
         if (getenv("JP_V") && dip > 0) printf("   levels A %.1f B %.1f  32 %.1f 64 %.1f 96 %.1f\n", A->loud, B->loud, L[5u*nj+2].loud, L[5u*nj+3].loud, L[5u*nj+4].loud);
         if (bad || all)
             printf("%s %-4s E%u %-12s -> %-12s dip %4.1f dB  centroid x%.2f  peak %5.1f  (ends %.1f/%.1f dB, %.0f/%.0f Hz)\n", bad ? "FAIL" : "ok  ", "", pe[nj],
-                   ds_get(pe[nj], pa[nj])->name, ds_get(pe[nj], pb[nj])->name, dip, cx, pk, A->loud, B->loud, A->bright, B->bright);
+                   ds_name(pe[nj], pa[nj]), ds_name(pe[nj], pb[nj]), dip, cx, pk, A->loud, B->loud, A->bright, B->bright);
     }
     printf("pairs %u: fail %u (dip %u, centroid %u, peak/NaN %u)\n", np, nfail, nd, nc, nk);
     return 0;

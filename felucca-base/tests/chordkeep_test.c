@@ -101,7 +101,7 @@ static void keep(void)
         n++;
         plain += t->p[P_CHRD] == CH_DIA3 && t->p[P_VOIC] == VC_OPEN;
         if (t->p[P_CHRD] != CH_DIA3 || t->p[P_VOIC] != VC_OPEN)
-            printf("  sound %u %s: CHRD %d VOIC %d flags %u\n", (unsigned)j, s->name, t->p[P_CHRD], t->p[P_VOIC], s->flags);
+            printf("  sound %u %s: CHRD %d VOIC %d flags %u\n", (unsigned)j, DS_NAME(s), t->p[P_CHRD], t->p[P_VOIC], s->flags);
     }
     expect("a factory sound without a chord of its own leaves TYPE and VOICING alone (every one of the engine's)", n >= 8u && plain == n);
     j = sound_named(en, "BEHIVE");

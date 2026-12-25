@@ -16,7 +16,7 @@ static double *buf; static uint32_t nfr;
 static void render(const char *name, uint32_t note)
 {
     uint32_t n, N = ds_list_n(), e = 99, k = 0, b, i, nb = (uint32_t)(1.5 * FS) / CTL; int32_t o[2 * CTL];
-    for (n = 0; n < N; n++) { e = ds_list_at(n, &k); if (!strcmp(ds_get(e, k)->name, name)) break; }
+    for (n = 0; n < N; n++) { e = ds_list_at(n, &k); if (!strcmp(ds_name(e, k), name)) break; }
     if (n == N) { fprintf(stderr, "no sound %s\n", name); exit(2); }
     host_tracks_init(); song.g[G_RTYPE] = GP[G_RTYPE].def; duell_mode_force(DM_STEREO);
     host_ds_load(&trk[0], e, k);

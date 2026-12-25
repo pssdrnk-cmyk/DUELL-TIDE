@@ -117,7 +117,7 @@ static track_t *sound(const char *name)                  /* a PHYS factory sound
     while (ENGINES[e] != &ENG_PHYS)
         e++;
     for (k = 0; k < ds_count(e); k++)
-        if (!strcmp(ds_get(e, k)->name, name))
+        if (!strcmp(ds_name(e, k), name))
             break;
     preset_load(&trk[0], k, e);
     run(60, 0);
@@ -215,7 +215,7 @@ int main(int argc, char **argv)
         for (c = 0; c < 2u; c++) {
             int32_t lo = 1 << 30;
             uint32_t n = 0, sides = 0;
-            for (k = 0; strcmp(ds_get(e, k)->name, C[c].b); k++)
+            for (k = 0; strcmp(ds_name(e, k), C[c].b); k++)
                 ;
             for (at = 600; at < 960u; at += 9u) {         /* (the crossing's middle: the first note there takes the part to side B) */
                 int32_t pk = 0;
@@ -280,7 +280,7 @@ int main(int argc, char **argv)
             track_t *t = sound("KALIMBA");
             phys_head_t *h = (phys_head_t *)ENG_MEM(0);
             uint32_t lay, same = 1;
-            for (k = 0; strcmp(ds_get(e, k)->name, "NYLON GUT"); k++)
+            for (k = 0; strcmp(ds_name(e, k), "NYLON GUT"); k++)
                 ;
             morph_to_sound(0, 1u, k);
             morph_set_fader(127);
@@ -303,7 +303,7 @@ int main(int argc, char **argv)
         while (ENGINES[e] != &ENG_PHYS)
             e++;
         for (x = 0; x < ds_count(e); x++) {
-            track_t *t = sound(ds_get(e, x)->name);
+            track_t *t = sound(ds_name(e, x));
             for (y = 0; y < ds_count(e); y++) {
                 int16_t a[8], b[8], v[EXT_P_LEN];
                 morph_to_sound(0, 1u, y);

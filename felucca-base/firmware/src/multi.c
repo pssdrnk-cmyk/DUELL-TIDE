@@ -128,13 +128,14 @@ static void mu_move(uint8_t *d, const uint8_t *s, uint32_t n)   /* overlapping c
     else
         while (n--) d[n] = s[n];
 }
-static void mu_label(char *b, uint32_t k)         /* "M01" .. "M18" (b: 4 bytes) */
+static void tag_label(char *b, uint32_t k, char c)   /* c and two digits of k + 1: "M01" (the factory and saved multis), "P01" (patslot.c ps_label); b: 4 bytes */
 {
-    b[0] = 'M';
+    b[0] = c;
     b[1] = (char)('0' + (k + 1u) / 10u);
     b[2] = (char)('0' + (k + 1u) % 10u);
     b[3] = 0;
 }
+static void mu_label(char *b, uint32_t k) { tag_label(b, k, 'M'); }
 
 #if FELUCCA_FLASH
 static uint32_t mu_oid(uint32_t o) { return o < MU_NOBJ0 ? OBJ_MULTI0 + o : OBJ_MULTIX0 + (o - MU_NOBJ0); }   /* the storage object of multi object o */

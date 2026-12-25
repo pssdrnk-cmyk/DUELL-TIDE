@@ -119,64 +119,67 @@ typedef struct {
 
 /* label -> icon. Labels shared by several parameters (RATE, WAVE, SET) are
  * told apart by descriptor in param_icon(). Unknown labels get ICON_GENERIC. */
-static const icon_map_t ICON_MAP[] = {
-    /* track: ENV, LFO, destinations */
-    {"LVL", ICON_LEVEL}, {"ATK", ICON_ATTACK}, {"DEC", ICON_DECAY}, {"SUS", ICON_SUSTAIN},
-    {"REL", ICON_RELEASE}, {"FLT", ICON_CUTOFF}, {"PIT", ICON_PITCH}, {"SHP", ICON_SHAPE},
-    {"FX", ICON_MOD}, {"RATE", ICON_RATE}, {"WAVE", ICON_WAVE}, {"PHS", ICON_PHASE},
-    {"FADE", ICON_FADE}, {"AMP", ICON_LEVEL},
-    /* arp, scale, pattern */
-    {"MODE", ICON_ARP}, {"OCT", ICON_OCTAVE}, {"GATE", ICON_GATE}, {"SWG", ICON_SWING},
-    {"PROB", ICON_PROB}, {"HOLD", ICON_HOLD}, {"ORD", ICON_ORDER}, {"ROOT", ICON_PITCH},
-    {"SCALE", ICON_SCALE}, {"QNT", ICON_QUANTIZE}, {"TRN", ICON_TRANSPOSE}, {"LEN", ICON_LENGTH},
-    {"DIV", ICON_DIVISION}, {"VOIC", ICON_OCTAVE},   /* (CHRD: below, PHYS's) */
-    /* fx sends, voice */
-    {"SAT", ICON_DIST}, {"FAR", ICON_LEVEL}, {"LOW", ICON_TONE}, {"MID", ICON_TONE}, {"HIGH", ICON_TONE}, {"LO HZ", ICON_CUTOFF},
-    {"MD HZ", ICON_CUTOFF}, {"HI HZ", ICON_CUTOFF}, {"PING", ICON_DELAY}, {"CHO", ICON_CHORUS}, {"DLY", ICON_DELAY}, {"REV", ICON_REVERB},
-    {"VCE", ICON_VOICE}, {"GLD", ICON_GLIDE}, {"GLMOD", ICON_GLIDE}, {"PRIO", ICON_ORDER},
-    {"ALLOC", ICON_VOICE}, {"DTUNE", ICON_DETUNE}, {"PAN", ICON_PAN}, {"MUTE", ICON_MUTE},
-    /* global */
-    {"TEMPO", ICON_TEMPO}, {"CLK", ICON_TEMPO}, {"TUNE", ICON_TUNE}, {"TIME", ICON_TIME},
-    {"FDBK", ICON_FEEDBACK}, {"COLR", ICON_TONE}, {"MIX", ICON_MIX}, {"SIZE", ICON_SIZE},
-    {"DAMP", ICON_DAMP}, {"TYPE", ICON_REVERB}, {"CRT", ICON_RATE}, {"CDP", ICON_MOD}, {"MIDI", ICON_MIDI},
-    {"SYNC", ICON_TEMPO}, {"ROUT", ICON_MIX}, {"CPU", ICON_CHIP}, {"SLOT", ICON_SAVE},
-    {"LOAD", ICON_LOAD}, {"SAVE", ICON_SAVE}, {"ENG", ICON_WAVE}, {"CLFO", ICON_TONE}, {"ERTR", ICON_REVERB}, {"KDUCK", ICON_GATE},
-    {"INIT", ICON_CLEAR}, {"ERASE", ICON_CLEAR}, {"CH", ICON_MIDI}, {"LEVEL", ICON_LEVEL},
-    /* engines (eng_*.c edit[] labels) */
-    {"DTN", ICON_DETUNE}, {"NOIS", ICON_NOISE}, {"CUT", ICON_CUTOFF}, {"RES", ICON_RESO},
-    {"DRV", ICON_DRIVE}, {"KTR", ICON_KEYTRACK}, {"ALG", ICON_ALGORITHM}, {"R2", ICON_RATIO},
-    {"R3", ICON_RATIO}, {"R4", ICON_RATIO}, {"IDX", ICON_MOD}, {"MDEC", ICON_DECAY},
-    {"FB", ICON_FEEDBACK}, {"CRSH", ICON_BITS},
-    {"VIB", ICON_VIBRATO}, {"ARP", ICON_ARP}, {"TONE", ICON_TONE},
-    {"BITS", ICON_BITS}, {"WAVE2", ICON_WAVE}, {"SUB", ICON_SUB},
-    {"FOLD", ICON_FOLD}, {"INT2", ICON_TRANSPOSE},
-    {"PW", ICON_PULSE},
-    {"REG", ICON_DRAWBAR}, {"BODY", ICON_LEVEL}, {"TOP", ICON_TONE}, {"PERC", ICON_DECAY},
-    {"CLICK", ICON_ATTACK}, {"ROTR", ICON_VIBRATO},
-    {"POS", ICON_PHASE}, {"DENS", ICON_GRAIN}, {"SPRD", ICON_NOISE},
-    {"MODEL", ICON_PHYS}, {"STRC", ICON_SHAPE}, {"BRIT", ICON_TONE}, {"BOW", ICON_SUSTAIN}, {"EXC", ICON_MIX},   /* PHYS */
-    {"HARM", ICON_RATIO}, {"BEND", ICON_SWEEP}, {"CHRD", ICON_SCALE}, {"SYMP", ICON_MIX}, {"DECY", ICON_DECAY},
-    {"RUN", ICON_STEPS}, {"DIRT", ICON_DRIVE}, {"ALIVE", ICON_VIBRATO}, {"TAIL", ICON_REVERB},   /* GROUND (TONE: above) */
-    {"SNAP", ICON_NOISE},                                                    /* PHYS: MEMB, SYMP */
-    {"BUZZ", ICON_PULSE}, {"Q", ICON_RESO},
-    {"FREQ", ICON_CUTOFF}, {"TRK", ICON_KEYTRACK}, {"DRFT", ICON_SWEEP},   /* NOISE (COLR, DENS, CRSH: above) */
-    {"MLVL", ICON_MOD}, {"MRAT", ICON_RATIO}, {"MEG", ICON_DECAY}, {"VMOD", ICON_ACCENT}, {"DTUN", ICON_DETUNE},
-    {"SLOT", ICON_LOAD},                                                    /* FM6 (ALG, FB: above) */
-    /* fixed columns drawn by ui_draw.c (STEP page, preset browser) */
-    {"NOTE", ICON_PITCH}, {"STEP", ICON_STEPS}, {"FLAG", ICON_ACCENT}, {"ACC", ICON_ACCENT}, {"SLD", ICON_SLIDE},
-    {"TRACK", ICON_MIX},                  /* TRACKS page (LEVEL, LEN, PAN: above) */
-    {"RLS", ICON_RELEASE}, {"DEPTH", ICON_MIX},                            /* (DUCK, INSERT's DEPTH) */
-    {"KTRK", ICON_KEYTRACK}, {"MKTRK", ICON_KEYTRACK}, {"ENV 2", ICON_ENV}, {"LFO 1", ICON_LFO_WAVE},
-};
+#define ICON_MAP_(X) \
+    /* track: ENV, LFO, destinations */ \
+    X("LVL", ICON_LEVEL) X("ATK", ICON_ATTACK) X("DEC", ICON_DECAY) X("SUS", ICON_SUSTAIN) \
+    X("REL", ICON_RELEASE) X("FLT", ICON_CUTOFF) X("PIT", ICON_PITCH) X("SHP", ICON_SHAPE) \
+    X("FX", ICON_MOD) X("RATE", ICON_RATE) X("WAVE", ICON_WAVE) X("PHS", ICON_PHASE) \
+    X("FADE", ICON_FADE) X("AMP", ICON_LEVEL) \
+    /* arp, scale, pattern */ \
+    X("MODE", ICON_ARP) X("OCT", ICON_OCTAVE) X("GATE", ICON_GATE) X("SWG", ICON_SWING) \
+    X("PROB", ICON_PROB) X("HOLD", ICON_HOLD) X("ORD", ICON_ORDER) X("ROOT", ICON_PITCH) \
+    X("SCALE", ICON_SCALE) X("QNT", ICON_QUANTIZE) X("TRN", ICON_TRANSPOSE) X("LEN", ICON_LENGTH) \
+    X("DIV", ICON_DIVISION) X("VOIC", ICON_OCTAVE) /* (CHRD: below, PHYS's) */ \
+    /* fx sends, voice */ \
+    X("SAT", ICON_DIST) X("FAR", ICON_LEVEL) X("LOW", ICON_TONE) X("MID", ICON_TONE) X("HIGH", ICON_TONE) X("LO HZ", ICON_CUTOFF) \
+    X("MD HZ", ICON_CUTOFF) X("HI HZ", ICON_CUTOFF) X("PING", ICON_DELAY) X("CHO", ICON_CHORUS) X("DLY", ICON_DELAY) X("REV", ICON_REVERB) \
+    X("VCE", ICON_VOICE) X("GLD", ICON_GLIDE) X("GLMOD", ICON_GLIDE) X("PRIO", ICON_ORDER) \
+    X("ALLOC", ICON_VOICE) X("DTUNE", ICON_DETUNE) X("PAN", ICON_PAN) X("MUTE", ICON_MUTE) \
+    /* global */ \
+    X("TEMPO", ICON_TEMPO) X("CLK", ICON_TEMPO) X("TUNE", ICON_TUNE) X("TIME", ICON_TIME) \
+    X("FDBK", ICON_FEEDBACK) X("COLR", ICON_TONE) X("MIX", ICON_MIX) X("SIZE", ICON_SIZE) \
+    X("DAMP", ICON_DAMP) X("TYPE", ICON_REVERB) X("CRT", ICON_RATE) X("CDP", ICON_MOD) X("MIDI", ICON_MIDI) \
+    X("SYNC", ICON_TEMPO) X("ROUT", ICON_MIX) X("CPU", ICON_CHIP) X("SLOT", ICON_SAVE) \
+    X("LOAD", ICON_LOAD) X("SAVE", ICON_SAVE) X("ENG", ICON_WAVE) X("CLFO", ICON_TONE) X("ERTR", ICON_REVERB) X("KDUCK", ICON_GATE) \
+    X("INIT", ICON_CLEAR) X("ERASE", ICON_CLEAR) X("CH", ICON_MIDI) X("LEVEL", ICON_LEVEL) \
+    /* engines (eng_*.c edit[] labels) */ \
+    X("DTN", ICON_DETUNE) X("NOIS", ICON_NOISE) X("CUT", ICON_CUTOFF) X("RES", ICON_RESO) \
+    X("DRV", ICON_DRIVE) X("KTR", ICON_KEYTRACK) X("ALG", ICON_ALGORITHM) X("R2", ICON_RATIO) \
+    X("R3", ICON_RATIO) X("R4", ICON_RATIO) X("IDX", ICON_MOD) X("MDEC", ICON_DECAY) \
+    X("FB", ICON_FEEDBACK) X("CRSH", ICON_BITS) \
+    X("VIB", ICON_VIBRATO) X("ARP", ICON_ARP) X("TONE", ICON_TONE) \
+    X("BITS", ICON_BITS) X("WAVE2", ICON_WAVE) X("SUB", ICON_SUB) \
+    X("FOLD", ICON_FOLD) X("INT2", ICON_TRANSPOSE) \
+    X("PW", ICON_PULSE) \
+    X("REG", ICON_DRAWBAR) X("BODY", ICON_LEVEL) X("TOP", ICON_TONE) X("PERC", ICON_DECAY) \
+    X("CLICK", ICON_ATTACK) X("ROTR", ICON_VIBRATO) \
+    X("POS", ICON_PHASE) X("DENS", ICON_GRAIN) X("SPRD", ICON_NOISE) \
+    X("MODEL", ICON_PHYS) X("STRC", ICON_SHAPE) X("BRIT", ICON_TONE) X("BOW", ICON_SUSTAIN) X("EXC", ICON_MIX) /* PHYS */ \
+    X("HARM", ICON_RATIO) X("BEND", ICON_SWEEP) X("CHRD", ICON_SCALE) X("SYMP", ICON_MIX) X("DECY", ICON_DECAY) \
+    X("RUN", ICON_STEPS) X("DIRT", ICON_DRIVE) X("ALIVE", ICON_VIBRATO) X("TAIL", ICON_REVERB) /* GROUND (TONE: above) */ \
+    X("SNAP", ICON_NOISE) /* PHYS: MEMB, SYMP */ \
+    X("BUZZ", ICON_PULSE) X("Q", ICON_RESO) \
+    X("FREQ", ICON_CUTOFF) X("TRK", ICON_KEYTRACK) X("DRFT", ICON_SWEEP) /* NOISE (COLR, DENS, CRSH: above) */ \
+    X("MLVL", ICON_MOD) X("MRAT", ICON_RATIO) X("MEG", ICON_DECAY) X("VMOD", ICON_ACCENT) X("DTUN", ICON_DETUNE) \
+    X("SLOT", ICON_LOAD) /* FM6 (ALG, FB: above) */ \
+    /* fixed columns drawn by ui_draw.c (STEP page, preset browser) */ \
+    X("NOTE", ICON_PITCH) X("STEP", ICON_STEPS) X("FLAG", ICON_ACCENT) X("ACC", ICON_ACCENT) X("SLD", ICON_SLIDE) \
+    X("TRACK", ICON_MIX) /* TRACKS page (LEVEL, LEN, PAN: above) */ \
+    X("RLS", ICON_RELEASE) X("DEPTH", ICON_MIX) /* (DUCK, INSERT's DEPTH) */ \
+    X("KTRK", ICON_KEYTRACK) X("MKTRK", ICON_KEYTRACK) X("ENV 2", ICON_ENV) X("LFO 1", ICON_LFO_WAVE)
+#define IM_L(l, i) l,
+#define IM_I(l, i) i,
+static const char *const ICON_LABEL[] = { ICON_MAP_(IM_L) };      /* (two arrays: 5 B a label, a struct would take 8) */
+static const uint8_t ICON_LABEL_ICON[] = { ICON_MAP_(IM_I) };
 
 static uint32_t icon_for_label(const char *l)
 {
     uint32_t i;
     if (!l || !l[0] || l[0] == '-')
         return ICON_NONE;
-    for (i = 0; i < sizeof(ICON_MAP) / sizeof(ICON_MAP[0]); i++)
-        if (str_eq(l, ICON_MAP[i].label))
-            return ICON_MAP[i].icon;
+    for (i = 0; i < sizeof(ICON_LABEL_ICON); i++)
+        if (str_eq(l, ICON_LABEL[i]))
+            return ICON_LABEL_ICON[i];
     return ICON_GENERIC;
 }
 
