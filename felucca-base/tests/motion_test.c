@@ -282,6 +282,47 @@ static int loads_playing(void)
     ui_power_on();
     return bad;
 }
+/* MORPH takes its Original from the sound (HOME, a part's first use, a roll) while a lock sounds: the sound's own values */
+static int morph_original(void)
+{
+    static const char *const N[3] = {"HOME (OCT- + K1)", "MORPH's first use", "a new End B"};
+    static const uint32_t ID[3] = {P_FREEA, P_REV, XWID(X_SUBLVL)};
+    static const int16_t OWN[3] = {40, 21, 37};
+    track_t *t = &trk[0];
+    uint32_t a, i, s;
+    int bad = 0, ok;
+    char w[160];
+    for (a = 0; a < 3u; a++) {
+        ui_power_on();
+        song.sel = 0;
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        for (i = 0; i < 3u; i++)
+            t->p[ID[i]] = OWN[i];
+        morph_rebase_part(0);
+        for (s = 0; s < 16u; s++)
+            for (i = 0; i < 3u; i++)
+                (void)motion_set_lock(t, s, ID[i], 60);
+        seq_start();
+        next_step();
+        ok = t->p[P_FREEA] == 60 && t->p[P_REV] == 60 && XV(t, X_SUBLVL) == 60;
+        if (a == 0u)
+            tide_home(1u);
+        else if (a == 1u) {
+            mph[0].n[0] = 0;
+            (void)morph_ready(0);
+        } else
+            morph_roll_cfg(0, 1u, 0x1234u, 50u, morph_cfg_of(0));
+        ok = ok && t->p[P_REV] == 60;                   /* (the lock sounds on) */
+        for (i = 0; i < 3u; i++)
+            ok = ok && mph[0].base[ID[i]] == OWN[i];
+        seq_stop();
+        snprintf(w, sizeof w, "%s while locks sound: the Original is the sound's own (CUTOFF %d, REVERB SEND %d, SUB LEVEL %d)", N[a], mph[0].base[P_FREEA], mph[0].base[P_REV], mph[0].base[XWID(X_SUBLVL)]);
+        bad += check(w, ok);
+    }
+    ui_power_on();
+    return bad;
+}
 static int repeat_mode(void)
 {
     int bad = 0; ui_power_on(); track_t *t = &trk[0];
@@ -1030,7 +1071,7 @@ static int shown_search(void)
 }
 int main(void)
 {
-    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + repeat_mode();
+    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + morph_original() + repeat_mode();
     bad += arp_new_modes();
     bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE
