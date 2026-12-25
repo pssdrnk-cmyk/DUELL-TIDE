@@ -439,9 +439,8 @@ typedef struct {                 /* per-voice control-rate modulation, computed 
                                   * engine's order), 0 = none (every unit on pitch16 / inc, as always: the rest unset) */
     int32_t adelta;              /* .. their pitch: pitch16 + adelta (1/16 semitone), with the same fine */
     int32_t again;               /* .. their level, Q15 (voice.c atg_voice) */
-    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff and ucut; 0 when it took none */
-    int32_t ucn;                 /* filter 1's effective cutoff without the accent (filter 2 LINK and NOISE's make-up follow this) */
-    int32_t ucut;                /* filter 1's effective cutoff for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): NOISE's loudness make-up reads it */
+    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff, not in ucn; 0 when it took none */
+    int32_t ucn;                 /* filter 1's effective cutoff without the accent for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): filter 2 LINK and NOISE's loudness make-up follow this */
 } vmod_t;
 
 /* DUELL step 5, SPEC 5b.1: the output MODE. SPLIT: part 1 hard left, part 2 hard right, exactly (fx.c folds every stereo source
@@ -675,7 +674,7 @@ typedef struct track {
     uint8_t rat_left;            /* RATCH: repeats of the playing step still to come (seq.c seq_ratchet) */
     int16_t acid_y;              /* ACID: the accent push's capacitor, Q15 (voice.c), in the padding after rat_left */
     uint32_t seq_off;
-    uint8_t seq_active;          /* any step programmed */
+    uint8_t seq_active;          /* set by live recording's first note; nothing in the firmware reads it (host tests set it) */
     uint8_t rskip_idx;           /* live recording put notes into the step about to play: */
     uint8_t rskip_n, rskip[4];       /* do not trigger them again there (they sound already) */
     /* NUDGE (QUANTIZE OFF, seq.c seq_tick): a step plays at its start + its nudge. Latched as a step starts: */

@@ -9753,7 +9753,7 @@ static void c165_render(const engine_t *e, voice_t *v, int32_t *buf, uint32_t n)
     m.inc = pitch_inc(PIC_NOTE16);
     m.amp0 = m.amp1 = 32767;
     m.shape = 64 << 8;
-    m.ucut = m.ucn = UF_TOP;
+    m.ucn = UF_TOP;
     memset(buf, 0, n * sizeof *buf);
     for (i = 0; i < n; i += CTL)
         e->render(TSEL, v, buf + i, n - i < CTL ? n - i : CTL, &m);

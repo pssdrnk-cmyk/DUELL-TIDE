@@ -2598,7 +2598,7 @@ enum { MQ_FADER, MQ_AMOUNT, MQ_TARGET, MQ_ROLL, MQ_SMART, MQ_ARP, MQ_PITCH, MQ_G
 #define MQ_N 16u
 static uint32_t mq_buf[MQ_N];                            /* kind | part << 8 | value << 16 */
 static volatile uint8_t mq_w, mq_r;                      /* (the ISR writes mq_w, the main loop mq_r) */
-static volatile uint8_t mq_lost;                         /* actions dropped (the queue full) */
+static volatile uint8_t mq_lost;                         /* actions dropped (the queue full); read by the host tests only */
 
 static uint32_t morph_mask(uint32_t pi)                  /* the parts a control of part pi acts on */
 {
