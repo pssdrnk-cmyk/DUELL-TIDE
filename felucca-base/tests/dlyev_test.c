@@ -11,6 +11,7 @@
  *   TAILS      silence after the tails (FDBK 40) in both modes: the output is 0 at the end
  *   LOUD       FDBK 120, COLR 127, MIX 127, CHANCE 100, loud chords: bounded under full scale, no wrap; a line held at full scale: two voices cross-fading (1.5 x full scale) and the
  *              MODE crossfade between opposite rails: no jump in the return, no value outside its two ends
+ *              PING-PONG at FDBK 120 (its loop's end passes full scale) on such a line, plain, modulated and in the MODE crossfade: the return stays up; the same with a played chord
  *   SENDS/PANIC  SENDS OFF and STOP ALL's flush clear the voices, the generator, the line and the crossfade; the output is silent until a new note
  *   UI         the cards: DEPTH is CHANCE in the event modes, PING and RATE fade with the mode's name, SPREAD is hidden in DUEL, the page, SENDS OFF
  *   COST       instructions per sample of the whole mix, a plucked part: DELAY, PING-PONG, RAND, OCT+ (CHANCE 0 / 50 / 100) */
@@ -582,6 +583,59 @@ int main(void)
             else                                             /* (the plain tap alone returns -65534, two voices 98302 at the most) */
                 snprintf(what, sizeof what, "LOUD: %s in the MODE crossfade, the plain tap on the other rail: the return %d .. %d (-65536 .. 98304)", m & 1u ? "OCT+" : "RAND", lo, hi);
             expect(what, fades > 100u && (m < 2u ? lo >= 0 && st < 20000 : lo >= -65536 && hi > 65536 && hi <= 98304));
+        }
+        for (m = 0; m < 3u; m++) {                           /* PING-PONG at FDBK 120 on a line held at full scale: the right return is 1.05 x full scale; plain, modulated, and in the MODE crossfade (held near its PING-PONG end) */
+            static const char *const PN[3] = {"PING-PONG", "PING-PONG with DEPTH 40", "RAND in the MODE crossfade from PING-PONG"};
+            uint32_t b, i;
+            int32_t lo = 0x7FFFFFFF, hi = 0, sd = 0;
+            char what[200];
+            dsp_clean(DM_STEREO);
+            CLR_EV();
+            song.g[G_BPM] = 120; song.g[G_DTIME] = 1; song.g[G_DFDBK] = 120; song.g[G_DMIX] = 127; song.g[G_DCOLOR] = 127; song.g[G_DMDEP] = m ? 40 : 0; song.g[G_DMRATE] = 44;
+            song.g[G_PINGSPREAD] = 0; song.g[G_RTYPE] = 0;
+            song.g[G_DMODE] = DMD_PING;
+            for (b = 0; b < FS / CTL; b++) {
+                for (i = 0; i < 65536u; i++)
+                    dly_buf[i] = 32767;
+                if (m == 2u && b > FS / 4u / CTL) {
+                    song.g[G_DMODE] = DMD_RAND;
+                    if (dlyev.on)
+                        dlyev.x = 2000;
+                }
+                mix_block(ob, CTL);
+                for (i = 0; i < CTL && b > FS / 2u / CTL; i++) {
+                    lo = dly_ret[i] < lo ? dly_ret[i] : lo;
+                    hi = dly_ret[i] > hi ? dly_ret[i] : hi;
+                    sd = abs(dly_sd[i]) > sd ? abs(dly_sd[i]) : sd;
+                }
+            }
+            snprintf(what, sizeof what, "LOUD: %s, FDBK 120, the line at full scale: the return %d .. %d (60000 .. 98304), left and right apart by %d (limit 6000)", PN[m], lo, hi, 2 * sd);
+            expect(what, lo > 60000 && hi <= 98304 && 2 * sd < 6000 && (m < 2u || dlyev.x > 0));
+        }
+        {                                                    /* the same from the keys: a loud chord every half second, MODE going between PING-PONG and RAND (an overflow stops the test) */
+            uint32_t b, i, k = 0, e = eng_of("ANALOG");
+            int32_t pk = 0;
+            char what[200];
+            dsp_clean(DM_STEREO);
+            CLR_EV();
+            while (k + 1u < ds_count(e) && !str_eq(ds_name(e, k), "PIZZICATO"))
+                k++;
+            host_ds_load(&trk[0], e, k);
+            song.g[G_BPM] = 120; song.g[G_DTIME] = 1; song.g[G_DFDBK] = 120; song.g[G_DMIX] = 127; song.g[G_DCOLOR] = 127; song.g[G_DMDEP] = 100;
+            trk[0].p[P_DLY] = 127;
+            for (b = 0; b < 4u * FS / CTL; b++) {
+                static const uint8_t CH[4] = {40, 52, 59, 68};
+                for (i = 0; i < 4u && b % 344u == 2u; i++)
+                    trk_note_on(&trk[0], CH[i], 110);
+                for (i = 0; i < 4u && b % 344u == 200u; i++)
+                    trk_note_off(&trk[0], CH[i]);
+                song.g[G_DMODE] = b / 24u & 1u ? DMD_RAND : DMD_PING;
+                mix_block(ob, CTL);
+                for (i = 0; i < CTL; i++)
+                    pk = abs(dly_ret[i]) > pk ? abs(dly_ret[i]) : pk;
+            }
+            snprintf(what, sizeof what, "LOUD: %s, FDBK 120, MODE between PING-PONG and RAND every 17 ms: the return's peak %d (40000 .. 98304)", ds_name(e, k), pk);
+            expect(what, str_eq(ds_name(e, k), "PIZZICATO") && pk > 40000 && pk <= 98304);
         }
     }
 
