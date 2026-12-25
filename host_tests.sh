@@ -348,7 +348,7 @@ partindep_mut() {
 twocore_mut() {
   name=$1; shift
   echo "== twocore_mut $name"
-  md=build/twocore_mut_$t; bin=$OUT/twocore_mut_$t          # (twocore and tcmeas both come here, maybe side by side)
+  md=build/twocore_${t}_mut; bin=$OUT/twocore_${t}_mut      # (twocore and tcmeas both come here, maybe side by side; the name ends in _mut: jam/prune.sh)
   rm -rf $md; mkdir -p $md; MUTS="$MUTS $md"
   cp -R firmware tests $md/ || { echo "   FAIL (copy)"; fail=1; return; }
   while [ $# -ge 2 ]; do
@@ -974,6 +974,6 @@ static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
            mmm "ROLL's halves moved (End B from 64 instead of 85: the middle rolls)" firmware/src/midi_control.c 's/if (value < 85u)$/if (value < 64u)/' ;;
   *)       echo "== $t"; echo "   FAIL (no such group: see the names at the top of host_tests.sh)"; fail=1 ;;
 esac; done
-# the self-checks' copies of firmware/ and tests/ (build/*_mut*, a few MB each) are kept only when something failed, to look at
+# the self-checks' copies of firmware/ and tests/ (build/*_mut, a few MB each) are kept only when something failed, to look at
 [ "$fail" -eq 0 ] && [ -n "$MUTS" ] && rm -rf $MUTS
 exit $fail
