@@ -750,6 +750,9 @@ static int autosave_boot(int allowed)
         n = st_load(OBJ_AUTOSAVE, &proj_wire, sizeof proj_wire);
         if (n > 0 && proj_import(&proj_scratch, &proj_wire, n)) {
             proj_bound(&proj_scratch);
+#ifdef STY_N                                         /* (ui_knob.c and tide_ui.c; some host tests are built without them) */
+            morph_settings();                        /* the MORPH's settings bytes first: their first read rolls End B (ui_knob.c), in the main loop it would roll over the one restored here */
+#endif
             if (!project_restore_runtime(&proj_scratch)) {
                 ui_message("RESTORED");
                 rc = 1;

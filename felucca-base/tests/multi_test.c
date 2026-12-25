@@ -792,6 +792,84 @@ static void lock_stores(void)
         slot_empty(4u);
     }
 }
+/* 8: power off and on, the main loop as main.c runs it */
+static int am_restored;
+static void am_run(uint32_t ms)                      /* the main loop for ms: a pass every 250 ms (the autosave looks no more often), with an audio block (it takes a new engine) */
+{
+    for (; ms >= 250u; ms -= 250u) {
+        fm1_ms += 234u;
+        events_block(CTL);
+        frame();
+        settings_poll();
+        autosave_poll();
+    }
+}
+static void am_off(void)                             /* the power goes: every RAM value the restore could find by accident */
+{
+    ui_power_on();
+    memset(fm6_patch, 0, sizeof fm6_patch);
+    memset(&settings, 0, sizeof settings);
+    memset(&persist_saved, 0, sizeof persist_saved);
+    memset(&as, 0, sizeof as);
+    memset(tide_mu, 0, sizeof tide_mu);
+    memset(tide_tail, 0, sizeof tide_tail);
+    persist_pending = tide_store_dirty = tide_seen_ok = tide_tail_new = tide_drone_on = tide_custom_ok = 0;
+    tide_style = tide_style_last = STY_DUB;
+    tide_rows_set(STY[STY_DUB]);
+    mu_prev = 0;
+    glide_stop();
+    dead = 0;
+    cut_bytes = -1;
+    flash_ok = 1;
+}
+static void am_on(int clean)                         /* .. and comes back: main.c's order */
+{
+    first_boot_pending = 0;
+    persist_boot();
+    settings_init();
+    am_restored = autosave_boot(clean);
+    if (am_restored)
+        first_boot_pending = 0;
+}
+static void am_new(void)                             /* an erased unit, its first start behind it (M02 loaded, settings and autosave written) */
+{
+    memset(nor, 0xFF, sizeof nor);
+    am_off();
+    am_on(1);
+    am_run(80000u);
+}
+static void am_load(uint32_t k)                      /* the MULTIS page: the pick, LOAD */
+{
+    song.g[G_SLOT] = (int16_t)(k + 1u);
+    project_load(k);
+    frame();
+}
+/* .. the autosave holds End B as its values: the first pass of the main loop leaves them alone (ui_knob.c morph_settings rolls End B when it first reads the settings) */
+static void autosave_endb(void)
+{
+    static int16_t c0[NSHOWN][EXT_P_LEN], c1[NSHOWN][EXT_P_LEN];
+    uint32_t pi, am[NSHOWN], ok;
+    am_new();
+    am_load(4u);
+    for (pi = 0; pi < NSHOWN; pi++)
+        morph_roll_seed(pi, 1u, 777u + pi);              /* (the player's ROLL) */
+    am_run(75000u);
+    ok = as.writes == 2u;
+    for (pi = 0; pi < NSHOWN; pi++) {
+        endb_codes(pi, c0[pi]);
+        am[pi] = mph[pi].amount;
+    }
+    am_off();
+    am_on(1);
+    am_run(1000u);
+    for (pi = 0; pi < NSHOWN; pi++) {
+        endb_codes(pi, c1[pi]);
+        ok &= mph[pi].amount == am[pi] && mph[pi].fader == 0u;
+    }
+    ck("power off and on, the main loop running: both parts' End B and AMOUNT as they were", ok && am_restored && !memcmp(c0, c1, sizeof c0));
+    am_run(300000u);
+    ck("  .. and the unchanged music is not written again", !as.writes);
+}
 int main(void)
 {
     static track_t ref[NSHOWN];
@@ -1925,7 +2003,8 @@ int main(void)
     lock_stores();
     lock_virtual();
     keys_drive();                                    /* 6: the factory multis played from the keys (0.2.12; 0.2.23's set) */
-    editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed: last) */
+    editb_worst_multi();                             /* 7: cloud job G, the worst multi through SAVE (it leaves the state changed) */
+    autosave_endb();                                 /* 8: power off and on, from an erased flash: the rest of the state does not matter */
     printf(bad ? "multi: FAILED (%d)\n" : "multi: all ok\n", bad);
     return bad ? 1 : 0;
 }
