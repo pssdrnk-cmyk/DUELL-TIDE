@@ -13,7 +13,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **Live recording on an ARP SEQ part:** a key sets one note per step (no chords), a 1- or 2-step pattern in REPLACE can split a chord across steps, and at a POLY stretch change a key can land one step off.
 - **The step display can show a hit that doesn't play:** seen once in tens of thousands of look-aheads in the step test (ARC DROP under WANDER). Picture only.
 - **Newer FM-1 units** (another flash chip, sold since autumn 2026): don't install TIDE 1.4.0-b6 or earlier on them. It plays but saves nothing, and it cannot start an update, so the only way out is the chip's own USB boot mode ([RECOVERY.md](RECOVERY.md)). Later builds support the chip; TIDE has not run on one yet.
-- **One unit:** TIDE has run on one FM-1, the fork owner's. Other units, cables and USB hubs are untested; use a data cable straight into the computer, no hub.
+- **Two units:** TIDE has run on two FM-1s, both the fork owner's. Other units, cables and USB hubs are untested; use a data cable straight into the computer, no hub.
 - **Old backups:** a backup from before `1.0.0-b1` holds no TIDE settings; restoring it leaves the unit's TIDE settings as they are.
 
 ## Open from DUELL (OSCILL/R's notes that still hold)
@@ -27,5 +27,5 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **The unit holds 150 sounds of your own**, U1 to U150. One more shows STORE FULL and changes nothing; delete one in the web editor to make room.
 - **The second core is new:** part 2 runs on it with an automatic fallback to one core; there is no on-screen notice.
 - **MIDI** is untested with most controllers, sequencers and DAWs.
-- **User wavetables (USR1 to USR3)** are tested on the computer and one unit. A table is reduced to 19 frames x 64 harmonics, so sharp or noisy sources lose their top; ERASE DATA erases them.
+- **User wavetables (USER 1 to USER 3)** are tested on the computer and one unit. A table is reduced to 19 frames x 64 harmonics, so sharp or noisy sources lose their top; ERASE DATA erases them.
 - **The web editor cannot set** the output MODE, CROSSFADE, SPLIT, the MORPH fader and ROLL, SCALE, ROOT, OFF-SCALE or the MIDI channels. Set them on the unit.

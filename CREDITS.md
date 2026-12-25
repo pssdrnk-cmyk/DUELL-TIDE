@@ -9,7 +9,7 @@ The base it is built on, DUELL (**MultiMorphing Bitimbral Synthesizer**, by **OS
 Thank you. Each line names the source, the link, the licence and what DUELL uses. The same list, with the exact files, is in [NOTICE.md](NOTICE.md) and [felucca-base/LICENSING.md](felucca-base/LICENSING.md). DUELL itself is GPL-3.0-only.
 
 **This fork**
-- **TIDE** (AUTO TIDE, TIDE SETTINGS, SEQ MORPH, the added sounds and patterns, and the fixes listed in the [README](README.md)) by **pssdrnk**, <https://github.com/pssdrnk-cmyk/DUELL-TIDE>. TIDE is a fork of DUELL 1.1 and is not made or endorsed by OSCILL/R.
+- **TIDE** (AUTO TIDE, TIDE SETTINGS, the added sounds and patterns, and the fixes listed in the [README](README.md)) by **pssdrnk**, <https://github.com/pssdrnk-cmyk/DUELL-TIDE>. TIDE is a fork of DUELL 1.1 and is not made or endorsed by OSCILL/R.
 
 **The base**
 - **DUELL** 1.1 by **OSCILL/R**, <https://github.com/oscillr/DUELL>, GPL-3.0-only.

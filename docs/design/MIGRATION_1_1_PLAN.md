@@ -36,7 +36,7 @@ TIDE-off also passes target checks: **556,920 B**, app SHA-256 `0a35ee3e6e530c60
 ## Verification and limits
 
 - Focused host checks: KEEP/storage 72/72; crossings 566/566; MIDI/PERFORM/UI 32/32; EQ 13/13, with ASan/UBSan. The restyle controls, crossings and KEEP groups pass under ASan/UBSan. The shared UI suite reports the same 13 failures documented on Claude's baseline (`tide-restyle-uitest.log`). ANALOG and FM6 at-rest samples match the reference (`d3d0b151f5d71383`). Native SEQ TOOLS, STEP, splash/About and PERFORM captures were inspected. These establish host behavior, not physical audio or MIDI.
-- The affected legacy `click_test.c` cannot compile on this branch: it uses the removed `chain` global and POSIX two-argument `mkdir` on Windows. Capture hooks remain available in hostsim; no test was weakened. Log: a workspace file outside this repository.
+- The affected legacy `click_test.c` (since deleted) could not compile on that branch: it used the removed `chain` global and POSIX two-argument `mkdir` on Windows. Capture hooks remain available in hostsim; no test was weakened. Log: a workspace file outside this repository.
 - Existing unrelated host-suite failures remain: erase/menu 65, morph 2, web editor 16, librarian 2, and the old editor-round MockUnit.deviceMenu exception. Claude's UI batch reproduces the same failures before/after its patch. Old `ui_render` also fails to compile on its baseline. No broad rerun is required before hardware audition.
 
 ## Evening fixes and restyle / owner emulator review

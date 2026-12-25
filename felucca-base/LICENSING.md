@@ -13,7 +13,7 @@ DUELL is a modified version of Felucca. It is licensed under the same terms, GPL
 carries Felucca's copyright notices above. The changes that make Felucca into DUELL are by
 OSCILL/R. DUELL's source is at <https://github.com/oscillr/DUELL>.
 
-TIDE is a modified version of DUELL 1.1 by pssdrnk (the TIDE pages, the glide and SEQ MORPH, added
+TIDE is a modified version of DUELL 1.1 by pssdrnk (the TIDE pages, the glide, added
 sounds and patterns, fixes and tests), under the same terms, GPL-3.0-only. Files the fork added carry the
 SPDX header; the fork's changes to existing files are in the git history.
 
