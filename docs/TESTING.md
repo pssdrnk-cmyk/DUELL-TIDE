@@ -34,7 +34,7 @@ Hardware checklist:
 - [ ] **MIDI channels**: part 1 on channel 1, part 2 on channel 2; no stuck notes.
 - [ ] **MIDI program change and bank select** (the programs of each sound: [PATCH_NUMBERS](PATCH_NUMBERS.md)): bank 0 and bank 1, program 1: FOLD BASS (#8); bank 2 (CC0 = 0, CC32 = 2), program 46: WAREHOUSE (#22); bank 3 (CC32 = 3), program 1, and bank 4, program 46: the same two; bank 0, program 124: U26, `U26 EMPTY` while nothing is saved there, and with a sound saved there that sound; in LAYER, program 0 to 26 recalls the MULTIs M01 to M27.
 - [ ] **MIDI clock**: arp, LFO and delay follow an external clock; start/stop.
-- [ ] **CLOCK AUTO** (GLO > TEMPO, KNOB 1): start and stop a DAW or a Circuit Tracks clock on USB, then on TRS: does DUELL switch (header CLOCK USB / TRS), follow, and go back to its own tempo about 1 s after the clock stops, without stopping or stumbling?
+- [ ] **CLOCK AUTO** (GLO > TEMPO, KNOB 1): start and stop a DAW or a Circuit Tracks clock on USB, then on TRS: does DUELL follow it (the TEMPO and TAP cards go, and AUTO TIDE's footer says EXT instead of BPM; nothing names the port), and about 1 s after the clock stops play on by itself at that tempo, without stopping or stumbling?
 - [ ] **USB audio input**: on macOS 15 or older (and on Windows, Linux, iOS if you have them), with MENU > SYSTEM > USB AUDIO ON, is DUELL listed as an audio input and does it record? MIDI still there? (The computer may set the unit up as a new device once.)
 - [ ] **LEDs during a save**: save a patch while LEDs are lit: the keys and buttons should go dark for a moment, not flash bright.
 - [ ] **Mod wheel** (CC1) moves the morph; CC 70, 102, 103 and 114 to 118 behave.
