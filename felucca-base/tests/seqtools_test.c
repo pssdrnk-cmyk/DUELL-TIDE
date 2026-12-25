@@ -8,6 +8,7 @@
  *     the words stay readable (tide_ui.c tide_hold: 4 bars, 4 s at least);
  *   - one undo: OCT- held + a PRESETS turn gives the part back (SWELL, RIPPLE, CLEAR, the step clear);
  *   - KEEP's answer (NOTHING TO KEEP) stays readable (3 s);
+ *   - SHIFT and REVERSE take the locks along, on the same parameters;
  *   - the same seed gives the same notes; QUICK SEQ's header names the part the tools act on. */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
@@ -181,6 +182,50 @@ static void keep_case(uint32_t rec, uint32_t play)
     leave(rec);
 }
 
+/* SHIFT and REVERSE take the locks along, each on its own parameter and value: ordinary ones, SUB LEVEL (an extension slot), PITCH and SPACE (targets without a knob).
+ * The project can still be stored (the autosave, a multi), and undo and redo bring them back and again */
+static void lock_case(void)
+{
+    static const uint8_t TOOLS[3] = {TL_LEFT, TL_RIGHT, TL_REV};
+    static const char *const W[3] = {"SHIFT <", "SHIFT >", "REVERSE"};
+    static const uint32_t ID[4] = {P_REV, XWID(X_SUBLVL), MOTION_VBASE + MD_PITCH, MOTION_VBASE + MD_SPACE};
+    static const int16_t V[4] = {90, 60, 12, 20};
+    static project_t q;
+    static project_store_t st;
+    uint32_t p, a, r, i, j, n, s;
+    for (p = 0; p < 2u; p++)
+        for (a = 0; a < 3u; a++) {
+            track_t *t = &trk[p];
+            boot();
+            song.sel = (uint8_t)p;
+            motion_clear(&trk[0]);
+            motion_clear(&trk[1]);
+            for (i = 0; i < 4u; i++)
+                (void)motion_set_lock(t, 1u + i, ID[i], V[i]);
+            (void)motion_set_lock(&trk[1u - p], 1, XWID(X_SUBLVL), 77);   /* (the other part's stay where they are) */
+            tools_key(TOOLS[a]);
+            for (r = 0; r < 3u; r++) {                  /* (the action, its undo, its redo) */
+                snprintf(sc, sizeof sc, "locks, part %u, %s%s", (unsigned)p + 1u, W[a], r == 1u ? ", undone" : r ? ", and again" : "");
+                for (n = i = 0; i < 4u; i++) {
+                    s = r == 1u ? 1u + i : a == 0u ? i : a == 1u ? 2u + i : 14u - i;
+                    for (j = 0; j < motion.count; j++)
+                        n += MOTION_TRK(&motion.event[j]) == p && MOTION_STEP(&motion.event[j]) == s && MOTION_TID(&motion.event[j]) == ID[i] && motion.event[j].value == V[i];
+                }
+                SCHECK("each lock is on its step, on its parameter, with its value", n == 4u && motion_lock_count(t) == 4u);
+                for (j = n = 0; j < motion.count; j++)
+                    n += MOTION_TRK(&motion.event[j]) == 1u - p && MOTION_STEP(&motion.event[j]) == 1u && MOTION_TID(&motion.event[j]) == XWID(X_SUBLVL) && motion.event[j].value == 77;
+                SCHECK("... the other part's lock stays", n == 1u && motion.count == 5u);
+                project_capture(&q);
+                SCHECK("... and the project can be stored", proj_pack(&st, &q));
+                if (r < 2u)
+                    undo_gesture();
+            }
+            motion_clear(&trk[0]);
+            motion_clear(&trk[1]);
+        }
+    song.sel = 0;
+}
+
 /* the dice: the same seed the same notes, another seed another wave; RIPPLE of an empty part says so */
 static void seed_case(void)
 {
@@ -229,6 +274,7 @@ int main(void)
     uint32_t rec, play, p, r, n = 0;
     head_case();
     seed_case();
+    lock_case();
     for (rec = 0; rec < 2u; rec++)
         for (play = 0; play < 2u; play++) {
             for (p = 0; p < 2u; p++)
