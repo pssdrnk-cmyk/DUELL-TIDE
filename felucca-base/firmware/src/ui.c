@@ -2233,6 +2233,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
                 if (duck_param(i))
                     trk[pi].p[i] = dk[i];
             fm1_irq_on();
+            load_extend(&trk[pi]);                   /* (part of that load: the next one in a row keeps the undo copy from before it) */
             if (!fac)
                 sound_label(TSEL, b);
         } else {                                     /* (an empty USER place: "U26 EMPTY", the sound stays) */
