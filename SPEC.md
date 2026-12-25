@@ -188,7 +188,7 @@ Every destination is stored as its number in the slot's DST value (`mod.c` MD_*,
 | 23 | TRIM | PATCH TRIM | per block | the sound's TRIM (0.2.19; the destination was LEVEL, the part's one level; before BAL), so a route moves the patch's own loudness and not the player's mixer level; for smooth tremolo use AMP |
 | 24 25 26 | the INSERT TYPE's labels (DRIVE TONE LEVEL / BITS RATE LPF / RATE DEPTH FDBK) | "DEST: INSERT DRIVE" | per block | its cards are not shown while TYPE is OFF; the DEST card shows it dim and the panel line says INS OFF ("INS A" .. then) |
 | 27 | IMIX | INSERT MIX | per block | the MIX card is not shown while TYPE is OFF; the DEST card shows it dim, the panel line says INS OFF |
-| 28 29 30 | EQLOW EQMID EQHI | EQ LOW / MID / HIGH GAIN | per block | 1 dB steps; the EQ runs while the moved gain is not 0. **Not offered since 0.2.25** (EQ HIGH clicks badly; a stored route plays as before) |
+| 28 29 30 | EQLOW EQMID EQHI | EQ LOW / MID / HIGH GAIN | per block | 1 dB steps; the EQ runs while the moved gain is not 0. **Not offered since 0.2.25** (whole dB steps, each a glide over one block: a fast LFO on EQ HIGH is heard as small steps; a stored route plays as before) |
 | 31 | DUCK | DUCK DEPTH | per block | also with DEPTH stored at 0: the pump / a trigger starts while a slot moves DEPTH (`fx.c` duck_pump, duck_note) |
 | 32..35 | ATK2 DEC2 SUS2 REL2 | FILTER ENV ATTACK / DECAY / SUSTAIN / RELEASE | per block | FILTER ENV's steps are made each block (ENV SYNC: note values) |
 | 36 37 | E2FLT E2SHP | FILTER ENV FILTER / SHAPE DEPTH | per block | the FILTER ENV DEST depths |
