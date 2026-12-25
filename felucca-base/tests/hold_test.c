@@ -46,11 +46,102 @@ static void keys(uint32_t mask)
     vs_block();                                    /* (item 148: the start limit, 2 voices a block: the rest of a chord a block later) */
 }
 
+static int bad;
+static void check(const char *what, int ok)
+{
+    printf("hold: %-120s %s\n", what, ok ? "ok" : "FAIL");
+    bad += !ok;
+}
+static int held_note(const track_t *t, uint32_t note)
+{
+    uint32_t i;
+    for (i = 0; i < t->nheld; i++)
+        if (t->held[i] == note)
+            return 1;
+    return 0;
+}
+static void blocks(uint32_t n)
+{
+    static int32_t o[2 * CTL];
+    while (n--)
+        mix_block(o, CTL);
+}
+
+/* HOLD (ARP, ALL) goes off while some of the latched chord's keys are still down: the arp keeps those, the let-go ones leave it, and with the last key up it is silent */
+static void hold_off_under_keys(void)
+{
+    track_t *t = &trk[0];
+    uint32_t b, c, hold, tgt, hk;
+    for (hold = 1; hold < 3u; hold++)
+        for (tgt = 0; tgt < 2u; tgt++) {
+            char w[160];
+            reset(t, 1, (int)hold);
+            t->p[P_ATGT] = (int16_t)tgt;           /* 1: ARP TARGET OSC A, the keys' own voices sound */
+            b = kb_map(t, 4);
+            c = kb_map(t, 7);
+            keys((1u << 0) | (1u << 4) | (1u << 7));
+            keys((1u << 4) | (1u << 7));
+            blocks(200);
+            hk = held_key[0][1];
+            t->p[P_AHOLD] = 0;
+            blocks(1);
+            snprintf(w, sizeof w, "HOLD %s off%s, two of three keys down: the arp keeps those two, as their keys", hold == 1u ? "ARP" : "ALL", tgt ? ", ARP TARGET" : "");
+            check(w, t->nheld == 2 && held_note(t, b) && held_note(t, c) && held_key[0][0] == hk && (!tgt || (gated(t) == 2 && gated_note(t, b) && gated_note(t, c))));
+            keys(1u << 7);
+            blocks(200);
+            check("  .. one of them let go: the arp goes on with the last", t->nheld == 1 && held_note(t, c));
+            keys(0);
+            blocks(2000);
+            check("  .. the last key up: the arp is empty and nothing sounds", t->nheld == 0 && t->arp_phys == 0 && gated(t) == 0);
+        }
+    /* the same with MIDI notes */
+    reset(t, 1, 1);
+    midi_event(0x90, 0, 60, 100);
+    midi_event(0x90, 0, 67, 100);
+    midi_event(0x80, 0, 60, 0);
+    blocks(200);
+    t->p[P_AHOLD] = 0;
+    blocks(1);
+    check("HOLD off with one of two MIDI notes down: the arp keeps that one", t->nheld == 1 && held_note(t, 67));
+    midi_event(0x80, 0, 67, 0);
+    blocks(2000);
+    check("  .. its note-off empties the arp", t->nheld == 0 && gated(t) == 0);
+    /* ARP SEQ, recording: a latched note struck again goes straight to the voices; HOLD off while it is down must not leave it with the arp */
+    reset(t, AM_SEQ_ID, 1);
+    midi_event(0x90, 0, 60, 100);
+    midi_event(0x90, 0, 67, 100);
+    song.rec = 1;
+    transport_req = 1;
+    blocks(20);
+    midi_event(0x80, 0, 67, 0);
+    midi_event(0x90, 0, 67, 100);
+    blocks(20);
+    t->p[P_AHOLD] = 0;
+    blocks(1);
+    midi_event(0x80, 0, 67, 0);
+    midi_event(0x80, 0, 60, 0);
+    blocks(2000);
+    check("HOLD off while an ARP SEQ part records, a latched note struck again: every note up, the arp is empty", t->nheld == 0 && gated(t) == 0);
+    transport_req = 2;
+    blocks(4);
+    /* a key the arp never counted (down before the arp was on) must not make a held one fall out of it */
+    reset(t, 0, 0);
+    keys(1u << 0);
+    t->p[P_AMODE] = 1;
+    blocks(10);
+    keys((1u << 0) | (1u << 7));
+    keys(1u << 7);
+    blocks(200);
+    check("HOLD off all the time, a key from before the arp let go: the arp plays the key still down", t->nheld == 1 && held_note(t, kb_map(t, 7)));
+    keys(0);
+}
+
 int main(void)
 {
     track_t *t = &trk[0];
     uint32_t a, b, c, d, i;
     host_tracks_init();
+    hold_off_under_keys();
 
     /* the parameter: three words, 0 / 1 as before */
     assert(TP[P_AHOLD].max == 2 && TP[P_AHOLD].def == 0);
@@ -156,5 +247,5 @@ int main(void)
     assert(gated(t) == 1);
 
     puts("hold: OFF / ARP / ALL: latch with the arp off, replace, release, arp on + ALL, two parts, STOP ALL, old ARP as before ok");
-    return 0;
+    return bad != 0;
 }

@@ -2063,6 +2063,23 @@ static void events_block(uint32_t n)
                     trk_note_on(t, t->held[j], 100);
             }
         }
+        /* HOLD released with a key still down: the latched notes whose keys are up leave the arp's list (nothing else would take them out), those a key or a MIDI
+         * note still holds stay and go with their release (arp_remove). One struck again on an armed ARP SEQ part went to the voices (rec_key): its release never
+         * reaches the arp, so it leaves too */
+        if (t->aholdp && !ah && t->arp_phys) {
+            uint32_t j, k = 0;
+            for (j = 0; j < t->nheld; j++) {
+                uint32_t x = t->held[j];
+                if ((midi_local_held(t, x) || midi_note_held(t, x)) && !(i < NSHOWN && (rec_key[i][(x >> 5) & 3u] >> (x & 31u)) & 1u)) {
+                    held_key[i][k] = held_key[i][j];
+                    held_dt[i][k] = held_dt[i][j];
+                    t->held[k++] = (uint8_t)x;
+                } else if (t->atg_lat)
+                    trk_note_off(t, x);             /* (ARP TARGET: its root voice ends) */
+            }
+            t->nheld = (uint8_t)k;
+            t->atg_lat = 0;
+        }
         /* ARP turned off, or HOLD released with no key down: drop the latched chord */
         if ((t->armp && !am && ah != 2) || (t->aholdp && !ah && !t->arp_phys)) {
             if (t->atg_lat)
