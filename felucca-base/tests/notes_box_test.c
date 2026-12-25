@@ -225,7 +225,7 @@ static void panel_keys(void)
     expect("the pages of the arp, the steps, the scale, the chord and the patterns are out of the page order on BOX", n >= 6u && !hid);
     go_title("REVERB"); run(100);
     was = ui.page;
-    for (i = 0; i < 4u; i++) { ui.msg[0] = 0; press(B[i]); ok &= ui.page == was && !ui.layer && !strcmp(ui.msg, BOX_SAYS); run(100); }
+    for (i = 0; i < 4u; i++) { ui.msg[0] = 0; press(B[i]); ok &= ui.page == was && !ui.layer && !strcmp(ui.msg, "MENU > MIDI > NOTES IS BOX"); run(100); }
     expect("ARP, SEQ, SCL and REC open nothing on BOX and say where the switch is", ok);
     press(B_FX); run(100);
     expect("  .. another page button opens its page", PAGES[ui.page].fam == FAM_FX);

@@ -1032,7 +1032,7 @@ static void test_hand_returns(void)
         morph_do(MQ_FADER, 1u, 20u); run(32);
         tide_status(st);
         snprintf(l, sizeof l, "MR7: AUTO TIDE says the hand holds it (\"%s\")", st);
-        CHECK(l, !strncmp(st, "HAND  BACK IN ", 14));
+        CHECK(l, !strncmp(st, "HAND  ", 6) && strstr(st, " BAR"));
         ui.page = 0; while (ui.page < sizeof PAGES / sizeof PAGES[0] && PAGES[ui.page].graph != GR_TIDE) ui.page++;
         ui.cursor = ui.bank = 0; page_entered(); ui.force = 1; frame();
         if (getenv("MR7_SHOT")) screen(getenv("MR7_SHOT"));

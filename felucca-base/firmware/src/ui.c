@@ -1501,7 +1501,7 @@ static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_k
 static void ds_seq_back(track_t *t);              /* (upreset.c: a patch's lent sequencer pattern back) */
 
 /* What the loads changed (undo.what) and the copy change places, so again = the loads again.
- * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
+ * SAVE held saves the sound into its place (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
  * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE QUANTIZE (not for a lock or a step edit); a saved sound's own SEQ
  * pattern goes and comes with its sound, UNDO_SEQ. The mix (LEVEL PAN MUTE) stays: no load changes it */
 static const uint8_t *up_ldv(uint32_t k, uint8_t *bv);   /* (upreset.c) */
@@ -1510,7 +1510,7 @@ static __attribute__((noinline)) void undo_swap(void)
 {
     track_t *t;
     uint32_t i;
-    char b[4] = {'T', 0, 0, 0};
+    char b[2] = {0, 0};
     if (!undo.trk) {
         ui_message("NOTHING TO UNDO");
         return;
@@ -1634,8 +1634,8 @@ static __attribute__((noinline)) void undo_swap(void)
         motion_set_enabled(t, 1);                 /* (the locks that came back play: after the MORPH has taken the values, or it would take a lock's) */
     if (t == TSEL)
         sync_reload = 1;
-    b[1] = (char)('1' + trk_index(t));
-    ui_say("UNDO/REDO ", b);
+    b[0] = (char)('1' + trk_index(t));
+    ui_say("UNDO/REDO PART ", b);
     ui_redraw();
 }
 

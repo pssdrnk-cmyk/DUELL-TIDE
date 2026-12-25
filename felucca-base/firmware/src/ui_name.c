@@ -477,7 +477,7 @@ static void nm_draw_foot(void)
     khint_t a[3], b[4];
     int ok = nm.kind == NK_PATTERN || nm.kind == NK_SAVE_NAME || !transport_busy();
     a[0] = (khint_t){KC_OCTUP, nm.kind == NK_SAVE_NAME ? "OK" : nm.kind == NK_USER_SAVE || nm.kind == NK_PROJ_SAVE || nm.kind == NK_PATTERN ? "SAVE" : "RENAME"};
-    a[1] = (khint_t){KC_OCTDN, "CANCEL"};
+    a[1] = (khint_t){KC_OCTDN, "NO"};
     a[2] = (khint_t){KC_K4, "RANDOM"};                 /* (every NAME screen: a new random name) */
     b[0] = (khint_t){KC_K1, "MOVE"};
     b[1] = (khint_t){KC_K2, "CHAR"};

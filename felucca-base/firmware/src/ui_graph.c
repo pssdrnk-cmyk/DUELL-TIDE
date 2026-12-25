@@ -564,7 +564,7 @@ static void graph_chord(const track_t *t, uint16_t c)
         chord_kb(0u, 0xFFu, c);
         area_rect(&ay, &ah);
         if (base < ay + ah)
-            cv_text_on(UT_A_KB_X, UT_TY(S, base), &AF_S, "KEYS PLAY CHORDS IN THE SCALE", T_MID, T_BG);
+            cv_text_on(UT_A_KB_X, UT_TY(S, base), &AF_S, "PICK A TYPE: KEYS PLAY CHORDS", T_MID, T_BG);
         return;
     }
     {
@@ -2093,7 +2093,7 @@ static void graph_events(void)
             b[2] = 0;
             cv_text_on(LK_X, UT_TY(M, base), &AF_M, lock ? "LOCK" : "AUTO", kc, bg);
             cv_text_on(LK_SX, UT_TY(M, base), &AF_M, b, kc, bg);
-            param_format(d, e->value, b, &unit);
+            param_shown(d, e->value, b, &unit);
             ev_dest_name(t, id, nm, 0);                  /* (1.1: the matrix's DEST line wording) */
             x = LK_R - lk_value_w(b, unit);              /* (where lk_value will put the value's left edge) */
             if (text_w(&AF_M, nm) <= x - 4 - LK_NX) {

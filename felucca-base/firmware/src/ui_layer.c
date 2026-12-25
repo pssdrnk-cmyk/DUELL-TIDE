@@ -419,7 +419,7 @@ static void tools_key(uint32_t p)
 
 /* REC's settings, KNOB 1..3: CLICK, COUNT-IN, CLICK LEVEL as MENU > AUDIO steps them (ui.c rp_*) */
 static const uint8_t RL_F[3] = {RP_CLICK, RP_COUNTIN, RP_LEVEL};
-static const char *const RL_LABEL[3] = {"CLICK", "COUNT", "LEVEL"};   /* (COUNT-IN: too wide for a card or a key cell) */
+static const char *const RL_LABEL[3] = {"CLICK", "COUNT-IN", "CLICK LEVEL"};   /* (as MENU > AUDIO names them) */
 static const uint8_t RL_ICON[3] = {ICON_TEMPO, ICON_TIME, ICON_LEVEL};
 static const char *rl_name(uint32_t r, uint32_t v)
 {
@@ -937,10 +937,10 @@ static void layer_seq(void)
     box_grid(UT_BOX_QS_Y0, 2u, 4u, UT_BOX_QS_DY, UT_BOX_QS_H, b);
     int32_t ay, ah;
     area_rect(&ay, &ah);
-    {   /* under the grid (the line top as before; M and S share the capitals' rows): G4 KEEP at the boxes' left edge, the undo gesture (every tool here is one undo) at their right */
+    {   /* under the grid (the line top as before; M and S share the capitals' rows): G4 KEEP at the boxes' left edge, what OCT- does while SEQ is held (every press since the layer opened) at their right; one press is undone after SEQ is let go: OCT- held + PRESETS */
         int32_t y = UT_BOX_QS_Y0 + UT_BOX_QS_DY + UT_BOX_QS_H + 2 - ay;
         cv_text_on(10, y, &AF_M, "G4 KEEP", T_ACCENT, T_BG);
-        cv_free_hint(230 - head_hint_w(STEP_UNDO_HINT, 220), y, STEP_UNDO_HINT, T_MID, T_BG, 220);
+        cv_free_hint(230 - head_hint_w("[OCT-] PUT BACK", 220), y, "[OCT-] PUT BACK", T_MID, T_BG, 220);
     }
 }
 

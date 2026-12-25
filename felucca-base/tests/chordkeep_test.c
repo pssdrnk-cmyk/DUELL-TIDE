@@ -281,7 +281,7 @@ static void hints(void)   /* (K3 / K4: the VOICE card is MODE, only while a chor
     go_page(GR_CHORD);
     run(100);
     shot("1_start_part1_min7");
-    expect("first start, part 1 (POLY, MIN7): no hint on the line under the keyboard, no MODE card (only VOICING)", card_hidden(2) && card_hidden(3) && !line_has("NEEDS POLY") && !line_has("SET A SCALE") && !line_has("KEYS PLAY CHORDS IN THE SCALE"));
+    expect("first start, part 1 (POLY, MIN7): no hint on the line under the keyboard, no MODE card (only VOICING)", card_hidden(2) && card_hidden(3) && !line_has("NEEDS POLY") && !line_has("SET A SCALE") && !line_has("PICK A TYPE: KEYS PLAY CHORDS"));
     expect("  the K1 line says TYPE and the chord's name, K2 the voicing, as before", card_match(0, "TYPE") && rows_has(24, 48, "Cm7") && card_match(1, "VOICING|CLOSE"));
     key_tap(7);
     names_of(0, nm);
@@ -329,7 +329,7 @@ static void hints(void)   /* (K3 / K4: the VOICE card is MODE, only while a chor
     t->p[P_CHRD] = CH_OFF;
     run(100);
     shot("7_part2_type_off");
-    expect("TYPE OFF: the old hint only (no NEEDS POLY, no SET A SCALE, no MODE card) in any voice mode", card_hidden(2) && line_has("KEYS PLAY CHORDS IN THE SCALE") && !line_has("NEEDS POLY") && !line_has("SET A SCALE"));
+    expect("TYPE OFF: the hint PICK A TYPE only (no NEEDS POLY, no SET A SCALE, no MODE card) in any voice mode", card_hidden(2) && line_has("PICK A TYPE: KEYS PLAY CHORDS") && !line_has("NEEDS POLY") && !line_has("SET A SCALE"));
     t->p[P_VOICE] = V_UNISON;
     t->p[P_CHRD] = CH_MIN7;
     chord_last[1].n = 4;

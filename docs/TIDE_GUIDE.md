@@ -43,19 +43,19 @@ The four knobs follow the kind of sound. On an ANALOG sound:
 
 | Sound | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 |---|---|---|---|---|
-| Bass | CUTOFF | RESO | DECAY | DRIVE |
-| Lead | CUTOFF | RESO | DRIVE | ECHO |
+| Bass | CUTOFF | RES | DECAY | DRIVE |
+| Lead | CUTOFF | RES | DRIVE | DELAY |
 | Pad | CUTOFF | DRIFT | ATTACK | REVERB |
-| Pluck, keys, percussion | CUTOFF | RESO | DECAY | ECHO |
-| FX | CUTOFF | RESO | RELEASE | ECHO |
-| A 303 (WAVE ACID, ACSQ) | CUTOFF | RESO | ENV MOD | DECAY |
+| Pluck, keys, percussion | CUTOFF | RES | DECAY | DELAY |
+| FX | CUTOFF | RES | RELEASE | DELAY |
+| A 303 (WAVE ACID, ACSQ) | CUTOFF | RES | ENV MOD | DECAY |
 
 The other engines bring their own control:
 - **WAVE** has POSITION on knob 2, the place in the wavetable. WARP is on the WAVE page.
-- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, ECHO, REVERB).
-- **PHYSICAL** has BRIGHT and DAMP on knobs 2 and 3: how hard it is struck and how long it rings.
+- **FM6** has BRIGHT on knob 2 (an organ-like FM6 sound with nothing to brighten has CUTOFF, DRIVE, DELAY, REVERB).
+- **PHYSICAL** has BRIGHT and DAMPING on knobs 2 and 3: how hard it is struck and how long it rings.
 - **WHEEL** has BARS on knob 2, the drawbars.
-- **NOISE** has COLOUR.
+- **NOISE** has COLOR.
 - **GROUND** has RUN, TONE, ALIVE and TAIL.
 - **ATMOS** has the four knobs of its scene, for the rain AMOUNT, CLOSE, SIZE and WIND. See below.
 
@@ -80,9 +80,9 @@ The other engines bring their own control:
 - **TIMBRE** of an LFO or an envelope moves the scene's first knob: a slow LFO 1 TIMBRE makes the rain come and go. The matrix reaches all four knobs, not SCENE, KEY and BEAT.
 - **The kick:** one the insects do not expect silences them, a steady one they get used to. In SPACE it can be the lightning that starts a whistler.
 
-**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, ECHO and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
+**Both parts selected** (ALGORITHM's middle): each sound stands above its own wave, and the knobs are always CUTOFF, DRIVE, DELAY and REVERB. A turn moves both sounds by the same steps, each from its own value, and shows both values. PRESETS changes the part you had selected alone last; its number is the bright one.
 
-These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example ECHO with GLO > MODULES SENDS OFF or the delay's MIX at 0.
+These are the sound's own settings: they record into the pattern with REC armed, MIDI LEARN picks them, SAVE keeps them, and turning them never holds TIDE's glide. The values are what you hear now, also while a glide moves them. A value is dim while its knob does nothing, for example DELAY with GLO > MODULES SENDS OFF or the delay's MIX at 0.
 
 **Hold OCT+ and click knob 1** (either way): End B becomes a new random roll; the fader stays where it is and the octave doesn't move. A roll replaces its end; **hold OCT- and turn PRESETS left** to get the End B from before the roll back (right: the roll again; UNDO ROLL B / REDO ROLL B). One step: of two rolls in a row only the last is undone, and the undo is gone as soon as something newer happens (a load, a lock edit, a SEQ tool, an edit of End B by hand, OCT- + K1 on AUTO TIDE). How far a roll goes is the AMOUNT row of TIDE SETTINGS.
 
@@ -134,7 +134,7 @@ The glide only moves while the transport plays. **STOP** pauses it; **PLAY** car
 
 STYLE DUB, DEEP, MINIMAL and DRONE use EVOLVE; AMBIENT and PEAK use TRAVEL. On the AUTO TIDE page knob 1's line says where the glide goes: TO B, or in TRAVEL the sound.
 
-**The text on knob 1's line.** `TO B  3/16`: the glide goes to End B, bar 3 of 16. With an ARC running its phase comes first: `RISE  TO B  2/16` (the arc has no picture of its own). In TRAVEL the number and the name of the sound it goes to, as much as fits. `WAITING  1/2` while the trip is held. `HAND  BACK IN 1 BAR`: your hand moved the fader, and TIDE takes the part back in the next bar. A line without a text: the glide is armed and starts on the next bar or with PLAY, STOP has paused it, or your hand has the fader for more than a bar. At rest the line says how to start: `OCT+ + K1: GLIDE`.
+**The text on knob 1's line.** `TO B  3/16`: the glide goes to End B, bar 3 of 16. With an ARC running its phase comes first where both fit: `RISE  TO B  2/16` (the arc has no picture of its own); `RISE  DROP NEXT` after a drop by hand. In TRAVEL the number and the name of the sound it goes to, as much as fits. `WAITING  1/2` while the trip is held. `HAND  5 BARS`: your hand moved the fader, and TIDE takes the part back in 5 bars. `STARTS NEXT BAR` or, while stopped, `PRESS PLAY`: the glide is armed. `PAUSED`: STOP has paused it, PLAY goes on. At rest the line says how to start: `OCT+ + K1: GLIDE`.
 
 **TAILS.** GLO's page 6 is TAILS, what happens to the echoes. ECHO TO ROOM (KNOB 2, 0 to 100 %, 50 % on a new unit) sends the delay's repeats into the reverb: a stab's echoes melt into a room. KICK DUCK (KNOB 3, 0 to 100 %, 65 % on a new unit) lets each kick (the duck note of MENU > MIDI) push the echoes and the reverb down; they swell back in 200 ms. Both belong to the unit, no multi changes them. COLOR LFO (KNOB 1, 0 to 15) is a slow 0.25 Hz wave that swings the delay's colour, so the repeats breathe. 0 is off; DUB BASIC uses 5, DUB CHORD 2, and a multi stores the value.
 
@@ -180,7 +180,7 @@ Every new End B is rolled MUSIC: five dials (bright, movement, shape, space, cha
 
 **No notes coming in.** With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. A part that waits for keys with HOLD ALL on, or with an arp and nothing held, plays TIDE's own chord while AUTO TIDE runs; a key or MIDI note takes over and the part is yours until the next PLAY. A part with no arp, no steps and HOLD off stays silent until you play it.
 
-**Your hand on the MORPH fader.** Move the MORPH fader with PERFORM's knob 1, the mod wheel or CC 70 while a glide runs, and TIDE holds only the part you moved. (AUTO TIDE's knob 1 stops the glide instead.) The other part and ARC go on. 8 bars after you let go, at the next phrase, TIDE takes the part back from where you left it (AUTO TIDE says HAND  BACK IN 1 BAR just before). A sound load, STOP, HOME or a K1 stop end it as before.
+**Your hand on the MORPH fader.** Move the MORPH fader with PERFORM's knob 1, the mod wheel or CC 70 while a glide runs, and TIDE holds only the part you moved. (AUTO TIDE's knob 1 stops the glide instead.) The other part and ARC go on. 8 bars after you let go, at the next phrase, TIDE takes the part back from where you left it (AUTO TIDE counts the bars: `HAND  5 BARS`). A sound load, STOP, HOME or a K1 stop end it as before.
 
 **Loading.** A multi, project or pattern load starts as written: both loaded parts go back to End A, ARC starts again at RISE, and a running trip begins again from A (MODE and the auto state stay).
 
@@ -286,7 +286,7 @@ Hold SEQ for QUICK SEQ. Its header names the part the tools act on, QUICK SEQ  P
 | E4, F4 | TRANS +, TRANS - | Every note one semitone up or down. |
 | G4 | KEEP | What you hear becomes the part's own (below). |
 
-- Each press is one undo: hold **OCT-** and turn **PRESETS** (the line under the tools says so). While SEQ is still held, OCT- puts the part back as it was when you opened the layer.
+- Each press is one undo: let go of SEQ, hold **OCT-** and turn **PRESETS**. While SEQ is still held, OCT- puts the part back as it was when you opened the layer (`OCT- PUT BACK` under the tools).
 - SWELL and RIPPLE change the part at once and say how many steps changed (SWELL  12 STEPS) for 4 bars.
 - Whole-sequence clear has two doors that do the same: F3 here, and REC held + knob 4 (which asks first).
 

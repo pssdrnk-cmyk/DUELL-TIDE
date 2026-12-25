@@ -301,21 +301,21 @@ static int arp_ext_clock_test(void)
     {
         uint32_t ms = 100;
         arp_ext_setup(0, 1);
-        bad += check("CLK=INT: no status", clock_state() == 0 && !clock_why(0));
+        bad += check("CLK=INT: no status", clock_state() == 0 && !clock_why());
         song.g[G_CLOCK] = 1; events_block(CTL);
-        bad += check("CLK=USB, nothing arrived: NO CLOCK", clock_state() == 2u && str_eq(clock_why(0), "NO CLK"));
+        bad += check("CLK=USB, nothing arrived: NO CLOCK", clock_state() == 2u && str_eq(clock_why(), "NO CLOCK"));
         pulses(1, &ms, 4);
-        bad += check("CLK=USB, pulses arrive: EXT, the source shown", clock_state() == 1u && str_eq(clock_why(0), "USB"));
+        bad += check("CLK=USB, pulses arrive: EXT, the source shown", clock_state() == 1u && str_eq(clock_why(), "USB"));
         pulses(2, &ms, 4);
         bad += check("pulses of the other source do not count", clock_state() == 1u);
         fm1_ms = ms; idle_ms(1200);
         bad += check("no pulse for 1 s: NO CLOCK", clock_state() == 2u);
         song.g[G_CLOCK] = 2; events_block(CTL);
-        bad += check("CLK=TRS: NO CLOCK until its pulses arrive", clock_state() == 2u && str_eq(clock_why(0), "NO CLK"));
+        bad += check("CLK=TRS: NO CLOCK until its pulses arrive", clock_state() == 2u && str_eq(clock_why(), "NO CLOCK"));
         pulses(2, &ms, 4);
-        bad += check("CLK=TRS, pulses arrive: EXT (TRS MIDI)", clock_state() == 1u && str_eq(clock_why(0), "TRS MIDI"));   /* (item 138: the owner's name TRS MIDI, 2026-10-25, ui_draw.c clock_why) */
+        bad += check("CLK=TRS, pulses arrive: EXT (TRS MIDI)", clock_state() == 1u && str_eq(clock_why(), "TRS MIDI"));   /* (item 138: the owner's name TRS MIDI, 2026-10-25, ui_draw.c clock_why) */
         song.g[G_CLOCK] = 0; events_block(CTL);
-        bad += check("back to INT: no status", clock_state() == 0 && !clock_why(0));
+        bad += check("back to INT: no status", clock_state() == 0 && !clock_why());
     }
     /* CLK switched INT <-> USB with notes held and released in between: the bookkeeping follows the keys */
     {
@@ -436,7 +436,7 @@ static int auto_clock_test(void)
     transport_req = 1;
     ac_reset_stats(); ac_run(0, 0, 1000, 0);
     bad += check("AUTO, no clock: INT plays (PLAY starts, steps, arp)", clock_src() == 0u && song.playing && ac_steps >= 7u && ac_arp_moves > 4u &&
-                 str_eq(clock_why(1), "INTERNAL") && !clock_why(0));   /* (item 138: the CLOCK names in full, INTERNAL) */
+                 !clock_why());
     {
         uint32_t t0 = ac_blk, nb = 60000000u / (100u * 24u);   /* us a pulse at 100 BPM */
         ac_reset_stats();
@@ -449,7 +449,7 @@ static int auto_clock_test(void)
                 song.g[G_BPM], ac_min_step, ac_max_step, nom, ac_arp_moves);
         bad += check(w, song.g[G_BPM] == 100 && clock_src() == 1u && ac_max_step <= nom * 105u / 100u + 2u &&
                      ac_min_step + 2u >= ac_blocks_for_step(120) * 95u / 100u && ac_arp_moves > 10u);
-        bad += check("USB locked: CLK AUTO says USB under it, TEMPO is EXT with USB", str_eq(clock_why(1), "USB") && str_eq(clock_why(0), "USB"));
+        bad += check("USB locked: the clock's state is USB", str_eq(clock_why(), "USB"));
     }
     ac_reset_stats(); ac_run(100, 140, 1000, 0);
     bad += check("USB locked: TRS pulses at another tempo are ignored", clock_src() == 1u && song.g[G_BPM] == 100 && !ac_stopped_blocks);
@@ -520,14 +520,14 @@ static int auto_clock_test(void)
     bad += check("TRS Continue in AUTO: locked at once, playing", clock_src() == 2u && song.playing);
 
     /* the header: no header echo of the clock source or of the CHOICE */
-    ac_setup(); clock_poll(); clock_poll(); ui.msg[0] = 0;
-    ac_run(100, 0, 300, 1); clock_poll();
+    ac_setup(); frame(); frame(); ui.msg[0] = 0;
+    ac_run(100, 0, 300, 1); frame();
     bad += check("AUTO locks on USB: the header says nothing", !ui.msg[0]);
-    ui.msg[0] = 0; clock_poll();
+    ui.msg[0] = 0; frame();
     bad += check(".. once", !ui.msg[0]);
-    ac_run(0, 0, 1200, 0); clock_poll();
+    ac_run(0, 0, 1200, 0); frame();
     bad += check("the clock went away: the header says nothing", !ui.msg[0]);
-    clock_knob(1); events_block(CTL); clock_poll(); clock_knob(-1); clock_poll(); events_block(CTL); clock_poll(); clock_poll();
+    clock_knob(1); events_block(CTL); frame(); clock_knob(-1); frame(); events_block(CTL); frame(); frame();
     bad += check("CLK turned INT and back to AUTO: the header says nothing", !ui.msg[0]);
     /* the CHOICE changed: a stop only if the active source changes */
     ac_setup(); transport_req = 1; ac_run(0, 0, 200, 0);
@@ -826,21 +826,21 @@ static int learn_test(void)
     cut = trk[0].p[P_FREEA];
     turn(EN_K1, -3);
     ok = ui.ml.pick && ui.ml.trk == 0u && ui.ml.id == P_FREEA && trk[0].p[P_FREEA] == cut - 3 && ml_arm;
-    { char b[40]; ml_line(b); ok &= str_eq(b, "PART 1 CUTOFF: SEND A CC"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "SEND A CC: CUTOFF"); }
     queued(0xB0, 1, 99, 1); queued(0xB0, 64, 127, 1); queued(0xB0, 64, 0, 1); queued(0xB0, 0, 5, 1);
     frame();
     ok &= !ml_count() && ui.ml.pick;                                   /* (CC1, CC64, CC0: never learned) */
     queued(0xB0, 26, 100, 1); frame();
     ok &= ml_count() == 1u && ml_entry(26, 0, P_FREEA) && msg_is("CC26 -> PART 1 CUTOFF") && !ui.ml.pick && !ml_arm;
     ok &= trk[0].p[P_FREEA] == cut - 3;                                /* (the learning CC sets nothing itself) */
-    { char b[40]; ml_line(b); ok &= str_eq(b, "LEARN: TURN A KNOB"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "LEARN: TURN A KNOB"); }
     bad += check("  EDIT 1 KNOB 2 picks T1 CUT; CC1 / CC64 / CC0 are passed over; CC26 is learned", ok);
     queued(0xB0, 26, 127, 1);
     ok = trk[0].p[P_FREEA] == UF_STEPS;
     queued(0xB1, 26, 0, 1);                                          /* (channel 2: part 2's, still T1 CUT) */
     ok &= trk[0].p[P_FREEA] == 0;
     turn(EN_K1, 1);
-    { char b[40]; ml_line(b); ok &= str_eq(b, "PART 1 CUTOFF = CC26"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "CC26: CUTOFF"); }
     bad += check("  CC26 sets T1 CUT on any channel ROUT hears; the knob again shows its CC", ok);
     song.g[G_ROUTE] = 0; queued(0xB9, 26, 64, 1);
     bad += check("  ROUT CH1-4: CC26 on channel 10 is ignored as before", trk[0].p[P_FREEA] == 1);

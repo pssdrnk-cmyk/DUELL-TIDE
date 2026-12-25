@@ -1052,7 +1052,7 @@ static void t_home1(void)
     turn_ui(EN_K2, 2);
     turn_ui(EN_K3, -4);
     turn_ui(EN_K4, 5);
-    expect("HOME with BOTH: CUTOFF, DRIVE, ECHO, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
+    expect("HOME with BOTH: CUTOFF, DRIVE, DELAY, REVERB, each part by the same steps from its own value; nothing else", trk[0].p[P_FREEA] == 43 && trk[1].p[P_FREEA] == 63 &&
            trk[0].p[P_DIST] == 14 && trk[1].p[P_DIST] == 35 && trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && trk[0].p[P_REV] == 26 && trk[1].p[P_REV] == 49 &&
            trk[0].p[P_FREEB] == 10 && trk[1].p[P_FREEB] == 20 && trk[0].p[P_REL] == 55 && trk[1].p[P_REL] == 66);
     SEL_BOTH = 0;
@@ -1062,7 +1062,7 @@ static void t_home1(void)
     mods_put(MODS_SENDS, 1u);
     frame();
     turn_ui(EN_K3, 5);
-    expect("ECHO with SENDS OFF: the knob does nothing on either part and is drawn as idle", trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && home_idle(0, HC_ECHO, trk[0].p) &&
+    expect("DELAY with SENDS OFF: the knob does nothing on either part and is drawn as idle", trk[0].p[P_DLY] == 26 && trk[1].p[P_DLY] == 66 && home_idle(0, HC_ECHO, trk[0].p) &&
            h1_echo_why() && str_eq(h1_echo_why(), "ECHO: SENDS OFF"));
     turn_ui(EN_K1, 5);
     expect("CUTOFF with SENDS OFF: the knob still works", trk[0].p[P_FREEA] == 45 && trk[1].p[P_FREEA] == 68);
@@ -1113,7 +1113,7 @@ static void t_home1(void)
         for (q = 0; q < 2u; q++)
             for (k = 0; k < 4u; k++)
                 ok &= trk[q].p[ID[k]] == H1_LOADED(q, ID[k]);
-        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, ECHO and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
+        expect("OCT- + K1 .. K4 with BOTH: CUTOFF, DRIVE, DELAY and REVERB back to the loaded sound's on both parts, no octave", ok && song.octave == o);
         SEL_BOTH = 0;
     }
 #else
@@ -1470,7 +1470,7 @@ static void t_reset_fader(void)
 /* MIDI LEARN picks an extension slot by its knob as it picks an ordinary value: a turn, a turn at the B end, RESET; the CC learned moves it */
 static void t_learn_slot(void)
 {
-    char b[40], want_l[160];
+    char b[56], want_l[160];
     uint32_t k, ok;
     track_t *t = &trk[0];
     fresh();
@@ -1483,7 +1483,7 @@ static void t_learn_slot(void)
     turn(EN_K1 + k, 3);
     ml_line(b);
     snprintf(want_l, sizeof want_l, "MIDI LEARN, SUB LEVEL's knob turned: it is picked (the line: %s)", b);
-    expect(want_l, ok && k < 4u && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL) && ui.ml.trk == 0u && str_eq(b, "PART 1 SUB LEVEL: SEND A CC"));
+    expect(want_l, ok && k < 4u && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL) && ui.ml.trk == 0u && str_eq(b, "SEND A CC: SUB LEVEL"));
     cc(0, 33, 9); run();
     ok = ml_cc_of(0, XWID(X_SUBLVL)) == 34u && !ml_cc_of(0, P_ATK) && !ui.ml.pick;
     ml_off();
@@ -1502,6 +1502,96 @@ static void t_learn_slot(void)
     XV(t, X_SUBLVL) = 60;
     expect("  .. and by RESET", knob_reset(k) == 1 && XV(t, X_SUBLVL) == 0 && ui.ml.pick && ui.ml.id == XWID(X_SUBLVL));
     ml_off();
+}
+/* MIDI LEARN's line stands in the footer's row of names on every page: nothing of the page is covered, a name too long for its room runs behind what learn waits for, and
+ * a knob that cannot be learned says so (turn_ui: the page's own knob, on HOME too) */
+#define LL_ROWS (217u * 240u)                            /* the page and the footer's first row: all above the row of names */
+static void ll_learn(void) { ml_off(); ml_clear_all(); ml_toggle(); ui.msg_t = 0; frames(100); }
+static void ll_page(const char *title) { ui.menu = 0; go_title(title); frames(300); }
+static int ll_name_runs(void)                            /* the names' rows move while what learn waits for (left of `x`) stands */
+{
+    static uint16_t was[240u * 240u];
+    const int32_t x = UT_FOOT_X + text_w(&AF_S, "SEND A CC:");
+    uint32_t i, y, moved = 0, still = 1;
+    memcpy(was, host_screen, sizeof was);
+    for (i = 0; i < 200u; i++) {
+        frame();
+        for (y = 217u; y < 240u; y++)
+            still &= !memcmp(was + y * 240u, host_screen + y * 240u, (uint32_t)x * 2u);
+        moved |= memcmp(was + LL_ROWS, host_screen + LL_ROWS, 23u * 480u) != 0;
+    }
+    return moved && still;
+}
+static void t_learn_line(void)
+{
+    static const struct { const char *eng, *page, *said; uint32_t knob; } P[] = {
+        {0, "MORPH", "", 0}, {0, "MULTI FILTER", "CUTOFF", 0}, {0, "AMP ENV", "", 3}, {0, "EDIT 1", "", 1}, {"WAVE", "EDIT 2", "", 3}, {0, "STEP", 0, 0}, {0, "MIXER", "LEVEL 1", 0},
+        {0, "AUTO TIDE", 0, 1}, {0, "PATTERNS", 0, 0}, {0, "SCALE", 0, 1}};
+    static const struct { const char *page; uint32_t knob; } NO[] = {{"TEMPO", 0}, {"SCALE", 0}, {"CHORUS + STEREO", 0}, {"DELAY 1/2", 1}, {"DELAY 2/2", 0}, {"REVERB", 1}, {"AUTO TIDE", 1}, {"DUCK 1/2", 0}, {"DUCK 1/2", 1}, {"DUCK 1/2", 3}};
+    static uint16_t p0[240u * 240u];
+    char b[56];
+    uint32_t i, e, k, n, ok, covered = 0, stale = 0, line = 0;
+    fresh();
+    ui_prefs |= PREF_ANIM_OFF;                           /* (names too long for their room stand: two pictures of one page are the same) */
+    for (i = 0; i < sizeof P / sizeof P[0]; i++) {
+        for (e = 0; P[i].eng && e < NENGINES && strcmp(ENGINES[e]->name, P[i].eng); e++)
+            ;
+        if (P[i].eng)
+            select_engine(e);
+        ml_off(); ui.msg_t = 0;
+        ll_page(P[i].page); ui.force = 1; frame();
+        memcpy(p0, host_screen, sizeof p0);
+        ll_learn();
+        ll_page(P[i].page); ui.force = 1; frame();
+        ok = !memcmp(p0, host_screen, LL_ROWS * 2u);
+        if (!ok)
+            printf("  (%s: something of the page is covered)\n", P[i].page);
+        covered += !ok;
+        ok = rows_has(217, 240, "LEARN:") && rows_has(217, 240, "TURN A KNOB") && rows_has(217, 240, "DONE");
+        turn_ui(EN_K1 + P[i].knob, 2); frames(300); ui.hot_t = 0; ui.msg_t = 0; frames(100);
+        memcpy(p0, host_screen, sizeof p0);
+        ui.force = 1; frame();
+        stale += memcmp(p0, host_screen, sizeof p0) != 0;   /* (what a turn drew is what the page is) */
+        ml_line(b);
+        if (P[i].said)
+            ok &= ui.ml.pick && rows_has(217, 240, "SEND A CC:") && rows_has(217, 240, "DONE") && strchr(b, ':') && rows_has(217, 240, strchr(b, ':') + 2) &&
+                  (!P[i].said[0] || !strcmp(strchr(b, ':') + 2, P[i].said));
+        if (!ok)
+            printf("  (%s: the line is \"%s\")\n", P[i].page, b);
+        line += !ok;
+    }
+    expect("MIDI LEARN on, each kind of page: the page and the footer's first row are as without it", !covered);
+    expect("  .. the row of names says LEARN: TURN A KNOB, after a turn SEND A CC: and the knob's name, and [OCT+] DONE", !line);
+    expect("  .. and after a turn the picture is the one a whole redraw gives", !stale);
+    fresh();
+    ll_learn();
+    ll_page("MULTI FILTER"); turn_ui(EN_K1, 1); ui.hot_t = 0; ui.msg_t = 0;
+    ui.ml.id = XWID(X_E2BLD); frames(64);                /* (one of the longest: FILTER ENV TO FILTER BLEND) */
+    expect("  .. a name too long for its room runs, SEND A CC: stands", ll_name_runs());
+    fresh();
+    ll_learn();
+    for (i = n = 0; i < sizeof NO / sizeof NO[0]; i++) {
+        ll_page(NO[i].page);
+        TSEL->p[P_DKSRC] = 2; frame();                   /* (DUCK's CHANNEL and NOTE show with SOURCE on EXT) */
+        ui.ml.pick = 0; ui.msg_t = 0;
+        turn_ui(EN_K1 + NO[i].knob, 1);
+        if (!msg_is("NO LEARN HERE"))
+            turn_ui(EN_K1 + NO[i].knob, -1);
+        ok = msg_is("NO LEARN HERE") && !ui.ml.pick;
+        if (!ok)
+            printf("  (%s K%u says '%s'%s)\n", NO[i].page, (unsigned)NO[i].knob + 1u, ui.msg_t ? ui.msg : "", ui.ml.pick ? ", picked" : "");
+        n += !ok;
+    }
+    expect("  .. a knob that cannot be learned says NO LEARN HERE (TEMPO, SCALE, the send effects, AUTO TIDE, DUCK) and picks nothing", !n);
+    k = knob_of(P_FREEA);
+    turn_ui(EN_K1 + k, 1); ui.msg_t = 0;
+    ll_page("REVERB"); turn_ui(EN_K1 + 1u, 1);
+    ok = msg_is("NO LEARN HERE") && ui.ml.pick && ui.ml.id == P_FREEA;
+    ui.msg_t = 0; ll_page("PATTERNS"); turn_ui(EN_K1, 1);
+    expect("  .. an earlier pick stays; PATTERNS, whose knob only chooses a row, says nothing", ok && !ui.msg_t && ui.ml.pick);
+    ml_off();
+    ll_page("REVERB"); turn_ui(EN_K1 + 1u, 1);
+    expect("  .. and with learning off no knob says it", !msg_is("NO LEARN HERE"));
 }
 
 int main(void)
@@ -1525,6 +1615,7 @@ int main(void)
     t_editb();
     t_reset_fader();
     t_learn_slot();
+    t_learn_line();
     printf("morphui: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;
 }

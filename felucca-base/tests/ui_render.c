@@ -812,7 +812,7 @@ static void mslot_ui(uint32_t k, int32_t s, int32_t d, int32_t a)   /* matrix sl
 }
 /* DUELL: SAVE > PATTERNS, the one list of 32 slots (patslot.c; the scenes that showed Felucca's SONG): P01..P03 saved from part 1
  * (LEN 16, 32, 7), the row picked: v 0 a slot that holds its default (P05 DOT DELAY), 1 a saved one (P02), 2 SAVE picked on it, 3
- * OVERWRITE?, 4 SAVE held: SAVE OVER? (1.1: no per-slot ERASE), 5 playing (LOAD picked), 6 the list's end (P32 SEVEN EIGHT) */
+ * OVERWRITE?, 4 SAVE held: OVERWRITE? (1.1: no per-slot ERASE), 5 playing (LOAD picked), 6 the list's end (P32 SEVEN EIGHT) */
 static void pslot_scene(uint32_t v)
 {
     static const int16_t L[3] = {16, 32, 7};
@@ -2702,7 +2702,7 @@ int main(int argc, char **argv)
         boxf = fopen(ap, "w");
     }
     {   /* TIDE's header messages: each must fit the title room (a long one wrapped onto a second line and overlapped the first) */
-        static const char *const M[] = {"BACK TO ORIGINAL", "DROP NEEDS EVOLVE/TRAVEL",
+        static const char *const M[] = {"BACK TO ORIGINAL", "DROP NEEDS TIDE RUNNING", "UNDO/REDO PART 1", BOX_SAYS, "SAME SOUND: PICK A PART",
             "DROP CANCELLED", "STYLE AMBIENT", "STYLE MINIMAL", "GLIDE STOPPED", "NOTHING TO KEEP", "GLIDE TO B", "WASH HIGH", "SOUND KEPT",
             "STEP 64 CLEARED", "STEP EMPTY", "SWELL  64 STEPS", "RIPPLE  64 STEPS", "NOTHING CHANGED", "NOTHING TO RIPPLE"};   /* (B16 lane A: the SEQ tools' words; b21: the take's and the SEQ lane's went) */
         uint32_t m;

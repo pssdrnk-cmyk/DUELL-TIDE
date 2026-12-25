@@ -1404,7 +1404,7 @@ static int test_large_face(void)
         for (s = i < NB ? B_NAME[i] : i < NB + NE ? E_NAME[i - NB] : FIXED[i - NB - NE]; *s; s++)
             missing += glyph_at(&AF_L, (uint8_t)*s) < 0;
     {   /* DUELL 1.1 (item 118): the five-page SETUP / GUIDE draws its headings and option names in L as literals (ui_guide.c guide_content, guide_option); no text table any more */
-        static const char *const GUIDE_L[] = {"LAYER", "STEREO", "DUEL", "PART MARKER", "PERFORM MODE", "QUICK EDIT", "STOP ALL", "RESET A KNOB", "SAVE OVER A PATCH", "PARAMETER LOCK", "SOUNDS AND MORPH", "LATER", "NOW"};
+        static const char *const GUIDE_L[] = {"LAYER", "STEREO", "DUEL", "PART MARKER", "PERFORM MODE", "QUICK EDIT", "STOP ALL", "RESET A KNOB", "SAVE A PATCH", "PARAMETER LOCK", "SOUNDS AND MORPH", "LATER", "NOW"};
         for (i = 0; i < sizeof GUIDE_L / sizeof GUIDE_L[0]; i++)
             for (s = GUIDE_L[i]; *s; s++)
                 missing += glyph_at(&AF_L, (uint8_t)*s) < 0;
@@ -2610,6 +2610,21 @@ static int test_home_oct(void)
     for (c = 0; c < HC_N; c++)
         ids &= home_ix(HM_CTL[c].id) < HM_NID && (!HM_CTL[c].id2 || home_ix(HM_CTL[c].id2) < HM_NID);
     bad += check("HOME as the sound: every parameter its knobs move has its loaded value kept (morph.c HM_ID)", ids);
+    {   /* one thing, one word: these four are named as on the page the parameter belongs to; and every name, drawn half a pixel closer where it is wide, ends clear of the next column */
+        static const struct { uint8_t c, eng; } SAME[4] = {{HC_RES, 0}, {HC_ECHO, 0}, {HC_COL, ENGI_NOISE}, {HC_DAMP, ENGI_PHYS}};
+        int same = 1, fit = 1;
+        for (i = 0; i < 4u; i++) {
+            select_engine(SAME[i].eng);
+            same &= !strcmp(HM_CTL[SAME[i].c].name, desc_shown(track_desc(TSEL, HM_CTL[SAME[i].c].id)));
+        }
+        for (c = 0; c < HC_N; c++)
+            if (HM_CTL[c].name) {
+                const int32_t nw = text_w(&AF_S, HM_CTL[c].name);
+                fit &= nw - (nw > HM_COLW ? (int32_t)strlen(HM_CTL[c].name) / 2 : 0) <= HM_PITCH - 7;
+            }
+        bad += check("HOME names RES, DELAY, COLOR (NOISE) and DAMPING (PHYS) as their own pages do, and every name fits its column", same && fit);
+        ui_power_on();
+    }
     go_main_to(HP_MORPH);
     frames(600);
     for (i = 0; i < 4u; i++)
@@ -2887,7 +2902,7 @@ static int test_save_opens(void)
     turn(EN_SELECT, -1);
     bad += check("  SELECT moves between the four", cur_page()->fam == FAM_SAVE && cur_page()->graph != GR_BROWSE);
 
-    /* hold SAVE on PATTERNS: SAVE OVER <name>? */
+    /* hold SAVE on PATTERNS: OVERWRITE P05 <name>? */
     ui_power_on();
     duell_mode_req = ui_mode_set = DM_SPLIT;
     go_title("PATTERNS");
@@ -2903,13 +2918,13 @@ static int test_save_opens(void)
     go_title("MULTIS");
     song.g[G_SLOT] = 12;
     hold(B_SAVE);                                       /* (0.2.23: no slot is empty, M12 holds the factory DEAD BUFFER: a used slot like any other) */
-    bad += check("hold SAVE on MULTIS, a factory slot (M12 DEAD BUFFER): SAVE OVER <name>?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u &&
+    bad += check("hold SAVE on MULTIS, a factory slot (M12 DEAD BUFFER): OVERWRITE?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u &&
                  project_factory(11));
     press(B_OCTDN);
     project_save_as(11, "KEEPME");
     go_title("MULTIS");
     hold(B_SAVE);
-    bad += check("hold SAVE on MULTIS, a used slot: SAVE OVER <name>?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u);
+    bad += check("hold SAVE on MULTIS, a used slot: OVERWRITE?", ui.confirm == CF_HOLD_MULTI && ui.confirm_trk == 11u);
     press(B_OCTDN);
     bad += check("  OCT-: nothing changes", !ui.confirm && !name_on());
     hold(B_SAVE);
@@ -2918,6 +2933,41 @@ static int test_save_opens(void)
         char nm[13];
         project_name(11, nm);
         bad += check("  OCT+: saved at once under the same name, no NAME screen", !ui.confirm && !name_on() && msg_is("SAVED M12") && str_eq(nm, "KEEPME"));
+    }
+    {   /* one question, one wording: SAVE held or knob 3 and OCT+, a pattern or a multi, as a sound's dialog: the slot, then the name, on the first line */
+        static const struct { uint8_t cf, k; const char *a; } Q[4] = {{CF_HOLD_PSLOT, 4, "OVERWRITE P05 DOT DELAY?"}, {CF_OVR_PSLOT, 4, "OVERWRITE P05 DOT DELAY?"},
+                                                                      {CF_HOLD_MULTI, 11, "OVERWRITE M12 KEEPME?"}, {CF_OVR_PROJ, 11, "OVERWRITE M12 KEEPME?"}};
+        uint32_t i;
+        int ok = 1;
+        for (i = 0; i < 4u; i++) {
+            char a[32], b[32];
+            confirm_open(Q[i].cf, Q[i].k);
+            confirm_text(a, b);
+            if (strcmp(a, Q[i].a) || b[0]) {
+                printf("  (the dialog reads '%s' / '%s')\n", a, b);
+                ok = 0;
+            }
+            ui.confirm = 0;
+        }
+        bad += check("the four dialogs over a used pattern or multi ask the same: OVERWRITE, the slot, the name", ok);
+        {   /* a typed name too wide for the card beside the question: the second line has it whole */
+            char a[32], b[32];
+            project_save_as(11, "NEW WOODWORK");
+            confirm_open(CF_HOLD_MULTI, 11);
+            confirm_text(a, b);
+            ui.confirm = 0;
+            bad += check("  .. a name too wide for that line stands under it, nothing is cut", str_eq(a, "OVERWRITE M12?") && str_eq(b, "NEW WOODWORK"));
+            project_save_as(11, "KEEPME");
+        }
+        name_open(NK_PROJ_SAVE, 11);
+        frame();
+        ok = rows_has(Y_FOOT, 240, "SAVE") && rows_has(Y_FOOT, 240, "NO") && rows_has(Y_FOOT, 240, "RANDOM");
+        name_close();
+        name_open(NK_PROJ_RENAME, 11);
+        frame();
+        ok &= rows_has(Y_FOOT, 240, "RENAME") && rows_has(Y_FOOT, 240, "NO") && rows_has(Y_FOOT, 240, "RANDOM");
+        name_close();
+        bad += check("the NAME screen names its three keys: SAVE or RENAME, NO, RANDOM (knob 4)", ok);
     }
     return bad;
 }
@@ -4741,6 +4791,40 @@ static int c165_seg(uint32_t c, uint32_t i, uint32_t n, const char *what)   /* a
 }
 /* fix/load-undo (audit T01, T05, T06; owner decision D26): OCT- held + a PRESETS turn undoes the last sound load (again: redo), only where
  * PRESETS loads and never on the TIDE pages; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
+static int test_words(void)
+{
+    static const char *const REC_L[3] = {"CLICK", "COUNT-IN", "CLICK LEVEL"};
+    int bad = 0, ok;
+    uint32_t i;
+    ui_power_on();
+    go_page(GR_ROLL);
+    btn_down(B_SEQ);
+    frames(900);
+    ok = ui.layer == LAYER_SEQ && rows_has(0, 240, "G4 KEEP") && rows_has(0, 240, "PUT BACK") && !rows_has(0, 240, "UNDO");
+    btn_up(B_SEQ);
+    frames(300);
+    bad += check("QUICK SEQ (SEQ held) names what OCT- does there: PUT BACK", ok);
+    btn_down(B_REC);
+    frames(900);
+    for (ok = ui.layer == LAYER_REC, i = 0; i < 3u; i++)
+        ok &= rows_has(0, 240, REC_L[i]);
+    btn_up(B_REC);
+    frames(300);
+    bad += check("QUICK REC's three settings have MENU > AUDIO's names: CLICK, COUNT-IN, CLICK LEVEL", ok && str_eq(menu_label(MI_COUNTIN), REC_L[1]) && str_eq(menu_label(MI_CLKLVL), REC_L[2]));
+    confirm_open(CF_CLEAR_SEQ, 0);
+    frames(16);
+    press(B_OCTUP);
+    bad += check("REC held + knob 4, OCT+: SEQUENCE CLEARED, as SEQ held + F3 says", !ui.confirm && msg_is("SEQUENCE CLEARED"));
+    bad += check("ERASE DATA spells FAVORITES as the lists do", str_eq(ERASE_LINES[0], "SETTINGS, FAVORITES,"));
+    TSEL->p[P_ITYPE] = 5;                                /* (BIT CRUSHER) */
+    TSEL->p[P_IB] = 96;
+    go_title("INSERT 1/2");
+    frames(300);
+    ok = str_eq(track_desc(TSEL, P_IB)->label, "RATE") && rows_has(0, 240, "11") && rows_has(0, 240, "kHz") && !rows_has(0, 240, "11k");
+    bad += check("BIT CRUSHER's RATE reads 11 kHz on its card, as every other frequency", ok);
+    TSEL->p[P_ITYPE] = 0;
+    return bad;
+}
 static int test_load_undo(void)
 {
     int bad = 0;
@@ -4759,7 +4843,7 @@ static int test_load_undo(void)
     btn_down(B_OCTDN);
     frame();
     turn(EN_PRESET, 1);
-    bad += check("load undo: OCT- held + a PRESETS turn puts the sound back (UNDO/REDO T1)", same_sound(t, &before) && msg_is("UNDO/REDO T1"));
+    bad += check("load undo: OCT- held + a PRESETS turn puts the sound back (UNDO/REDO PART 1)", same_sound(t, &before) && msg_is("UNDO/REDO PART 1"));
     turn(EN_PRESET, 1);
     bad += check("..the rest of that turn loads nothing (swallowed)", same_sound(t, &before));
     btn_up(B_OCTDN);
@@ -4771,7 +4855,7 @@ static int test_load_undo(void)
     turn(EN_PRESET, -1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..the next gesture is the redo (the load again)", !same_sound(t, &before) && msg_is("UNDO/REDO T1"));
+    bad += check("..the next gesture is the redo (the load again)", !same_sound(t, &before) && msg_is("UNDO/REDO PART 1"));
     frames(400);
     /* no OCT-: PRESETS loads as ever; the undo copy is not touched by a plain turn of OCT- */
     turn(EN_PRESET, 1);
@@ -4785,7 +4869,27 @@ static int test_load_undo(void)
     turn(EN_PRESET, 1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..on PATTERNS (PRESETS loads nothing): no undo", same_sound(t, &before) && !msg_is("UNDO/REDO T1"));
+    bad += check("..on PATTERNS (PRESETS loads nothing): no undo", same_sound(t, &before) && !msg_is("UNDO/REDO PART 1"));
+    /* PARAMETER LOCKS: PRESETS loads there, OCT- is an action's button: a lock deleted with EDIT comes back, the sound stays, OCT- let go does nothing more */
+    go_auto_add(P_FREEA, 2);
+    frame();
+    press(B_OCTUP);
+    a = motion_count(t);
+    press(B_EDIT);
+    b = motion_count(t);
+    frames(400);
+    before = *t;
+    oct0 = song.octave;
+    ui.msg_t = 0;
+    btn_down(B_OCTDN);
+    frame();
+    turn(EN_PRESET, 1);
+    btn_up(B_OCTDN);
+    frame();
+    bad += check("..on PARAMETER LOCKS: the lock deleted with EDIT is back, the same sound and page, no octave", a == 1u && !b && motion_count(t) == 1u && same_sound(t, &before) &&
+                 cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO PART 1"));
+    motion_clear(t);
+    frames(400);
     go_page(GR_TIDE);
     ui.msg_t = 0;
     before = *t;
@@ -4794,7 +4898,7 @@ static int test_load_undo(void)
     turn(EN_PRESET, 1);
     btn_up(B_OCTDN);
     frame();
-    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO T1"));
+    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO PART 1"));
     /* T06: the PRESETS knob steps like PATCHES' K1 on every page: a fast turn loads only where it settles */
     ui_power_on();
     ui_prefs |= PREF_ACCEL;
@@ -4866,7 +4970,7 @@ static int test_load_undo(void)
         if (!str_eq(was, now))
             printf("    undo of %s%s: the footer said %s, now %s\n", say, a & 1u ? ", part 2 loaded a sound" : "", was, now);
         bad += check(a < 2u ? "undo of an FM6 operator edit: the factory sound's number and name stay" : "undo of KEEP: the factory sound's number and name stay",
-                     was[0] == '#' && str_eq(was, now) && msg_is("UNDO/REDO T1"));
+                     was[0] == '#' && str_eq(was, now) && msg_is("UNDO/REDO PART 1"));
     }
     return bad;
 }
@@ -5162,6 +5266,7 @@ int main(void)
     bad += test_item158_pages();                    /* (item 158 S3: no empty pages) */
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
     bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG), NOISE cells, full wave names) */
+    bad += test_words();                            /* (one thing, one word: QUICK SEQ, QUICK REC, CLEAR, ERASE DATA) */
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 
     printf(bad ? "ui: %d FAILED\n" : "ui: all passed\n", bad);

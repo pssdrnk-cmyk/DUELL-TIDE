@@ -26,7 +26,7 @@
 #define HM_K_NBASE 194                                   /* the names' capitals end here */
 #define HM_K_VBASE 210                                   /* the values' */
 #define HM_PITCH 59                                      /* the four columns' places (5, 64, 123, 182), the same for every sound and with both parts chosen: a knob's name never moves */
-#define HM_COLW 51                                       /* the widest name or value that leaves 8 px to the next column; a wider name (ENV MOD, RELEASE, POSITION): half a pixel closer letter by letter */
+#define HM_COLW 51                                       /* the widest name or value that leaves 8 px to the next column; a wider name (ENV MOD, RELEASE, POSITION, DAMPING): half a pixel closer letter by letter */
 #define HM_TAG_X 227                                     /* MONO: the part's number at the end of its row of values */
 
 /* a knob: its name, the parameter it turns and shows, and one that goes along with it (0: none) */
@@ -38,23 +38,23 @@ enum { HC_CUT, HC_RES, HC_EMOD, HC_DEC3, HC_DEC, HC_DECF, HC_ATK, HC_REL, HC_ECH
        HC_TONE, HC_ALIVE, HC_TAIL, HC_A1, HC_A2, HC_A3, HC_A4, HC_N };
 static const hm_ctl_t HM_CTL[HC_N] = {
     [HC_CUT] = {"CUTOFF", P_FREEA, 0},
-    [HC_RES] = {"RESO", P_FREEB, 0},                      /* (RESONANCE is 73 px: it pushed the other three knobs out of their places) */
+    [HC_RES] = {"RES", P_FREEB, 0},                       /* (as the filter pages; RESONANCE is 73 px: it pushed the other three knobs out of their places) */
     [HC_EMOD] = {"ENV MOD", P_E2FLT, 0},                  /* a 303's: ENV 2 on the cutoff */
     [HC_DEC3] = {"DECAY", P_E2DEC, 0},                    /* .. and its decay: ENV 2's (the level is ACID's own) */
     [HC_DEC] = {"DECAY", P_DEC, P_E2DEC},                 /* the loudness's, and the filter's with it */
     [HC_DECF] = {"DECAY", P_DEC, P_E4},                   /* FM6: the loudness's, and the modulators' with it (how long it stays bright: a sound that is held has only that) */
     [HC_ATK] = {"ATTACK", P_ATK, 0},
     [HC_REL] = {"RELEASE", P_REL, 0},
-    [HC_ECHO] = {"ECHO", P_DLY, 0},
+    [HC_ECHO] = {"DELAY", P_DLY, 0},                      /* (as the FX page) */
     [HC_REV] = {"REVERB", P_REV, 0},
     [HC_DRV] = {"DRIVE", P_DIST, 0},
     [HC_DRFT] = {"DRIFT", P_LD_FLT, 0},                   /* a pad's slow movement: LFO on the cutoff (its name in the AMB set before) */
     [HC_POS] = {"POSITION", P_E1, 0},                     /* WAVE: the place in the table */
     [HC_BRT] = {"BRIGHT", P_E2, 0},                       /* FM6: the modulators' level */
     [HC_BRTP] = {"BRIGHT", P_E2, 0},                      /* PHYS: how hard it is struck */
-    [HC_DAMP] = {"DAMP", P_E3, 0},                        /* PHYS: how long it rings */
+    [HC_DAMP] = {"DAMPING", P_E3, 0},                     /* PHYS: how long it rings */
     [HC_BARS] = {"BARS", P_E0, 0},                        /* WHEEL: the drawbars */
-    [HC_COL] = {"COLOUR", P_E1, 0},                       /* NOISE */
+    [HC_COL] = {"COLOR", P_E1, 0},                        /* NOISE */
     [HC_RUN] = {"RUN", P_E0, 0},                          /* GROUND: rumble .. rolling sub */
     [HC_TONE] = {"TONE", P_E1, 0},
     [HC_ALIVE] = {"ALIVE", P_E3, 0},
@@ -65,7 +65,7 @@ static const hm_ctl_t HM_CTL[HC_N] = {
 enum { HK_BASS, HK_LEAD, HK_PAD, HK_KEYS, HK_FX, HK_N };
 static const uint8_t HM_KIND[CAT_N] = {[CAT_NONE] = HK_FX, [CAT_BASS] = HK_BASS, [CAT_LEAD] = HK_LEAD, [CAT_PAD] = HK_PAD, [CAT_PLUCK] = HK_KEYS, [CAT_KEYS] = HK_KEYS,
                                        [CAT_PERC] = HK_KEYS, [CAT_FX] = HK_FX, [CAT_OTHER] = HK_FX, [CAT_ACID] = HK_BASS};
-/* .. a lead that plays through a filter as good as open, where RESO is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
+/* .. a lead that plays through a filter as good as open, where RES is not heard (measured: 45 dB under the sound and less): the filter's and the loudness's DECAY instead */
 static const uint8_t HM_OPEN[4] = {HC_CUT, HC_DRV, HC_DEC, HC_ECHO};
 static const uint8_t HM_ACID[4] = {HC_CUT, HC_RES, HC_EMOD, HC_DEC3}, HM_GROUND[4] = {HC_RUN, HC_TONE, HC_ALIVE, HC_TAIL}, HM_ATMOS[4] = {HC_A1, HC_A2, HC_A3, HC_A4};
 static const uint8_t HM_SET[][HK_N][4] = {
@@ -120,7 +120,7 @@ static uint32_t home_ctl(uint32_t pi, uint32_t k)        /* the control knob k o
 }
 static int home_on(void)
 {
-    return TIDE_WAVE_PAGE(cur_page()) && !ui.perf && !ui.layer && !ui.menu && !ui.guide && !ui.uboot && !ui.confirm && !ui.ml.on && !name_on() && !oct_show_on() && !seq_counting();
+    return TIDE_WAVE_PAGE(cur_page()) && !ui.perf && !ui.layer && !ui.menu && !ui.guide && !ui.uboot && !ui.confirm && !name_on() && !oct_show_on() && !seq_counting();
 }
 static uint16_t home_mid(void) { return quiet_of(T_MID, 46, 500u); }   /* what belongs to no part: the theme's quiet colour, no brighter than the parts' own quiet words */
 /* the header: the chosen sound's kind and number ("ACID #6"); both chosen: how the keys play them (LAYER, STEREO, DUEL) */
@@ -303,9 +303,8 @@ static void home_knobs(void)
     const uint32_t pi = both ? song.sel : hm.show, k0 = both ? 0u : pi, k1 = both ? 1u : pi, hot = ui.hot_t ? ui.hot_col % 4u : 4u;
     const int32_t yo = both ? UT_HM2_WV_END : HM_K_Y, y0 = hm_mix(HM_K_Y, UT_HM2_WV_END), nb = (both ? UT_HM2_K_NBASE : HM_K_NBASE) - yo, al = hm.a;   /* (the words ride on the strip's first row) */
     const int hint = ui.save_t0 != 0u && !ui.ml.on;
-    const int32_t y1 = ui.ml.on ? Y_FOOT : Y_FOOT + 15;  /* (MIDI LEARN: its line is the footer's first row: this strip ends above it, a value that has no whole row there is not drawn) */
     const uint8_t *set = both ? HM_BOTH : home_set(pi);
-    uint32_t i, k, idle = 0, key = pi * 77u + (uint32_t)both * 3u + (uint32_t)(y0 * 4099 + al * 12289) + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + (ui.ml.on ? 6151u : 0u) + 1u, c[4];
+    uint32_t i, k, idle = 0, key = pi * 77u + (uint32_t)both * 3u + (uint32_t)(y0 * 4099 + al * 12289) + (uint32_t)hint * 5u + ux.pal * 40503u + hot * 911u + 1u, c[4];
     char v[2][4][PV_LEN + 4];
     for (i = 0; i < 4u; i++)
         c[i] = set[i];
@@ -322,7 +321,7 @@ static void home_knobs(void)
     if (!ui.force && key == last)
         return;
     last = key;
-    cv_begin(240, (uint32_t)(y1 - y0), T_BG);
+    cv_begin(240, (uint32_t)(Y_FOOT + 15 - y0), T_BG);   /* (the footer has one row here) */
     cv_bg = T_BG;
     cv_oy = 0;
     if (hint)                                            /* (both chosen: the dialog it opens saves both) */
@@ -336,8 +335,6 @@ static void home_knobs(void)
         for (k = k0; k <= k1; k++) {
             const int32_t vb = (!both ? HM_K_VBASE : k ? UT_HM2_K_V2BASE : UT_HM2_K_V1BASE) - yo;
             const uint16_t pc = hm_c((idle >> (k * 4u + i)) & 1u ? part_tint(k, PT_LOW) : T_PTHEME(k), al);
-            if (vb + yo + 2 > y1)
-                continue;
             if (hot == i)
                 cv_rrect(x - 3, vb - AF_S_CAP_H, text_w(&AF_S, v[k][i]) + 6, AF_S_CAP_H + 2, 3, pc, T_BG);
             cv_text_on(x, UT_TY(S, vb), &AF_S, v[k][i], hot == i ? T_BG : pc, hot == i ? pc : T_BG);

@@ -1248,15 +1248,13 @@ static void t_mode_rows(void)
         mix_xf = keep[1];
         mix_split = keep[2];
     }
-    /* row dimming (the b613526 bug): PLAY MODE never dims; XFADE and SPLIT dim outside LAYER only; ARC dims while the automatic TIDE is not on; the KNOBS row (b9: it was ROLL TYPE,
+    /* row dimming (the b613526 bug): PLAY MODE never dims; XFADE and SPLIT dim outside LAYER only; ARC never dims (MODE is EVOLVE or TRAVEL); the KNOBS row (b9: it was ROLL TYPE,
      * dim under JOURNEY) never dims; jl_dimmed is the draw's rule */
     {
         uint32_t ok_mode = 1, ok_lay = 1, ok_duel = 1;
         uint8_t km = gl.mode, kr = morph_musical;
-        gl.mode = GM_ONCE;
-        expect("dimming: ARC dims under ONCE, says NEEDS EVOLVE", jl_dimmed(JL_ARC) && str_eq(jl_needs(JL_ARC), "NEEDS EVOLVE"));
         gl.mode = GM_WANDER; morph_musical = 0;
-        expect("  .. WANDER, ROLL TYPE SMART: ARC acts (no roll gate)", !jl_dimmed(JL_ARC));
+        expect("dimming: WANDER, ROLL TYPE SMART: ARC acts (no roll gate)", !jl_dimmed(JL_ARC));
         gl.mode = GM_JOURNEY; morph_musical = 1;
         expect("  .. TRAVEL: ARC acts (no gate)", !jl_dimmed(JL_ARC) && !jl_needs(JL_ARC));
         for (i = 0; i < 3u; i++) {
