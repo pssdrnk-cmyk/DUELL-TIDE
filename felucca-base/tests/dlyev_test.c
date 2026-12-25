@@ -163,6 +163,9 @@ static void click_start(int mode, int colr, int dep, int spread)   /* everything
     song.g[G_PINGSPREAD] = (int16_t)spread;
     song.g[G_DMODE] = (int16_t)mode;
     dly_plain_pp = mode == DMD_PING;
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
     rec_n = 0;
 }
 static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_t off, int t0, uint32_t gap, int32_t *own)
@@ -226,6 +229,33 @@ static int32_t note_click(int m0, int m1, int dep, uint32_t wait, uint32_t len, 
     }
     *own = w[0];
     return w[1];
+}
+/* the same under the held sine while KICK DUCK (kdp %) holds the returns down: 6 to 126 blocks after a kick; the worst of four phases. *own: before the change, the kick in it */
+static int32_t kick_click(int m0, int m1, int dep, int kdp, int32_t *own)
+{
+    int32_t w = 0, d;
+    uint32_t k, at;
+    *own = 0;
+    for (k = 0; k < 20u; k++) {
+        click_start(m0, 90, dep, 100);
+        kd_sel = (uint8_t)kdp;
+        mblk(2);
+        trk_note_on(&trk[0], 57, 100);
+        mblk(1200u + 5u * (k & 3u));
+        room_kick(sc_midi[0], sc_midi[1], 127);
+        mblk(6u + 30u * (k >> 2));
+        at = rec_n;
+        song.g[G_DMODE] = (int16_t)m1;
+        mblk(60);
+        d = d2_of(at - 200u * CTL, at);
+        *own = d > *own ? d : *own;
+        d = d2_of(at - 2u, rec_n);
+        w = d > w ? d : w;
+    }
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
+    return w;
 }
 static double cost(uint32_t mode, int dm, int pp, int dep)
 {
@@ -653,6 +683,14 @@ int main(void)
                     snprintf(w, sizeof w, "CLICK: %s: second difference %d (without the change %d)", N[k].nm, (int)d, (int)own);
                     expect(w, d <= own + 60);
                 }
+            }
+            for (k = 0; k < 8u; k++) {                      /* KICK DUCK takes its share out of the modulation's side in the fade too */
+                static const int KD[2] = {65, 100}, DP[2] = {20, 100};
+                int32_t own, d = kick_click(k & 1u ? DMD_PING : DMD_DIGITAL, k & 1u ? DMD_DIGITAL : DMD_PING, DP[(k >> 1) & 1u], KD[k >> 2], &own);
+                char w[160];
+                snprintf(w, sizeof w, "CLICK: %s, DEPTH %d, after a kick with KICK DUCK %d: second difference %d (its own %d), at most 80", k & 1u ? "PING-PONG to DIGITAL" : "DIGITAL to PING-PONG",
+                         DP[(k >> 1) & 1u], KD[k >> 2], (int)d, (int)own);
+                expect(w, d <= 80 && own > 1 && own < 60);
             }
             /* a delay at rest (a load) takes the other mode at once: the first block runs it, no fade */
             for (k = 0; k < 2u; k++) {

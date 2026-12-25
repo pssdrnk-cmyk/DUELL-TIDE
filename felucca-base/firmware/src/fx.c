@@ -710,7 +710,7 @@ static uint8_t dm_split;                /* (below: the mix runs SPLIT; RESO read
 static int32_t dly_ret[CTL], dly_ret_b[CTL];
 static uint32_t kd_run;                 /* KICK DUCK's envelope is on its way (fx_room.c); 0: the buses and the mix as without it */
 static void room_rev(const int32_t *rev_in, int32_t *wet, uint32_t n), room_rev_b(const int32_t *rev_in, int32_t *wet, uint32_t n);   /* the reverb at the end of the bus paths, with KICK DUCK round it */
-static void room_kick(uint32_t ch, uint32_t note, uint32_t vel);
+static void room_kick(uint32_t ch, uint32_t note, uint32_t vel), room_side(const int32_t *sd, uint32_t n);
 static uint32_t kick_share(uint32_t v);
 #define BUS_FX fx
 #define BUS_EV dlyev

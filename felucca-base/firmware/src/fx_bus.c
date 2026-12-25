@@ -1184,6 +1184,10 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         e->sync = 0;
         e->ecnt = 0;
     }
+    int32_t ms[CTL];                                    /* the crossfade's share of the modulation's side */
+    uint32_t msf = !mono && !pp && (e->x != (int32_t)xt || xt == 0u);   /* .. there may be one in this block */
+    if (msf)
+        memset(ms, 0, sizeof ms);
     uint32_t g = BUS_FX.dly_g ? BUS_FX.dly_g : dlo << 15;   /* (the plain delay's read offset, Q15: a TIME slide runs on in the crossfade, dly_slide's step a sample) */
     if (mode)
         e->md = (uint8_t)mode;
@@ -1288,10 +1292,10 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                     yo = mulq15(BUS_FX.dly_lp * 2, dmix);   /* (the return is the low-passed repeat, as fx_buses_m's and dly_mod's) */
                     so = 0;
                     if (!mono) {                        /* (the modulation's side goes straight into the dry mix, past SPREAD, as dly_mod's) */
-                        int32_t ms = mulq15(a - b, dmix);
-                        ms -= mulsh(ms, e->x, 15);
-                        mix_l[i] += ms;
-                        mix_r[i] -= ms;
+                        int32_t m = mulq15(a - b, dmix);
+                        ms[i] = m -= mulsh(m, e->x, 15);
+                        mix_l[i] += m;
+                        mix_r[i] -= m;
                     }
                 }
                 ye = yo + mulsh(ye - yo, e->x, 15);
@@ -1306,6 +1310,8 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             i++;
         }
     }
+    if (msf && kd_run)
+        room_side(ms, n);                               /* (KICK DUCK: down with the return, as room_rev does for dly_mod's) */
     BUS_FX.dly_w = w;
     BUS_FX.dly_g = e->x == 32768 ? 0 : g;               /* (only the events are heard: the plain delay comes back at its own TIME) */
     if (!mode && e->x == 0)
