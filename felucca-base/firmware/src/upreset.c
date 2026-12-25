@@ -2,15 +2,15 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* DUELL's PATCH store (SAVE > PATCHES, SPEC 3.6; editor protocol v2, cmds 16-21): ONE list of UP_SLOTS patch slots (192, every factory sound
  * and the USER slots, the store holds 150 records: see below).
- * Slot k holds a SAVED record if one was written (SAVE overwrites the slot it is told to), else the FACTORY sound at browse position k
- * (sounds.c DS_LIST; the numbers on the screen are THE NUMBERS below): a virtual fallback, nothing is written at first boot, a fresh or erased
- * unit shows the factory sounds in all 128 slots. RESTORE removes the record of a slot, so the factory sound comes back; the factory sound
- * a slot falls back to is the one at that position in the INSTALLED firmware (the factory set changes between versions; a saved record
+ * Slot k holds a SAVED record if one was written (SAVE overwrites the slot it is told to), else the FACTORY sound of its place (sl_fac;
+ * sounds.c DS_LIST; the numbers on the screen are THE NUMBERS below): a virtual fallback, nothing is written at first boot, a fresh or erased
+ * unit shows a factory sound in every slot but the four USER ones (125..128: empty). RESTORE removes the record of a slot, so the factory sound comes back; the factory sound
+ * a slot falls back to is the one at that place in the INSTALLED firmware (the factory set changes between versions; a saved record
  * stays in its slot number: no compatibility is promised before the alpha). The slot layer is at the end of this file (sl_*).
- * Stored COMPACTLY in sixteen storage.c objects (chunks 0..15: OBJ_PATCH0..5, A/B sector pairs 0xC8000..0xCDFFF, 0xDC000..0xDFFFF,
- * 0x9F000 / 0xFE000, and OBJ_PATCHX0..9 = chunks 6..15 at 0xA6000..0xB9FFF),
+ * Stored COMPACTLY in 25 storage.c objects (pt_obj; chunks 0..5: OBJ_PATCH0..5, A/B sector pairs 0xC8000..0xCDFFF, 0xDC000..0xDFFFF,
+ * 0x9F000 / 0xFE000; 6..20: OBJ_PATCHX0..14 at 0xA6000..0xC3FFF; 21..24: OBJ_PATCHY0..3 at 0xF4000..0xFBFFF),
  * one CHUNK each (at most PT_CAP bytes: the payload ends at sector offset 0xF00, where the update loader scans). NOT mirrored in RAM
- * (mirroring six chunks would take 23 KB of the pool): RAM holds only a DIRECTORY (pt_dir: per slot its chunk, offset, length,
+ * (mirroring the chunks would take 88 KB of the pool): RAM holds only a DIRECTORY (pt_dir: per slot its chunk, offset, length,
  * revision and what the lists need: name, engine, category, shadow marker), built at boot from the chunks; a record is read from flash
  * when it is loaded or edited (pt_raw: a ring of four), a write loads the one chunk it changes into a work buffer (pt_work).
  * The limit is HONEST and it is a number of records, not of slots: PT_WORST is the largest record there can be (an FM6 sound with its patch, a SEQ-mode arp
@@ -23,7 +23,7 @@
  * record only under PT_K records, whatever its size, which keeps both guarantees.
  *
  * Chunk: u16 'PT' magic, u8 version PT_VER, u8 0, then records back to back. Record (little endian):
- *   0 u16 length of the whole record     2 u8 slot (0..127)       3 u8 revision (+1 at every rewrite; a record that moved to
+ *   0 u16 length of the whole record     2 u8 slot (0..191)       3 u8 revision (+1 at every rewrite; a record that moved to
  *   4 u8 flags PTF_*                      5 u8 engine              another chunk exists twice for a moment: the newer wins)
  *   6 u8 category (raw, 0 none)           7 12 bytes name, 0-padded                19 u8 nvalues (the bits set below)
  *   20 PT_VER 4: the values, SPARSE: a PT_VB (20) byte bitmap, a bit per wide id (0..126 the parameter ids, 127 never,
@@ -979,7 +979,7 @@ static void pt_stale_fix(void)
     }
 }
 /* slot k = r (+ pk), or its record removed (r 0: RESTORE, the factory sound is back), in the chunks and in flash: 0 ok, 2 flash error
- * (nothing changed), 3 no flash (kept in RAM), PT_FULL no room (TIDE: the 127th new record; else a guard only) */
+ * (nothing changed), 3 no flash (kept in RAM), PT_FULL no room for a new record */
 static uint32_t pt_next_rev(uint32_t k) { return pt_dir[k].ch != PT_NOCH ? (uint32_t)pt_dir[k].rev + 1u : 0u; }
 /* slot k := the record already in pt_enc (n bytes, its slot and revision bytes set): the part of pt_put that places and writes it */
 static int pt_put_enc(uint32_t k, uint32_t n)
@@ -1016,7 +1016,7 @@ static int pt_put(uint32_t k, const up_rec_t *r, const uint8_t *pk)
 }
 /* The editor's PATCH_RAW (editor_patchraw.c): slot k := the stored record rec (n bytes, exactly the form pt_encode writes; a record read
  * by up_raw_get). Refused (1) when it is no well-formed record of today's form (pt_rec_ok, a printable name, an engine that exists); 2 the transport
- * runs or the flash fails (nothing changed), 3 no flash (kept in RAM), PT_FULL (4) no chunk takes a new record (TIDE: the 127th; nothing written; the editor says
+ * runs or the flash fails (nothing changed), 3 no flash (kept in RAM), PT_FULL (4) no chunk takes a new record (nothing written; the editor says
  * STORE FULL, rc 6). The slot and revision bytes are the unit's: the record's own are ignored. */
 static int up_put_raw(uint32_t k, const uint8_t *rec, uint32_t n)
 {
@@ -1142,8 +1142,8 @@ static void up_ram_reset(void)
 }
 
 /* record k = *r (0: its record removed, RESTORE) in the patch store and flash: 0 ok, 1 bad slot, 2 flash error or the transport runs (nothing
- * written), 3 no flash (kept in RAM), 4 no chunk takes a new record (TIDE: the 127th; without it 128 always fit, only a flash fault can make a
- * write fail; nothing written). up_pk_in: the FM6 patch it carries. What the parts that play the slot do about it: sl_restore */
+ * written), 3 no flash (kept in RAM), 4 PT_FULL, no chunk takes a new record
+ * (nothing written). up_pk_in: the FM6 patch it carries. What the parts that play the slot do about it: sl_restore */
 static int up_put(uint32_t k, const up_rec_t *r)
 {
     int rc;
@@ -1440,9 +1440,9 @@ __attribute__((unused)) static uint32_t up_count(void)                 /* slots 
 }
 
 /* ================================================================ the slot layer ===
- * ONE list of UP_SLOTS (128) patch slots. Slot k is its saved record if there is one (up_used), else the factory sound at browse position k
- * (sounds.c ds_list_at: category, engine, name = the #NN numbers, #NN = k + 1). Nothing is written for the factory ones (a virtual
- * fallback). With fewer than 128 factory sounds the slots past them are INIT sounds (never in the product: a test checks the 128). */
+ * ONE list of UP_SLOTS (192) patch slots. Slot k is its saved record if there is one (up_used), else the factory sound of its place
+ * (sl_fac, from sounds.c ds_list_at: category, engine, name; the USER slots have none). Nothing is written for the factory ones (a virtual
+ * fallback). With fewer factory sounds the slots past them are INIT sounds (never in the product). */
 static uint8_t sl_te[UP_BANK + UP_NXTRA], sl_tk[UP_BANK + UP_NXTRA], sl_tn = 0xFFu;   /* the browse list as a table (engine, factory index per position), built once: the factory
                                                                   * table is const, and the lists ask for a slot's sound in loops (plain .data, not the pool: sl_tn starts at 0xFF and the pool is only zeroed at start) */
 static void sl_tab(void)

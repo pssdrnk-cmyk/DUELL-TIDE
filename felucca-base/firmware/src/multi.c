@@ -95,7 +95,7 @@ static uint8_t mu_ram[MU_OBJ_ALL][MU_OBJ_MAX];       /* (host builds: the store)
 static uint16_t mu_ram_len[MU_OBJ_ALL];
 #endif
 static int project_restore_runtime(const project_t *input);
-#include "duell_multis.h"                         /* DF_N factory multis: DF_SLOT (their slots) / DM_LEN, dm_rec (TIDE: packed) (M01..M16; TIDE M17, M18) */
+#include "duell_multis.h"                         /* DF_N factory multis: DF_SLOT (their slots) / DM_LEN, dm_rec (TIDE: packed): one for each of M01..M27 */
 static uint32_t df_of(uint32_t k)                 /* the factory multi of slot k (index into DM_*); DF_N none */
 {
     uint32_t i;
