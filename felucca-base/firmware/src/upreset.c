@@ -50,9 +50,7 @@
  * (engines.c ENG_RETIRED); one of an engine cut in b22 (3, 6) stays as stored too and loads as a sound of the nearest engine (engconv.c).
  * A note pattern keeps each step's RATCH in its flags (core.h SF_RATCH, 8 | 16; 0 = x1). A pattern keeps no step's NUDGE (core.h
  * SF_NUDGE: its bit 4 would read as the tie here): the step on its start.
- *
- * With -DUP_HOST (host test) only the part above #ifndef UP_HOST is built;
- * it needs nothing but core.h. */
+ */
 #define UP_PMAX 72u                              /* room for P_COUNT to grow */
 #define UP_USED 0xA5u
 #define UP_VER 6u                                /* the one form of the decoded record: DUELL's layout (core.h), a byte a value */
@@ -209,7 +207,6 @@ static int up_parse(const uint8_t *a, uint32_t na, up_rec_t *r, uint32_t *slot)
     return 0;
 }
 
-#ifndef UP_HOST
 #include "engconv.c"                           /* the stored sounds of an engine that was cut, converted as they load (the project and the multis use it too) */
 static void up_values(const up_rec_t *r, int16_t *v)   /* the record's values clamped for its engine */
 {
@@ -1826,4 +1823,3 @@ static void up_ui_named(uint32_t op, uint32_t k, const char *name, uint32_t cat)
     ui_redraw();
 }
 static void up_ui(uint32_t op, uint32_t k) { up_ui_named(op, k, 0, 0); }
-#endif

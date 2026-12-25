@@ -1,6 +1,6 @@
 # PLAY MODE SELECT and SPLIT MIDDLE (1.0.0-b7, owner 9 and 10 November)
 
-> An experiment. Compile flag `TIDE_PLAYSEL` (core.h; 1 in TIDE builds, 0 = b6's PART 1 / BOTH / PART 2 with the row's mode always). No new setting, no new page, no format change. DUEL is the MODE `DM_SPLIT` (parts hard left / right), named DUEL on the screen.
+> In every build. No new setting, no new page, no format change. DUEL is the MODE `DM_SPLIT` (parts hard left / right), named DUEL on the screen.
 
 ALGORITHM on the HOME pages (MORPH, TIDE SETTINGS, AUTO TIDE) and PERFORM: three positions, a detent a step, stopping at the ends (owner, 10 November: "1-layer-2 when changed in the menu then 1-stereo-2"; the first version had five, PART 1, LAYER, STEREO, DUEL, PART 2):
 

@@ -13,7 +13,7 @@
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
-#define PROJ_HOST 1                             /* (trk_def_engine: engines.c, through hostsim.c) */
+#define PROJ_HOST 1                             /* (project.c's format part; engines.c comes through hostsim.c) */
 #include "../firmware/src/project.c"
 #include "old_pack.h"                         /* (FUN10 .. FUN7 as firmware before 0.2.14 wrote them) */
 

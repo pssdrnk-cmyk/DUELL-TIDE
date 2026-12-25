@@ -460,17 +460,11 @@ static uint8_t duell_mode = DM_STEREO;
  * (PERFORM's SELECT = BALANCE moves the two MIXER LEVELs, ui_input.c perf_balance);
  * mix_xf: XFADE 0..100 % (0 = off; LAYER only: a note's velocity shares its level between the parts, seq.c xf_gain);
  * mix_split: SPLIT 0 = OFF, 1..128 the note + 1, SPLIT_MIDDLE the middle of the keys as played (seq.c split_note: the 14th of the 27 keys starts part 2, it moves with
- * OCT- / OCT+); LAYER: below it part 1 plays alone, at or above it part 2 (TIDE_PLAYSEL: STEREO and DUEL too with the part selection on BOTH, the keys only) */
+ * OCT- / OCT+); LAYER: below it part 1 plays alone, at or above it part 2 (STEREO and DUEL too with the part selection on BOTH, the keys only) */
 static volatile uint8_t mix_xf, mix_split;
 #define SPLIT_MIDDLE 129u        /* (a code older builds read from the settings or a multi as OFF; docs/design/PLAY_MODE_SELECT.md) */
-/* TIDE_PLAYSEL (docs/design/PLAY_MODE_SELECT.md): ALGORITHM on the BOTH pages picks PART 1, LAYER, STEREO, DUEL, PART 2 (the selection and the
- * output MODE in one; ui_input.c algo_input) and SPLIT plays in STEREO / DUEL with BOTH (seq.c keyboard_block). 0: PART 1 / BOTH / PART 2, SPLIT LAYER's only.
- * (kept as a name: the PLAY-mode selector rows are always in) */
 #ifndef DUELL_MEASURE
 #define DUELL_MEASURE 0          /* 1 = a measuring build: the editor's MEASURE command (editor_measure.c, cmd 91) reads the CPU line and launches AUTO TIDE over USB; tools/build.py env DUELL_MEASURE=1. 0 in every other build */
-#endif
-#ifndef TIDE_PLAYSEL
-#define TIDE_PLAYSEL 1
 #endif
 
 #ifndef DUELL_PRESETS

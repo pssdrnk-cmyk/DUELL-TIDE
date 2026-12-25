@@ -473,17 +473,11 @@ static void turn(uint32_t role, int32_t s)
     frame();
     host_ticks += 200000u;                        /* (no knob acceleration between the turns) */
 }
-/* ALGORITHM on a BOTH page (ui_input.c algo_input): PART 1, the middle (BOTH; TIDE_PLAYSEL, 1.0.0-b7: named by the PLAY MODE row), PART 2. ALGO_TO_P2: the detents from
+/* ALGORITHM on a BOTH page (ui_input.c algo_input): PART 1, the middle (BOTH, named by the PLAY MODE row), PART 2. ALGO_TO_P2: the detents from
  * the first BOTH position (one right of PART 1) to PART 2, and from PART 2's left neighbour back to PART 1; the names those two BOTH positions show */
-#if TIDE_PLAYSEL
 #define ALGO_TO_P2 1
 #define ALGO_BOTH_SAY (PLS_NAME[play_pos()])
 #define ALGO_BOTH_LEFT (PLS_NAME[play_pos()])
-#else
-#define ALGO_TO_P2 1
-#define ALGO_BOTH_SAY "BOTH"
-#define ALGO_BOTH_LEFT ("BOTH")
-#endif
 static void algo_turns(int32_t n)                 /* n detents of ALGORITHM, one event each */
 {
     for (int32_t i = 0; i < (n < 0 ? -n : n); i++)
@@ -4509,7 +4503,7 @@ static int test_item158_pages(void)
                 ui_mode_set = duell_mode_req = duell_mode = lay ? DM_LAYER : DM_SPLIT;
                 go_title("TIDE SETTINGS");
                 jl_sel = (uint8_t)(JL_MODE + row);
-                song.both = (uint8_t)lay;                 /* (1.0.0-b7 TIDE_PLAYSEL: LAYER in ALGORITHM's middle; DUEL with one part selected, where SPLIT says 2 PARTS ONLY) */
+                song.both = (uint8_t)lay;                 /* (LAYER in ALGORITHM's middle; DUEL with one part selected, where SPLIT says 2 PARTS ONLY) */
                 frames(64);
                 screen_read();
                 has_set = has_row = has_need = k24 = 0;
@@ -4521,10 +4515,10 @@ static int test_item158_pages(void)
                     }
                 for (k = 0; k < txt_n; k++) {
                     has_row |= has_set && !strcmp(txt_log[k].s, NAME[row]) && txt_log[k].x0 > txt_log[set_k].x1 && abs(txt_log[k].y0 - txt_log[set_k].y0) <= 3;   /* (the card's line: the label, then the name on the same line; the list's row is lower) */
-                    has_need |= !strcmp(txt_log[k].s, TIDE_PLAYSEL && row == 2u ? "2 PARTS ONLY" : "LAYER ONLY");
+                    has_need |= !strcmp(txt_log[k].s, row == 2u ? "2 PARTS ONLY" : "LAYER ONLY");
                     k24 |= (!strcmp(txt_log[k].s, "SETTING") || !strcmp(txt_log[k].s, "VALUE")) && txt_log[k].x0 >= 82;
                 }
-                snprintf(m, sizeof m, "TIDE SETTINGS, %s row picked, %s: K1 card SETTING + %s, K2 .. K4 draw no card, '%s' %s", NAME[row], lay ? "LAYER" : "DUEL", NAME[row], TIDE_PLAYSEL && row == 2u ? "2 PARTS ONLY" : "LAYER ONLY",
+                snprintf(m, sizeof m, "TIDE SETTINGS, %s row picked, %s: K1 card SETTING + %s, K2 .. K4 draw no card, '%s' %s", NAME[row], lay ? "LAYER" : "DUEL", NAME[row], row == 2u ? "2 PARTS ONLY" : "LAYER ONLY",
                          row && !lay ? "shown" : "not shown");
                 bad += check(m, has_set && has_row && !k24 && has_need == (row && !lay));
             }
@@ -4541,7 +4535,7 @@ static int test_item158_pages(void)
                 mix_xf = 50;
                 go_title("TIDE SETTINGS");
                 frames(64);                               /* (the stored part selection read first) */
-                song.both = (uint8_t)lay;                 /* (1.0.0-b7 TIDE_PLAYSEL: XFADE acts in the middle) */
+                song.both = (uint8_t)lay;                 /* (XFADE acts in the middle) */
                 jl_sel = JL_SPLIT;
                 frames(64);
                 snprintf(want, sizeof want, "%s", row ? "%" : lay ? "LAYER" : "DUEL");   /* (XFADE: the text ending in %) */

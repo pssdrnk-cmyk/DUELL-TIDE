@@ -590,7 +590,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(0x54); ed_b(1); ed_b(NUDGE_DIV);   /* 1.2: a step's nudge (1/16 step) after its ratchet; LFO 2, QNTZ */
         ed_b(0x56); ed_b(1); ed_b(FM6_NBANK);   /* FM6's voice bank (cmds 74..77; SLOT 9..40 = B1..B32) */
         ed_b(0x43); ed_b(1); ed_b(ML_N);   /* MIDI LEARN's map (cmds 78, 79; editor_learn.c) */
-        ed_b(0x58); ed_b(1); ed_b(ED_PCAP & 127u); ed_b(ED_PCAP >> 7);   /* the patch store's capacity, 14 bit: the slots, all of which always fit; TIDE's 21 chunks keep 126 records (a 127th is rc 6, STORE FULL) */
+        ed_b(0x58); ed_b(1); ed_b(ED_PCAP & 127u); ed_b(ED_PCAP >> 7);   /* the patch store's capacity, 14 bit: its 25 chunks keep 150 records, fewer than the slots (a 151st is rc 6, STORE FULL) */
         ed_b(0x5A); ed_b(1); ed_b(1);   /* bit 0 = PATCH_RAW (cmd 84, editor_patchraw.c): a slot's stored record read and written whole */
         ed_b(0x59); ed_b(1); ed_b(NX);  /* cloud plan job I: scope 2 (GET, SET, DESC, CHANGED, TRACK_PARAM's scope byte): the extension slots 0 .. NX-1 (ext.h) */
         ed_b(0x5B); ed_b(1); ed_b(1);   /* DUELL 1.1: bit 0 = BYPASS, cmd 89 (editor_bypass.c) */

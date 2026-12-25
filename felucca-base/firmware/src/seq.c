@@ -1002,16 +1002,14 @@ static uint32_t lay_route(uint32_t n)
         return r;                                   /* while a part records, only it hears the keys */
     return !s ? 3u : n + 1u < s ? 1u : 2u;
 }
-/* the part key k plays when it goes down (seq.c keyboard_block): LAYER part 1 (key_on gives part 2 its own copy); TIDE_PLAYSEL: STEREO / DUEL with the part selection on BOTH
+/* the part key k plays when it goes down (seq.c keyboard_block): LAYER part 1 (key_on gives part 2 its own copy); STEREO / DUEL with the part selection on BOTH
  * and SPLIT set, the split's side of the key (the played key against the split, as LAYER); else the selected part */
 static uint32_t kb_part(uint32_t k)
 {
     if (duell_mode == DM_LAYER)
         return 0u;
-#if TIDE_PLAYSEL
     if (song.both && split_note())
         return lay_route(kb_raw(k)) == 1u ? 0u : 1u;
-#endif
     return song.sel;
 }
 /* input_on of a LAYER note: the part's XFADE share rides with the voices it starts (an arp's later notes keep it) */
@@ -1216,11 +1214,7 @@ static __attribute__((noinline)) void arp_rechord(void)
 static __attribute__((noinline)) void velo_at_block(void)
 {
     static uint8_t sent, tm;                      /* the last value sent; the parts (bit per part) it went to */
-#if TIDE_PLAYSEL
     uint32_t v = sense_at_value(), lay = duell_mode == DM_LAYER || (song.both && split_note());   /* (STEREO / DUEL split: the keys play both parts too) */
-#else
-    uint32_t v = sense_at_value(), lay = duell_mode == DM_LAYER;
-#endif
     uint32_t bits = lay ? 3u : 1u << song.sel, d = v > sent ? v - sent : sent - v, i;
     if (bits != tm) {
         for (i = 0; i < NTRK; i++)
@@ -1269,7 +1263,7 @@ static void keyboard_block(void)
         if (!((ch >> k) & 1u))
             continue;
         if ((cur >> k) & 1u) {                    /* the selected track; the key-up goes to the same one */
-            kb_trk[k] = (uint8_t)kb_part(k);      /* (LAYER: part 1; key_on gives part 2 its own copy. TIDE_PLAYSEL: STEREO / DUEL split with BOTH) */
+            kb_trk[k] = (uint8_t)kb_part(k);      /* (LAYER: part 1; key_on gives part 2 its own copy. STEREO / DUEL split with BOTH) */
             if (kb_asleep) {                      /* (SCREEN OFF: the wake press is swallowed) */
                 kb_note[k] = KB_SILENT;
                 continue;
@@ -1690,13 +1684,9 @@ static track_t *midi_track(uint32_t ch)
  * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes
  * and chords are forgotten, the bends follow the channels that are heard now, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
  * its dip (fx.c dm_step), which stops what still rings at its silent point */
-/* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but TIDE_PLAYSEL with one part selected plays LAYER as STEREO (the part alone on every key: ALGORITHM's
+/* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but with one part selected it plays LAYER as STEREO (the part alone on every key: ALGORITHM's
  * PART 1 / PART 2 never play both parts) */
-#if TIDE_PLAYSEL
 #define MODE_WANT() (duell_mode_req == DM_LAYER && !song.both ? (uint32_t)DM_STEREO : (uint32_t)duell_mode_req)
-#else
-#define MODE_WANT() ((uint32_t)duell_mode_req)
-#endif
 static __attribute__((noinline)) void mode_apply(void)
 {
     uint32_t i, k, m = MODE_WANT();

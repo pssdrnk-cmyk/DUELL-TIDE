@@ -1176,7 +1176,7 @@ static void t_mode_rows(void)
     expect("  .. the value reads as a note name", str_eq(jl_vname(JL_SPLIT, jl_get(JL_SPLIT)), "F#4"));
     for (i = 0; i < 2u; i++) {
         duell_mode_req = i ? DM_SPLIT : DM_STEREO;
-        song.both = 0;                                   /* (1.0.0-b7, TIDE_PLAYSEL: a single part selected; with BOTH SPLIT acts: t_playsel) */
+        song.both = 0;                                   /* (a single part selected; with BOTH SPLIT acts: t_playsel) */
         mix_xf = 40;
         mix_split = 70;
         jl_sel = JL_XFADE;
@@ -1184,7 +1184,7 @@ static void t_mode_rows(void)
         jl_sel = JL_SPLIT;
         turn(EN_K2, 5);
         tide_list_oct(2u);
-        expect(i ? "XFADE and SPLIT in DUEL: inert" : "XFADE and SPLIT in STEREO: inert", mix_xf == 40 && mix_split == 70 && str_eq(jl_needs(JL_XFADE), "LAYER ONLY") && str_eq(jl_needs(JL_SPLIT), TIDE_PLAYSEL ? "2 PARTS ONLY" : "LAYER ONLY"));
+        expect(i ? "XFADE and SPLIT in DUEL: inert" : "XFADE and SPLIT in STEREO: inert", mix_xf == 40 && mix_split == 70 && str_eq(jl_needs(JL_XFADE), "LAYER ONLY") && str_eq(jl_needs(JL_SPLIT), "2 PARTS ONLY"));
     }
     /* not part of STYLE */
     tide_style_apply(STY_DUB);
@@ -1264,17 +1264,17 @@ static void t_mode_rows(void)
             ok_mode &= !jl_dimmed(JL_MODE);
             if (i == 0u)
                 ok_lay &= !jl_dimmed(JL_XFADE) && !jl_dimmed(JL_SPLIT);
-            else {                                       /* (TIDE_PLAYSEL, 1.0.0-b7: SPLIT acts in STEREO / DUEL with both parts selected, says 2 PARTS ONLY with one) */
+            else {                                       /* (SPLIT acts in STEREO / DUEL with both parts selected, says 2 PARTS ONLY with one) */
                 song.both = 0;
-                ok_duel &= jl_dimmed(JL_XFADE) && jl_dimmed(JL_SPLIT) && (!TIDE_PLAYSEL || str_eq(jl_needs(JL_SPLIT), "2 PARTS ONLY"));
+                ok_duel &= jl_dimmed(JL_XFADE) && jl_dimmed(JL_SPLIT) && str_eq(jl_needs(JL_SPLIT), "2 PARTS ONLY");
                 song.both = 1;
-                ok_duel &= jl_dimmed(JL_XFADE) && jl_dimmed(JL_SPLIT) == !TIDE_PLAYSEL;
+                ok_duel &= jl_dimmed(JL_XFADE) && !jl_dimmed(JL_SPLIT);
                 song.both = 0;
             }
         }
         expect("  .. PLAY MODE's value never dims, in LAYER, STEREO and DUEL", ok_mode);
         expect("  .. XFADE and SPLIT do not dim in LAYER", ok_lay);
-        expect("  .. XFADE dims in STEREO and DUEL; SPLIT too with one part selected, acts with both (TIDE_PLAYSEL)", ok_duel);
+        expect("  .. XFADE dims in STEREO and DUEL; SPLIT too with one part selected, acts with both", ok_duel);
         gl.mode = GM_ONCE;
         expect("  .. STYLE, MODE and REC never dim", !jl_dimmed(JL_STYLE) && !jl_dimmed(JL_GMODE) && !jl_dimmed(JL_REC) && jl_needs(JL_REC) == 0);
         gl.mode = km, morph_musical = kr;
@@ -1770,7 +1770,7 @@ static void t_outputs(void)
     pr = peak_of(rec_l, rec_n) + peak_of(rec_r, rec_n);
     expect("MUTE: a muted part 1 sounds nothing, in LAYER (with part 2 not playing) and in SPLIT", pl == 0 && pr == 0);
 }
-/* 1.0.0-b7 (docs/design/PLAY_MODE_SELECT.md): SPLIT MIDDLE follows OCT- / OCT+ (keys and MIDI); TIDE_PLAYSEL: ALGORITHM on a BOTH page is PART 1, LAYER, STEREO,
+/* 1.0.0-b7 (docs/design/PLAY_MODE_SELECT.md): SPLIT MIDDLE follows OCT- / OCT+ (keys and MIDI); ALGORITHM on a BOTH page is PART 1, LAYER, STEREO,
  * DUEL, PART 2 and STEREO / DUEL split the keys with BOTH; the codes in the settings and a multi */
 static uint32_t ps_keys(uint32_t lo, uint32_t hi, uint32_t plo, uint32_t phi)   /* keys lo and hi down: lo sounds on part plo alone, hi on phi alone; then let go, nothing left */
 {
@@ -1830,7 +1830,6 @@ static void t_playsel(void)
     fm1_in.notes = 0;
     mblk(2);
     expect("  .. OCT- while a key is held: nothing left sounding", !gated_any(&trk[0]) && !gated_any(&trk[1]));
-#if TIDE_PLAYSEL
     ok = 1;
     for (i = 0; i < 2u; i++)
         for (o = -1; o <= 1; o++) {                      /* STEREO and DUEL with BOTH: the keys split too, each key one part */
@@ -1921,7 +1920,6 @@ static void t_playsel(void)
         turn(EN_K2, 3);
         expect("  .. XFADE stays LAYER's only", mix_xf == 20 && str_eq(jl_needs(JL_XFADE), "LAYER ONLY"));
     }
-#endif
     /* the codes: the settings bytes and a multi */
     midi_glob_act(MAP_T_SPLIT, 1u);
     ok = mix_split == SPLIT_MIDDLE;
@@ -1945,7 +1943,7 @@ static void t_playsel(void)
         expect("b7 the settings keep MIDDLE (129) through a power cycle; an unknown code reads OFF", ok && mix_split == 0u);
     }
     {
-        static const uint8_t MS[3] = {61u, 0u, SPLIT_MIDDLE}, MM[3] = {DM_LAYER, DM_STEREO, DM_SPLIT}, MB[3] = {1u, 0u, 1u};   /* (LAYER always with BOTH since TIDE_PLAYSEL: below) */
+        static const uint8_t MS[3] = {61u, 0u, SPLIT_MIDDLE}, MM[3] = {DM_LAYER, DM_STEREO, DM_SPLIT}, MB[3] = {1u, 0u, 1u};   /* (LAYER always with BOTH: below) */
         ui_prefs2 |= PREF_MODE_RECALL >> 16;
         ok = 1;
         for (i = 0; i < 3u; i++) {                       /* a multi saved as b6 saved it (SPLIT a note / OFF, BOTH off / on) loads the same bytes; MIDDLE too */
@@ -1962,14 +1960,12 @@ static void t_playsel(void)
             ok &= duell_mode_req == MM[i] && song.both == MB[i] && mix_split == MS[i];
         }
         expect("b7 a multi keeps MODE, BOTH and SPLIT (a note, OFF, MIDDLE) as stored: no format change", ok);
-#if TIDE_PLAYSEL
         duell_mode_req = DM_LAYER; frame(); song.both = 0;   /* (an older multi: LAYER with BOTH off, the bytes written as b6 wrote them) */
         ok = project_save(9u) == 0;
         duell_mode_req = DM_STEREO; song.both = 0; frame();
         project_load(9u);
         frame();
         expect("b7 an old multi with LAYER and BOTH off loads as ALGORITHM's LAYER: both parts selected, the knobs on both", ok && duell_mode_req == DM_LAYER && song.both && play_pos() == PLS_LAYER);
-#endif
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
     }
     song.octave = 0;

@@ -212,7 +212,7 @@ static void sweep_home(void)
         enter(r[2]);                                              /* (TIDE SETTINGS, the round's 3rd since b12; the SPLIT row: every knob 2 .. 4 turns it) */
         jl_sel = JL_SPLIT;
         duell_mode_force(DM_LAYER); ui_mode_set = ui.mode_seen = DM_LAYER;
-        song.both = 1;                                    /* (1.0.0-b7 TIDE_PLAYSEL: SPLIT acts in ALGORITHM's middle) */
+        song.both = 1;                                    /* (SPLIT acts in ALGORITHM's middle) */
         mix_split = 0;  turn(EN_K3, 1);                  /* (1.0.0-b7: OFF, MIDDLE, then the notes) */
         ok2 = mix_split == SPLIT_MIDDLE;
         turn(EN_K3, 1);   ok2 &= mix_split == 67u;
