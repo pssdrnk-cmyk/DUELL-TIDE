@@ -254,8 +254,8 @@ static void tide_custom_take(void)
     tide_rows_get(tide_custom);
     tide_custom_ok = 1;
 }
-/* what row r lacks now (0: it acts). ARC acts only in automatic WNDR / JRNY (glide_poll: sqm_auto), whatever ROLL TYPE is;
- * XFADE and SPLIT are LAYER's only (the KNOBS row acts always) */
+/* what row r lacks now (0: it acts). XFADE and SPLIT are LAYER's only, REC needs the box's own notes off; every other row acts always (ARC too: MODE is
+ * EVOLVE or TRAVEL, and it acts in both) */
 static __attribute__((noinline)) const char *jl_needs(uint32_t r)
 {
     uint32_t k = JL_KIND[r];
@@ -263,11 +263,7 @@ static __attribute__((noinline)) const char *jl_needs(uint32_t r)
         return "NOTES: BOX";
     if (k == JK_SPLIT || (k == JK_XFADE && duell_mode_req == DM_LAYER))   /* XFADE and SPLIT act in ALGORITHM's middle only (PART 1 / PART 2 play one part); SPLIT there in STEREO and DUEL too */
         return song.both ? 0 : "2 PARTS ONLY";
-    if (k >= JK_XFADE)
-        return duell_mode_req == DM_LAYER ? 0 : "LAYER ONLY";
-    if (k != JK_ARC)
-        return 0;
-    return gl.mode < GM_WANDER ? "NEEDS EVOLVE" : 0;   /* (short: knob 1's line has room for it after "SETTING ARC"; EVOLVE / TRAVEL in full do not fit) */
+    return k >= JK_XFADE && duell_mode_req != DM_LAYER ? "LAYER ONLY" : 0;   /* (short: knob 1's line has little room after "SETTING XFADE") */
 }
 /* does row r's value draw dim (it does nothing now)? whenever it lacks something (tests/mode_test.c checks this) */
 static int jl_dimmed(uint32_t r) { return jl_needs(r) != 0; }

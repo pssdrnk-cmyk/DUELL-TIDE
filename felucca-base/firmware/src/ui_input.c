@@ -1320,8 +1320,8 @@ static void edit_param(uint32_t slot, int32_t steps)
         ev_knob(slot, steps);
         return;
     }
-    if (pg->graph == GR_ENGINE && slot == 0u) {           /* EDIT's first page (SPEC 1.2): KNOB 1 the next / previous engine (the PRESETS order, as the PRESETS */
-        set_engine(eng_step(TSEL->eng_req, steps));       /* page's KNOB 2: set_engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
+    if (pg->graph == GR_ENGINE && slot == 0u) {           /* EDIT's first page (SPEC 1.2): KNOB 1 the next / previous engine, the part gets it (PATCHES' KNOB 4 */
+        set_engine(eng_step(TSEL->eng_req, steps));       /* only filters its list by engine); KNOB 2..4 the engine's first three controls (below, as any parameter card) */
         preset_hinted();
         return;
     }

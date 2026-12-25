@@ -4,8 +4,8 @@
  *             with its own note; the page drawn right after it has the playhead on that step's column), and the steps past the loop (SLEN)
  *             are drawn dim (they do not play now)
  *   CUSTOM    TIDE SETTINGS > STYLE: one OCT- off CUSTOM and one OCT+ back leaves the values the player had
- *   INERT     ARC does nothing outside automatic EVOLVE / TRAVEL: its value is dim and knob 1's
- *             line names what is missing; with the setup right the values are in the theme colour and nothing is named
+ *   INERT     a row that does nothing now (REC while the notes come from the box) has its value dim, and knob 1's line names what is missing;
+ *             a row that acts (ARC in EVOLVE and in TRAVEL) has it in the theme colour, and the line names the play position
  *   ARC       AUTO TIDE's status keeps the trip ("B 5/16") while the ARC shape ("RISE 3/6") is shown
  *   CLOCK     TEMPO's CLOCK card says what an external clock does: AUTO its source, USB and TRS MIDI when no clock arrives
  *   LINE      AUTO TIDE's knob-1 line says something in every state of the glide: no text is too wide for the room beside the A-B rail (k1_line leaves such a text out)
@@ -150,7 +150,7 @@ static void test_style_custom(void)
     CHECK("CUSTOM: it stays CUSTOM (the values are not a preset's)", tide_style == STY_CUSTOM);
 }
 
-/* ---- TIDE SETTINGS: rows that do nothing (1.0.0-b7, MR8: ARC needs WNDR / JRNY, not ROLL TYPE MUSIC; b21: no SEQ lane to need) ---- */
+/* ---- TIDE SETTINGS: rows that do nothing now ---- */
 static int inert_look(uint32_t row, uint32_t line)       /* row's value with STYLE picked: 1 theme colour, 2 dim (0 neither); then row `line` picked for knob 1's line */
 {
     uint32_t sel = row + 1u, top = sel >= 4u ? sel - 3u : 0u;   /* (B16: the list shows 4 rows; pick the row after `row`, so `row` is in view and not picked) */
@@ -170,17 +170,20 @@ static void test_inert_rows(void)
     gl.on = gl.armed = 0;
     go_title("TIDE SETTINGS");
     gl.mode = GM_WANDER; morph_musical = 1;
-    CHECK("INERT: WNDR, MUSIC: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
-    CHECK("INERT:   and knob 1's line names nothing", !rows_has(0, 80, "NEEDS EVOLVE") && !rows_has(0, 80, "NOT TRVL"));
-    gl.mode = GM_ONCE;
-    CHECK("INERT: MODE ONCE: ARC's value is dim", inert_look(JL_ARC, JL_ARC) == 2);
-    CHECK("INERT:   knob 1's line says NEEDS EVOLVE", rows_has(0, 80, "NEEDS EVOLVE"));
-    gl.mode = GM_WANDER; morph_musical = 0;
-    CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && !rows_has(0, 80, "NEEDS EVOLVE"));
+#define LINE_FREE() rows_has(0, 80, PLS_NAME[play_pos()])        /* (nothing is missing: the line names the play position in the hint's place) */
+    CHECK("INERT: EVOLVE, MUSIC: ARC's value in the theme colour", inert_look(JL_ARC, JL_ARC) == 1);
+    CHECK("INERT:   and knob 1's line names the play position", LINE_FREE());
+    notes_box = 1;
+    CHECK("INERT: the notes come from the box: REC's value is dim", inert_look(JL_REC, JL_REC) == 2);
+    CHECK("INERT:   knob 1's line says NOTES: BOX", rows_has(0, 80, "NOTES: BOX") && !LINE_FREE());
+    notes_box = 0;
+    CHECK("INERT:   and off the box it acts", inert_look(JL_REC, JL_REC) == 1 && LINE_FREE());
+    morph_musical = 0;
+    CHECK("INERT: ROLL TYPE SMART: ARC still acts (no gate on ROLL TYPE)", inert_look(JL_ARC, JL_ARC) == 1 && LINE_FREE());
     morph_musical = 1; gl.mode = GM_JOURNEY;
-    CHECK("INERT: TRAVEL: AMOUNT acts, knob 1's line names nothing", inert_look(JL_AMOUNT, JL_AMOUNT) == 1 && !rows_has(0, 80, "NOT TRVL"));
+    CHECK("INERT: TRAVEL: AMOUNT acts, knob 1's line names nothing", inert_look(JL_AMOUNT, JL_AMOUNT) == 1 && LINE_FREE());
     CHECK("INERT:   .. ARC acts", inert_look(JL_ARC, JL_GMODE) == 1);
-    CHECK("INERT: a row that always acts (MODE) names nothing", !rows_has(0, 80, "NOT TRVL") && !rows_has(0, 80, "NEEDS EVOLVE"));
+    CHECK("INERT: a row that always acts (MODE) names nothing", LINE_FREE());
     gl.mode = GM_WANDER;
 }
 
