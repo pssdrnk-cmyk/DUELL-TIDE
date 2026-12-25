@@ -2079,8 +2079,11 @@ static void draw_graph(void)
             if (pg->graph == GR_ARP) {
                 if (arp_drawn(t))
                     graph_arp(t, c);
-                else                                     /* MODE OFF or SEQ: the calm flat baseline across the area's middle (the picture), not the live output scope */
+                else {                                   /* MODE OFF or SEQ: the calm flat baseline across the area's middle (the picture), not the live output scope */
                     cv_rect(PANEL_X0, ay + ah / 2, PANEL_W, 1, T_RAISE);   /* (the panel's width, as every picture's zero line and MORPH's placeholder; no full-bleed rule) */
+                    if (t->p[P_AMODE] == AM_OFF && pg->id[0] != P_AMODE)   /* (ARP 2/3 has no MODE card; with SEQ the arp plays the steps) */
+                        cv_text_on(UT_GR_NOTE_X, UT_TY(S, ay + ah / 2 - 8), &AF_S, "ARP OFF", T_MID, T_BG);
+                }
             } else if (pg->graph == GR_EVENTS)
                 graph_events();
             else if (pg->graph == GR_ROLL)

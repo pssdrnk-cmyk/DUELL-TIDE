@@ -4878,6 +4878,25 @@ static int test_words(void)
     TSEL->p[P_ITYPE] = 0;
     return bad;
 }
+/* the pages say what is off and which button acts */
+static int test_page_words(void)
+{
+    int bad = 0, ok;
+    ui_power_on();
+    TSEL->p[P_AMODE] = AM_OFF;
+    go_title("ARP 2/3");
+    ok = rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = AM_SEQ;
+    frames(64);
+    ok &= !rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = 1;
+    frames(64);
+    ok &= !rows_has(0, 130, "ARP OFF");
+    TSEL->p[P_AMODE] = AM_OFF;
+    go_title("ARP 1/3");
+    bad += check("ARP 2/3 with MODE OFF says ARP OFF; with MODE SEQ, with an arp and on ARP 1/3 (its MODE card) it does not", ok && !rows_has(0, 130, "ARP OFF"));
+    return bad;
+}
 static int test_load_undo(void)
 {
     int bad = 0;
@@ -5336,6 +5355,7 @@ int main(void)
     bad += test_item158_edges();                    /* (item 158: nothing on a card cut by its edge) */
     bad += test_item165();                          /* (item 165: the ENGINE pictures true (ANALOG), NOISE cells, full wave names) */
     bad += test_words();                            /* (one thing, one word: QUICK SEQ, QUICK REC, CLEAR, ERASE DATA) */
+    bad += test_page_words();
     bad += test_load_undo();                        /* (audit T01, T05, T06: OCT- + a PRESETS turn undoes a load; PRESETS steps as PATCHES' K1; long lists accelerate) */
 
     printf(bad ? "ui: %d FAILED\n" : "ui: all passed\n", bad);
