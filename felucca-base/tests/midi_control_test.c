@@ -1186,6 +1186,18 @@ static int usb_gone_test(void)
     bad += check("  .. CC121 clears both", !mod_tsrc(&trk[0], MS_AT, 0));
     return bad;
 }
+/* DUCK SRC turned to MIDI while a played note is held that is its trigger note from then on (fx.c duck_note) */
+static int duck_src_test(void)
+{
+    int bad = 0, ok; uint8_t sc0 = sc_midi[0], sc1 = sc_midi[1];
+    midi_test_reset(); trk[0].p[P_VOICE] = V_POLY; trk[0].p[P_AMODE] = 0; trk[0].p[P_AHOLD] = 0; trk[0].p[P_CHRD] = 0; trk[0].p[P_DKSRC] = 0; sc_midi[0] = 0; sc_midi[1] = 60;
+    queued(0x90, 60, 100, 1); ok = gate_note(&trk[0], 60); trk[0].p[P_DKSRC] = 2; queued(0x80, 60, 0, 1);
+    bad += check("DUCK SRC to MIDI under a held note that is its trigger: the note-off still ends the note", ok && !gate_note(&trk[0], 60) && !midi_owners[0]);
+    queued(0x90, 60, 100, 1); ok = !gate_note(&trk[0], 60); queued(0x80, 60, 0, 1);
+    bad += check("  .. from then on the note is a trigger and plays nothing", ok && !gate_note(&trk[0], 60) && !midi_owners[0]);
+    sc_midi[0] = sc0; sc_midi[1] = sc1; trk[0].p[P_DKSRC] = 0;
+    return bad;
+}
 /* LAYER: a new sound on part 1 alone (its panic) while a MIDI note is held: part 2 plays its copy on and ends it with the note-off, part 1 is free at once */
 static void layer_on(int arp)
 {
@@ -1238,7 +1250,7 @@ static int layer_load_test(void)
 }
 int main(void)
 {
-    int bad = usb_gone_test() + layer_load_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
+    int bad = usb_gone_test() + duck_src_test() + layer_load_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
               arp_ext_stop_test() + arp_ext_clock_test() + auto_clock_test() + usb_burst_test() + drain_test() + route_test() + cc_map_test() + learn_test() + editb_midi_test() + stop_all_test() + fr8_test();
     printf("%s\n", bad ? "MIDI CONTROL/CLOCK TEST FAILED" : "MIDI control/clock integration tests passed"); return bad != 0;
 }

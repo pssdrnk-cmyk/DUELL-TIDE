@@ -744,11 +744,12 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t ch, uint3
     if (st == 0x90u && d2)
         sil.note_ms = fm1_ms;
 #endif
-    if (st == 0x90u && d2)
+    if (st == 0x90u && d2) {
         ground_hear(ch, d1, d2);                          /* (GROUND's ears: before the routing, every channel) */
-    if ((st == 0x90u || st == 0x80u) &&                   /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it) */
-        duck_note(ch, d1, st == 0x90u ? d2 : 0u, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
-        return;
+        if (duck_note(ch, d1, d2, song.g[G_ROUTE] == 1 ? 1u : duell_mode == DM_LAYER ? ch == midi_pch[0] : (uint32_t)midi_in_block(ch)))
+            return;                                       /* (DUELL DUCK, fx.c duck_note: a trigger note, before the routing drops or plays it. Its note-off goes on: a note that
+                                                           * was played before DUCK SRC went to MIDI needs it, one that was swallowed nobody holds) */
+    }
     if (song.g[G_ROUTE] != 1 && !midi_own(ch))
         return;                                    /* (LAYER: part 2's channel is not heard; part 1's plays both) */
     if (st == 0x90u || st == 0x80u) {
