@@ -231,7 +231,7 @@ class Runner:
         a = self.a
         os.makedirs(self.sbroot, exist_ok=True)
         times = load_times()
-        order = sorted(groups, key=lambda g: (-(times.get(g, 600 if g in SLOW_FIRST else 60)), g))
+        order = sorted(groups, key=lambda g: -times.get(g, 600 if g in SLOW_FIRST else 60))     # (groups never timed here stay in the order they were named in: the CI names a shard's longest first)
         print("== %d host groups, %d at a time (free memory %.1f GB; cache %s)" % (len(groups), a.jobs, free_gb(), "off" if not self.cache else "build/host-cache"),
               flush=True)
         with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
