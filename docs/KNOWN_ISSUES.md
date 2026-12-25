@@ -9,7 +9,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **Two units, both the fork owner's:** `1.4.0-b24` has run on the newer one only. The older one last ran `1.4.0-b6`, so nothing after b6 has been tried on an older FM-1. Other units, cables and USB hubs are untested; use a data cable straight into the computer, no hub.
 - **Newer FM-1 units** (sold since autumn 2026; they can have another flash chip and another screen panel): don't install `1.4.0-b6` or anything before it on them, the stable `1.3.0` included. Those builds play but save nothing, and they cannot start an update, so the only way out is the chip's own USB boot mode ([RECOVERY.md](RECOVERY.md)). `1.4.0-b24` is made for both kinds. On the one newer unit it has run on, it starts, saves, reads back what it saved and takes updates, and the screen looks right. Which of the two chips that unit has is not known.
 - **The first install on that newer unit took more than 40 seconds to come back,** longer than the installer waits. If the installer says "The FM-1 did not come back", give it a minute, then switch it off and on. Every update after that came back by itself.
-- **Not judged by ear yet:** a program played all 188 sounds and 26 multis on the unit and nothing failed, but the fork owner has not listened through the new sounds and engines yet.
+- **Not judged by ear yet:** on the unit, a test build of the same code ran through all 188 sounds and 26 multis without sound output, and `1.4.0-b24` itself got 1,134 notes in 46 seconds, dense chords on ten of the sounds, and answered all 162 questions it was asked meanwhile. The fork owner has not listened through the new sounds and engines yet.
 
 ## Open in TIDE
 
