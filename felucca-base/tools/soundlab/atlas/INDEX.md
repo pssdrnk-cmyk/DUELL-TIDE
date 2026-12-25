@@ -7,205 +7,205 @@ Open `atlas.html` (sortable, filterable) or run `soundlab atlas --find "pad dark
 | # | name | engine | centroid Hz | <60 Hz % | <150 % | >4k % | LUFS | tail % | attack ms | tags |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | LADDER BASS | ANALOG | 144.88 | 0.07 | 78.9 | 0.0 | -20.49 | 0.28 | 5.94 | stab bass dark dry |
-| 2 | TIDAL SUB | ANALOG | 133.37 | 0.0 | 98.97 | 0.0 | -21.13 | 0.53 | 5.44 | stab bass square dark dry |
-| 3 | BEHIVE | ANALOG | 271.84 | 0.04 | 51.72 | 0.14 | -21.48 | 0.16 | 299.09 | pad dark dry |
+| 2 | SQUARE 303 | ANALOG | 176.74 | 0.06 | 86.67 | 0.0 | -20.56 | 0.19 | 5.58 | held bass square dark dry |
+| 3 | BEHIVE | ANALOG | 269.65 | 0.05 | 54.47 | 0.14 | -21.4 | 0.2 | 284.76 | pad dark dry |
 | 4 | RUBBER BAND | ANALOG | 168.97 | 0.03 | 79.3 | 0.0 | -20.28 | 0.46 | 7.39 | held bass dark dry |
-| 5 | SQUELCH | ANALOG | 139.83 | 0.02 | 94.63 | 0.0 | -20.39 | 0.39 | 24.65 | held bass dark dry |
-| 6 | TORCH SONG | ANALOG | 135.49 | 0.0 | 98.57 | 0.0 | -21.77 | 2.36 | 26.17 | stab bass square dark dry |
-| 7 | RAZORWIRE | ANALOG | 325.55 | 0.0 | 19.85 | 0.01 | -21.99 | 1.48 | 7.23 | held dark dry |
+| 5 | SAW 303 | ANALOG | 275.27 | 0.02 | 58.5 | 0.0 | -23.42 | 0.31 | 3.2 | held dark dry |
+| 6 | TORCH SONG | ANALOG | 136.64 | 0.0 | 98.13 | 0.0 | -21.74 | 1.89 | 22.09 | held bass square dark dry |
+| 7 | SCREAM 303 | ANALOG | 213.21 | 0.0 | 84.03 | 0.11 | -23.75 | 0.4 | 3.9 | held bass dark dry |
 | 8 | FUNFARE | ANALOG | 309.47 | 0.0 | 53.42 | 0.08 | -20.7 | 0.37 | 202.9 | pad dark dry |
-| 9 | WALL OF SAW | ANALOG | 242.34 | 0.01 | 75.8 | 0.37 | -21.33 | 5.81 | 243.95 | pad bass dark |
-| 10 | SILK CHORUS | ANALOG | 221.84 | 0.01 | 84.71 | 0.01 | -20.69 | 7.58 | 136.19 | pad bass square dark |
+| 9 | WALL OF SAW | ANALOG | 242.78 | 0.01 | 75.6 | 0.37 | -21.3 | 5.76 | 243.92 | pad bass dark |
+| 10 | SILK CHORUS | ANALOG | 221.91 | 0.01 | 84.69 | 0.01 | -20.69 | 7.58 | 136.19 | pad bass square dark |
 | 11 | EMBER GLOW | ANALOG | 274.42 | 0.0 | 56.72 | 0.05 | -22.47 | 23.86 | 325.51 | pad dark |
 | 12 | VELVET BOW | ANALOG | 236.08 | 0.0 | 82.8 | 0.06 | -23.48 | 0.48 | 187.96 | pad bass square dark dry |
 | 13 | PIZZICATO | ANALOG | 270.01 | 0.15 | 70.11 | 0.21 | -25.06 | 0.0 | 6.8 | pluck dark dry |
-| 14 | SFORZANDO | ANALOG | 264.97 | 0.01 | 64.62 | 0.03 | -21.92 | 0.7 | 4.67 | held dark dry |
-| 15 | STORM FRONT | ANALOG | 168.07 | 0.01 | 97.63 | 0.32 | -24.19 | 3.16 | 437.21 | pad bass dark dry |
-| 16 | GLASS SHARDS | ANALOG | 1109.27 | 0.01 | 1.88 | 1.02 | -22.84 | 3.77 | 12.02 | stab square dry |
+| 14 | SFORZANDO | ANALOG | 275.92 | 0.01 | 63.97 | 0.03 | -22.73 | 1.12 | 4.67 | held dark dry |
+| 15 | STORM FRONT | ANALOG | 168.12 | 0.01 | 97.64 | 0.32 | -24.19 | 3.12 | 437.19 | pad bass dark dry |
+| 16 | GLASS SHARDS | ANALOG | 1105.68 | 0.01 | 1.86 | 1.0 | -22.72 | 4.32 | 11.97 | stab square dry |
 | 17 | FOLD BASS | ANALOG | 495.42 | 0.11 | 7.2 | 0.14 | -21.13 | 0.35 | 96.3 | stab dark dry |
-| 18 | SQUARE LEAD | ANALOG | 236.27 | 0.01 | 78.68 | 0.01 | -21.54 | 1.17 | 4.76 | stab bass square dark dry |
-| 19 | ARP PLUCK | ANALOG | 457.47 | 0.05 | 24.3 | 0.01 | -22.99 | 2.63 | 4.52 | stab dark dry |
-| 20 | DRIVEN SAW | ANALOG | 382.0 | 0.02 | 69.35 | 1.23 | -21.3 | 0.43 | 5.53 | pluck dark dry |
-| 21 | CHORD ECHO | ANALOG | 360.86 | 0.02 | 15.07 | 0.03 | -16.09 | 3.06 | 1.72 | held square dark dry |
-| 22 | DARK MIN7 | ANALOG | 260.08 | 0.04 | 16.92 | 0.0 | -16.1 | 4.42 | 2.59 | pluck dark dry |
-| 23 | WARM WASH | ANALOG | 318.75 | 0.0 | 56.47 | 0.01 | -22.87 | 6.26 | 292.31 | pad dark |
-| 24 | SLOW TIDE | ANALOG | 318.88 | 0.01 | 68.81 | 0.17 | -25.31 | 17.83 | 480.93 | pad square dark |
-| 25 | SUB PLUCK | ANALOG | 131.44 | 2.95 | 90.21 | 0.0 | -26.89 | 0.0 | 11.04 | stab bass square dark dry |
-| 26 | SOUL STAB | ANALOG | 702.09 | 0.1 | 13.0 | 2.18 | -23.25 | 0.0 | 1.77 | stab dry |
-| 27 | SUNDAY KEYS | ANALOG | 171.06 | 0.0 | 87.56 | 0.0 | -21.62 | 1.2 | 313.47 | pad bass square dark dry |
-| 28 | LOW STAB | ANALOG | 360.45 | 0.08 | 24.85 | 0.04 | -14.2 | 1.67 | 0.93 | held dark dry |
-| 29 | FOG BANK | ANALOG | 193.55 | 0.0 | 77.3 | 0.0 | -26.05 | 30.48 | 275.83 | pad bass square dark wet |
-| 30 | NEON DRIFT | ANALOG | 292.75 | 0.0 | 78.64 | 0.35 | -21.6 | 9.38 | 251.41 | pad square dark |
-| 31 | DUB BLIP | ANALOG | 279.62 | 0.16 | 75.04 | 0.28 | -26.12 | 0.0 | 4.35 | stab square dark dry |
-| 32 | TAPE PLUCK | ANALOG | 367.23 | 0.02 | 47.39 | 0.17 | -25.66 | 0.0 | 4.51 | pluck dark dry |
-| 33 | HOLLOW POP | ANALOG | 365.23 | 0.07 | 65.02 | 0.62 | -25.9 | 0.0 | 4.26 | stab square dark dry |
-| 34 | NIGHT DRONE | ANALOG | 185.55 | 0.0 | 73.86 | 0.0 | -25.08 | 26.8 | 440.86 | pad bass dark |
-| 35 | NEON BRASS | ANALOG | 220.36 | 0.0 | 73.7 | 0.0 | -23.48 | 12.82 | 451.66 | pad bass dark |
-| 36 | SOLAR WIND | ANALOG | 178.98 | 0.01 | 87.85 | 0.07 | -22.61 | 45.44 | 339.59 | pad bass square dark wet |
-| 37 | ELASTIC BASS | PHASE | 467.99 | 0.0 | 0.13 | 0.0 | -21.76 | 0.2 | 8.55 | held dark dry |
-| 38 | BRAZEN | PHASE | 154.37 | 0.01 | 89.16 | 0.0 | -21.0 | 1.87 | 21.38 | held bass dark dry |
-| 39 | LAMPLIGHT | PHASE | 373.31 | 0.47 | 17.78 | 0.08 | -22.19 | 24.57 | 263.08 | pad dark |
-| 40 | WIRE HARP | PHASE | 457.44 | 0.03 | 1.37 | 0.04 | -22.34 | 6.18 | 2.61 | stab dark |
-| 41 | CLAVICLE | PHASE | 141.89 | 0.25 | 95.0 | 0.0 | -22.75 | 0.2 | 1.63 | held bass square dark dry |
-| 42 | CRYSTAL CAVE | PHASE | 2228.17 | 2.48 | 8.54 | 28.59 | -22.05 | 40.51 | 21.62 | stab bright wet |
-| 43 | DEEP KICK | PHASE | 90.91 | 0.01 | 93.41 | 0.0 | -24.33 | 0 | 3.45 | stab bass dark dry |
-| 44 | SONAR PING | PHASE | 131.56 | 0.01 | 99.22 | 0.0 | -22.2 | 6.43 | 3.49 | held bass dark |
-| 45 | FAKE KOTO | PHASE | 153.23 | 0.07 | 87.92 | 0.0 | -25.12 | 0.0 | 5.1 | pluck bass dark dry |
-| 46 | FUZZ BASS | PHASE | 520.91 | 0.0 | 0.58 | 0.01 | -21.71 | 0.47 | 1.18 | held dry |
-| 47 | HARD KICK | PHASE | 65.02 | 77.67 | 92.41 | 0.0 | -28.98 | 0.0 | 0.29 | stab bass dark sub dry |
-| 48 | AIR SHIMMER | PHASE | 366.76 | 0.0 | 0.62 | 0.1 | -22.89 | 14.2 | 277.05 | pad dark |
-| 49 | STAR FIELD | PHASE | 750.77 | 0.0 | 0.05 | 0.63 | -23.2 | 11.99 | 183.49 | pad lead |
-| 50 | MELLOW EP | PHASE | 269.84 | 0.01 | 10.9 | 0.0 | -20.44 | 0.95 | 2.06 | held dark dry |
-| 51 | DEEP BLUE | PHASE | 614.03 | 0.0 | 0.03 | 0.0 | -23.78 | 25.92 | 384.51 | pad lead |
-| 52 | TAPE CLOUD | PHASE | 159.41 | 0.0 | 90.29 | 0.0 | -22.6 | 11.0 | 317.12 | pad bass square dark |
-| 53 | ICE STAB | PHASE | 1206.36 | 0.01 | 0.04 | 0.87 | -23.6 | 0.0 | 4.51 | stab square dry |
-| 54 | SOFT EP | PHASE | 262.27 | 0.0 | 1.14 | 0.0 | -21.41 | 1.34 | 2.09 | pluck dark dry |
-| 55 | CARTRIDGE | LOFI | 130.27 | 0.03 | 99.77 | 0.0 | -21.05 | 0.22 | 2.09 | stab bass square dark dry |
-| 56 | PIXEL HERO | LOFI | 226.4 | 0.02 | 62.54 | 0.15 | -22.38 | 1.85 | 0.79 | stab bass dark dry |
-| 57 | WOW FLUTTER | LOFI | 223.39 | 0.04 | 23.14 | 0.0 | -16.56 | 12.83 | 323.36 | pad dark |
-| 58 | MARBLE RUN | LOFI | 240.31 | 0.11 | 38.5 | 0.28 | -23.04 | 3.74 | 6.75 | stab square dark dry |
-| 59 | DIVE BOMB | LOFI | 286.91 | 0.0 | 23.69 | 0.14 | -22.15 | 2.81 | 340.18 | pad dark dry |
-| 60 | DEAD BATTERY | LOFI | 254.69 | 1.17 | 44.0 | 0.17 | -22.05 | 4.98 | 7.44 | stab dark dry |
-| 61 | PIXEL KICK | LOFI | 133.64 | 1.65 | 91.86 | 0.13 | -25.67 | 0.0 | 6.89 | stab bass dark dry |
-| 62 | DUSTY DRONE | LOFI | 236.78 | 0.0 | 58.52 | 0.02 | -25.08 | 13.38 | 452.34 | pad bass dark |
-| 63 | ARP BASS | LOFI | 309.13 | 0.13 | 37.5 | 0.02 | -21.37 | 0.08 | 8.21 | held dark dry |
-| 64 | GRID HUM | LOFI | 152.45 | 0.02 | 49.9 | 0.0 | -23.09 | 7.39 | 284.54 | pad dark |
-| 65 | BULLFROG | VOICE | 490.37 | 0.0 | 4.99 | 0.0 | -21.65 | 0.35 | 4.01 | held dark dry |
-| 66 | VESPERS | VOICE | 449.85 | 0.0 | 5.4 | 0.0 | -19.93 | 13.37 | 403.47 | pad square dark |
-| 67 | DOO WOP | VOICE | 523.0 | 0.01 | 1.85 | 0.0 | -22.23 | 4.09 | 130.75 | pad dry |
-| 68 | GHOST VOICES | VOICE | 489.2 | 0.28 | 4.61 | 0.0 | -26.16 | 23.47 | 447.73 | pad dark |
-| 69 | VOCAL BEATS | VOICE | 485.15 | 0.87 | 18.02 | 0.0 | -34.48 | 0.0 | 6.24 | stab dark dry |
-| 70 | WHISPER PAD | VOICE | 588.65 | 0.12 | 4.61 | 0.0 | -24.76 | 14.78 | 394.6 | pad |
-| 71 | PLATE CHOIR | VOICE | 316.46 | 0.0 | 5.32 | 0.0 | -15.42 | 12.13 | 478.05 | pad dark |
-| 72 | YO YA | VOICE | 770.86 | 0.0 | 7.49 | 0.01 | -22.86 | 1.22 | 11.61 | pluck dry |
-| 73 | BREADBIN | TRIO | 176.21 | 0.1 | 74.58 | 0.0 | -21.05 | 0.18 | 5.9 | pluck bass dark dry |
-| 74 | BANSHEE | TRIO | 437.44 | 0.0 | 19.86 | 0.08 | -21.28 | 0.85 | 6.71 | held dark dry |
-| 75 | CHIP CHAPEL | TRIO | 1049.39 | 0.0 | 0.53 | 0.24 | -16.66 | 13.07 | 397.46 | pad lead square |
-| 76 | TIN TOLL | TRIO | 464.7 | 0.09 | 0.12 | 0.19 | -27.21 | 0.04 | 3.76 | pluck square dark dry |
-| 77 | PEBBLE POP | TRIO | 395.06 | 0.26 | 28.81 | 0.48 | -22.08 | 1.98 | 5.36 | stab dark dry |
-| 78 | CIRCUIT BEND | TRIO | 688.45 | 1.14 | 8.2 | 0.5 | -23.05 | 11.06 | 3.05 | stab |
-| 79 | GRAVEL SNARE | TRIO | 895.52 | 0.48 | 62.86 | 7.89 | -28.78 | 0.0 | 1.27 | stab dry |
-| 80 | FIELD CLANK | TRIO | 2106.82 | 0.01 | 5.3 | 12.74 | -30.96 | 0 | 6.8 | stab square bright dry |
-| 81 | OBOE-ISH | TRIO | 323.5 | 0.0 | 43.59 | 0.38 | -22.01 | 0.83 | 45.74 | stab dark dry |
-| 82 | STRING MACH | TRIO | 687.13 | 0.0 | 16.58 | 1.06 | -22.78 | 4.12 | 382.38 | pad lead dry |
-| 83 | DIAL TONE | TRIO | 142.81 | 0.0 | 70.69 | 0.0 | -22.28 | 0.16 | 26.19 | pluck bass square dark dry |
-| 84 | SID BASS | TRIO | 183.79 | 0.13 | 75.6 | 0.0 | -20.9 | 0.31 | 15.44 | held bass dark dry |
-| 85 | SYNC BASS | TRIO | 504.29 | 0.01 | 29.83 | 1.21 | -21.39 | 0.09 | 2.36 | held dry |
-| 86 | RAIN STRINGS | TRIO | 316.01 | 0.0 | 51.11 | 0.0 | -23.89 | 18.65 | 269.55 | pad dark |
-| 87 | IRON WORKS | TRIO | 284.19 | 0.25 | 41.01 | 0.09 | -23.24 | 19.03 | 287.37 | pad dark |
-| 88 | PEDAL BASS | WHEEL | 76.18 | 0.27 | 94.55 | 0.0 | -19.86 | 0.26 | 10.45 | held bass dark dry |
-| 89 | SMOKE RING | WHEEL | 346.08 | 0.0 | 25.29 | 0.0 | -20.89 | 0.41 | 2.54 | held dark dry |
-| 90 | CHOIR LOFT | WHEEL | 486.14 | 0.0 | 5.69 | 0.0 | -19.61 | 8.26 | 416.08 | pad dark |
-| 91 | JAZZ CLUB | WHEEL | 143.86 | 0.11 | 64.88 | 0.0 | -21.09 | 0.04 | 10.36 | held bass square dark dry |
-| 92 | NIGHT BOX | WHEEL | 1107.35 | 0.4 | 11.39 | 0.01 | -20.89 | 5.63 | 2.18 | stab |
-| 93 | LESLIE STORM | WHEEL | 324.95 | 0.01 | 26.26 | 0.0 | -26.35 | 16.34 | 423.72 | pad dark |
-| 94 | TAPE DRONE | WHEEL | 376.89 | 0.0 | 35.27 | 0.0 | -24.22 | 27.69 | 402.43 | pad square dark |
-| 95 | ORGAN SKANK | WHEEL | 160.07 | 0.42 | 44.01 | 0.01 | -22.71 | 1.35 | 10.57 | held dark dry |
-| 96 | DEEP ORGAN | WHEEL | 393.73 | 0.03 | 17.31 | 0.0 | -20.99 | 0.93 | 2.45 | held square dark dry |
-| 97 | SOFT ORGAN | WHEEL | 137.07 | 0.01 | 95.21 | 0.0 | -20.47 | 0.88 | 126.24 | pad bass dark dry |
-| 98 | HOUSE ORGAN | WHEEL | 338.55 | 0.01 | 20.78 | 0.0 | -20.97 | 0.42 | 2.09 | held dark dry |
-| 99 | ORGAN WASH | WHEEL | 467.24 | 0.0 | 5.49 | 0.0 | -22.53 | 7.06 | 362.06 | pad dark |
-| 100 | ROTOR HAZE | WHEEL | 149.36 | 0.04 | 89.59 | 0.0 | -21.01 | 4.58 | 87.76 | pluck bass dark dry |
-| 101 | PAN WHISTLE | PHYS | 584.81 | 0.0 | 1.65 | 0.0 | -22.78 | 1.85 | 459.75 | pad dry |
-| 102 | SINGING BOWL | PHYS | 1442.41 | 0.02 | 0.2 | 3.31 | -16.48 | 18.6 | 208.3 | pad lead |
-| 103 | GHOST HARP | PHYS | 227.43 | 0.0 | 76.2 | 0.0 | -25.52 | 2.77 | 98.8 | pluck bass dark dry |
-| 104 | NYLON GUT | PHYS | 1565.4 | 0.0 | 0.83 | 1.08 | -21.25 | 4.99 | 126.88 | pad lead bright dry |
-| 105 | ROSEWOOD | PHYS | 316.6 | 4.14 | 4.33 | 0.0 | -25.75 | 0.0 | 1.27 | pluck square dark dry |
-| 106 | MOTOR VIBES | PHYS | 756.85 | 0.06 | 0.07 | 0.05 | -20.14 | 2.55 | 13.17 | stab dry |
-| 107 | RAIN CHIMES | PHYS | 2032.43 | 0.0 | 0.02 | 8.12 | -25.64 | 46.61 | 2.79 | stab bright wet |
-| 108 | TABLA TALK | PHYS | 184.87 | 0.03 | 78.72 | 0.0 | -27.65 | 0.0 | 6.8 | pluck bass dark dry |
-| 109 | FLOOR THUD | PHYS | 157.98 | 0.01 | 82.96 | 0.0 | -23.66 | 0.08 | 10.59 | held bass square dark dry |
-| 110 | NURSERY KEYS | PHYS | 1033.32 | 0.09 | 0.1 | 0.03 | -26.62 | 0.0 | 2.4 | pluck square dry |
-| 111 | FAUX HARPSI | PHYS | 1120.58 | 0.0 | 12.93 | 1.42 | -31.28 | 0.02 | 6.05 | stab dry |
-| 112 | PLUCK BASS | PHYS | 356.38 | 0.0 | 19.57 | 0.0 | -20.01 | 0.54 | 6.64 | held dark dry |
-| 113 | GEARBOX | NOISE | 1141.38 | 0.01 | 9.55 | 1.39 | -18.87 | 0.15 | 122.18 | pad lead dry |
-| 114 | HORNET | NOISE | 1846.23 | 0.01 | 5.88 | 8.41 | -18.61 | 0.67 | 8.96 | pluck bright dry |
-| 115 | SEA ORGAN | NOISE | 1150.89 | 0.16 | 1.9 | 2.34 | -20.02 | 28.38 | 422.58 | pad lead |
-| 116 | WHITE OUT | NOISE | 2980.96 | 0.66 | 2.69 | 30.59 | -21.22 | 4.82 | 440.34 | pad lead bright dry |
-| 117 | MOOR WIND | NOISE | 406.78 | 32.14 | 52.65 | 2.38 | -25.0 | 22.04 | 445.87 | pad dark sub |
-| 118 | TIZZ HAT | NOISE | 8711.85 | 0.0 | 0.0 | 97.54 | -29.09 | 0 | 1.47 | stab texture bright dry |
-| 119 | OPEN SIZZLE | NOISE | 7682.18 | 0.0 | 0.0 | 88.32 | -24.29 | 0 | 2.74 | stab texture bright dry |
-| 120 | STATIC SNARE | NOISE | 2960.74 | 0.06 | 0.5 | 27.55 | -29.6 | 0.0 | 1.2 | stab texture bright dry |
-| 121 | GEIGER | NOISE | 3697.73 | 0.03 | 0.08 | 28.81 | -17.59 | 2.8 | 133.27 | pad lead texture bright dry |
-| 122 | MODEM | NOISE | 2035.88 | 0.81 | 1.68 | 12.71 | -20.59 | 3.13 | 127.15 | pad lead bright dry |
-| 123 | REV CYMBAL | NOISE | 4517.65 | 0.0 | 0.0 | 58.61 | -19.97 | 0.47 | 450.93 | pad lead texture bright dry |
-| 124 | DUST BED | NOISE | 860.28 | 0.02 | 1.08 | 1.03 | -25.59 | 20.66 | 376.03 | pad lead |
-| 125 | TAPE HISS | NOISE | 1096.09 | 7.86 | 17.28 | 5.4 | -21.83 | 13.61 | 477.85 | pad lead |
-| 126 | SLAP DOCTOR | FM6 | 175.79 | 0.05 | 80.49 | 0.0 | -19.4 | 0.21 | 55.62 | held bass dark dry |
-| 127 | HAN SOLO | FM6 | 579.53 | 0.0 | 21.55 | 0.2 | -21.61 | 2.55 | 33.02 | held dry |
-| 128 | GLASS HALL | FM6 | 287.0 | 0.22 | 22.13 | 0.0 | -20.06 | 17.13 | 258.66 | pad dark |
-| 129 | MALLET WOOD | FM6 | 557.82 | 0.15 | 44.33 | 0.0 | -24.22 | 0.01 | 1.07 | stab square dry |
-| 130 | TINE ROOM | FM6 | 139.6 | 4.06 | 98.66 | 0.0 | -19.85 | 0.23 | 51.47 | pluck bass dark dry |
-| 131 | BIG STAB | FM6 | 320.18 | 0.02 | 17.74 | 0.0 | -22.32 | 0.07 | 31.84 | held dark dry |
-| 132 | FROST BELLS | FM6 | 821.64 | 2.11 | 12.71 | 0.01 | -26.87 | 0.97 | 10.14 | pluck dry |
-| 133 | ALIEN CHIMES | FM6 | 1286.74 | 0.0 | 13.7 | 12.47 | -22.62 | 69.16 | 67.89 | stab wet |
-| 134 | TEMPLE BLOCK | FM6 | 760.53 | 0.01 | 0.04 | 0.15 | -32.56 | 0.03 | 1.29 | stab square dry |
-| 135 | ISLAND STEEL | FM6 | 153.26 | 9.7 | 87.67 | 0.0 | -26.09 | 0.0 | 7.96 | stab bass dark dry |
-| 136 | SALOON KEYS | FM6 | 138.59 | 0.05 | 98.69 | 0.01 | -21.38 | 0.4 | 28.96 | pluck bass dark dry |
-| 137 | FRETLESS | FM6 | 150.78 | 0.0 | 85.39 | 0.0 | -19.78 | 1.44 | 99.86 | pluck bass dark dry |
-| 138 | FM BASS 2 | FM6 | 80.31 | 0.53 | 98.27 | 0.0 | -19.38 | 0.82 | 124.99 | pad bass dark dry |
-| 139 | TUBE BELLS | FM6 | 176.35 | 20.62 | 73.47 | 0.0 | -25.16 | 0.83 | 17.96 | pluck bass dark sub dry |
-| 140 | FM HAZE | FM6 | 139.51 | 0.0 | 93.54 | 0.0 | -21.27 | 4.24 | 365.65 | pad bass dark dry |
-| 141 | DUB DRAWBAR | FM6 | 199.76 | 0.16 | 64.02 | 0.0 | -21.25 | 1.92 | 136.26 | pad bass dark dry |
-| 142 | BELL STAB | FM6 | 365.65 | 0.05 | 52.27 | 0.0 | -28.37 | 1.29 | 12.11 | held dark dry |
-| 143 | HORN SWELL | FM6 | 137.27 | 0.16 | 83.2 | 0.0 | -20.28 | 2.64 | 33.2 | pluck bass dark dry |
-| 144 | PWM PAD | WAVE | 243.82 | 0.0 | 70.87 | 0.01 | -22.62 | 2.74 | 342.02 | pad bass dark dry |
-| 145 | VOWEL PAD | WAVE | 797.25 | 0.0 | 0.86 | 0.0 | -23.66 | 10.03 | 384.72 | pad lead square |
-| 146 | GLASS PAD | WAVE | 510.4 | 0.0 | 50.68 | 0.01 | -24.04 | 10.68 | 396.96 | pad square |
-| 147 | EVOLVING PAD | WAVE | 226.56 | 0.02 | 82.34 | 0.07 | -24.15 | 28.19 | 477.82 | pad bass dark |
-| 148 | DRAWBARS | WAVE | 134.19 | 0.16 | 74.94 | 0.0 | -21.45 | 0.32 | 169.34 | pad bass dark dry |
-| 149 | WAVE CHIMES | WAVE | 429.15 | 0.13 | 44.2 | 0.49 | -26.95 | 0.1 | 7.05 | held dark dry |
-| 150 | DIGI PLUCK | WAVE | 360.63 | 0.1 | 8.86 | 0.0 | -25.24 | 0.0 | 3.33 | stab dark dry |
-| 151 | SYNC LEAD | WAVE | 425.69 | 0.0 | 25.25 | 0.05 | -21.71 | 1.27 | 355.56 | pad square dark dry |
-| 152 | HARM BASS | WAVE | 175.77 | 0.16 | 74.4 | 0.0 | -20.59 | 0.37 | 13.33 | pluck bass dark dry |
-| 153 | SYNTH BRASS | WAVE | 293.17 | 0.0 | 46.48 | 0.0 | -20.33 | 0.75 | 397.48 | pad dark dry |
-| 154 | RESO SWEEP | WAVE | 295.48 | 0.0 | 63.2 | 0.0 | -23.59 | 7.89 | 180.05 | pad dark |
-| 155 | GROWL BASS | WAVE | 365.68 | 0.22 | 48.86 | 0.0 | -20.85 | 0.07 | 170.25 | pad dark dry |
-| 156 | REESE BASS | WAVE | 133.42 | 0.13 | 86.75 | 0.0 | -20.97 | 0.04 | 447.21 | pad bass dark dry |
-| 157 | HOOVER | WAVE | 394.14 | 0.01 | 26.2 | 0.09 | -22.4 | 3.5 | 6.92 | held dark dry |
-| 158 | DIGITAL PAD | WAVE | 291.69 | 0.0 | 20.63 | 0.0 | -24.34 | 10.05 | 366.94 | pad dark |
-| 159 | BREATH PAD | WAVE | 247.67 | 0.01 | 85.85 | 0.23 | -22.85 | 4.87 | 397.46 | pad bass dark dry |
-| 160 | PLATE BELL | WAVE | 464.99 | 0.07 | 49.42 | 0.01 | -25.87 | 0.11 | 4.47 | pluck dark dry |
-| 161 | FROZEN AIR | WAVE | 259.42 | 0.0 | 84.07 | 1.03 | -25.33 | 23.15 | 452.68 | pad dark |
-| 162 | PURPLE FLUTE | WAVE | 159.92 | 0.0 | 93.18 | 0.02 | -21.65 | 1.13 | 67.03 | pluck bass dark dry |
-| 163 | LICORICE | WAVE | 177.3 | 0.0 | 85.5 | 0.0 | -21.34 | 0.7 | 35.56 | stab bass square dark dry |
-| 164 | BRASS PAD | WAVE | 577.07 | 0.0 | 10.46 | 0.04 | -16.94 | 5.55 | 367.53 | pad |
-| 165 | KICK BASS | WAVE | 85.21 | 2.66 | 89.57 | 0.0 | -20.3 | 1.01 | 25.44 | held bass dark dry |
-| 166 | SCREAMER | WAVE | 1094.96 | 0.0 | 12.96 | 0.12 | -20.3 | 1.12 | 4.72 | pluck square dry |
-| 167 | COMB PLUCK | WAVE | 303.63 | 0.13 | 82.04 | 0.66 | -25.16 | 0.0 | 5.62 | pluck dark dry |
-| 168 | AIR POP | WAVE | 759.59 | 0.23 | 69.57 | 5.64 | -25.86 | 0.0 | 1.47 | pluck dry |
-| 169 | BOTTLE TAP | WAVE | 785.31 | 0.11 | 32.49 | 0.0 | -26.42 | 0.0 | 2.97 | pluck dry |
-| 170 | SAND THROAT | WAVE | 511.96 | 0.0 | 27.29 | 0.0 | -24.58 | 16.62 | 378.57 | pad |
-| 171 | VOID SHIMMER | WAVE | 120.54 | 0.01 | 96.19 | 0.0 | -27.24 | 38.66 | 287.69 | pad bass dark wet |
+| 18 | SQUARE LEAD | ANALOG | 234.04 | 0.02 | 78.63 | 0.01 | -21.46 | 1.09 | 4.6 | held bass square dark dry |
+| 19 | ARP PLUCK | ANALOG | 443.81 | 0.05 | 26.44 | 0.01 | -22.87 | 2.61 | 3.67 | stab dark dry |
+| 20 | DRIVEN SAW | ANALOG | 382.51 | 0.04 | 69.26 | 1.23 | -21.3 | 0.4 | 5.53 | held dark dry |
+| 21 | CHORD ECHO | ANALOG | 365.04 | 0.02 | 14.98 | 0.03 | -16.01 | 3.26 | 2.74 | held square dark dry |
+| 22 | DARK MIN7 | ANALOG | 262.1 | 0.05 | 17.15 | 0.0 | -17.86 | 4.95 | 3.61 | held dark dry |
+| 23 | WARM WASH | ANALOG | 318.95 | 0.0 | 56.57 | 0.01 | -22.87 | 6.33 | 292.31 | pad dark |
+| 24 | SLOW TIDE | ANALOG | 320.65 | 0.01 | 68.7 | 0.17 | -25.31 | 17.65 | 480.93 | pad square dark |
+| 25 | SUB PLUCK | ANALOG | 131.47 | 2.94 | 90.2 | 0.0 | -26.89 | 0.0 | 11.04 | stab bass square dark dry |
+| 26 | SOUL STAB | ANALOG | 733.89 | 0.12 | 12.43 | 2.32 | -23.82 | 0.0 | 2.72 | stab dry |
+| 27 | SUNDAY KEYS | ANALOG | 169.19 | 0.01 | 86.92 | 0.0 | -21.5 | 1.1 | 8.62 | stab bass square dark dry |
+| 28 | LOW STAB | ANALOG | 364.47 | 0.09 | 25.44 | 0.04 | -17.22 | 2.06 | 4.01 | held dark dry |
+| 29 | FOG BANK | ANALOG | 190.56 | 0.0 | 78.42 | 0.0 | -26.17 | 30.68 | 275.83 | pad bass square dark wet |
+| 30 | NEON DRIFT | ANALOG | 292.72 | 0.0 | 78.58 | 0.35 | -21.57 | 9.47 | 251.41 | pad square dark |
+| 31 | DUB BLIP | ANALOG | 282.51 | 0.16 | 75.28 | 0.29 | -27.67 | 0.0 | 4.35 | stab square dark dry |
+| 32 | TAPE PLUCK | ANALOG | 368.43 | 0.02 | 47.46 | 0.17 | -25.62 | 0.0 | 4.51 | pluck dark dry |
+| 33 | HOLLOW POP | ANALOG | 368.54 | 0.1 | 64.81 | 0.61 | -26.33 | 0.0 | 4.26 | stab square dark dry |
+| 34 | NIGHT DRONE | ANALOG | 186.3 | 0.0 | 73.63 | 0.0 | -25.26 | 26.74 | 440.84 | pad bass dark |
+| 35 | NEON BRASS | ANALOG | 220.71 | 0.0 | 73.49 | 0.0 | -23.53 | 12.95 | 451.68 | pad bass dark |
+| 36 | SOLAR WIND | ANALOG | 179.86 | 0.01 | 87.76 | 0.07 | -22.68 | 44.86 | 339.59 | pad bass square dark wet |
+| 37 | DIRTY 303 | ANALOG | 211.09 | 0.01 | 77.69 | 0.06 | -18.52 | 0.49 | 4.13 | held bass dark dry |
+| 38 | TALK 303 | ANALOG | 419.31 | 0.02 | 57.74 | 0.0 | -24.14 | 0.3 | 3.22 | held dark dry |
+| 39 | DEEP 303 | ANALOG | 148.04 | 0.06 | 93.29 | 0.0 | -23.53 | 0.13 | 5.24 | held bass square dark dry |
+| 40 | LIQUID 303 | ANALOG | 356.0 | 0.09 | 59.25 | 0.0 | -23.19 | 1.32 | 3.38 | stab square dark dry |
+| 41 | PULSE CHORD | ANALOG | 368.1 | 0.0 | 18.73 | 0.2 | -17.2 | 7.65 | 270.59 | pad dark |
+| 42 | IRON WORKS | ANALOG | 262.04 | 0.03 | 12.92 | 0.05 | -23.11 | 26.51 | 421.41 | pad dark |
+| 43 | SUNBLEACHED | ANALOG | 252.3 | 0.0 | 61.58 | 0.0 | -21.79 | 1.27 | 18.3 | pluck square dark dry |
+| 44 | SPIN CYCLE | ANALOG | 300.22 | 0.03 | 66.56 | 0.0 | -22.47 | 0.32 | 5.15 | held square dark dry |
+| 45 | MODULAR SEQ | ANALOG | 235.12 | 1.58 | 50.1 | 0.0 | -27.76 | 0.0 | 6.42 | stab bass dark dry |
+| 46 | DUSTY DRONE | ANALOG | 235.22 | 0.0 | 61.45 | 0.05 | -25.43 | 13.24 | 452.29 | pad bass dark |
+| 47 | SUB 303 | ANALOG | 281.16 | 0.43 | 68.43 | 0.04 | -22.91 | 0.24 | 12.27 | held dark dry |
+| 48 | MELODICA | ANALOG | 819.65 | 0.0 | 4.77 | 0.0 | -23.44 | 2.0 | 57.51 | held lead dry |
+| 49 | VOX HUMANA | ANALOG | 808.47 | 0.0 | 2.73 | 0.17 | -20.81 | 5.44 | 391.45 | pad lead |
+| 50 | RAIN STRINGS | ANALOG | 265.56 | 0.0 | 63.56 | 0.0 | -23.15 | 22.28 | 469.57 | pad square dark |
+| 51 | PIPE STAB | ANALOG | 197.73 | 0.34 | 48.33 | 0.01 | -26.29 | 0.01 | 1.45 | stab dark dry |
+| 52 | WIDE STAB | ANALOG | 440.04 | 0.07 | 23.67 | 0.75 | -17.08 | 1.87 | 50.82 | held dark dry |
+| 53 | DUB CLAV | ANALOG | 436.86 | 0.03 | 34.24 | 0.55 | -28.1 | 0.0 | 7.8 | stab dark dry |
+| 54 | PWM STRINGS | ANALOG | 438.58 | 0.0 | 31.84 | 0.55 | -21.4 | 8.82 | 271.11 | pad dark |
+| 55 | FAT MONO | ANALOG | 191.4 | 0.17 | 65.28 | 0.0 | -22.03 | 0.28 | 15.92 | held bass dark dry |
+| 56 | BLUE RAIN | ANALOG | 892.88 | 0.0 | 21.82 | 0.02 | -22.57 | 7.07 | 437.03 | pad lead |
+| 57 | SLOW PHASER | ANALOG | 686.61 | 0.0 | 2.48 | 0.71 | -21.43 | 8.58 | 349.68 | pad lead |
+| 58 | FIFTH LEAD | ANALOG | 338.54 | 0.02 | 34.11 | 0.24 | -22.92 | 0.54 | 6.6 | held dark dry |
+| 59 | FADED BASS | ANALOG | 168.27 | 0.09 | 82.29 | 0.0 | -21.35 | 0.61 | 16.55 | pluck bass square dark dry |
+| 60 | SYNC BASS | ANALOG | 357.14 | 0.01 | 69.63 | 1.43 | -22.78 | 0.14 | 2.72 | held dark dry |
+| 61 | SOFT SQUARE | ANALOG | 149.98 | 0.01 | 92.04 | 0.0 | -21.24 | 0.17 | 5.17 | held bass square dark dry |
+| 62 | CHESS PLUCK | ANALOG | 251.39 | 0.06 | 70.06 | 0.02 | -28.31 | 0.27 | 7.62 | pluck dark dry |
+| 63 | MUTED HORN | ANALOG | 889.56 | 0.0 | 2.12 | 0.07 | -22.21 | 4.87 | 61.77 | pluck dry |
+| 64 | PEDAL BASS | WHEEL | 76.18 | 0.27 | 94.55 | 0.0 | -19.86 | 0.26 | 10.45 | held bass dark dry |
+| 65 | SMOKE RING | WHEEL | 345.91 | 0.02 | 25.34 | 0.0 | -20.9 | 0.39 | 2.54 | held dark dry |
+| 66 | CHOIR LOFT | WHEEL | 486.14 | 0.0 | 5.69 | 0.0 | -19.61 | 8.26 | 416.08 | pad dark |
+| 67 | JAZZ CLUB | WHEEL | 133.17 | 0.09 | 67.56 | 0.0 | -21.86 | 0.23 | 194.69 | pad bass square dark dry |
+| 68 | NIGHT BOX | WHEEL | 1100.87 | 0.36 | 11.34 | 0.0 | -20.74 | 6.45 | 4.71 | stab |
+| 69 | LESLIE STORM | WHEEL | 324.38 | 0.01 | 26.4 | 0.0 | -26.37 | 16.29 | 423.72 | pad dark |
+| 70 | TAPE DRONE | WHEEL | 376.89 | 0.0 | 35.27 | 0.0 | -24.22 | 27.69 | 402.43 | pad square dark |
+| 71 | ORGAN SKANK | WHEEL | 155.39 | 0.3 | 44.54 | 0.0 | -23.57 | 1.74 | 10.57 | held dark dry |
+| 72 | DEEP ORGAN | WHEEL | 396.0 | 0.02 | 17.34 | 0.0 | -20.92 | 1.08 | 10.11 | held square dark dry |
+| 73 | SOFT ORGAN | WHEEL | 135.29 | 0.05 | 96.15 | 0.0 | -20.48 | 1.0 | 3.4 | held bass dark dry |
+| 74 | HOUSE ORGAN | WHEEL | 347.85 | 0.0 | 22.04 | 0.0 | -21.61 | 0.63 | 2.49 | held dark dry |
+| 75 | ORGAN WASH | WHEEL | 468.72 | 0.0 | 5.49 | 0.0 | -22.51 | 7.19 | 362.06 | pad dark |
+| 76 | ROTOR HAZE | WHEEL | 149.74 | 0.04 | 89.55 | 0.0 | -20.99 | 4.59 | 87.76 | pluck bass dark dry |
+| 77 | CITY RAIN | ATMOS | 2286.93 | 0.0 | 0.02 | 15.43 | -25.13 | 7.46 | 302.15 | pad lead bright |
+| 78 | INSECT NIGHT | ATMOS | 3712.8 | 0.0 | 0.0 | 59.08 | -26.92 | 28.17 | 427.53 | pad lead texture bright |
+| 79 | LEAVES | ATMOS | 1776.28 | 0.0 | 0.0 | 10.56 | -22.64 | 4.29 | 423.22 | pad lead bright dry |
+| 80 | NIGHT WIND | ATMOS | 1001.62 | 0.0 | 0.02 | 3.22 | -24.16 | 4.8 | 364.49 | pad lead dry |
+| 81 | NIGHT STREET | ATMOS | 351.74 | 8.43 | 45.88 | 0.98 | -41.77 | 9.26 | 281.41 | pad dark |
+| 82 | FLYOVER | ATMOS | 339.11 | 20.76 | 33.41 | 0.04 | -40.59 | 8.33 | 461.9 | pad dark sub |
+| 83 | BLACK TIDE | ATMOS | 2319.41 | 0.88 | 7.4 | 15.61 | -22.21 | 3.46 | 311.52 | pad lead bright dry |
+| 84 | WHALE CALL | ATMOS | 186.91 | 0.0 | 12.21 | 0.0 | -27.29 | 4.4 | 493.49 | pad dark dry |
+| 85 | SONAR ROOM | ATMOS | 374.51 | 10.89 | 24.23 | 0.0 | -26.39 | 3.36 | 452.0 | pad dark sub dry |
+| 86 | WHISTLERS | ATMOS | 506.46 | 0.12 | 25.06 | 1.4 | -31.22 | 4.69 | 420.27 | pad dry |
+| 87 | NOBODY | ATMOS | 869.01 | 0.0 | 1.3 | 0.35 | -26.15 | 4.94 | 268.07 | pad lead dry |
+| 88 | ENDLESS | ATMOS | 270.48 | 0.0 | 15.23 | 0.0 | -27.21 | 7.73 | 398.05 | pad dark |
+| 89 | PAN WHISTLE | PHYS | 585.24 | 0.0 | 1.54 | 0.0 | -22.36 | 1.97 | 459.77 | pad dry |
+| 90 | SINGING BOWL | PHYS | 2528.68 | 0.0 | 0.09 | 14.02 | -12.99 | 12.16 | 360.18 | pad lead bright |
+| 91 | GHOST HARP | PHYS | 227.42 | 0.0 | 76.2 | 0.0 | -25.45 | 2.77 | 98.8 | pluck bass dark dry |
+| 92 | NYLON GUT | PHYS | 1565.35 | 0.0 | 0.83 | 1.08 | -21.2 | 4.99 | 126.88 | pad lead bright dry |
+| 93 | ROSEWOOD | PHYS | 627.03 | 0.0 | 9.0 | 0.05 | -30.31 | 0.0 | 1.13 | pluck dry |
+| 94 | MOTOR VIBES | PHYS | 1991.18 | 0.0 | 0.22 | 1.37 | -21.42 | 2.16 | 1.77 | held lead bright dry |
+| 95 | RAIN CHIMES | PHYS | 4286.38 | 0.0 | 0.01 | 60.45 | -23.13 | 41.3 | 4.6 | stab square bright wet |
+| 96 | MARIMBA | PHYS | 722.73 | 0.01 | 4.57 | 0.0 | -30.7 | 0.0 | 2.34 | stab dry |
+| 97 | KALIMBA | PHYS | 133.22 | 0.29 | 98.2 | 0.0 | -25.31 | 0.0 | 1.61 | pluck bass dark dry |
+| 98 | NURSERY KEYS | PHYS | 3266.97 | 0.0 | 0.34 | 31.92 | -29.63 | 0.01 | 3.17 | pluck square bright dry |
+| 99 | FAUX HARPSI | PHYS | 1092.12 | 0.0 | 14.59 | 1.28 | -32.45 | 0.05 | 6.05 | stab dry |
+| 100 | PLUCK BASS | PHYS | 190.27 | 0.0 | 67.98 | 0.0 | -22.71 | 0.51 | 5.69 | held bass dark dry |
+| 101 | GUITAR CHOP | PHYS | 1064.82 | 0.01 | 0.08 | 0.03 | -24.76 | 0.0 | 2.79 | pluck dry |
+| 102 | GEARBOX | NOISE | 937.31 | 0.02 | 12.42 | 0.47 | -19.39 | 0.16 | 137.28 | pad lead dry |
+| 103 | HORNET | NOISE | 1842.1 | 0.01 | 5.83 | 8.38 | -21.1 | 0.7 | 8.93 | pluck bright dry |
+| 104 | SEA ORGAN | NOISE | 1169.1 | 0.15 | 1.8 | 2.39 | -19.75 | 28.23 | 422.58 | pad lead |
+| 105 | WHITE OUT | NOISE | 789.18 | 2.54 | 10.35 | 0.3 | -21.79 | 7.36 | 481.75 | pad lead |
+| 106 | MOOR WIND | NOISE | 1074.75 | 0.29 | 1.0 | 5.59 | -21.73 | 8.44 | 445.19 | pad lead |
+| 107 | STEEL NOISE | NOISE | 5047.87 | 0.0 | 1.1 | 64.2 | -19.44 | 0.84 | 2.79 | held lead texture bright dry |
+| 108 | HISS CHORD | NOISE | 2687.96 | 0.0 | 0.0 | 9.43 | -15.46 | 7.69 | 264.97 | pad lead bright |
+| 109 | RETRO ZAP | NOISE | 5476.54 | 0.01 | 1.8 | 53.27 | -19.3 | 0.0 | 1.41 | stab texture bright dry |
+| 110 | GEIGER | NOISE | 3697.08 | 0.03 | 0.08 | 28.8 | -20.08 | 2.84 | 133.27 | pad lead texture bright dry |
+| 111 | MODEM | NOISE | 2028.03 | 0.8 | 1.68 | 12.61 | -20.52 | 3.71 | 127.19 | pad lead bright dry |
+| 112 | REV CYMBAL | NOISE | 4517.65 | 0.0 | 0.0 | 58.61 | -19.97 | 0.47 | 450.93 | pad lead texture bright dry |
+| 113 | DUST BED | NOISE | 980.16 | 0.01 | 0.55 | 0.26 | -23.84 | 12.33 | 346.96 | pad lead |
+| 114 | TAPE HISS | NOISE | 1890.18 | 0.81 | 1.8 | 8.79 | -21.0 | 14.0 | 469.77 | pad lead bright |
+| 115 | VENT SHAFT | NOISE | 635.11 | 0.48 | 0.75 | 0.72 | -22.67 | 7.51 | 425.44 | pad lead |
+| 116 | SLAP DOCTOR | FM6 | 175.79 | 0.05 | 80.49 | 0.0 | -19.4 | 0.21 | 55.62 | held bass dark dry |
+| 117 | HAN SOLO | FM6 | 397.85 | 0.0 | 28.25 | 0.01 | -20.65 | 3.19 | 33.15 | held dark dry |
+| 118 | GLASS HALL | FM6 | 287.01 | 0.22 | 22.13 | 0.0 | -20.06 | 17.13 | 258.66 | pad dark |
+| 119 | MALLET WOOD | FM6 | 557.82 | 0.15 | 44.33 | 0.0 | -24.22 | 0.01 | 1.07 | stab square dry |
+| 120 | TINE ROOM | FM6 | 139.6 | 4.06 | 98.66 | 0.0 | -19.85 | 0.23 | 51.47 | pluck bass dark dry |
+| 121 | BIG STAB | FM6 | 320.18 | 0.02 | 17.74 | 0.0 | -22.32 | 0.07 | 31.84 | held dark dry |
+| 122 | FROST BELLS | FM6 | 821.65 | 2.11 | 12.71 | 0.01 | -26.87 | 0.97 | 10.14 | pluck dry |
+| 123 | ALIEN CHIMES | FM6 | 1276.07 | 0.0 | 13.6 | 12.29 | -22.54 | 69.37 | 79.59 | stab wet |
+| 124 | HOUSE PIANO | FM6 | 156.89 | 0.46 | 89.51 | 0.01 | -21.17 | 0.28 | 19.18 | pluck bass dark dry |
+| 125 | BRASS STAB | FM6 | 338.7 | 0.0 | 36.94 | 0.04 | -20.65 | 0.64 | 13.51 | held dark dry |
+| 126 | SALOON KEYS | FM6 | 136.3 | 0.03 | 99.42 | 0.0 | -20.83 | 0.56 | 97.76 | pluck bass dark dry |
+| 127 | FRETLESS | FM6 | 150.78 | 0.0 | 85.39 | 0.0 | -19.78 | 1.44 | 99.86 | pluck bass dark dry |
+| 128 | FM BASS 2 | FM6 | 80.31 | 0.53 | 98.27 | 0.0 | -19.38 | 0.82 | 124.99 | pad bass dark dry |
+| 129 | TUBE BELLS | FM6 | 176.35 | 20.62 | 73.47 | 0.0 | -25.16 | 0.83 | 17.96 | pluck bass dark sub dry |
+| 130 | FM STRINGS | FM6 | 202.14 | 0.06 | 59.69 | 0.0 | -21.21 | 2.76 | 119.14 | pad bass dark dry |
+| 131 | DUB DRAWBAR | FM6 | 201.46 | 0.18 | 64.92 | 0.0 | -21.98 | 2.47 | 166.8 | pad bass dark dry |
+| 132 | BELL STAB | FM6 | 356.26 | 0.04 | 52.65 | 0.0 | -28.18 | 0.99 | 30.29 | pluck square dark dry |
+| 133 | HORN SWELL | FM6 | 137.11 | 0.16 | 83.3 | 0.0 | -20.28 | 2.59 | 33.2 | pluck bass dark dry |
+| 134 | SOLID BASS | FM6 | 201.23 | 0.0 | 94.08 | 0.05 | -21.29 | 0.21 | 2.2 | held bass square dark dry |
+| 135 | NINTH CHORD | FM6 | 286.95 | 0.02 | 26.99 | 0.22 | -18.69 | 0.64 | 117.05 | pad dark dry |
+| 136 | FIRST LIGHT | FM6 | 283.49 | 0.0 | 34.26 | 0.0 | -23.51 | 8.39 | 400.95 | pad dark |
+| 137 | FELT PIANO | FM6 | 168.3 | 0.06 | 74.69 | 0.0 | -23.06 | 2.21 | 14.74 | pluck bass dark dry |
+| 138 | REED PIANO | FM6 | 256.79 | 0.0 | 50.04 | 0.0 | -24.29 | 0.05 | 7.71 | held dark dry |
+| 139 | PWM PAD | WAVE | 243.82 | 0.0 | 70.87 | 0.01 | -22.62 | 2.74 | 342.02 | pad bass dark dry |
+| 140 | VOWEL PAD | WAVE | 797.25 | 0.0 | 0.86 | 0.0 | -23.66 | 10.03 | 384.72 | pad lead square |
+| 141 | GLASS PAD | WAVE | 510.4 | 0.0 | 50.68 | 0.01 | -24.04 | 10.68 | 396.96 | pad square |
+| 142 | EVOLVING PAD | WAVE | 226.14 | 0.02 | 82.41 | 0.07 | -24.2 | 28.18 | 477.85 | pad bass dark |
+| 143 | DRAWBARS | WAVE | 122.16 | 0.65 | 81.01 | 0.0 | -22.06 | 0.38 | 15.76 | held bass dark dry |
+| 144 | WAVE CHIMES | WAVE | 429.15 | 0.13 | 44.2 | 0.49 | -26.95 | 0.1 | 7.05 | held dark dry |
+| 145 | DIGI PLUCK | WAVE | 360.88 | 0.1 | 8.85 | 0.0 | -25.23 | 0.0 | 3.33 | stab dark dry |
+| 146 | SYNC LEAD | WAVE | 445.08 | 0.01 | 22.27 | 0.03 | -21.78 | 1.18 | 2.97 | held square dark dry |
+| 147 | HARM BASS | WAVE | 175.77 | 0.16 | 74.4 | 0.0 | -20.59 | 0.37 | 13.33 | pluck bass dark dry |
+| 148 | SYNTH BRASS | WAVE | 290.58 | 0.0 | 50.53 | 0.0 | -20.77 | 0.95 | 397.37 | pad dark dry |
+| 149 | RESO SWEEP | WAVE | 295.41 | 0.0 | 63.22 | 0.0 | -23.62 | 7.76 | 180.05 | pad dark |
+| 150 | GROWL BASS | WAVE | 83.04 | 0.55 | 98.37 | 0.0 | -22.78 | 0.06 | 251.16 | pad bass dark dry |
+| 151 | REESE BASS | WAVE | 132.56 | 0.12 | 86.99 | 0.0 | -21.08 | 0.17 | 88.59 | pluck bass dark dry |
+| 152 | HOOVER | WAVE | 394.14 | 0.01 | 26.2 | 0.09 | -22.4 | 3.5 | 6.92 | held dark dry |
+| 153 | DIGITAL PAD | WAVE | 645.22 | 0.0 | 10.94 | 0.01 | -24.2 | 9.29 | 389.43 | pad lead square |
+| 154 | BREATH PAD | WAVE | 432.17 | 0.01 | 50.96 | 0.05 | -23.82 | 4.58 | 378.0 | pad dark dry |
+| 155 | PLATE BELL | WAVE | 464.99 | 0.07 | 49.42 | 0.01 | -25.87 | 0.11 | 4.47 | pluck dark dry |
+| 156 | FROZEN AIR | WAVE | 392.35 | 0.0 | 83.55 | 2.32 | -25.96 | 24.96 | 452.72 | pad dark |
+| 157 | PURPLE FLUTE | WAVE | 159.57 | 0.0 | 93.21 | 0.02 | -21.48 | 0.99 | 66.96 | held bass dark dry |
+| 158 | LICORICE | WAVE | 343.5 | 0.0 | 66.76 | 0.0 | -21.41 | 0.67 | 37.21 | held square dark dry |
+| 159 | BRASS PAD | WAVE | 830.05 | 0.0 | 3.36 | 0.24 | -17.56 | 3.56 | 374.38 | pad lead dry |
+| 160 | ODD BASS | WAVE | 160.41 | 0.02 | 95.15 | 0.01 | -20.74 | 0.1 | 1.45 | held bass square dark dry |
+| 161 | SAW PAD | WAVE | 588.65 | 0.0 | 33.38 | 1.86 | -22.58 | 1.51 | 17.23 | pluck dry |
+| 162 | COMB PLUCK | WAVE | 304.79 | 0.13 | 81.85 | 0.66 | -25.7 | 0.0 | 5.62 | pluck dark dry |
+| 163 | AIR POP | WAVE | 760.87 | 0.23 | 69.41 | 5.64 | -25.84 | 0.0 | 1.47 | pluck dry |
+| 164 | BOTTLE TAP | WAVE | 786.5 | 0.11 | 32.61 | 0.0 | -27.32 | 0.01 | 2.97 | pluck dry |
+| 165 | SAND THROAT | WAVE | 513.5 | 0.0 | 27.07 | 0.0 | -24.68 | 17.01 | 378.57 | pad |
+| 166 | VOID SHIMMER | WAVE | 121.89 | 0.01 | 95.95 | 0.0 | -27.22 | 38.32 | 287.69 | pad bass dark wet |
+| 167 | GREY LINE | WAVE | 269.42 | 0.29 | 49.2 | 0.0 | -22.78 | 0.28 | 7.6 | held dark dry |
+| 168 | GRID HUM | WAVE | 266.11 | 0.0 | 7.39 | 0.0 | -22.22 | 6.85 | 239.48 | pad dark |
+| 169 | PHASE STRING | WAVE | 165.29 | 0.2 | 84.05 | 0.26 | -22.3 | 1.57 | 18.07 | held bass dark dry |
+| 170 | SOFT EP | WAVE | 271.48 | 0.01 | 0.77 | 0.0 | -24.01 | 1.21 | 3.36 | stab dark dry |
+| 171 | FAKE KOTO | WAVE | 149.7 | 0.63 | 87.54 | 0.0 | -26.91 | 0.0 | 3.51 | pluck bass dark dry |
 
 ## Multis (PLAY alone, no key, 4 bars)
 
 | # | name | style | centroid Hz | <60 Hz % | <150 % | >4k % | side/mid dB | LUFS | bed | tags |
 |---|---|---|---|---|---|---|---|---|---|---|
-| M01 | DUB BASIC | DUB | 603.52 | 1.43 | 9.18 | 1.33 | -4.96 | -20.8 | 6.86 | bed dry |
-| M02 | DUB CHORD | DUB | 435.06 | 0.35 | 24.67 | 0.04 | -6.67 | -20.52 | 5.74 | bed dark dry |
-| M03 | HSE JUNO | DEEP | 435.76 | 0.42 | 20.41 | 0.9 | -6.92 | -20.59 | 4.98 | bed dark dry |
-| M04 | HSE RHODES | DEEP | 559.53 | 2.34 | 11.41 | 2.01 | -7.14 | -20.85 | 7.8 | bed dry |
-| M05 | HSE ORGAN | DEEP | 496.43 | 0.17 | 8.17 | 0.01 | -6.86 | -20.43 | 4.24 | bed dark dry |
-| M06 | HSE FRENCH | PEAK | 517.93 | 0.28 | 22.36 | 0.1 | -7.81 | -20.23 | 5.07 | bed busy dry |
-| M07 | TECH DETROIT | PEAK | 493.6 | 0.16 | 17.83 | 0.69 | -6.91 | -21.46 | 6.42 | bed dark dry |
-| M08 | TECH SOUL | DEEP | 504.99 | 0.0 | 2.94 | 0.79 | -5.6 | -20.01 | 5.49 | bed dry |
-| M09 | ACID HYPNO | MINIMAL | 332.68 | 0.16 | 45.52 | 0.18 | -7.91 | -21.96 | 4.75 | bed busy dark dry |
-| M10 | ACID TWO 303 | MINIMAL | 292.74 | 0.05 | 48.46 | 0.17 | -6.33 | -21.19 | 1.98 | busy dark wet |
-| M11 | ACID LINES | MINIMAL | 756.43 | 0.2 | 26.92 | 0.13 | -6.29 | -20.24 | 5.14 | bed busy dry |
-| M12 | ELEC ROBOT | MINIMAL | 636.17 | 8.9 | 36.49 | 0.34 | -9.35 | -22.95 | 4.07 | bed dry |
-| M13 | ELEC DEEPSEA | PEAK | 651.48 | 0.01 | 0.05 | 0.12 | -4.45 | -22.52 | 6.91 | bed busy dry |
-| M14 | ELEC WARPED | AMBIENT | 593.45 | 0.03 | 0.17 | 0.8 | -4.71 | -21.25 | 7.63 | bed dry |
-| M15 | AMB BERLIN | DEEP | 593.09 | 0.13 | 20.56 | 0.11 | -6.41 | -19.32 | 4.0 | bed busy dry |
-| M16 | AMB LOOPS | AMBIENT | 436.56 | 0.3 | 13.73 | 0.27 | -7.11 | -22.08 | 4.23 | bed dark dry |
-| M17 | AMB DUNEHORN | DRONE | 344.8 | 0.0 | 36.09 | 0.0 | -5.16 | -19.45 | 1.79 | dark dry |
-| M18 | AMB GROWL | DRONE | 112.82 | 8.38 | 90.75 | 0.01 | -14.86 | -21.36 | 2 | dark dry |
-| M19 | TECH HYPNO | MINIMAL | 171.61 | 30.77 | 59.2 | 0.0 | -10.07 | -19.72 | 4.45 | bed dark sub dry |
-| M20 | DUB HOUSE | DUB | 201.4 | 39.58 | 51.64 | 0.1 | -9.13 | -22.09 | 4.47 | bed dark sub dry |
-| M21 | HSE LOFI | DEEP | 255.87 | 31.39 | 53.89 | 0.0 | -7.06 | -20.75 | 5.94 | bed busy dark sub |
-| M22 | TECH CINEMA | PEAK | 298.44 | 27.38 | 35.67 | 0.07 | -4.83 | -20.49 | 5.5 | bed dark sub dry |
-| M23 | AMB TECHNO | AMBIENT | 441.02 | 0.0 | 6.84 | 0.08 | -4.0 | -20.22 | 4.71 | bed dark dry |
-| M24 | TECH MINIMAL | MINIMAL | 260.73 | 2.59 | 34.31 | 0.0 | -7.04 | -20.66 | 2.37 | busy dark |
+| M01 | DUB BASIC | DUB | 608.48 | 1.45 | 9.23 | 1.31 | -4.98 | -20.9 | 6.86 | bed dry |
+| M02 | DUB CHORD | DUB | 514.94 | 0.02 | 13.09 | 0.05 | -5.31 | -20.93 | 5.74 | bed dry |
+| M03 | HSE JUNO | DEEP | 447.55 | 0.36 | 21.38 | 0.95 | -6.75 | -20.78 | 5.14 | bed dark dry |
+| M04 | HSE RHODES | DEEP | 514.18 | 2.36 | 11.94 | 2.05 | -7.33 | -21.28 | 6.85 | bed dry |
+| M05 | HSE CHICAGO | DEEP | 360.47 | 15.13 | 58.04 | 0.83 | -16.21 | -18.83 | 2.28 | busy dark sub |
+| M06 | ELEC CRISP | PEAK | 385.77 | 3.07 | 40.58 | 0.01 | -11.24 | -18.61 | 5.29 | bed busy dark dry |
+| M07 | TECH DETROIT | PEAK | 428.1 | 0.77 | 27.35 | 0.6 | -7.78 | -21.35 | 6.42 | bed dark dry |
+| M08 | TECH SOUL | DEEP | 522.7 | 0.0 | 2.95 | 0.82 | -5.5 | -19.81 | 5.69 | bed dry |
+| M09 | ACID HYPNO | MINIMAL | 189.85 | 30.99 | 73.61 | 0.0 | -10.71 | -20.47 | 4.66 | bed busy dark sub dry |
+| M10 | ACID TWO 303 | MINIMAL | 422.41 | 0.37 | 48.8 | 0.41 | -14.28 | -20.77 | 1.24 | busy dark |
+| M11 | ACID LINES | MINIMAL | 884.79 | 0.3 | 28.17 | 0.01 | -6.44 | -20.19 | 5.24 | bed busy dry |
+| M12 | ELEC ROBOT | MINIMAL | 636.74 | 8.89 | 36.4 | 0.34 | -9.34 | -22.94 | 4.07 | bed dry |
+| M13 | ELEC DEEPSEA | PEAK | 673.95 | 0.01 | 20.81 | 0.02 | -5.7 | -21.64 | 7.11 | bed busy dry |
+| M14 | ELEC WARPED | AMBIENT | 643.21 | 0.03 | 0.05 | 0.91 | -4.86 | -20.79 | 7.63 | bed dry |
+| M15 | AMB BERLIN | DEEP | 611.1 | 0.04 | 7.2 | 0.17 | -6.02 | -18.67 | 5.3 | bed busy dry |
+| M16 | AMB LOOPS | AMBIENT | 610.87 | 0.79 | 11.06 | 0.3 | -6.62 | -21.99 | 4.23 | bed dry |
+| M17 | AMB DUNEHORN | DRONE | 358.37 | 0.0 | 38.21 | 0.0 | -4.91 | -19.16 | 1.79 | dark dry |
+| M18 | AMB GROWL | DRONE | 119.3 | 8.2 | 88.87 | 0.01 | -13.41 | -21.05 | 2 | dark dry |
+| M19 | TECH HYPNO | MINIMAL | 176.75 | 33.01 | 67.32 | 0.0 | -11.03 | -20.21 | 4.45 | bed dark sub dry |
+| M20 | DUB ROOTS | DUB | 110.28 | 28.61 | 88.47 | 0.01 | -17.11 | -19.04 | 0.9 | busy dark sub dry |
+| M21 | HSE LOFI | DEEP | 356.32 | 20.09 | 34.9 | 0.0 | -5.41 | -19.52 | 5.94 | bed busy dark sub |
+| M22 | ELEC OUTRUN | PEAK | 224.35 | 31.12 | 66.32 | 0.16 | -11.84 | -19.02 | 4.88 | bed busy dark sub dry |
+| M23 | AMB TECHNO | AMBIENT | 637.36 | 0.01 | 4.77 | 0.19 | -3.75 | -22.04 | 4.77 | bed dry |
+| M24 | TECH MINIMAL | MINIMAL | 240.25 | 3.15 | 41.4 | 0.0 | -7.21 | -21.58 | 2.37 | busy dark |
 
 ## Patterns (engines.c PATTERNS)
 
