@@ -1,7 +1,21 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Exercise assignable CCs through the actual map and queued main-loop dispatch. */
 #define UI_TEST_NO_MAIN 1
+#include <stdint.h>
+/* The audio interrupt let in at one place of the main loop's code: glide_progress() runs a hook first (between glide_poll's read of the beat count and its own of the
+ * place in the beat). The macros give the definition, f(void), another name and send the calls, f(), through the hook below */
+#define GLP_void glide_progress_fw(void)
+#define GLP_ glide_progress_at()
+#define glide_progress(x) GLP_##x
+static uint32_t glide_progress_at(void);
 #include "ui_test.c"
+static void (*at_progress)(void);                       /* (off while it runs) */
+static uint32_t glide_progress_at(void)
+{
+    void (*h)(void) = at_progress;
+    if (h) at_progress = 0, h();
+    return glide_progress_fw();
+}
 
 static unsigned checks, failures;
 #define CHECK(label, cond) do { checks++; if (!(cond)) { failures++; printf("FAIL: %s\n", label); } } while (0)
@@ -122,6 +136,41 @@ static void test_time_mid_trip(void)
     for (i = 0; i < 400u && gl.to == 0u; i++) run(16);
     CHECK("TIME mid-trip:   and takes 1 bar", gl.to == 1u && i > 100u && i < 150u);
     sqm_arc = 0; morph_wlvl = 0;
+    glide_stop(); transport_req = 2u; run(48);
+}
+
+/* the beat turns over while a pass runs (the audio interrupt between its two looks at the beat): the fader never falls back */
+static void beat_over(void)
+{
+    static int32_t out[2 * CTL];
+    uint8_t b = perf_beat;
+    while (perf_beat == b)
+        mix_block(out, CTL);
+}
+static void test_glide_beat_crossed(void)
+{
+    static int32_t out[2 * CTL];
+    uint32_t i, f0, p0, f1, p1;
+    ui_power_on(); frame();
+    transport_req = 2u; run(48);
+    song.sel = 0; SEL_BOTH = 0;
+    gl.mode = GM_ONCE; gl.time = 2; gl.wait = 0; gl.on = gl.armed = 0;   /* (4 bars) */
+    song.g[G_BPM] = 120;
+    glide_launch(1u, morph_mask(0), 0);
+    run(4000);
+    for (i = 0; i < 2000u && beat_pos + 2u * CTL < beat_samples(); i++)
+        mix_block(out, CTL);
+    glide_poll();
+    f0 = morph_fader_of(0); p0 = gl.prog;
+    at_progress = beat_over;
+    glide_poll();
+    f1 = morph_fader_of(0); p1 = gl.prog;
+    CHECK("glide, a beat inside the pass: the trip is under way, the beat came", gl.on && !at_progress && f0 > 10u && f0 < 117u);
+    if (f1 < f0 || p1 < p0)
+        printf("  the fader %u -> %u, the progress %u -> %u\n", f0, f1, p0, p1);
+    CHECK("glide, a beat inside the pass: the fader does not fall back", f1 >= f0 && p1 >= p0);
+    glide_poll();
+    CHECK("glide, a beat inside the pass:   the next pass goes on from there", gl.prog > p0 && gl.prog < p0 + (1u << GLIDE_Q) / 64u && morph_fader_of(0) <= f0 + 2u);
     glide_stop(); transport_req = 2u; run(48);
 }
 
@@ -1218,6 +1267,7 @@ int main(void)
     test_knob_steps();
     test_wait_off_in_hold();
     test_time_mid_trip();
+    test_glide_beat_crossed();
     test_wait_off_paused();
     test_both_takeover();
     test_multi_keeps_roll_rows();
