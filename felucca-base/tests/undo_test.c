@@ -2,8 +2,8 @@
 /* UNDO brings the whole sound back (ui.c load_begin, edit_undo_take, undo_swap; ui_tools.c tl_undo_take): the 127 ids and the extension slots past them (ext.h: SUB,
  * CYCLE, the TWIN filter's depths, SPECTRAL, STRUM, the LFO LEVELs, the DEST cards, DISTANCE), the engine, the number and the name, the FM6 patch and its SLOT, the steps.
  *   pairs    all factory sounds, each with the next one: load A, load B, undo = A, undo again = B, on both parts in SPLIT, STEREO and LAYER; once as loaded (End B too: as A's
- *            load made it), once with one slot of A turned before B is loaded: A comes back with the turn. The mixer, the arp, the chord keys and the pattern settings
- *            stay as they are (param_kept)
+ *            load made it), once with one slot of A turned before B is loaded: A comes back with the turn, with its arp and its chord keys (a load sets
+ *            them). The mixer and the pattern settings stay as they are (param_kept)
  *   saved    a saved sound with every slot off its default: loaded, another one loaded, undo, redo
  *   paths    an ENGINE change, a sound and a pattern load in a row, KEEP, an FM6 operator edit, INIT, a patch the editor sends right after a load: a slot turned since
  *            comes back in each
@@ -61,6 +61,7 @@ static void take(const track_t *t, snd_t *s)
     sound_label(t, s->name);
 }
 static uint32_t miss[EXT_P_LEN], miss_other, miss_b, kept_n;   /* how often a value was not back, by id; anything but a value; End B; pairs whose track settings (param_kept) are not A's */
+static int own_ak(uint32_t i) { return (i >= P_AMODE && i <= P_AORDER) || i == P_CHRD || i == P_VOIC; }   /* param_kept, but a load sets them: the arp, the chord keys */
 /* the part is `want` again; was: the part just before the undo (its track settings stay). endb: End B too */
 static int back(const track_t *t, const snd_t *want, const snd_t *was, int endb)
 {
@@ -68,7 +69,7 @@ static int back(const track_t *t, const snd_t *want, const snd_t *was, int endb)
     uint32_t i, n = 0, kept = 0, o;
     take(t, &now);
     for (i = 0; i < EXT_P_LEN; i++) {
-        int32_t w = i < P_COUNT && param_kept(i) ? was->p[i] : want->p[i];
+        int32_t w = i < P_COUNT && param_kept(i) && !own_ak(i) ? was->p[i] : want->p[i];
         kept += w != want->p[i];
         if (now.p[i] != w) {
             miss[i]++;
@@ -184,7 +185,7 @@ static void t_pairs(void)
                 miss_say();
                 uk(w, DS_N == 188u && !bad_u && !bad_r);
                 if (!m && !p && !turned)
-                    printf("undo:   (%u of the undos and redos: arp, chord keys or pattern settings are not the sound's; they stay, as for every load undo)\n", kept_n);
+                    printf("undo:   (%u of the undos and redos: mixer or pattern settings are not the sound's; they stay, as for every load undo)\n", kept_n);
             }
 }
 
@@ -632,7 +633,7 @@ static uint64_t render(uint32_t i, uint32_t how)
         undo_swap();
     else if (how != 1u)
         load_new(how ? b : a);
-    for (k = P_AMODE; k <= P_AORDER; k++)               /* (a load sets the arp and the chord keys, the undo leaves them: the sound alone is compared) */
+    for (k = P_AMODE; k <= P_AORDER; k++)               /* (no arp, no chord keys: the sound alone is compared) */
         t->p[k] = TP[k].def;
     t->p[P_CHRD] = TP[P_CHRD].def;
     t->p[P_VOIC] = TP[P_VOIC].def;

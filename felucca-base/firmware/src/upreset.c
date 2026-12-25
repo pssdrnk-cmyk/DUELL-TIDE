@@ -1352,8 +1352,8 @@ static int up_load(uint32_t k)
         fm1_irq_on();
         upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
     }
-    {   /* the patch's own arp / keys / SEQ pattern (its AK block) is lent as the factory sounds' are: the part's own go aside and
-         * come back with the next load (ui.c ds_arp / ds_keys, ds_seq_back below). DUELL 1.0: every patch sets them, a patch without the block
+    {   /* the patch's own arp / keys / SEQ pattern (its AK block). The arp and the keys are set as a factory sound's are (ui.c ds_arp / ds_keys); the SEQ pattern is lent:
+         * the part's own steps go aside and come back with the next load (ds_seq_back below). DUELL 1.0: every patch sets them, a patch without the block
          * (an older one, or the editor's UP_PUT copy) as the defaults: arp OFF, no chord keys */
         ak_t a;
         int has = ak_get(k, &a);
@@ -1362,7 +1362,7 @@ static int up_load(uint32_t k)
             darp[i] = TP[P_AMODE + i].def;
         dkey[0] = TP[P_CHRD].def;
         dkey[1] = TP[P_VOIC].def;
-        ds_arp(t, 0, has && (a.g & AK_ARP) ? a.arp : darp);        /* (a lent arp back: ui.c) */
+        ds_arp(t, 0, has && (a.g & AK_ARP) ? a.arp : darp);
         ds_keys(t, 0, has && (a.g & AK_KEYS) ? a.key + 1 : dkey);  /* (and the chord keys: ui.c; an old record's SCALE, key[0], is dropped) */
         if (!ds_kept && !(mods_keep & MODK_SEQ)) {      /* (DUELL 1.1: ARP KEEPS RUNNING with an arp-less patch, or SEQ KEEPS RUNNING: the pattern is neither given back nor lent) */
             ds_seq_back(t);

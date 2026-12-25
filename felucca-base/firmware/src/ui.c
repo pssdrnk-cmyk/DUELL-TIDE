@@ -1060,7 +1060,8 @@ static int seq_is_empty(const track_t *t)
  * A sound load keeps the track's motion on the parameters every engine has (load_end, motion.c motion_sound_loaded);
  * a pattern load drops it all (the steps it was on are gone) */
 enum { UNDO_SOUND = 1, UNDO_PAT = 2, UNDO_MOT = 4, UNDO_ENG = 8 /* (with UNDO_SOUND: an engine change, no sound load: no PERFORM fade, no pending place) */,
-       UNDO_NOFAR = 16 /* (every load since the copy left DISTANCE alone, a pattern's or one with pc_far: so does the undo) */ };
+       UNDO_NOFAR = 16 /* (every load since the copy left DISTANCE alone, a pattern's or one with pc_far: so does the undo) */,
+       UNDO_ARP = 32 /* (a load since the copy set the arp and the chord keys, ds_arp: so does the undo) */ };
 static struct {
     uint8_t trk;                 /* track + 1, 0 = nothing to undo */
     uint8_t keep;                /* the track is as the last load left it (undo.after): a next load keeps the copy */
@@ -1090,6 +1091,9 @@ static uint8_t pat_from[NTRK];
 static uint32_t pat_from_h[NTRK];
 static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
                                                       * put back after it: load_end rolls End B from the part's values, End B would be left at 0 */
+/* the eight engine values the last ENGINE change left behind (engine_change): going back to that engine brings them back; a sound load or a MULTI load drops them, they are the sound's
+ * before it */
+static struct { uint8_t eng, ok; int16_t e[8]; } eng_prev[NLIVE];
 static uint8_t load_from;        /* a sound load (the outer one): the engine before it (load_end) */
 static uint8_t load_mo;          /* .. the track's motion paused while the sound changes: bit 0 set, bit 1 it was ON */
 
@@ -1152,6 +1156,7 @@ static void load_begin(track_t *t, uint32_t what)
     bd_dl_ok = 0;                                 /* the deadline's items are worked out in the audio interrupt again until budget_poll's next publish (budget.h) */
     if ((what & UNDO_SOUND) && !(what & UNDO_ENG)) {
         pl_pend_on = 0;                           /* (and no cursor place waits for a load) */
+        eng_prev[i % NLIVE].ok = 0;
         perf_fade_begin(0);                       /* (PERF LEAVE FADE: a sound load takes PERFORM's SPACE and KILL back to neutral; not an engine change) */
     }
     what &= (uint32_t)~UNDO_ENG;
@@ -1443,10 +1448,11 @@ static void room_sync(void)
 }
 /* param_kept for the sound loaded into track t: a load never touches the global scale (core.h), and no patch holds one */
 static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_kept(i); }
+static int arp_key_id(uint32_t i);                /* (the arp's eight, CHRD, VOIC: param_kept, but a load sets them, ds_arp, ds_keys) */
 static void ds_seq_back(track_t *t);              /* (upreset.c: a patch's lent sequencer pattern back) */
 
 /* What the loads changed (undo.what) and the copy change places, so again = the loads again.
- * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept) and its
+ * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
  * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE. The mix (LEVEL PAN MUTE) stays: no load changes it */
 static const uint8_t *up_ldv(uint32_t k, uint8_t *bv);   /* (upreset.c) */
 static void up_ldv_rec(const track_t *t, uint8_t *bv);
@@ -1487,7 +1493,7 @@ static __attribute__((noinline)) void undo_swap(void)
         *from = undo.fac;
         undo.fac = ff;
         for (i = 0; i < EXT_P_LEN; i++)                 /* (the extension slots too) */
-            if (!param_kept_on(t, i) && !(i == XWID(X_FAR) && (undo.what & UNDO_NOFAR))) {
+            if ((!param_kept_on(t, i) || ((undo.what & UNDO_ARP) && arp_key_id(i))) && !(i == XWID(X_FAR) && (undo.what & UNDO_NOFAR))) {
                 int16_t v = t->p[i];
                 t->p[i] = undo.p[i];
                 undo.p[i] = v;
@@ -1694,80 +1700,42 @@ static int param_kept(uint32_t i)
            i == P_CHRD || i == P_VOIC || i == P_SQNT;
 }
 
-/* Patches and the arp: every patch sets the part's arp (a patch restores its own arp state, OFF as well):
- * a factory sound's arp pairs, or the defaults (OFF) when it has none; a stored patch's AK block (upreset.c up_load), or the defaults. The load keeps the
- * part's own arp settings (P_AMODE .. P_AORDER) aside; the next patch loaded gives them back first, unless the arp was changed since (then the change
- * stays: the player's) and then sets its own. The global GLO > MODULES ARP switch still kills every arp. */
+/* Patches, the arp and the chord keys: every patch sets the part's arp and chord keys (its own, or the defaults, both OFF): a factory sound's pairs, a stored patch's AK block
+ * (upreset.c up_load). What the player changed on them and did not save is gone with the sound, as every other value of it (owner, 25 December 2026); the undo of the load brings
+ * them back (UNDO_ARP). The global GLO > MODULES ARP switch still kills every arp. */
 _Static_assert(P_AORDER == P_AMODE + 7, "the arp's eight ids in a row");
-static uint8_t ds_lent[NTRK];
-static int16_t ds_arp_was[NTRK][8], ds_arp_set[NTRK][8];
+static const uint8_t DS_KEYID[2] = {P_CHRD, P_VOIC};   /* (no scale: it is the instrument's, core.h) */
+static int arp_key_id(uint32_t i) { return (i >= P_AMODE && i <= P_AORDER) || i == P_CHRD || i == P_VOIC; }
 /* ov: a stored patch's own arp (upreset.c: its AK block, the eight values, or the defaults); 0: the factory sound s's (its pairs, else the defaults) */
 /* With MODULES ARP on KEEPS RUNNING, a patch without an arp of its own (MODE OFF, or a factory sound without DSF_ARP; INIT too) leaves the part's arp
- * exactly as it is: no give-back of the lent one, no new one, and the chord keys and the sequencer pattern stay as well (ds_keys, ds_seq_back and ds_seq_lend skip while ds_kept is set).
+ * exactly as it is, and the chord keys and the sequencer pattern stay as well (ds_keys, ds_seq_back and ds_seq_lend skip while ds_kept is set).
  * A patch with an arp of its own takes over. FOLLOWS PATCH (the default): every patch sets the arp. ds_arp is the first of the four calls of a load and sets ds_kept for the others */
 static uint8_t ds_kept;
 static int ds_has_arp(const ds_sound_t *s, const int16_t *ov) { return ov ? ov[0] != 0 : s && (s->flags & DSF_ARP) != 0u; }
 static void ds_arp(track_t *t, const ds_sound_t *s, const int16_t *ov)
 {
-    uint32_t k = trk_index(t) % NTRK, i;
-    int16_t *a = &t->p[P_AMODE];
+    uint32_t i;
     ds_kept = (uint8_t)(((mods_keep & MODK_ARP) != 0u) && !ds_has_arp(s, ov));
     if (ds_kept)
         return;
-    if (ds_lent[k]) {
-        if (!memcmp(a, ds_arp_set[k], sizeof ds_arp_set[k]))
-            memcpy(a, ds_arp_was[k], sizeof ds_arp_was[k]);
-        ds_lent[k] = 0;
-    }
-    if (ov || s) {
-        memcpy(ds_arp_was[k], a, sizeof ds_arp_was[k]);
-        for (i = 0; i < 8u; i++)
-            a[i] = TP[P_AMODE + i].def;
-        if (ov)
-            memcpy(a, ov, sizeof ds_arp_set[k]);
-        else
-            ds_put(s, t->p, 1);
-        memcpy(ds_arp_set[k], a, sizeof ds_arp_set[k]);
-        ds_lent[k] = 1;
-    }
+    if (undo_depth == 1u)                               /* (this load has a copy: its undo swaps the arp and the chord keys too) */
+        undo.what |= UNDO_ARP;
+    for (i = 0; i < 8u; i++)
+        t->p[P_AMODE + i] = ov ? ov[i] : TP[P_AMODE + i].def;
+    if (!ov && s)
+        ds_put(s, t->p, 1);
 }
 
-/* the same for the chord keys (P_CHRD, P_VOIC; DSF_KEYS): a pad may set chord keys. No scale: it is the instrument's (core.h).
- * A sound with no chord of its own (CHRD OFF in it: most of them, and a patch saved with the chord keys off) leaves the player's choice alone: only a sound that sets a chord
- * lends it, and the next load gives the player's back (a sound without a chord never sets CHRD OFF) */
-static const uint8_t DS_KEYID[2] = {P_CHRD, P_VOIC};
-static uint8_t ds_klent[NTRK];
-static int16_t ds_key_was[NTRK][2], ds_key_set[NTRK][2];
+/* the same for the chord keys (P_CHRD, P_VOIC; DSF_KEYS): a pad may set chord keys */
 static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov: a patch's own CHRD VOIC (as ds_arp) */
 {
-    uint32_t k = trk_index(t) % NTRK, i;
+    uint32_t i;
     if (ds_kept)                                        /* (ARP KEEPS RUNNING and this patch has no arp: the chord keys stay) */
         return;
-    if (ds_klent[k]) {
-        for (i = 0; i < 2u; i++)
-            if (t->p[DS_KEYID[i]] == ds_key_set[k][i])
-                t->p[DS_KEYID[i]] = ds_key_was[k][i];
-        ds_klent[k] = 0;
-    }
-    if (ov || s) {
-        for (i = 0; i < 2u; i++) {
-            ds_key_was[k][i] = t->p[DS_KEYID[i]];
-            t->p[DS_KEYID[i]] = TP[DS_KEYID[i]].def;
-        }
-        if (ov)
-            for (i = 0; i < 2u; i++)
-                t->p[DS_KEYID[i]] = ov[i];
-        else
-            ds_put(s, t->p, 2);
-        if (!t->p[P_CHRD]) {                            /* (no chord in the sound: nothing lent, the part's own stay) */
-            for (i = 0; i < 2u; i++)
-                t->p[DS_KEYID[i]] = ds_key_was[k][i];
-            return;
-        }
-        for (i = 0; i < 2u; i++)
-            ds_key_set[k][i] = t->p[DS_KEYID[i]];
-        ds_klent[k] = 1;
-    }
+    for (i = 0; i < 2u; i++)
+        t->p[DS_KEYID[i]] = ov ? ov[i] : TP[DS_KEYID[i]].def;
+    if (!ov && s)
+        ds_put(s, t->p, 2);
 }
 
 /* the engine's factory sound pi (sounds.c; pi modulo its count), or INIT for an engine that has none: the sound only
@@ -1830,9 +1798,8 @@ static void init_engine_of(track_t *t, uint32_t ei)
 /* An ENGINE CHANGE (the ENGINE page's K1, the editor's engine list) keeps the sound's common settings: everything below P_E0 (the envelopes, the multimode
  * filter and KEY TRK, the LFOs, the matrix, the sends, INSERT, SAT (DIST), EQ, DUCK, LEVEL / PAN / TRIM, the arp, CHORD) and the slot the sound came from stay as they are; only the
  * engine and its own eight (P_E0..P_E7) change. The eight: the new engine's defaults, except a slot whose label and format match one of the old engine's (a number: CUT, RES, DTN,
- * DRV ..., clamped to the new range; a list: the same list only): that value carries over. Switching back to the engine this part came from in this session puts its eight back as they were
+ * DRV ..., clamped to the new range; a list: the same list only): that value carries over. Switching back to the engine this part came from puts its eight back as they were while no other sound was loaded
  * (eng_prev: 18 bytes a part). The voices are released (an engine's voice state is its own); FM6 loads the patch its SLOT names. No PERFORM fade (UNDO_ENG: not a sound load) */
-static struct { uint8_t eng, ok; int16_t e[8]; } eng_prev[NLIVE];
 static int eng_slot_match(const param_desc_t *a, const param_desc_t *b)
 {
     if (!a->label || !b->label || a->label[0] == '-' || !str_eq(a->label, b->label) || a->fmt != b->fmt || a->names != b->names)
