@@ -1531,7 +1531,7 @@ at its top would give, whatever the knob. The metronome's click is in neither. A
 
 STEP PREVIEW (id 19, 1.2, Discussion #169) and CHORD ENTRY (id 20, 1.2, #155; CONTROL now shows HOLD, KNOB ACCEL, FX
 LATCH, BPM LOCK, SCALE LEDS, STEP PREVIEW and CHORD ENTRY, index 5..8, 16, 19, 20). STEP PREVIEW ON: on SEQ > STEP
-(the piano roll and the DRUM grid) with the transport stopped, moving the cursor with KNOB 1 or PRESETS (or the
+(the piano roll and the DRUM grid) with the transport stopped, moving the cursor with KNOB 1 (or the
 grid's page keys) plays the step it lands on once on the selected track, through its sound (a 1/16 at the track's
 GATE); never while playing, and it never writes. CHORD ENTRY ADD: in step recording (STEP, stopped, the track armed)
 each key adds its notes to the cursor step (up to 4) or takes them out when its note is there already, and letting

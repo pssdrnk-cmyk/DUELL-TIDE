@@ -158,7 +158,7 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
 
   Holding **SEQ** shows the SEQ tools (QUICK SEQ  PART 1 or PART 2: the part they act on). Every tool is one undo: hold **OCT-** and turn **PRESETS**. **G4 KEEP** makes the sound TIDE plays now the part's own.
 
-  **Clear one step:** on the SEQ > STEP page move the cursor with knob 1 (or PRESETS) and tap **EDIT**. The step and its parameter locks are cleared (STEP 5 CLEARED) and the cursor moves on; hold **OCT-** and turn **PRESETS** to bring it back. To clear the whole sequence, hold SEQ and press **F3 CLEAR**, or hold REC and turn knob 4.
+  **Clear one step:** on the SEQ > STEP page move the cursor with knob 1 and tap **EDIT**. The step and its parameter locks are cleared (STEP 5 CLEARED) and the cursor moves on; hold **OCT-** and turn **PRESETS** to bring it back. To clear the whole sequence, hold SEQ and press **F3 CLEAR**, or hold REC and turn knob 4.
 
   While a part is armed for recording, a red dot shows in the bottom row of every page, next to the page number.
 
@@ -172,7 +172,7 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
     - RES gives resonance over the whole knob. On the 12 dB slope the peak is about 1 dB at 25 %, 6 dB at 50 %, 11 dB at 75 % and 17 dB at 100 %.
     - CUTOFF is smoothed over a few milliseconds, so a sweep or CC74 does not zipper.
   - **What moves its cutoff** sits where it comes from:
-    - **MULTI KEY TRACK**, SUB OSC's knob 4, makes the cutoff follow the note you play, from -100 to +100 %. A new or initialised sound and most factory sounds start at +51 %; the basses start at 0.
+    - **MULTI KEY TRACK**, SUB OSC's knob 4, makes the cutoff follow the note you play, from -100 to +100 %. A new or initialised sound starts at +51 %. Each factory sound has its own value, 0 for most basses.
     - The filter envelope's amount is FILTER ENV DEST's knob 1, LFO 1's is LFO 1 DEST's knob 2.
   - A second filter, the **TWIN FILTER**, comes after the first. TYPE is OFF at first; TWIN MOD and TWIN CHAIN show only while it is on.
 - **Quick edit:** hold **EDIT**, **LFO**, **ENV**, **ARP** or **GLO** for a moment and the four knobs become performance controls.
