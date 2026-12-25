@@ -447,7 +447,7 @@ static int project_restore_runtime(const project_t *input)
     fm1_irq_on();
     proj_name_get(proj_name, (const uint8_t *)p->name);
     proj_cur = PROJ_NO_SLOT;                            /* (project_load: its slot) */
-    pat_from_set(0);                                    /* (project_load: its slot; the header's letter) */
+    pat_from_set(0);                                    /* (project_load: no MULTI's pattern; multi.c sets the slot after a MULTI load) */
     undo.trk = 0;                                       /* (ui.c) the undo copy belongs to the previous project */
     undo_depth++;                                       /* and these loads take none */
     for (k = 0; k < NTRK; k++)
