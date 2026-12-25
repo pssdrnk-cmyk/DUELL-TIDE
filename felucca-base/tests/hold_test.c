@@ -485,6 +485,49 @@ static void step_strikes_under_held_note(void)
     }
 }
 
+/* one voice, held keys on pitches the pattern never plays: chord steps that SLIDE into each other and share pitches must not push the held notes out of the 8 places */
+static void slid_chords_over_held_keys(void)
+{
+    static const char *const VN[] = {"POLY", "MONO", "LEGATO", "UNISON"};
+    track_t *t = &trk[0];
+    uint32_t v, i, j, many;
+    char w[160];
+    for (v = V_MONO; v <= V_UNISON; v++)
+        for (many = 0; many < 2u; many++) {        /* one key under 4-note steps, three keys under 3-note steps */
+            uint32_t m = many ? 3u : 4u;
+            reset(t, 0, 0);
+            t->p[P_VOICE] = (int16_t)v;
+            t->p[P_PRIO] = 0;
+            t->p[P_SUS] = 60; t->p[P_SLEN] = 16; t->p[P_SDIV] = 2; t->p[P_SGATE] = 64;
+            memset(t->step, 0, sizeof t->step);
+            for (i = 0; i < 2u; i++) {
+                t->step[i].time = ST_NOTE; t->step[i].n = (uint8_t)m; t->step[i].vel = 90; t->step[i].flags = i ? 0 : SF_SLIDE;
+                for (j = 0; j < m; j++)
+                    t->step[i].note[j] = (uint8_t)(70u + 2u * j + (i && j == m - 1u ? 1u : 0u));   /* (the last tone alone differs) */
+            }
+            keys(1u << 2);
+            if (many) {
+                keys(1u << 2 | 1u << 4);
+                keys(1u << 2 | 1u << 4 | 1u << 6);
+            }
+            blocks(100);
+            transport_req = 1;
+            blocks(700);
+            snprintf(w, sizeof w, "%s, %s: after the steps the key pressed last sounds", VN[v], many ? "three keys held, 3-note steps slid" : "a key held, 4-note steps slid");
+            check(w, gated(t) && one_note(t) == kb_map(t, many ? 6u : 2u));
+            transport_req = 2;
+            blocks(4);
+            if (many) {
+                keys(1u << 2);
+                blocks(10);
+                check("  .. the two later keys let go: the first one sounds", gated(t) && one_note(t) == kb_map(t, 2));
+            }
+            keys(0);
+            blocks(4);
+            check("  .. let go: silence", !gated(t) && !t->nmono);
+        }
+}
+
 /* LAYER: a MIDI note holds a step's pitch on a part when that part sounds it, whatever SPLIT and REC say of the pitch: the tones of a chord on the other side of the split, a note
  * the scale moved there, a note played while a part records */
 static void layer_reset(uint32_t split)
@@ -610,6 +653,7 @@ int main(void)
     step_under_held_note();
     step_under_held_notes_one_voice();
     step_strikes_under_held_note();
+    slid_chords_over_held_keys();
     step_under_layer_notes();
 
     /* the parameter: three words, 0 / 1 as before */

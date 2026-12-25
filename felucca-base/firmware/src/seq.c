@@ -1392,13 +1392,19 @@ static void seq_start(void)
 __attribute__((always_inline))   /* (on the audio path) */
 static inline int held_voiced(const track_t *t) { return !arp_mode(t) || atgt_bits(t); }
 
+/* .. and one of them, a key or a MIDI note of the part still down or HOLD ALL's latched chord, is on that pitch */
+__attribute__((always_inline))
+static inline int held_pitch(const track_t *t, uint32_t note)
+{
+    return held_voiced(t) && (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) || midi_note_held(t, note));
+}
+
 /* a step's note ends. A key or a MIDI note of the part still down on that pitch, or HOLD ALL's latched chord, shares its voice (one voice a pitch): the voice is theirs
  * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same */
 __attribute__((always_inline))   /* (on the audio path) */
 static inline void seq_note_off(track_t *t, uint32_t note)
 {
-    if (held_voiced(t) &&
-        (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) || midi_note_held(t, note)))
+    if (held_pitch(t, note))
         note |= NOTE_KEEP;
     arp_note_off(t, note);
 }
@@ -1503,7 +1509,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
             while (at < t->nmono && t->mono_stack[at] != nn[i])
                 at++;
             arp_note_on(t, nn[i], vv[i]);
-            if (at + 1u < t->nmono && t->nmono < sizeof t->mono_stack && t->mono_stack[t->nmono - 1u] == nn[i]) {   /* one voice, a held note went to the top: its old place too (mono_back) */
+            if (at + 1u < t->nmono && t->nmono < sizeof t->mono_stack && t->mono_stack[t->nmono - 1u] == nn[i] && held_pitch(t, nn[i])) {   /* one voice, a held note went to the top: its old place too (mono_back) */
                 for (j = t->nmono++; j > at; j--)
                     t->mono_stack[j] = t->mono_stack[j - 1u];
                 t->mono_stack[at] = nn[i];
