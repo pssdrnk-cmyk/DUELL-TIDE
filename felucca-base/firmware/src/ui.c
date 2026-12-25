@@ -2270,7 +2270,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         int16_t dk[P_COUNT];
         uint32_t i, ok = 1;
         for (i = 0; i < P_COUNT; i++)
-            dk[i] = trk[pi].p[i];
+            dk[i] = motion_base_value(&trk[pi], i);  /* (its own, not what a lock on DUCK DEPTH sounds now) */
         pc_far = (uint8_t)fac;
         if (fac) {                                   /* (as sl_load loads one) */
             if (e != TSEL->eng_req)
@@ -2282,8 +2282,10 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
         if (ok) {
             fm1_irq_off();                           /* (the ducker back in one piece) */
             for (i = 0; fac && i < P_COUNT; i++)
-                if (duck_param(i))
+                if (duck_param(i)) {
                     trk[pi].p[i] = dk[i];
+                    motion_own_set(&trk[pi], i, dk[i]);   /* (playing: a lock's step ends on it) */
+                }
             fm1_irq_on();
             load_extend(&trk[pi]);                   /* (part of that load: the next one in a row keeps the undo copy from before it) */
             if (!fac)
