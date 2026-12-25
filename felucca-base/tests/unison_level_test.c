@@ -10,7 +10,8 @@
  * For every preset of every engine, notes 36 and 60 (velocity 100, chorus, delay, reverb off): the rms over
  * 0.05 .. 0.55 s in UNISON (the preset's DETUNE) against POLY. Fails when a render is more than +8 dB over POLY or an
  * engine's mean over +5 dB, or an engine's mean more than 3 dB under POLY (audit Q02: FM6 and PHYS lost 2.5 and 3.3 dB because UNISON
- * halved the velocity, which is their timbre). On FM6 and PHYS the voices keep the played velocity. Exit status: failed checks. (The same file as Clipper's, which also plays UNI4.) */
+ * halved the velocity, which is their timbre). On FM6 and PHYS the voices keep the played velocity. Exit status: failed checks. (The same file as Clipper's, which also plays UNI4.)
+ * Also: the softest notes (velocity 1 and 2) sound in UNISON wherever they sound in POLY, and MIDI note 0 is a note as any other to the MONO / LEGATO / UNISON key stack. */
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -90,13 +91,69 @@ static void engine(uint32_t e, int *fails)
             ++*fails;
     }
 }
+/* the part's peak of the note in the given VOICE mode at velocity vel, the engine's first preset */
+static int32_t soft_peak(uint32_t e, uint32_t mode, uint32_t vel)
+{
+    int32_t pk = 0;
+    uint32_t b, i;
+    play(e, 0, mode, 60);                            /* (the sound loaded, the voices rung out below) */
+    for (b = 0; b < 3000; b++)
+        mix_block(o, CTL);
+    trk_note_on(&trk[0], 60, vel);
+    for (b = 0; b < 700; b++) {
+        mix_block(o, CTL);
+        for (i = 0; i < CTL; i++)
+            pk = abs(TAPL[i]) > pk ? abs(TAPL[i]) : pk;
+    }
+    trk_note_off(&trk[0], 60);
+    return pk;
+}
+/* hold key `low`, press key 12, let go of it: the voice's note, stage and gate after each step (the note as its distance from `low`) */
+static void hold_run(uint32_t mode, uint32_t low, int32_t *r)
+{
+    const voice_t *v = &trk[0].v[0];
+    uint32_t b;
+    play(0, 0, mode, 60);
+    for (b = 0; b < 3000; b++)
+        mix_block(o, CTL);
+    trk[0].p[P_SUS] = 100;
+    trk[0].p[P_ATK] = 0, trk[0].p[P_DEC] = 10;
+    trk_note_on(&trk[0], low, 100);
+    for (b = 0; b < 1500; b++)
+        mix_block(o, CTL);
+    trk_note_on(&trk[0], 12, 100);
+    r[0] = v->note, r[1] = v->stage, r[2] = v->gate;
+    for (b = 0; b < 100; b++)
+        mix_block(o, CTL);
+    trk_note_off(&trk[0], 12);
+    r[3] = (int32_t)v->note - (int32_t)low, r[4] = v->stage, r[5] = v->gate;
+    trk_note_off(&trk[0], low);
+    r[6] = v->gate, r[7] = trk[0].nmono;
+}
 int main(void)
 {
     int fails = 0;
-    uint32_t e;
+    uint32_t e, vel, mode;
     host_tracks_init();
     for (e = 0; e < NENGINES; e++)
         engine(e, &fails);
+    for (e = 0; e < NENGINES; e++)
+        for (vel = 1; vel <= 2u && ENGINES[e]->npresets; vel++) {
+            int32_t p = soft_peak(e, V_POLY, vel), u = soft_peak(e, V_UNISON, vel);
+            if (p < 20)                              /* (silent in POLY too, or next to it: nothing to compare) */
+                continue;
+            printf("unison: %-7s velocity %u: peak %d in UNISON, %d in POLY  %s\n", ENGINES[e]->name, vel, u, p, u > 0 ? "ok" : "FAIL");
+            fails += u <= 0;
+        }
+    for (mode = V_MONO; mode <= V_UNISON; mode++) {
+        int32_t a[8], b[8];
+        hold_run(mode, 0, a);
+        hold_run(mode, 1, b);
+        int ok = !memcmp(a, b, sizeof a) && b[3] == 0 && b[5] == 1;
+        printf("unison: VOICE %u: key 12 over a held note 0 plays and lets go as over a held note 1: pressed (note %d stage %d) (%d %d), let go (+%d stage %d gate %d) (+%d %d %d)  %s\n",
+               mode, a[0], a[1], b[0], b[1], a[3], a[4], a[5], b[3], b[4], b[5], ok ? "ok" : "FAIL");
+        fails += !ok;
+    }
     for (e = 0; e < NENGINES; e++)                   /* velocity is timbre on FM6 (KVS) and PHYS (ACC): UNISON must not halve it */
         if (ENGINES[e] == &ENG_FM6 || ENGINES[e] == &ENG_PHYS) {
             play(e, 0, V_UNISON, 60);

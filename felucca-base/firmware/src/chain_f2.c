@@ -199,7 +199,7 @@ static void f2_start(const track_t *t, const voice_t *v, f2s_t *s, f2k_t *k, uin
     for (i = 0; i < 5u; i++)
         k->s[i] = 0;
     if (ty >= TT_LP && ty <= TT_NOTCH) {
-        k->s[1] = soft_knee(mulq15(x, 22369), 16000) >> 1;
+        k->s[1] = soft_knee(mulq15(clamp(x, -96000, 96000), 22369), 16000) >> 1;   /* (the clamp: the product in 32 bits; the knee is flat from 71438 on) */
         k->s[2] = ty >= TT_HP ? -((8192 - clamp(res, 0, 127) * 7168 / 127) >> 2) : F2_MIX[ty - TT_LP][1];   /* (k * bp's weight in the output, where it starts) */
         s->drift = 0;
         if (!s->nst)

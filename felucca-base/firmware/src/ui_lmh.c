@@ -51,10 +51,10 @@ static void lmh_step(void)
         if (cnt - gap < n)
             n = cnt - gap;                               /* (only what belongs to this sound) */
         for (i = cnt - n; i != cnt; i++) {
-            const int32_t x = wl_dec(wv_m[k][i & (WVR_N - 1u)]) * 16;   /* (x 16: 65,536 at most; times a Q15 coefficient stays in 32 bits) */
+            const int32_t x = wl_dec(wv_m[k][i & (WVR_N - 1u)]) * 16;   /* (x 16: 64,512 at most, a swing twice that: times A1 it stays in 32 bits, for A2 it is halved first) */
             int32_t lo, mi, hi;
             z1 += ((x - z1) * LMH_A1) >> 15;
-            z2 += ((x - z2) * LMH_A2) >> 15;
+            z2 += (((x - z2) >> 1) * LMH_A2) >> 14;
             lo = z1 >> 8, mi = (z2 - z1) >> 8, hi = (x - z2) >> 8;   /* (1/16 of the entry's scale: 256 at most) */
             e[0] += (uint32_t)(lo * lo), e[1] += (uint32_t)(mi * mi), e[2] += (uint32_t)(hi * hi);
         }

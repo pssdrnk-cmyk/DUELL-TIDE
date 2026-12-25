@@ -797,7 +797,7 @@ static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t d
             r = mulq15t(BUS_FX.dly_lp, fb);
             BUS_DLY[w & dmask] = (int16_t)dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(r, fb));
             yl = mulq15(a * 2, dmix);
-            yr = mulq15(r * 2, dmix);
+            yr = (r * dmix) >> 14;                      /* (FDBK 118 and up: r passes full scale, its double does not fit a 32-bit product) */
             y += BUS_RET[i] = (yl + yr) >> 1;
             dsd[i] = (yl - yr) >> 1;
         } else if (st) {                                /* two taps: the mid is the return, half the difference the side */
@@ -955,7 +955,7 @@ static inline void BUS_FN(fx_buses_m)(uint32_t dmask, uint32_t dl, const int32_t
                 BUS_DLY[w & dmask] = (int16_t)dly_wr(h, dly_in[i] >> 1, mulq15t(r, fb));
                 w++;
                 yl = mulq15(x * 2, dmix);
-                yr = mulq15(r * 2, dmix);
+                yr = (r * dmix) >> 14;                  /* (FDBK 118 and up: r passes full scale, see dly_mod) */
                 wet[i] += BUS_RET[i] = (yl + yr) >> 1;
                 dsd[i] = (yl - yr) >> 1;
             } else {
@@ -1260,8 +1260,8 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             c = clamp(c, -32768, 32767);
             e->lp += sh_tzl(c - e->lp, col);     /* (towards zero: the loop reaches exact silence) */
             fe = dly_wr(e->h, dly_in[i] >> 1, sh_tz(e->lp * fb, 15));
-            yl = mulq15(l * 2, dmix);
-            yr = mulq15(r * 2, dmix);
+            yl = (l * dmix) >> 14;                      /* (two voices cross-fading: up to twice full scale, whose double does not fit a 32-bit product) */
+            yr = (r * dmix) >> 14;
             ye = (yl + yr) >> 1;
             sd = (yl - yr) >> 1;
             lpe = fe;
@@ -1275,7 +1275,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                     xo = mulq15t(BUS_FX.dly_lp, fb);
                     fo = dly_wr(BUS_FX.dly_h, dly_in[i] >> 1, mulq15t(xo, fb));
                     yl = mulq15(a * 2, dmix);
-                    yr = mulq15(xo * 2, dmix);
+                    yr = (xo * dmix) >> 14;             /* (as dly_mod's) */
                     yo = (yl + yr) >> 1;
                     so = (yl - yr) >> 1;
                 } else {
@@ -1284,8 +1284,8 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
                     yo = mulq15(a * 2, dmix);
                     so = 0;
                 }
-                ye = yo + mulq15(ye - yo, e->x);
-                sd = so + mulq15(sd - so, e->x);
+                ye = yo + mulsh(ye - yo, e->x, 15);
+                sd = so + mulsh(sd - so, e->x, 15);
                 lpe = fo + mulq15(fe - fo, e->x);
             }
             BUS_DLY[w & dmask] = (int16_t)lpe;

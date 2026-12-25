@@ -637,6 +637,9 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
     uint32_t mode = (uint32_t)t->p[P_VOICE], nv = mode == V_UNISON ? trk_nvoice(t) : 1u, i;
     const engine_t *en = ENGINES[t->engine];
     uint32_t vt = en == &ENG_FM6 || en == &ENG_PHYS;    /* the velocity is timbre there (KVS, ACC): UNISON keeps it and lowers the amplitude instead (FM6: unison_gain.c; PHYS: xg below) */
+    uint32_t vv = vt ? vel : nv >= NVOICE ? vel * 36u / 100u : nv > 1u ? vel / 2u : vel;   /* a voice's velocity: about the same sum for 8 or 4 voices at random phases */
+    if (!vv && vel)
+        vv = 1u;                                        /* (the softest notes: a voice at 0 plays nothing) */
     voice_trim(t);
     for (i = 0; i < nv; i++) {
         voice_t *v = &t->v[i];
@@ -648,8 +651,7 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
             if ((!v->active || v->stage == 4u) && !voice_room(t, i > 0))
                 continue;                                   /* no room for this extra UNISON voice */
             int was_sounding = v->active && v->stage != 0;  /* (a sounding voice keeps its phase on a re-strike) */
-            /* level: about the same sum for 8 or 4 voices at random phases */
-            voice_start(t, v, note, vt ? vel : nv >= NVOICE ? vel * 36u / 100u : nv > 1u ? vel / 2u : vel, glide);
+            voice_start(t, v, note, vv, glide);
             v->side = (uint8_t)(i & 1u);                    /* SPREAD: the detuned voices alternate */
             if (nv > 1u && i && !was_sounding && !ENGINES[t->engine]->sampled) {   /* random start phases: */
 #if DUELL_BENCH
@@ -677,7 +679,7 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
     t->mono_note = (uint8_t)note;
 }
 
-/* the note the mono stack asks for (PRIO: LAST / LOW / HIGH), 0 = none */
+/* the note the mono stack asks for (PRIO: LAST / LOW / HIGH); 0 when it is empty, which is a note as well: ask t->nmono */
 static uint32_t mono_pick(const track_t *t)
 {
     uint32_t i, n;
@@ -747,7 +749,7 @@ static void trk_note_on_x(track_t *t, uint32_t note, uint32_t vel)
         return;
     }
     {
-        uint32_t sounding = t->mono_note && t->v[0].active && t->v[0].gate, want;
+        uint32_t sounding = (t->mono_note || t->nmono) && t->v[0].active && t->v[0].gate, want;   /* (mono_note 0 with a key in the stack: MIDI note 0) */
         mono_remove(t, note);
         if (t->nmono >= 8u)
             mono_remove(t, t->mono_stack[0]);
@@ -891,7 +893,7 @@ static void trk_note_off_1(track_t *t, uint32_t note)
         uint32_t nv = mode == V_UNISON ? trk_nvoice(t) : 1u;
         if (t->mono_note == note) {
             uint32_t next = mono_pick(t);
-            if (next) {                                 /* fall back to a held note, legato */
+            if (t->nmono) {                             /* fall back to a held note, legato */
                 mono_play(t, next, t->v[0].vel, 0, t->p[P_GLIDE] != 0);
             } else {
                 for (i = 0; i < nv; i++)
