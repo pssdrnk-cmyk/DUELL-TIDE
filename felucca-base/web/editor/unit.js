@@ -187,11 +187,12 @@ export class Unit {
       do {
         this.readAgain = false;
         for (let k = 0; k < 2; k++) {
-          const before = this.parts[k];
+          const before = this.parts[k], was = before && { p: before.p.slice(), x: before.x?.slice() };   // (the values before the first request: the unit's pushes go on writing into before while it is read)
           const d = parseTrackDump(await this.req(CMD.TRACK_DUMP, [k]), L.P_COUNT);
           const x = await this.readX(k);
           const changed = !before || before.eng !== d.eng || before.preset !== d.preset || d.p.some((v, i) => i !== ID.P_LEVEL && i !== ID.P_PAN && i !== ID.P_MUTE && v !== before.p[i]) || x.some((v, i) => v !== before.x?.[i]);
-          const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== before.p[i]).length + x.filter((v, i) => v !== before.x?.[i]).length > 6);
+          // a sound loaded on the unit: another engine or preset, or more than 6 values that are new and that nothing wrote into meanwhile (a value a push moved during the read is the MORPH's, not a load's)
+          const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== was.p[i] && before.p[i] === was.p[i]).length + x.filter((v, i) => v !== was.x?.[i] && before.x?.[i] === was.x?.[i]).length > 6);
           this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, played: reloaded ? undefined : before?.played, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
           if (reloaded) this.emit("sound", { part: k });   // (a sound loaded on the unit itself)
           if (changed) this.emit("reload", { part: k });

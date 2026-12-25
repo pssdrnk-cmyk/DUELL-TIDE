@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
 import { buildPatchRecord } from "./editor/mockunit.js";
-import { parseInfo, parseUpList, CMD } from "./editor/proto.js";
+import { parseInfo, parseUpList, CMD, v14 } from "./editor/proto.js";
 import { loadItemIntoPart as loadItemIntoPartT } from "./editor/librarian.js";
 import { themeVars, palette, isDark, lum, mix } from "./editor/theme.js";
 import { sysexGranted, watchUnit, HINT } from "./editor/autoconnect.js";
@@ -579,6 +579,12 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   edit(); m.parts[0].p = m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + 1 : v)); await u.readBoth(true);
   ok(only1(), "undo: a sound loaded on the unit itself forgets that part's history");
   edit(); await u.readPart(0); await u.readBoth(true); ok(seen.length === 0, "undo: reading a part again forgets nothing");
+  // the other part picked on the unit while the MORPH moves part 1: its values move before the dump and their pushes arrive while the part is read
+  edit(); u.selected = 0; const moved = (d) => m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + d : v)), real = u.req.bind(u);
+  m.parts[0].p = moved(1); m.selected = 1;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.TRACK_DUMP && a[0] === 0) { m.parts[0].p = moved(1); for (let i = 45; i < 60; i++) u.push(CMD.TRACK_CHANGED, [0, i, ...v14(m.parts[0].p[i])]); } return r; };
+  u.push(CMD.RELOAD, [m.parts[1].eng, m.parts[1].preset, 1]); await u.reading; u.req = real;
+  ok(u.selected === 1 && seen.length === 0 && undo.canUndo(0), "undo: a part whose values move while it is read keeps its history");
 }
 // ---- the MIDI MAP: a number that already moves something else is refused with its owner's name; a row that keeps its number is moved
 {
