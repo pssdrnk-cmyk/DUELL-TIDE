@@ -735,7 +735,7 @@ static __attribute__((noinline)) void BUS_FN(cho_zrun)(const int32_t *cho_in, ui
  * loop's end at 2 dl + oR (its side goes through dsd as ever, SPREAD applies).
  * Per sample one or two interpolated reads (the read positions run on, one add each); the LFOs once a block: the offsets run on a
  * straight line between the block's two sine values from where they were (so a change of DEPTH, RATE or the delay time never jumps),
- * and the depth reached glides at most half a sample a block (0.6 s from 0 to the top): no click turning DEPTH. State per bus (fxs_t
+ * and the depth reached glides at most half a sample a block (0.3 s from 0 to the top): no click turning DEPTH. State per bus (fxs_t
  * dm_*): the buses never share it. */
 #define DM_DEV_STEP 128                                 /* the depth glides at most 0.5 sample (Q8) a block */
 static __attribute__((noinline)) void BUS_FN(dly_mod)(uint32_t dmask, uint32_t dl, const int32_t *cho_in, const int32_t *dly_in,

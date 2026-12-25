@@ -5,7 +5,7 @@
  *              least 12 dB more (the loop's low cut of about 165 Hz takes 9 dB a pass; before it, the two were alike)
  * 2. RUNAWAY   FDBK 120 (1.05): a 1 kHz burst and then nothing for 12 s: the loop is still sounding in the last second (rms above 3000), held under the line's full
  *              scale by the knee in the loop (peak under 65536 in the output); FDBK 100 dies out (the last second is 0)
- * 3. SPACE     at +100 it raises the loop to 0.92 (30150), in OCTAVE UP to 0.84 (27560): that mode gives more back than it takes, and with COLR 127 and CHANCE 100 it did not
+ * 3. SPACE     at +100 it raises the loop to 0.92 (30150), in OCTAVE UP to 0.79 (26000): that mode gives more back than it takes, and with COLR 127 and CHANCE 100 it did not
  *              die out at 0.92. The same burst, dead 60 s later in every mode; FDBK as set (60) does the rest
  *   build/host/dlyfb_test   (host_tests.sh "dlyfb") */
 #define main hostsim_main
@@ -23,6 +23,7 @@ static void check(const char *what, int ok)
 static float outbuf[SECS * FS];
 /* a burst of freq Hz (amplitude amp, 0.1 s) at 0.5 s, then silence; the delay's wet in outbuf */
 static int t_mode, t_to, t_chance, t_space, t_hold;    /* the scene: MODE (0 DIGITAL), the MODE from 3 s on, CHANCE, SPACE, 1: the tone is held instead */
+static int t_time = 1, t_bpm = 120, t_chord;           /* .. TIME, tempo, 1: a loud chord of 2 s instead of the burst */
 static void run_s(int fdbk, double freq, double amp, uint32_t secs)
 {
     static int32_t c[CTL], d[CTL], r[CTL], w[CTL];
@@ -33,13 +34,13 @@ static void run_s(int fdbk, double freq, double amp, uint32_t secs)
     dlyev_clear();
     dly_plain_pp = 0;
     song.g[G_RTYPE] = 0;
-    song.g[G_DTIME] = 1;
+    song.g[G_DTIME] = (int16_t)t_time;
     song.g[G_DFDBK] = (int16_t)fdbk;
     song.g[G_DCOLOR] = 127;
     song.g[G_DMIX] = 127;
     song.g[G_DMODE] = (int16_t)t_mode;
     song.g[G_DMDEP] = (int16_t)t_chance;
-    song.g[G_BPM] = 120;
+    song.g[G_BPM] = (int16_t)t_bpm;
     song.g[G_CLOCK] = 0;
     midi_beat_samples = 0;
     memset(&sv, 0, sizeof sv);
@@ -51,6 +52,8 @@ static void run_s(int fdbk, double freq, double amp, uint32_t secs)
             space_step();
         for (i = 0; i < CTL; i++, t++) {
             double x = t >= FS / 2u && (t_hold || t < FS / 2u + FS / 10u) ? sin(2. * M_PI * freq * (t - FS / 2u) / FS) * amp : 0.;
+            if (t_chord && t >= FS / 2u && t < FS / 2u + 2u * FS)
+                x = (sin(2. * M_PI * 110. * t / FS) + sin(2. * M_PI * 164.8 * t / FS) + sin(2. * M_PI * 277.2 * t / FS)) * amp;
             c[i] = r[i] = 0;
             d[i] = (int32_t)x;
             mix_l[i] = mix_r[i] = 0;
@@ -106,6 +109,21 @@ static void test_space(void)
         snprintf(w, sizeof w, "SPACE +100, %s, COLR 127, DEPTH / CHANCE 100: the peak 60 s after a burst %.0f (0)", nm[m], pk);
         check(w, pk == 0.);
     }
+    /* short TIMEs after a loud chord hold on longest: 544 pairs of tempo and TIME were tried, these were endless at 0.84 */
+    t_mode = t_to = DMD_OCTUP;
+    t_chord = 1;
+    for (m = 0; m < 3; m++) {
+        static const uint8_t BT[3][2] = {{140, 5}, {105, 3}, {210, 12}};
+        t_bpm = BT[m][0];
+        t_time = BT[m][1];
+        run_s(60, 200., 8000., SECS);
+        sec_rms(SECS - 1u, &pk);
+        snprintf(w, sizeof w, "SPACE +100, OCTAVE UP, %d BPM, TIME %d (%u samples), a loud chord: the peak 60 s later %.0f (0)", t_bpm, t_time, (unsigned)delay_split(), pk);
+        check(w, pk == 0.);
+    }
+    t_chord = 0;
+    t_bpm = 120;
+    t_time = 1;
     /* the MODE turned to OCTAVE UP and away from it with SPACE up: the lower ceiling glides (at once it was a step in the line, heard one TIME later) */
     t_chance = 0;
     t_hold = 1;
