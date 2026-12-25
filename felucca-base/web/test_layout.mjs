@@ -627,5 +627,24 @@ async function follow() {
   ok(await list() === "0/0", `Target part: the unit selects the other part: the list follows (list/target ${await list()})`);
   await unitSelects(1);
   ok(await list() === "1/1", `Target part: and back (list/target ${await list()})`);
+  // a copy dialog names a part when it opens: that part is the one the copy goes by, also when the unit selects the other one meanwhile
+  const sounds = () => E(`JSON.stringify(window.__app.mock.parts.map((q) => [q.eng, q.preset, q.p]))`).then(JSON.parse);
+  const copy = async (what, open) => {
+    await unitSelects(0); await open();
+    const said = await E(`document.querySelector('dialog[open]')?.textContent.match(/PART \\d loads/)?.[0] ?? ''`), was = await sounds();
+    await unitSelects(1); await button("dialog[open]", "/^(Copy|Overwrite)( \\d+)?$|^Replace \\d+ and copy/");
+    const now = await sounds(), hit = [0, 1].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k])).map((k) => k + 1);
+    ok(said === "PART 1 loads" && hit.join() === "1", `${what}: the dialog names PART 1, the unit selects PART 2: the copy goes by PART 1 ("${said}", changed: PART ${hit.join(" and ") || "none"})`);
+    await E(`document.querySelector('dialog[open]') && [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Close')?.click(), true`); await c.sleep(500);
+  };
+  await fresh();
+  await copy("Copy to...", async () => { await pick(5); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); });
+  await fresh();
+  await copy("Copy to... of two", async () => { await pick(20); await pick(30, true); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); });
+  await fresh(); await pick(5); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); await button("dialog[open]", "/^Copy$/");   // (a sound of one's own to drop on)
+  await copy("a factory sound dropped on one of your own", async () => {
+    await E(`(() => { const li = [...document.querySelectorAll('.plist li[data-slot]')], src = li.filter((x) => !x.classList.contains('saved'))[40], dst = li.find((x) => x.classList.contains('saved')), dt = new DataTransfer();
+      src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); return true; })()`); await c.sleep(1200);
+  });
   await c.close(); server.close();
 }
