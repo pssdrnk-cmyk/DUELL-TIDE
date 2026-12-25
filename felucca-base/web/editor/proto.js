@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // DUELL editor: the editor protocol's encodings (web/EDITOR_PROTOCOL.md). Pure functions, no I/O.
+import { INFO_TAG_LEN } from "../fm1backup.js";
+
 export const CMD = {
   INFO: 1, GET: 2, SET: 3, DUMP: 4, DESC: 5, STEP_GET: 6, STEP_SET: 7, PRESET: 8, PROJECT: 9, NAMES: 10,
   UP_LIST: 16, UP_GET: 17, UP_PUT: 18, UP_STORE: 19, UP_LOAD: 20, UP_ERASE: 21, WATCH: 22, CHANGED: 23, RELOAD: 24, PING: 25, STEP_CHANGED: 26,
@@ -23,7 +25,7 @@ export function parseInfo(a) {
   for (let i = 0; i < nEng; i++) { const [s, n] = rstr(a, pos); engines.push(s); pos = n; }
   const ntrk = a[pos]; pos += 2;
   const tags = {};
-  while (pos < a.length && TAG_LEN[a[pos]]) { tags[a[pos]] = a.slice(pos + 2, pos + TAG_LEN[a[pos]]); pos += TAG_LEN[a[pos]]; }
+  while (pos < a.length && INFO_TAG_LEN[a[pos]]) { tags[a[pos]] = a.slice(pos + 2, pos + INFO_TAG_LEN[a[pos]]); pos += INFO_TAG_LEN[a[pos]]; }
   return { version, nEng, pcount, gcount, nstep, pe0, engines, ntrk, tags, caps: tags[0x42]?.[0] ?? null, menuCount: tags[0x4e]?.[0] ?? null, learn: !!tags[0x43],
            patchCap: tags[0x58] ? tags[0x58][0] | tags[0x58][1] << 7 : null,
            // patchCap: the patch store's capacity (tag 58 01 lo hi, DUELL 0.2.15; null: a unit without it); patchRaw: tag 5A 01 caps bit 0 (DUELL 0.2.19) = PATCH_RAW (cmd 84)
