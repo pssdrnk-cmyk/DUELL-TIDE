@@ -629,6 +629,9 @@ int main(int argc, char **argv)
         ui.page = (uint8_t)pr; page_entered();
     }
     /* ---- COST: the bus alone and the mix */
+    if (!instr_now())
+        printf("shimmer: note: no instruction counter on this host (macOS only): the cost part was not measured\n");
+    else
     {
         static int32_t r[CTL], w[CTL];
         double c[5], m[3];
@@ -655,7 +658,7 @@ int main(int argc, char **argv)
             m[0] = i0 ? (double)(instr_now() - i0) / (4u * FS) : 0;
         }
         printf("shimmer: COST host instructions / sample, the reverb alone: ROOM %.1f; SHIM plain %.1f, MOD 50 %.1f, DOWN %.1f, BOTH %.1f, MOD 100 %.1f\n", m[0], c[0], c[1], c[2], c[3], c[4]);
-        expect("COST: PITCH DOWN / BOTH and MOD stay under ROOM x 2.5 (the device estimate 1.7 % per 100)", c[0] == 0.0 || (c[2] < m[0] * 2.5 && c[3] < m[0] * 3.0 && c[1] < m[0] * 3.0));
+        expect("COST: PITCH DOWN / BOTH and MOD stay under ROOM x 2.5 (the device estimate 1.7 % per 100)", c[2] < m[0] * 2.5 && c[3] < m[0] * 3.0 && c[1] < m[0] * 3.0);
     }
     if (argc > 1)
         demo(argv[1]);

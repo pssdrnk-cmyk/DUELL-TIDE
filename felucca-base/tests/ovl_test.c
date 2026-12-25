@@ -338,6 +338,9 @@ int main(void)
         s_pad = 0;
     }
 
+    if (!instr_now())
+        printf("ovlguard: note: no instruction counter on this host (macOS only): the saved cost was not measured\n");
+    else
     {                                                   /* COST: the whole mix, guard on against off (RANDOM; SHIM DOWN MOD 51 as a heavy bus beside it) */
         for (m = 0; m < 3u; m += 2u) {
             double c[2];
@@ -354,8 +357,7 @@ int main(void)
             }
             printf("ovlguard: COST %s, RANDOM (SHIM DOWN MOD 51 beside it), a plucked pair: %.0f host instructions a sample, %.0f with the guard engaged (%.1f %% of the half saved, 33 = 1 %%)\n",
                    MNAME[m], c[0], c[1], (c[0] - c[1]) / 33.0);
-            if (c[0] > 0)
-                expect(m ? "COST DUEL: the guard saves at least 4 % of the half (host model)" : "COST STEREO: the guard saves at least 2 % of the half (host model)", c[0] - c[1] > (m ? 4.0 : 2.0) * 33.0);
+            expect(m ? "COST DUEL: the guard saves at least 4 % of the half (host model)" : "COST STEREO: the guard saves at least 2 % of the half (host model)", c[0] - c[1] > (m ? 4.0 : 2.0) * 33.0);
         }
     }
 #endif
