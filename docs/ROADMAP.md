@@ -1,12 +1,12 @@
 # TIDE roadmap
 
-Updated 23 December 2026. What is already built is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md). Older roadmaps are in [history/](history/); the audits of 8 November in [audits/2026-11-08/](audits/2026-11-08/); the firmware review of 9 November in [audits/2026-11-09/firmware-review/](audits/2026-11-09/firmware-review/REPORT.md); the musical review of TIDE and the multis in [audits/2026-11-09/musical-review/](audits/2026-11-09/musical-review/REPORT.md).
+Updated 25 December 2026. What is already built is in the [CHANGELOG-TIDE](../CHANGELOG-TIDE.md). Older roadmaps are in [history/](history/); the audits of 8 November in [audits/2026-11-08/](audits/2026-11-08/); the firmware review of 9 November in [audits/2026-11-09/firmware-review/](audits/2026-11-09/firmware-review/REPORT.md); the musical review of TIDE and the multis in [audits/2026-11-09/musical-review/](audits/2026-11-09/musical-review/REPORT.md).
 
 State words on this page: Released in bN, Ready (built and tested, waiting for a release), Built (waits for the FM-1 test), In progress, Planned (brief written, not built), Next, Later, Waiting on you.
 
 ## Now: 1.3.0, the fourth stable (B18)
 
-**Today (25 December):** TIDE runs on the owner's second FM-1, on the beta **1.4.0-b21**, since 25 December 00:47. Published are the stable 1.3.0 and the beta 1.4.0-b6. b13 (PR 206) brought 31 new sounds, cheaper note bursts, a stronger 303 ACCENT; b14 the clean numbering (PR 207), the faster filter (PR 208) and the end of the restarts under many notes (PR 209); b15 one note more for 57 sounds (PR 210), b16 sync, stability, a true standby and the 303s' accents (PR 211), b17 the same built with the open compiler: 28 KB of flash free instead of 2, less load (PR 212), b18 no more tiny dropouts in part 2 (PR 213), 4 or 5 struck and plucked notes instead of 2 or 3 and one more note for 75 of the 188 sounds (PR 214), b19 no lost or late strikes where one PHYS sound turns into another (PR 215), b20 WAVE's SPECTRAL and eight sounds that use it (PR 216), b21 six pages fewer and the switch NOTES: UNIT / BOX (PR 217). None of them is judged by ear yet. Every build that reaches a unit gets a new number. What is done and what comes next stands in the rows of the next section, first of all in "The polished synth".
+**Today (25 December):** TIDE runs on the owner's second FM-1, on the beta **1.4.0-b23**, since 25 December 08:14 (b21 from 00:47, b22 from 06:54): the clean-up, see its section below. Published are the stable 1.3.0 and the beta 1.4.0-b6. b13 (PR 206) brought 31 new sounds, cheaper note bursts, a stronger 303 ACCENT; b14 the clean numbering (PR 207), the faster filter (PR 208) and the end of the restarts under many notes (PR 209); b15 one note more for 57 sounds (PR 210), b16 sync, stability, a true standby and the 303s' accents (PR 211), b17 the same built with the open compiler: 28 KB of flash free instead of 2, less load (PR 212), b18 no more tiny dropouts in part 2 (PR 213), 4 or 5 struck and plucked notes instead of 2 or 3 and one more note for 75 of the 188 sounds (PR 214), b19 no lost or late strikes where one PHYS sound turns into another (PR 215), b20 WAVE's SPECTRAL and eight sounds that use it (PR 216), b21 six pages fewer and the switch NOTES: UNIT / BOX (PR 217). None of them is judged by ear yet. Every build that reaches a unit gets a new number. What is done and what comes next stands in the rows of the next section, first of all in "The polished synth".
 
 **Before that:** the unit ran the beta **1.4.0-b3** from 8 December 16:36 (jam11 `3cf5a53e`, not published: the box glide and kick pump, the strip, the chaos LFO, the WAVE warps; see the next section). 1.4.0-b2 ran from 7 December (branch `b20-glide` `8678bb62`). **The new direction (owner, 8 December) is the next section: the box plays, TIDE shapes the sound.** 1.4.0-b1 ran from 1 December (jam11 `03d10825`, not published; see B19). Before it, it ran **TIDE 1.3.0** from 30 November (jam11 `17e91ad0`): 1.3.0-b1 with only the version changed, after the owner played it from 27 to 30 November ("all is good"). It is published as `tide-1.3.0` (the Latest release) and the `stable` branch points at it. The README and site pictures are re-shot on it (PR 180). **Focus (owner, 7 December): the integration with the owner's Blipbrain box** (the B19 rows on the sound glide). N4, N8 and K9 are dropped. The next feature that adds code needs flash room first (132 B left after B19).
 
@@ -18,6 +18,33 @@ On 13 November jam11 was squashed into one commit (`512f97d`); the step-by-step 
 |---|---|
 | Keep the current patterns when a MULTI loads (owner idea, b13) | Idea |
 | Reverb on the second core, to free CPU (K4) | Merged (PR 148): ported onto jam11 with USB 48 kHz off. The reverb sounds the same (33 of 33 host renders bit for bit: the 26 multis, the STRESS TEST, every REVERB TYPE switched and BYPASSED mid-render), with no added latency. On the unit (17 November, TRAVEL 32): core 0's bus stage 25 to 34 % shorter (about 3.5 % of a half), M04 median 64.6 -> 61.0 %, M22 3 -> 0 missed; about 1.3 million reverb jobs, none silent or refused. M07 / M19 TRAVEL still skip (FM6 cost, lane skips2). The NOTES raise that spends the saving is Later 39 |
+
+## The clean-up (25 December)
+
+An audit of everything (133 findings, each checked by a second reader), then the repairs: the same synth with fewer faults, less code and more room. Merged so far: PR 218 to 231; what they changed is in the CHANGELOG. Owner, 25 December: unsaved changes of a sound go when the sound is changed (PR 228).
+
+| What | State |
+|---|---|
+| A sound, a multi or a project saved while a parameter lock sounds stores the lock's value for some knobs (SUB LEVEL, TWIN, the ducker) | In progress |
+| Code, switches, tools and test blocks that nobody uses go | In progress |
+| Words on the screen: one name for one thing (HOME and the pages say ECHO and DELAY, COLOUR and COLOR, RESO and RES), messages that are cut off, MIDI LEARN's silent knobs | Next |
+| AUTO TIDE: an armed or paused glide and a hand on the fader have messages that are too wide for knob 1's line and never appear | Next, with the words |
+| TEMPO with CLOCK on AUTO or USB: nothing on the unit says which port the clock comes from, or that none arrives | Next, with the words |
+| Six source files over 2,500 lines, cut without a change of the image | Next, last |
+| The bench build of TESTING.md does not build: 14 placement lines fail and it is about 13 KB too large for the slot. Readings from a unit come from the measuring build (`DUELL_MEASURE=1 FELUCCA_UAC=0 python tools/build.py`). Cut the bench to fit, or drop it and its recipe | Planned |
+| The interrupt stack is about 4.9 KB larger than its deepest known use. Read the real depth on a unit before it shrinks | Planned |
+| Four small functions that always run would be faster in RAM; needs a time measured on a unit first | Planned |
+| Held notes: 8 places in the stack, a ninth held key is not kept. HOLD ALL: a key held while NOTES goes from BOX to UNIT may make the next press replace the chord | Later, rare |
+| GROUND on part 2 sounded on after everything was let go in one of many random test runs | Later, not understood yet |
+| Clicks that are left: SPREAD or FDBK moved over the whole range in one step; TIME turned within 23 ms after the delay's MODE; DUEL with DEPTH 100 at one exact delay length | Later |
+| Both parts at the very top of the level range could still pass 32 bits at the master stage (never seen) | Later |
+| A STOP exactly between a dropped GLIDE pass and the next could leave a paused trip one beat short (read in the code, never seen) | Later |
+| Web editor: a library sound of the engine the part already plays has no undo; one with a SEQ pattern writes LENGTH, DIVISION, SWING, GATE and QUANTIZE, and the undo leaves them. The voice editor's undo after OPEN and a SOURCE change runs in the wrong order. It shows FM6's AMP ENV PITCH and SATURATION, which the unit hides. The demo unit knows neither a sound's own pattern nor KEEPS RUNNING | Later |
+| Tests: random damaged data for the project loader; how an engine change sounds is compared nowhere, and the engine-change test leaves out ATMOS and GROUND; benchsim, benchrun, tidemeasure and benchaudio share one build folder and cannot run side by side | Later |
+| The sound atlas stops at 171 of 188 sounds and 24 of 26 multis (`tools/soundlab/atlas.py`) | Later |
+| A multi is not remembered over power off: the sound is back, its name and a drone multi's STYLE are not. The repair writes one spare byte into the saved record | Waiting on you |
+| Looks: ten small points with before and after pictures; a mark for a parameter lock on the cards of SUB, CYCLE and TWIN | Waiting on you |
+| A new drum kit of November (two commits, never merged) | Waiting on you |
 
 ## New direction: the box plays, TIDE shapes the sound (owner, 8 December)
 
