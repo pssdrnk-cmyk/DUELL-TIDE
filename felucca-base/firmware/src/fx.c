@@ -1357,13 +1357,13 @@ static inline __attribute__((always_inline)) void eq_flat(eqc_t *f, const eqc_t 
 }
 static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t n, uint32_t side)
 {
-    uint32_t p = (uint32_t)(t - trk) % NLIVE, k, on = 0;
+    uint32_t p = (uint32_t)(t - trk) % NLIVE, k, on = 0, gl = t->eqlv;
     eq_t *e = &eqs[p];
     int8_t key[7];
     if (TRK_HIDDEN(t))
         return;
-    if (!t->eqlv && PART_WAS(p))                        /* (the part sounds and no band ran in the block before: all of them are new, whatever they were last) */
-        e->on = 0;
+    if (!gl && PART_WAS(p))                             /* (the part sounds and no band ran in the block before: all of them are new, whatever they were last) */
+        gl = 1, e->on = 0;                              /* (gl 0: the part starts to sound, nothing glides) */
     key[0] = (int8_t)clamp(t->p[P_EQLG], -12, 12), key[1] = (int8_t)clamp(t->p[P_EQLF], -24, 24);
     key[2] = (int8_t)clamp(t->p[P_EQMG], -12, 12), key[3] = (int8_t)clamp(t->p[P_EQMF], -24, 24);
     key[4] = (int8_t)clamp(t->p[P_EQMQ], -12, 12);
@@ -1374,7 +1374,7 @@ static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t 
             if (!was)                                   /* (newly on: from rest) */
                 memset(e->s[0][k], 0, sizeof e->s[0][k]), memset(e->s[1][k], 0, sizeof e->s[1][k]);
             if (!was || e->dr[k] || memcmp(key + gk, e->key + gk, EQ_KN[k])) {
-                e->pc[k] = e->c[k], e->gl[k] = (was && t->eqlv) || PART_WAS(p) ? 3u : 0u;   /* (a running band glides from the old coefficients over this block, each side once; after a silence none does) */
+                e->pc[k] = e->c[k], e->gl[k] = (uint8_t)(gl * 3u);   /* (a running band glides from the old coefficients over this block, each side once) */
                 eq_design(&e->c[k], k, key[gk], key[gk + 1u], k == 1u ? key[4] : 0);
                 if (!was)                               /* (a new one in a part that sounded before: from flat) */
                     eq_flat(&e->pc[k], &e->c[k]);

@@ -1185,8 +1185,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         e->ecnt = 0;
     }
     int32_t ms[CTL];                                    /* the crossfade's share of the modulation's side */
-    uint32_t msf = !mono && !pp && (e->x != (int32_t)xt || xt == 0u);   /* .. there may be one in this block */
-    if (msf)
+    if (!mono)
         memset(ms, 0, sizeof ms);
     uint32_t g = BUS_FX.dly_g ? BUS_FX.dly_g : dlo << 15;   /* (the plain delay's read offset, Q15: a TIME slide runs on in the crossfade, dly_slide's step a sample) */
     if (mode)
@@ -1310,7 +1309,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             i++;
         }
     }
-    if (msf && kd_run)
+    if (!mono && kd_run)
         room_side(ms, n);                               /* (KICK DUCK: down with the return, as room_rev does for dly_mod's) */
     BUS_FX.dly_w = w;
     BUS_FX.dly_g = e->x == 32768 ? 0 : g;               /* (only the events are heard: the plain delay comes back at its own TIME) */
