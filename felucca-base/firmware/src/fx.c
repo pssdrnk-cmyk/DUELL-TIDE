@@ -2537,8 +2537,8 @@ static __attribute__((noinline)) int32_t mix_ramp(const mixpart_t *m, int32_t pk
             ac->sd[i] = mulq15(xs, sd);
         if (on & 8u)
             ac->sr[i] = mulq15(xs, sr);
-        ac->l[i] = (x * gli) >> 12;
-        ac->r[i] = (x * gri) >> 12;
+        ac->l[i] = mulsh(x, gli, 12);                   /* (a loud chord at a high level passes 2^19: 64-bit products, here and in the other mix loops) */
+        ac->r[i] = mulsh(x, gri, 12);
     }
     return pk;
 }
@@ -2609,8 +2609,8 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
             ac->sd[i] = mulq15(xs, dl);
         if (r)
             ac->sr[i] = mulq15(xs, r);
-        ac->l[i] = ((x * glm) >> 12) + ((y * gld) >> 12);
-        ac->r[i] = ((x * grm) >> 12) + ((y * grd) >> 12);
+        ac->l[i] = mulsh(x, glm, 12) + mulsh(y, gld, 12);
+        ac->r[i] = mulsh(x, grm, 12) + mulsh(y, grd, 12);
     }
     t->peak = pk;
     if (bs->sp_tap)
@@ -2729,8 +2729,8 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
                     if (on & 8u)
                         ac->sr[i] = mulq15(xs, rq >> 8);
                 }
-                ac->l[i] = ((x * ga) >> 12) + ((y * gc) >> 12);
-                ac->r[i] = ((x * gb) >> 12) + ((y * gd) >> 12);
+                ac->l[i] = mulsh(x, ga, 12) + mulsh(y, gc, 12);
+                ac->r[i] = mulsh(x, gb, 12) + mulsh(y, gd, 12);
             }
         }
     }
@@ -3140,8 +3140,8 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
                     ac->sr[i] = mulq15(xs, r);
                 glq += dgl;
                 grq += dgr;
-                ac->l[i] = (x * (glq >> 16)) >> 12;
-                ac->r[i] = (x * (grq >> 16)) >> 12;
+                ac->l[i] = mulsh(x, glq >> 16, 12);
+                ac->r[i] = mulsh(x, grq >> 16, 12);
             }
         } else
         for (i = 0; i < n; i++) {
@@ -3155,8 +3155,8 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
                 ac->sd[i] = mulq15(xs, d);
             if (r)
                 ac->sr[i] = mulq15(xs, r);
-            ac->l[i] = (x * gl) >> 12;
-            ac->r[i] = (x * gr) >> 12;
+            ac->l[i] = mulsh(x, gl, 12);
+            ac->r[i] = mulsh(x, gr, 12);
         }
         pan_g[pp][0] = gl;
         pan_g[pp][1] = gr;
