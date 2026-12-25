@@ -1182,9 +1182,59 @@ static int usb_gone_test(void)
     bad += check("  .. CC121 clears both", !mod_tsrc(&trk[0], MS_AT, 0));
     return bad;
 }
+/* LAYER: a new sound on part 1 alone (its panic) while a MIDI note is held: part 2 plays its copy on and ends it with the note-off, part 1 is free at once */
+static void layer_on(int arp)
+{
+    midi_test_reset(); duell_mode_req = DM_LAYER; song.both = 1; mix_split = 0; mix_xf = 0;
+    for (uint32_t i = 0; i < 2u; i++) { trk[i].p[P_VOICE] = V_POLY; trk[i].p[P_AMODE] = (int16_t)arp; trk[i].p[P_AHOLD] = 0; trk[i].p[P_CHRD] = 0; trk[i].p[P_TRANS] = 0; XV(&trk[i], X_STRUM) = 0; }
+    events_block(CTL);
+}
+static void load_part1(void) { panic_req |= 1u; events_block(CTL); }
+static uint32_t part_gates(const track_t *t) { uint32_t i, n = 0; for (i = 0; i < NVOICE; i++) n += t->v[i].active && t->v[i].gate; return n; }
+static int owners_clear(void) { return !midi_owners[0] && !midi_owners[1] && !midi_ch[0].owned[0] && !midi_ch[0].owned[1] && !midi_ch[0].targets; }
+static int layer_load_test(void)
+{
+    int bad = 0, ok; uint32_t i, local;
+    layer_on(0); queued(0x90, 60, 100, 1); load_part1();
+    bad += check("LAYER, a sound load on part 1 under a held MIDI note: part 2 plays on, part 1 is silent", gate_note(&trk[1], 60) && !part_gates(&trk[0]));
+    queued(0x80, 60, 0, 1);
+    bad += check("LAYER, the note-off after the load ends part 2's copy", !part_gates(&trk[1]) && owners_clear());
+    layer_on(1); queued(0x90, 60, 100, 1); queued(0x90, 64, 100, 1); load_part1(); queued(0x80, 60, 0, 1); queued(0x80, 64, 0, 1);
+    bad += check("LAYER, the same with the arps on: part 2's arp holds nothing after the note-offs", !trk[1].nheld && !trk[1].arp_phys && owners_clear());
+    layer_on(0); queued(0xB0, 64, 127, 1); queued(0x90, 60, 100, 1); queued(0x80, 60, 0, 1); load_part1(); ok = gate_note(&trk[1], 60); queued(0xB0, 64, 0, 1);
+    bad += check("LAYER, a note on the pedal through the load: the pedal still holds it on part 2 and lets it go", ok && !part_gates(&trk[1]) && owners_clear());
+    layer_on(0); trk[0].p[P_CHRD] = trk[1].p[P_CHRD] = CH_MIN7; XV(&trk[0], X_STRUM) = XV(&trk[1], X_STRUM) = 20; queued(0x90, 60, 100, 1); load_part1();
+    for (i = 0; i < 200u; i++) events_block(CTL);
+    ok = part_gates(&trk[1]) == 4u && !part_gates(&trk[0]); queued(0x80, 60, 0, 1);
+    bad += check("LAYER, a load in the middle of a STRUM: part 2 plays its whole chord, the note-off ends all of it", ok && !part_gates(&trk[1]) && owners_clear());
+    /* part 1 is really free: a key on that pitch plays, and the late note-off does not cut it */
+    layer_on(0); fm1_in.notes = 1u << 7; events_block(CTL); local = kb_note[7]; fm1_in.notes = 0; events_block(CTL);
+    queued(0x90, local, 100, 1); load_part1(); fm1_in.notes = 1u << 7; events_block(CTL);
+    ok = gate_note(&trk[0], local); queued(0x80, local, 0, 1);
+    bad += check("LAYER, a key on the held MIDI note's pitch after the load sounds on part 1, and the note-off leaves it", ok && gate_note(&trk[0], local) && gate_note(&trk[1], local));
+    fm1_in.notes = 0; events_block(CTL);
+    bad += check("LAYER, the key's release then ends both parts", !part_gates(&trk[0]) && !part_gates(&trk[1]) && owners_clear());
+    /* everything that ends all notes still does */
+    layer_on(0); queued(0x90, 60, 100, 1); load_part1(); queued(0xB0, 123, 0, 1);
+    bad += check("LAYER, All Notes Off after the load ends part 2's copy", !part_gates(&trk[1]) && owners_clear());
+    layer_on(0); queued(0x90, 60, 100, 1); load_part1(); queued(0xB0, 120, 0, 1);
+    bad += check("LAYER, All Sound Off after the load ends part 2's copy", !part_gates(&trk[1]) && owners_clear());
+    layer_on(0); queued(0x90, 60, 100, 1); load_part1(); transport_req = 4; events_block(CTL);
+    bad += check("LAYER, STOP ALL after the load ends part 2's copy", !part_gates(&trk[1]) && owners_clear());
+    layer_on(0); queued(0x90, 60, 100, 1); load_part1(); duell_mode_req = DM_STEREO; events_block(CTL); ok = !part_gates(&trk[1]) && owners_clear(); queued(0x90, 60, 100, 1);
+    bad += check("LAYER, the MODE changed after the load lets go of the note, the next one plays part 1 alone", ok && gate_note(&trk[0], 60) && !part_gates(&trk[1]));
+    queued(0x80, 60, 0, 1);
+    layer_on(0); queued(0x90, 60, 100, 1); panic_req |= 3u; events_block(CTL);
+    bad += check("LAYER, both parts loaded at once: the note is forgotten on both", !part_gates(&trk[0]) && !part_gates(&trk[1]) && owners_clear());
+    /* ARP KEEPS RUNNING on part 2, a new sound on both: the kept arp still hears the note-off */
+    layer_on(1); trk[0].p[P_AMODE] = 0; mods_keep = MODK_ARP; events_block(CTL); queued(0x90, 60, 100, 1); panic_req |= 3u; panic_keep |= 3u; events_block(CTL); ok = trk[1].nheld == 1u; queued(0x80, 60, 0, 1);
+    bad += check("LAYER, both parts loaded, part 2's arp kept running: the note-off still empties it", ok && !trk[1].nheld && !trk[1].arp_phys && owners_clear());
+    mods_keep = 0; song.both = 0; duell_mode_req = DM_STEREO; events_block(CTL);
+    return bad;
+}
 int main(void)
 {
-    int bad = usb_gone_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
+    int bad = usb_gone_test() + layer_load_test() + controls_test() + sustain_test() + ownership_test() + clock_test(1) + clock_test(2) + clock_arp_and_boundaries() +
               arp_ext_stop_test() + arp_ext_clock_test() + auto_clock_test() + usb_burst_test() + drain_test() + route_test() + cc_map_test() + learn_test() + editb_midi_test() + stop_all_test() + fr8_test();
     printf("%s\n", bad ? "MIDI CONTROL/CLOCK TEST FAILED" : "MIDI control/clock integration tests passed"); return bad != 0;
 }

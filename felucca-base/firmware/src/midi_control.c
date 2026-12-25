@@ -332,19 +332,28 @@ static void __attribute__((noinline)) midi_usb_gone(void)
 }
 
 /* Preset/project panic and CC120 must discard ownership so a later pedal-up
- * or note-off cannot release notes subsequently started on another patch. */
+ * or note-off cannot release notes subsequently started on another patch.
+ * In LAYER part 1 owns the notes part 2 has its copy of (midi_release): forgetting part 1 hands them to part 2, as notes it plays alone
+ * (midi_note_event), so its copy sounds on and still ends with the note-off. Who ends both parts forgets part 2 after part 1 */
 static void __attribute__((noinline)) midi_forget_track(uint32_t track)
 {
-    uint32_t ch, note;
+    uint32_t ch, note, give = duell_mode == DM_LAYER && !track ? 2u : 0u;   /* part 2's owner id, and its bit in targets */
     for (ch = 0; ch < 16u; ch++) {
-        if (!(midi_ch[ch].targets & (1u << track)))
+        midi_channel_t *c = &midi_ch[ch];
+        if (!(c->targets & (1u << track)))
             continue;
-        for (note = 0; note < 128u; note++)
-            if (MIDI_OWNER(midi_note_get(ch, note)) == track + 1u)
-                midi_note_put(ch, note, 0);
-        midi_ch[ch].targets &= (uint8_t)~(1u << track);
-        midi_ch[ch].owned[track] = 0;
+        for (note = 0; note < 128u; note++) {
+            uint32_t v = midi_note_get(ch, note);
+            if (MIDI_OWNER(v) == track + 1u)
+                midi_note_put(ch, note, give ? give | (v & MIDI_PEDAL_NOTE) : 0u);
+        }
+        c->targets = (uint8_t)((c->targets & ~(1u << track)) | give);
+        if (give)
+            c->owned[1] = (uint8_t)(c->owned[1] + c->owned[0]);
+        c->owned[track] = 0;
     }
+    if (give)
+        midi_owners[1] = (uint16_t)(midi_owners[1] + midi_owners[0]);
     midi_owners[track] = 0;
     mchord_forget(track);
     midi_bend_q8[track] = midi_bend_target[track] = 0;
