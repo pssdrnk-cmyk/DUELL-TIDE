@@ -1299,6 +1299,19 @@ static int cc_lock_test(void)
             t->p[P_AMODE] = 0;
             t->p[P_REV] = 21;
             XV(t, X_SUBLVL) = 37;
+            if (!n) {                                   /* (armed first: it is recorded) */
+                song.rec = 1;
+                seq_start();
+                events_block(CTL);
+                queued(0xB0, L[k].cc, 90, 1);
+                i = motion_count(t);
+                ok = i == 1u && !motion_lock_count(t) && MOTION_TID(&motion.event[0]) == id && motion.event[0].value == 90 && t->p[id] == 90;
+                seq_stop();
+                song.rec = 0;
+                snprintf(s, sizeof s, "a CC on %s, armed and playing: recorded (%u records)", L[k].n, (unsigned)i);
+                bad += check(s, ok && t->p[id] == (k ? 37 : 21));   /* (its own value again: the CC was a record) */
+                motion_clear(t);
+            }
             (void)motion_set_lock(t, 2, id, 111);
             seq_start();
             events_block(CTL);

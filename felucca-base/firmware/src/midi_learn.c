@@ -131,7 +131,7 @@ static int map_rule_ok(uint32_t code, uint32_t rule)
     return rule != MAP_R_GLOBAL;
 }
 /* kind, where it is saved, whether PARAMETER LOCKS records a CC move of it, whether it does nothing now (for part t, the editor's selected one).
- * A CC on an extension slot is not recorded until the motion escape (id 127) is built */
+ * Of the extension slots SUB LEVEL is the one it records (motion.c motion_param) */
 static int card_hidden_vp(const int16_t *vp);   /* ui_draw.c: the ONE rule for a control the current setup hides (a hidden control is as inert as an unused one) */
 static void map_target_info(uint32_t code, const track_t *t, map_info_t *r)
 {
@@ -152,6 +152,7 @@ static void map_target_info(uint32_t code, const track_t *t, map_info_t *r)
         }
     } else if (code >= XW_BASE && code < XW_BASE + NX) {
         uint32_t k = code - XW_BASE;
+        r->automation = (uint8_t)motion_param(code);
         r->kind = k == X_ROUTE || k == X_LINK || k == X_CYMODE || k == X_CYSYNC ? MAP_K_SWITCH : k == X_SUBOCT || k == X_SUBWAVE || k == X_SPEC ? MAP_K_STEPPED : MAP_K_CONTINUOUS;
         r->inert = k >= NX || (k == X_SPEC && eng_idx(t->eng_req) != ENGI_WAVE) ||   /* (SPECTRAL: WAVE only) */
                     (k <= X_LFO2 && !t->p[P_TWTYPE]) || (k == X_E2BLD || k == X_E2DRV || k == X_CYCUT2 || k == X_L2RES2 || k == X_L2BLD ? !t->p[P_TWTYPE] : 0) || ((k == X_SUBOCT || k == X_SUBWAVE) && !XV(t, X_SUBLVL)) || card_hidden_vp(&XV(t, k));
