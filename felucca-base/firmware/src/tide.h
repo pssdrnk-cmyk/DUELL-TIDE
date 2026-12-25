@@ -103,7 +103,7 @@ static void tide_ghost_real(track_t *t);   /* (seq.c input_on: a real note start
 #define TIDE_POLL() tide_poll()
 #define TIDE_GHOST_STOP() tide_ghost_stop()
 /* H4-H8 (morph.c, main loop unless marked): morph_music.c, morph_fm_shape.c, morph_complement.c and morph_tide.c are included
- * by morph.c; these are the lines morph.c runs for them */
+ * by morph.c (the first two by its morph_roll.c); these are the lines the two run for them */
 #define TIDE_PART_FIELDS uint8_t tok[2][MORPH_HIST];    /* MORPH TO: the factory sound each end is (index + 1), 0 not one */
 #define TIDE_CFG_BITS() (MM_ON() && (MM_LOCK || !(morph.cfg & MC_WILD)) ? MC_MUSIC : 0u)   /* the next roll MUSICAL (TIDE LIST's ROLL) */
 #define TIDE_BLK_CFG_OK(c) (!((c) & ~(MC_SET | MC_STEREO | MC_PART | MC_MUSIC)))   /* a saved roll's cfg byte: MUSICAL too */

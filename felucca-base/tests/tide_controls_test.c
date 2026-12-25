@@ -525,7 +525,7 @@ static void test_tap_jump(void)
     transport_req = 2u; run(64);
 }
 
-/* a WILD roll with ARP ON keeps a SEQ Original on SEQ and never draws SEQ for another (morph.c, TIDE_AMODE_KEEP / _END) */
+/* a WILD roll with ARP ON keeps a SEQ Original on SEQ and never draws SEQ for another (morph_roll.c, TIDE_AMODE_KEEP / _END) */
 static void test_seq_rule(void)
 {
     int8_t o[P_COUNT], end[P_COUNT];

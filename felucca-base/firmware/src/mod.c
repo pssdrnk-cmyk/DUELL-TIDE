@@ -21,7 +21,7 @@
  *         its own S&H draws (lfo2_rand), no S&H / SLEW source of its own. It runs only while an active slot reads it (mod.l2)
  *   MORPH (DUELL 4b) the part's MORPH fader (morph.c), 0..1 = fader 0..127, one value per part (in BOTH both faders
  *         move together); read from t->mf, which morph_begin sets before each block of the part. No feedback: the fader is no parameter (no destination reaches it), the morph never rolls a
- *         route from MORPH nor a route to it (morph.c morph_slot), and the morph's blend is written before the matrix
+ *         route from MORPH nor a route to it (morph_roll.c morph_slot), and the morph's blend is written before the matrix
  *         runs (fx_mix.c mix_block: morph_begin, then mix_part's mod_begin), which reads the fader only
  *   ENV2  (DUELL) the voice's ENV 2 (voice.c env2_tick: ATK2 DEC2 SUS2 REL2, ENV SYNC as ENV's; no engine curve), 0..1.
  *         It runs only while an active slot reads it (mod.e2), so it costs nothing and changes nothing unread
@@ -94,7 +94,7 @@ enum { MD_OFF, MD_PITCH, MD_CUT, MD_SHP, MD_AMP, MD_PAN, MD_DIST, MD_CHO, MD_DLY
         * follower (fx.c space_step, at most 0.25 of a step a block) is its smoothing */
        MD_SPACE,
        MD_N };                                    /* (append-only: the stored values keep their meaning) */
-#define MD_N_026 (MD_DEPTH2 + 1)                  /* the first destinations: the morph's WILD roll picks among these only (morph.c) */
+#define MD_N_026 (MD_DEPTH2 + 1)                  /* the first destinations: the morph's WILD roll picks among these only (morph_roll.c) */
 #define MG_NB (MD_RDAMP + 1 - MD_BUS)             /* the bus values in song.g (MD_BUS .. MD_RDAMP) */
 #define MG_N (MG_NB + 1)                          /* .. and SPACE as the last offset of a part (index MG_NB) */
 #define MD_IS_BUS(d) (((d) >= MD_BUS && (d) < MD_BUS + MG_NB) || (d) == MD_SPACE)

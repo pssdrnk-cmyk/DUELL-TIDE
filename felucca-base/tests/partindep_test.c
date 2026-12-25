@@ -68,7 +68,7 @@ static int expect(const char *what, int ok)
 /* audit P01 (2026-11-04), on purpose: scenes 9, 10, 11 re-made (part 2 glides, GLIDE 30 in UNISON / LEGATO: voice.c glide_set now takes the time GLD shows);
  * they were 0x10031248d54636c9, 0x00ba6a225b5a3f8f, 0xc6c4863685dfc21c. */
 /* audit P07 (2026-11-05), on purpose: scenes 3, 4, 5 re-made (MORPH on both parts: the rolled End B moves filter 1's RES, whose damping is exponential now, voice.c UF_K);
- * they were 0xd3a928aa44ee293e, 0xb4ae75f1f096399b, 0x65fc43887280e3c0; and again for MORPH's RES ceilings in the new law's steps (morph.c MORPH_UF_RES 28, MORPH_UF_RESBP 17,
+ * they were 0xd3a928aa44ee293e, 0xb4ae75f1f096399b, 0x65fc43887280e3c0; and again for MORPH's RES ceilings in the new law's steps (morph_roll.c MORPH_UF_RES 28, MORPH_UF_RESBP 17,
  * morph_music.c MM_BAND), were 0x6053b27ccd4ca6eb, 0x1527808e8a7232d1, 0xacaf5351d569d877. */
 /* audit P03 + P08 (filter precision, CUT dial slewed), on purpose: scenes 3, 4, 5 re-made on top of the RES law and the master soft knee (their filters; the MORPH fader moves the CUT dial); they were 0x75d39aecdc6ba3c0, 0xdc93ed691e3cdb94, 0xa731ee2b791c3072. */
 /* RE-BASED 2026-11-11 (b9 G1/G2 echo, fork/b9-sound: the first repeat through the loop low-pass, the loop low cut 165 -> 219 Hz; every scene has the delay); were 0x9fae548c51dad1b1, 0xc19677e0bb481284, 0x321bcd236050f770, 0xb27403229af07cd7, 0xe12b52bbff7ca8d9, 0x13df83376957aa38, 0x80666a8ea26dba59, 0x55bc485358552c42, 0x9d7d86e58f2b485d, 0xfb51a137b4ae57c1, 0xc1d23d106b43da58, 0x08dc7348add5b5d7 */
