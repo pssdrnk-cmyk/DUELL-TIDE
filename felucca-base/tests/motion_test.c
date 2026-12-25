@@ -2,6 +2,13 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
  * Real sequencer/project/UI sources: motion lifecycle and compact migration. */
 #define UI_TEST_NO_MAIN 1
+#include <stdint.h>
+static void fm1_irq_off(void);                          /* (ui_test.c: they call host_irq_hook) */
+static void fm1_irq_on(void);
+static uint32_t irq_is_off;                             /* (kept by irq_play) */
+static uint32_t fm1_icfg(void) { return irq_is_off; }
+static void fm1_icfg_set(uint32_t was_off) { if (was_off) fm1_irq_off(); else fm1_irq_on(); }
+#define FM1_IRQ_TARGET 1                                /* motion.c's guard calls the hook too */
 #include "ui_test.c"
 
 static int motion_recording(void)
@@ -162,6 +169,83 @@ static int loads(void)
                               t->eng_req == e0);
     undo_swap(); bad += check("sound redo restores the loaded motion state", motion_count(t) == 1u && t->eng_req == e1);
     undo_swap();                                   /* (DUELL has no song mode: the SONG checks that were here went with it) */
+    return bad;
+}
+static uint32_t irq_at, irq_n;                          /* the audio interrupt comes as window irq_at ends; the windows so far */
+static void next_step(void)
+{
+    const uint32_t was = trk[0].seq_idx;
+    uint32_t g;
+    for (g = 0; g < 90000u && trk[0].seq_idx == was; g++)
+        seq_tick(&trk[0], CTL);
+}
+static void irq_play(int on)
+{
+    irq_is_off = !on;
+    if (on && irq_n++ == irq_at) {
+        host_irq_hook = 0;
+        next_step();
+        host_irq_hook = irq_play;
+    }
+}
+/* A sound load and its redo while a lock plays on every step: a step starts as one of their interrupts-off windows ends, one run for each window. A step later
+ * and after STOP the values are the ones of the same without locks */
+static int loads_playing(void)
+{
+    static const char *const N[2] = {"a sound load", "its redo"};
+    static const uint32_t ID[3] = {P_REV, P_E2FLT, XWID(X_SUBLVL)};
+    static int16_t ref[EXT_P_LEN];
+    track_t *t = &trk[0];
+    uint32_t a, i, k, n, s, wrong, runs, id = 0;
+    int bad = 0, on, was = 0, want = 0;
+    char w[200];
+    for (a = 0; a < 2u; a++) {
+        for (wrong = runs = 0, k = 0, n = 1; k <= n; k++) {   /* (k 0: without locks, then the interrupt at window k - 1) */
+            ui_power_on();
+            song.sel = 0;
+            t->p[P_SLEN] = 16;
+            t->p[P_AMODE] = 0;
+            t->p[P_REV] = 21;
+            t->p[P_E2FLT] = 33;
+            XV(t, X_SUBLVL) = 37;
+            morph_rebase_part(0);
+            undo.keep = 0;
+            for (i = 0; k && i < 3u; i++)
+                for (s = 0; s < 16u; s++)
+                    (void)motion_set_lock(t, s, ID[i], 55);
+            seq_start();
+            next_step();
+            on = !k || (t->p[P_REV] == 55 && XV(t, X_SUBLVL) == 55);
+            irq_at = k - 1u;
+            irq_n = irq_is_off = 0;
+            host_irq_hook = irq_play;
+            apply_preset_to(t, 1);
+            for (i = 0; i < 2u * a; i++)
+                undo_swap();
+            host_irq_hook = 0;
+            n = irq_n;
+            next_step();
+            seq_stop();
+            if (!k) {
+                memcpy(ref, t->p, sizeof ref);
+                continue;
+            }
+            for (i = 0; i < EXT_P_LEN && t->p[i] == ref[i]; i++) ;
+            if (i < EXT_P_LEN || !on) {
+                id = i;
+                was = i < EXT_P_LEN ? t->p[i] : 0;
+                want = i < EXT_P_LEN ? ref[i] : 0;
+                wrong++;
+            }
+            runs++;
+        }
+        i = (uint32_t)snprintf(w, sizeof w, "%s while locks play, a step starting in each of its %u gaps: the sound's own values after STOP (%u wrong", N[a], (unsigned)runs, (unsigned)wrong);
+        if (wrong)
+            i += (uint32_t)snprintf(w + i, sizeof w - i, ", the last: value %u is %d, without locks %d", (unsigned)id, was, want);
+        snprintf(w + i, sizeof w - i, ")");
+        bad += check(w, runs > 1u && !wrong);
+    }
+    ui_power_on();
     return bad;
 }
 static int repeat_mode(void)
@@ -912,7 +996,7 @@ static int shown_search(void)
 }
 int main(void)
 {
-    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + repeat_mode();
+    int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + loads_playing() + repeat_mode();
     bad += arp_new_modes();
     bad += lock_playback() + lock_edit() + lock_project() + auto_list() + lock_knob3() + shown_search() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE

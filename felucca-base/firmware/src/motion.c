@@ -199,6 +199,7 @@ static void motion_end(void)
 static void motion_set_enabled(track_t *t, uint32_t on)
 {
     uint32_t f = motion_guard(), b = 1u << trk_index(t);
+    if (on && !(motion.on & b)) motion_rebase(t);       /* (nothing sounds while off: t->p is the sound's own, a sound loaded meanwhile too; the next step may start at once) */
     motion.on = (uint8_t)(on ? motion.on | b : motion.on & ~b);
     if (!on) motion_restore(t);
     motion_unguard(f);
