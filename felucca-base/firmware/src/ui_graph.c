@@ -105,7 +105,7 @@ static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x);          /* .. the
 static void graph_lfo(const track_t *t, uint16_t c)
 {
     int l2 = lv_lfo2_page(cur_page());
-    uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC;
+    uint32_t s = l2 ? P_L2SYNC : P_LSYNC;
     int32_t x, cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, py = cy, uni = t->p[s + 2u] != 0;   /* (template 1: the zero line on screen row 65, the picture's) */
     int32_t z = uni ? cy + a : cy;                   /* the zero line: POL UNI draws 0..+1 over it */
     cv_rect(PANEL_X0, z, PANEL_W, 1, GR_GUIDE);
