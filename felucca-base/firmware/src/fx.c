@@ -641,7 +641,7 @@ static dlyev_t dlyev;
 static dlyev_t dlyev_b __attribute__((section(".pool")));                  /* DUEL's bus B (part 2) has its own copy: the event modes run per part, mono (fx_bus.c; 76 bytes) */
 /* OVERLOAD GUARD (SPEC 6.3; automatic, always on, nothing stored). When the audio is near its limit, by the voice shedding's own
  * measure (audio.c shed_check: two halves in a row over 85 % of their time), the delay's RANDOM / OCT UP runs as the plain delay it
- * cross-fades from (fx_buses, split_buses: the events' ~11.6 ms crossfade; the delay's modulation is not run in their place). Back after the meter's load (song.cpu_q8, the meter's average) has stayed under 70 % for ~3 s,
+ * cross-fades from (fx_buses, split_buses: the events' ~11.6 ms crossfade; a modulation that ran before the events glides to depth 0 there, dly_dep0). Back after the meter's load (song.cpu_q8, the meter's average) has stayed under 70 % for ~3 s,
  * the same way. Nothing changes while it is not engaged: the stored values are never touched, ovl_lite only steers the delay's switches below
  * (tests/ovl_test.c renders bit for bit with it compiled out, -DOVL_NOGUARD). Shown on ABOUT (LIGHT FX); flash code only */
 static uint8_t ovl_lite;                 /* 1: the guard is engaged */
@@ -787,6 +787,15 @@ static uint32_t delay_split(void);
 static int32_t dly_sd[CTL];             /* PING-PONG: this block's left minus right of the delay's return, / 2 (fx_bus.c) */
 static uint8_t dly_side;                /* dly_sd holds this block's (PING-PONG, RANDOM, OCT UP) */
 static uint8_t dly_plain_pp;            /* 1: the plain delay that ran last was the PING-PONG (the events' crossfade starts from it, and goes back to the mode's own) */
+/* before the plain delay runs; the caller puts the returned value back after it. An event mode's DEPTH is its CHANCE: under the overload guard the modulation goes to DEPTH 0, by its own
+ * glide (at once, the read taps would jump by up to 203 samples). In song.g, for this bus only, as mod.c mod_bus does it */
+static inline __attribute__((always_inline)) int16_t dly_dep0(uint32_t evm)
+{
+    int16_t d = song.g[G_DMDEP];
+    if (evm)
+        song.g[G_DMDEP] = 0;
+    return d;
+}
 static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t *rev_in, int32_t *wet, uint32_t n)
 {
     dly_cv = dly_col(n);                                /* (CLFO: once a block, the delay stages read it) */
@@ -809,24 +818,21 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     if (evm || sw)
         pp = dly_plain_pp;
     dly_plain_pp = (uint8_t)pp;                         /* (the plain delay the events cross-fade from: the last one that ran) */
+    uint32_t dl = pp ? delay_split() : delay_samples();   /* (PING-PONG's loop is 2 x the time: a time that does not fit halves, as in SPLIT) */
     if (ev || sw || dlyev.x) {                          /* an event mode, or a crossfade between the plain delay and the events running */
         dly_side = 1;                                   /* (the events' side goes the PING-PONG's way: dly_sd, SPREAD) */
-        fx_buses_ev(pp ? delay_split() : delay_samples(), delay_split(), cho_in, dly_in, rev_in, wet, n,
+        fx_buses_ev(dl, delay_split(), cho_in, dly_in, rev_in, wet, n,
                     ev ? dm - DMD_RAND + 1u : sw, pp, dly_sd, DLY_LEN);   /* (dly_ev: 1 RANDOM, 2 OCT UP) */
         fx.cho_zs = 0;
         return;
     }
     dly_side = (uint8_t)pp;
-    uint32_t md = !evm && (song.g[G_DMDEP] > 0 || fx.dm_dev);   /* (the delay's modulation: fx_bus.c dly_mod; an event mode's DEPTH is its CHANCE, not run as a modulation under the guard) */
-    if (pp) {                                           /* (the loop is 2 x the time: a time that does not fit halves, as in SPLIT) */
-        if (md)
-            fx_buses_mod(DLY_LEN - 1u, delay_split(), cho_in, dly_in, rev_in, wet, n, 1u, dly_sd);
-        else
-            fx_buses_m(DLY_LEN - 1u, delay_split(), cho_in, dly_in, rev_in, wet, n, 1u, dly_sd);
-    } else if (md)
-        fx_buses_mod(DLY_LEN - 1u, delay_samples(), cho_in, dly_in, rev_in, wet, n, 0u, dly_sd);
+    int16_t dep = dly_dep0(evm);
+    if (song.g[G_DMDEP] > 0 || fx.dm_dev)               /* (the delay's modulation: fx_bus.c dly_mod) */
+        fx_buses_mod(DLY_LEN - 1u, dl, cho_in, dly_in, rev_in, wet, n, pp, dly_sd);
     else
-        fx_buses_m(DLY_LEN - 1u, delay_samples(), cho_in, dly_in, rev_in, wet, n, 0u, dly_sd);
+        fx_buses_m(DLY_LEN - 1u, dl, cho_in, dly_in, rev_in, wet, n, pp, dly_sd);
+    song.g[G_DMDEP] = dep;
     fx.cho_zs = 0;                                      /* (fx_bus.c cho_zrun: the flag is for this block only) */
 }
 
@@ -2177,10 +2183,14 @@ static __attribute__((noinline)) void split_buses(uint32_t n)
     cho_zrun(sa_c, n);
     if (ev || dlyev.x) {                                /* an event mode, or the crossfade back to the plain delay still running */
         fx_buses_ev(dl, dl, sa_c, sa_d, sa_r, wet, n, emode, 0u, 0, DLY_HALF);
-    } else if (!evm && (song.g[G_DMDEP] > 0 || fx.dm_dev))
-        fx_buses_mod(DLY_HALF - 1u, dl, sa_c, sa_d, sa_r, wet, n, 0u, 0);
-    else
-        fx_buses_m(DLY_HALF - 1u, dl, sa_c, sa_d, sa_r, wet, n, 0u, 0);
+    } else {
+        int16_t dep = dly_dep0(evm);
+        if (song.g[G_DMDEP] > 0 || fx.dm_dev)
+            fx_buses_mod(DLY_HALF - 1u, dl, sa_c, sa_d, sa_r, wet, n, 0u, 0);
+        else
+            fx_buses_m(DLY_HALF - 1u, dl, sa_c, sa_d, sa_r, wet, n, 0u, 0);
+        song.g[G_DMDEP] = dep;
+    }
     fx.cho_zs = 0;
     for (i = 0; i < n; i++)
         mix_l[i] += wet[i];
@@ -2192,10 +2202,14 @@ static __attribute__((noinline)) void split_buses(uint32_t n)
     cho_zrun_b(send_c, n);
     if (ev || dlyev_b.x)
         fx_buses_ev_b(dl, dl, send_c, send_d, send_r, wet, n, emode, 0u, 0, DLY_HALF);
-    else if (!evm && (song.g[G_DMDEP] > 0 || fx_b.dm_dev))
-        fx_buses_mod_b(DLY_HALF - 1u, dl, send_c, send_d, send_r, wet, n, 0u, 0);
-    else
-        fx_buses_m_b(DLY_HALF - 1u, dl, send_c, send_d, send_r, wet, n, 0u, 0);
+    else {
+        int16_t dep = dly_dep0(evm);
+        if (song.g[G_DMDEP] > 0 || fx_b.dm_dev)
+            fx_buses_mod_b(DLY_HALF - 1u, dl, send_c, send_d, send_r, wet, n, 0u, 0);
+        else
+            fx_buses_m_b(DLY_HALF - 1u, dl, send_c, send_d, send_r, wet, n, 0u, 0);
+        song.g[G_DMDEP] = dep;
+    }
     fx_b.cho_zs = 0;
     for (i = 0; i < n; i++) {
         mix_r[i] += wet[i];

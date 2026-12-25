@@ -134,11 +134,11 @@ static int32_t d2_of(uint32_t i, uint32_t e)
     }
     return m;
 }
-static void click_start(int mode, int colr, int dep, int spread)   /* everything at rest, part 1 the sine */
+static void click_at(uint32_t dm, uint32_t p, int mode, int colr, int dep, int spread)   /* everything at rest in the multi mode dm, part p + 1 the sine */
 {
-    track_t *t = &trk[0];
+    track_t *t = &trk[p];
     uint32_t i;
-    dsp_clean(DM_STEREO);
+    dsp_clean(dm);
     CLR_EV();
     t->eng_req = t->engine = 0;
     eng_mem_claim(t);
@@ -168,6 +168,7 @@ static void click_start(int mode, int colr, int dep, int spread)   /* everything
     memset(kd, 0, sizeof kd);
     rec_n = 0;
 }
+static void click_start(int mode, int colr, int dep, int spread) { click_at(DM_STEREO, 0, mode, colr, dep, spread); }
 static int32_t mode_click(int m0, int m1, int colr, int dep, int spread, uint32_t off, int t0, uint32_t gap, int32_t *own)
 {
     track_t *t = &trk[0];
@@ -256,6 +257,49 @@ static int32_t kick_click(int m0, int m1, int dep, int kdp, int32_t *own)
     kd_run = 0;
     memset(kd, 0, sizeof kd);
     return w;
+}
+/* the overload guard (ovl_lite: RANDOM and OCTAVE UP run as the plain delay) after the plain mode m0 ran with DEPTH dep, part p + 1's sine in STEREO or DUEL (each part its own bus).
+ * w[0], w[1]: the guard comes on and goes off again in the event mode m1 (CHANCE 0); w[2], w[3]: the MODE turned from m0 to m1 while the guard is on, and back. The worst of four
+ * phases of the modulation; kdp: KICK DUCK % at work as the guard comes on. *own: before all of it */
+static void guard_click(uint32_t mode, uint32_t p, int m0, int m1, int dep, int kdp, int32_t w[4], int32_t *own)
+{
+    uint32_t k, i, at;
+    int32_t d;
+    for (k = 0; k < 8u; k++) {
+        track_t *t = &trk[p];
+        click_at(mode, p, m0, 90, dep, 100);
+        mblk(2);
+        trk_note_on(t, 57, 100);
+        mblk(1000u + 170u * (k >> 1));
+        d = d2_of(rec_n - 100u * CTL, rec_n);
+        *own = d > *own ? d : *own;
+        for (i = 0; i < 2u; i++) {
+            if (k & 1u) {                               /* the guard is on, the MODE is turned */
+                ovl_lite = 1;
+                mblk(20);
+                at = rec_n;
+                song.g[G_DMODE] = (int16_t)(i ? m0 : m1);
+            } else {                                    /* the guard comes on and goes off */
+                song.g[G_DMODE] = (int16_t)m1;
+                song.g[G_DMDEP] = 0;
+                mblk(i ? 0u : 1200u);                   /* (long after the change of the MODE: what is heard is the guard) */
+                if (kdp && !i) {
+                    kd_sel = (uint8_t)kdp;
+                    room_kick(sc_midi[0], sc_midi[1], 127);
+                    mblk(40);
+                }
+                at = rec_n;
+                ovl_lite = (uint8_t)!i;
+            }
+            mblk(600);
+            d = d2_of(at - 2u, rec_n);
+            w[(k & 1u) * 2u + i] = d > w[(k & 1u) * 2u + i] ? d : w[(k & 1u) * 2u + i];
+        }
+        ovl_lite = 0;
+    }
+    kd_sel = 0;
+    kd_run = 0;
+    memset(kd, 0, sizeof kd);
 }
 static double cost(uint32_t mode, int dm, int pp, int dep)
 {
@@ -691,6 +735,18 @@ int main(void)
                 snprintf(w, sizeof w, "CLICK: %s, DEPTH %d, after a kick with KICK DUCK %d: second difference %d (its own %d), at most 80", k & 1u ? "PING-PONG to DIGITAL" : "DIGITAL to PING-PONG",
                          DP[(k >> 1) & 1u], KD[k >> 2], (int)d, (int)own);
                 expect(w, d <= 80 && own > 1 && own < 60);
+            }
+            for (k = 0; k < 14u; k++) {                     /* the overload guard while the modulation of the plain delay before stands off its place */
+                static const char *const PN[3] = {"STEREO", "DUEL, part 1", "DUEL, part 2"};
+                static const int DP[3] = {20, 60, 100};
+                uint32_t pl = k < 12u ? k >> 2 : 0, j;
+                int32_t own = 0, g[4] = {0, 0, 0, 0};
+                char w[260];
+                for (j = 0; j < 3u; j++)
+                    guard_click(pl ? DM_SPLIT : DM_STEREO, pl == 2u, k & 1u ? DMD_PING : DMD_DIGITAL, k & 2u ? DMD_OCTUP : DMD_RAND, DP[j], k < 12u ? 0 : 100, g, &own);
+                snprintf(w, sizeof w, "CLICK: %s, %s with DEPTH 20 to 100, %s%s: the overload guard on %d, off %d, the MODE turned under it %d, back %d (its own %d), at most 80", PN[pl],
+                         k & 1u ? "PING-PONG" : "DIGITAL", k & 2u ? "OCTAVE UP" : "RANDOM", k < 12u ? "" : ", KICK DUCK 100", (int)g[0], (int)g[1], (int)g[2], (int)g[3], (int)own);
+                expect(w, g[0] <= 80 && g[1] <= 80 && g[2] <= 80 && g[3] <= 80 && own > 1 && own < 60);
             }
             /* a delay at rest (a load) takes the other mode at once: the first block runs it, no fade */
             for (k = 0; k < 2u; k++) {
