@@ -85,9 +85,9 @@ static int32_t lmh_px(int32_t u16)                       /* units x 16 (16 an oc
     int32_t v = 0, lo = 1, hi = 127;
     if (u16 <= 0)
         return 0;
-    while (lo <= hi) {                                   /* (the highest LEVEL step at or under the level: the table rises with the step) */
+    while (lo <= hi) {                                   /* (the highest LEVEL step at or under the level: the level rises with the step) */
         const int32_t m = (lo + hi) / 2;
-        if (LEVEL_DB_X10[m] <= dbx10)
+        if (level_db_x10(m) <= dbx10)
             v = m, lo = m + 1;
         else
             hi = m - 1;

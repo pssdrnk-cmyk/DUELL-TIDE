@@ -165,7 +165,7 @@ static uint32_t lfo_idx(void)                          /* the LFO RATE nearest 1
     uint32_t i, best = 0;
     int32_t bd = 1 << 30;
     for (i = 0; i < 128u; i++) {
-        int32_t d = (int32_t)LFO_HZ_X100[i] - 112;
+        int32_t d = (int32_t)lfo_hz_x100(i) - 112;
         d = d < 0 ? -d : d;
         if (d < bd) {
             bd = d;

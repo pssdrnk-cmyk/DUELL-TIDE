@@ -660,7 +660,7 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         break;
     }
     case F_LFOHZ: {
-        uint32_t h = LFO_HZ_X100[v & 127];
+        uint32_t h = lfo_hz_x100((uint32_t)v & 127u);
         if (h < 1000u)
             fmt_fix(val, (int32_t)h, 2);
         else
@@ -683,7 +683,7 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         if (v <= 0) {
             str_cpy(val, "OFF", 6);
         } else {
-            fmt_fix(val, LEVEL_DB_X10[v], 1);
+            fmt_fix(val, level_db_x10(v), 1);
             if (val[0] == '.' || (val[0] == '-' && val[1] == '.')) {   /* unity is the mixer's default, "0.0", not ".0" (a leading zero under 1 dB) */
                 char *d = val + (val[0] == '-');
                 d[3] = 0;

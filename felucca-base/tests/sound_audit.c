@@ -191,10 +191,10 @@ static int au_sync_ok(const ds_sound_t *s, uint32_t n)
     if (au_src_used(s, MS_CYCLE) && !ds_value(s, XWID(X_CYMODE), 0) && !ds_value(s, XWID(X_CYSYNC), 0) && tr + tf >= 1000.0)
         return 0;
     if ((ds_value(s, P_LD_PIT, 0) || ds_value(s, P_LD_FLT, 0) || ds_value(s, P_LD_SHP, 0) || ds_value(s, P_LD_AMP, 0) || ds_value(s, XWID(X_LFO1), 0) ||
-         au_src_used(s, MS_LFO)) && !ds_value(s, P_LSYNC, 0) && LFO_HZ_X100[ds_value(s, P_LRATE, 60) & 127] < 100u)
+         au_src_used(s, MS_LFO)) && !ds_value(s, P_LSYNC, 0) && lfo_hz_x100(ds_value(s, P_LRATE, 60) & 127) < 100u)
         return 0;
     if ((ds_value(s, P_L2PIT, 0) || ds_value(s, P_L2FLT, 0) || ds_value(s, P_L2SHP, 0) || ds_value(s, XWID(X_LFO2), 0) || au_src_used(s, MS_LFO2)) &&
-        !ds_value(s, P_L2SYNC, 0) && LFO_HZ_X100[ds_value(s, P_L2RATE, 60) & 127] < 100u)
+        !ds_value(s, P_L2SYNC, 0) && lfo_hz_x100(ds_value(s, P_L2RATE, 60) & 127) < 100u)
         return 0;
     return 1;
 }
