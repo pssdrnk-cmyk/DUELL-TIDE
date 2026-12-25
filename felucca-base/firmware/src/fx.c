@@ -1543,8 +1543,8 @@ static __attribute__((noinline)) void space_width(uint32_t n)
     g = sw_g;
     a1 = sp ? (g * (4096 + gs)) >> 13 : 4096;
     b1 = sp ? (g * (4096 - gs)) >> 13 : 0;
-    a = sw_a << 8, b = sw_b << 8;                       /* (Q20 while they glide) */
-    da = ((a1 - sw_a) << 8) / (int32_t)n, db = ((b1 - sw_b) << 8) / (int32_t)n;
+    a = sw_a * 256, b = sw_b * 256;                     /* (Q20 while they glide; multiplied, not shifted: a negative value shifted left is undefined in C) */
+    da = ((a1 - sw_a) * 256) / (int32_t)n, db = ((b1 - sw_b) * 256) / (int32_t)n;
     for (i = 0; i < n; i += 8u) {                       /* the energies: every 8th sample (enough for a ~23 ms average) */
         int32_t l = clamp(mix_l[i] + wet[i], -524287, 524287), r = clamp(mix_r[i] + wet[i], -524287, 524287);
         int32_t m = (l + r) >> 8, d = (l - r) >> 8;     /* (4096 at most: 4 of them fit) */
@@ -1675,7 +1675,7 @@ static __attribute__((noinline)) void width_stage(uint32_t n)
     } else if (k == kt) {                                /* steady, wider: the side above the crossover */
         for (i = 0; i < n; i++) {
             s = mix_l[i] - mix_r[i];
-            x = clamp(s, -BM_XMAX, BM_XMAX) << BM_SH;
+            x = clamp(s, -BM_XMAX, BM_XMAX) * (1 << BM_SH);
             BM_STEP;
             d = (int32_t)(((int64_t)(s - low) * k) >> 16);
             mix_l[i] += d;
@@ -1685,7 +1685,7 @@ static __attribute__((noinline)) void width_stage(uint32_t n)
         for (i = 0; i < n; i++) {
             k += clamp(kt - k, -WD_GLIDE, WD_GLIDE);
             s = mix_l[i] - mix_r[i];
-            x = clamp(s, -BM_XMAX, BM_XMAX) << BM_SH;
+            x = clamp(s, -BM_XMAX, BM_XMAX) * (1 << BM_SH);
             BM_STEP;
             d = (int32_t)(((int64_t)(k < 0 ? s : s - low) * k) >> 16);
             mix_l[i] += d;
@@ -2508,7 +2508,7 @@ static __attribute__((noinline)) int32_t mix_ramp(const mixpart_t *m, int32_t pk
     uint32_t n = m->n, pp = m->pp;
     uint32_t on = pacc_on[pp];
     int32_t gl0 = pan_gv[pp] ? pan_g[pp][0] : gl, gr0 = pan_gv[pp] ? pan_g[pp][1] : gr, ni = (int32_t)n, i, xmax = 1;
-    int32_t glq = gl0 << 16, grq = gr0 << 16, dgl = ((gl - gl0) * 65536) / ni, dgr = ((gr - gr0) * 65536) / ni;
+    int32_t glq = gl0 * 65536, grq = gr0 * 65536, dgl = ((gl - gl0) * 65536) / ni, dgr = ((gr - gr0) * 65536) / ni;
     int32_t lq = mx_lv[pp] << 8, dl = ((lvl - mx_lv[pp]) * 256) / ni;
     int32_t cq = mx_sd[pp][0] << 8, dq = mx_sd[pp][1] << 8, rq = mx_sd[pp][2] << 8;
     int32_t dc = ((c - mx_sd[pp][0]) * 256) / ni, dd = ((d - mx_sd[pp][1]) * 256) / ni, dr = ((r - mx_sd[pp][2]) * 256) / ni;
@@ -3126,7 +3126,7 @@ static __attribute__((noinline)) void part_mix(const mixpart_t *m)
             pacc_on[pp] |= (uint8_t)((mx_sd[pp][0] ? 2u : 0u) | (mx_sd[pp][1] ? 4u : 0u) | (mx_sd[pp][2] ? 8u : 0u));   /* (a send ramping down to 0 still has samples to write) */
             pk = mix_ramp(m, pk, gl, gr, lvl, c, d, r);
         } else if (ramp) {
-            int32_t glq = pan_g[pp][0] << 16, grq = pan_g[pp][1] << 16, dgl = ((gl - pan_g[pp][0]) * 65536) / (int32_t)n, dgr = ((gr - pan_g[pp][1]) * 65536) / (int32_t)n;
+            int32_t glq = pan_g[pp][0] * 65536, grq = pan_g[pp][1] * 65536, dgl = ((gl - pan_g[pp][0]) * 65536) / (int32_t)n, dgr = ((gr - pan_g[pp][1]) * 65536) / (int32_t)n;
             for (i = 0; i < n; i++) {
                 int32_t x = (b[i] * LV4(lvl)) >> 10, a = x < 0 ? -x : x;
                 int32_t xs = clamp(x, -xmax, xmax);
