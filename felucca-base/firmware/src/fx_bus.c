@@ -1006,8 +1006,9 @@ static __attribute__((noinline)) void BUS_FN(fx_buses_mod)(uint32_t dmask, uint3
  * voice starts and the event one fades out. RAND: the event is one of the four, centred. OCT+: always UP, with a random pan (+-0.6, equal power).
  * Stereo: the left channel reads the head, the right 10 ms (441 samples) behind it (Haas), the pan scales both; the feedback is the centre read (no comb
  * in the loop). The return goes out as the PING-PONG's: the mid on the wet bus, half the difference in dsd (dly_side_mix: SPREAD).
- * A change of mode crossfades (dlyev.x, ~11.6 ms) between the delay as it ran (the plain path's output, the ping-pong's, without the modulation) and the
- * events: nothing jumps, either way. The generator is a xorshift32 from a fixed seed at each start: the same input and settings, the same render.
+ * A change of mode crossfades (dlyev.x, ~11.6 ms) between the plain delay as it ran (DIGITAL's return or the PING-PONG's, its modulation standing still, a
+ * TIME slide running on) and the events: nothing jumps, either way. DIGITAL <-> PING-PONG goes over the events' plain voice in the same way, two fades, while
+ * the delay sounds (fx.c fx_buses). The generator is a xorshift32 from a fixed seed at each start: the same input and settings, the same render.
  * No lock (a loop of one delay time on a gesture): left out of this first step. Cost: the voices read two taps each; the plain path runs only
  * while the crossfade does. */
 #ifndef DE_FADE                                         /* (this part is included twice, bus A and bus B: the definitions once) */

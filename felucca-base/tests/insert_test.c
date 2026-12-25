@@ -323,7 +323,6 @@ static void test_glide(void)
     }
 }
 
-/* MIX and TYPE on a playing pattern: MIX automation (0 at step 1, 100 % at step 9), a TYPE lock (CRUSH on step 5) */
 /* CHORUS and FLANGER start under a sounding part: a held 220 Hz sine through the whole mix, the largest second difference from the change on, the worst of 8 blocks in a row (the
  * sine's phase decides how loud a step is; its own is 7 to 9). The line starts empty, so the first sample that comes out of the delay used to be a step of the wet share: CHORUS
  * 1356 at RATE 30, DEPTH 64, MIX 100, 1723 at SPREAD and MIX 127, FLANGER 406 */
@@ -405,6 +404,7 @@ static void test_start_click(void)
         ck(k ? "CHORUS starts under a sounding part: its line's input fades in over 128 samples" : "CHORUS starts with the part: its line takes the input at once", ok);
     }
 }
+/* MIX and TYPE on a playing pattern: MIX automation (0 at step 1, 100 % at step 9), a TYPE lock (CRUSH on step 5) */
 static void test_motion(void)
 {
     track_t *t = &trk[0];
