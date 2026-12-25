@@ -955,6 +955,9 @@ static void t_user(void)
         wv_frame(WV_NTF, f, tb_ + f * WV_FS);
     }
     expect("a user table is deterministic (two builds, the same bytes)", !memcmp(ta, tb_, sizeof ta));
+    if (!instr_now())
+        printf("wave: note: no instruction counter on this host (macOS only): a user table's build cost was not measured\n");
+    else
     {   /* the cost of a user table's build is a factory table's order (no recipe maths: the dearest factory tables are 2 M) */
         uint64_t i0 = instr_now(), c;
         for (f = 0; f < WV_F; f++)
