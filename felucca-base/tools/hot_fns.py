@@ -51,7 +51,7 @@ The top 30 (share of mix_block's samples: the mean of the two scenes; size in be
   25 wv_warp            0.9 % (bench  0.5, multis  1.3)     34 B  cum 84.0 %  26912 B  R1
   26 split_buses        0.9 % (bench  0.0, multis  1.7)    846 B  cum 84.9 %  27758 B  -  not in the bench scene
   27 pd_wave            0.8 % (bench  0.0, multis  1.6)    198 B  cum 85.7 %  27956 B  -  not in the bench scene
-  28 osc_sine           0.8 % (bench  0.5, multis  1.2)     40 B  cum 86.5 %  27996 B  R3
+  28 osc_sine (sine_i)  0.8 % (bench  0.5, multis  1.2)     40 B  cum 86.5 %  27996 B  R3
   29 duck_run           0.8 % (bench  1.4, multis  0.2)    418 B  cum 87.3 %  28414 B  R2
   30 trio_render        0.6 % (bench  0.0, multis  1.3)   2612 B  cum 88.0 %  31026 B  -  not in the bench scene
 In the bench scene R1 covers 43 % of those samples, R2 73 %, R3 88 % (M01..M04, M14, M15: 38 / 42 / 51 %: their ANALOG and
@@ -69,7 +69,7 @@ GROUPS = {
     1: ["uf_run", "uf_stage", "uf_lp", "uf_lb", "uf_mix", "fm6_op_run", "fm6_op_fb", "wave_render", "wv_lvl", "wv_warp"],
     2: ["eq_run", "ins_swept", "track_dist", "duck_run", "mix_spread", "track_insert",
         "rev_shim", "dly_mod", "fx_buses_mod"],   # (B15 fx lane: rev_room, block-wise and 110 B larger, moved to range Z, tools/ram_fns_z.py "B15 FX")
-    3: ["fm6_note_compute", "fm6_render", "fm6_carriers", "fm6_note_of", "wv_line", "sine_i", "osc_sine",
+    3: ["fm6_note_compute", "fm6_render", "fm6_carriers", "fm6_note_of", "wv_line", "sine_i",
         "uf_coef", "spread_clear", "mod_voice", "mod_voice_add", "morph_end", "perf_flanger", "perf_drive",
         "fm6_xblock", "fm6_xtune", "fm6_osc_base4"],   # TIDE: the FM6 bridge of a GLIDE (fm6_xfer.c), per note x operator while a crossing runs (unit 2026-11-06: from the flash it spiked the half to 102 %); absent without TIDE
 }

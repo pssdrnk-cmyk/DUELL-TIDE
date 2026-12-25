@@ -1931,15 +1931,10 @@ static void sound_name(const track_t *t, char *b)
 }
 
 /* the same for the footer: "#8 FOLD BASS", "U26 MY BASS" (b holds 20): the sound's number, then its name; a sound with no number: the name alone */
+static char *pl_prefix(char *b, uint32_t p);   /* upreset.c */
 static void sound_label(const track_t *t, char *b)
 {
-    uint32_t p = slot_place(t);
-    b[0] = 0;
-    if (p != PL_NONE) {
-        pl_label(b, p);
-        str_cpy(b + str_len(b), " ", 2);
-    }
-    sound_name(t, b + str_len(b));
+    sound_name(t, pl_prefix(b, slot_place(t)));
 }
 
 /* THE footer (every page, every layer, 202..240 = H_FOOT; the lint's rows: 2 and 19):

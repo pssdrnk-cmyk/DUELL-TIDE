@@ -3,8 +3,8 @@
 /* Fuzz harness: mutated / random project stores (with and without a valid hash, FUN1..FUN8 magics, any length)
  * through proj_import -> project_restore_runtime -> render. run_tests.sh runs it briefly under ASan / UBSan with a
  * fixed seed.   fuzz_proj [ITERATIONS [SEED]]
- * The cloud plan's job A: every valid store carries random extension slots and a random hand-set B edit list per part (PROJ_REV 6), the mutations aim at their
- * bytes too (nx, ne and the pairs), and each iteration also packs the same music as a MULTI record (MU_VER 7), mutates / cuts it and unpacks it. */
+ * The cloud plan's job A: every valid store carries random extension slots and a random hand-set B edit list per part (PROJ_REV 8), the mutations aim at their
+ * bytes too (nx, ne and the pairs), and each iteration also packs the same music as a MULTI record (MU_VER 8), mutates / cuts it and unpacks it. */
 #define EDITOR_TEST_NO_MAIN 1
 #include "editor_test.c"                                /* hostsim, the stubs, RAM flash, reset() */
 static uint32_t rs = 0x2545F491u;

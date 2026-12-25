@@ -491,6 +491,75 @@ int BACKUP_TEST_MAIN(void)
         }
     }
 
+    /* a pair with one record the loader does not take (saved by another firmware version): the other one is in the backup, in either order, and the restore keeps it */
+    {
+        static uint8_t obj[3840], file[3840];
+        static const char *const NM[2] = {"FIRSTONE", "SECONDONE"};
+        uint32_t bad_h, len, crc, n, l[2], off, at;
+        for (bad_h = 0; bad_h < 2u; bad_h++) {
+            uint32_t good = bad_h ^ 1u, ok3;
+            reset();
+            multi_boot(); ps_boot();
+            project_save_as(2, NM[0]);
+            project_save_as(3, NM[1]);
+            n = mu_obj_read(1u);
+            memcpy(obj, mu_buf, n);
+            l[0] = mu_rd16(obj + 4);
+            l[1] = mu_rd16(obj + 6);
+            obj[MU_HDR + (bad_h ? l[0] : 0u)] = 7;
+            ok3 = st_save(OBJ_MULTI0 + 1u, obj, n) == 0;
+            multi_boot();
+            ok3 &= multi_bad(2u + bad_h) && project_used(2u + good);
+            ok3 &= list(14, &len, &crc) == 0 && len == MU_HDR + l[good];
+            for (off = 0; ok3 && off < len; off += 256u) {
+                uint8_t a[8] = {14};
+                at = len - off > 256u ? 256u : len - off;
+                put32(a + 1, off);
+                a[6] = (uint8_t)(at & 127u); a[7] = (uint8_t)(at >> 7);
+                call(ED_BACKUP_GET, a, sizeof a);
+                ok3 &= ed_unpack7(rep + 9, rep_n - 9u, file + off, at) == at;
+            }
+            ok3 &= st_crc32(file, len) == crc;
+            bad += check(bad_h ? "M04 of another version: the backup holds M03 alone (the object as GET reads it, CRC as listed)" :
+                                 "M03 of another version: the backup holds M04 alone (the object as GET reads it, CRC as listed)", ok3);
+            ok3 = st_load(OBJ_MULTI0 + 1u, mu_buf, MU_OBJ_MAX) == (int)n && !memcmp(mu_buf, obj, n);
+            bad += check("  the unit's own object is as it was after LIST and GET", ok3);
+            ok3 = put_all(14, file, len, crc) == 0;
+            multi_boot();
+            ok3 &= project_used(2u + good) && !project_factory(2u + good) && !strcmp(mu_names[2u + good], NM[good]) && project_factory(2u + bad_h) && !multi_bad(2u + bad_h);
+            bad += check("  that backup restored, after a restart: the good multi is back by name, the other slot shows its factory multi", ok3);
+        }
+        reset();
+        multi_boot(); ps_boot();
+        project_save_as(2, NM[0]);
+        project_save_as(3, NM[1]);
+        n = mu_obj_read(1u);
+        memcpy(obj, mu_buf, n);
+        obj[MU_HDR] = 7;
+        obj[MU_HDR + mu_rd16(obj + 4)] = 7;
+        st_save(OBJ_MULTI0 + 1u, obj, n);
+        multi_boot();
+        bad += check("both records of another version: the object lists as length 0", list(14, &len, &crc) == 0 && len == 0);
+    }
+
+    /* a read refused because the song plays writes nothing: a pattern saved while playing waits in RAM */
+    {
+        uint32_t len, crc, e0, rc;
+        reset();
+        multi_boot(); ps_boot();
+        list(0, &len, &crc);
+        song.playing = 1;
+        ps_save_trk(&trk[0], 2, "WAITING");
+        e0 = erases;
+        rc = get(22, 0, 64);
+        bad += check("GET of another pattern object while playing: refused (3), no sector erased, the save still waits", rc == 3u && erases == e0 && ps_pending(0));
+        song.playing = 0;
+        bad += check("  stopped: the same GET answers (0)", get(22, 0, 64) == 0);
+    }
+
+    /* the parameter ranges keep inside the stored record's figures (upreset.c) */
+    bad += check("pt_limits_ok: every engine's parameter ranges fit the worst record the store counts on", pt_limits_ok());
+
     /* the runtime */
     reset();
     trk[1].step[5] = (step_t){{67}, 1, ST_NOTE, 0, 96, 0, 0};   /* (DUELL: part B; FUN11 keeps parts A and B) */

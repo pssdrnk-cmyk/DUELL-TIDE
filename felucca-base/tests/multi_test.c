@@ -5,8 +5,8 @@
  *      OFF, End B rolled on both parts, the fader moved; after a power cycle (RAM gone, flash read again) LOAD (KNOB 2, OCT+)
  *      gives the same parameters, engines, steps, patch, automation, globals, MODE, TARGET, settings, End B (MU_VER 8: the
  *      values it sounded), the fader at A; the writes stay in the multi store's two ranges;
- *   2. sixteen slots, each its own, through a power cycle; rewriting one leaves its pair partner as it was; project_erase
- *      (DUELL 1.1: no ERASE card on the page) brings the factory multi back;
+ *   2. sixteen slots, each its own, through a power cycle; rewriting one leaves its pair partner as it was; an emptied record
+ *      shows the factory multi again (the unit has no ERASE for a multi);
  *   3. a power cut during a slot write leaves both multis of the pair as they were (A/B, the commit record last);
  *   4. MU_VER 8 records: round trips, refused versions and damage, the worst multi;
  *   5. the factory multis; 6. (0.2.12) 0.2.11's six (0.2.13: M01 M02 M07..M10) played from the keys in LAYER, the transport stopped and with PLAY: both parts answer
@@ -70,6 +70,21 @@ static void ck(const char *what, int ok)
 {
     printf("multi: %-104s %s\n", what, ok ? "ok" : "FAIL");
     bad += !ok;
+}
+
+/* slot k's stored record emptied, its partner kept, so a factory slot shows its factory multi again (the unit has no ERASE for a multi:
+ * an empty record is what a new or erased unit and a restored empty object leave); 0 done */
+static int slot_empty(uint32_t k)
+{
+    uint32_t cut, o = k / 2u, len;
+    mu_obj_read(o);
+    len = mu_put_rec(k & 1u, 0, &cut, 0, 0);
+    if (mu_obj_write(o, len))
+        return 1;
+    mu_note(o);
+    if (proj_cur == k)
+        proj_cur = PROJ_NO_SLOT;
+    return 0;
 }
 
 static void power_cycle(void)                        /* the RAM is gone; the flash read again at power-on */
@@ -318,7 +333,7 @@ static void keys_drive(void)
         ck("  PLAY without a key: the stored arrangement plays (patterns; ARP SEQ with TIDE's stand-in), a classic arp stays silent", ok);
         if (k == 8u) {                               /* (the scene leaves: the factory ACID HYPNO is back for the checks below) */
             power_cycle();
-            ck("  (the WHISPER TIDE scene erased: the factory ACID HYPNO is back)", project_erase(MIDX(8u)) == 0 && project_factory(MIDX(8u)) && str_eq(mu_names[MIDX(8u)], MULTI_NAME[MIDX(8u)]));
+            ck("  (the WHISPER TIDE scene emptied: the factory ACID HYPNO is back)", slot_empty(MIDX(8u)) == 0 && project_factory(MIDX(8u)) && str_eq(mu_names[MIDX(8u)], MULTI_NAME[MIDX(8u)]));
         }
     }
     /* U2 B (1.1): the sequenced arrangements of PAD SPLIT, WHISPER TIDE, TINE STRINGS, FINAL REEL, HAZY TENSOR, CELLAR TAPE (M10 M11 M12 M16 M15 M03 since D31). PLAY alone starts the plain-pattern parts; the ARP SEQ
@@ -425,7 +440,7 @@ static void editb_worst_multi(void)
             project_load(13u);
             frames(50);
             ck("  rolled again (no values set by hand): PARAMETER LOCKS CUT again, the automation cut to what fits", rc == 0 && amsg >= 0 && motion.count > 0u && motion.count < MOTION_MAX);
-            ck("  (erased again)", project_erase(13u) == 0 && project_factory(13));
+            ck("  (emptied again)", slot_empty(13u) == 0 && project_factory(13));
 }
 
 /* TIDE 1.0.0-b6: the built-in drone multis M23 AMB DUNEHORN and M24 AMB GROWL: they show, load and preview as the factory multis do and match
@@ -479,7 +494,7 @@ static void drones(void)
         ok &= proj_cur == 0u;
         project_load(1u);
         ok &= proj_cur == 1u;
-        ok &= project_erase(1u) == 0 && project_factory(1u);
+        ok &= slot_empty(1u) == 0 && project_factory(1u);
         ck("  a factory record rebuilt beside a stored partner (M01 factory, M02 saved): both list, preview and load; the partner is untouched", ok);
     }
     for (o = 0; o < MU_NOBJ; o++) {                  /* (the store before: every object of M01..M16) */
@@ -557,13 +572,13 @@ static void drones(void)
     ok = project_save_as(22u, "MINE") == 0 && project_info(22u, nm) && str_eq(nm, "MINE") && !project_factory(22u) && multi_gen() != gen;
     ok &= memcmp(snap + 0xF0000, nor + 0xF0000, 0x2000) != 0 && !memcmp(snap, nor, 0xF0000) && !memcmp(snap + 0xF2000, nor + 0xF2000, sizeof snap - 0xF2000);   /* (M23 is object 11 = OBJ_MULTIX0 + 3: only its A/B pair at 0xF0000 changed) */
     ok &= project_rename(22u, "MINE TOO") == 0 && project_info(22u, nm) && str_eq(nm, "MINE TOO");
-    ok &= project_erase(22u) == 0 && project_factory(22u) && project_info(22u, nm) && str_eq(nm, MULTI_NAME[22]);
-    ck("  b10 U4: SAVE, rename and ERASE work on M23 (a flash slot of its own: only OBJ_MULTIX0 + 3 changes); ERASE brings the factory multi back", ok);
+    ok &= slot_empty(22u) == 0 && project_factory(22u) && project_info(22u, nm) && str_eq(nm, MULTI_NAME[22]);
+    ck("  b10 U4: SAVE and rename work on M23 (a flash slot of its own: only OBJ_MULTIX0 + 3 changes); an emptied record shows the factory multi again", ok);
     memcpy(snap, nor, sizeof snap);
     ok = project_save_as(MU_SLOTS - 1u, "LAST ONE") == 0 && project_info(MU_SLOTS - 1u, nm) && str_eq(nm, "LAST ONE") && !project_factory(MU_SLOTS - 1u);
     ok &= memcmp(snap + 0xF2000, nor + 0xF2000, 0x2000) != 0 && !memcmp(snap, nor, 0xF2000) && !memcmp(snap + 0xF4000, nor + 0xF4000, sizeof snap - 0xF4000);   /* (the last slot, M26 = the end of object 12 = OBJ_MULTIX0 + 4: only 0xF2000..0xF3FFF changed, the room ends at 0xF3FFF) */
-    ok &= project_erase(MU_SLOTS - 1u) == 0 && project_factory(MU_SLOTS - 1u) && project_info(MU_SLOTS - 1u, nm) && str_eq(nm, MULTI_NAME[MU_SLOTS - 1u]);
-    ck("  the last slot (M26) saves into the fifth new object and ERASE brings the factory drone back; nothing is written past 0xF3FFF", ok);
+    ok &= slot_empty(MU_SLOTS - 1u) == 0 && project_factory(MU_SLOTS - 1u) && project_info(MU_SLOTS - 1u, nm) && str_eq(nm, MULTI_NAME[MU_SLOTS - 1u]);
+    ck("  the last slot (M26) saves into the fifth new object and, emptied, shows the factory drone again; nothing is written past 0xF3FFF", ok);
     go_title("MULTIS");
     song.g[G_SLOT] = (int16_t)MU_SLOTS;
     frame();
@@ -576,8 +591,8 @@ static void drones(void)
     ck("  every flash object of M01..M16 reads back unchanged (no format change)", ok);
     ok = project_save_as(3u, "EDITED DRONE") == 0 && project_info(3u, nm) && str_eq(nm, "EDITED DRONE") && !project_factory(3u);
     project_load(3u);
-    ok &= proj_cur == 3u && project_erase(3u) == 0 && project_factory(3u) && project_info(3u, nm) && str_eq(nm, MULTI_NAME[3]);   /* (reel, 2026-11-10: M04 is LATE RHODES) */
-    ck("  an edited drone multi saves into M04 like any other, loads, and ERASE brings the factory M04 back", ok);
+    ok &= proj_cur == 3u && slot_empty(3u) == 0 && project_factory(3u) && project_info(3u, nm) && str_eq(nm, MULTI_NAME[3]);   /* (reel, 2026-11-10: M04 is LATE RHODES) */
+    ck("  an edited drone multi saves into M04 like any other, loads, and emptied shows the factory M04 again", ok);
     proj_cur = 0;
     midi_pc(0, MU_SLOTS - 2u);
     pc_poll();
@@ -606,7 +621,7 @@ static void drones(void)
         ok = proj_cur == MU_SLOTS && project_used(MU_SLOTS) && project_factory(MU_SLOTS) && project_info(MU_SLOTS, nm) && str_eq(nm, "EMPTY") && DF_KEY[df_of(MU_SLOTS)] == 0xFFu;
         ok &= trk[0].eng_req == ENGI_FM6 && trk[1].eng_req == 0u && quiet && project_prev_slot() == 5u;
     }
-    ok &= project_save_as(MU_SLOTS, "NOPE") == 1 && project_erase(MU_SLOTS) == 1 && project_rename(MU_SLOTS, "NOPE") == 1 && project_info(MU_SLOTS, nm) && str_eq(nm, "EMPTY");
+    ok &= project_save_as(MU_SLOTS, "NOPE") == 1 && project_rename(MU_SLOTS, "NOPE") == 1 && project_info(MU_SLOTS, nm) && str_eq(nm, "EMPTY");
     go_title("MULTIS");
     song.g[G_SLOT] = (int16_t)MU_SHOWN;
     frame();
@@ -692,7 +707,7 @@ static void locks_all(void)
             break;
     printf("multi: %u locks saved, %u loaded (%s)\n", was.count, motion.count, msg);
     ck("  it loads with every lock as it was, on its part, step and target", motion.count == was.count && i == was.count);
-    project_erase(4u);
+    slot_empty(4u);
 }
 int main(void)
 {
@@ -907,7 +922,7 @@ int main(void)
                 ok &= g[w].wid == el[pi][w].wid && g[w].val == el[pi][w].val;
         }
         ck("  LOAD M14: both parts' three values come back with End B exactly as saved (the fader at A)", ok && mph[0].fader == 0u);
-        ck("  (M14 erased again: its factory multi is back)", project_erase(13u) == 0 && project_factory(13));
+        ck("  (M14 emptied again: its factory multi is back)", slot_empty(13u) == 0 && project_factory(13));
 
     }
 
@@ -1043,7 +1058,7 @@ int main(void)
     song.g[G_SLOT] = 12;
     frame();
     ck("MULTIS: only LOAD and SAVE are actions (DUELL 1.1: no ERASE card)", act_cols() == 6u);
-    ck("project_erase (no UI in 1.1; the factory multi comes back): ERASED M12", project_erase(11) == 0 && msg_is("ERASED M12"));
+    ck("M12's record emptied (the unit has no ERASE)", slot_empty(11) == 0);
     power_cycle();
     ck("  after a power cycle M12 is its factory multi again (ROBOT FUNK since the reel, 2026-11-10), its partner M11 kept", project_factory(11) &&
        str_eq(mu_names[11], MULTI_NAME[11]) && project_used(10) && str_eq(mu_names[10], "MULTI K"));
@@ -1234,20 +1249,20 @@ int main(void)
         }
         ck("  the reel: the fifteen new multis (all but M02): each part a pattern of at least one note inside its LEN, every stored note a playable one (C1..C8)", ok);
         {   /* M16 STRESS TEST (0.2.23): every effect on: both inserts, SAT, the EQ, the ducker, the three sends; RANDOM delay, SHIM (its record's PITCH BOTH reads UP since 0.2.25); an arp */
-            scene_load(15, "M16_STRESS_TEST");            /* (the scene is stored in slot 16 for this check, erased again below) */
+            scene_load(15, "M16_STRESS_TEST");            /* (the scene is stored in slot 16 for this check, emptied again below) */
             ok = song.g[G_DMODE] == DMD_RAND && song.g[G_RTYPE] == 3 && song.g[G_SHPITCH] == SHP_UP && song.g[G_CDEPTH] > 0 && trk[1].p[P_AMODE] != 0;
             for (pi = 0; pi < NSHOWN; pi++)                /* (0.2.24: the part stages are split between the parts: FLANG + SAT on part 1, EQ + ducker on part 2) */
                 ok &= trk[pi].p[P_CHOR] && trk[pi].p[P_DLY] && trk[pi].p[P_REV] && trk[pi].p[P_VOICE] == V_POLY && trk[pi].p[P_FREED] == 2;
             ok &= trk[0].p[P_ITYPE] != 0 && trk[0].p[P_DIST] != 0 && trk[1].p[P_EQLG] != 0 && trk[1].p[P_DKDEP] != 0;
         }
-        project_erase(15);
+        slot_empty(15);
         ck("  the STRESS TEST scene: the 24 dB filters and three sends on both parts, insert + SAT on part 1, EQ + ducker on part 2, RANDOM delay, SHIM (the record's PITCH BOTH loads as UP, 0.2.25), part 2's arp", ok);
         {   /* b22: WIRED SNAIL's record (its first version) holds the 64 of ANALOG's old filter KEY TRK in the byte that is INT2 now, on both parts */
             static project_t q;
             uint32_t m6 = 0;
             scene_load(15, "M04_WIRED_SNAIL");
             ok = !trk[0].eng_req && !trk[1].eng_req && !trk[0].p[P_E7] && !trk[1].p[P_E7];
-            project_erase(15);
+            slot_empty(15);
             memset(&q, 0, sizeof q);
             q.t[0].p[P_E7] = 64;
             q.t[1].p[P_E7] = -24;
@@ -1261,8 +1276,6 @@ int main(void)
         ck("  b22: ANALOG's old KEY TRK (64) in a multi of before is no OSC 2 interval, nor is its lock; an INT2 of -24 and a lock of 7 stay", ok);
         ui_prefs2 &= (uint8_t)~(PREF_MODE_RECALL >> 16);
         memcpy(before, nor, sizeof nor);
-        ck("project_erase of an unchanged factory slot: ALREADY FACTORY, nothing written (1.1: no ERASE card)", project_erase(0) == 1 && msg_is("ALREADY FACTORY") &&
-           !memcmp(before, nor, sizeof nor));
         song.playing = 0;
         song.g[G_BPM] = 151;
         project_save_as(1, "MY STAB");                /* M02 DUB CHORD overwritten (D31; M04 before, WIRED SNAIL before that) */
@@ -1271,10 +1284,10 @@ int main(void)
            !project_factory(1) && project_factory(0) && project_factory(2) && project_factory(3));
         project_load(1);
         ck("  and loads the saved one (TEMPO 151)", song.g[G_BPM] == 151);
-        ok = project_erase(1) == 0;
+        ok = slot_empty(1) == 0;
         power_cycle();
         project_load(1);
-        ck("project_erase of the overwrite restores DUB CHORD (after a power cycle too); it loads again", ok && project_factory(1) &&
+        ck("the overwrite's record emptied shows DUB CHORD again (after a power cycle too); it loads again", ok && project_factory(1) &&
            str_eq(mu_names[1], MULTI_NAME[1]) && str_eq(ds_name(trk[0].eng_req, trk[0].preset), "BIG STAB") && song.g[G_BPM] != 151);
         n = project_rename(MIDX(18u), "STACK 2");
         power_cycle();
@@ -1718,7 +1731,7 @@ int main(void)
         ck("  a factory slot (M01) holding one is DAMAGED too (audit C01: not its factory multi), a LOAD changes nothing", ok2 && (project_load(0u), 1));
         ok2 = project_save_as(10u, "NEW ONE") == 0 && project_used(10u) && !project_factory(10u) && project_info(10u, nm) && !strcmp(nm, "NEW ONE");
         ck("  a SAVE over the old record replaces it, the multi loads again", ok2);
-        project_erase(10u);
+        slot_empty(10u);
     }
     {   /* MU_VER 8 (ROLL CHAINED storage, 2026-10-29): per part End B as values (an MBV block after its length byte), the NX slots dense
          * without a count, no edit list (the values set by hand are End B's marks), steps in 7 bytes; every other version refused */
@@ -1743,7 +1756,7 @@ int main(void)
             for (i = 0; i < NX; i++)
                 ok3 &= XV(&trk[t], i) == (i == X_FAR ? (t ? 127 : 1) : t ? 100 - 5 * (int)i : 3 * (int)i - 40);
         ck("the extension slots of both parts survive SAVE, a power cycle and LOAD (through XV)", ok3);
-        project_erase(12u);
+        slot_empty(12u);
         /* (b) the record: round trip of the slots and both parts' End B blocks */
         for (t = 0; t < NSHOWN; t++) {
             trk[t].engine = trk[t].eng_req;

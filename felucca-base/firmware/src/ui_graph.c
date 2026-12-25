@@ -100,20 +100,17 @@ static void graph_adsr(const track_t *t, uint16_t c)
 #undef EGY
 }
 
+static int lv_lfo2_page(const page_t *pg);                             /* ui_live.c: the page draws LFO 2 */
+static int32_t lv_lfo_y(const track_t *t, int l2, int32_t x);          /* .. the wave at pixel x of the panel: the picture and the live dot share it */
 static void graph_lfo(const track_t *t, uint16_t c)
 {
-    const page_t *pg = cur_page();
-    int l2 = (pg->id[0] >= P_L2RATE && pg->id[0] <= P_L2FADE) || (pg->id[0] >= P_L2SYNC && pg->id[0] <= P_L2POL) || pg->id[0] == XW_BASE + X_LFO2;   /* DUELL: LFO 2's pages (any of its ids in slot 1) draw LFO 2; LFO 2 DEST too (LFO 1 DEST: LFO 1's) */
-    uint32_t r = l2 ? P_L2RATE : P_LRATE, s = l2 ? P_L2SYNC : P_LSYNC;
+    int l2 = lv_lfo2_page(cur_page());
+    uint32_t s = l2 ? P_L2SYNC : P_LSYNC;
     int32_t x, cy = graph_ht / 2 - 1, a = 38 * graph_ht / 100, py = cy, uni = t->p[s + 2u] != 0;   /* (template 1: the zero line on screen row 65, the picture's) */
-    uint32_t ph = (uint32_t)t->p[r + 2u] << 25;
     int32_t z = uni ? cy + a : cy;                   /* the zero line: POL UNI draws 0..+1 over it */
     cv_rect(PANEL_X0, z, PANEL_W, 1, GR_GUIDE);
     for (x = 0; x < PANEL_W; x++) {                  /* two cycles (the wave of the page's LFO) */
-        int32_t w = lfo_wave_of(t->p[r + 1u], l2 ? t->lfo2.rnd : t->lfo_rnd, ph + (uint32_t)x * (0xFFFFFFFFu / (PANEL_W / 2u))), y;
-        if (t->p[r + 1u] == 4 || t->p[r + 1u] == 6)      /* (S&H, CHAOS STEP: a held value a cycle) */
-            w = (int32_t)((x / 20 * 2654435761u) >> 16) - 32768;
-        y = uni ? z - (w + 32768) * a / 32768 : cy - w * a / 32768;
+        const int32_t y = lv_lfo_y(t, l2, x);
         if (x)
             cv_line_t(PANEL_X0 + x - 1, py, PANEL_X0 + x, y, c, 2);
         py = y;
@@ -1362,11 +1359,22 @@ static uint32_t gf_cut_hz(int32_t idx_q8)            /* CUTOFF_HZ between its en
     int32_t i = clamp(idx_q8, 0, 127 << 8) >> 8, fr = idx_q8 & 255;
     return CUTOFF_HZ[i] + (i < 127 ? (uint32_t)(((int32_t)(CUTOFF_HZ[i + 1] - CUTOFF_HZ[i]) * fr) >> 8) : 0u);
 }
+/* The MULTI FILTER from the knobs, for every picture of it (graph_filt, the live curve of ui_live.c, filter 1 of twin_graph.c): gf_bypass: it is not run. gf_multi: MODE's mix, the two
+ * stages' damping k1 and k2 (voice.c uf_run, UF_K / UF_K24A / UF_K24B), and ACID's diode ladder (voice.c uf_pic) applied to the cutoff *fc; 1: two stages (24 dB) */
+static int gf_bypass(const track_t *t) { return clamp(t->p[P_FREEA], 0, UF_STEPS) >= UF_STEPS && clamp(t->p[P_FREEC], 0, UF_HP) <= 0; }
+static int gf_multi(const track_t *t, int32_t *wl, int32_t *wb, int32_t *wh, int32_t *k1, int32_t *k2, uint32_t *fc)
+{
+    const int32_t md = clamp(t->p[P_FREEC], 0, UF_HP), res = clamp(t->p[P_FREEB], 0, 127);
+    const int s24 = t->p[P_FREED] == 2;
+    *wb = md <= 64 ? md << 4 : ((UF_HP - md) * 65) >> 2, *wl = md < 64 ? 1024 - *wb : 0, *wh = md > 64 ? 1024 - *wb : 0;
+    *k1 = s24 ? UF_K24A : UF_K(t, res);
+    *k2 = UF_K24B(t, res);
+    return uf_pic(t, wl, wb, wh, k1, fc) || s24;
+}
 static void graph_twin(const track_t *t, uint16_t c, uint32_t kind);
 static void graph_filt(const track_t *t, uint16_t c)
 {
     const page_t *pg = cur_page();
-    int s24 = 0, flat = 0;
     {   /* the TWIN FILTER's three pages, and MULTI FILTER while filter 2 runs, draw both filters (graph_twin); with filter 2 OFF the MULTI FILTER page is drawn as ever */
         uint32_t id0 = pg->id[0], kind = id0 == P_TWTYPE ? 1u : id0 == XW_BASE + X_KTRK2 ? 2u : id0 == XW_BASE + X_ROUTE ? 3u : (id0 == P_FREEA || id0 == P_KTRK) && twin_on(t) ? 4u : 0u;
         if (kind) {
@@ -1374,27 +1382,16 @@ static void graph_filt(const track_t *t, uint16_t c)
             return;
         }
     }
-    int32_t wl, wb, wh, k1, k2 = 0, kb, z = 30, px = 0, py = 0;
-    uint32_t fc, i, f = GF_F0;
-    {                                                /* the MULTI FILTER (voice.c uf_run, UF_K / UF_K24A / UF_K24B) */
-        int32_t md = clamp(t->p[P_FREEC], 0, UF_HP), res = clamp(t->p[P_FREEB], 0, 127), cut = clamp(t->p[P_FREEA], 0, UF_STEPS);
-        wb = md <= 64 ? md << 4 : ((UF_HP - md) * 65) >> 2, wl = md < 64 ? 1024 - wb : 0, wh = md > 64 ? 1024 - wb : 0;
-        s24 = t->p[P_FREED] == 2;
-        k1 = s24 ? UF_K24A : UF_K(t, res);
-        k2 = UF_K24B(t, res);
-        kb = -1;
-        fc = gf_cut_hz(40 + 396 * cut);
-        flat = cut >= UF_STEPS && md <= 0;           /* (the bypass: the filter is not run) */
-        if (uf_pic(t, &wl, &wb, &wh, &k1, &fc))            /* (ACID's diode ladder, voice.c) */
-            s24 = 1;
-    }
+    int32_t wl, wb, wh, k1, k2, z = 30, px = 0, py = 0;
+    uint32_t fc = gf_cut_hz(40 + 396 * clamp(t->p[P_FREEA], 0, UF_STEPS)), i, f = GF_F0;
+    const int flat = gf_bypass(t), s24 = gf_multi(t, &wl, &wb, &wh, &k1, &k2, &fc);
     cv_rect(PANEL_X0, z, PANEL_W, 1, T_RAISE);       /* 0 dB */
     if (!flat)
         cv_rect(PANEL_X0 + gf_x(fc << 8), 4, 1, 92, T_RAISE);   /* the cutoff */
     for (i = 0; i < GF_N; i++, f = (uint32_t)(((uint64_t)f * GF_STEP) >> 16)) {
         int32_t db = 0, x = PANEL_X0 + 4 * (int32_t)i, y;
         if (!flat) {
-            db = svf_db10(f, fc, wl, wb, wh, k1, kb < 0 ? k1 : kb);
+            db = svf_db10(f, fc, wl, wb, wh, k1, k1);
             if (s24)
                 db += svf_db10(f, fc, wl, wb, wh, k2, k2);
         }
@@ -1414,7 +1411,7 @@ static void graph_twin(const track_t *t, uint16_t c, uint32_t kind)
     const int on = twin_on(t), comb = t->p[P_TWTYPE] == TT_COMB, link = XV(t, X_LINK) != 0;
     const int bright = kind == 3u ? 2 : (kind == 1u || kind == 2u) && on ? 1 : 0;
     int32_t cut1 = clamp(t->p[P_FREEA], 0, UF_STEPS), cut2 = link ? clamp(cut1 * 256 + TW_OFF_Q8(clamp(t->p[P_CUT2], -TW_OFF_MAX, TW_OFF_MAX)), 0, UF_STEPS * 256) : clamp(t->p[P_CUT2], 0, UF_STEPS) * 256;   /* (cut2 in Q8 dial steps) */
-    int32_t flat1 = cut1 >= UF_STEPS && clamp(t->p[P_FREEC], 0, UF_HP) <= 0, x1 = PANEL_X0 + gf_x(gf_cut_hz(40 + 396 * cut1) << 8), x2 = PANEL_X0 + gf_x(gf_cut_hz(40 + ((396 * cut2) >> 8)) << 8);
+    int32_t flat1 = gf_bypass(t), x1 = PANEL_X0 + gf_x(gf_cut_hz(40 + 396 * cut1) << 8), x2 = PANEL_X0 + gf_x(gf_cut_hz(40 + ((396 * cut2) >> 8)) << 8);
     char cap[40];
     uint32_t pass;
     /* the card is 76 px high (rows 0 .. 75), the caption row 64 .. 74 (graph_cap). The curves: the 0 dB line on row 20 and 1 px a dB (-36 dB on row 56) on the single pages; on the chain page

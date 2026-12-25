@@ -63,8 +63,11 @@ def main(path):
     L += arr("ENV_EXP", "uint16_t", exp_k)
     # LFO 0.05 .. 40 Hz, phase increment per control tick
     hz = [0.05 * (800 ** (v / 127)) for v in range(128)]
-    L += arr("LFO_HZ_X100", "uint32_t", [int(round(h * 100)) for h in hz], 10)
-    L += arr("LFO_INC", "uint32_t", [int(h * CTL / FS * 2 ** 32) for h in hz], 8)
+    inc = [int(h * CTL / FS * 2 ** 32) for h in hz]
+    L += arr("LFO_INC", "uint32_t", inc, 8)
+    # the rate in Hz x 100, for the value texts: LFO_INC turned back (rounded), the same figure for every step as rounding h itself
+    assert all((i * (FS * 100) + (CTL << 31)) // (CTL << 32) == int(round(h * 100)) for i, h in zip(inc, hz))
+    L += [f"static inline uint32_t lfo_hz_x100(uint32_t v) {{ return (uint32_t)(((uint64_t)LFO_INC[v] * {FS * 100}u + {CTL << 31}ull) / {CTL << 32}ull); }}"]
     # filter cutoff 30 Hz .. 16 kHz
     fc = [30.0 * ((16000 / 30) ** (v / 127)) for v in range(128)]
     L += arr("CUTOFF_HZ", "uint16_t", [int(round(f)) for f in fc])
@@ -78,7 +81,8 @@ def main(path):
     # level: 0 = off, else dB = (v - 112) / 2  (112 = 0 dB, 127 = +7.5 dB)
     db = [None] + [(v - 112) / 2 for v in range(1, 128)]
     L += arr("LEVEL_Q12", "uint16_t", [0] + [int(round(4096 * 10 ** (d / 20))) for d in db[1:]])
-    L += arr("LEVEL_DB_X10", "int16_t", [-999] + [int(round(d * 10)) for d in db[1:]])
+    assert all(int(round(db[v] * 10)) == (v - 112) * 5 for v in range(1, 128))
+    L += ["static inline int32_t level_db_x10(int32_t v) { return v ? (v - 112) * 5 : -999; }   /* the level step's dB x 10 (0: OFF) */"]
     # ACID's diode ladder (voice.c acid_coef): Open303's TB_303 coefficient fits (Robin Schmidt, MIT; mystran and kunn) at filter 1's cut index 512 j (j 0..63, 64 = the top again for
     # the interpolation): fx = fc x 0.7071 / FS, fc on the cut law of voice.c (16 kHz at the top, 9.06 octaves down to the bottom), capped at 7 kHz (b22, was 5: a wide open sweep keeps opening; 8 kHz overflows voice.c acid_lad's 16-bit g2);
     # ACID_B0: b0, Q16; ACID_K: the loop gain k, Q10 (16.998792 at fx 0, the diode ladder's 17; 47.3 at 7 kHz)

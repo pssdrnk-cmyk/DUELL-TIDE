@@ -130,20 +130,20 @@ enum { MK_EX, MK_HARD, MK_CONT, MK_FADE, MK_SLOT, MK_STEP };   /* MK_STEP (v2): 
 #define MF_GONE 16384u                                   /* an id with no card (the SLICER's, core.h P_FREEA..D): never moves, in no mode;
                                                           * draws what its tag always drew (lim 1: a continuous one, else a switch),
                                                           * so the streams of stored seeds (a patch's saved End B) stay */
-typedef struct { uint8_t kind; uint16_t flags; int8_t lim; } mtag_t;
+typedef struct { uint8_t kind; int8_t lim; uint16_t flags; } mtag_t;   /* (this order: no holes, 4 B) */
 #define T_EX {MK_EX, 0, 0}
 #define T_HARD {MK_HARD, 0, 0}
 #define T_C {MK_CONT, 0, 0}
-#define T_CL {MK_CONT, MF_LOG, 0}
-#define T_CF(f, l) {MK_CONT, (f), (l)}
+#define T_CL {MK_CONT, 0, MF_LOG}
+#define T_CF(f, l) {MK_CONT, (l), (f)}
 #define T_F {MK_FADE, 0, 0}
-#define T_FN(n) {MK_FADE, MF_NFADE, (n)}
+#define T_FN(n) {MK_FADE, (n), MF_NFADE}
 #define T_SLOT {MK_SLOT, 0, 0}
-#define T_PIT {MK_EX, MF_PIT, 0}
-#define T_NEV {MK_EX, MF_NEVER, 0}
-#define T_GONE(c) {MK_EX, MF_GONE, (c)}
-#define T_ARPS {MK_HARD, MF_ARP, 0}
-#define T_W(f, l) {MK_CONT, MF_WONLY | (f), (l)}                /* WILD only, continuous */
+#define T_PIT {MK_EX, 0, MF_PIT}
+#define T_NEV {MK_EX, 0, MF_NEVER}
+#define T_GONE(c) {MK_EX, (c), MF_GONE}
+#define T_ARPS {MK_HARD, 0, MF_ARP}
+#define T_W(f, l) {MK_CONT, (l), MF_WONLY | (f)}                /* WILD only, continuous */
 #define MORPH_SEND_CEIL 114                              /* sends: a roll never above 90 % (a send cannot drown the sound) */
 
 /* v2 roll configuration (SPEC 3.5): the bits a roll is made with, kept with the end (saved with a patch). mrc is the one the

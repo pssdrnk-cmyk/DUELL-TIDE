@@ -80,27 +80,55 @@ static void ed_bk_pack(const uint8_t *p, uint32_t n)
         p += k; n -= k;
     }
 }
-/* a MUL1 object: the shape multi.c mu_obj_read demands, and each stored record at least a header the loader takes (version, parts, name) */
-static int ed_bk_mul_ok(const uint8_t *b, uint32_t len)
+/* a stored multi record of l bytes: at least a header the loader takes (version, parts, name) */
+static int ed_bk_rec_ok(const uint8_t *r, uint32_t l)
 {
-    uint32_t magic, l[2], h, at = MU_HDR, i;
+    uint32_t i;
+    if (l < MU_G_AT || r[0] != MU_VER || r[1] != P_COUNT)
+        return 0;
+    for (i = 0; i < PROJ_NAME_LEN; i++)
+        if (r[MU_NAME_AT + i] && (r[MU_NAME_AT + i] < 32u || r[MU_NAME_AT + i] > 126u))
+            return 0;
+    return 1;
+}
+/* a MUL1 object: the shape multi.c mu_obj_read demands */
+static int ed_bk_mul_shape(const uint8_t *b, uint32_t len)
+{
+    uint32_t magic, l[2];
     if (len < MU_HDR || len > MU_OBJ_MAX)
         return 0;
     memcpy(&magic, b, 4);
     l[0] = mu_rd16(b + 4);
     l[1] = mu_rd16(b + 6);
-    if (magic != MU_MAGIC || l[0] > MU_REC_MAX || l[1] > MU_REC_MAX || MU_HDR + l[0] + l[1] != len)
+    return magic == MU_MAGIC && l[0] <= MU_REC_MAX && l[1] <= MU_REC_MAX && MU_HDR + l[0] + l[1] == len;
+}
+/* .. and each stored record one the loader takes: what a restore may write */
+static int ed_bk_mul_ok(const uint8_t *b, uint32_t len)
+{
+    uint32_t l, h, at = MU_HDR;
+    if (!ed_bk_mul_shape(b, len))
         return 0;
-    for (h = 0; h < 2u; at += l[h++]) {
-        if (!l[h])
-            continue;
-        if (l[h] < MU_G_AT || b[at] != MU_VER || b[at + 1] != P_COUNT)
+    for (h = 0; h < 2u; h++, at += l) {
+        l = mu_rd16(b + 4 + 2u * h);
+        if (l && !ed_bk_rec_ok(b + at, l))
             return 0;
-        for (i = 0; i < PROJ_NAME_LEN; i++)
-            if (b[at + MU_NAME_AT + i] && (b[at + MU_NAME_AT + i] < 32u || b[at + MU_NAME_AT + i] > 126u))
-                return 0;
     }
     return 1;
+}
+/* a MUL1 object of the right shape with the records the loader does not take left out (length 0, the other moved up), in place; its length.
+ * A backup holds the multi that loads even when its pair partner is another firmware version's */
+static uint32_t ed_bk_mul_trim(uint8_t *b)
+{
+    uint32_t l, h, at = MU_HDR, to = MU_HDR;
+    for (h = 0; h < 2u; h++, at += l) {
+        l = mu_rd16(b + 4 + 2u * h);
+        if (l && ed_bk_rec_ok(b + at, l)) {
+            mu_move(b + to, b + at, l);
+            to += l;
+        } else
+            b[4 + 2u * h] = b[5 + 2u * h] = 0;
+    }
+    return to;
 }
 static int ed_bk_mul_empty(const uint8_t *b) { return !mu_rd16(b + 4) && !mu_rd16(b + 6); }
 /* a PTS3 object (patslot.c): ps_obj_ok, the shape and every record (ranges, printable names, steps) */
@@ -133,11 +161,14 @@ static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
         n = h.len;
         p = st_buf;                                 /* (st_current left the payload there) */
 #else
-        n = mu_ram_len[o];
-        p = mu_ram[o];
+        memcpy(st_buf, mu_ram[o], n = mu_ram_len[o]);
+        p = st_buf;                                 /* (a copy: the trim below must not change the store) */
 #endif
-        if (!ed_bk_mul_ok(p, n) || ed_bk_mul_empty(p))
-            return ED_BK_RAW;                       /* (none, torn, damaged or both multis empty: length 0, as mu_obj_read reads it) */
+        if (!ed_bk_mul_shape(p, n))
+            return ED_BK_RAW;                       /* (none, torn or damaged: length 0, as mu_obj_read reads it) */
+        n = ed_bk_mul_trim(st_buf);
+        if (ed_bk_mul_empty(p))
+            return ED_BK_RAW;                       /* (no multi that loads: length 0) */
         *len = n;
         return p;
     }
@@ -357,7 +388,7 @@ static int ed_backup_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
         uint32_t len = 0, off = n >= 6u ? ed_bk_r32(a + 1) : 0u;
         int isp = n && ED_BK_ISP(a[0]);
         uint32_t count = n == (isp ? 9u : 8u) ? (uint32_t)a[6] | (uint32_t)a[7] << 7 : 0u;
-        const uint8_t *p = !n ? 0 : isp ? (n == 9u && ed_bk_pslot(a[0], a[8]) < UP_SLOTS ? ed_bk_patch(ed_bk_pslot(a[0], a[8]), &len) : 0) : ed_bk_object(a[0], &len);
+        const uint8_t *p = !n || transport_busy() ? 0 : isp ? (n == 9u && ed_bk_pslot(a[0], a[8]) < UP_SLOTS ? ed_bk_patch(ed_bk_pslot(a[0], a[8]), &len) : 0) : ed_bk_object(a[0], &len);
         uint32_t rc = (!ed_bk_valid || ed_bk_usb != usb.resets || (n && !a[0] && ed_bk_gen != proj_wire_gen)) ? 5u : transport_busy() ? 3u :
             n != (isp ? 9u : 8u) || a[5] > 15u || !p || !count || count > 256u || off > len || count > len - off ? 1u : 0u;
         ed_b(n ? a[0] : 127u); ed_b(rc); ed_bk_u32(off); ed_b(rc ? 0u : count & 127u); ed_b(rc ? 0u : count >> 7);

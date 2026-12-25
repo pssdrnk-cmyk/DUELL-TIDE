@@ -1059,7 +1059,8 @@ static int seq_is_empty(const track_t *t)
  * takes the copy too (UNDO_MOT: the undo puts the track's motion back, the sound and the steps stay; motion_undo_take).
  * A sound load keeps the track's motion on the parameters every engine has (load_end, motion.c motion_sound_loaded);
  * a pattern load drops it all (the steps it was on are gone) */
-enum { UNDO_SOUND = 1, UNDO_PAT = 2, UNDO_MOT = 4, UNDO_ENG = 8 /* (with UNDO_SOUND: an engine change, no sound load: no PERFORM fade, no pending place) */ };
+enum { UNDO_SOUND = 1, UNDO_PAT = 2, UNDO_MOT = 4, UNDO_ENG = 8 /* (with UNDO_SOUND: an engine change, no sound load: no PERFORM fade, no pending place) */,
+       UNDO_NOFAR = 16 /* (every load since the copy left DISTANCE alone, a pattern's or one with pc_far: so does the undo) */ };
 static struct {
     uint8_t trk;                 /* track + 1, 0 = nothing to undo */
     uint8_t keep;                /* the track is as the last load left it (undo.after): a next load keeps the copy */
@@ -1067,7 +1068,7 @@ static struct {
     uint8_t eng, preset, user, patn;
     uint8_t fm6_slot;            /* the track's FM6 patch and its SLOT (eng_fm6.c): an edited or a project's */
     uint8_t fm6[FP_SIZE + 1u];   /* patch is the track's own, not a factory one */
-    int16_t p[P_COUNT];
+    int16_t p[EXT_P_LEN];        /* the ids and the extension slots (ext.h) */
     step_t step[NSTEP];
     motion_store_t motion_backup; /* one track only, swaps with the shared event pool on undo */
     uint32_t after;              /* track_sig right after the last load */
@@ -1087,6 +1088,8 @@ static uint8_t pat_last[NTRK];   /* that pattern's list index + 1, 0 = none */
  * it then: an edit since shows the letter with a mark */
 static uint8_t pat_from[NTRK];
 static uint32_t pat_from_h[NTRK];
+static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
+                                                      * put back after it: load_end rolls End B from the part's values, End B would be left at 0 */
 static uint8_t load_from;        /* a sound load (the outer one): the engine before it (load_end) */
 static uint8_t load_mo;          /* .. the track's motion paused while the sound changes: bit 0 set, bit 1 it was ON */
 
@@ -1098,10 +1101,10 @@ static uint32_t fnv(uint32_t h, const void *p, uint32_t n)
     return h;
 }
 static uint32_t steps_sig(const track_t *t) { return fnv(2166136261u, t->step, sizeof t->step); }
-static uint32_t track_sig(const track_t *t)      /* the sound (an FM6 track's patch too), the steps */
+static uint32_t track_sig(const track_t *t)      /* the sound (its extension slots and an FM6 track's patch too), the steps */
 {
     uint8_t id[3] = {t->eng_req, t->preset, t->user};
-    uint32_t h = fnv(fnv(steps_sig(t), t->p, P_COUNT * sizeof t->p[0]), id, 3), k = trk_index(t);
+    uint32_t h = fnv(fnv(steps_sig(t), t->p, sizeof t->p), id, 3), k = trk_index(t);
     h = fnv(h, fm6_patch[k], sizeof fm6_patch[k]); /* (a patch the editor sent between two loads) */
     for (uint32_t j = 0; j < motion.count; j++)
         if (MOTION_TRK(&motion.event[j]) == k) h = fnv(h, &motion.event[j], sizeof motion.event[j]);
@@ -1152,12 +1155,14 @@ static void load_begin(track_t *t, uint32_t what)
         perf_fade_begin(0);                       /* (PERF LEAVE FADE: a sound load takes PERFORM's SPACE and KILL back to neutral; not an engine change) */
     }
     what &= (uint32_t)~UNDO_ENG;
+    if (pc_far || !(what & UNDO_SOUND))
+        what |= UNDO_NOFAR;
     if (undo_depth++)
         return;
     TIDE_ROLL_STALE();                            /* a load is the newest edit */
     motion_restore(t);
     if (undo.keep && undo.trk == i + 1u && !(undo.what & UNDO_MOT) && track_sig(t) == undo.after) {
-        undo.what |= (uint8_t)what;               /* browsing on: the copy from before the first load stays */
+        undo.what = (uint8_t)(((undo.what | what) & ~UNDO_NOFAR) | (undo.what & what));   /* browsing on: the copy from before the first load stays */
         load_motion_hold(t, what);
         return;
     }
@@ -1441,8 +1446,8 @@ static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_k
 static void ds_seq_back(track_t *t);              /* (upreset.c: a patch's lent sequencer pattern back) */
 
 /* What the loads changed (undo.what) and the copy change places, so again = the loads again.
- * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset and its parameters (not param_kept); the pattern: the steps and LEN
- * DIV SWING GATE. The mix (LEVEL PAN MUTE) stays: no load changes it */
+ * SAVE held is SAVE OVER (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept) and its
+ * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE. The mix (LEVEL PAN MUTE) stays: no load changes it */
 static const uint8_t *up_ldv(uint32_t k, uint8_t *bv);   /* (upreset.c) */
 static void up_ldv_rec(const track_t *t, uint8_t *bv);
 static __attribute__((noinline)) void undo_swap(void)
@@ -1457,15 +1462,21 @@ static __attribute__((noinline)) void undo_swap(void)
     t = &trk[(undo.trk - 1u) % NTRK];
     motion_restore(t);
     motion_store_t current_motion;
+    uint8_t mo = undo.motion_backup.on;
     motion_snapshot_track(t, &current_motion);
+    undo.motion_backup.on = 0;                    /* the locks go in with the interrupts on (the check of 128 takes long: motion_valid) and switched off:
+                                                   * the audio ISR must not play one on the values that go */
     if (motion_replace_track(t, &undo.motion_backup) != 0) {
+        undo.motion_backup.on = mo;
         ui_message("PARAMETER LOCKS FULL");
         return;
     }
     undo.motion_backup = current_motion;
     fm1_irq_off();                                /* the audio ISR must not see half a sound */
-    if (undo.what & UNDO_SOUND) {
+    if (undo.what & UNDO_SOUND) {                 /* (as a load does it: load_begin, preset_load) */
         uint8_t e = t->eng_req, pr = t->preset, u = t->user, *from = &fac_from[trk_index(t) % NSHOWN], ff = *from;
+        bd_dl_ok = 0;
+        panic_keep |= (uint8_t)(1u << trk_index(t));
         panic_req |= (uint8_t)(1u << trk_index(t));
         t->eng_req = undo.eng;
         t->preset = undo.preset;
@@ -1475,13 +1486,14 @@ static __attribute__((noinline)) void undo_swap(void)
         undo.user = u;
         *from = undo.fac;
         undo.fac = ff;
-        for (i = 0; i < P_COUNT; i++)
-            if (!param_kept_on(t, i)) {
+        for (i = 0; i < EXT_P_LEN; i++)                 /* (the extension slots too) */
+            if (!param_kept_on(t, i) && !(i == XWID(X_FAR) && (undo.what & UNDO_NOFAR))) {
                 int16_t v = t->p[i];
                 t->p[i] = undo.p[i];
                 undo.p[i] = v;
             }
         duck_set_part(trk_index(t));                    /* (DUCK SRC PART on one part only, params.c) */
+        lchaos_reset(t);
     }
     if (undo.what & UNDO_PAT) {
         uint32_t ps = pat_sig[trk_index(t)];
@@ -1507,6 +1519,8 @@ static __attribute__((noinline)) void undo_swap(void)
             undo.step[i] = s;
         }
     }
+    motion_rebase(t);                             /* (playing: a lock's step ends on the values that came back) */
+    motion.on |= mo;                              /* (.. and the locks that came back play) */
     fm1_irq_on();
     if (undo.what & UNDO_SOUND) {                 /* FM6: the track's patch as it was (edited, a project's, a
                                                    * converted DIGITAL sound), not a factory one */
@@ -1760,8 +1774,6 @@ static void ds_keys(track_t *t, const ds_sound_t *s, const int16_t *ov)   /* ov:
  * (not the steps, not param_kept: the mixer LEVEL stays; but the factory sound's TRIM, its loudness, and its arp: ds_arp) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei);
 static void apply_preset_to(track_t *t, uint32_t pi) { preset_load(t, pi, NENGINES); }
-static uint8_t pc_far;                               /* 1 while pc_recall loads a factory sound: the part's DISTANCE stays (no factory sound has one). It stays through the load, it is not
-                                                      * put back after it: load_end rolls End B from the part's values, End B would be left at 0 */
 /* ei < NENGINES: the part changes to that engine first (init_engine_of). The values are written with the audio IRQ off, as
  * up_load does: the ISR sees the sound before or the new one, never the defaults half way (a PC from the box while it plays) */
 static void preset_load(track_t *t, uint32_t pi, uint32_t ei)
@@ -2225,6 +2237,7 @@ static void pc_recall(uint32_t pi, uint32_t prog, uint32_t bank)
                 if (duck_param(i))
                     trk[pi].p[i] = dk[i];
             fm1_irq_on();
+            load_extend(&trk[pi]);                   /* (part of that load: the next one in a row keeps the undo copy from before it) */
             if (!fac)
                 sound_label(TSEL, b);
         } else {                                     /* (an empty USER place: "U26 EMPTY", the sound stays) */

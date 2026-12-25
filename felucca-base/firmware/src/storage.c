@@ -23,7 +23,7 @@
  * MULTI store M01..M08 0x97000..0x9EFFF (OBJ_PROJECT0..3, Felucca's project slots, are reserved: below), the
  * user sample region 0xA0000..0xC7FFF (160 KiB; there is no sample engine, so only what the stores below take is written; old
  * sample data may still lie in the rest): the USER WAVETABLES (wtab.c, OBJ_WTAB0..2, three A/B pairs) take the first 24 KiB of it,
- * 0xA0000..0xA5FFF (USR1 0xA0000/0xA1000, USR2 0xA2000/0xA3000, USR3 0xA4000/0xA5000); the PATCH store's chunks 6..15 (OBJ_PATCHX0..9, ids 33..42, ten A/B pairs) take the next 80 KiB, 0xA6000..0xB9FFF; PT_VER 3 has 6 records a chunk and 22 chunks: chunks 16..21 = OBJ_PATCHX0+10..15 (ids 43..48, six more pairs) 0xBA000..0xC5FFF; 0xC6000..0xC7FFF (8 KiB, one pair) is OBJ_VELO, id 49, the velocity calibration (VELO_STUDY, up to 128 bytes: project.c velo_cal_load / velo_cal_save). Every one of these is inside FL_STORE_OK (fm1_flash.h: FL_DATA 0x97000..0xE0000)), DUELL's PATCH store (upreset.c, OBJ_PATCH0..5: six A/B pairs, below) 0xC8000..0xCDFFF (chunks 0..2),
+ * 0xA0000..0xA5FFF (USR1 0xA0000/0xA1000, USR2 0xA2000/0xA3000, USR3 0xA4000/0xA5000); the PATCH store's chunks 6..15 (OBJ_PATCHX0..9, ids 33..42, ten A/B pairs) take the next 80 KiB, 0xA6000..0xB9FFF; chunks 16..20 = OBJ_PATCHX0+10..14 (ids 43..47) at 0xBA000..0xC3FFF, 6 records a chunk; the pair after them (id 48, 0xC4000..0xC5FFF) is no chunk now (chunk 21 is object 55, below); 0xC6000..0xC7FFF (8 KiB, one pair) is OBJ_VELO, id 49, the velocity calibration (VELO_STUDY, up to 128 bytes: project.c velo_cal_load / velo_cal_save). Every one of these is inside FL_STORE_OK (fm1_flash.h: FL_DATA 0x97000..0xE0000)), DUELL's PATCH store (upreset.c, OBJ_PATCH0..5: six A/B pairs, below) 0xC8000..0xCDFFF (chunks 0..2),
  * the MULTI store M09..M16 0xCE000..0xD5FFF (the end of USR3's stride), DUELL's pattern slots 0xD6000..0xDBFFF (below); the user
  * preset banks of Felucca (OBJ_UPRESET0/1, 0xDC000..0xDFFFF: the PATCH store's chunks 3 and 4) and the user
  * presets' FM6 patches (OBJ_UPFM6, copy A 0x9F000, copy B 0xFE000: the PATCH store's chunk 5)
@@ -49,7 +49,7 @@
  * Objects OBJ_MULTIX0..+4 (ids 50..54, M17..M26) at 0xEA000..0xF3FFF, the first ten sectors of the stock firmware's USR region.
  * Objects OBJ_PATCHY0..+3 (ids 55..58) = the PATCH store's chunks 21..24 at 0xF4000..0xFBFFF, the rest of that region, up to the
  * settings (0xFC000). A stock unit's own data there fails the commit record and reads as no chunk.
- * The factory multis M01..M10 (multi.c, build/gen/duell_multis.h) are ROM, not flash: an empty record shows them, a stored one wins. */
+ * The factory multis M01..M27 (multi.c, build/gen/duell_multis.h) are ROM, not flash: an empty record shows them, a stored one wins. */
 #define OBJ_FM6VB 32u                          /* the voice bank's commit records (fm6_vbank.c; not an st_load object: OBJ_RETIRED, so
                                                 * st_head / st_save / st_wipe refuse it, and no object here takes its sectors) */
 enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK = OBJ_UPRESET0 + 2, OBJ_UPFM6,
@@ -57,7 +57,7 @@ enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK 
        OBJ_PATCH0 = OBJ_MULTI0 + 8,                                 /* DUELL: the MULTI store (project.c), 8 objects; the PATCH store (upreset.c), */
        OBJ_WTAB0 = OBJ_PATCH0 + 6,                                  /* .. 6 objects; the user wavetables (wtab.c), 3 objects */
        OBJ_PATCHX0 = OBJ_FM6VB + 1,                                 /* the PATCH store's chunks 6..15 (upreset.c), 10 objects, ids 33..42: id 32 is skipped */
-       OBJ_VELO = OBJ_PATCHX0 + 16,                                 /* chunks 6..21 = OBJ_PATCHX0..15 (ids 33..48), six more at 0xBA000..0xC5FFF; id 49: the velocity calibration, 0xC6000 / 0xC7000 */
+       OBJ_VELO = OBJ_PATCHX0 + 16,                                 /* chunks 6..20 = OBJ_PATCHX0..14 (ids 33..47); id 48 (OBJ_PATCHX0 + 15) stays out; id 49: the velocity calibration, 0xC6000 / 0xC7000 */
        OBJ_MULTIX0 = OBJ_VELO + 1,                                  /* M17..M26, objects 50..54 (multi.c), 0xEA000..0xF3FFF (fm1_flash.h FL_MULTI_C); ids after everything else, so no commit record of another object changes */
        OBJ_PATCHY0 = OBJ_MULTIX0 + 5,                               /* the PATCH store's chunks 21..24 (upreset.c pt_obj), objects 55..58, 0xF4000..0xFBFFF */
        OBJ_COUNT = OBJ_PATCHY0 + 4 };
@@ -100,7 +100,7 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return 0xFC000u + copy * ST_SECTOR;
     if (obj >= OBJ_MULTIX0)                              /* M17..M26: 0xEA000..0xF3FFF; OBJ_PATCHY0..+3 right after them, 0xF4000..0xFBFFF */
         return 0xEA000u + (obj - OBJ_MULTIX0) * 2u * ST_SECTOR + copy * ST_SECTOR;
-    if (obj >= OBJ_PATCHX0)                              /* the PATCH store's chunks 6..15: 0xA6000..0xB9FFF (the sample region); ids 43..48: chunks 16..21, 0xBA000..0xC5FFF; OBJ_VELO (49): 0xC6000 */
+    if (obj >= OBJ_PATCHX0)                              /* the PATCH store's chunks 6..15: 0xA6000..0xB9FFF (the sample region); ids 43..47: chunks 16..20, 0xBA000..0xC3FFF; id 48 (0xC4000) no chunk; OBJ_VELO (49): 0xC6000 */
         return 0xA6000u + (obj - OBJ_PATCHX0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_WTAB0)                                /* the user wavetables USR1..USR3: 0xA0000..0xA5FFF (the sample region) */
         return 0xA0000u + (obj - OBJ_WTAB0) * 2u * ST_SECTOR + copy * ST_SECTOR;
