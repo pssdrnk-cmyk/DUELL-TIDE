@@ -1335,10 +1335,10 @@ static int up_load(uint32_t k)
     r = up_rec(k);
     up_values(r, v);
     load_begin(t, UNDO_SOUND);                          /* (ui.c: the copy for the undo) */
-    panic_keep |= (uint8_t)(1u << song.sel);            /* (a patch load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; before panic_req: the ISR takes both together) */
-    panic_req |= (uint8_t)(1u << song.sel);
     {
         fm1_irq_off();                                  /* the audio ISR must not see half a sound */
+        panic_keep |= (uint8_t)(1u << song.sel);        /* (a patch load: ARP KEEPS RUNNING may keep the arp's note list, seq.c; the ISR takes both together, so both are set with it off) */
+        panic_req |= (uint8_t)(1u << song.sel);
         t->eng_req = r->engine;
         for (i = 0; i < P_COUNT; i++)
             if (!param_kept_on(t, i))                   /* (P_TRIM comes with the patch, as a factory sound's does; the MIXER LEVEL stays, with the rest of the mix) */

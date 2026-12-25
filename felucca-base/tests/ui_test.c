@@ -9881,6 +9881,46 @@ static int test_load_undo(void)
     }
     bad += check("..SRC (18 entries): one place a detent", (uint32_t)t->p[P_M1SRC] == b + 4u);
     ui_prefs &= ~(uint32_t)PREF_ACCEL;
+    /* a factory sound taken to another engine with ENGINE keeps its number and name (fac_from): the undo of an operator edit (a) and of KEEP (b)
+     * leaves them, whatever the other part loaded last */
+    for (a = 0; a < 4u; a++) {
+        char was[24], now[24], *say = a < 2u ? "OPERATOR" : "KEEP";
+        ui_power_on();
+        for (b = a & 1u; b < 2u; b--) {           /* (with part 2: the same there first, another sound) */
+            song.sel = (uint8_t)b;
+            init_engine_of(TSEL, 0);
+            preset_load(TSEL, b ? 3u : 1u, NENGINES);
+            set_engine_of(TSEL, ENGI_FM6);
+            TSEL->engine = TSEL->eng_req;
+        }
+        if (a & 1u) {                             /* (.. which loads the next one last) */
+            song.sel = 1;
+            preset_load(TSEL, 0, NENGINES);
+            song.sel = 0;
+        }
+        t = &trk[0];
+        frames(64);
+        sound_label(t, was);
+        if (a < 2u)
+            fop_write(0, fm6_patch[0][0] ^ 1u);
+        else {
+            morph_do(MQ_FADER, 1u, 64u);
+            frame();
+            (void)tide_tl_keep(t, 0, 16);
+            bad += check("KEEP: the sound at the fader kept", msg_is("SOUND KEPT"));
+        }
+        frames(400);
+        btn_down(B_OCTDN);
+        frame();
+        turn(EN_PRESET, -1);
+        btn_up(B_OCTDN);
+        frame();
+        sound_label(t, now);
+        if (!str_eq(was, now))
+            printf("    undo of %s%s: the footer said %s, now %s\n", say, a & 1u ? ", part 2 loaded a sound" : "", was, now);
+        bad += check(a < 2u ? "undo of an FM6 operator edit: the factory sound's number and name stay" : "undo of KEEP: the factory sound's number and name stay",
+                     was[0] == '#' && str_eq(was, now) && msg_is("UNDO/REDO T1"));
+    }
     return bad;
 }
 

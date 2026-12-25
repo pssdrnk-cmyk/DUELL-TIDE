@@ -73,6 +73,7 @@ if (!ONLY) await spacing();
 if (!ONLY || ONLY === "structure") await structure();
 if (!ONLY || ONLY === "lists") await lists();
 if (!ONLY || ONLY === "linked") await linked();
+if (!ONLY || ONLY === "follow") await follow();
 {   // the browse places as the unit numbers them (I06): the 128 slots, the last four USER (null), then the factory sounds those displace and the ones past the bank's 128 (read-only places)
   const B = L.BROWSE, u = B.slice(124, 128), n = L.ENG.reduce((k, e) => k + e.sounds.length, 0);
   ok(L.SLOTS === 192 && L.SLOTS === B.length && u.length === 4 && u.every((x) => x === null) && B.filter((x) => x === null).length === 4 && B.length > 128 + 4 && B[128] && B[123] && B[128] !== B[124], "layout: BROWSE has the USER slots U1-U4 at 124..127 and the displaced and extra factory sounds after them (b12: every place a slot; 178 since b18)");
@@ -519,5 +520,131 @@ async function linked() {
     const t = JSON.parse(await E(`(async () => { const r = {}; for (const tab of ['envelope', 'lfo', 'filter']) { window.__app.setPartTab(0, tab); await new Promise((x) => setTimeout(x, 250)); r[tab] = [...window.__app.cols[0].body.querySelectorAll('section.card')].filter((x) => !x.hidden).map((x) => x.querySelector('h3 .ttl')?.textContent); } return JSON.stringify(r); })()`));
     ok(t.envelope.join() === "AMP ENV,FILTER ENV,CYCLE ENV" && t.lfo.join() === "LFO 1,LFO 2" && t.filter.join().startsWith("MULTI FILTER,TWIN FILTER"), `linked / ${n}: cards ENV ${t.envelope.join(" > ")} | LFO ${t.lfo.join(" > ")}`);
   }
+  await c.close(); server.close();
+}
+
+// ---- the editor follows the unit
+// the knob marks are the unit's (ui_draw.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
+// the unit's MODE (which the editor cannot read) is not drawn
+async function follow() {
+  const { launch, CHROME } = await import("./cdp.mjs");
+  if (!CHROME) { console.log("SKIP follow: no Chrome found"); return; }
+  const http = await import("node:http"), { readFile } = await import("node:fs/promises"), { extname, normalize } = await import("node:path");
+  const MIME = { ".js": "text/javascript", ".json": "application/json", ".html": "text/html", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+  const server = http.createServer(async (req, res) => { try { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html"; const f = normalize(join(HERE, p)); if (!f.startsWith(HERE)) throw 0; const b = await readFile(f); res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); } });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const c = await launch(), E = (x) => c.eval(x);
+  await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 940);
+  await c.until("window.__app && window.__app.unit && window.__app.mock"); await c.sleep(500);
+  const U = async (x) => { await E(`(async () => { const u = window.__app.unit; ${x}; await u.idle(); window.__app.refresh(); return true; })()`); await c.sleep(250); };
+  // before the first press in the page the header's marker shows the unit's selected part; PATTERNS and PATCHES act on the same one, at a connect and when the unit selects the other
+  const marker = () => E(`document.querySelector('#markers .pm.act')?.dataset.part ?? ''`);
+  const recall = () => E(`[...document.querySelectorAll('.col.glob button')].find((b) => b.textContent === 'Recall into part' && !b.disabled)?.title ?? ''`);
+  await E(`window.__app.setView('global'); window.__app.setGlobalTab('patterns'); true`); await c.sleep(1200);
+  await E(`window.__app.mock.deviceSelect(1); true`); await c.sleep(700);
+  ok(await marker() === "1" && /PART 2/.test(await recall()), `PATTERNS: no press yet, the unit selects PART 2: Recall acts on the marker's part (marker PART ${+(await marker()) + 1}, ${await recall()})`);
+  await E(`(async () => { const P = (await import('./mockunit.js')).MockUnit.prototype, req = P.request; P.request = function (...a) { if (!this.sel2) { this.sel2 = true; this.selected = 1; } return req.apply(this, a); }; window.__app.target = 0; document.getElementById('disconnect').click(); document.getElementById('connect').click(); window.__req = () => { P.request = req; }; return true; })()`);
+  await c.until("window.__app.unit && window.__app.mock.sel2"); await c.sleep(800);
+  ok(await marker() === "1" && await E("window.__app.target") === 1, `connect: a unit with PART 2 selected, the target is the marker's part (marker PART ${+(await marker()) + 1}, target PART ${await E("window.__app.target") + 1})`);
+  await E(`window.__req(); window.__app.mock.deviceSelect(0); window.__app.setView('edit'); true`); await c.sleep(700);
+  // "label=mark" of every shown control of a card ("-": no mark drawn)
+  const read = async (tab, card) => { await E(`window.__app.setPartTab(0, '${tab}'); true`); await c.sleep(250); return E(`(() => { const s = [...window.__app.cols[0].body.querySelectorAll('section.card')].find((x) => !x.hidden && x.querySelector('h3 .ttl')?.textContent === '${card}'); return !s ? '' : [...s.querySelectorAll('.cell:not([hidden])')].map((cl) => { const l = cl.querySelector('.lab'), k = l.querySelector('.km'); return [...l.childNodes].filter((q) => q !== k).map((q) => q.textContent).join('') + '=' + (k && !k.hidden && k.offsetParent ? k.textContent : '-'); }).join(); })()`); };
+  const eq = async (tab, card, want, what) => { const got = await read(tab, card); ok(got === want, `knob marks / ${what}: ${card} ${got === want ? "" : `(${got}, want ${want})`}`); };
+  await E(`window.__app.unit.setEngine(0, 0).then(() => true)`); await c.sleep(400);
+  await U(`u.writeParam(0, 119, 0); u.writeParam(0, 43, 0); u.writeParam(0, 91, 0); u.writeParam(0, 37, 0)`);   // ANALOG, a wave with no shape input, TWIN FILTER off, LFO 1 free, POLY
+  await eq("envelope", "AMP ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,PITCH=1,SATURATION=2,ENV SYNC=3", "ANALOG, TIMBRE hidden");
+  await eq("envelope", "FILTER ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,MULTI CUTOFF=1,MULTI RES=2", "TWIN FILTER off");
+  await eq("envelope", "CYCLE ENV", "MODE=1,SYNC=2,RISE=3,FALL=4,CURVE=1,PAN=2,PITCH=-", "PITCH is K2 in DUEL, K3 in LAYER: no mark");
+  ok(/,MULTI CUTOFF=2,.*AMP=3$/.test(await read("lfo", "LFO 1")), `knob marks / ANALOG: LFO 1's AMP is K3 (${await read("lfo", "LFO 1")})`);
+  ok(/MULTI MODE=1$/.test(await read("lfo", "LFO 2")), `knob marks / TWIN FILTER off: LFO 2's MULTI MODE is K1 (${await read("lfo", "LFO 2")})`);
+  ok((await read("engine", "VOICE")).includes("TRANSPOSE=2") || (await read("engine", "VOICE")).includes("TRANSP=2"), `knob marks / POLY: TRANSPOSE is K2 (${await read("engine", "VOICE")})`);
+  // the marks follow a change on the page
+  await U(`u.writeParam(0, 91, 3)`);
+  ok(/WAVEFORM=1,TEMPO SYNC=2,FADE IN=3,/.test(await read("lfo", "LFO 1")), `knob marks: LFO 1 with SYNC on: RATE hidden, SYNC K2, FADE K3 (${await read("lfo", "LFO 1")})`);
+  // ANALOG's own card: OSC 2's INTERVAL is on EDIT 1 where no 303 wave plays; a 303 wave moves MIX there and draws no DETUNE
+  const engine = () => read("engine", "OSC AND FILTER");
+  ok(/OSC 2 INTERVAL=3/.test(await engine()), `knob marks / ANALOG SAW: OSC 2's INTERVAL is K3 of EDIT 1 (PULSE WIDTH hidden) (${await engine()})`);
+  await U(`u.writeParam(0, 119, 7)`);
+  ok(/DETUNE=-/.test(await engine()) && /MIX=3/.test(await engine()), `knob marks / ANALOG ACID: no DETUNE on the unit, MIX is K3 of EDIT 1 (${await engine()})`);
+  await U(`u.writeParam(0, 119, 4); u.writeParam(0, 43, 1)`);
+  await eq("envelope", "AMP ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,PITCH=1,TIMBRE=2,SATURATION=3,ENV SYNC=4", "PWM, nothing hidden");
+  await eq("envelope", "FILTER ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,MULTI CUTOFF=1,FILTER BLEND=2,FILTER DRIVE=3,MULTI RES=4", "TWIN FILTER on");
+  const fm6 = await E(`[...window.__app.cols[0].engSel.options].find((o) => o.textContent === 'FM6').value`);
+  await E(`window.__app.unit.setEngine(0, ${fm6}).then(() => true)`); await c.sleep(400);
+  ok(/ENV SYNC=1$/.test(await read("envelope", "AMP ENV")), `knob marks / FM6: the only AMP ENV DEST card is SYNC, K1 (${await read("envelope", "AMP ENV")})`);
+  // PATTERNS acts on the part the player worked in last: a press in a part column, not only a tab of it
+  const press = async (p) => { await E(`document.querySelectorAll('.col')[${p}].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), true`); await c.sleep(200); };
+  await press(0);
+  await E(`window.__app.setView('global'); window.__app.setGlobalTab('patterns'); true`); await c.sleep(1200);
+  await press(1);
+  ok(/PART 2/.test(await recall()), `PATTERNS: after a press in PART 2, Recall acts on PART 2 (${await recall()})`);
+  await E(`window.__app.setGlobalTab('patches'); true`); await c.sleep(900);
+  await E(`document.querySelector('.plist li[data-slot]')?.click(); true`); await c.sleep(300);
+  const sel = () => E(`document.querySelector('.col.glob select[aria-label="Target part"]')?.value ?? ''`);
+  await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '0'; s.dispatchEvent(new Event('change')); return true; })()`);
+  await press(1);
+  ok(await E("window.__app.target") === 1 && await sel() === "1", `PATCHES: a press in the column that is active already takes the target back from the Target part list (target ${await E("window.__app.target")}, the list says PART ${+(await sel()) + 1})`);
+  // the keyboard works in a part as a press does: a tab changed with the arrows, Browse, a key in a control
+  const worked = async () => `marker PART ${+(await marker()) + 1}, target PART ${await E("window.__app.target") + 1}`;
+  const on = async (p) => await marker() === String(p) && await E("window.__app.target") === p;
+  const key = async (k, vk) => { for (const type of ["keyDown", "keyUp"]) await c.send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: vk, ...(k === "Enter" && type === "keyDown" ? { text: "\r" } : {}) }); await c.sleep(300); };
+  await E(`window.__app.setView('edit'); true`); await press(0);
+  await E(`window.__app.cols[1].strip.querySelector('[role=tab][aria-selected=true]').focus(), true`); await key("ArrowRight", 39);
+  ok(await on(1), `keyboard: a tab of PART 2 changed with the arrow keys makes PART 2 the part (${await worked()})`);
+  await press(0);
+  await E(`window.__app.cols[1].col.querySelector('.patchblock input[type=range]').focus(), true`); await key("ArrowRight", 39);
+  ok(await on(1), `keyboard: a key in a control of PART 2 makes PART 2 the part (${await worked()})`);
+  await press(0);
+  await E(`[...window.__app.cols[1].col.querySelectorAll('.patchblock button')].find((b) => b.textContent === 'Browse...').click(), true`); await c.sleep(900);
+  ok(await on(1), `Browse... of PART 2, activated without a press, makes PART 2 the part (${await worked()})`);
+  // every setting of the SETTINGS tab says what it does; a renamed one says the unit's name too
+  await E(`window.__app.setGlobalTab('settings'); true`); await c.sleep(1200);
+  const set = JSON.parse(await E(`JSON.stringify([...document.querySelectorAll('.col.glob .menu .cell')].map((x) => [x.querySelector('.lab').textContent, x.title]))`));
+  const bare = set.filter(([, t]) => !t || /^On the unit: [^\n]*$/.test(t)).map(([l]) => l);
+  ok(set.length >= 20 && !bare.length, `SETTINGS: all ${set.length} settings have a tooltip${bare.length ? ` (${bare.length} without: ${bare.join(", ")})` : ""}`);
+  // the unit's MENU shows the editor's words for its renamed rows (menu_items.c MI_LABEL); only GLO > MODULES shows the short name
+  const unitRow = (l) => (set.find(([x]) => x === l)?.[1].match(/On the unit: [^\n]*/) ?? [""])[0];
+  const wrong = ["LIGHTS", "SCALE LIGHTS", "KNOB ACCELERATION", "LEAVING PERFORM"].filter((l) => !set.some(([x]) => x === l) || unitRow(l));
+  ok(!wrong.length, `SETTINGS: no second name where the unit shows the editor's${wrong.length ? ` (${wrong.map((l) => `${l}: ${unitRow(l)}`).join("; ")})` : ""}`);
+  ok(unitRow("PART EFFECTS") === "On the unit: PART FX", `SETTINGS: a MODULES row names what the unit shows (PART EFFECTS: ${unitRow("PART EFFECTS")})`);
+  // ---- a fresh page, nothing pressed in a part column
+  const fresh = async () => {
+    await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 940);
+    await c.until("window.__app && window.__app.unit && window.__app.mock"); await c.sleep(500);
+    await E(`window.__app.setView('global'); window.__app.setGlobalTab('patches'); true`);
+    await c.until("document.querySelector('.plist li[data-slot]')"); await c.sleep(300);
+  };
+  const unitSelects = async (p) => { await E(`window.__app.mock.deviceSelect(${p}); true`); await c.sleep(700); };
+  const pick = async (i, ctrl = false) => { await E(`document.querySelectorAll('.plist li[data-slot]')[${i}].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: ${ctrl} })), true`); await c.sleep(300); };
+  const button = async (root, re) => { await E(`[...document.querySelectorAll('${root} button')].find((b) => ${re}.test(b.textContent) && !b.disabled && b.offsetParent).click(), true`); await c.sleep(1500); };
+  // the unit's RELOAD for the part it had selected already (a sound load there) leaves the player's own choice in the Target part list
+  await fresh(); await pick(5);
+  const list = () => E(`document.querySelector('.col.glob select[aria-label="Target part"]').value + '/' + window.__app.target`);
+  const choose = async (p) => { await E(`(() => { const s = document.querySelector('.col.glob select[aria-label="Target part"]'); s.value = '${p}'; s.dispatchEvent(new Event('change')); return true; })()`); await c.sleep(200); };
+  await choose(1); await unitSelects(0);
+  ok(await list() === "1/1", `Target part: PART 2 picked, the unit reloads PART 1 as before: the choice stays (list/target ${await list()})`);
+  await unitSelects(1); await choose(0); await unitSelects(0);
+  ok(await list() === "0/0", `Target part: the unit selects the other part: the list follows (list/target ${await list()})`);
+  await unitSelects(1);
+  ok(await list() === "1/1", `Target part: and back (list/target ${await list()})`);
+  // a copy dialog names a part when it opens: that part is the one the copy goes by, also when the unit selects the other one meanwhile
+  const sounds = () => E(`JSON.stringify(window.__app.mock.parts.map((q) => [q.eng, q.preset, q.p]))`).then(JSON.parse);
+  const copy = async (what, open) => {
+    await unitSelects(0); await open();
+    const said = await E(`document.querySelector('dialog[open]')?.textContent.match(/PART \\d loads/)?.[0] ?? ''`), was = await sounds();
+    await unitSelects(1); await button("dialog[open]", "/^(Copy|Overwrite)( \\d+)?$|^Replace \\d+ and copy/");
+    const now = await sounds(), hit = [0, 1].filter((k) => JSON.stringify(was[k]) !== JSON.stringify(now[k])).map((k) => k + 1);
+    ok(said === "PART 1 loads" && hit.join() === "1", `${what}: the dialog names PART 1, the unit selects PART 2: the copy goes by PART 1 ("${said}", changed: PART ${hit.join(" and ") || "none"})`);
+    await E(`document.querySelector('dialog[open]') && [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Close')?.click(), true`); await c.sleep(500);
+  };
+  await fresh();
+  await copy("Copy to...", async () => { await pick(5); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); });
+  await fresh();
+  await copy("Copy to... of two", async () => { await pick(20); await pick(30, true); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); });
+  await fresh(); await pick(5); await button(".col.glob", "/^Copy to\\.\\.\\.$/"); await button("dialog[open]", "/^Copy$/");   // (a sound of one's own to drop on)
+  await copy("a factory sound dropped on one of your own", async () => {
+    await E(`(() => { const li = [...document.querySelectorAll('.plist li[data-slot]')], src = li.filter((x) => !x.classList.contains('saved'))[40], dst = li.find((x) => x.classList.contains('saved')), dt = new DataTransfer();
+      src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt })); dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt })); return true; })()`); await c.sleep(1200);
+  });
   await c.close(); server.close();
 }

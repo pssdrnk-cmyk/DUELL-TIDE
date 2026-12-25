@@ -749,11 +749,71 @@ static int knob_full_undo(void)
     song.rec = 0;
     return bad;
 }
+/* a knob turned on a part that records: the lock lands on the step that sounds (the sequencer's, an ARP SEQ part's: the arp's), wherever the SEQ
+ * page's cursor stands; stopped, on the cursor's step. The LFO page's KNOB 2 turned by the panel, the transport run by the audio blocks */
+static uint32_t lock_steps(const track_t *t)            /* the steps of part t that hold a lock, a bit each */
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < motion.count; i++)
+        if (motion.event[i].place >> 6 == trk_index(t) && (motion.event[i].param & MOTION_LOCK))
+            m |= 1u << (motion.event[i].place & 63u);
+    return m;
+}
+static int knob_lock_step(void)
+{
+    static int32_t out[2 * CTL];
+    int bad = 0;
+    uint32_t i, s, ok = 1;
+    track_t *t;
+    ui_power_on();
+    frame();
+    song.master_q12 = 4096;
+    t = TSEL;
+    for (i = 0; i < 16u; i++)
+        t->step[i] = (step_t){{60}, 1, ST_NOTE, 0, 100, 0};
+    t->p[P_SLEN] = 16;
+    t->p[P_AMODE] = 0;
+    motion_clear(t);
+    press(B_LFO);
+    cursor_set(2);
+    song.rec = (uint8_t)(1u << trk_index(t));
+    seq_start();
+    for (s = 0; s < 16u; s++) {                          /* one bar, one turn in each step */
+        for (i = 0; i < 4000u && (t->seq_pos >= 0x7FFFFFFFu || t->seq_idx % 16u != s); i++)
+            mix_block(out, CTL);
+        turn(EN_K1 + 1u, s & 1u ? 3 : -3);
+        if (lock_steps(t) != (2u << s) - 1u) {
+            if (ok)
+                printf("    step %u playing, the cursor on step %u: locks on the steps %04x\n", s + 1u, (unsigned)ui.cursor + 1u, lock_steps(t));
+            ok = 0;
+        }
+    }
+    bad += check("knob lock, playing: each turn of a bar on the step that plays, not on the cursor's", ok && song.playing && motion_count(t) == 16u);
+    motion_clear(t);
+    t->p[P_AMODE] = AM_SEQ_ID;
+    t->p[P_ARATE] = 5;
+    t->p[P_AHOLD] = 0;
+    input_on(t, 60, 100);
+    for (i = 0; i < 40000u && (t->arp_idx == 0xFFFFFFFFu || t->arp_idx % 16u != 9u || t->seq_idx % 16u == 9u); i++)
+        mix_block(out, CTL);
+    s = t->arp_idx % 16u;
+    turn(EN_K1 + 1u, 3);
+    bad += check("  .. an ARP SEQ part: on the arp's step", s == 9u && t->seq_idx % 16u != 9u && lock_steps(t) == 1u << 9);
+    input_off(t, 60);
+    t->p[P_AMODE] = 0;
+    seq_stop();
+    motion_clear(t);
+    turn(EN_K1 + 1u, 3);
+    bad += check("  .. stopped: on the cursor's step", !song.playing && lock_steps(t) == 1u << 2);
+    motion_clear(t);
+    song.rec = 0;
+    return bad;
+}
 int main(void)
 {
     int bad = motion_recording() + motion_capacity() + probability_playback() + compact_project() + fun7_89() + loads() + repeat_mode();
     bad += arp_new_modes();
-    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + knob_full_undo();
+    bad += lock_playback() + lock_edit() + lock_project() + auto_list() + knob_full_undo() + knob_lock_step();
 #ifdef MOTION_TEST_STALE
     /* Felucca-era groups that need the DRUM grid (track 4) or SAVE held = undo, both gone in DUELL: compiled, not run. Port, then move up. */
     bad += lock_ui() + lock_undo();
