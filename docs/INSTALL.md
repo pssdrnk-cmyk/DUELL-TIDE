@@ -2,7 +2,7 @@
 
 **TIDE**: built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments), GPL-3.0.
 
-> **Install at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. The way back to the official firmware (V15) has worked on one of them and has not been tried on others. Newer FM-1 units (another flash chip, sold since autumn 2026) must not get `1.4.0-b6` or earlier ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). The FM-1 has a single-bank layout and there is no known rollback. No warranty. TIDE is not affiliated with OSCILL/R or M-VAVE, and M-VAVE's firmware is not distributed here. Read [RECOVERY.md](RECOVERY.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
+> **Install at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. The way back to the official firmware (V15) has worked on one of them and has not been tried on others. **Newer FM-1 units** (sold since autumn 2026) need the beta `1.4.0-b24` or later, which runs on the one it was tried on. `1.4.0-b6` and earlier, the stable `1.3.0` too, must not go on them: they save nothing there and cannot be updated ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). The FM-1 has a single-bank layout and there is no known rollback. No warranty. TIDE is not affiliated with OSCILL/R or M-VAVE, and M-VAVE's firmware is not distributed here. Read [RECOVERY.md](RECOVERY.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
 > **TIDE (this fork) has its own installer page:** <https://pssdrnk-cmyk.github.io/DUELL-TIDE/install/>.
 > - It offers two builds.
