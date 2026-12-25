@@ -166,6 +166,24 @@ ok(bipolarSeen >= 8 && plainSeen >= 20, `sliders: the fill bar follows the value
   ok(r.closed && r.edited && r.ctrlz && r.left === 1, `editor: UNDO of an FM6 voice edit with the voice editor closed writes the voice back (${JSON.stringify(r)})`);
   ok(r.button && r.after === "0", `editor: the part's Undo button takes the FM6 voice edit, not an older one (${r.after})`);
 }
+{   // FM6 undos that overlap (a held Ctrl+Z with the editor closed): every byte goes back; a write the unit refuses is not reported as "Undone"
+  const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const { CMD } = await import('/editor/proto.js'), { FM6 } = await import('/editor/fm6voice.js');
+    app.setPartTab(0, 'fx'); await u.idle(); app.undo.clear();
+    const rd = async () => Array.from(FM6.unpack(await u.readFm6(0))), before = await rd(), edited = before.slice();
+    for (const i of [83, 100, 115]) { edited[i] = before[i] ? before[i] - 1 : 1; app.undo.record('f0', i, before[i], edited[i]); }
+    u.writeFm6(0, FM6.pack(edited)); await u.idle();
+    u.link.delay = 20;
+    await Promise.all([app.doUndo(), app.doUndo(), app.doUndo()]); await u.idle(); u.link.delay = 0;
+    const after = await rd(), wrong = [83, 100, 115].filter((i) => after[i] !== before[i]).join();
+    app.undo.record('f0', 100, before[100], before[100] + 1);
+    const real = u.req.bind(u); u.req = async (c, a, t) => { const x = await real(c, a, t); if (c !== CMD.FM6_PUT) return x; const q = Array.from(x); q[2] = 1; return q; };
+    await app.doUndo(); await sleep(50); u.req = real;
+    return JSON.stringify({ wrong, refused: document.getElementById('msg').textContent });
+  })()`));
+  ok(r.wrong === "", `editor: three FM6 undos at once put every byte back (wrong: ${r.wrong})`);
+  ok(/refused the FM6 voice/.test(r.refused), `editor: an FM6 undo the unit refuses says so, not "Undone" (${r.refused})`);
+}
 {   // MIDI MAP: a refused number says who has it; a row changes its destination; a refused new number leaves the row
   const r = JSON.parse(await E(`(async () => { const app = window.__app, u = app.unit, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), msg = () => document.getElementById('msg').textContent;
     app.setGlobalTab('midimap', true); await sleep(300);

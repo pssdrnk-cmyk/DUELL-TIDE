@@ -352,12 +352,15 @@ export class Unit {
   }
   writeFm6(part, packed) {
     this.guard();
-    this.queueWrite(`fm6:${part}`, Array.from(packed), async (val) => {
-      const a = await this.req(CMD.FM6_PUT, [0, part, ...val.map((x) => x & 127)], 2000);
-      if (a[2]) throw new UnitError("The unit refused the FM6 voice.", a[2]);
-      const s = await this.req(CMD.TRACK_PARAM, [part, P_E0 + 7]);                   // SLOT is OWN now (or F n when it is a factory voice unchanged)
-      this.set(part, P_E0 + 7, rv14(s, 2), false);
-    });
+    this.queueWrite(`fm6:${part}`, Array.from(packed), (val) => this.putFm6(part, val));
+  }
+  // the same write for a caller that waits for it and is told when the unit does not take it (UNDO)
+  async putFm6(part, packed) {
+    this.guard();
+    const a = await this.req(CMD.FM6_PUT, [0, part, ...Array.from(packed, (x) => x & 127)], 2000);
+    if (a[2]) throw new UnitError("The unit refused the FM6 voice.", a[2]);
+    const s = await this.req(CMD.TRACK_PARAM, [part, P_E0 + 7]);                   // SLOT is OWN now (or F n when it is a factory voice unchanged)
+    this.set(part, P_E0 + 7, rv14(s, 2), false);
   }
   // the USER voices (FM6_GET / FM6_PUT target 3, index = the slot): with b12 an index >= 128 goes with SLOT_HI like any slot command
   async readFm6User(index) {

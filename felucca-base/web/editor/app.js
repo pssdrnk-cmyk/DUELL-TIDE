@@ -164,14 +164,17 @@ async function undoWrite(where, id, v) {
   else if (where === "m") await u.setMenu(id, v);
   else if (where === "f0" || where === "f1") await undoFm6(+where[1], id, v);
 }
-// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does)
-async function undoFm6(p, i, v) {
+// a byte of part p's FM6 voice: through the voice editor while it shows the voice; else the voice is read from the unit, the byte put back and the whole voice written (SLOT OWN, as an edit does).
+// One after the other (a held Ctrl+Z): two that read the voice at once would each write it back without the other's byte
+let fmUndo = Promise.resolve();
+const undoFm6 = (p, i, v) => (fmUndo = fmUndo.catch(() => {}).then(() => undoFm6Byte(p, i, v)));
+async function undoFm6Byte(p, i, v) {
   const u = app.unit, ed = app.fm6[p];
   if (ed?.voice) ed.setByte(i, v);
   else {
     await u.idle();
     const voice = FM6.unpack(await u.readFm6(p)); voice[i] = v;
-    u.writeFm6(p, FM6.pack(voice));
+    await u.putFm6(p, FM6.pack(voice));
   }
   await u.idle();
 }
