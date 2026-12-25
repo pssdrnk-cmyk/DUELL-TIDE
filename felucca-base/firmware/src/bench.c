@@ -730,9 +730,7 @@ static BENCH_FN void bench_set(const bench_scn_t *s)            /* the row's who
     wd_sel = (uint8_t)(s->width ? s->width : 100u);
     bm_sel = s->bm;
     duell_mode_req = s->mode;
-#if TIDE_PLAYSEL
     song.both = s->mode == DM_LAYER;                    /* (LAYER plays in ALGORITHM's middle only, both parts selected; seq.c MODE_WANT) */
-#endif
     ui_redraw();
 }
 static BENCH_FN void bench_notes_on(const bench_scn_t *s)
@@ -820,9 +818,7 @@ static BENCH_FN void bench_keep_session(void)
     bench_keep.cmp = cmp_cfg;
     bench_keep.wd = wd_sel, bench_keep.bm = bm_sel, bench_keep.mods = mods_off;
     bench_keep.mode = duell_mode_req;
-#if TIDE_PLAYSEL
     bench_keep.both = song.both;
-#endif
     bench_keep.xf = mix_xf, bench_keep.split = mix_split;
     bench_keep.space = perf_space;
     bench_extras_keep();
@@ -835,9 +831,7 @@ static BENCH_FN void bench_restore_session(void)
     cmp_cfg = bench_keep.cmp;
     wd_sel = bench_keep.wd, bm_sel = bench_keep.bm, mods_off = bench_keep.mods;
     duell_mode_req = bench_keep.mode;
-#if TIDE_PLAYSEL
     song.both = bench_keep.both;
-#endif
     mix_xf = bench_keep.xf, mix_split = bench_keep.split;
     perf_space = bench_keep.space;
     bench_extras_back();
@@ -2455,9 +2449,7 @@ static BENCH_FN void bench_con(const char *p)
             for (i = 0; i < 3u; i++)
                 if (bench_ieq(MN[i], x)) {
                     duell_mode_req = (uint8_t)i;       /* (DM_SPLIT 0, DM_STEREO 1, DM_LAYER 2: the order of the log's MN) */
-#if TIDE_PLAYSEL
                     song.both = i == DM_LAYER;         /* (LAYER plays with both parts selected, seq.c MODE_WANT) */
-#endif
                     bench_say("OK mode", MN[i], 0);
                     return;
                 }

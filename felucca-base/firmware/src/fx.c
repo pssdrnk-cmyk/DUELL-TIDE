@@ -63,7 +63,7 @@ typedef struct {
     uint16_t cho_z;                      /* (fx_bus.c cho_zrun): the chorus line's run of zero samples written (saturates at CHO_LEN: the whole line is 0) */
     uint32_t rq;                         /* the reverb has given exact silence for this many samples with no input (fx_bus.c rev_tail: past REV_IDLE it is not run) */
     uint8_t byp;                         /* BYPASS of the REVERB: 1 = skipped, its buffers cleared (fx_bus.c rev_byp) */
-    uint8_t cho_zs;                      /* .. 1: this block's chorus input is all 0 and the whole line was 0 before it: fx_buses_m leaves the chorus out (its output is 0) */
+    uint8_t cho_zs;                      /* .. 1: this block's chorus input is all 0 and the whole line was 0 before it: cho_run leaves the chorus loop out, whatever the delay's MODE (its output is 0) */
     uint32_t dly_g;                      /* the plain delay's read offset now (Q15 samples; fx_bus.c fx_buses_m: a TIME or tempo change slides to it; 0 = not running, the next block takes the time at once) */
     uint32_t dz, dz_w;                   /* (fx.c sil_dly): the samples behind the delay's write head read back as 0 in a row (past the line's length: all of it is 0), and the write index at sil_dly's last call */
 } fxs_t;
@@ -305,7 +305,7 @@ static int32_t lim_env = LIM_T;
 #define MASTER_USB_REF 2048             /* the level master_out gets (Q12), the default master_q12 */
 /* The level mix_block makes the mix at (Q12). The device: always MASTER_USB_REF. HOST TESTS ONLY (-DHOST_MIX_FOLLOWS_MASTER=1, host_tests.sh): the level is song.master_q12 unless
  * a test clears host_mix_follows_master, as every host test renders (hostsim.c sets master_q12 = 4096, the renders and their pinned fingerprints are at that level;
- * a few tests set another value on purpose). tests/audio_test.c, click_test.c and master_hunt.c clear it: they run the device's own path (audio_block). The device build
+ * a few tests set another value on purpose). tests/audio_test.c, audio_ring_test.c, travel_sound_test.c and master_hunt.c clear it: they run the device's own path (audio_block). The device build
  * never defines the macro: no variable, no branch, the constant. */
 #ifdef HOST_MIX_FOLLOWS_MASTER
 int host_mix_follows_master = 1;
@@ -1424,21 +1424,17 @@ static __attribute__((noinline)) void eq_rest(track_t *t)
 /* MIXSPLIT job 2: the block's shared control state, read ONCE per block (blk_snap, in mix_block after the event stage and PERFORM's begin) into
  * this struct. The parts' stages (part_voice .. part_mix, mix_spread, pfx_*, perf_mute*) and mix_gather receive it by pointer and only read it:
  * the two parts then see the same values whatever order, or on whichever core, they run, and a value the UI or the key scan writes (mods_off,
- * perf_*: volatile) cannot change between the parts. Nothing in it is written by a part. mix_sends and mix_master (after the parts) still
- * read the live variables: nothing writes them between the parts and those stages.
- *   dm_*          the MODE (dm_split: the mix runs SPLIT)    snd_st  MODULES SENDS state    mods_off  MODULES switches    sp_tap  SPACE's tap
- *   perf_*, pf_*  PERFORM: the knobs, the effects running, the parts whose mute is on (pf_mute) and the mute's goal gain Q15 (mute_tg: 0 held, 32768 free)
+ * perf_held: volatile) cannot change between the parts. Nothing in it is written by a part. mix_sends and mix_master (after the parts) read
+ * the live variables (the mode's dip, PERFORM's knobs and effects): nothing writes them between the parts and those stages.
+ *   dm_split          the mix runs SPLIT    snd_st  MODULES SENDS state    mods_off  MODULES switches    sp_tap  SPACE's tap
+ *   pf_mute, mute_tg  PERFORM: the parts whose mute is on and the mute's goal gain Q15 (0 held, 32768 free)
  *   (PERFORM's SELECT = BALANCE moves the parts' MIXER LEVELs, P_LEVEL, ui_input.c perf_balance)
  *   (the voice budget, voice.c voices_busy / voice_room, is not in it: only the event stage uses it, live, a note-on changes it inside the block; counting it
  *   every block costs 10 host instructions a sample for a value no part stage reads) */
 typedef struct {
-    int32_t dm_g;
-    uint32_t pf_act;
     int32_t mute_tg[NLIVE];
     int32_t duck_key[NLIVE];     /* each part's DUCK key follower at the snapshot (the block before's final): the ducked part's input (duck_part) */
-    uint8_t dm_cur, dm_split, dm_hold, dm_clr;
-    int8_t dm_dir, perf_space, perf_filt, perf_depth;
-    uint8_t snd_st, mods_off, sp_tap, pf_mute;
+    uint8_t dm_split, snd_st, mods_off, sp_tap, pf_mute;
     uint32_t wv_blk, wv_on;      /* the MORPH card's scope tap (wv_tap below): this block's number and the tap's gate, stamped in mix_block and carried to core 1 with the rest, so a late job taps the block it was made for */
 } blockstate_t;
 #include "perform.c"                                 /* PERFORM: the white keys' master effects and mutes */
@@ -2002,10 +1998,8 @@ static void duell_mode_force(uint32_t m)
         dm_lines_clear();
     }
     duell_mode_req = duell_mode = dm_cur = (uint8_t)m;
-#if TIDE_PLAYSEL
     if (m == DM_LAYER)                                  /* (LAYER plays in ALGORITHM's middle only, both parts selected; seq.c MODE_WANT) */
         song.both = 1;
-#endif
     dm_split = m == DM_SPLIT;
     dm_g = DM_ONE;
     dm_dir = 0;
@@ -3810,20 +3804,11 @@ static __attribute__((noinline)) void mix_master(int32_t *out, uint32_t n, int p
 static __attribute__((noinline)) void blk_snap(blockstate_t *bs, uint32_t sp)
 {
     uint32_t k;
-    bs->dm_g = dm_g;
     for (k = 0; k < NLIVE; k++)
         bs->duck_key[k] = duck_st[k].key;
-    bs->pf_act = perf_act;
     for (k = 0; k < NLIVE; k++)
         bs->mute_tg[k] = (perf_held >> (PF_M1 + k)) & 1u && !perf_kill ? 0 : 32768;
-    bs->dm_cur = dm_cur;
     bs->dm_split = dm_split;
-    bs->dm_hold = dm_hold;
-    bs->dm_clr = dm_clr;
-    bs->dm_dir = dm_dir;
-    bs->perf_space = perf_space;
-    bs->perf_filt = perf_filt;
-    bs->perf_depth = perf_depth;
     bs->snd_st = snd_st;
     bs->mods_off = mods_off;
     bs->sp_tap = (uint8_t)sp;

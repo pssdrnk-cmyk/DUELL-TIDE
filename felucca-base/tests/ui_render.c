@@ -2446,7 +2446,6 @@ static int about_tide_main(const char *out)
     return 0;
 #endif
 }
-#if TIDE_PLAYSEL
 /* 1.0.0-b7 PLAY MODE SELECT, for looking at: --playsel DIR writes DIR/ppm/<PAL>_ps_<page>_<row>_<pos>.ppm (VIOLET, GREY): HOME page 1 (MORPH) and TIDE SETTINGS (its PLAY
  * MODE row picked) for each PLAY MODE row value (LAYER, STEREO, DUEL) with ALGORITHM on PART 1, the middle, PART 2 (part_select, as the encoder sets it) */
 static int playsel_main(const char *out)
@@ -2560,7 +2559,6 @@ static int h1res_main(const char *out)
     printf("ui_render: HOME page 1 renders in %s (%s): %u lint findings\n", out, proj_name, nfind);
     return nfind ? 1 : 0;
 }
-#endif
 /* the MORPH page's wave, for looking at: --wave-study DIR writes DIR/ppm/<PAL>_<kind>_<sel>.ppm (VIOLET, GREY, MONO; held note, chord, sweep; PART 1, PART 2, BOTH selected) with the rings fed as the tap would
  * leave them (part 1 a saw, part 2 a sine). */
 static int32_t wstudy_v(uint32_t kind, uint32_t q, uint32_t st, uint32_t t)
@@ -2664,11 +2662,9 @@ int main(int argc, char **argv)
     if (argc > 2 && !strcmp(argv[1], "--target")) return target_main(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--wave-study")) return wave_study_main(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--about-tide")) return about_tide_main(argv[2]);
-#if TIDE_PLAYSEL
     if (argc > 2 && !strcmp(argv[1], "--playsel")) return playsel_main(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--savenote")) return savenote_main(argv[2]);
     if (argc > 2 && !strcmp(argv[1], "--h1res")) return h1res_main(argv[2]);
-#endif
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
     char path[600];
     uint32_t p, s;

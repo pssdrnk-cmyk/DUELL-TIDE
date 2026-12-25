@@ -1,14 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* Optional device preferences, advertised in INFO. No preset format changes. The font weight
- * (ED_UI_FONT) does not exist: one weight; UI_SET of it answers rc 2 (not supported), UI_STATE 127. */
-enum { ED_UI_PALETTE = 1, ED_UI_FONT = 2, ED_UI_MONITOR = 4, ED_UI_FAVORITES = 8 };
+/* Optional device preferences, advertised in INFO. No preset format changes. The font weight (bit 1, UI_SET 1)
+ * and the monitor (bit 2, UI_SET 2) do not exist: UI_SET of them answers rc 2 (not supported), UI_STATE 127. */
+enum { ED_UI_PALETTE = 1, ED_UI_FAVORITES = 8 };
 static uint32_t ed_ui_caps(void)
 {
     uint32_t caps = ED_UI_PALETTE;
-#ifdef FELUCCA_MONITOR
-    caps |= ED_UI_MONITOR;
-#endif
 #ifdef FELUCCA_FAVORITES
     caps |= ED_UI_FAVORITES;
 #endif
@@ -24,11 +21,7 @@ static void ed_ui_state(void)
     ed_b(ed_ui_caps());
     ed_b(settings.palette);
     ed_b(127);                                         /* font: not supported */
-#ifdef FELUCCA_MONITOR
-    ed_b(settings.monitor);
-#else
-    ed_b(127);
-#endif
+    ed_b(127);                                         /* monitor: not supported */
 #ifdef FELUCCA_FAVORITES
     ed_b(favorites.filter);
     sig = 2166136261u;
@@ -51,9 +44,6 @@ static uint32_t ed_ui_save(void)
     if (!flash_ok || persist_pending == 2u) return 3;
     if (persist_pending == 1u) return 4;
     if (palette_from_stored(persist_saved.palette) != settings.palette) return 3;
-#ifdef FELUCCA_MONITOR
-    if (persist_saved.monitor != settings.monitor) return 3;
-#endif
 #ifdef FELUCCA_FAVORITES
     if (memcmp(&persist_saved.favorites, &favorites, sizeof favorites)) return 3;
 #endif
@@ -66,17 +56,10 @@ static uint32_t ed_ui_set(const uint8_t *a, uint32_t n)
 {
     if (n != 2u || a[0] > 3u) return 1;
     if (!(ed_ui_caps() & (1u << a[0]))) return 2;
-    if (a[1] >= (a[0] == 0 ? NPALETTES : a[0] == 2 ? 3u : 2u)) return 1;
+    if (a[1] >= (a[0] == 0 ? NPALETTES : 2u)) return 1;
     switch (a[0]) {
     case 0:
         settings.palette = a[1]; palette_set(a[1]); break;
-#ifdef FELUCCA_MONITOR
-    case 2:
-        fm1_irq_off();
-        settings.monitor = a[1]; monitor_mode = a[1]; monitor_event.valid = 0;
-        fm1_irq_on();
-        break;
-#endif
 #ifdef FELUCCA_FAVORITES
     case 3:
         favorites.filter = a[1]; break;

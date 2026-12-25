@@ -261,10 +261,8 @@ static __attribute__((noinline)) const char *jl_needs(uint32_t r)
     uint32_t k = JL_KIND[r];
     if (r == JL_REC && notes_box)                        /* (nothing records while the notes come from the box) */
         return "NOTES: BOX";
-#if TIDE_PLAYSEL
     if (k == JK_SPLIT || (k == JK_XFADE && duell_mode_req == DM_LAYER))   /* XFADE and SPLIT act in ALGORITHM's middle only (PART 1 / PART 2 play one part); SPLIT there in STEREO and DUEL too */
         return song.both ? 0 : "2 PARTS ONLY";
-#endif
     if (k >= JK_XFADE)
         return duell_mode_req == DM_LAYER ? 0 : "LAYER ONLY";
     if (k != JK_ARC)
@@ -336,7 +334,7 @@ static void jl_put(uint32_t r, uint32_t v)
     r %= JL_N, v %= JL_NV[r];
     k = JL_KIND[r];
     if (k == JK_SPLIT) {                              /* (a place in the list, set as it is: mode_knob would step out of MIDDLE to its note) */
-        if (TIDE_PLAYSEL ? song.both : duell_mode_req == DM_LAYER)
+        if (song.both)
             mix_split = (uint8_t)jl_split_code(v);
         return;
     }
@@ -800,11 +798,7 @@ static __attribute__((noinline)) void tide_status_arc(char *l, int arc)
 {
     uint32_t bars = gl.hold ? GLIDE_WAIT_BARS[gl.wait % GLIDE_WAITS] : glide_trip_bars(), at = ((gl.prog * bars) >> GLIDE_Q) + 1u;
     if (!glide_running())
-#if TIDE_PLAYSEL
         str_cpy(l, PLS_NAME[play_pos()], 40);              /* (the selection is the play mode: PART 1, LAYER, STEREO, DUEL, PART 2) */
-#else
-        str_cpy(l, song.both ? "BOTH PARTS" : song.sel ? "PART 2" : "PART 1", 40);
-#endif
     else if (gl.armed)
         str_cpy(l, song.playing || transport_req == 1u ? "GLIDE ON THE NEXT BAR" : "GLIDE STARTS WITH PLAY", 40);
     else if (!song.playing)

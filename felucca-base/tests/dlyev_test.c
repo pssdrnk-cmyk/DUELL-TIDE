@@ -1223,24 +1223,26 @@ int main(void)
     }
 
     /* cost */
-    {
+    if (!instr_now()) {
+        printf("dlyev: note: no instruction counter on this host (macOS only): the event modes' cost was not measured\n");
+    } else {
         double c0 = cost(DM_STEREO, 0, 0, 0), cp = cost(DM_STEREO, 0, 1, 0), r0 = cost(DM_STEREO, 1, 0, 0), r50 = cost(DM_STEREO, 1, 0, 50), r100 = cost(DM_STEREO, 1, 0, 100);
         double o50 = cost(DM_STEREO, 2, 0, 50), o100 = cost(DM_STEREO, 2, 0, 100), m60 = cost(DM_STEREO, 0, 0, 60);
         printf("dlyev: COST instructions / sample (whole mix, one plucked part, every 0.5 s): DELAY %.1f, DELAY + DEPTH 60 %.1f, PING-PONG %.1f; RAND CHANCE 0 %.1f, 50 %.1f, 100 %.1f; "
                "OCT+ 50 %.1f, 100 %.1f\n", c0, m60, cp, r0, r50, r100, o50, o100);
         printf("dlyev: COST against DELAY: RAND +%.1f / +%.1f / +%.1f, OCT+ +%.1f / +%.1f; against PING-PONG: RAND 50 %+.1f\n", r0 - c0, r50 - c0, r100 - c0, o50 - c0, o100 - c0, r50 - cp);
         expect("COST: between events (CHANCE 0) an event mode adds under 60 instructions per sample over the plain delay, the worst case (CHANCE 100) under 200",
-               c0 == 0.0 || (r0 - c0 < 60.0 && r100 - c0 < 200.0 && o100 - c0 < 200.0));
+               r0 - c0 < 60.0 && r100 - c0 < 200.0 && o100 - c0 < 200.0);
     }
 
-    {
+    if (instr_now()) {
         double d0 = cost_duel(DMD_DIGITAL, 0), dp = cost_duel(DMD_PING, 0), dm60 = cost_duel(DMD_DIGITAL, 60), dr0 = cost_duel(DMD_RAND, 0), dr50 = cost_duel(DMD_RAND, 50);
         double dr100 = cost_duel(DMD_RAND, 100), do50 = cost_duel(DMD_OCTUP, 50), do100 = cost_duel(DMD_OCTUP, 100);
         printf("dlyev: COST DUEL instructions / sample (whole mix, a plucked note on each part every 0.5 s, the delay on both buses): DIGI %.1f, DIGI + DEPTH 60 %.1f, PING %.1f; RAND CHANCE 0 %.1f, 50 %.1f, 100 %.1f; "
                "OCT+ 50 %.1f, 100 %.1f\n", d0, dm60, dp, dr0, dr50, dr100, do50, do100);
         printf("dlyev: COST DUEL against DIGI: PING %+.1f, RAND %+.1f / %+.1f / %+.1f, OCT+ %+.1f / %+.1f\n", dp - d0, dr0 - d0, dr50 - d0, dr100 - d0, do50 - d0, do100 - d0);
         expect("COST DUEL: PING costs what DIGI costs; between events (CHANCE 0) an event mode adds under 120 instructions per sample over DIGI (two buses), the worst case under 300",
-               d0 == 0.0 || (dp - d0 < 2.0 && dr0 - d0 < 120.0 && dr100 - d0 < 300.0 && do100 - d0 < 300.0));
+               dp - d0 < 2.0 && dr0 - d0 < 120.0 && dr100 - d0 < 300.0 && do100 - d0 < 300.0);
     }
 #endif
     printf("dlyev: %d checks, %d failed\n", ncheck, bad);

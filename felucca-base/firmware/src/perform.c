@@ -93,7 +93,7 @@ static const uint8_t PF_W[PF_N] = {
     7, 8, 6, 3,          /* FLANGER, PHASER, DRIVE, PUMP */
     0, 0, 0, 0,          /* ROLL A, ROLL B, MUTE 1, MUTE 2 */
 };
-static volatile uint32_t perf_rel;    /* ISR: effects the budget released while their key is still down (a bit each; cleared on the key's up or a new press) */
+static volatile uint32_t perf_rel;    /* ISR: effects the budget released while their key is still down (a bit each; cleared on the key's up or a new press); read by the host tests only */
 static uint8_t perf_bw;               /* ISR: the points of the buffer effect that last started (it counts while the buffer is not BM_NONE, ramp-out too) */
 static volatile uint8_t perf_roll_n[2];   /* ISR: ROLL A / ROLL B presses, counted (main: morph_act once each) */
 static volatile uint8_t perf_kill;    /* main: every effect off until its keys are let go (the menu, a dialog over PERFORM) */

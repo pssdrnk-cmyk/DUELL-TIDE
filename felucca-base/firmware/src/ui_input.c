@@ -194,7 +194,6 @@ static uint32_t scale_leds(uint32_t *root)
     return m;
 }
 
-static uint32_t song_leds(void);
 /* MENU > ANIM IDLE: after IDLE_LEDS_MS without panel input (ui.c scrn.idle: a button or key
  * pressed or held, a knob turned; what SCREEN OFF counts) the LEDs play the idle animation (hal/fm1_led_anim.h
  * fm1_idle_level: a soft light drifting over the keys and back, the buttons breathing with it; the scan draws it,
@@ -654,7 +653,6 @@ static void part_select(uint32_t pos)                   /* 0 PART 1, 1 PART 2, 2
         ui.force = f0;
 #endif
 }
-#if TIDE_PLAYSEL
 /* docs/design/PLAY_MODE_SELECT.md: on the BOTH pages ALGORITHM is PART 1, the middle, PART 2 (part_select's three positions); the middle
  * selects both parts and is named by the PLAY MODE row: LAYER, STEREO or DUEL. PART 1 / PART 2 play that part alone on every key (core.h MODE_WANT: LAYER plays as STEREO there) */
 static uint32_t play_pos(void)
@@ -665,9 +663,6 @@ static uint32_t play_pos(void)
     return m == DM_LAYER ? PLS_LAYER : m == DM_STEREO ? PLS_STEREO : PLS_DUEL;
 }
 static void part_say(void) { ui_message(PLS_NAME[play_pos()]); }
-#else
-static void part_say(void) { ui_message(song.both ? "BOTH" : song.sel ? "PART 2" : "PART 1"); }
-#endif
 /* an action on the parts of mask its message; from the page or MIDI */
 static void morph_act(uint32_t kind, uint32_t mask, uint32_t v, uint32_t pi)
 {
@@ -1007,13 +1002,8 @@ static void morph_poll(void)
 static void mode_knob(uint32_t slot, int32_t s)
 {
     int32_t m = duell_mode_req < DM_N ? duell_mode_req : DM_SPLIT;
-#if TIDE_PLAYSEL
     if (slot >= 1u && (!song.both || (slot == 1u && m != DM_LAYER)))   /* XFADE and SPLIT in ALGORITHM's middle only; XFADE LAYER's, SPLIT any mode's */
         return;
-#else
-    if (slot >= 1u && m != DM_LAYER)                    /* XFADE and SPLIT are LAYER's only: no cards, no knobs in DUEL and STEREO */
-        return;
-#endif
     if (slot == 1u) {                                   /* XFADE 0..100 % (LAYER) */
         int32_t v = clamp((int32_t)mix_xf + s, 0, 100);
         if (v != mix_xf) {
@@ -1041,9 +1031,7 @@ static void mode_knob(uint32_t slot, int32_t s)
     if (m == duell_mode_req)
         return;
     duell_mode_req = (uint8_t)m;
-#if TIDE_PLAYSEL
     song.both = 1;                                      /* (the row picks ALGORITHM's middle and moves it there, to be heard at once) */
-#endif
     ui_say(TIDE_MODE_SAY, DM_NAME[m]);
 }
 /* PERFORM's SELECT = BALANCE (a position, not steps). SELECT moves a position p between -1 (part 2 only) and +1 (part 1 only);
@@ -1983,9 +1971,6 @@ static void layer_show(void);
 static void layer_tap(uint32_t l);
 static void layer_keys(uint32_t keys);
 static void layer_knob(uint32_t k, int32_t s);
-static void fx_map_sync(void);
-static void fx_assign(int32_t s);
-static void fx_default(void);
 static int layer_set_open(void);
 static uint32_t layer_oct(uint32_t pressed, uint32_t oct);
 static int layer_glo_oct(uint32_t b);                   /* (OCT- / OCT+ with GLO held: MUTE 1 / MUTE 2) */

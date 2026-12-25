@@ -342,7 +342,7 @@ int main(void)
     }
 #endif
 
-    /* select: PART 1, BOTH, PART 2 on the page (TIDE_PLAYSEL: the middle named by the PLAY MODE row) */
+    /* select: PART 1, BOTH, PART 2 on the page (the middle named by the PLAY MODE row) */
     turn(EN_ALGO, -1);
     ok("select: from BOTH one detent left is PART 1", !SEL_BOTH && song.sel == 0u);
     turn(EN_ALGO, -1);

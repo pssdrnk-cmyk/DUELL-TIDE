@@ -696,10 +696,8 @@ static void project_load(uint32_t slot)
         duell_mode_req = set[0];                       /* (the audio takes it at its next block: seq.c mode_apply) */
     }
     song.both = (uint8_t)set[1];                       /* set[1] TARGET: the selection's BOTH (a stored BOTH loads as the selection BOTH) */
-#if TIDE_PLAYSEL
     if (duell_mode_req == DM_LAYER)                    /* (a LAYER multi loads in ALGORITHM's middle, both parts playing) */
         song.both = 1;
-#endif
     if (!fact)                                         /* a factory multi leaves ROLL ARP / ROLL PITCH / ROLL TYPE as the player set them (a saved one restores its own byte) */
         morph.cfg = set[2];
     if (fact)                                          /* a factory multi keeps the player's AMOUNT (a saved one restores its own); M17, M18 too (their STYLE DRONE is not AMOUNT) */

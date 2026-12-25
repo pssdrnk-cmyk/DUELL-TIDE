@@ -346,14 +346,14 @@ static uint32_t shed_released(uint32_t n)             /* the n oldest released v
  * work included, as the DMA deadline sees it) plus the blocks still to come at the running mean of a later block; when that would end past GUARD_TICKS, the GUARD_N oldest released
  * voices (keys let go: their tails; shed_released) fade now (voice_kill: over the next block), so the half's later blocks have them no more. A held note is never touched. Nothing
  * happens below the limit, so the sound changes only where a half would have been missed. A guard fade is not an ease-ladder step: the ladder (ease_step) reads only the halves'
- * elapsed times, as before; the fades count in shed_count (the console's) and guard_count */
+ * elapsed times, as before; the fades count in shed_count (the console's) and guard_count (the host tests') */
 #define GUARD_TICKS (SHED_FULL_TICKS * 96u / 100u)       /* 96 %: room for the interrupt's own late start */
 #define GUARD_N 2u                                      /* tails faded at one check */
 #ifndef AUDIO_BLK_TICKS
 #define AUDIO_BLK_TICKS() fm1_ticks()                   /* (the block clock; host tests that model a half's time as one step at its end read it without a step: tests/audio_test.c) */
 #endif
 static uint32_t guard_q;                                /* the running mean of a later block (blocks 1 .. 3 of a half), ticks x 8 */
-static uint32_t guard_count;                            /* checks that faded tails */
+static uint32_t guard_count;                            /* checks that faded tails (read by the host tests only) */
 #if AUDIO_RING
 static uint32_t guard_lim = GUARD_TICKS;                /* ring: the half may end up to half a half past its time (the debt it leaves is then at most half the ring), less the debt it came in with */
 #define GUARD_LIM guard_lim

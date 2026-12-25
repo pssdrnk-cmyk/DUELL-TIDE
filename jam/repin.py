@@ -8,7 +8,7 @@
   3. reverts CAUSE_COMMIT in a second scratch worktree and runs the groups there with the OLD pins: if they pass, the old hashes come back without
      the cause, so the cause is what moved them ("proven")
   4. only for proven groups, writes the new values into the pins (comment "(b9: <cause subject>, proven by revert; was OLD)"), regenerates the
-     golden files of regress / mrender / union, then runs the groups on the checkout once more
+     golden files of regress / mrender, then runs the groups on the checkout once more
   5. prints a table: group, pin, old -> new, proven yes / no. Unproven pins are never written.
   (the group emu_smoke: its pins are the screens' CRCs in tests/emu_smoke_ref.txt; the same proof by revert, then the changed screens' CRCs are written, the others stay)
 """
@@ -22,8 +22,7 @@ import fastcheck as F  # noqa: E402
 PIN = re.compile(r"^(#define\s+)([A-Za-z_]\w*)(\s+)(0x[0-9A-Fa-f]{8,16})([uUlL]*)(.*)$")
 ARR = re.compile(r"^\s*(?:static\s+)?const\s+(?:uint64_t|unsigned long long)\s+([A-Za-z_]\w*)\s*\[[^\]]*\]\s*=\s*\{")
 HEX = re.compile(r"0x[0-9A-Fa-f]{8,16}")
-GOLDEN = {"regress": ("GOLDEN_UPDATE", "felucca-base/tests/golden.txt"), "mrender": ("MULTI_RENDER_UPDATE", "felucca-base/tests/multi_render_golden.txt"),
-          "union": ("GOLDEN_UPDATE", "felucca-base/tests/union_golden.txt")}
+GOLDEN = {"regress": ("GOLDEN_UPDATE", "felucca-base/tests/golden.txt"), "mrender": ("MULTI_RENDER_UPDATE", "felucca-base/tests/multi_render_golden.txt")}
 EMU = "emu_smoke"                      # its pins are the screens' CRCs in tests/emu_smoke_ref.txt, not hashes in a test source
 EMU_REF = "felucca-base/tests/emu_smoke_ref.txt"
 HEXPIN = re.compile(r"0x[0-9A-Fa-f]{8,16}$")

@@ -800,7 +800,7 @@ static void trk_note_on_now(track_t *t, uint32_t note, uint32_t vel)
 typedef struct { uint8_t note, vel; uint16_t xg; } vs_ent_t;
 static vs_ent_t vs_q[NTRK][VS_QN];
 static uint8_t vs_qn[NTRK], vs_n[NTRK];                 /* waiting; started this block */
-static uint32_t vs_held;                                /* note-ons held back since power-on (tests, console) */
+static uint32_t vs_held;                                /* note-ons held back since power-on (read by the host tests only) */
 static uint8_t vs_busy;                                 /* (FELUCCA_GUARDS): a note-on was counted or is waiting since vs_block last found nothing to do: vs_block returns at once while it is 0 */
 /* note sounds on part t already (a re-strike: voice_alloc restarts that voice in place, its states kept: no start from rest, nothing to stagger) */
 static int vs_sounding(const track_t *t, uint32_t note)
@@ -1723,7 +1723,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         }
         if (e == &ENG_WAVE && p[P_E6])                  /* WAVE STEPS (eng_wave.c): POS lands on one of STEPS places; the block ramp is the cross-fade between two steps */
             wave_steps(t, v, &m);
-        m.ucut = m.ucn = UF_TOP;                                /* filter 1's effective cutoff (core.h vmod_t): set below / by chain_uc where the engine has the multimode filter */
+        m.ucn = UF_TOP;                                         /* filter 1's effective cutoff without the accent (core.h vmod_t): set below / by chain_uc where the engine has the multimode filter */
         int32_t *dst = spread_on > v->side ? spread_buf : out, b0 = dst[0], bn = dst[n - 1], bm = dst[n - 2];   /* (the voice's own contribution is what it adds to dst) */
 #define VSTEP() do { if (v->offp | v->offn) voice_step(v, dst, b0, n); v->lastc = dst[n - 1] - bn; v->lastd = v->lastc - (dst[n - 2] - bm); } while (0)
         {
@@ -1740,7 +1740,6 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             v->msl = (uint16_t)msl;
             int32_t ucn, uc = uc_eff(t, v, &m, ucut0, &ucn);   /* the effective cut: the dial plus every route (and the key), TIDE's crossing dip included; ucn the same without the accent (filter 2 LINK, NOISE's make-up) */
             m.cutoff = accent_lift(ACCENT_VEL(v), m.envq15);   /* the routes are the filter's, whatever CUT is; the accent's lift stays the engine's own (its tone control, as ever) */
-            m.ucut = uc;
             m.ucn = ucn;
             if (v == &t->v[t->m_vi % NVOICE])
                 t->lvc = (uint8_t)(uc >> 7);            /* TIDE live graphs: the FILTER page's tick (ui_live.c); written only */

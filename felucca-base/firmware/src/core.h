@@ -439,9 +439,8 @@ typedef struct {                 /* per-voice control-rate modulation, computed 
                                   * engine's order), 0 = none (every unit on pitch16 / inc, as always: the rest unset) */
     int32_t adelta;              /* .. their pitch: pitch16 + adelta (1/16 semitone), with the same fine */
     int32_t again;               /* .. their level, Q15 (voice.c atg_voice) */
-    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff and ucut; 0 when it took none */
-    int32_t ucn;                 /* filter 1's effective cutoff without the accent (filter 2 LINK and NOISE's make-up follow this) */
-    int32_t ucut;                /* filter 1's effective cutoff for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): NOISE's loudness make-up reads it */
+    int32_t acc1;                /* the accent lift as filter 1 took it (signed by its MODE: ANALOG, NOISE), inside cutoff, not in ucn; 0 when it took none */
+    int32_t ucn;                 /* filter 1's effective cutoff without the accent for this voice and block, Q8 dial steps (voice.c; UF_TOP when it is bypassed or the engine has none): filter 2 LINK and NOISE's loudness make-up follow this */
 } vmod_t;
 
 /* DUELL step 5, SPEC 5b.1: the output MODE. SPLIT: part 1 hard left, part 2 hard right, exactly (fx.c folds every stereo source
@@ -461,17 +460,11 @@ static uint8_t duell_mode = DM_STEREO;
  * (PERFORM's SELECT = BALANCE moves the two MIXER LEVELs, ui_input.c perf_balance);
  * mix_xf: XFADE 0..100 % (0 = off; LAYER only: a note's velocity shares its level between the parts, seq.c xf_gain);
  * mix_split: SPLIT 0 = OFF, 1..128 the note + 1, SPLIT_MIDDLE the middle of the keys as played (seq.c split_note: the 14th of the 27 keys starts part 2, it moves with
- * OCT- / OCT+); LAYER: below it part 1 plays alone, at or above it part 2 (TIDE_PLAYSEL: STEREO and DUEL too with the part selection on BOTH, the keys only) */
+ * OCT- / OCT+); LAYER: below it part 1 plays alone, at or above it part 2 (STEREO and DUEL too with the part selection on BOTH, the keys only) */
 static volatile uint8_t mix_xf, mix_split;
 #define SPLIT_MIDDLE 129u        /* (a code older builds read from the settings or a multi as OFF; docs/design/PLAY_MODE_SELECT.md) */
-/* TIDE_PLAYSEL (docs/design/PLAY_MODE_SELECT.md): ALGORITHM on the BOTH pages picks PART 1, LAYER, STEREO, DUEL, PART 2 (the selection and the
- * output MODE in one; ui_input.c algo_input) and SPLIT plays in STEREO / DUEL with BOTH (seq.c keyboard_block). 0: PART 1 / BOTH / PART 2, SPLIT LAYER's only.
- * (kept as a name: the PLAY-mode selector rows are always in) */
 #ifndef DUELL_MEASURE
 #define DUELL_MEASURE 0          /* 1 = a measuring build: the editor's MEASURE command (editor_measure.c, cmd 91) reads the CPU line and launches AUTO TIDE over USB; tools/build.py env DUELL_MEASURE=1. 0 in every other build */
-#endif
-#ifndef TIDE_PLAYSEL
-#define TIDE_PLAYSEL 1
 #endif
 
 #ifndef DUELL_PRESETS
@@ -675,7 +668,7 @@ typedef struct track {
     uint8_t rat_left;            /* RATCH: repeats of the playing step still to come (seq.c seq_ratchet) */
     int16_t acid_y;              /* ACID: the accent push's capacitor, Q15 (voice.c), in the padding after rat_left */
     uint32_t seq_off;
-    uint8_t seq_active;          /* any step programmed */
+    uint8_t seq_active;          /* set by live recording's first note; nothing in the firmware reads it (host tests set it) */
     uint8_t rskip_idx;           /* live recording put notes into the step about to play: */
     uint8_t rskip_n, rskip[4];       /* do not trigger them again there (they sound already) */
     /* NUDGE (QUANTIZE OFF, seq.c seq_tick): a step plays at its start + its nudge. Latched as a step starts: */
@@ -736,7 +729,7 @@ typedef struct track {
 } track_t;
 /* the audio ISR indexes trk[] with a multiply by a small immediate and a shift while the size is a multiple of 16; 1.5's
  * new track parameters (the INSERT, the filter TYPE, ENV SYNC) and state would make it no multiple (the constant
- * loaded first: +3 % on the ISR's static cost, target_budget.py): one pad, rsv_sz, keeps it */
+ * loaded first: +3 % on the ISR's static cost): one pad, rsv_sz, keeps it */
 _Static_assert(P_EQLG == PL_ED_FX && P_M5SRC == PL_FM1_ATK && P_E2ATK == P_M8AMT + 1 && P_L2FADE == PL_FM4_LEVEL &&
                P_L2SYNC == PL_LN0 && P_EQMQ == PL_LN7 && P_EQMQ + 1 == P_LSYNC && P_ESYNC + 3 == P_DKCRV && P_DKRLS + 1 == P_DKSRC && P_DKTHR + 1 == P_E2FLT && P_L2SHP + 1 == P_E0 && P_E0 == 119 && P_COUNT == 127,
                "DUELL: the retired ids (PL_*) and the layout");

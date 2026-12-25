@@ -220,7 +220,6 @@ typedef struct {
     uint32_t beat, beat_t;      /* the beat last seen, and when (ms) */
     uint32_t parks;             /* flash parks this session */
     uint32_t supply;            /* VDC14 | SYSVDD << 8 read back after the raise (0: not raised) */
-    uint32_t start_us;          /* how long core 1 took to answer at its start */
     uint8_t armed;              /* TCW_*: no start armed / the one-shot record / armed by the build (TC_AUTO_ARM) */
     uint8_t boot_last;          /* TCR_*: the last session's outcome as found at this power-on (TCR_SKIPBOOT when the boot guard skipped the start) */
 } tc_t;

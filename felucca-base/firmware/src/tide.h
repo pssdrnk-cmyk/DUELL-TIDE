@@ -39,8 +39,7 @@ static void tide_seq_ghost_start(void);
 static volatile int8_t tarc_flt;
 static uint32_t tide_play_idx(const track_t *t);
 #define TIDE_PLAY_IDX(t) tide_play_idx(t)   /* (the pages: the step playing now, an ARP SEQ part's arp step) */
-/* H20 (seq.c): live recording into an ARP SEQ part and the MIDI hooks. TIDE_LIVEREC: the sections of seq.c only TIDE has (rec_put, arp_dur, rec_arp_note ..); a hook that returns, returns from the function it stands in */
-#define TIDE_LIVEREC 1
+/* H20 (seq.c): live recording into an ARP SEQ part and the MIDI hooks; a hook that returns, returns from the function it stands in */
 /* B16: the player's ROLL has one undo on the load undo's gesture (morph.c morph_bu_undo): OCT- held + PRESETS, back the roll, forward the roll again */
 static void morph_bu_stale(void);
 static uint32_t morph_bu_undo(int32_t dir);
@@ -236,9 +235,7 @@ static uint32_t tide_page_sig(uint32_t h);             /* (tide_ui.c) ui_graph.c
 /* the pages where the part selection has its third position, BOTH: HOME's MORPH page, TIDE SETTINGS and AUTO TIDE, and PERFORM, whose K1 MORPH and ROLL are the MORPH page's
  * controls (and the test build's CPU TEST page). Everywhere else the selector picks PART 1 or PART 2 and the page shows and edits that part alone; BOTH stays set for these pages */
 #define HOME_BOTH_PAGE(pg) ((pg)->graph == GR_MORPH || TIDE_PAGE(pg) || (pg)->scope == SC_TEST || (pg)->scope == SC_PERF)
-#if TIDE_PLAYSEL
 /* PLAY MODE SELECT: ALGORITHM's position names on those pages: PART 1, the middle named by the PLAY MODE row, PART 2 (ui_input.c play_pos; docs/design/PLAY_MODE_SELECT.md) */
 enum { PLS_P1, PLS_LAYER, PLS_STEREO, PLS_DUEL, PLS_P2, PLS_N };
 static const char *const PLS_NAME[PLS_N] = {"PART 1", "LAYER", "STEREO", "DUEL", "PART 2"};
 static uint32_t play_pos(void);
-#endif

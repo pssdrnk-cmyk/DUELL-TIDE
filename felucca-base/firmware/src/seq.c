@@ -344,8 +344,7 @@ static void arp_forget(track_t *t)               /* (its notes ended otherwise: 
     t->arp_ph = 0;
 }
 
-/* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks
- * (tests/target_budget.py) */
+/* CHORD's notes. Not inlined: they run once an arp step, and kept out of the audio ISR's loop over the tracks */
 static __attribute__((noinline)) void arp_chord_off(track_t *t, int rec)   /* the other notes end */
 {
     uint32_t i;
@@ -615,7 +614,7 @@ static __attribute__((noinline)) void atg_fire(track_t *t, uint32_t *list, uint3
 }
 
 /* an arp step starts (period: its length): the next note of the list. Not inlined: once a step, kept out of the audio
- * ISR's loop over the tracks (tests/target_budget.py) */
+ * ISR's loop over the tracks */
 static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
 {
     uint32_t cnt, list[64], len, j;
@@ -751,7 +750,6 @@ static __attribute__((noinline)) int32_t rec_nudge(int32_t off, uint32_t period)
     return (off * NUDGE_DIV + (off < 0 ? -(int32_t)period / 2 : (int32_t)period / 2)) / (int32_t)(period ? period : 1u);
 }
 
-#if TIDE_LIVEREC
 static uint32_t arp_dur(const track_t *t)           /* the samples of the arp step playing (arp_step's duration) */
 {
     uint32_t period = div_samples((uint32_t)t->p[P_ARATE]);
@@ -798,7 +796,6 @@ static void rec_put(track_t *t, uint32_t idx, uint32_t stored, uint32_t vel, int
     if (k == t->rh_n && t->rh_n < 4u)
         t->rh_note[t->rh_n++] = (uint8_t)note;
 }
-#endif
 
 /* live recording: the note goes into the nearest step, as swung (the one playing, or
  * the next one when it is past the middle of the playing one). Overdub: a step that
@@ -812,9 +809,6 @@ static void rec_put(track_t *t, uint32_t idx, uint32_t stored, uint32_t vel, int
 static void rec_note(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t len = seq_len(t), idx = t->seq_idx % len;
-#if !TIDE_LIVEREC
-    uint32_t k;
-#endif
     uint32_t period = div_samples((uint32_t)t->p[P_SDIV]), cur = step_samples(t, period, t->seq_idx);
     uint32_t next = past_half(t->seq_pos, cur), sounds;
     int32_t off = rec_nudge(t->seq_pos >= cur ? 0 : next ? -(int32_t)(cur - t->seq_pos) : (int32_t)t->seq_pos, period);
@@ -825,29 +819,7 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
     /* the step's notes play later in this pass (it is the next one, not played early yet, or the one playing whose
      * nudge has not come yet): what sounds now must not play again there (rskip) */
     sounds = next ? t->nd_fired != idx + 1u : t->nd_late != ND_NONE;
-#if TIDE_LIVEREC
     rec_put(t, idx, note, vel, off, note);
-#else
-    if (s->time != ST_NOTE || !s->n || trk_vmode(t) != V_POLY) {
-        s->n = 0;                                   /* a fresh step */
-        s->flags = 0;
-        s->vel = 0;
-        step_set_nudge(s, off);
-    }
-    for (k = 0; k < s->n && s->note[k] != note; k++)
-        ;
-    if (k == s->n) {
-        if (s->n < 4u)
-            s->n++;
-        s->note[s->n - 1u] = (uint8_t)note;
-    }
-    s->time = ST_NOTE;
-    if (vel > 110)
-        s->flags |= SF_ACCENT;
-    if (vel > s->vel)
-        s->vel = (uint8_t)vel;
-    t->seq_active = 1;
-#endif
     if (sounds) {                                   /* it sounds now: the step must not trigger it again */
         if (t->rskip_idx != idx)
             t->rskip_n = 0;
@@ -855,17 +827,6 @@ static void rec_note(track_t *t, uint32_t note, uint32_t vel)
         if (t->rskip_n < 4u)
             t->rskip[t->rskip_n++] = (uint8_t)note;
     }
-#if !TIDE_LIVEREC
-    if (!t->rh_n || t->rh_start != idx) {           /* a new hold (one in another step ends) */
-        t->rh_n = 0;
-        t->rh_start = (uint8_t)idx;
-        t->rh_ties = 0;
-    }
-    for (k = 0; k < t->rh_n && t->rh_note[k] != note; k++)
-        ;
-    if (k == t->rh_n && t->rh_n < 4u)
-        t->rh_note[t->rh_n++] = (uint8_t)note;      /* a chord: held until its last key is up */
-#endif
 }
 
 /* the sequencer enters step idx (before playing it): a recorded note still held ties into it */
@@ -909,7 +870,6 @@ static void rec_release(track_t *t, uint32_t note)
         t->step[t->rh_last] = t->rh_bak;            /* released early in it: not held into this step */
 }
 
-#if TIDE_LIVEREC
 /* ARP SEQ, live recording: the pattern keeps playing from its stand-in, a key sounds directly (no transpose, the arp
  * does not hear it) and goes into the arp's step nearest to it, as a step offset from the stand-in's root, so the pattern plays it back as played.
  * The step is the one the arp plays (arp_idx), the next one when the key came past the middle of the playing one. REC = ADD / REPLACE as rec_note;
@@ -962,7 +922,6 @@ static __attribute__((noinline)) int arp_rec_fire(track_t *t)
         arp_off(t);
     return 1;
 }
-#endif
 
 /* a note into armed track t in the count-in's last eighth: kept for step 1 (cin_flush); once each, 4 per track */
 static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32_t vel)
@@ -1043,16 +1002,14 @@ static uint32_t lay_route(uint32_t n)
         return r;                                   /* while a part records, only it hears the keys */
     return !s ? 3u : n + 1u < s ? 1u : 2u;
 }
-/* the part key k plays when it goes down (seq.c keyboard_block): LAYER part 1 (key_on gives part 2 its own copy); TIDE_PLAYSEL: STEREO / DUEL with the part selection on BOTH
+/* the part key k plays when it goes down (seq.c keyboard_block): LAYER part 1 (key_on gives part 2 its own copy); STEREO / DUEL with the part selection on BOTH
  * and SPLIT set, the split's side of the key (the played key against the split, as LAYER); else the selected part */
 static uint32_t kb_part(uint32_t k)
 {
     if (duell_mode == DM_LAYER)
         return 0u;
-#if TIDE_PLAYSEL
     if (song.both && split_note())
         return lay_route(kb_raw(k)) == 1u ? 0u : 1u;
-#endif
     return song.sel;
 }
 /* input_on of a LAYER note: the part's XFADE share rides with the voices it starts (an arp's later notes keep it) */
@@ -1257,11 +1214,7 @@ static __attribute__((noinline)) void arp_rechord(void)
 static __attribute__((noinline)) void velo_at_block(void)
 {
     static uint8_t sent, tm;                      /* the last value sent; the parts (bit per part) it went to */
-#if TIDE_PLAYSEL
     uint32_t v = sense_at_value(), lay = duell_mode == DM_LAYER || (song.both && split_note());   /* (STEREO / DUEL split: the keys play both parts too) */
-#else
-    uint32_t v = sense_at_value(), lay = duell_mode == DM_LAYER;
-#endif
     uint32_t bits = lay ? 3u : 1u << song.sel, d = v > sent ? v - sent : sent - v, i;
     if (bits != tm) {
         for (i = 0; i < NTRK; i++)
@@ -1310,7 +1263,7 @@ static void keyboard_block(void)
         if (!((ch >> k) & 1u))
             continue;
         if ((cur >> k) & 1u) {                    /* the selected track; the key-up goes to the same one */
-            kb_trk[k] = (uint8_t)kb_part(k);      /* (LAYER: part 1; key_on gives part 2 its own copy. TIDE_PLAYSEL: STEREO / DUEL split with BOTH) */
+            kb_trk[k] = (uint8_t)kb_part(k);      /* (LAYER: part 1; key_on gives part 2 its own copy. STEREO / DUEL split with BOTH) */
             if (kb_asleep) {                      /* (SCREEN OFF: the wake press is swallowed) */
                 kb_note[k] = KB_SILENT;
                 continue;
@@ -1731,13 +1684,9 @@ static track_t *midi_track(uint32_t ch)
  * part 2 note whose channel LAYER ignores): the keys held stay silent until pressed again, MIDI's held and pedalled notes
  * and chords are forgotten, the bends follow the channels that are heard now, the arps' and the steps' notes end, a latched chord is dropped. The mix follows with
  * its dip (fx.c dm_step), which stops what still rings at its silent point */
-/* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but TIDE_PLAYSEL with one part selected plays LAYER as STEREO (the part alone on every key: ALGORITHM's
+/* the mode the audio plays: the PLAY MODE row's (duell_mode_req), but with one part selected it plays LAYER as STEREO (the part alone on every key: ALGORITHM's
  * PART 1 / PART 2 never play both parts) */
-#if TIDE_PLAYSEL
 #define MODE_WANT() (duell_mode_req == DM_LAYER && !song.both ? (uint32_t)DM_STEREO : (uint32_t)duell_mode_req)
-#else
-#define MODE_WANT() ((uint32_t)duell_mode_req)
-#endif
 static __attribute__((noinline)) void mode_apply(void)
 {
     uint32_t i, k, m = MODE_WANT();
@@ -1843,18 +1792,6 @@ static void click_tick(uint32_t adv)
     if (beat && click_wanted())
         click_req = (uint8_t)beat;
 }
-/* the beat of the bar the click is on (0..3: 0 the accented first), -1 stopped: the count-in's, else the playing
- * transport's (clk_step, internal or external clock). It moves in the block a beat clicks in (the header's metronome,
- * ui_draw.c, swings on it; CLICK OFF it moves all the same) */
-static int32_t click_beat_now(void)
-{
-    if (cin_left)
-        return (int32_t)((uint32_t)(cin_total - cin_left) % 4u);
-    if (!song.playing)
-        return -1;
-    return clk_pos == CLK_START ? 0 : (int32_t)(clk_step >> 2);
-}
-
 /* PLAY STOP double-pressed or held (ui_input.c): STOP ALL. The transport stopped and reset, every part's arp and pattern playback off (the
  * latched / held chords forgotten), every held and releasing voice faded out over the next block (voice_kill: ~3 ms, not the envelope's
  * release), the effects' lines flushed (delay, chorus, reverb: a ~22 ms fade, the lines cleared, the sends faded back in, fx.c snd_panic), the keys' and MIDI's held-note state cleared, and MIDI out gets All Sound Off (CC120) and All Notes
