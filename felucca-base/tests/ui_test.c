@@ -4832,6 +4832,7 @@ static int test_load_undo(void)
     track_t before;
     uint32_t n, pos0, pos1, a, b;
     int16_t oct0;
+    int ok;
     ui_power_on();
     t = &trk[0];
     my_steps(t);
@@ -4890,15 +4891,30 @@ static int test_load_undo(void)
                  cur_page()->graph == GR_EVENTS && song.octave == oct0 && msg_is("UNDO/REDO PART 1"));
     motion_clear(t);
     frames(400);
-    go_page(GR_TIDE);
-    ui.msg_t = 0;
-    before = *t;
-    btn_down(B_OCTDN);
-    frame();
-    turn(EN_PRESET, 1);
-    btn_up(B_OCTDN);
-    frame();
-    bad += check("..on the TIDE pages OCT- stays TIDE's (the STYLE reset): the turn loads, no undo", cur_page()->scope == SC_TIDE && !msg_is("UNDO/REDO PART 1"));
+    for (n = 0; n < 2u; n++) {                    /* AUTO TIDE and TIDE SETTINGS: the same gesture, the same words */
+        go_page(n ? GR_TIDELIST : GR_TIDE);
+        jl_sel = JL_ARC;                          /* (the row ARC, off its first value: a step back would show) */
+        jl_put(JL_ARC, 0);
+        if (n)
+            press(B_OCTUP);
+        b = jl_get(JL_ARC);
+        before = *t;
+        turn(EN_PRESET, 1);
+        ok = !same_sound(t, &before) && b == n;
+        frames(400);
+        ui.msg_t = 0;
+        oct0 = song.octave;
+        btn_down(B_OCTDN);
+        frame();
+        turn(EN_PRESET, -1);
+        btn_up(B_OCTDN);
+        frame();
+        bad += check(n ? "..and on TIDE SETTINGS: undone, no octave, the row's value stays" : "..on AUTO TIDE too: OCT- + PRESETS undoes, no octave",
+                     ok && cur_page()->graph == (n ? GR_TIDELIST : GR_TIDE) && same_sound(t, &before) && msg_is("UNDO/REDO PART 1") && song.octave == oct0 && jl_get(JL_ARC) == b);
+        frames(400);
+    }
+    press(B_OCTDN);
+    bad += check("..a tap of OCT- on TIDE SETTINGS still changes the value", jl_get(JL_ARC) == 0u && song.octave == oct0);
     /* T06: the PRESETS knob steps like PATCHES' K1 on every page: a fast turn loads only where it settles */
     ui_power_on();
     ui_prefs |= PREF_ACCEL;

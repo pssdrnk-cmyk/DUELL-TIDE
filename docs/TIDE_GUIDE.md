@@ -142,13 +142,13 @@ STYLE DUB, DEEP, MINIMAL and DRONE use EVOLVE; AMBIENT and PEAK use TRAVEL. On t
 
 Where two very different sounds cross, a short filter dip hides the change (the STYLE's wash, below). On a trip of 8 bars or more the sound closes over 2 bars, stays closed for 1 and opens over 2 (on a 1 to 4 bar trip, across the trip); FM6 sounds keep their sparkle through it. TRAVEL is the mode of STYLE AMBIENT and PEAK, or yours by hand; DUB, DEEP, MINIMAL and DRONE EVOLVE.
 
-**OCT- + knob**: K1 goes back to your original sound (the glide stops), K2 drops the ARC at the next phrase (see ARC), K3 and K4 reset TIME and WAIT to the values of the STYLE on TIDE SETTINGS (the style you last chose, DUB if none: 16 bars, 2 bars). The page says what it set: TIME 16 or WAIT 2 (WAIT OFF).
+**OCT- + knob**: K1 goes back to your original sound (the glide stops), K2 drops the ARC at the next phrase (see ARC), K3 and K4 reset TIME and WAIT to the values of the STYLE on TIDE SETTINGS (the style you last chose, DUB if none: 16 bars, 2 bars). The page says what it set: TIME 16 or WAIT 2 (WAIT OFF). **OCT- + PRESETS** undoes the last sound you loaded, here as on every page (UNDO/REDO PART 1).
 
 ## 3. TIDE SETTINGS (set and forget)
 
 Eight rows: STYLE, MODE, ARC and AMOUNT for the tide, then REC, PLAY MODE, XFADE and SPLIT.
 - K1 picks the row.
-- **OCT+** the next value, **OCT-** the one before.
+- **OCT+** the next value, **OCT-** the one before. Hold **OCT-** and turn **PRESETS** to undo the last sound you loaded; the value stays.
 - Knobs 2 to 4 turn it too, one step a click.
 - On AMOUNT, PLAY MODE, XFADE and SPLIT a knob moves by the clicks you turn.
 - OCT+ and OCT- step AMOUNT by 5 %, XFADE by 10 % and SPLIT by an octave.
