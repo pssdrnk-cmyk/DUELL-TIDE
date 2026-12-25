@@ -1,4 +1,4 @@
-# RECORD-1: the recorder suite for BENCHR1 (release_drafts/BENCH_JOIN1.md). About 12 minutes, four tests, run it with --record (python3 with numpy).
+# RECORD-1: the recorder suite for BENCHR1. About 12 minutes, four tests, run it with --record (python3 with numpy).
 # STRESS-DEF and M07-DEF are the BENCHT4 defaults (two cores), as in TWOCORE-3, but longer so the recording has a long stretch of sound to look at.
 # STRESS-1CORE and M07-1CORE are the same scenes with core 1 given no jobs: `tune slack 400000` (the largest slack: every block's deadline is already past, so core 0 plays
 # part 2 itself and no job is posted; no pause, no fault, core 1 stays alive and idle; the unit is not power-cycled; `bench reset` between the tests puts the slack back).

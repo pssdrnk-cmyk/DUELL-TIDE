@@ -1,4 +1,4 @@
-# TWOCORE-1: the core 1 diagnosis suite (BENCHT2, release_drafts/BENCH_TWOCORE2.md). About 10 minutes as it stands; `--soak 180` makes the two soaks 3 minutes each (about 26 minutes).
+# TWOCORE-1: the core 1 diagnosis suite (BENCHT2). About 10 minutes as it stands; `--soak 180` makes the two soaks 3 minutes each (about 26 minutes).
 # The same three scenes, each under four settings of the runner's margin (the bench console words of BENCHT2, set after each test's `bench reset`; reset puts them back):
 #   S1   the build's own values (slack 3,481 ticks = 145 us = 5 % of a half)        S3  slack three times that (10,443)     S6  six times (20,886)
 #   POFF pause off: the late / very late runs set huge, so no block ever pauses the jobs (slack as the build's own). Core 1 then works in every block of the test.

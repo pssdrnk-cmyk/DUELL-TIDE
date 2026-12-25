@@ -5,7 +5,7 @@
 #   TREE      the checkout to measure (default: this one); SECTIONS default "ZT"; env BARS (16), TURNS (1), POLY (1), JRNY (0: WANDER, 1: JOURNEY)
 # There is no instruction counter in WSL2 (no perf events, ptrace single-step runs 13 k steps/s), so the unit is the BASIC BLOCK: gcc -fsanitize-coverage=trace-pc
 # counts each one run, exactly and repeatably. tests/cpu_scenarios_test.c (the project's own CPU model, macOS instruction counts) is rebuilt around that counter
-# by cpu_budget_patch.py; the firmware is compiled unchanged. Conversion to device %: see work/outputs/cpu-budget-2026-11-03/REPORT.md.
+# by cpu_budget_patch.py; the firmware is compiled unchanged.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TREE="${1:-$(cd "$HERE/../.." && pwd)}"

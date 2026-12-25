@@ -5,13 +5,13 @@ TIDE adds tools/drone_multis/M17.bin .. M27.bin (tools/drone_pack.py): the two d
 factory_multis.py DISPLAY_ORDER.
 
     tools/gen_duell_multis.py build/gen/duell_multis.h                 (tools/build.py generate(), DUELL/gen_only.py)
-    DUELL_TEST_MODE=1 tools/gen_duell_multis.py ...  (or --test-mode)   the same sixteen multis; the header says DF_TEST_MULTIS 1
+    DUELL_TEST_MODE=1 tools/gen_duell_multis.py ...  (or --test-mode)   the same multis; the header says DF_TEST_MULTIS 1
 
 The records and what each must hold come from tools/factory_multis.py (MULTIS: the slot, the name, the two sounds, the MODE, the
 split; `tools/factory_multis.py build` makes them). Checked here as there: version 8 (multi.c MU_VER, the only one it loads), the
 expected name (ASCII, at most 12), each part's engine + factory index naming the intended sound of tools/duell_sounds.py (a changed
 sound list stops the build), the MODE byte, the reverb LOW CUT at its default, at most MU_REC_MAX (1916) bytes.
-DUELL 0.2.23: all sixteen slots hold a factory multi in every build, M16 CELLAR TAPE (was STRESS TEST) included (free to overwrite). The CPU TEST multis of developer builds (M13..M16 until 0.2.22) are test scenes now (tests/scenes/,
+DUELL 0.2.23: every slot holds a factory multi in every build, M16 CELLAR TAPE (was STRESS TEST) included (free to overwrite). The CPU TEST multis of developer builds (M13..M16 until 0.2.22) are test scenes now (tests/scenes/,
 tests/scenes.h), not factory multis, so the release and the test mode hold the same records; DF_TEST_MULTIS only says which switch
 the header was made with (multi.c checks it against DUELL_TEST_MODE).
 Output: DF_N, DF_SLOT[] (the slot of each), DM_LEN[], DM_REC[] (one concatenated const array) and DM_AT[] (offsets).
@@ -178,7 +178,7 @@ def main(argv):
         if err:
             die("; ".join(err))
         recs.append(b)
-    # TIDE 1.0.0-b6: the built-in drone multis M17, M18 (ROM only, past the stored slots: multi.c MU_SHOWN), tools/drone_pack.py
+    # TIDE 1.0.0-b6: the built-in drone multis, the records M17, M18 (the unit's M25, M26), tools/drone_pack.py
     spec = importlib.util.spec_from_file_location("drone_pack", ROOT / "tools" / "drone_pack.py")
     dp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dp)
