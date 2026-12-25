@@ -154,7 +154,7 @@ export class MockUnit {
     this.parts[1].p[ID.P_PAN] = 20;
     this.g = L.GP.map((d) => d.def); this.selected = 0; this.watching = false; this.onpush = null; this.watchTime = 0;
     this.patches = new Map(); this.multiStored = Array(26).fill(null); this.multiUsedExtra = new Set();
-    this.menu = MENU.map((m) => m.slice()); this.learn = []; this.steps = [0, 1].map(() => Array.from({ length: 64 }, (_, i) => ({ index: i, n: i % 4 === 0 ? 1 : 0, notes: [i % 4 === 0 ? 48 + (i % 12) : 0, 0, 0, 0], time: i % 4 === 0 ? 0 : 2, flags: 0, vel: 100, hits: [0, 0, 0], chance: 100, ratchet: 1, nudge: 8 })));
+    this.menu = MENU.map((m) => m.slice()); this.learn = []; this.shipped = new Map([[74, "CUTOFF"]]); this.steps = [0, 1].map(() => Array.from({ length: 64 }, (_, i) => ({ index: i, n: i % 4 === 0 ? 1 : 0, notes: [i % 4 === 0 ? 48 + (i % 12) : 0, 0, 0, 0], time: i % 4 === 0 ? 0 : 2, flags: 0, vel: 100, hits: [0, 0, 0], chance: 100, ratchet: 1, nudge: 8 })));
     for (const st of this.steps) {      // a few things to look at: a chord held over two TIEs, a SLIDE, a RATCHET, a CHANCE, an accent
       Object.assign(st[8], { n: 2, notes: [55, 59, 0, 0], time: 0, vel: 90 }); Object.assign(st[9], { n: 0, notes: [0, 0, 0, 0], time: 1 }); Object.assign(st[10], { n: 0, notes: [0, 0, 0, 0], time: 1 });
       Object.assign(st[12], { flags: 2, notes: [52, 0, 0, 0] }); Object.assign(st[13], { n: 1, notes: [57, 0, 0, 0], time: 0, vel: 70 });
@@ -494,11 +494,15 @@ export class MockUnit {
       case CMD.LEARN_GET: return this.learnReply(false);
       case CMD.LEARN_SET: {
         if (a[0] === 2) this.learn = [];
-        else if (a[0] === 1) this.learn = this.learn.filter((x) => x.cc !== a[1]);
+        else if (a[0] === 1) { this.learn = this.learn.filter((x) => x.cc !== a[1]); this.shipped.delete(a[1]); }
         else if (a[0] === 0) {
           if ([0, 1, 6, 11, 32, 38, 64].includes(a[1]) || a[1] > 127) return [1, ...this.learnReply(false)];
-          this.learn = this.learn.filter((x) => x.cc !== a[1] && !(x.track === a[2] && x.id === a[3]));
-          if (this.learn.length >= 16) return [5, ...this.learnReply(false)];
+          const has = this.learn.find((x) => x.cc === a[1]);   // (a number that moves something else: rc 6 and its name, unless force, the fifth byte; `shipped`: the unit's own lines, one here)
+          const owner = has ? (has.track === a[2] && has.id === a[3] ? null : `PART ${has.track + 1} ${L.TP[has.id]?.label}`) : this.shipped.get(a[1]) ?? null;
+          if (owner && !a[4]) return [6, ...this.learnReply(false), ...cstr(owner)];
+          const rest = this.learn.filter((x) => x.cc !== a[1] && !(x.track === a[2] && x.id === a[3]));
+          if (rest.length >= 16) return [5, ...this.learnReply(false)];
+          this.learn = rest; this.shipped.delete(a[1]);
           this.learn.push({ cc: a[1], track: a[2], id: a[3] });
         }
         return [0, ...this.learnReply(false)];

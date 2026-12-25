@@ -22,7 +22,8 @@ const idsOf = (n) => [BACKUP_IDS_P16, BACKUP_IDS_WT, BACKUP_IDS_FULL, BACKUP_IDS
 // INFO (cmd 1) as the installer needs it: the version string, and the capability tags that follow the engine names, NTRK and the song-rows byte
 // (Felucca sent 16 song rows, DUELL sends 0: the byte is skipped, never compared). Tags are `id 01 value...` of the lengths below.
 // caps = the `42 01 caps` value (bit 0 bounded full backup, bit 2 multis + patterns, bit 3 wavetables, bit 4 16 patch chunks); null when the unit has no such tag.
-const INFO_TAG_LEN = { 0x55: 3, 0x4d: 4, 0x42: 3, 0x46: 4, 0x53: 3, 0x50: 3, 0x4e: 3, 0x52: 3, 0x4c: 3, 0x41: 4, 0x54: 3, 0x56: 3, 0x43: 3, 0x58: 4, 0x5a: 3, 0x59: 3, 0x5b: 3, 0x4b: 3, 0x4f: 3, 0x44: 3 };
+// The one table of the INFO tags' lengths (the editor and its Backup page read it too): a tag missing here ends the parse and loses every later one. 0x57: older firmware sends it
+export const INFO_TAG_LEN = { 0x55: 3, 0x4d: 4, 0x42: 3, 0x46: 4, 0x53: 3, 0x50: 3, 0x4e: 3, 0x52: 3, 0x4c: 3, 0x41: 4, 0x54: 3, 0x56: 3, 0x43: 3, 0x57: 3, 0x58: 4, 0x59: 3, 0x5a: 3, 0x5b: 3, 0x4b: 3, 0x4f: 3, 0x44: 3 };
 export function parseInfo(a) {
   let pos = a.indexOf(0); if (pos < 0) throw new Error("Invalid INFO");
   const version = String.fromCharCode(...a.slice(0, pos)); pos++;

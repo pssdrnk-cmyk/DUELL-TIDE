@@ -75,7 +75,6 @@ export async function readItems(u, slots, onProgress = () => {}) {
   for (const [i, s] of slots.entries()) { out.push(await readItem(u, s)); onProgress(i + 1, slots.length); }
   return out;
 }
-export const savedSlots = (u) => u.rows().filter((s) => s.saved).map((s) => s.slot);
 export function fileText(u, items, source) { return stringifyFile(buildFile(items, { firmware: u.info?.version ?? "", source })); }
 
 // ---- writing an item into a slot
@@ -277,6 +276,7 @@ export async function loadItemIntoPart(u, part, item) {
   } else { values = item.values; eng = item.engine; }
   if (isCut(eng)) throw new UnitError("The engine of this sound is no longer in the unit. Import it into a slot and load it there: the unit then plays it on another engine.");
   await u.select(part); await u.idle();
+  u.emit("sound", { part });
   if (u.parts[part].eng !== eng) await u.setEngine(part, eng); else await u.readPart(part);
   if (patch128) {
     const a = await u.req(CMD.FM6_PUT, [0, part, ...patch128], 6000);

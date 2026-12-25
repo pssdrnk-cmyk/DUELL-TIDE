@@ -121,7 +121,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     colr = clamp((p[P_E1] << 8) + m->shape - (64 << 8), 0, 127 << 8);
     cf = colr <= (64 << 8) ? colr << 1 : ((colr - (64 << 8)) * 520) >> 8;   /* the crossfade, Q15 */
     /* filter 1's effective cutoff (voice.c: the dial, its routes, KEY TRK, the wander of the block before) as the SVF table's index, Q8 (uf_run's idx: 40 + 396 a dial step; 127 << 8 at the open end) */
-    cut = clamp(40 + ((m->ucn * 99) >> 6), 0, 127 << 8);
+    cut = BYP(t, BY_MULTI) ? 127 << 8 : clamp(40 + ((m->ucn * 99) >> 6), 0, 127 << 8);   /* (the BYPASS switch: no filter runs, nothing to make up) */
     if (d16 && (p[P_FREEA] < (int16_t)UF_STEPS || p[P_FREEC] > 0))   /* DRFT's wander of the cutoff, for the next block: 3093 / 256 dial steps a 1/16 semitone (the 0.86 semitone a table index and the 1.547 table indices a dial step); not while filter 1 is open (it would switch it on) */
         wand = (d16 * 3093) >> 8;
     {   /* level: make up most of what the filter takes from white noise (less for pink and brown), +12 dB for
@@ -131,7 +131,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         gq = (gq * (gain >> 3)) >> 12;
         if (gq > 65535)
             gq = 65535;
-        while ((gq >> sh) > 4096)                     /* the make-up is applied scaled down by 2^sh: the largest signal (57343, an impulse on noise) times gq stays under mulq15's 65536 */
+        while ((gq >> sh) > 4096)                     /* the make-up is applied scaled down by 2^sh, gq 4096 at the most: the scaled signal is no larger than the signal, and the knee bounds it for voice_amp */
             sh++;
         gq >>= sh;
     }
@@ -152,7 +152,10 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             reg = (uint32_t)rng | 1u;
         reg &= mask;
     } else if (mode == NZ_META) {
-        inc = p[P_E7] || d16 ? noise_inc(m->pitch16 + p[P_E7] * 16 + d16) : m->inc;
+        int32_t pp = m->pitch16 + p[P_E7] * 16 + d16;
+        while (pp > 2047)                             /* above the table's top an octave down at a time: a period a sample or more would stand still (silence) */
+            pp -= 192;
+        inc = p[P_E7] || d16 ? noise_inc(pp) : m->inc;
     }
     for (i = 0; i < n; i++) {
         int32_t w, x, y;
@@ -190,16 +193,16 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             b2 = b2 + ((-b2 * 14090) >> 15) + ((w * 17247) >> 14);  /* past ~65700 (br past ~65900): the pole wrapped to the other sign */
             pk = (b0 + b1 + b2 + ((w * 6055) >> 15)) >> 2;
             if (colr <= (64 << 8)) {
-                x = w + mulq15(pk - w, cf);
+                x = w + mulsh(pk - w, cf, 15);        /* (the difference passes 65536 on a loud, slow clock: the product needs 64 bits) */
             } else {
                 br = br + ((-br * 188) >> 15) + ((w * 3480) >> 15);
-                x = pk + mulq15(br - pk, cf);
+                x = pk + mulsh(br - pk, cf, 15);
             }
         }
-        y = soft_knee(((x >> 4) * gq) >> 8, 48000);   /* the make-up (a bound for mulq15 too: 64383 at the most) */
+        y = soft_knee(((x >> 4) * gq) >> 8, 48000);   /* the make-up (the knee: 64383 at the most, which voice_amp's 32-bit product takes) */
         if (mode == NZ_META) {                        /* the knee bends a lopsided tone: a DC blocker, ~14 Hz */
             reg += (uint32_t)((y * 256 - (int32_t)reg) >> 9);
-            y -= (int32_t)reg >> 8;
+            y = clamp(y - ((int32_t)reg >> 8), -65535, 65535);   /* (less the DC it can pass the knee's bound: voice_amp's again) */
         }
         if (crsh) {                                   /* hold 1..16 samples, 16 .. 4 bits */
             if ((int32_t)--ph <= 0 || ph > 16u) {

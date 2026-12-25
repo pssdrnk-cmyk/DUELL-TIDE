@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
 import { buildPatchRecord } from "./editor/mockunit.js";
-import { parseInfo, parseUpList, CMD } from "./editor/proto.js";
+import { parseInfo, parseUpList, CMD, v14 } from "./editor/proto.js";
 import { loadItemIntoPart as loadItemIntoPartT } from "./editor/librarian.js";
 import { themeVars, palette, isDark, lum, mix } from "./editor/theme.js";
 import { sysexGranted, watchUnit, HINT } from "./editor/autoconnect.js";
@@ -250,10 +250,10 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   }
   const top = L.PALETTES.LIST.length - 1; ok(await u.setMenu(0, 99) === top && m.menu.find((x) => x[0] === 0)[6] === top, "menu: a value out of range comes back clamped by the unit");
   await u.readLearn(); ok(Array.isArray(u.learn) && u.learn.length === 0, "learn: the map is read (empty)");
-  await u.learnSet(74, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 74 && u.learn[0].track === 1, "learn: assign CC74 to part 2's CUT");
+  await u.learnSet(70, 1, ID.P_FREEA); ok(u.learn.length === 1 && u.learn[0].cc === 70 && u.learn[0].track === 1, "learn: assign CC70 to part 2's CUT");
   ok(await rejects(() => u.learnSet(1, 0, 5), /never learned/), "learn: a CC the unit never learns is refused with a plain message");
   for (let cc = 2; cc < 17; cc++) await u.learnSet(cc + 40, 0, 5 + cc); ok(await rejects(() => u.learnSet(100, 0, 3), /full/), "learn: the 17th entry says the map is full");
-  await u.learnClear(74); ok(u.learn.every((e) => e.cc !== 74), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
+  await u.learnClear(70); ok(u.learn.every((e) => e.cc !== 70), "learn: clear one"); await u.learnClear(null); ok(u.learn.length === 0, "learn: clear all");
 }
 // ---- steps
 {
@@ -556,6 +556,57 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   await F.u.restoreSlot(140);
   await F.u.saveSlot(0, 170, "ROOM NOW");
   ok(F.u.slots[170].saved && F.u.slots[170].name === "ROOM NOW", "b12: after a Restore frees a place the slot past 127 is written");
+}
+
+// ---- UNDO and a sound that comes into a part: its history goes (app.js wires Unit's "sound" event to UndoStack.forget); the engine change keeps its step
+{
+  const { UndoStack } = await import("./editor/undo.js");
+  const s = new UndoStack(); s.record("f0", 5, 1, 2);
+  ok(s.canUndo(0) && !s.canUndo(1), "undo: an FM6 voice byte of part 1 is part 1's (its Undo button sees it)");
+  s.forget(0); ok(s.list.length === 0, "undo: a sound into part 1 drops its FM6 voice bytes too");
+  s.record("f1", 5, 1, 2); s.record("f0", 5, 1, 2); s.forget("f0"); ok(s.list.length === 1 && s.list[0].items[0].where === "f1", "undo: forget of one voice alone leaves the other");
+  const m = new MockB12({ numbers: true }), u = new Unit(new MockLink(m)); await u.connect();
+  const undo = new UndoStack(), seen = [];
+  u.on("sound", (d) => { seen.push(d.part); undo.forget(d.part); });
+  const edit = () => { seen.length = 0; undo.clear(); undo.record(0, 45, 1, 2); undo.record(1, 45, 1, 2); };
+  const only1 = () => seen.join() === "0" && !undo.canUndo(0) && undo.canUndo(1);
+  await u.listSlots();
+  edit(); await u.loadSlot(0, 3); ok(only1(), "undo: a slot loaded into part 1 forgets part 1's history, not part 2's");
+  edit(); await u.loadSlot(0, u.facts[5].slot); ok(only1(), "undo: a factory sound of the list too");
+  edit(); await u.initSound(0); ok(only1(), "undo: and INIT");
+  edit(); await loadItemIntoPartT(u, 0, { kind: "values", engine: u.parts[0].eng, values: u.parts[0].p.slice(), name: "FILE" }); ok(only1(), "undo: and a sound from a file");
+  edit(); await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await u.saveSlot(0, 7, "KEEP"); ok(seen.length === 0 && undo.canUndo(0), "undo: an engine change and a save keep the history");
+  edit(); m.parts[0].p = m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + 1 : v)); await u.readBoth(true);
+  ok(only1(), "undo: a sound loaded on the unit itself forgets that part's history");
+  edit(); await u.readPart(0); await u.readBoth(true); ok(seen.length === 0, "undo: reading a part again forgets nothing");
+  // the other part picked on the unit while the MORPH moves part 1: its values move before the dump and their pushes arrive while the part is read
+  edit(); u.selected = 0; const moved = (d) => m.parts[0].p.map((v, i) => (i >= 45 && i < 60 ? v + d : v)), real = u.req.bind(u);
+  m.parts[0].p = moved(1); m.selected = 1;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.TRACK_DUMP && a[0] === 0) { m.parts[0].p = moved(1); for (let i = 45; i < 60; i++) u.push(CMD.TRACK_CHANGED, [0, i, ...v14(m.parts[0].p[i])]); } return r; };
+  u.push(CMD.RELOAD, [m.parts[1].eng, m.parts[1].preset, 1]); await u.reading; u.req = real;
+  ok(u.selected === 1 && seen.length === 0 && undo.canUndo(0), "undo: a part whose values move while it is read keeps its history");
+  // the poll sees the engine of the editor's own change before the part is read again: that is no load on the unit
+  await u.readBoth(); edit(); let poll = null;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.SET && !poll) poll = u.readBoth(true); return r; };
+  await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await poll; u.req = real;
+  ok(poll && seen.length === 0 && undo.canUndo(0), "undo: an engine change the poll sees half-way keeps the history");
+}
+// ---- the MIDI MAP: a number that already moves something else is refused with its owner's name; a row that keeps its number is moved
+{
+  const { m, u } = await connect();
+  await u.readLearn();
+  ok(await rejects(() => u.learnSet(74, 0, ID.P_FREEA), /CC 74 already moves CUTOFF/), "learn: a shipped number is not taken, and the message names who has it");
+  await u.learnSet(20, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(20, 1, ID.P_FREEA), /already moves PART 1 /) && u.learn.length === 1 && u.learn[0].track === 0, "learn: a number of another row is not taken (rc 6)");
+  await u.learnSet(20, 0, ID.P_FREEB, { track: 0, id: ID.P_FREEA });
+  ok(u.learn.length === 1 && u.learn[0].id === ID.P_FREEB, "learn: a row that keeps its number changes its destination");
+  await u.learnSet(20, 1, ID.P_FREEB, { track: 0, id: ID.P_FREEB });
+  ok(u.learn.length === 1 && u.learn[0].track === 1, "learn: and its part");
+  await u.learnSet(21, 1, ID.P_FREEB);
+  ok(u.learn.length === 1 && u.learn[0].cc === 21, "learn: a new number: the parameter moves to it, no clear first");
+  ok(await rejects(() => u.learnSet(74, 1, ID.P_FREEB), /already moves CUTOFF/) && u.learn.length === 1 && u.learn[0].cc === 21, "learn: a refused new number leaves the row where it was");
+  await u.learnSet(22, 0, ID.P_FREEA);
+  ok(await rejects(() => u.learnSet(22, 0, ID.P_FREEC, { track: 1, id: ID.P_FREEB }), /already moves/) && u.learn.find((e) => e.cc === 22).id === ID.P_FREEA, "learn: a row gone stale takes no number that is another's by now");
 }
 
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
