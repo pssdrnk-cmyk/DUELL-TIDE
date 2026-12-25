@@ -383,6 +383,11 @@ static int midi_track_held(uint32_t track)
     uint32_t k;
     if (midi_owners[track])
         return 1;
+    for (k = 0; track == 1u && midi_owners[0] && k < sizeof midi_sel_on; k++) {   /* (LAYER: part 2's copy of a note part 1 owns, two keys a byte) */
+        uint32_t v = midi_sel_on[k >> 6][k & 63u];
+        if (MIDI_COPY(v) || MIDI_COPY(v >> 4))
+            return 1;
+    }
     for (k = 0; k < 27u; k++)
         if ((fm1_in.notes & (1u << k)) && (kb_trk[k] == track || (track == 1u && kb_chn2[k])))   /* (LAYER: part 2's copy of the key) */
             return 1;

@@ -1258,6 +1258,17 @@ static int layer_load_test(void)
                      gate_note(&trk[0], local) && gate_note(&trk[1], local) && !gate_note(&trk[1], 72) && owners_clear());
         fm1_in.notes = 0; events_block(CTL);
     }
+    /* .. nor its copy of a note another channel holds */
+    layer_on(0); song.g[G_ROUTE] = 1; queued(0x90, 60, 100, 1); load_part1(); queued(0x91, 67, 100, 2); queued(0xB0, 123, 0, 1);
+    bad += check("LAYER, a load on part 1, a note held on a second channel, All Notes Off on the first: the second's note sounds on on both parts",
+                 gate_note(&trk[0], 67) && gate_note(&trk[1], 67) && !gate_note(&trk[1], 60) && !midi_ch[0].targets);
+    queued(0x81, 67, 0, 2);
+    bad += check("  .. its note-off ends it on both", !part_gates(&trk[0]) && !part_gates(&trk[1]) && !midi_owners[0] && !midi_owners[1]);
+    /* .. and a bass note part 1 alone holds there keeps nothing on part 2 */
+    layer_on(1); song.g[G_ROUTE] = 1; trk[0].p[P_AMODE] = 0; trk[1].p[P_AHOLD] = 1; mix_split = 61; events_block(CTL);
+    queued(0x91, 48, 100, 2); queued(0x90, 72, 100, 1); ok = trk[1].nheld == 1u; queued(0xB0, 123, 0, 1);
+    bad += check("LAYER with SPLIT, part 1's bass note held on a second channel, All Notes Off on the first: part 2's latched arp ends", ok && !trk[1].nheld && gate_note(&trk[0], 48));
+    queued(0x81, 48, 0, 2);
     mix_split = 0;
     /* ARP KEEPS RUNNING on part 2, a new sound on both: the kept arp still hears the note-off */
     layer_on(1); trk[0].p[P_AMODE] = 0; mods_keep = MODK_ARP; events_block(CTL); queued(0x90, 60, 100, 1); panic_req |= 3u; panic_keep |= 3u; events_block(CTL); ok = trk[1].nheld == 1u; queued(0x80, 60, 0, 1);
