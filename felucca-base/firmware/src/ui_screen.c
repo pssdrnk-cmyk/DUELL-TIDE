@@ -31,7 +31,7 @@ static void engine_card(uint32_t c)
  * RANDOM / OCT UP, DUCK's cards with SOURCE OFF, an external clock's TEMPO and TAP, ...) leave no hole: the cards that show take K1, K2, .. in the page's order
  * and the columns after them stay empty; K1..K4 address the n-th card that shows (ui_knob.c edit_param, knob_reset), the stored ids and their order do not move.
  * A page with nothing hidden is drawn as ever (its blank slots where they are). Not on the pages with cards of their own (PARAMETER LOCKS, the action pages, the
- * matrix, FM6's operators, the step page) nor in the QUICK layers, whose group cells sit over fixed knobs (ui_layer.c layer_quick).
+ * matrix, FM6's operators, the step page), nor on LFO 1 and LFO 2, nor in the QUICK layers, whose group cells sit over fixed knobs (ui_layer.c layer_quick).
  * -> n, the page slots K1..Kn show in vis[] */
 static int page_compacts(const page_t *pg)
 {
@@ -39,6 +39,8 @@ static int page_compacts(const page_t *pg)
     if (ui.layer || (pg->scope != SC_TRACK && pg->scope != SC_GLOBAL && pg->scope != SC_ENGINE))
         return 0;
     if (g == GR_EVENTS || g == GR_ENGINE || g == GR_MORPH || g == GR_BROWSE || g == GR_PATS || g == GR_SLOTS || g == GR_MOD || g == GR_ROLL || g == GR_GLO || fop_page(g))
+        return 0;
+    if (g == GR_LFO && (pg->id[1] == P_LRATE || pg->id[1] == P_L2RATE))   /* LFO 1 / LFO 2: four fixed places: the turn that sets SYNC hides RATE, and SYNC stays under the hand (RATE's place is empty) */
         return 0;
     return !act_cols();
 }
