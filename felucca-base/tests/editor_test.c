@@ -1435,7 +1435,7 @@ static int map_protocol(void)
     return bad;
 }
 
-#ifndef EDITOR_TEST_NO_MAIN                              /* (robust_test.c, fuzz_*.c: this file is their base) */
+#ifndef EDITOR_TEST_NO_MAIN                              /* (fuzz_*.c: this file is their base) */
 /* EDITABLE B in the editor. Cloud job G wrote A at the B end ("the web editor shows A"); item 159: the editor shows the values at the fader and writes as the
  * unit's knob writes (editor.c ed_put): at the B end End B's value (as ui_input.c's knob: morph_b_set), the stored Original unchanged; the STORED form
  * (TRACK_PARAM scope + 4, the librarian's copy) still writes A, End B and its list as they were */
@@ -1734,11 +1734,47 @@ static int sound_numbers(void)
     return bad;
 }
 
+/* A sound of the editor's library dropped on a part (web/editor/librarian.js: SET of the engine, then TRACK_PARAM for every value that differs, as stored
+ * or as shown): one undo on the unit is the whole sound before it, its arp and its chord too (editor.c, ui.c load_extend) */
+static int library_undo(void)
+{
+    static const uint8_t ID[5] = {P_ATK, P_CHRD, P_VOIC, P_AMODE, P_AGATE};
+    static const int16_t OWN[5] = {55, CH_MIN7, 1, 2, 100}, LIB[5] = {11, 0, 0, 5, 30};
+    uint32_t k, w, i, wrong = 0, set = 0;
+    for (w = 0; w < 6u; w++) {                              /* both parts; as stored (+ 4), as shown with and without the scope byte */
+        track_t *t = &trk[w & 1u];
+        uint8_t a[5];
+        uint32_t e;
+        song.sel = (uint8_t)(w & 1u);
+        undo.keep = 0;
+        for (i = 0; i < 5u; i++)
+            t->p[ID[i]] = OWN[i];
+        e = t->eng_req;
+        a[0] = 1; a[1] = G_ENGSEL;
+        ed_test_v(a + 2, e == ENGI_WAVE ? ENGI_PHYS : ENGI_WAVE);
+        request(ED_SET, a, 4);
+        set += t->eng_req != e;
+        for (i = 0; i < 5u; i++) {
+            a[0] = (uint8_t)(w & 1u); a[1] = ID[i]; a[4] = w < 2u ? 4u : 0u;
+            ed_test_v(a + 2, LIB[i]);
+            request(ED_TRACK_PARAM, a, w < 4u ? 5u : 4u);
+            set += t->p[ID[i]] == LIB[i];
+        }
+        undo_swap();
+        wrong += t->eng_req != e;
+        for (k = 0; k < 5u; k++)
+            wrong += t->p[ID[k]] != OWN[k];
+    }
+    song.sel = 0;
+    printf("  a library sound in and undone, 6 ways: %u of 36 written, %u of 36 not back\n", set, wrong);
+    return check("a library sound dropped on a part, undo: engine, ATTACK, chord, voicing, arp", set == 36u && !wrong);
+}
+
 int main(void)
 {
     int bad = preferences() + motion_locks() + framing() + uart_recovery() + steps() + samples() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() +
-              learn_protocol() + editb_editor() + map_protocol() + item159() + sound_numbers();
+              learn_protocol() + editb_editor() + map_protocol() + item159() + sound_numbers() + library_undo();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

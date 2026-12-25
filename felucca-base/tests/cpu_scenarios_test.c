@@ -2,7 +2,7 @@
 /* DUELL 0.2.11: STEADY-STATE CPU scenarios (docs/CPU_ANALYSIS.md; loadcost_test.c counts the cost of a CHANGE). Notes held for 160 halves
  * after a settle (attacks, ramps, WAVE tables built: wave_service), host instructions per half (proc_pid_rusage) in the loadcost scale:
  * 420 k instructions = 100 % of the device's half (33 a sample = 1 %; the device reads ~10-25 % lower, one calibration point: M15).
- * Build: -O1 -fno-builtin, the device's memset / memcpy (as loadcost_test.c). Needs macOS; elsewhere it reports and passes.
+ * Build: -O1 -fno-builtin, the device's memset / memcpy (as loadcost_test.c). Needs macOS; elsewhere it prints SKIP.
  * Default run (host_tests.sh "cpuscen"): Q, the factory multis M01 (0.2.13: REESE SWAMP, the first start's), M03..M06 (the four emulator-made
  * ones, M01..M04 before 0.2.13), M14, M15 at fader 0 / 63 / 127 (4 + 4 notes and 8 on part 1), with
  * guards on the fader in the middle (SMART's wake rule, morph.c morph_wake_half: the morph must not creep back up); C, the VOICE CAP
@@ -501,7 +501,7 @@ int main(void)
     uint64_t a0 = instr_now(), a1 = instr_now();
     setvbuf(stdout, NULL, _IONBF, 0);
     if (!a0) {
-        printf("cpuscen: no instruction counter on this host, skipped\n");
+        printf("SKIP cpuscen: no instruction counter on this host (macOS only): no cost was measured\n");
         return 0;
     }
     ovh = a1 - a0;

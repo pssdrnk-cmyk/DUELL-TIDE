@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The player's chord keys (SCL > CHORD: TYPE = CHRD, VOICING = VOIC) in the unit's real situations (owner: "I can't seem to enable auto chord").
- *   KEEP     a sound load leaves the part's CHRD / VOIC alone unless the sound sets a chord of its own (the pads and BEHIVE: DSF_KEYS; a stored patch saved with a chord on);
- *            a chord a sound lent goes back with the next load, unless the player changed it since; a patch saved with the chord keys OFF leaves the player's
+ *   DROP     a chord is part of the sound it was set on (SAVE stores it): not saved, it is gone with the next sound, as every other change (owner, 25 December 2026; until then a
+ *            chord set by hand stayed). A sound with a chord of its own brings it. The undo of the load brings it back, and the arp. The mixer and the pattern's settings stay
  *   NAMED    the four chord-named dub pack sounds (CHORD ECHO, DARK MIN7, SOUL STAB, LOW STAB; ICE STAB went in b23) set CHRD MIN7, VOIC OPEN
  *   FIRST    the first start's factory multi (M04 DUB CHORD, TIDE on): K1 turns TYPE with the MORPH fader at A, mid way, at B and while a glide runs; a TIDE JRNY of many trips
  *            and its arrivals leave CHRD / VOIC / VOICE alone; the sound loads on the parts keep the player's TYPE
@@ -80,46 +80,71 @@ static void named_chords(void)
     expect("CHORD ECHO, DARK MIN7, SOUL STAB and LOW STAB each set CHRD MIN7 and VOIC OPEN", found == 4u && set == 4u);
 }
 
-/* --- KEEP: a sound load and the player's chord keys --- */
-static void keep(void)
+/* --- DROP: an unsaved chord goes with the sound it was set on --- */
+static int chord_is_def(const track_t *t) { return t->p[P_CHRD] == TP[P_CHRD].def && t->p[P_VOIC] == TP[P_VOIC].def; }
+static void drop(void)
 {
     track_t *t;
-    uint32_t j, plain = 0, keyed = 0, n = 0, bees = 0, ok;
+    uint32_t j, plain = 0, keyed = 0, n = 0, nk = 0, ok;
     uint32_t en;
     ui_power_on();
     t = &trk[0];
     en = t->eng_req % NENGINES;
-    t->p[P_CHRD] = CH_DIA3;
-    t->p[P_VOIC] = VC_OPEN;
-    for (j = 0; j < ds_count(en); j++) {                 /* every factory sound of the engine: none sets a chord, or the part's own goes back */
+    for (j = 0; j < ds_count(en); j++) {                 /* every factory sound of the engine, each with a chord the player set and did not save */
         const ds_sound_t *s = ds_get(en, j);
-        if (s->flags & DSF_KEYS) {
-            keyed++;
-            continue;
-        }
+        t->p[P_CHRD] = CH_DIA3;
+        t->p[P_VOIC] = VC_OPEN;
         apply_preset_to(t, j);
-        n++;
-        plain += t->p[P_CHRD] == CH_DIA3 && t->p[P_VOIC] == VC_OPEN;
-        if (t->p[P_CHRD] != CH_DIA3 || t->p[P_VOIC] != VC_OPEN)
-            printf("  sound %u %s: CHRD %d VOIC %d flags %u\n", (unsigned)j, DS_NAME(s), t->p[P_CHRD], t->p[P_VOIC], s->flags);
+        if (s->flags & DSF_KEYS) {
+            nk++;
+            keyed += t->p[P_CHRD] != CH_DIA3 && t->p[P_CHRD] != CH_OFF;
+        } else {
+            n++;
+            plain += chord_is_def(t);
+        }
     }
-    expect("a factory sound without a chord of its own leaves TYPE and VOICING alone (every one of the engine's)", n >= 8u && plain == n);
+    expect("a chord set and not saved is gone with the next sound: a sound without one plays single keys (every one of the engine's)", n >= 8u && plain == n);
+    expect("  a sound with a chord of its own brings that one", nk >= 1u && keyed == nk);
     j = sound_named(en, "BEHIVE");
     expect("BEHIVE exists on the first engine and sets a chord of its own (DSF_KEYS)", j != 0xFFFFu && (ds_get(en, j)->flags & DSF_KEYS));
     apply_preset_to(t, j);
-    bees = t->p[P_CHRD] != CH_DIA3;
-    expect("a sound that sets a chord (BEHIVE) lends it as before", bees && t->p[P_CHRD] != CH_OFF);
+    t->p[P_CHRD] = CH_MIN7;                               /* the player changes the sound's own chord */
     apply_preset_to(t, (j + 1u) % ds_count(en));
-    expect("  the next sound without one gives the player's DIA3 / OPEN back", t->p[P_CHRD] == CH_DIA3 && t->p[P_VOIC] == VC_OPEN);
-    apply_preset_to(t, j);
-    t->p[P_CHRD] = CH_MIN7;                               /* the player changes it while it is lent */
-    apply_preset_to(t, (j + 1u) % ds_count(en));
-    expect("  changed by the player after the lend: it stays (MIN7)", t->p[P_CHRD] == CH_MIN7);
-    t->p[P_CHRD] = CH_OFF;
-    apply_preset_to(t, (j + 1u) % ds_count(en));
-    expect("  the player's OFF is the player's too", t->p[P_CHRD] == CH_OFF);
+    expect("  changed by the player and not saved: gone with the next sound", chord_is_def(t));
+    undo_swap();
+    expect("  the undo of that load brings the sound back with the chord set on it (MIN7)", t->p[P_CHRD] == CH_MIN7 && t->preset == j);
+    undo_swap();
+    expect("  and undone again it is gone again", chord_is_def(t));
 
-    /* a stored patch: saved with a chord on it brings it, saved with OFF it leaves the player's */
+    /* the arp is the sound's in the same way: a load sets it, the undo brings it back */
+    apply_preset_to(t, 0);
+    t->p[P_AMODE] = 2;
+    t->p[P_ARATE] = 5;
+    apply_preset_to(t, 1);
+    ok = t->p[P_AMODE] != 2 || t->p[P_ARATE] != 5;
+    undo_swap();
+    expect("an arp set and not saved: gone with the next sound, back with the undo", ok && t->p[P_AMODE] == 2 && t->p[P_ARATE] == 5);
+    t->p[P_LEVEL] = 77;                                  /* the mixer and the pattern's settings are the part's, not the sound's */
+    t->p[P_SLEN] = 12;
+    t->p[P_SSWING] = 61;
+    apply_preset_to(t, 2);
+    ok = t->p[P_LEVEL] == 77 && t->p[P_SLEN] == 12 && t->p[P_SSWING] == 61;
+    undo_swap();
+    expect("the mixer LEVEL, the pattern's LEN and SWING stay through a load and its undo", ok && t->p[P_LEVEL] == 77 && t->p[P_SLEN] == 12 && t->p[P_SSWING] == 61);
+
+    /* MODULES ARP on KEEPS RUNNING is the player's word that the arp and the chord go on */
+    ui_power_on();
+    t = &trk[0];
+    apply_preset_to(t, 0);
+    mods_keep |= MODK_ARP;
+    t->p[P_CHRD] = CH_DIA3;
+    apply_preset_to(t, 1);
+    ok = t->p[P_CHRD] == CH_DIA3;
+    undo_swap();
+    expect("with MODULES ARP on KEEPS RUNNING the chord stays through a load and its undo", ok && t->p[P_CHRD] == CH_DIA3);
+    mods_keep &= (uint8_t)~MODK_ARP;
+
+    /* a stored patch: saved with a chord on it brings it, saved with OFF it plays single keys */
     ui_power_on();
     t = &trk[0];
     t->p[P_CHRD] = CH_SUS4;
@@ -131,17 +156,15 @@ static void keep(void)
     t->p[P_CHRD] = CH_DIA7;
     t->p[P_VOIC] = VC_BASS;
     sl_load(31u);
-    expect("a stored patch saved with the chord keys OFF leaves the player's DIA7 / +OCT", ok && t->p[P_CHRD] == CH_DIA7 && t->p[P_VOIC] == VC_BASS);
+    expect("a stored patch saved with the chord keys OFF is loaded over an unsaved DIA7: OFF", ok && chord_is_def(t));
     sl_load(30u);
-    expect("a stored patch saved with SUS4 / INV1 brings them (a chord the patch sets: as before)", t->p[P_CHRD] == CH_SUS4 && t->p[P_VOIC] == VC_INV1);
-    sl_load(31u);
-    expect("  and the next one without a chord gives the player's DIA7 / +OCT back", t->p[P_CHRD] == CH_DIA7 && t->p[P_VOIC] == VC_BASS);
+    expect("a stored patch saved with SUS4 / INV1 brings them", t->p[P_CHRD] == CH_SUS4 && t->p[P_VOIC] == VC_INV1);
     sl_load(97u);
-    expect("a stored-slot factory sound without a chord (#98) keeps it too", t->p[P_CHRD] == CH_DIA7 && t->p[P_VOIC] == VC_BASS);
+    expect("a factory sound without a chord (#98) after it: OFF", chord_is_def(t));
     undo_swap();
+    expect("  undo goes back past the three loads in a row: the sound before them, with the DIA7 / +OCT that was not saved", t->p[P_CHRD] == CH_DIA7 && t->p[P_VOIC] == VC_BASS);
     undo_swap();
-    expect("undo and redo of a load leave the chord keys where the player had them (param_kept)", t->p[P_CHRD] == CH_DIA7 && t->p[P_VOIC] == VC_BASS);
-    (void)keyed;
+    expect("  redo: OFF", chord_is_def(t));
 }
 
 /* --- FIRST: the first start's state --- */
@@ -352,7 +375,7 @@ static void voicings(void)
 int main(int argc, char **argv)
 {
     outdir = argc > 1 ? argv[1] : 0;
-    keep();
+    drop();
     named_chords();
     first();
     hints();

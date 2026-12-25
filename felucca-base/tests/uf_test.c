@@ -168,6 +168,16 @@ static void render_child(uint32_t e, setup_t setup, uint32_t vel)
             trk_note_on(t, CH[i], vel);
     mblk(1.5 * FS / CTL);
 }
+/* a render child that did not run to its end left part of its samples (or the render before's) in the shared memory */
+static void reap(pid_t pid)
+{
+    int st = 0;
+    if (pid < 0 || waitpid(pid, &st, 0) != pid || !WIFEXITED(st) || WEXITSTATUS(st)) {
+        ncheck++;
+        if (bad++ < 20)
+            printf("uf: a render child did not run to its end (status %d)  FAIL\n", st);
+    }
+}
 /* each render in a child of the same parent (the engines keep state of their own: WHEEL's wheels: the same
  * start every time), its samples back through shared memory */
 static void render(uint32_t e, setup_t setup, uint32_t vel)
@@ -178,7 +188,7 @@ static void render(uint32_t e, setup_t setup, uint32_t vel)
         render_child(e, setup, vel);
         _exit(0);
     }
-    waitpid(pid, 0, 0);
+    reap(pid);
 }
 
 /* ------------------------------------------------------------------ spectrum --- */
@@ -1018,7 +1028,7 @@ static void render_blk(uint32_t e, blkfn_t fn)
         render_blk_child(e);
         _exit(0);
     }
-    waitpid(pid, 0, 0);
+    reap(pid);
 }
 static int32_t max_step_from(uint32_t from)               /* the largest sample-to-sample jump of the render from sample `from` */
 {
@@ -1594,7 +1604,7 @@ static void t_ktrk(void)
             mblk(0.5 * FS / CTL);
             _exit(0);
         }
-        waitpid(pid, 0, 0);
+        reap(pid);
         for (j = 1; j < rec_n; j++) {
             double d = fabs((double)rec_l[j] - prev);
             prev = rec_l[j];
@@ -1795,6 +1805,12 @@ static void t_cost(void)
 {
     static const char *const E[4] = {"WAVE", "WHEEL", "FM6", "ANALOG"};   /* (ANALOG: ufilt 2, its bypass is the engine as before) */
     uint32_t k, ok = 1;
+#ifndef UF_CALLGRIND                                      /* (callgrind counts in its own dumps: the runs below are wanted for them) */
+    if (!instr_now()) {
+        printf("uf:   note: no instruction counter on this host (macOS only): the filter's cost was not measured\n");
+        return;
+    }
+#endif
     for (k = 0; k < 4u; k++) {
         uint32_t e = eng_named(E[k]);
         double off = cost_run(e, UF_STEPS, 0, 0, 1), lp = cost_run(e, 52, 20, 0, 1), bl = cost_run(e, 52, 20, 40, 1);
@@ -1853,7 +1869,7 @@ static int32_t be_corner(int32_t sch, int changed_only)
         be_child();
         _exit(0);
     }
-    waitpid(pid, 0, 0);
+    reap(pid);
     for (i = from + 2u; i < rec_n; i++) {
         uint32_t b = i / CTL;
         int32_t d2 = abs(rec_l[i] - 2 * rec_l[i - 1u] + rec_l[i - 2u]);
@@ -1972,7 +1988,8 @@ static void t_twin_cost(void)
         }
     }
     if (!have)
-        printf("uf:   TWIN cost: no instruction counter on this host (valgrind --tool=callgrind with -DUF_CALLGRIND, see cost_twin)\n");
+        printf("uf:   note: no instruction counter on this host: the TWIN cost was not measured (valgrind --tool=callgrind with -DUF_CALLGRIND, see cost_twin)\n");
+    else
     expect("TWIN cost: filter 2 costs under 120 host instructions per voice and sample over the chain, every TYPE (printed above)", ok);
 }
 

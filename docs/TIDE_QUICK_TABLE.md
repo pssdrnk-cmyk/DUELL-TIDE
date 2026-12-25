@@ -33,8 +33,6 @@ TIME (K3) is how many bars one trip takes; WAIT (K4) is how many bars it rests a
 | **XFADE** | **0** to 100 % | Velocity crossfade between the parts (LAYER only). |
 | **SPLIT** | **OFF**, MIDDLE, then a note | Key split point: below it part 1. MIDDLE = the middle of the keys, moving with OCT- / OCT+. Acts in ALGORITHM's middle. |
 
-ARC acts in EVOLVE or TRAVEL; in another mode its value is dim and knob 1's line says NEEDS EVOLVE.
-
 **Set by STYLE (no row):** *wash* (filter dip and send swell where sounds cross).
 
 ## The six STYLEs

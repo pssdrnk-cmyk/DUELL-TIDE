@@ -18,7 +18,7 @@ static void fz_feed(const uint8_t *p, uint32_t n)
 }
 /* PATCH_RAW (84) and the backup's patch records (65..67, object 40) with structured, usually plausible records whose extension block / edit list is random or damaged
  * (the cloud plan's job A): a record encoded by the store from a random up_rec_t (slots, 0..32 edits, duplicates and wide id 127 included), then bytes flipped,
- * the length byte and the block's length byte nudged; sent as BEGIN / DATA / COMMIT with the right CRC (so the store's own checks, pt_rec_ok / xb_block_ok, decide). */
+ * the length byte and the block's length byte nudged; sent as BEGIN / DATA / COMMIT with the right CRC (so the store's own checks, pt_rec_ok / ed_bk_rec_ok, decide). */
 static void fz_cmd(uint32_t cmd, const uint8_t *a, uint32_t na)
 {
     static uint8_t f[400], u[800];

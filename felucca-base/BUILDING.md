@@ -115,9 +115,9 @@ their floating-point originals; without it that test is skipped.
 
 The regression suite (`tests/regress.c`) renders every engine and preset and compares a
 hash of each render with `tests/golden.txt`; it also checks levels, voices and the CPU
-cost (`tests/cpu_baseline.txt`, `tests/target_budget.txt`). After an intended change of
-the sound, `GOLDEN_UPDATE=1 sh tests/run_tests.sh` rewrites the hashes; `BUDGET_UPDATE=1`
-does the same for the cost files.
+cost (`tests/cpu_baseline.txt`, counted on macOS only). After an intended change of the sound,
+`GOLDEN_UPDATE=1 sh host_tests.sh regress` rewrites the hashes; `BUDGET_UPDATE=1` does the
+same for the CPU baseline.
 
 ## Install
 

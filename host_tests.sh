@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # DUELL host tests that run on a Mac without the JieLi toolchain (subset of felucca-base/tests/run_tests.sh).
-# Usage: ./host_tests.sh [name ...] names: emu_smoke soundlab (not in the default list: builds tools/soundlab) rolllock cpusnap ease libcalls physcost glidecpu tidecost budgetcal guards seqtools tidemeasure tideroles benchupdl midiout level benchsim benchrun benchaudio stereochorus chorusskip silentskip bassmono comp master bench shimmer locut duck ground room dlymod regress chord chordkeep strum mod mxstep modinert halltail perform performcap ui select step3 engine morph morphui mode dlymod stereochorus dlyev hang atgt patslot multi release patch numbers patchraw dx7import dx7compat splash knobjump sounds mrender fmbass fm6 physintune unisonlevel clockguard clockdrift arptiming arpdrift swing uartdma uarttimer uartflood fm6liveol tidekeep tidecrossings handskip movecost audiopolish ubsanrender cutconv tidecontrols liverec uigaps notestrip notesbox overflow stophang slopehandoff loadcost cpuscen uf wave hold guide guidesetup wtab wavetable sidechain otareuse uitruth
+# Usage: ./host_tests.sh [name ...] names: emu_smoke soundlab (not in the default list: builds tools/soundlab) rolllock rolls cpusnap ease libcalls physcost glidecpu tidecost budgetcal guards seqtools tidemeasure tideroles benchupdl midiout level benchsim benchrun benchaudio stereochorus chorusskip silentskip bassmono comp master bench shimmer locut duck ground room dlymod regress chord chordkeep strum mod mxstep modinert halltail perform performcap ui select step3 engine morph morphui mode dlymod stereochorus dlyev hang atgt patslot multi release patch numbers patchraw dx7import dx7compat splash knobjump sounds mrender fmbass fm6 physintune unisonlevel clockguard clockdrift arptiming arpdrift swing uartdma uarttimer uartflood fm6liveol tidekeep tidecrossings handskip movecost audiopolish ubsanrender cutconv tidecontrols liverec uigaps notestrip notesbox overflow stophang slopehandoff loadcost cpuscen uf wave hold guide guidesetup wtab wavetable sidechain otareuse uitruth
 #   mixsplit partindep scope wavelive duckpart twocore k4multis tcmeas tcstage1 bootguard tcbench poolrule hotreach budget modules uitest project fun10 motion persist backup tidestore editor editorjson midictl audio audioring erase standby flashled usb insert rollbrowser xvalues twin subcyc pages scope2 editb velo midimap midimapmut emu   (default: all; emu only when ~/emsdk exists)
 # pitchmod: tests/pitchmod_test.c (audit P02): ENV PIT, a matrix ENV -> PITCH slot and LFO 1 PIT below the 1/16 semitone: 18.75 ct a depth step within 1.5 ct, the LFO's mean pitch centred within 1 ct (it was floored: 12.5 ct for depth 1, 3.5 ct flat)
 # acid: tests/acid_test.c (b8, work/b8/acid/DESIGN.md): ANALOG WAVE ACID / ACSQ: a plain note bit for bit SAW / SQR; an accent forces ENV 2's decay to ~30 ms half time, bursts the level, charges the push capacitor (stacks, more at high RES); a slid step does not retrigger, 90 % in 45 .. 60 ms; the WAVE list
@@ -11,7 +11,7 @@
 # swing: tests/swing_test.c (audit S03 / S09): SWG (track, global, arp) is stored and shown as 50 .. 75 %; the offbeat of a pair lands at that percentage of the pair, the pair adds up to two straight steps, the track's and the global SWG add up to at most 75 %, step_samples at the extreme, the SWG display
 # arptiming: tests/arp_timing_test.c (audit S01 / S02 / S11, S06, S07: a key during PLAY starts the arp on the transport grid): 64 bars at 120 BPM, the internal-clock arp (1/16) keeps its grid within 1 sample and its distance from the sequencer's; ARP SWG 75 puts the offbeat after the middle of the pair (70 %); ARP PROB 0 never plays, 127 always
 # arpdrift: tests/arp_drift_test.c (b8 lane DRIFT): four ARP SEQ multis 400 bars at 117 / 120 / 128 / 93 BPM, internal and 24 ppq external clock: every arp step on the beat grid TIDE's bars run on, |drift| <= 1 sample
-# chordkeep: tests/chordkeep_test.c: the player's chord keys in the unit's real situations (owner: "I can't enable auto chord"): a sound load leaves CHRD / VOIC alone unless the sound sets a chord of its own (the pads, BEHIVE; a patch saved with one on) and the next load gives the lent one back;
+# chordkeep: tests/chordkeep_test.c: the player's chord keys in the unit's real situations (owner: "I can't enable auto chord"): a sound load sets CHRD / VOIC to the sound's own chord (the pads, BEHIVE; a patch saved with one on) or OFF, an unsaved one is gone, the undo brings it back;
 #   the first start (M04 DUB CHORD, TIDE on): K1 on the CHORD page turns TYPE at A, at B, half way and while a JRNY glide runs, a long JRNY leaves CHRD / VOIC / VOICE alone; the CHORD page's hints (NEEDS POLY, SET A SCALE), the last chord's note names, K4 VOICE
 # tideroles: tests/tide_roles_test.c (roles spec T2, in the default list since b10: b10 brought the table to today's 16 multis and it passes: roles, bands, M09 ACID HYPNO, the drop flag, and per-part allowances AL[] for what TIDE does that the rules do not allow, ROADMAP Later 6; adding it to `want` is the build manager's call, about 100 s): the 16 factory multis, 64 bars each under their own STYLE and the neighbour's, PITCH OFF and ON, each run from the boot state in a forked child:
 #   4.1 every note started inside the Original's lane (and none under C2), 4.2 onsets a bar per 4-bar window inside the role's range and no added onset on a sustained role, 4.5 every loop of the Original keeps max(2, 3/5) of its hits in place and the mean Jaccard of the motif roles is 0.55 or more;
@@ -270,8 +270,10 @@
 #   -DDUELL_VELO=1 (sense.c force-included, as velo_hook_test does) and runs them: the key-on, sequencer and UI paths as the unit runs them. The other groups keep VELO off. regress, atgt, morph and multi do not build or
 #   pass with it yet (their stubs and expectations assume an immediate note-on); those are not in the group
 # inherited (audit U02): the tests of Felucca's runner (tests/run_tests.sh) that still build and pass here and were in no group: input_test (key / button debounce), midi_uart_test (TRS MIDI parser), step15_test (STEP LEN / VEL),
-#   stoptail_test, union_test (engine memory; without its 1.4 golden file, whose hashes are stale), size_fns_test.py (cold-code selection), install_test.py (the command-line installer)
-# orphans (audit U02): every tests/*_test.* is named in this file or listed in tests/orphans.txt (the ones that need a fixture, fork() or a repair, with the reason); a new test nobody runs fails here
+#   stoptail_test, union_test (engine switches: every sequence runs to its end and no part stays silent), size_fns_test.py (cold-code selection), install_test.py (the command-line installer)
+# orphans (audit U02): every tests/*_test.* and web/test_* is named in this file (as a whole word) or listed in tests/orphans.txt (the ones that need a fixture, a hand run or a repair, with the reason); a new test nobody runs fails here
+# rolls: tests/roll_loudness.c, the loudness of the player's own rolls: ROLL B at AMOUNT 20 against the Original, 300 seeds per engine (90 % within +-4.5 dB, 99 % within +-8 dB)
+# A name that is no group fails.
 # perflevel: tests/perf_level_test.c (item 160): PERFORM's SELECT = BALANCE moves the MIXER's LEVEL 1 against LEVEL 2 (push-pull, 0.5 dB a step, never above 0 dB, never into OFF, no memory); the old balance stage
 #   (mix_bal, fx.c bal_lvl) gone: every mode's render bit for bit as the tree before with the old balance 0; the knob mid-render = the same levels written straight; the owner's worked example both ways
 # perflevelmut: its mutations, run once each (perflevel must FAIL): a boost allowed, the direction swapped, the total not kept, a memory of its own (the MIXER's writes between the steps ignored)
@@ -296,13 +298,14 @@ fi
 [ -n "${HT_GEN_ONLY:-}" ] && exit 0
 FV=$(sed -n 's/^#define DUELL_VERSION_STR "\(.*\)"/\1/p' build/gen/duell_version.h)
 [ -f "$HOME/emsdk/emsdk_env.sh" ] && EMU=emu || EMU=
-want="${*:-emu_smoke rolllock patpack glidecpu acid ground atmos noise ease midiout velaccent regress chord chordkeep strum mod perform perflevel perflevelmut performcap ui select step3 engine morph morphui knobs backorig mode room dlymod dlyev dlyglide dlyfb eqglide hang atgt patslot multi release menuproduct patch undo numbers storexver patchraw bank dx7import dx7compat splash cpusnap knobjump sounds mrender fmbass fm6 fm6exp2 physintune unisonlevel clockguard clockdrift arptiming arpdrift uartdma uarttimer uartflood fm6liveol tidekeep tidecrossings handskip movecost audiopolish ubsanrender cutconv tidecontrols liverec livegraph stophang slopehandoff loadcost cpuscen uf wave hold reset resetwalk pan mixsplit partindep scope wavelive duckpart twocore k4multis tcmeas tcstage1 tcwrap bootguard bootpack tcbench poolrule hotreach budget polylimits physpoly deadline velomono sat mxstep modinert eqon eq32 ovlguard matrixpack engswitch level guide guidesetup wtab wavetable modules uitest project fun10 motion persist backup editor editorjson midictl audio audioring erase standby flashled usb elfcheck tideversion reverb halltail plate locut shimmer panic insert bassmono comp master stereochorus chorusskip silentskip sidechain tune bench benchsim benchrun tidemeasure tideroles benchupdl libcalls benchaudio ownerimport rollbrowser sliders xb xbmut fuzz xvalues twin subcyc pages scope2 editb velo midimap midimapmut ldrscreen otareuse lcdboot tidejrnymemory tidejrnyfamily $EMU converttwin uitruth tidestore seqtools guards resotune dctail cull glide pitchmod engleft tidebuild productcfg inherited orphans swing duck jrnyctx jrnymu uigaps notestrip notesbox overflow}"
+want="${*:-emu_smoke rolllock patpack glidecpu acid ground atmos noise ease midiout velaccent regress chord chordkeep strum mod perform perflevel perflevelmut performcap ui select step3 engine morph morphui knobs backorig mode room dlymod dlyev dlyglide dlyfb eqglide hang atgt patslot multi release menuproduct patch undo numbers storexver patchraw bank dx7import dx7compat splash cpusnap knobjump sounds mrender fmbass fm6 fm6exp2 physintune unisonlevel clockguard clockdrift arptiming arpdrift uartdma uarttimer uartflood fm6liveol tidekeep tidecrossings handskip movecost audiopolish ubsanrender cutconv tidecontrols liverec livegraph stophang slopehandoff loadcost cpuscen uf wave hold reset resetwalk pan mixsplit partindep scope wavelive duckpart twocore k4multis tcmeas tcstage1 tcwrap bootguard bootpack tcbench poolrule hotreach budget polylimits physpoly deadline velomono sat mxstep modinert eqon eq32 ovlguard matrixpack engswitch level guide guidesetup wtab wavetable modules uitest project fun10 motion persist backup editor editorjson midictl audio audioring erase standby flashled usb elfcheck tideversion reverb halltail plate locut shimmer panic insert bassmono comp master stereochorus chorusskip silentskip sidechain tune bench benchsim benchrun tidemeasure tideroles benchupdl libcalls benchaudio ownerimport rollbrowser sliders xb xbmut fuzz xvalues twin subcyc pages scope2 editb velo midimap midimapmut ldrscreen otareuse lcdboot tidejrnymemory tidejrnyfamily rolls $EMU converttwin uitruth tidestore seqtools guards resotune dctail cull glide pitchmod engleft tidebuild productcfg inherited orphans swing duck jrnyctx jrnymu uigaps notestrip notesbox overflow}"
 fail=0
+MUTS=                                                   # the self-checks' copies of firmware/ and tests/ this run made (removed at the end; groups side by side share build/)
 # mxstep's self-check: tests/mx_step_test.c built against a COPY of firmware/ and tests/ in which the matrix sources are not slewed (mod.c MX_SLEW); its checks must FAIL, a pass
 # means they cannot see a step. (Until b22 the bridge of the engine PHASE was the one switched off)
 mxstep_mut() {
   echo "== mxstep_mut the matrix sources not slewed (mod.c MX_SLEW)"
-  rm -rf build/mxstep_mut; mkdir -p build/mxstep_mut
+  rm -rf build/mxstep_mut; mkdir -p build/mxstep_mut; MUTS="$MUTS build/mxstep_mut"
   cp -R firmware tests build/mxstep_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
   f=build/mxstep_mut/firmware/src/mod.c; sed 's/^#define MX_SLEW .*/#define MX_SLEW 32767/' "$f" > "$f.new" && mv "$f.new" "$f"
   if cmp -s "$f" firmware/src/mod.c; then echo "   FAIL (the mutation changed nothing)"; fail=1; return; fi
@@ -315,7 +318,7 @@ mxstep_mut() {
 tidebuild_mut() {
   name=$1; f=build/tidebuild_mut/$2
   echo "== tidebuild_mut $name"
-  rm -rf build/tidebuild_mut; mkdir -p build/tidebuild_mut
+  rm -rf build/tidebuild_mut; mkdir -p build/tidebuild_mut; MUTS="$MUTS build/tidebuild_mut"
   cp -R firmware tests build/tidebuild_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
   sed "$3" "$f" > "$f.new" && mv "$f.new" "$f"
   if cmp -s "$f" "$2"; then echo "   FAIL (the mutation changed nothing in $2)"; fail=1; return; fi
@@ -329,7 +332,7 @@ tidebuild_mut() {
 partindep_mut() {
   name=$1; shift
   echo "== partindep_mut $name"
-  rm -rf build/partindep_mut; mkdir -p build/partindep_mut
+  rm -rf build/partindep_mut; mkdir -p build/partindep_mut; MUTS="$MUTS build/partindep_mut"
   cp -R firmware tests build/partindep_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
   while [ $# -ge 2 ]; do
     f=build/partindep_mut/$1; sed "$2" "$f" > "$f.new" && mv "$f.new" "$f"
@@ -345,20 +348,21 @@ partindep_mut() {
 twocore_mut() {
   name=$1; shift
   echo "== twocore_mut $name"
-  rm -rf build/twocore_mut; mkdir -p build/twocore_mut
-  cp -R firmware tests build/twocore_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
+  md=build/twocore_${t}_mut; bin=$OUT/twocore_${t}_mut      # (twocore and tcmeas both come here, maybe side by side; the name ends in _mut: jam/prune.sh)
+  rm -rf $md; mkdir -p $md; MUTS="$MUTS $md"
+  cp -R firmware tests $md/ || { echo "   FAIL (copy)"; fail=1; return; }
   while [ $# -ge 2 ]; do
-    f=build/twocore_mut/$1; sed "$2" "$f" > "$f.new" && mv "$f.new" "$f"
+    f=$md/$1; sed "$2" "$f" > "$f.new" && mv "$f.new" "$f"
     if cmp -s "$f" "$1"; then echo "   FAIL (the mutation changed nothing in $1)"; fail=1; return; fi
     shift 2
   done
-  if ! $CC -O1 $MUTFLAGS "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/twocore_mut build/twocore_mut/tests/twocore_sim.c -lm -lpthread > $OUT/last.log 2>&1; then
+  if ! $CC -O1 $MUTFLAGS "-DFELUCCA_VERSION=\"$FV\"" -o $bin $md/tests/twocore_sim.c -lm -lpthread > $OUT/last.log 2>&1; then
     echo "   FAIL (the mutated build does not compile)"; tail -5 $OUT/last.log; fail=1; return
   fi
   # two runs: the ownership audit over ALL nine scenes (no race: core 1's job must change nothing of part 1's state; catches the shared-state mutants every time), then
   # scene 0 with every fault (the output compare; catches the runner mutants). The mutation must fail at least one of them.
-  if $OUT/twocore_mut -audit > $OUT/last.log 2>&1; then
-    if $OUT/twocore_mut 0 -nomut > $OUT/last.log 2>&1; then echo "   FAIL (the mutation was NOT detected)"; fail=1; else echo "   PASS (detected by the scene-0 faults: $(grep -c 'twocore: FAIL' $OUT/last.log) checks failed; first: $(grep -m1 'twocore: FAIL' $OUT/last.log | cut -c1-170))"; fi
+  if $bin -audit > $OUT/last.log 2>&1; then
+    if $bin 0 -nomut > $OUT/last.log 2>&1; then echo "   FAIL (the mutation was NOT detected)"; fail=1; else echo "   PASS (detected by the scene-0 faults: $(grep -c 'twocore: FAIL' $OUT/last.log) checks failed; first: $(grep -m1 'twocore: FAIL' $OUT/last.log | cut -c1-170))"; fi
   else echo "   PASS (detected by the invariant audit: $(grep -c 'twocore: FAIL' $OUT/last.log) checks failed; first: $(grep -m1 'twocore: FAIL' $OUT/last.log | cut -c1-170))"; fi
 }
 run() { echo "== $1"; shift; "$@" > "$OUT/last.log" 2>&1; rc=$?; [ $rc -eq 77 ] && grep -q "skipped" "$OUT/last.log" && { echo "   SKIP $(grep -m1 "skipped" "$OUT/last.log" | cut -c1-150)"; return 0; }; [ $rc -eq 0 ] && { if grep -q '^SKIP ' "$OUT/last.log"; then echo "   $(grep -m1 '^SKIP ' "$OUT/last.log")"; else echo "   PASS"; fi; } || { echo "   FAIL"; grep -E "FAIL|Assertion" "$OUT/last.log" | grep -vE "(^|[^0-9])0 FAIL" | head -60; tail -15 "$OUT/last.log"; fail=1; }; }   # (every failed check first: the tail alone hid most of them; the tests print "twocore: FAIL <text>", "FAIL: <text>", "xyz: FAIL <text>", almost never FAIL at the end of a line; a summary "0 FAIL" is not one; a test that could not run its checks prints a line "SKIP <why>": the group then reports "   SKIP <why>", never PASS; exit code 77 with the word "skipped" in the output is the Windows shim's "needs fork()" stop (jam/wincompat): "   SKIP", not FAIL)
@@ -411,7 +415,7 @@ for t in $want; do case $t in
   perflevelmut) plm() {                                # perflevel's self-check: a COPY of firmware/ and tests/ with the rule broken must make tests/perf_level_test.c FAIL
              name=$1; f0=$2; ex=$3                        # (built -DPL_RULE_ONLY: the mutants break the rule, the audio part needs fork(); the unmutated rule must pass first)
              echo "== perflevel_mut $name"
-             rm -rf build/perflevel_mut; mkdir -p build/perflevel_mut
+             rm -rf build/perflevel_mut; mkdir -p build/perflevel_mut; MUTS="$MUTS build/perflevel_mut"
              cp -R firmware tests build/perflevel_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
              f=build/perflevel_mut/$f0; [ -z "$ex" ] || { sed "$ex" "$f" > "$f.new" && mv "$f.new" "$f"; }
              if [ -n "$ex" ] && cmp -s "$f" "$f0"; then echo "   FAIL (the mutation changed nothing in $f0)"; fail=1; return; fi
@@ -494,6 +498,7 @@ for t in $want; do case $t in
   clockdrift) $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/midi_drift_test tests/midi_drift_test.c -lm || { echo "   FAIL (does not compile)"; fail=1; continue; }; run clockdrift $OUT/midi_drift_test ;;
   arptiming) $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/arp_timing_test tests/arp_timing_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run arptiming $OUT/arp_timing_test ;;
   arpdrift)  $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/arp_drift_test tests/arp_drift_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run arpdrift $OUT/arp_drift_test ;;
+  rolls)  $CC -O2 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/roll_loudness tests/roll_loudness.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run rolls $OUT/roll_loudness ;;
   swing) $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/swing_test tests/swing_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run swing $OUT/swing_test ;;
   uartdma) $CC -O1 -fsanitize=address,undefined -fno-sanitize-recover=all "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/uart_dma_test tests/uart_dma_test.c -lm || { echo "   FAIL (does not compile)"; fail=1; continue; }; run uartdma $OUT/uart_dma_test ;;
   uarttimer) $CC -O1 -o $OUT/timer_clock_test tests/timer_clock_test.c || { echo "   FAIL (does not compile)"; fail=1; continue; }; run uarttimer $OUT/timer_clock_test; $CC -O1 -DFELUCCA_UART=0 -o $OUT/timer_clock_off tests/timer_clock_test.c || { echo "   FAIL (does not compile)"; fail=1; continue; }; run uarttimer-off $OUT/timer_clock_off ;;
@@ -605,7 +610,7 @@ for t in $want; do case $t in
            if [ -n "$PYN" ]; then run benchaudio "$PYN" tests/bench_analyze_test.py; else run benchaudio echo "SKIP no python3 with numpy on this machine (the DUELL venv has none; tools/bench_analyze.py needs it)"; fi ;;
   comp) $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/comp_test tests/comp_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run comp $OUT/comp_test ;;
   bench) $CC -O1 -fno-builtin -D_FORTIFY_SOURCE=0 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/cpu_bench tests/cpu_bench.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } &&
-         { echo "== bench (report only: fails when a figure grows > 10 % over tests/bench_baseline.txt)"; $OUT/cpu_bench > $OUT/bench.log 2>&1 && { sed 's/^bench: /   /' $OUT/bench.log; echo "   PASS"; } || { echo "   FAIL"; grep -i 'fail' $OUT/bench.log; fail=1; }; } ;;
+         { echo "== bench (report only: fails when a figure grows > 10 % over tests/bench_baseline.txt)"; $OUT/cpu_bench > $OUT/bench.log 2>&1 && { if grep -q '^SKIP ' $OUT/bench.log; then echo "   $(grep -m1 '^SKIP ' $OUT/bench.log)"; else sed 's/^bench: /   /' $OUT/bench.log; echo "   PASS"; fi; } || { echo "   FAIL"; grep -i 'fail' $OUT/bench.log; fail=1; }; } ;;
   master) $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/master_test tests/master_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run master $OUT/master_test ;;
   shimmer) $CC -O2 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/shimmer_test tests/shimmer_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run shimmer $OUT/shimmer_test ;;
   locut)   $CC -O2 -o $OUT/locut_test tests/locut_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run locut $OUT/locut_test ;;
@@ -661,7 +666,7 @@ for t in $want; do case $t in
              done
              run inherited_size_fns python3 -I tests/size_fns_test.py; run inherited_install python3 -I tests/install_test.py ;;
   orphans) echo "== orphans"; ob=0
-           for f in tests/*_test.*; do b=${f#tests/}; grep -q "$b" ../host_tests.sh && continue; grep -v '^#' tests/orphans.txt | awk '{print $1}' | grep -qx "$b" || { echo "   FAIL $b is in no group of host_tests.sh and not in tests/orphans.txt"; ob=1; }; done
+           for f in tests/*_test.* web/test_*; do b=${f##*/}; grep -qwF "$b" ../host_tests.sh && continue; grep -v '^#' tests/orphans.txt | awk '{print $1}' | grep -qxF "$b" || { echo "   FAIL $b is in no group of host_tests.sh and not in tests/orphans.txt"; ob=1; }; done
            [ $ob = 0 ] && echo "   PASS" || fail=1 ;;
   elfcheck) run elfcheck python3 -I tests/elfcheck_test.py ;;
   tideversion) run tideversion python3 -I tests/tide_version_test.py ;;
@@ -687,7 +692,7 @@ for t in $want; do case $t in
              name=$1; tsrc=$2; shift 2
              echo "== xbmut $name"
              awk '/^#define FL_/{p=1} p{print} p&&!/\\$/{p=0}' firmware/hal/fm1_flash.h | grep -v 'FL_FAR\|FL_XIP' > $OUT/fl_macros.h
-             rm -rf build/xb_mut; mkdir -p build/xb_mut
+             rm -rf build/xb_mut; mkdir -p build/xb_mut; MUTS="$MUTS build/xb_mut"
              cp -R firmware tests build/xb_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
              while [ $# -ge 3 ]; do
                f=build/xb_mut/$1
@@ -771,7 +776,7 @@ PY
                4) mn="chain_on true at TYPE OFF (chain_f2.c chain_f2_on)"; mf=firmware/src/chain_f2.c; ms='s/return v->chn == VCH_RUN \&\& (s->ty || s->fade);/return 1;/' ;;
              esac
              echo "== twin_mut $mn"
-             rm -rf build/twin_mut; mkdir -p build/twin_mut
+             rm -rf build/twin_mut; mkdir -p build/twin_mut; MUTS="$MUTS build/twin_mut"
              cp -R firmware tests build/twin_mut/ || { echo "   FAIL (copy)"; fail=1; continue; }
              f=build/twin_mut/$mf; sed "$ms" "$f" > "$f.new" && mv "$f.new" "$f"
              if cmp -s "$f" "$mf"; then echo "   FAIL (the mutation changed nothing in $mf)"; fail=1; continue; fi
@@ -790,7 +795,7 @@ PY
            sc_mut() {   # sc_mut "name" test.c file 'old' 'new' [file 'old' 'new' ..]: the safety rule broken in a copy of the firmware; the test must FAIL
              name=$1; tsrc=$2; shift 2
              echo "== subcyc mutation: $name"
-             rm -rf build/sc_mut; mkdir -p build/sc_mut
+             rm -rf build/sc_mut; mkdir -p build/sc_mut; MUTS="$MUTS build/sc_mut"
              cp -R firmware tests build/sc_mut/ || { echo "   FAIL (copy)"; sc=1; return; }
              while [ $# -ge 3 ]; do
                f=build/sc_mut/$1
@@ -848,7 +853,7 @@ static __attribute__((noinline)) void mod_voice(track_t *t, voice_t *v, vmod_t *
            eb_mut() {   # eb_mut "name" test.c file 'old' 'new' [file 'old' 'new' ..]
              name=$1; tsrc=$2; shift 2
              echo "== editb mutation: $name"
-             rm -rf build/eb_mut; mkdir -p build/eb_mut
+             rm -rf build/eb_mut; mkdir -p build/eb_mut; MUTS="$MUTS build/eb_mut"
              cp -R firmware tests build/eb_mut/ || { echo "   FAIL (copy)"; eb=1; return; }
              while [ $# -ge 3 ]; do
                f=build/eb_mut/$1
@@ -887,7 +892,7 @@ static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
            velo_mut() {
              name=$1; shift
              echo "== velo_mut $name"
-             rm -rf build/velo_mut; mkdir -p build/velo_mut/firmware/src build/velo_mut/tests
+             rm -rf build/velo_mut; mkdir -p build/velo_mut/firmware/src build/velo_mut/tests; MUTS="$MUTS build/velo_mut"
              cp firmware/src/sense.c firmware/src/sense.h firmware/src/sense_cal.h build/velo_mut/firmware/src/ && cp tests/velo_test.c tests/velo_pill.h build/velo_mut/tests/ || { echo "   FAIL (copy)"; fail=1; return; }
              while [ $# -ge 2 ]; do
                f=build/velo_mut/$1; sed "$2" "$f" > "$f.new" && mv "$f.new" "$f"
@@ -948,7 +953,7 @@ static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
   midimapmut) mmm() {                                  # midimapmut's self-check: a COPY of firmware/ and tests/ with one safety rule broken must make tests/midimap_test.c FAIL
              name=$1; shift
              echo "== midimap_mut $name"
-             rm -rf build/midimap_mut; mkdir -p build/midimap_mut
+             rm -rf build/midimap_mut; mkdir -p build/midimap_mut; MUTS="$MUTS build/midimap_mut"
              cp -R firmware tests build/midimap_mut/ || { echo "   FAIL (copy)"; fail=1; return; }
              while [ $# -ge 2 ]; do
                f=build/midimap_mut/$1; sed "$2" "$f" > "$f.new" && mv "$f.new" "$f"
@@ -967,7 +972,8 @@ static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
                firmware/src/midi_control.c 's/midi_morph(ch, trk_index(t), code, value);/midi_morph(ch, trk_index(t), code, value, cc);/' \
                firmware/src/midi_control.c 's/b = 1u << (code - MAP_T_ROLL_A);/b = 1u << (cc - 21u);/'
            mmm "ROLL's halves moved (End B from 64 instead of 85: the middle rolls)" firmware/src/midi_control.c 's/if (value < 85u)$/if (value < 64u)/' ;;
+  *)       echo "== $t"; echo "   FAIL (no such group: see the names at the top of host_tests.sh)"; fail=1 ;;
 esac; done
 # the self-checks' copies of firmware/ and tests/ (build/*_mut, a few MB each) are kept only when something failed, to look at
-[ "$fail" -eq 0 ] && rm -rf build/*_mut
+[ "$fail" -eq 0 ] && [ -n "$MUTS" ] && rm -rf $MUTS
 exit $fail
