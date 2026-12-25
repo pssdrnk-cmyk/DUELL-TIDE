@@ -420,6 +420,10 @@ static int project_restore_runtime(const project_t *input)
         t->user = s->own && s->own <= UP_SLOTS && up_used(s->own - 1u) && up_engine(s->own - 1u) == e ? s->own : 0;   /* (it may be gone since, or another one) */
         if (k < NSHOWN)
             fac_from[k] = 0;
+        if (k < NLIVE)
+            eng_prev[k].ok = 0;                         /* (another sound: ui.c engine_change) */
+        if (k < NSHOWN)
+            lent_was[k].on = 0;                         /* (the steps that come with it are the part's own: upreset.c ds_seq_back) */
         memcpy(t->p, fit[k], sizeof fit[k]);
         for (i = 0; i < NX; i++)                        /* the extension slots (already inside -64 .. 127: proj_bound) */
             XV(t, i) = s->x[i];
