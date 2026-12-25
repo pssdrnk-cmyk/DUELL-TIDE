@@ -974,6 +974,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                 else                                       /* the value as shown, written as the knob writes (ed_put) */
                     b = ed_put(t, wid, desc_fit(d, ed_rv(a + 2)), d);
             }
+            load_extend(t);                                /* (as SET: a sound of the editor's library comes as an engine change, then its values by this command) */
             if (sc == 2u)
                 ed_known_x(a[0], a[1]);                    /* (no MOTION for the slots: they have no old id) */
             else {

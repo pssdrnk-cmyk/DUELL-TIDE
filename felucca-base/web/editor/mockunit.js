@@ -90,8 +90,10 @@ const MENU = [   // MENU_DESC items, DUELL 0.2.14 (EDITOR_PROTOCOL.md "MENU sett
   [42, "WIDTH", 1, "%", 0, 200, 100, 6],   // WIDTH (DUELL 0.2.23, id 42, tab 6 "MASTER": CHORUS + STEREO): a device setting (0.2.25: id 43, DRIVE, the saturator, is removed); the unit does not run them in DUEL
 ];
 const TABS = ["DISPLAY", "PANEL", "MIDI", "AUDIO", "SYSTEM", "MODULES", "MASTER", "SIDECHAIN"];
-const KEEP = new Set([0, 39, 40]);                       // a sound load keeps the MIXER LEVEL (0.2.19: the sound's loudness is P_TRIM, which it sets), PAN, MUTE (and the arp / sequencer ids 17..32)
-const keepsOnLoad = (id) => KEEP.has(id) || (id >= 17 && id <= 32);
+// a sound load keeps the MIXER LEVEL (0.2.19: the sound's loudness is P_TRIM, which it sets), PAN, MUTE and the pattern's LEN DIV SWING GATE QUANTIZE; the arp and the chord keys are the sound's, or OFF
+const KEEP = new Set([0, 39, 40, 29, 30, 31, 32, 94]);
+const keepsOnLoad = (id) => KEEP.has(id);
+const ARP_KEYS = new Set([17, 18, 19, 20, 21, 22, 23, 24, 81, 82]);
 
 export function defaultPart(eng, old) {
   const p = [];
@@ -202,7 +204,7 @@ export class MockUnit {
   withPos(slot, v) { const b = this.recordOf(v).slice(); b[2] = slot; b[3] = v.rev ?? 0; return b; }
   setRecord(slot, bytes) {                              // a record written whole (PATCH_RAW, a restored chunk): the entry follows it
     const r = parseRecord(bytes), old = this.patches.get(slot);
-    this.patches.set(slot, { name: r.name, eng: r.engine, cat: r.cat, p: r.values.slice(), x: fullX(r.xv), preset: 0, fm6: r.fm6 ? Uint8Array.from(r.fm6) : null, rec: Uint8Array.from(bytes).fill(0, 2, 4), rev: old ? ((old.rev ?? 0) + 1) & 255 : 0 });
+    this.patches.set(slot, { name: r.name, eng: r.engine, cat: r.cat, p: r.values.slice(), x: fullX(r.xv), ak: !!r.ak, preset: 0, fm6: r.fm6 ? Uint8Array.from(r.fm6) : null, rec: Uint8Array.from(bytes).fill(0, 2, 4), rev: old ? ((old.rev ?? 0) + 1) & 255 : 0 });
   }
   // a BACKUP_PUT committed object id: take the multis / wavetables from the objects
   fromObjects(id) {
@@ -420,9 +422,9 @@ export class MockUnit {
         const v = this.patches.get(a[0]);
         if (!v && BROWSE[a[0]].user) return [a[0], 0];   // (an empty USER slot loads nothing: the sound stays)
         if (!v) { const f = BROWSE[a[0]], q = defaultPart(f.eng, part()); q.preset = f.idx; this.demoTwinOn(q); this.parts[this.selected] = q; return [a[0], 0]; }
-        // a record: every parameter but the part's own (ui.c param_kept: the mixer LEVEL (0.2.19), PAN, MUTE, the arp and sequencer ids 17..32, CHRD, VOIC, QNT); the sound's loudness is its TRIM
-        const cur = part(), kept = (i) => i === 0 || i === 39 || i === 40 || (i >= 17 && i <= 32 && i !== 28) || i === 81 || i === 82 || i === 94;   // (DUELL 1.1: TRANSPOSE, id 28, comes with the patch)
-        const q = { ...defaultPart(v.eng, cur), p: v.p.map((x, i) => (kept(i) ? cur.p[i] : x)), x: fullX(v.x) };
+        // a record: every parameter but the part's own (keepsOnLoad); the arp and the chord keys as the unit stored them with it, OFF for a record sent without them; the sound's loudness is its TRIM
+        const cur = part();
+        const q = { ...defaultPart(v.eng, cur), p: v.p.map((x, i) => (keepsOnLoad(i) ? cur.p[i] : ARP_KEYS.has(i) && !v.ak ? L.TP[i].def : x)), x: fullX(v.x) };
         q.eng = v.eng; preselectMatrix(q.p);            // (a stored record: its empty slots are filled as it loads; a used slot never)
         if (v.eng === FM6_E) q.fm6 = v.fm6 ? Uint8Array.from(v.fm6) : INIT128.slice();
         this.demoTwinOn(q); this.parts[this.selected] = q; this.played[this.selected] = { part: q, slot: a[0] }; return [a[0], 0];
@@ -432,7 +434,7 @@ export class MockUnit {
         const [nm] = rstr(a, 1), q = part();
         if (nm.length > 12) return [a[0], 1];
         if (this.full(a[0])) return [a[0], 6];
-        this.patches.set(a[0], { name: nm || `${L.ENG[q.eng].name} ${String(a[0] + 1).padStart(2, "0")}`, eng: q.eng, cat: BROWSE.find((f) => f.eng === q.eng && f.idx === q.preset)?.cat ?? 8, eng2: q.eng, p: q.p.map((v, i) => (i === ID.P_LEVEL ? L.TP[i].def : v)), x: q.x.slice(), preset: q.preset, fm6: q.eng === FM6_E ? (q.fm6 ? Uint8Array.from(q.fm6) : INIT128.slice()) : null, rev: (this.patches.get(a[0])?.rev ?? -1) + 1 & 255 });
+        this.patches.set(a[0], { name: nm || `${L.ENG[q.eng].name} ${String(a[0] + 1).padStart(2, "0")}`, eng: q.eng, cat: BROWSE.find((f) => f.eng === q.eng && f.idx === q.preset)?.cat ?? 8, eng2: q.eng, p: q.p.map((v, i) => (i === ID.P_LEVEL ? L.TP[i].def : v)), x: q.x.slice(), ak: true, preset: q.preset, fm6: q.eng === FM6_E ? (q.fm6 ? Uint8Array.from(q.fm6) : INIT128.slice()) : null, rev: (this.patches.get(a[0])?.rev ?? -1) + 1 & 255 });
         this.played[this.selected] = { part: q, slot: a[0] };
         this.log.push(`store ${a[0]}`); this.rebuild(); return [a[0], 0];
       }

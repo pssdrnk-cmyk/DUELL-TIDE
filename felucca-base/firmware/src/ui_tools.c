@@ -102,24 +102,8 @@ static int tl_cell(uint32_t p) { return p < TL_N; }
 /* the undo copy of t as it is now (ui.c load_begin, but the automation is copied and stays): one action */
 static void tl_undo_take(track_t *t)
 {
-    uint32_t i = trk_index(t);
     TIDE_ROLL_STALE();                                  /* (the newest edit is not the roll: OCT- + PRESETS undoes this one) */
-    undo.trk = (uint8_t)(i + 1u);
-    undo.what = UNDO_PAT;
-    undo.keep = 0;                                      /* (the next load or action takes its own copy) */
-    undo.eng = t->eng_req;
-    undo.preset = t->preset;
-    undo.user = t->user;
-    undo.fac = fac_from[i % NSHOWN];
-    memcpy(undo.p, t->p, sizeof undo.p);
-    memcpy(undo.step, t->step, sizeof undo.step);
-    memcpy(undo.fm6, fm6_patch[i], FP_SIZE);
-    undo.fm6_slot = fm6_slot[i];
-    undo.pat = pat_sig[i];
-    undo.from = pat_from[i];
-    undo.from_h = pat_from_h[i];
-    undo.patn = pat_last[i];
-    motion_snapshot_track(t, &undo.motion_backup);
+    undo_copy(t, UNDO_PAT);
 }
 
 /* steps 1..len of t that are not empty (a REST); after the action the ones emptied lose their locks */

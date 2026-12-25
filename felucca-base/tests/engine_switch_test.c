@@ -5,6 +5,7 @@
  *             came from (t->user) and the mixer are untouched at every step; the engine's own eight are its defaults, or carried over where the label / format / range / list
  *             match (DTN on ANALOG <-> WAVE; SUB; DRV on ANALOG <-> WHEEL), clamped
  *   BACK      switching back to the engine the part came from puts its own eight back as they were (eng_prev, 18 bytes a part), and a third engine in between does not
+ *   FORGET    .. but not across a sound load or a MULTI load: the eight kept are the sound's that was left, its unsaved changes are gone with it
  *   SOUND     the part plays after every switch (a note renders above silence); FM6 loads its SLOT's patch
  *   MORPH     AMOUNT stays; the fader goes to A with a fresh End B (the old one was rolled for the old engine's own eight: for the morph another engine is another sound); PERFORM's SPACE / KILL / DEPTH untouched (no PERF LEAVE fade)
  *   INIT      INIT SOUND (init_engine_of) still resets everything: the defaults and the first factory sound
@@ -190,6 +191,42 @@ int main(void)
         expect("  .. but PHYS -> WHEEL -> ANALOG: ANALOG's defaults again (WHEEL was the engine before, not ANALOG), MIX carried from nowhere: the default",
                TSEL->p[P_E0 + 2] == ENGINES[0]->edit[2].def);
         expect("  .. the common parameters still as they were through all of it", common_same(want, TSEL->p, &first));
+        /* FORGET: ANALOG with MIX 33 -> WHEEL, then another sound: back on ANALOG its defaults, not the MIX of the sound that was left */
+        for (i = 0; i < 4u; i++) {
+            set_engine_of(TSEL, phys);
+            init_engine_of(TSEL, 0u);
+            TSEL->p[P_E0 + 2] = 33;
+            set_engine_of(TSEL, wheel);
+            if (i == 0u) apply_preset_to(TSEL, 1);                      /* a factory sound on the same engine */
+            if (i == 1u) { up_patch_save_part(song.sel, 40u); sl_load(40u); }   /* a saved one */
+            if (i == 2u) { project_load(MIDX(3u)); TSEL->eng_req = (uint8_t)wheel; }   /* a MULTI (as one whose part is on WHEEL) */
+            set_engine_of(TSEL, 0u);
+            expect(i == 0u ? "ANALOG (MIX 33) -> WHEEL, a factory sound loaded, -> ANALOG: the default MIX, nothing of the sound that was left" :
+                   i == 1u ? "  .. a saved sound loaded in between: the same" : i == 2u ? "  .. a MULTI loaded in between: the same" :
+                   "  .. nothing loaded in between: MIX 33 as before", TSEL->p[P_E0 + 2] == (i == 3u ? 33 : ENGINES[0]->edit[2].def));
+        }
+        /* .. and the undo of a sound load brings the eight kept back with the sound they belong to, or takes them away with it */
+        init_engine_of(TSEL, 0u);
+        TSEL->p[P_E0 + 2] = 33;
+        set_engine_of(TSEL, wheel);
+        undo.keep = 0;                                  /* (a knob was turned) */
+        apply_preset_to(TSEL, 1);
+        undo_swap();
+        set_engine_of(TSEL, 0u);
+        expect("ANALOG (MIX 33) -> WHEEL, a sound loaded, its undo, -> ANALOG: MIX 33, as before the load", TSEL->p[P_E0 + 2] == 33);
+        init_engine_of(TSEL, 0u);
+        undo.keep = 0;
+        init_engine_of(TSEL, wheel);
+        TSEL->p[P_E0 + 2] = 5;
+        undo.after = track_sig(TSEL);                   /* (as loaded with that value) */
+        set_engine_of(TSEL, phys);
+        undo_swap();
+        set_engine_of(TSEL, wheel);
+        expect("a WHEEL sound (BODY 5) loaded over ANALOG, -> PHYS, undo (ANALOG is back), -> WHEEL: the default BODY, nothing of the sound that was undone",
+               TSEL->p[P_E0 + 2] == ENGINES[wheel]->edit[2].def);
+        init_engine_of(TSEL, 0u);
+        for (i = 0; i < P_E0; i++)
+            TSEL->p[i] = want[i];
         set_engine_of(TSEL, 0u);
         expect("the same engine again: nothing changes (no undo copy, no voice release)", TSEL->eng_req == 0 && common_same(want, TSEL->p, &first));
     }
