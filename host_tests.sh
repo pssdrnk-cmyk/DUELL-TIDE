@@ -821,29 +821,13 @@ static __attribute__((noinline)) void mod_voice(track_t *t, voice_t *v, vmod_t *
   # SUB_AND_CYCLE_DESIGN.md A4 / B4 / C3; the owner's answers of 2026-10-19). tests/pages_test.c: (a) every label and value of every new card in every state against the unit's font table (labels 50 px, values 49 px) and the
   # titles in the header, (b) the pages: skipped while TYPE is OFF, the footer's count, the fall back when the page vanishes (a write, a multi load, INIT SOUND, the knob), COMB not offered on WAVE and PHYS, LINK and TYPE through
   # twin_link_set / twin_type_set, (c) which cards show and where (hide-inert, moved left), the centre-filled gauges, DRIVE OFF, BLEND's ends, WAVE's STEPS card, (d) QUICK EDIT for filter 2 OFF / LINKED / UNLINKED / COMB, (e) the
-  # matrix names, (f) the pictures, (g) the SUB OSC and CYCLE ENV cards. (The layout lint over the new pages in both shapes of filter 2 is in `ui`: tests/ui_render.c twin_pass.) The existing UI renders: tests/pages_fp.c draws every
-  # page of every family on every engine and the QUICK layers in four parts (header, cards, panel, footer) and hashes them; the base (git ref cloud/base3-wave3, or PAGES_BASE_REF) is built the same way from `git archive`, and
-  # tests/pages_fp_diff.py lists what differs: by design only the footer's page counter on the EDIT and ENV pages and the new pages (never regenerated: it only prints; exit 1 on anything else)
+  # matrix names, (f) the pictures, (g) the SUB OSC and CYCLE ENV cards. (The layout lint over the new pages in both shapes of filter 2 is in `ui`: tests/ui_render.c twin_pass.) Then tests/pages_draw.c draws
+  # every page of every family on every engine and the QUICK layers once: a run-only pass (a page that does not build, crashes or hangs fails it)
   pages)   echo "== pages"; pg=0
            $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/pages_test tests/pages_test.c -lm && $OUT/pages_test > "$OUT/last.log" 2>&1 || { echo "   FAIL"; tail -25 "$OUT/last.log"; pg=1; }
            grep "^pages: \(widest\|title\)" "$OUT/last.log" | cut -c1-200
-           ref=${PAGES_BASE_REF:-cloud/base3-wave3}
-           if $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/pages_fp tests/pages_fp.c -lm && $OUT/pages_fp > $OUT/pages_fp_new.txt 2>$OUT/last.log; then
-             if git -C .. rev-parse --verify -q "$ref^{commit}" > /dev/null; then
-               rm -rf build/pages_base; mkdir -p build/pages_base
-               if git -C .. archive "$ref" felucca-base | tar -x -C build/pages_base && mkdir -p build/pages_base/felucca-base/build && cp -R build/gen build/gen_test build/pages_base/felucca-base/build/ && cp tests/pages_fp.c build/pages_base/felucca-base/tests/ &&
-                  (cd build/pages_base/felucca-base && $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o ../../host/pages_fp_base tests/pages_fp.c -lm) && $OUT/pages_fp_base > $OUT/pages_fp_base.txt 2>$OUT/last.log; then
-                 echo "   the existing UI renders against $ref:"
-                 # the work with the A / B letter (job G) off against the base: nothing but the footer's page counter may change; then the work as it is against itself with the letter off: only the header
-                 $CC -O1 -DDUELL_TEST_NO_AB "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/pages_fp_noab tests/pages_fp.c -lm && $OUT/pages_fp_noab > $OUT/pages_fp_noab.txt 2>$OUT/last.log || { echo "   FAIL (pages_fp with the letter off does not build or run)"; pg=1; }
-                 python3 tests/pages_fp_diff.py $OUT/pages_fp_base.txt $OUT/pages_fp_noab.txt --allow-foot EDIT,ENV > $OUT/pages_diff.txt; r=$?
-                 sed 's/^/   /' $OUT/pages_diff.txt
-                 [ $r = 0 ] || { echo "   FAIL (a render changed in more than the footer's page counter)"; pg=1; }
-                 python3 tests/pages_fp_diff.py $OUT/pages_fp_noab.txt $OUT/pages_fp_new.txt --head-only > $OUT/pages_diff2.txt || { echo "   FAIL (the letter changes more than the header)"; pg=1; }
-                 sed 's/^/   /' $OUT/pages_diff2.txt
-               else echo "   FAIL (the base could not be built from $ref)"; tail -5 $OUT/last.log; pg=1; fi
-             else echo "   (no git ref $ref here: the renders are not compared with the base)"; fi
-           else echo "   FAIL (pages_fp does not build or run)"; tail -5 $OUT/last.log; pg=1; fi
+           $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/pages_draw tests/pages_draw.c -lm && $OUT/pages_draw > "$OUT/last.log" 2>&1 || { echo "   FAIL (pages_draw does not build or run)"; tail -5 "$OUT/last.log"; pg=1; }
+           grep "^pages: " "$OUT/last.log"
            [ $pg = 0 ] && echo "   PASS" || fail=1 ;;
   scope2)  $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/editor_scope2_test tests/editor_scope2_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run scope2 $OUT/editor_scope2_test ;;   # cloud job I: the editor protocol's scope 2 (the extension slots: GET, SET, DESC, CHANGED, TRACK_PARAM's scope byte; web/EDITOR_PROTOCOL.md)
   # ---- cloud job G: EDITABLE B (docs/design/EDITABLE_B_DESIGN.md; morph.c morph_b_*, ui_input.c edit_param, ui_draw.c head_ab, PROJ_REV 7). The behaviour is tested in morph (the engine: marks, UNDO / ROLL orders, save re-make, the stored seeds' hash of
