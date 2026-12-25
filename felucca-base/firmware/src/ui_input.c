@@ -1220,12 +1220,6 @@ static void clock_knob(int32_t steps)
         *cp = v;
     }
 }
-/* CLK AUTO: the header says once when the clock it plays on changes by itself (CLOCK USB, CLOCK TRS, CLOCK INT); not when
- * the CLK choice was changed (the knob says that: until the audio side has taken it, and one frame more, the source is only noted); every
- * frame (ui_input) */
-static void clock_poll(void)
-{
-}
 /* MENU > MIDI > NOTES on BOX: the buttons whose pages and layers are the unit's own notes. They do nothing and say where the switch is */
 #define BOX_SAYS "MENU > MIDI > NOTES IS BOX"
 static uint32_t box_btns(void)
@@ -2145,7 +2139,6 @@ static void in_sync(void)
     scale_sync();                                       /* DUELL: the global SCALE / ROOT / OFF-SCALE <-> their settings bytes (ui.c) */
     midi_ch_sync();                                     /* DUELL step 6: the parts' MIDI channels and their settings bytes */
     first_boot_poll();                                  /* a new unit starts in LAYER with M01 (TIDE: M02) */
-    clock_poll();                                       /* CLK AUTO's switch said in the header */
 #if DUELL_VELO
     sense_enable(keyvel_on());
     sense_at_enable(aftert_on());

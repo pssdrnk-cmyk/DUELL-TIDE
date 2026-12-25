@@ -7,6 +7,7 @@
  *   INERT     ARC does nothing outside automatic EVOLVE / TRAVEL: its value is dim and knob 1's
  *             line names what is missing; with the setup right the values are in the theme colour and nothing is named
  *   ARC       AUTO TIDE's status keeps the trip ("B 5/16") while the ARC shape ("RISE 3/6") is shown
+ *   CLOCK     TEMPO's CLOCK card says what an external clock does: AUTO its source, USB and TRS MIDI when no clock arrives
  *   LINE      AUTO TIDE's knob-1 line says something in every state of the glide: no text is too wide for the room beside the A-B rail (k1_line leaves such a text out)
  * Built and run by host_tests.sh (name uitruth). */
 #define UI_TEST_NO_MAIN 1
@@ -241,6 +242,47 @@ static void test_arc_trip(void)
     song.playing = 0; gl.on = 0;
 }
 
+/* ---- TEMPO: the CLOCK card's state ---- */
+static int clock_card(uint32_t k, uint32_t lock, uint32_t seen, const char *val, const char *state)   /* the card's value and the state after it (0: none) */
+{
+    uint32_t i, v = 0, s = 0, other = 0;
+    song.g[G_CLOCK] = (int16_t)k;
+    frames(200);
+    midi_clock.lock = (uint8_t)lock; midi_clock.seen = (uint8_t)seen; midi_clock.last_ms = fm1_ms;
+    ui.force = 1;
+    txt_n = txt_pend = txt_grid = 0; txt_on = 1; ui_draw(); txt_on = 0;
+    for (i = 0; i < txt_n; i++) {
+        const char *t = txt_log[i].s;
+        while (*t == ' ')
+            t++;
+        v += !strcmp(t, val);
+        s += state && !strcmp(t, state) && txt_log[i].x1 <= 238;
+        other += (!strcmp(t, "USB") || !strcmp(t, "TRS MIDI") || !strcmp(t, "NO CLOCK") || !strcmp(t, "INTERNAL")) && strcmp(t, val) && (!state || strcmp(t, state));
+    }
+    if (v != 1u || (state && s != 1u) || other)
+        printf("  (CLOCK %s: the value %u times, the state '%s' %u times, another state %u)\n", val, (unsigned)v, state ? state : "", (unsigned)s, (unsigned)other);
+    return v == 1u && (!state || s == 1u) && !other;
+}
+static void test_clock_card(void)
+{
+    ui_power_on(); frame();
+    transport_req = 2u; frame(); frame();
+    go_title("TEMPO"); frames(300);
+    CHECK("CLOCK: AUTO on the internal clock, INTERNAL: no state (the TEMPO card is there)", clock_card(CLK_AUTO, 0, 0, "AUTO", 0) && clock_card(0, 0, 0, "INTERNAL", 0));
+    CHECK("CLOCK: AUTO names the port it follows: USB, TRS MIDI", clock_card(CLK_AUTO, 1, 1, "AUTO", "USB") && clock_card(CLK_AUTO, 2, 1, "AUTO", "TRS MIDI"));
+    CHECK("CLOCK: USB and TRS MIDI with no clock arriving: NO CLOCK", clock_card(1, 0, 0, "USB", "NO CLOCK") && clock_card(2, 0, 0, "TRS MIDI", "NO CLOCK"));
+    CHECK("CLOCK: .. and with one: the port only", clock_card(1, 0, 1, "USB", 0) && clock_card(2, 0, 1, "TRS MIDI", 0));
+    {   /* (on the page as it stands: the card follows the clock, no whole redraw) */
+        static uint16_t was[240 * 80];
+        song.g[G_CLOCK] = 1; midi_clock.seen = 1; midi_clock.last_ms = fm1_ms; frames(100);
+        midi_clock.last_ms = fm1_ms - 2000u; frame(); frame();
+        memcpy(was, &host_screen[240 * 60], sizeof was);
+        ui.force = 1; frame();
+        CHECK("CLOCK: the clock stops arriving: the card says it at once", clock_state() == 2u && !memcmp(was, &host_screen[240 * 60], sizeof was) && clock_card(1, 0, 0, "USB", "NO CLOCK"));
+    }
+    song.g[G_CLOCK] = CLK_AUTO; midi_clock.lock = 0; midi_clock.seen = 0; frames(200);
+}
+
 /* ---- AUTO TIDE: knob 1's line, every state ---- */
 static char line_t[48];                                          /* the text at the right of the rail */
 static int32_t line_b;                                           /* the rail's B */
@@ -403,6 +445,7 @@ int main(void)
     test_list_knobs();
     test_arc_trip();
     test_line();
+    test_clock_card();
     test_footer_number();
     test_footer_number_past_slots();
     printf("uitruth: %u checks, %u failed\n", checks, failures);

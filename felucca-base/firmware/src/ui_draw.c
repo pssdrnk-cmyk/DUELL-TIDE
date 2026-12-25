@@ -753,9 +753,7 @@ static uint8_t card_mot_next, card_mot;
 /* An INAPPLICABLE card a control that does nothing for the current
  * selection is NOT DRAWN: no card, and its knob does nothing and says nothing (ui_input.c: card_hidden_vp). On a parameter page the cards that
  * show then close the gap (CONTROLS MOVE LEFT, below: K1..Kn address the n-th card shown; the QUICK layers keep fixed knobs). ONE mechanism: draw_column_hide(c) (below draw_column); the
- * predicate for a parameter's card is card_hidden_vp (below). card_why_next is no reason any more: it is the CLK card's state line only
- * (the source an external or AUTO clock plays on, clock_why). */
-static const char *card_why_next;
+ * predicate for a parameter's card is card_hidden_vp (below). */
 static uint8_t card_hide_next;
 static const char *quick_label(const page_t *pg, uint32_t s);   /* (ui_layer.c: QUICK EDIT's CUT 1 RES 1 CUT 2 RES 2) */
 static uint8_t card_ctr_next;                           /* the next draw_column's gauge fills from the CENTRE (a true bipolar value: OFFSET, TUNE, FDBK, BLEND; ratio 0..1000 with 500 = zero); cloud job H */
@@ -1549,8 +1547,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
             vc = gcol;
     }
     card_ctr_next = 0;
-    const char *why = card_why_next;                    /* the CLK card's state line (clock_why) */
-    card_why_next = 0;
     if (card_hide_next) {                               /* draw_column_hide: the column is left empty (the background only) */
         card_hide_next = 0;
         card_mk_next = 0;
@@ -1586,7 +1582,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         card_mk_next = 0;
         card_mot_next = 0;
         card_ctr_next = 0;
-        card_why_next = 0;
         card_mot = (uint8_t)((card_mot & ~(1u << c)) | (uint32_t)mot << c);   /* (MOTION drives this card: its dot and label take the theme colour, the fallback of cards the grid pages do not draw) */
         grid_mot = (uint8_t)mot;
         if (str_eq(unit, label))
@@ -1605,7 +1600,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     if (l2) {                                           /* two lines: no icon, the value on the third line in S, no gauge */
         icon = ICON_NONE;
         ratio = -1;
-        why = 0;
     }
     if (!l2) {
         uint32_t i;
@@ -1614,7 +1608,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                 str_cpy(v1, val, i + 1u);
                 v2 = val + i + 1;
                 ratio = -1;
-                why = 0;
                 break;
             }
     }
@@ -1633,11 +1626,9 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                                                         * drawn: gw; ratio / 20 missed a pixel inside a step, #63 soak) */
     key[n + 5] = (char)(icon == ICON_NONE ? '~' : '!' + icon % 90u);
     key[n + 6] = (char)('0' + hot + 2 * mot + 16 * mk + 32 * ctr);
-    key[n + 7] = (char)(why ? '#' + (int)(str_hash(5u, why) & 31u) : '-');   /* (the reason, as its own mark) */
-    key[n + 8] = (char)(why ? '#' + (int)((str_hash(5u, why) >> 5) & 31u) : '-');   /* (ten bits of it: SEND FX's second lines, "71 %", "72 %", are many) */
-    key[n + 9] = 0;
+    key[n + 7] = 0;
     uw = unit[0] ? text_w(&AF_S, unit) : 0;
-    if (!v2 && !l2 && kid < 0 && !why && text_w(&AF_S, val) + uw > room) {   /* a value too wide even in S breaks at the first space that leaves both lines whole (UP AND / DOWN), never ellipsised */
+    if (!v2 && !l2 && kid < 0 && text_w(&AF_S, val) + uw > room) {   /* a value too wide even in S breaks at the first space that leaves both lines whole (UP AND / DOWN), never ellipsised */
         uint32_t i;
         for (i = 0; val[i] && i + 1u < PV_LEN; i++)
             if (val[i] == ' ') {
@@ -1649,8 +1640,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
                 }
             }
     }
-    if (why)
-        vf = &AF_S;                                     /* (faded value small, the reason under it) */
     if (v2 || text_w(vf, val) + uw > room || l2) {
         vf = &AF_S;
         if (!l2)
@@ -1743,17 +1732,13 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         } else {
             if (text_w(vf, val) + uw > room)            /* (cut by the card's edge, never ellipsised; listed) */
                 CARD_VALUE_HOOK(c, val, text_w(vf, val) + uw, room);
-            x = cv_text_on(5, l2 ? 28 : why ? 17 : 20, vf, val, vt(vc, T_BG), T_BG);   /* (a faded card's value a little higher, its reason under it; two label lines: the third line, row 28) */
+            x = cv_text_on(5, l2 ? 28 : 20, vf, val, vt(vc, T_BG), T_BG);   /* (two label lines: the third line, row 28) */
         }
         if (unit[0]) {
             GFX_HOOK_ALIGN(0, 0, 0, vf == &AF_M ? 17 + AF_M.asc : (l2 || v2 ? 28 : 20) + AF_S.asc, AL_B, "card unit on its value's baseline");
             cv_text_on(x, vf == &AF_M ? 17 + AF_M.asc - AF_S.asc : l2 || v2 ? 28 : 20, &AF_S, unit, T_MID, T_BG);     /* on the value's baseline (S; an M value stands on row 17) */
         }
-        if (!strip && why) {                            /* the reason where the gauge would be (its capitals rows 31 .. 39) */
-            GFX_HOOK_ALIGN(0, 28, 0, 28 + AF_S.asc, AL_B, "card reason under its value");
-            cv_text_fit(5, 28, &AF_S, why, T_MID, T_BG, room + 1);   /* (50 px, so that FACTORY, 50 wide, fits whole) */
-        }
-        if (!strip && ratio >= 0 && !why) {
+        if (!strip && ratio >= 0) {
             int32_t gw = COL_W - 10, fx = ratio * gw / 1000;
             if (ctr) {                                  /* a bipolar value: from the middle of the track to its side (zero: a 2 px tick) */
                 int32_t half = gw / 2, ext = (ratio - 500) * half / 500, x0 = 5 + half;
@@ -1768,16 +1753,12 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     cv_blit((uint32_t)CARD_X(c), Y_LABEL + (strip ? ROLL_Y : 0));
 }
 
-/* the CLK / TEMPO cards' state line with an external clock (midi_clock.c clock_state): the source while pulses arrive, else NO CLK
- * (the arp and the sequencer wait for it); 0 with the internal clock (no line). CLK AUTO: the CLK card (clk_card; its value says
- * AUTO) shows the source it plays on, INT USB or TRS; the TEMPO card USB / TRS while external (never NO CLK: AUTO falls back to INT;
- * "AUTO USB" is 57 px, the line has 49) */
-static const char *clock_why(int clk_card)
+/* the state of an external clock (midi_clock.c clock_state): the source while pulses arrive, else NO CLOCK (the arp and the sequencer wait
+ * for it); 0 with the internal clock (AUTO falls back to it: never NO CLOCK there). TEMPO's CLOCK card says it after its value: AUTO  USB, USB  NO CLOCK */
+static const char *clock_why(void)
 {
-    uint32_t st = clock_state(), s = clock_src();
-    if (song.g[G_CLOCK] == CLK_AUTO && clk_card)
-        return val_shown(&GP[G_CLOCK], GP[G_CLOCK].names[s]);   /* (TRS MIDI) */
-    return !st ? 0 : st == 2u ? "NO CLK" : s == 1u ? "USB" : "TRS MIDI";
+    uint32_t st = clock_state();
+    return !st ? 0 : st == 2u ? "NO CLOCK" : clock_src() == 1u ? "USB" : "TRS MIDI";
 }
 
 /* an inapplicable card: not drawn (card_hide_next above) */
@@ -3091,8 +3072,6 @@ static void cols_cards(char *val, uint8_t *vis)
             draw_column(c, "", "", "", T_THEME, -1, ICON_AUTO);
             continue;
         }
-        if (cur_page()->graph == GR_TEMPO && s == 0u)  /* CLK: an external clock's state under the source (EXT / NO CLOCK; AUTO: the source) */
-            card_why_next = clock_why(1);
         if ((act_cols() >> s) & 1u) {
             draw_act_column(c, d->label, T_THEME, ICON_AUTO);
             continue;
@@ -3105,6 +3084,11 @@ static void cols_cards(char *val, uint8_t *vis)
         if (vp == &XV(TSEL, X_SPEC))
             vv = (int32_t)wv_spec_of(vv);               /* (WAVE's SPECTRAL: past its list it plays OFF, and says so) */
         param_format(d, (int16_t)vv, val, &unit);
+        char state[12] = "  ";
+        if (vp == &song.g[G_CLOCK] && clock_why() && !str_eq(clock_why(), val)) {   /* (an external clock leaves the CLOCK card its whole row: no TEMPO card; at AUTO on the internal clock the TEMPO card says it) */
+            str_cpy(state + 2, clock_why(), sizeof state - 2u);
+            unit = state;
+        }
         if (vp && vp == &XV(TSEL, X_STRUM) && vv <= 0) {  /* STRUM 0 is OFF (as TWIN DRIVE's 0) */
             str_cpy(val, "OFF", PV_LEN);
             unit = "";
