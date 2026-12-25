@@ -45,7 +45,7 @@ _Static_assert(sizeof(ds_sound_t) == 12, "ds_sound_t");
 #define DSF_TEXT 8u              /* an FX sound that is a texture or a drone (duell_sounds.py text=True): TIDE's JOURNEY family TEXT (tide_ui.c fam_of_sound); an FX without it is a one-shot */
 #include "duell_sounds.h"
 #define DS_NAME(s) (DS_NAMES + (s)->name_at)
-_Static_assert(sizeof DS_NAMES <= 0x10000u, "duell_sounds.h: the names fit ds_sound_t.name_at");
+_Static_assert(sizeof DS_NAMES <= UINT16_MAX, "duell_sounds.h: the names fit ds_sound_t.name_at");
 _Static_assert(DS_NENG >= NENGINES && DS_N <= 255u, "duell_sounds.h: DS_ENG_AT covers every engine, DS_LIST bytes");
 _Static_assert(DS_PACKED_BITS <= 0xFFFFFFu, "duell_sounds.h: packed sound bit offsets fit ds_sound_t.at");
 
