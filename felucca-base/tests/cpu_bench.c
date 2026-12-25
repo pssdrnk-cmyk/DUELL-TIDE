@@ -16,7 +16,7 @@
  *            cost a voice V (both parts alike), the estimated polyphony per part before 100 %: (3281 - F) / (2 V). (The unit's pool is 8 voices: 4 a part with
  *            two parts; the VOICE CAP is not applied here.)
  * The figures go to tests/bench_baseline.txt: a run fails only when one of them is more than 10 % (and 5 instructions) above it; BENCH_UPDATE=1 rewrites it.
- * Needs macOS (the instruction counter); elsewhere it reports and passes. Runs in about 2 s. */
+ * Needs macOS (the instruction counter); elsewhere it prints SKIP. Runs in about 2 s. */
 #define UI_TEST_NO_MAIN 1
 #define FELUCCA_FLASH 1
 #define _FORTIFY_SOURCE 0
@@ -203,7 +203,7 @@ int main(void)
     scn_t s;
     setvbuf(stdout, NULL, _IONBF, 0);
     if (!instr_now()) {
-        printf("bench: no instruction counter on this host, skipped\n");
+        printf("SKIP bench: no instruction counter on this host (macOS only): no cost was measured\n");
         return 0;
     }
     {

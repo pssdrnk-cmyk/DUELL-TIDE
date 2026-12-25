@@ -1435,7 +1435,7 @@ static int map_protocol(void)
     return bad;
 }
 
-#ifndef EDITOR_TEST_NO_MAIN                              /* (robust_test.c, fuzz_*.c: this file is their base) */
+#ifndef EDITOR_TEST_NO_MAIN                              /* (fuzz_*.c: this file is their base) */
 /* EDITABLE B in the editor. Cloud job G wrote A at the B end ("the web editor shows A"); item 159: the editor shows the values at the fader and writes as the
  * unit's knob writes (editor.c ed_put): at the B end End B's value (as ui_input.c's knob: morph_b_set), the stored Original unchanged; the STORED form
  * (TRACK_PARAM scope + 4, the librarian's copy) still writes A, End B and its list as they were */

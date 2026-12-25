@@ -109,15 +109,18 @@ static void render_child(uint32_t e, uint32_t pi, uint32_t vel)   /* pi < 8: pre
     s /= 2.0 * NMEAS * CTL;
     *lvl = s > 0 ? 10 * log10(s / (32767.0 * 32767.0)) : -200;
 }
+static uint32_t ncrash;                                  /* render children that did not run to their end: *lvl then holds the render before's level */
 static double render(uint32_t e, uint32_t pi, uint32_t vel)
 {
     pid_t pid;
+    int st = 0;
     fflush(stdout);
     if (!(pid = fork())) {
         render_child(e, pi, vel);
         _exit(0);
     }
-    waitpid(pid, 0, 0);
+    if ((pid < 0 || waitpid(pid, &st, 0) != pid || !WIFEXITED(st) || WEXITSTATUS(st)) && ncrash++ < 10u)
+        printf("velaccent: FAIL the render of %s sound %u at velocity %u did not run to its end (status %d)\n", ENGINES[e]->name, pi, vel, st);
     return *lvl;
 }
 
@@ -228,6 +231,8 @@ int main(void)
             nfall += phys_sweep(eng_vis(n), &nrender, &nnan, &worst_all);
     printf("velaccent: %u sounds, %u renders, largest fall %.2f dB (allowance 0.02, FM6 1.5, ANALOG factory 4 1.10, PHYS sweep curved bridge / bowed 2.5: %.2f), %u sounds fall more, %u NaN levels\n", nsound, nrender, worst_all,
            NOISE_DB, nfall, nnan);
-    printf("velaccent: no sound is quieter at a harder velocity (velocity 1..127, every engine, 8 presets + 8 factory sounds each)  %s\n", nfall || nnan ? "FAIL" : "ok");
-    return nfall || nnan ? 1 : 0;
+    if (ncrash)
+        printf("velaccent: %u renders did not run to their end  FAIL\n", ncrash);
+    printf("velaccent: no sound is quieter at a harder velocity (velocity 1..127, every engine, 8 presets + 8 factory sounds each)  %s\n", nfall || nnan || ncrash ? "FAIL" : "ok");
+    return nfall || nnan || ncrash ? 1 : 0;
 }
