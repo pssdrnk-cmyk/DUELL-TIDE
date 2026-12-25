@@ -7,7 +7,7 @@
  * Then a band that leaves 0 dB or goes back to it, through the whole mix: a held 220 Hz sine, one gain changed on 8 blocks in a row (the sine's phase decides how loud a
  * step is). The click is the largest second difference from the change on, over the time a band turned to 0 rings out (the sine's own is 7 to 9). A new band used to take its
  * coefficients at once, one turned to 0 the flat ones, and that one rested after 12 ms: HIGH 0 to +1 dB 646, 0 to +12 dB 14144; LOW at 30 Hz +12 to 0 162, MID at 250 Hz with Q 4 755.
- * An LFO on HIGH through the matrix crosses 0 the same way. A part that starts to sound with its EQ on takes it at once.
+ * An LFO on HIGH through the matrix crosses 0 the same way. A part that starts to sound with its EQ on takes it at once, also when the EQ had other values before the silence.
  *   build/host/eqglide_test   (host_tests.sh "eqglide") */
 #define main hostsim_main
 #include "hostsim.c"
@@ -182,11 +182,12 @@ static void test_zero(void)
     check(w, d <= 250);
     /* who glides: a band that is new in a part that sounded in the block before; a part that starts to sound, or whose PART FX come back (their own fade), takes the coefficients at
      * once, as a filter that ran on silence before */
-    for (k = 0; k < 4u; k++) {
-        static const char *const nm[4] = {"a part starts with its EQ on: the coefficients at once", "PART FX come back with the EQ on: the same",
-                                          "a band is new in a part that sounds: it glides", "a band is new in a part that sounds through SPREAD: it glides"};
+    for (k = 0; k < 5u; k++) {
+        static const char *const nm[5] = {"a part starts with its EQ on: the coefficients at once", "PART FX come back with the EQ on: the same",
+                                          "a band is new in a part that sounds: it glides", "a band is new in a part that sounds through SPREAD: it glides",
+                                          "a note with other EQ values before the silence: the next one starts at its own at once"};
         static int32_t x[CTL], ref[2][CTL], got[2][CTL];
-        uint32_t i, side, same = 1;
+        uint32_t i, side, same = 1, rest = 1;
         for (i = 0; i < CTL; i++)
             x[i] = (int32_t)(8000 * sin(2 * M_PI * 1000.0 * (i + 9u) / FS));
         z_start(0);
@@ -206,12 +207,22 @@ static void test_zero(void)
         mx_ok[0] = k == 1u || k == 2u;
         sp_ok[0] = k == 3u;
         pfx_x[0] = k == 1u ? 32768 : 0;
+        if (k == 4u) {                                  /* (through the mix: the first note, its tail, the silence) */
+            trk[0].p[P_EQHG] = -12;
+            trk[0].p[P_EQLG] = 9;
+            z_run(300);
+            trk_note_off(&trk[0], 57);
+            z_run(1500);
+            rest = !trk[0].eqlv && !mx_ok[0] && eqs[0].on;
+            trk[0].p[P_EQHG] = 6;
+            trk[0].p[P_EQLG] = -6;
+        }
         for (side = 0; side < 2u; side++) {
             memcpy(got[side], x, sizeof x), track_eq(&trk[0], got[side], CTL, side);
-            same &= !memcmp(got[side], ref[side], sizeof x) == (k < 2u);
+            same &= !memcmp(got[side], ref[side], sizeof x) == (k < 2u || k == 4u);
         }
         pfx_x[0] = 0;
-        check(nm[k], same);
+        check(nm[k], same && rest);
     }
 }
 int main(void)

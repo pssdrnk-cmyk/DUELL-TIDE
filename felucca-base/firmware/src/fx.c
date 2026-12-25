@@ -1365,7 +1365,7 @@ static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uint32_t 
             if (!was)                                   /* (newly on: from rest) */
                 memset(e->s[0][k], 0, sizeof e->s[0][k]), memset(e->s[1][k], 0, sizeof e->s[1][k]);
             if (!was || e->dr[k] || memcmp(key + gk, e->key + gk, EQ_KN[k])) {
-                e->pc[k] = e->c[k], e->gl[k] = was || PART_WAS(p) ? 3u : 0u;   /* (a running band glides from the old coefficients over this block, each side once) */
+                e->pc[k] = e->c[k], e->gl[k] = (was && t->eqlv) || PART_WAS(p) ? 3u : 0u;   /* (a running band glides from the old coefficients over this block, each side once; after a silence none does) */
                 eq_design(&e->c[k], k, key[gk], key[gk + 1u], k == 1u ? key[4] : 0);
                 if (!was)                               /* (a new one in a part that sounded before: from flat) */
                     eq_flat(&e->pc[k], &e->c[k]);
