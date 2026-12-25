@@ -625,6 +625,8 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
         int32_t qa;
         if (k == NMSLOT || k == NMSLOT + 1u)
             continue;                                   /* (the LFOs' own slews) */
+        if (!p[k < NMSLOT ? MSLOT_ID(k) + 2u : (uint32_t)XW_BASE + VR[k - NMSLOT - 2u].slot])
+            continue;                                   /* (amount 0: not active, whatever its source and destination. Most routes, every block: asked here, mr_get is a call into the flash) */
         if (mr_get(p, k, &qs, &qd, &qa) && !byp_src(t, qs)) {   /* (BYPASS: a bypassed module's routes send nothing) */
             if (mc && mc->src[k] != (uint8_t)qs) {     /* (the slew: another source in the slot starts from its own value) */
                 mc->src[k] = (uint8_t)qs;

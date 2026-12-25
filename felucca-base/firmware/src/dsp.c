@@ -161,6 +161,11 @@ static inline int32_t voice_amp(int32_t s, const vmod_t *m, uint32_t i)
     return mulq15(mulq15(s, amp_at(m, i)), VOICE_FS);
 }
 
+/* The same ramp as one running sum in two locals, for a loop over the whole block: g at the block's start and the step d a sample. g >> CTL_LOG2 is amp_at(m, i) exactly
+ * (that rounds towards zero, so a falling ramp starts CTL - 1 higher). voice_amp reads m and multiplies again for every sample, as out[] may alias m */
+#define AMP_RUN(m, g, d) int32_t d = (m)->amp1 - (m)->amp0, g = (m)->amp0 * CTL + ((d >> 31) & (CTL - 1))
+static inline int32_t voice_ampg(int32_t s, int32_t g) { return mulq15(mulq15(s, g >> CTL_LOG2), VOICE_FS); }
+
 /* linear up to k, then a soft knee: only the peaks above k saturate (|y| - k must stay < 2^30) */
 static inline int32_t soft_knee(int32_t y, int32_t k)
 {

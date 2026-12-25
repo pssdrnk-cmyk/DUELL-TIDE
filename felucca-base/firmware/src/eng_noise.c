@@ -157,6 +157,7 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             pp -= 192;
         inc = p[P_E7] || d16 ? noise_inc(pp) : m->inc;
     }
+    AMP_RUN(m, ag, ad);
     for (i = 0; i < n; i++) {
         int32_t w, x, y;
         switch (mode) {
@@ -211,7 +212,8 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             }
             y = (int32_t)reg;
         }
-        out[i] += voice_amp(y, m, i) * (1 << sh);
+        out[i] += voice_ampg(y, ag) * (1 << sh);
+        ag += ad;
     }
     v->s[0] = wand;
     v->s[2] = rng;

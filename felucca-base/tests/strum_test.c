@@ -10,7 +10,8 @@
  *          part (both parts at once too); a note-off of a held-back note cancels it; UNISON and MONO are never held back; STOP ALL empties the queue;
  *          stealing at more notes than voices leaves nothing stuck; LAYER's XFADE share rides with a held-back note.
  *   A random walk of presses, releases, MIDI notes, the pedal, HOLD, ARP, voice modes, STRUM values and MODE changes, then everything let go: no voice
- *          left with its gate open, no tone waiting, the queues empty.
+ *          left with its gate open, no tone waiting, the queues empty; and after every block no key's tone waits without that key down (strum_block
+ *          looks at the keys only while one is down).
  * host_tests.sh "strum". */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
@@ -406,7 +407,7 @@ static int stagger(void)
 static int walk(void)
 {
     int bad = 0;
-    uint32_t seed = 0x1447u, it, k, worst = 0, run;
+    uint32_t seed = 0x1447u, it, k, worst = 0, run, wait = 0, lost = 0;
     for (run = 0; run < 3u; run++) {
         reset();
         for (it = 0; it < 6000u; it++) {
@@ -440,6 +441,9 @@ static int walk(void)
                 uint32_t q = vs_qn[0] + vs_qn[1];
                 worst = q > worst ? q : worst;
             }
+            for (k = 0; k < 27u; k++)
+                if (kb_sw[k] | kb_sw2[k])
+                    wait++, lost += !((kb_prev >> k) & 1u);
         }
         /* let go of everything */
         fm1_in.notes = host_notes = 0;
@@ -456,7 +460,8 @@ static int walk(void)
         if (!quiet())
             printf("   left: part 1 %u gated, part 2 %u, queues %u %u\n", ngated(&trk[0]), ngated(&trk[1]), vs_qn[0], vs_qn[1]);
     }
-    printf("   (the most note-ons held back at once in the walks: %u)\n", worst);
+    printf("   (the most note-ons held back at once in the walks: %u; a key's tones waiting: %u times, without the key down: %u)\n", worst, wait, lost);
+    bad += check("  in the walks a key's STRUM tone waited only while the key was down", wait > 1000u && !lost);
     return bad;
 }
 
