@@ -388,6 +388,103 @@ static void step_under_held_notes_one_voice(void)
     }
 }
 
+/* MONO strikes every step (voice.c trk_note_on_x), as POLY does: also a step on the pitch a held note sounds. LEGATO strikes only from silence, so under a held note no step,
+ * whatever its pitch */
+static uint32_t strikes(track_t *t, uint32_t n)     /* how many attacks start in n blocks */
+{
+    uint32_t i, k = 0, was[NVOICE] = {0};
+    while (n--) {
+        blocks(1);
+        for (i = 0; i < NVOICE; i++) {
+            uint32_t st = t->v[i].active && t->v[i].gate ? t->v[i].stage : 0u;
+            k += st == 1u && was[i] != 1u;
+            was[i] = st;
+        }
+    }
+    return k;
+}
+static void step_strikes_under_held_note(void)
+{
+    static const char *const VN[] = {"POLY", "MONO", "LEGATO"};
+    static const uint8_t VM[] = {V_POLY, V_MONO, V_LEGATO};
+    static const char *const SN[] = {"no key", "a key on the steps' pitch", "a MIDI note on the steps' pitch", "HOLD ALL's chord with the steps' pitch", "a key on another pitch"};
+    track_t *t = &trk[0];
+    uint32_t v, src, rat, i, a, n, want;
+    char w[200];
+    for (v = 0; v < 3u; v++)
+        for (rat = 1; rat < 3u; rat++)
+            for (src = 0; src < 5u; src++) {
+                reset(t, 0, src == 3u ? 2 : 0);
+                t->p[P_VOICE] = VM[v];
+                t->p[P_PRIO] = 0;
+                t->p[P_ATK] = 0; t->p[P_DEC] = 40; t->p[P_SUS] = 0; t->p[P_REL] = 20;
+                t->p[P_SLEN] = 16; t->p[P_SDIV] = 2; t->p[P_SGATE] = 64;
+                a = kb_map(t, 4);
+                memset(t->step, 0, sizeof t->step);
+                for (i = 0; i < 16u; i += 2u) {
+                    t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = (uint8_t)a; t->step[i].vel = 90;
+                    step_set_ratchet(&t->step[i], rat);
+                }
+                if (src == 2u)
+                    midi_event(0x90, 0, a, 100);
+                else if (src)
+                    keys(src == 4u ? 1u << 9 : 1u << 4);
+                if (src == 3u)
+                    keys(0);
+                blocks(400);
+                transport_req = 1;
+                n = strikes(t, 2720);              /* (the 16 steps of a bar, short of the next one) */
+                want = v == 2u && src ? 0u : 8u * rat;
+                snprintf(w, sizeof w, "%s, 8 steps on one pitch%s under %s: %u attacks", VN[v], rat > 1u ? ", RATCH x2," : "", SN[src], (unsigned)want);
+                if (n != want)
+                    printf("hold: (%u attacks)\n", (unsigned)n);
+                check(w, n == want);
+                transport_req = 2;
+                blocks(4);
+                check("  .. after STOP the held note is there, or silence", src ? gated(t) == 1 && gated_note(t, src == 4u ? kb_map(t, 9) : a) : !gated(t));
+                if (src == 2u)
+                    midi_event(0x80, 0, a, 0);
+                keys(0);
+                t->p[P_AHOLD] = 0;
+                blocks(4);
+                check("  .. let go: silence", !gated(t) && !t->nmono);
+            }
+    /* the arp's own note is no held one: a step on its pitch strikes nothing while it sounds */
+    reset(t, 1, 0);
+    t->p[P_VOICE] = V_MONO;
+    t->p[P_ATK] = 0; t->p[P_DEC] = 40; t->p[P_SUS] = 0;
+    t->p[P_ARATE] = 0; t->p[P_AGATE] = 127; t->p[P_SLEN] = 16; t->p[P_SDIV] = 2; t->p[P_SGATE] = 64;
+    memset(t->step, 0, sizeof t->step);
+    t->step[5].time = ST_NOTE; t->step[5].n = 1; t->step[5].note[0] = (uint8_t)kb_map(t, 4); t->step[5].vel = 90;
+    transport_req = 1;
+    blocks(4);
+    keys(1u << 4);
+    n = strikes(t, 900);                           /* (the arp's first note, a quarter long from the second beat on, and the sixth step in it) */
+    check("MONO, the arp on, a step on the pitch its note sounds: the arp's attack alone", n == 1u && t->arp_note == kb_map(t, 4));
+    transport_req = 2;
+    keys(0);
+    blocks(400);
+    /* PRIO HIGH: the held note that wins sounds on, a step below it stays unheard and strikes nothing; a chord step with the held pitch strikes it once */
+    for (i = 0; i < 2u; i++) {
+        reset(t, 0, 0);
+        t->p[P_VOICE] = V_MONO;
+        t->p[P_PRIO] = 2;
+        t->p[P_ATK] = 0; t->p[P_DEC] = 40; t->p[P_SUS] = 0;
+        t->p[P_SLEN] = 16; t->p[P_SDIV] = 2; t->p[P_SGATE] = 64;
+        a = kb_map(t, 9);
+        memset(t->step, 0, sizeof t->step);
+        t->step[0].time = ST_NOTE; t->step[0].n = (uint8_t)(1u + i); t->step[0].note[0] = (uint8_t)(a - 5u); t->step[0].note[1] = (uint8_t)a; t->step[0].vel = 90;
+        keys(1u << 9);
+        blocks(400);
+        transport_req = 1;
+        n = strikes(t, 700);
+        check(i ? "MONO, PRIO HIGH, a step of the held note and a lower one: one attack" : "MONO, PRIO HIGH, a step below the held note: no attack", n == i && one_note(t) == a);
+        transport_req = 2;
+        keys(0);
+        blocks(4);
+    }
+}
+
 /* LAYER: a MIDI note holds a step's pitch on a part when that part sounds it, whatever SPLIT and REC say of the pitch: the tones of a chord on the other side of the split, a note
  * the scale moved there, a note played while a part records */
 static void layer_reset(uint32_t split)
@@ -512,6 +609,7 @@ int main(void)
     hold_off_under_keys();
     step_under_held_note();
     step_under_held_notes_one_voice();
+    step_strikes_under_held_note();
     step_under_layer_notes();
 
     /* the parameter: three words, 0 / 1 as before */

@@ -1388,13 +1388,16 @@ static void seq_start(void)
     perf_start();                                  /* perform.c: its 1/16 grid and PUMP's beat too */
 }
 
+/* the held notes sound in voices of their own: with the arp on only for ARP TARGET, else what sounds is the arp's */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline int held_voiced(const track_t *t) { return !arp_mode(t) || atgt_bits(t); }
+
 /* a step's note ends. A key or a MIDI note of the part still down on that pitch, or HOLD ALL's latched chord, shares its voice (one voice a pitch): the voice is theirs
- * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same. With the arp on the keys have no voice of their own,
- * but for ARP TARGET */
+ * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same */
 __attribute__((always_inline))   /* (on the audio path) */
 static inline void seq_note_off(track_t *t, uint32_t note)
 {
-    if ((!arp_mode(t) || atgt_bits(t)) &&
+    if (held_voiced(t) &&
         (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) || midi_note_held(t, note)))
         note |= NOTE_KEEP;
     arp_note_off(t, note);
@@ -1452,7 +1455,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     uint32_t next_tie = t->step[(idx + 1u) % len].time == ST_TIE;
     uint32_t hits = step_ratchet(s);
     uint8_t nn[4], vv[4];                           /* the notes it plays */
-    uint32_t m = 0, sk = 0;
+    uint32_t m = 0, sk = 0, under;
     if (!(skip & SEQ_REP)) {
         t->rat_left = 0;
         if ((skip & SEQ_MISS) ||
@@ -1488,9 +1491,15 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     t->slide_glide = (uint8_t)slide_in;
     if (!slide_in)
         seq_release(t);
+    under = !slide_in && trk_vmode(t) == V_MONO && !t->p[P_MUTE] && held_voiced(t) ? t->mono_note : 0u;   /* the pitch a held note sounds in MONO */
     for (i = 0; i < m; i++)
         if (!((sk >> i) & 1u)) {
             uint32_t at = 0;
+            if (nn[i] == under) {                   /* MONO strikes every step: this one too, once (voice.c trk_note_on_x takes a note that sounds already for one that does not win) */
+                if (t->mono_note == under)
+                    t->mono_note = 0;
+                under = 0;
+            }
             while (at < t->nmono && t->mono_stack[at] != nn[i])
                 at++;
             arp_note_on(t, nn[i], vv[i]);
