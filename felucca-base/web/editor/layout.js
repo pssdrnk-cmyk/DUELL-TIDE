@@ -193,6 +193,47 @@ export function modulesWhy(menu, id, part = null) {
   for (const mid of [29, 30, 31]) if (MOD_IDS[mid].includes(id) && modOff(menu, mid)) return mid === 29 ? "MODULES SEQ" : mid === 30 ? "MODULES SENDS" : "MODULES PART FX";
   return null;
 }
+// ---- the knob mark: the number the unit draws beside a card. On a parameter page the cards a selection hides leave no hole (ui_draw.c page_cards): K1..K4 are the n-th card that
+// shows. ref: a part parameter id, or XW_BASE + k for extension slot k. unitHides is the unit's card_hidden_vp (not the editor's own hide rule, voiceWhy, which hides more): true / false,
+// or "mode" where it hangs on the output MODE (DUEL draws no PAN, no SPREAD), which the editor cannot read
+const PRIO = 42, DETUNE = 44, SPRD = 95, CHRD = 81;   // (core.h ids layout.json's ID does not list; PAN is ID.P_PAN)
+function unitHides(parts, p, menu, title, ref) {
+  const part = parts[p], v = part.p, e = L.ENG[part.eng], vm = v[ID.P_VOICE] | 0;
+  if (ref >= XW_BASE) {
+    const k = ref - XW_BASE;
+    if (k <= X.X_LFO2) return twinWhy(part, twinX(k)) !== null;
+    if ([X.X_E2BLND, X.X_E2DRV, X.X_CYTW, X.X_L2TWR, X.X_L2BLND].includes(k)) return !v[ID.P_TWTYPE];
+    if (k === X.X_CYPAN) return "mode";
+    if (k === X.X_AMPSAT) return !!e.ownenv;
+    return k === X.X_STRUM && strumWhy(part, menu) !== null;
+  }
+  if (ref >= P_E0) return e.name === "ANALOG" && ref === P_E0 + 4 && v[P_E0] !== 4;   // (PW is PWM's width only; any other unused engine slot is blank, not hidden)
+  if (modulesWhy(menu, ref, part) || inertReason(part, ref) || (e.ownenv && ref === 6)) return true;   // (6: AMP DEST's PITCH, id 6: layout.json's ID does not list it)
+  if (ref === ID.P_DKSRC) return parts[1 - p].p[ID.P_DKSRC] === 1 && (v[ID.P_DKSRC] !== 1 || p > 0);   // (the other part is ducked by this one: no ducker here)
+  if ((ref === PRIO && vm === V.POLY) || (ref === DETUNE && vm !== V.UNISON) || (ref === SPRD && (vm === V.MONO || vm === V.LEGATO))) return true;
+  if (ref === ID.P_VOICE && title === "CHORD") return !v[CHRD] || vm === V.POLY;       // (the CHORD page shows VOICE only where it keeps the chord from playing)
+  return ref === ID.P_PAN || ref === SPRD ? "mode" : false;
+}
+// the number of ref's card on the firmware page `title`, or null: the unit draws no card for it, or its number hangs on the MODE
+export function unitKnob(parts, p, menu, title, ref) {
+  const pg = pageByTitle(title), part = parts[p];
+  if (!pg) return null;
+  const ord = L.ENG[part.eng].uiord;
+  const ids = pg.ids.map((id) => (pg.scope === "ENGINE" && id >= P_E0 && id < XW_BASE ? P_E0 + (ord ? ord[id - P_E0] : id - P_E0)   // (an engine page lists card positions)
+    : id === ID.P_DKRATE && part.p[ID.P_DKSRC] === 1 ? ID.P_DKTHR : id));                                                          // (DUCK's second card follows SRC)
+  const s = ids.indexOf(ref);
+  if (s < 0 || (ref >= P_E0 && ref < XW_BASE && unusedLabel(descOf(part, ref)))) return null;                                     // (a blank slot has no card)
+  if (title === "ENGINE") return s + 1;                                                                                            // (the ENGINE page never moves its cards)
+  const blank = (id) => id < 0 || (id >= P_E0 && id < XW_BASE && unusedLabel(descOf(part, id)));
+  const number = (mode) => {
+    const hid = ids.map((id) => { const h = id < 0 ? false : unitHides(parts, p, menu, title, id); return h === "mode" ? mode : h; });
+    if (hid[s] && unitHides(parts, p, menu, title, ref) !== "mode") return null;
+    hid[s] = false;
+    return hid.some(Boolean) ? 1 + ids.slice(0, s).filter((id, i) => !hid[i] && !blank(id)).length : s + 1;
+  };
+  const a = number(false);
+  return a === number(true) ? a : null;
+}
 // 0.2.24: the matrix stays packed (the unit's mod.c mod_compact): MATRIX 5-8 is shown only while slots 1..4 are all used (slot 4's SRC not OFF)
 export const matrixSecondShown = (part) => (part.p[ID.P_M4SRC] | 0) !== 0;
 // a control whose range goes below zero (0.2.24: its fill grows from the zero point; 0.2.25, owner: ONLY these): a number with a negative and a positive end (pan, tune, offsets, depths, key track).

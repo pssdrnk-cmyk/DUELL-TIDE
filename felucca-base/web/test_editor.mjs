@@ -2,7 +2,7 @@
 // The sound editor (web/editor/): layout from the firmware tables, descriptors that follow the sound, the honesty rule, and every unit operation
 // against the simulated unit (editor/mockunit.js): live GET / SET with WATCH both ways, patches, multis, MENU, MIDI learn, steps, refusals.
 //   node web/test_editor.mjs      (use the emsdk node: the Homebrew one is broken here)
-import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero } from "./editor/layout.js";
+import { L, ID, P_E0, descOf, valueText, inertReason, voiceWhy, isEnum, gdescOf, ginert, shimShown, dmdAfterMode, dstWhy, dstName, uncoveredPages, PART_TABS, GLOBAL_TABS, pageByTitle, matrixSlots, pageControls, enumOrder, clampTo, specFit, matrixSecondShown, isBipolar, bipolarZero, unitKnob, X, XW_BASE } from "./editor/layout.js";
 import { readFile } from "node:fs/promises";
 import { MockUnit as MockB12, MockLink, defaultPart, factoryBrowse } from "./editor/mockunit.js";
 import { Unit, UnitError } from "./editor/unit.js";
@@ -104,6 +104,15 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
          "layout: the ENGINE tab has no engine filter pages, the multimode page is on the FILTER tab (cloud job I)"); }
     ok(lab("ARP 1/3") === "MODE HOLD ORD OCT" && lab("ARP 2/3") === "RATE GATE SWG PROB" && lab("DUCK 2/2") === "CURVE ATK RLS", "page order: ARP 1/3 MODE HOLD ORD OCT, ARP 2/3 RATE GATE SWG PROB, DUCK 2/2 CURVE ATK RLS");
     ok(lab("VOICE 1/2") === "VCE PRIO DTUNE TRN" && lab("VOICE 2/2") === "GLMOD GLD SPRD TRIM", "page order: VOICE 1/2 VCE PRIO DTUNE TRN (T0227: no ALLOC; DUELL 1.1: TRANSPOSE, the patch's, is K4), VOICE 2/2 GLMOD GLD SPRD TRIM (0.2.19: the patch trim; the mixer level is the part header's LVL)");
+  }
+  {   // the knob marks: the unit's own order, a hidden card leaves no hole (ui_draw.c page_cards)
+    const two = [mk("ANALOG"), mk("FM6")], k = (p, title, ref) => unitKnob(two, p, null, title, ref), slot = (n) => XW_BASE + X[n];
+    two[0].p[P_E0] = 0; two[0].p[ID.P_TWTYPE] = 0; two[0].p[ID.P_LSYNC] = 0; two[0].p[ID.P_VOICE] = 0;
+    ok([k(0, "AMP DEST", 6), k(0, "AMP DEST", ID.P_ED_SHP), k(0, "AMP DEST", slot("X_AMPSAT")), k(0, "AMP DEST", ID.P_ESYNC)].join() === "1,,2,3" && k(0, "ENV 2 DEST", slot("X_E2RES")) === 2 && k(0, "LFO 2 DEST", slot("X_L2MOD")) === 1,
+       "knob marks: a card the sound hides leaves no hole (ANALOG with no shape input, TWIN FILTER off)");
+    ok([k(1, "AMP DEST", 6), k(1, "AMP DEST", slot("X_AMPSAT")), k(1, "AMP DEST", ID.P_ESYNC)].join() === ",,1", "knob marks: FM6 has SYNC alone on AMP DEST, on K1");
+    ok(k(0, "CYCLE ENV 2/2", slot("X_CYPAN")) === 2 && k(0, "CYCLE ENV 2/2", slot("X_CYPIT")) === null && k(0, "CYCLE ENV 2/2", slot("X_CYCURVE")) === 1,
+       "knob marks: PITCH is K2 in DUEL (no PAN) and K3 in LAYER, the editor cannot tell: no number");
   }
   const r = mk("ANALOG"); r.p[ID.P_LSYNC] = 3; ok(inertReason(r, ID.P_LRATE) === "SYNC ON" && inertReason(r, ID.P_L2RATE) === null, "hide rule: a synced LFO's RATE is hidden");
   const unused = L.ENG.findIndex((e, i) => i !== 1 && i !== 4 && i !== 8 && i !== 10 && i !== 13 && e.edit.some((d) => d.label === "-"));

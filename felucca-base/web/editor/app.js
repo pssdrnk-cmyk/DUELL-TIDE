@@ -5,7 +5,7 @@
 // The pages are made from layout.json (the firmware's own tables), the values come from the unit (GET / SET / WATCH) or from the simulated unit.
 import { h, clear, ask } from "./ui_util.js";
 import { Cell } from "./controls.js";
-import { xdescOf, X, twinWhy, twinX, twinComb, twinTypeOffered, twinFlow } from "./layout.js";
+import { xdescOf, X, XW_BASE, unitKnob, twinWhy, twinX, twinComb, twinTypeOffered, twinFlow } from "./layout.js";
 import { L, ID, P_E0, valueText, specFit, PART_TABS, GLOBAL_TABS, partTabs, SEQ_PARAMS, descOf, gdescOf, ginert, dmdAfterMode, inertReason, dstWhy, dstOffered, dlyMode, pageByTitle, pageVisible, pageControls, matrixSlots, engineLabel, pickable, unusedLabel } from "./layout.js";
 import { Unit } from "./unit.js";
 import { Link } from "./link.js";
@@ -281,10 +281,11 @@ async function resetCells(title, cells) {
   say(`${title}: back to the default values (UNDO brings them back).`, "good"); app.refresh();
 }
 const cellsOf = (p, ids, labels = {}, knobs = {}) => ids.filter((i) => i >= 0).map((id) => partCell(p, id, { ...(labels[id] ? { label: labels[id] } : {}), ...(knobs[id] ? { knob: knobs[id] } : {}) }));
-// the knob mark of a control (owner item 47): its place on the unit's page, K1 to K4 (the first firmware page that holds the id, in the order of `titles`)
-function knobsFor(titles) {
+// the knob mark of a control (owner item 47): the number the unit draws beside its card on the firmware page `title` (layout.js unitKnob). ref: a part parameter id, or XW_BASE + k for a slot
+const mark = (p, title, ref) => () => unitKnob(app.unit.parts, p, app.unit.menu, title, ref);
+function knobsFor(p, titles) {   // id -> mark, the first of `titles` that holds it (DUCK's second card shows RATE's or THR's)
   const m = {};
-  for (const t of titles) { const pg = pageByTitle(t); if (pg) pg.ids.forEach((id, i) => { if (id >= 0 && m[id] == null) m[id] = i + 1; }); }
+  for (const t of titles) for (const id of pageByTitle(t)?.ids ?? []) if (id >= 0) for (const r of id === ID.P_DKRATE ? [id, ID.P_DKTHR] : [id]) m[r] ??= mark(p, t, r);
   return m;
 }
 
@@ -302,7 +303,7 @@ function pageIds(p, titles, seen) {
 }
 function pagesCard(p, name, titles, seen, opt = {}) {
   const ids = pageIds(p, titles, seen);
-  return ids.length ? card(name, cellsOf(p, ids, opt.labels, knobsFor(titles)), opt) : null;
+  return ids.length ? card(name, cellsOf(p, ids, opt.labels, knobsFor(p, titles)), opt) : null;
 }
 const addRef = (col, f) => { f.col = col; app.refreshers.add(f); return f; };
 // EQUALIZER (0.2.25 layout round, owner): LOW FREQUENCY, LOW GAIN, MID FREQUENCY, MID GAIN, MID Q, HIGH FREQUENCY, HIGH GAIN; ONE BYPASS (the three gains to 0 dB, remembered);
@@ -320,32 +321,33 @@ app.cycleTab = CYCLE_TAB;
 // ---- the source boxes (DUELL 1.1, owner items 12, 23, 24, 55 to 58): a box holds its own settings and, under them, the amounts it sends to its destinations. A page of the unit is one row of four;
 // the knob mark is the knob of that page. The box names the source; its labels name the destination (item 55). The same stored value shows in the destination's own box too (MULTI FILTER, TWIN FILTER).
 // (DUELL 1.1: the 12 new slots 15 .. 26 are the firmware's own, layout.json NX; the retired depths, ids 5, 115 .. 118, are not offered.)
-const kp = (p, id, knob, label) => partCell(p, id, { knob, ...(label ? { label } : {}) });
-const kx = (p, key, knob, label, opt = {}) => (X[key] == null ? null : xCell(p, X[key], { knob, ...(label ? { label } : {}), ...opt }));
+const kp = (p, page, id, label) => partCell(p, id, { knob: mark(p, page, id), ...(label ? { label } : {}) });
+const kx = (p, page, key, label, opt = {}) => (X[key] == null ? null : xCell(p, X[key], { knob: mark(p, page, XW_BASE + X[key]), ...(label ? { label } : {}), ...opt }));
 function ampEnvCard(p) {
   return boxCard("AMP ENV", [
-    [kp(p, ID.P_ATK, 1), kp(p, ID.P_DEC, 2), kp(p, ID.P_SUS, 3), kp(p, ID.P_REL, 4)],
-    [kp(p, 6, 1, "PITCH"), kp(p, ID.P_ED_SHP, 2, "TIMBRE"), kx(p, "X_AMPSAT", 3, "SATURATION"), kp(p, ID.P_ESYNC, 4, "ENV SYNC")]],
+    ["P_ATK", "P_DEC", "P_SUS", "P_REL"].map((n) => kp(p, "AMP ENV", ID[n])),
+    [kp(p, "AMP DEST", 6, "PITCH"), kp(p, "AMP DEST", ID.P_ED_SHP, "TIMBRE"), kx(p, "AMP DEST", "X_AMPSAT", "SATURATION"), kp(p, "AMP DEST", ID.P_ESYNC, "ENV SYNC")]],
   { tip: "The volume over a note and the amounts it sends: PITCH, TIMBRE, SATURATION. ENV SYNC makes the times of both ENVs note values of the tempo." });
 }
 function filterEnvCard(p) {
   return boxCard("FILTER ENV", [
-    [kp(p, ID.P_E2ATK, 1), kp(p, ID.P_E2DEC, 2), kp(p, ID.P_E2SUS, 3), kp(p, ID.P_E2REL, 4)],
-    [kp(p, ID.P_E2FLT, 1, "MULTI CUTOFF"), kx(p, "X_E2BLND", 2, "FILTER BLEND", { twin: true }), kx(p, "X_E2DRV", 3, "FILTER DRIVE", { twin: true }), kx(p, "X_E2RES", 4, "MULTI RES")]],
+    ["P_E2ATK", "P_E2DEC", "P_E2SUS", "P_E2REL"].map((n) => kp(p, "ENV 2", ID[n])),
+    [kp(p, "ENV 2 DEST", ID.P_E2FLT, "MULTI CUTOFF"), kx(p, "ENV 2 DEST", "X_E2BLND", "FILTER BLEND", { twin: true }), kx(p, "ENV 2 DEST", "X_E2DRV", "FILTER DRIVE", { twin: true }), kx(p, "ENV 2 DEST", "X_E2RES", "MULTI RES")]],
   { bypass: `p${p}:fenv`, tip: "The second envelope and the amounts it sends. MULTI CUTOFF is the same value as FILTER ENV DEPTH on the MULTI FILTER box (FILTER tab)." });
 }
 function cycleCard(p) {
   return boxCard("CYCLE ENV", [
-    [kx(p, "X_CYMODE", 1), kx(p, "X_CYSYNC", 2), kx(p, "X_CYRISE", 3), kx(p, "X_CYFALL", 4)],
-    [kx(p, "X_CYCURVE", 1), kx(p, "X_CYTW", 2, "TWIN CUTOFF", { twin: true }), kx(p, "X_CYPAN", 3, "PAN"), kx(p, "X_CYPIT", 4, "PITCH")]],
+    ["X_CYMODE", "X_CYSYNC", "X_CYRISE", "X_CYFALL"].map((k) => kx(p, "CYCLE ENV 1/2", k)),
+    [kx(p, "CYCLE ENV 2/2", "X_CYCURVE"), kx(p, "CYCLE ENV 2/2", "X_CYTW", "TWIN CUTOFF", { twin: true }), kx(p, "CYCLE ENV 2/2", "X_CYPAN", "PAN"), kx(p, "CYCLE ENV 2/2", "X_CYPIT", "PITCH")]],
   { hideEmpty: true, bypass: `p${p}:cycle`, tip: "A rise and fall that can repeat while the key is held (a source in the MATRIX tab: CYCLE). With SYNC on, RISE and FALL are note values of the tempo." });
 }
 function lfoCard(p, n) {
   const a = n === 1;
-  const row1 = a ? [kp(p, 10, 1), kp(p, ID.P_LRATE, 2), kp(p, ID.P_LSYNC, 3), kp(p, 12, 4)] : [kp(p, 78, 1), kp(p, ID.P_L2RATE, 2), kp(p, ID.P_L2SYNC, 3), kp(p, 80, 4)];
-  const row2 = a ? [kp(p, 92, 1), kp(p, 11, 2), kp(p, 93, 3), kx(p, "X_L1LVL", 4, "LEVEL")] : [kp(p, 84, 1), kp(p, 79, 2), kp(p, 85, 3), kx(p, "X_L2LVL", 4, "LEVEL")];
-  const row3 = a ? [kp(p, 13, 1, "PITCH"), kp(p, ID.P_LD_FLT, 2, "MULTI CUTOFF"), kp(p, ID.P_LD_SHP, 3, "TIMBRE"), kp(p, 16, 4, "AMP")]
-    : [kx(p, "X_LFO2", 1, "TWIN CUTOFF", { twin: true }), kx(p, "X_L2TWR", 2, "TWIN RES", { twin: true }), kx(p, "X_L2MOD", 3, "MULTI MODE"), kx(p, "X_L2BLND", 4, "FILTER BLEND", { twin: true })];
+  const top = `LFO ${n}`, trig = `LFO ${n} TRIG`, dest = `LFO ${n} DEST`;
+  const row1 = (a ? [10, ID.P_LRATE, ID.P_LSYNC, 12] : [78, ID.P_L2RATE, ID.P_L2SYNC, 80]).map((id) => kp(p, top, id));
+  const row2 = [...(a ? [92, 11, 93] : [84, 79, 85]).map((id) => kp(p, trig, id)), kx(p, trig, a ? "X_L1LVL" : "X_L2LVL", "LEVEL")];
+  const row3 = a ? [kp(p, dest, 13, "PITCH"), kp(p, dest, ID.P_LD_FLT, "MULTI CUTOFF"), kp(p, dest, ID.P_LD_SHP, "TIMBRE"), kp(p, dest, 16, "AMP")]
+    : [kx(p, dest, "X_LFO2", "TWIN CUTOFF", { twin: true }), kx(p, dest, "X_L2TWR", "TWIN RES", { twin: true }), kx(p, dest, "X_L2MOD", "MULTI MODE"), kx(p, dest, "X_L2BLND", "FILTER BLEND", { twin: true })];
   return boxCard(`LFO ${n}`, [row1, row2, row3], { bypass: `p${p}:lfo${n}`, tip: `LFO ${n} and the amounts it sends. LEVEL is its master depth: it scales every amount.` });
 }
 // one box = one card built of rows (an empty row is left out)
@@ -357,12 +359,12 @@ function boxCard(title, rows, opt = {}) {
 // shows, the rest of the box and TWIN CHAIN are not drawn. COMB: LINK and KEY TRACK are not drawn, CUTOFF / OFFSET reads TUNE and RESONANCE reads FEEDBACK (layout.js twDesc).
 function twinCards(p) {
   const part = () => app.unit.parts[p];
-  const type = partCell(p, ID.P_TWTYPE, { knob: 1, src: { optHidden: (v) => !twinTypeOffered(part(), v) } });
+  const type = partCell(p, ID.P_TWTYPE, { knob: mark(p, "TWIN FILTER", ID.P_TWTYPE), src: { optHidden: (v) => !twinTypeOffered(part(), v) } });
   const filter = boxCard("TWIN FILTER", [
-    [type, kx(p, "X_LINK", 2, null, { twin: true }), partCell(p, ID.P_CUT2, { knob: 3 }), partCell(p, ID.P_RES2, { knob: 4 })],
-    [kx(p, "X_KTRK2", 1, "KEY TRACK", { twin: true }), kx(p, "X_ENV2", 2, "FILTER ENV DEPTH", { twin: true }), kx(p, "X_LFO1", 3, "LFO 1 DEPTH", { twin: true }), kx(p, "X_LFO2", 4, "LFO 2 DEPTH", { twin: true })]],
+    [type, kx(p, "TWIN FILTER", "X_LINK", null, { twin: true }), kp(p, "TWIN FILTER", ID.P_CUT2), kp(p, "TWIN FILTER", ID.P_RES2)],
+    [kx(p, "TWIN MOD", "X_KTRK2", "KEY TRACK", { twin: true }), kx(p, "TWIN MOD", "X_ENV2", "FILTER ENV DEPTH", { twin: true }), kx(p, "TWIN MOD", "X_LFO1", "LFO 1 DEPTH", { twin: true }), kx(p, "TWIN MOD", "X_LFO2", "LFO 2 DEPTH", { twin: true })]],
     { bypass: `p${p}:tfilter`, tip: "The second filter, after MULTI FILTER. TYPE OFF leaves it out. LINK ON: its cutoff follows MULTI FILTER's and OFFSET is the distance between them. COMB is a row of peaks tuned to the note." });
-  const chain = card("TWIN CHAIN", [kx(p, "X_ROUTE", 1, null, { twin: true }), partCell(p, ID.P_DRV2, { knob: 2 }), partCell(p, ID.P_BLEND, { knob: 3 })],
+  const chain = card("TWIN CHAIN", [kx(p, "TWIN CHAIN", "X_ROUTE", null, { twin: true }), kp(p, "TWIN CHAIN", ID.P_DRV2), kp(p, "TWIN CHAIN", ID.P_BLEND)],
     { hideEmpty: true, tip: "How the two filters are connected. DRIVE overloads the sound softly (OFF is not run). BLEND mixes the two filters: the centre is both." });
   const flow = h("div", { class: "flow", "aria-label": "Signal flow" });
   chain.append(flow);
@@ -372,8 +374,8 @@ function twinCards(p) {
 // MULTI FILTER: its four settings, then what moves its cutoff: KEY TRACK (the unit's SUB OSC K4), FILTER ENV DEPTH (FILTER ENV DEST K1), LFO 1 DEPTH (LFO 1 DEST K2).
 function multiFilterCard(p) {
   return boxCard("MULTI FILTER", [
-    [kp(p, ID.P_FREEA, 1), kp(p, 46, 2), kp(p, ID.P_FREEC, 3), kp(p, 48, 4)],
-    [kp(p, ID.P_KTRK, 4), kp(p, ID.P_E2FLT, 1, "FILTER ENV DEPTH"), kp(p, ID.P_LD_FLT, 2, "LFO 1 DEPTH")]],
+    [ID.P_FREEA, 46, ID.P_FREEC, 48].map((id) => kp(p, "MULTI FILTER", id)),
+    [kp(p, "SUB OSC", ID.P_KTRK), kp(p, "ENV 2 DEST", ID.P_E2FLT, "FILTER ENV DEPTH"), kp(p, "LFO 1 DEST", ID.P_LD_FLT, "LFO 1 DEPTH")]],
     { bypass: `p${p}:mfilter`, tip: "The part's filter and how far the FILTER ENV, the played key and the LFOs move its cutoff (the same values as on the FILTER ENV and LFO boxes). KEY TRACK is knob 4 of the unit's SUB OSC page." });
 }
 function buildPartTab(p, tab) {
@@ -383,10 +385,10 @@ function buildPartTab(p, tab) {
     out.append(app.cols[p].engLine);                      // (the ENGINE selector: first, above the engine's own card)
     if (e && e.name !== "-") {   // T0227 (owner): all eight of the engine's own controls in ONE card, in the unit's order (FM6: SLOT first; the ids are the stored E slots)
       const ids = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => P_E0 + (e.uiord ? e.uiord[j] : j));
+      const kn = Object.fromEntries(ids.map((id, j) => [id, mark(p, j < 3 ? "ENGINE" : j < 7 ? "EDIT 1" : "EDIT 2", id)]));   // (the unit: ENGINE page K2 to K4, its K1 the engine list; EDIT 1, EDIT 2)
       if (e.name === "WAVE") { const st = ids.indexOf(P_E0 + 6); ids.splice(st, 1); ids.splice(ids.indexOf(P_E0 + 1) + 1, 0, P_E0 + 6); }   // STEPS (E7) beside POS (cloud job F, C3 of SUB_AND_CYCLE_DESIGN: the editor groups by function)
       ids.forEach((id) => seen.add(id));
       const t = e.titles[0];
-      const kn = {}; ids.forEach((id, j) => { if (j < 8) kn[id] = j < 3 ? j + 2 : j < 7 ? j - 2 : 1; });   // (the unit: ENGINE page K2 to K4, EDIT 1 K1 to K4, EDIT 2 K1; K1 of ENGINE is the engine list)
       const cells = cellsOf(p, ids, {}, kn);
       if (e.name === "WAVE") cells.splice(ids.indexOf(P_E0 + 7) + 1, 0, wvE2Cell(p, 0), wvE2Cell(p, 1), xCell(p, X.X_SPEC, { knob: 4 }));   // (EDIT 2: PSPRD, then K2 / K3, b21-wenv, SPECTRAL, b28)
       add(card(ENGINE_CARD[e.name] ?? ENGINE_TITLES[t] ?? t ?? "ENGINE", cells));
@@ -394,11 +396,11 @@ function buildPartTab(p, tab) {
     if (e?.name === "WAVE") readTables();                 // (the TABLE list marks an empty USER table)
     seen.add(ID.P_TRIM);                                  // (0.2.25 layout round: PATCH LEVEL is in the column's PATCH block, not on the VOICE card)
     // SUB OSC (cloud job F, A4 of SUB_AND_CYCLE_DESIGN): the sub oscillator's four values, next to the engine's card (extension slots; WAVE's own SUB control stays until job J)
-    add(card("SUB OSC", [X.X_SUBWAVE, X.X_SUBOCT, X.X_SUBLVL].map((k, i) => xCell(p, k, { knob: i + 1 })), { hideEmpty: true, tip: "A wave one or two octaves below the played note, added to the engine's sound. LEVEL 0 switches it off." }));
+    add(card("SUB OSC", [X.X_SUBWAVE, X.X_SUBOCT, X.X_SUBLVL].map((k, i) => xCell(p, k, { knob: mark(p, "SUB OSC", XW_BASE + k) })), { hideEmpty: true, tip: "A wave one or two octaves below the played note, added to the engine's sound. LEVEL 0 switches it off." }));
     {   // VOICE: GLIDE before GLIDE TYPE (a control that makes another one appear comes first: nothing moves under a dragged slider)
       const ids = pageIds(p, ["VOICE 1/2", "VOICE 2/2"], seen), gi = ids.indexOf(ID.P_GLIDE), ti = ids.indexOf(ID.P_GLMODE);
       if (gi > ti && ti >= 0) { ids.splice(gi, 1); ids.splice(ti, 0, ID.P_GLIDE); }
-      if (ids.length) add(card("VOICE", cellsOf(p, ids, {}, knobsFor(["VOICE 1/2", "VOICE 2/2"])), { tip: "How the part plays its notes." }));
+      if (ids.length) add(card("VOICE", cellsOf(p, ids, {}, knobsFor(p, ["VOICE 1/2", "VOICE 2/2"])), { tip: "How the part plays its notes." }));
     }
     if (e?.name === "FM6") {                              // owner A7: the FM6 operator editor, collapsed until the user presses OPERATORS; open it scrolls the tab
       const open = !!app.opsOpen[p];
@@ -422,16 +424,16 @@ function buildPartTab(p, tab) {
     add(matrixList(p));
   } else if (tab === "fx") {
     seen.add(P_DIST);                                   // (the unit's EQ 2/2 K4 since b22; here it keeps its own box, with its BYPASS)
-    add(card("SATURATOR", cellsOf(p, [P_DIST], {}, knobsFor(["EQ 2/2"])), { bypass: `p${p}:sat`, tip: "Warm distortion of this part, before its effects." }));
-    add(card("DISTANCE", [xCell(p, X.X_FAR, { knob: 1 })], { tip: "Moves this part back into the room: its own sound fades, what it sends to the CHORUS, the DELAY and the REVERB stays." }));   // (b22: slot 28, the FX page's K1; outside the SENDS box, whose BYPASS does not touch it)
+    add(card("SATURATOR", cellsOf(p, [P_DIST], {}, knobsFor(p, ["EQ 2/2"])), { bypass: `p${p}:sat`, tip: "Warm distortion of this part, before its effects." }));
+    add(card("DISTANCE", [xCell(p, X.X_FAR, { knob: mark(p, "FX", XW_BASE + X.X_FAR) })], { tip: "Moves this part back into the room: its own sound fades, what it sends to the CHORUS, the DELAY and the REVERB stays." }));   // (b22: slot 28, the FX page's K1; outside the SENDS box, whose BYPASS does not touch it)
     add(pagesCard(p, "SENDS", ["FX"], seen, { bypass: `p${p}:sends`, tip: "How much of this part goes to the shared CHORUS, DELAY and REVERB (GLOBAL tab)." }));
     add(pagesCard(p, "INSERT", ["INSERT 1/2", "INSERT 2/2"], seen, { bypass: `p${p}:insert`, tip: "This part's own effect." }));
     add(eqCard(p, seen));
     add(pagesCard(p, "DUCKING", ["DUCK 1/2", "DUCK 2/2"], seen, { bypass: `p${p}:duck`, tip: "Turns this part down on a beat, with the other part, or with a MIDI note." }));
   } else if (tab === "arpseq") {
     add(pagesCard(p, "ARPEGGIATOR", ["ARP 1/3", "ARP 2/3", "ARP 3/3"], seen));
-    add(card("CHORD", [...cellsOf(p, pageIds(p, ["CHORD"], seen), {}, knobsFor(["CHORD"])),
-      xCell(p, X.X_STRUM, { knob: 3, why: (part) => strumWhy(part, app.unit.menu) })],   // (item 144: STRUM, slot 27, the unit's CHORD K3; hidden where it cannot act, as on the unit)
+    add(card("CHORD", [...cellsOf(p, pageIds(p, ["CHORD"], seen), {}, knobsFor(p, ["CHORD"])),
+      xCell(p, X.X_STRUM, { knob: mark(p, "CHORD", XW_BASE + X.X_STRUM), why: (part) => strumWhy(part, app.unit.menu) })],   // (item 144: STRUM, slot 27, the unit's CHORD K3; hidden where it cannot act, as on the unit)
       { tip: "One key plays a chord. TYPE and VOICING belong to the part; STRUM is saved with the patch." }));
     add(card("PATTERN", cellsOf(p, [ID.P_SQNT]), { tip: "The pattern itself (its LENGTH, DIVISION, SWING and GATE too) is on the SEQ tab." }));
   } else if (tab === "roll") {

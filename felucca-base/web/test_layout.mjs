@@ -73,6 +73,7 @@ if (!ONLY) await spacing();
 if (!ONLY || ONLY === "structure") await structure();
 if (!ONLY || ONLY === "lists") await lists();
 if (!ONLY || ONLY === "linked") await linked();
+if (!ONLY || ONLY === "marks") await marks();
 {   // the browse places as the unit numbers them (I06): the 128 slots, the last four USER (null), then the factory sounds those displace and the ones past the bank's 128 (read-only places)
   const B = L.BROWSE, u = B.slice(124, 128), n = L.ENG.reduce((k, e) => k + e.sounds.length, 0);
   ok(L.SLOTS === 192 && L.SLOTS === B.length && u.length === 4 && u.every((x) => x === null) && B.filter((x) => x === null).length === 4 && B.length > 128 + 4 && B[128] && B[123] && B[128] !== B[124], "layout: BROWSE has the USER slots U1-U4 at 124..127 and the displaced and extra factory sounds after them (b12: every place a slot; 178 since b18)");
@@ -519,5 +520,41 @@ async function linked() {
     const t = JSON.parse(await E(`(async () => { const r = {}; for (const tab of ['envelope', 'lfo', 'filter']) { window.__app.setPartTab(0, tab); await new Promise((x) => setTimeout(x, 250)); r[tab] = [...window.__app.cols[0].body.querySelectorAll('section.card')].filter((x) => !x.hidden).map((x) => x.querySelector('h3 .ttl')?.textContent); } return JSON.stringify(r); })()`));
     ok(t.envelope.join() === "AMP ENV,FILTER ENV,CYCLE ENV" && t.lfo.join() === "LFO 1,LFO 2" && t.filter.join().startsWith("MULTI FILTER,TWIN FILTER"), `linked / ${n}: cards ENV ${t.envelope.join(" > ")} | LFO ${t.lfo.join(" > ")}`);
   }
+  await c.close(); server.close();
+}
+
+// ---- the knob marks are the unit's (ui_draw.c page_cards): a card the sound hides on the unit leaves no hole there, so the cards after it move to an earlier knob; a number that hangs on
+// the unit's MODE (which the editor cannot read) is not drawn
+async function marks() {
+  const { launch, CHROME } = await import("./cdp.mjs");
+  if (!CHROME) { console.log("SKIP marks: no Chrome found"); return; }
+  const http = await import("node:http"), { readFile } = await import("node:fs/promises"), { extname, normalize } = await import("node:path");
+  const MIME = { ".js": "text/javascript", ".json": "application/json", ".html": "text/html", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+  const server = http.createServer(async (req, res) => { try { let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html"; const f = normalize(join(HERE, p)); if (!f.startsWith(HERE)) throw 0; const b = await readFile(f); res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); } });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const c = await launch(), E = (x) => c.eval(x);
+  await c.open(`http://127.0.0.1:${server.address().port}/editor/?mock=1`, 1920, 940);
+  await c.until("window.__app && window.__app.unit && window.__app.mock"); await c.sleep(500);
+  const U = async (x) => { await E(`(async () => { const u = window.__app.unit; ${x}; await u.idle(); window.__app.refresh(); return true; })()`); await c.sleep(250); };
+  // "label=mark" of every shown control of a card ("-": no mark drawn)
+  const read = async (tab, card) => { await E(`window.__app.setPartTab(0, '${tab}'); true`); await c.sleep(250); return E(`(() => { const s = [...window.__app.cols[0].body.querySelectorAll('section.card')].find((x) => !x.hidden && x.querySelector('h3 .ttl')?.textContent === '${card}'); return !s ? '' : [...s.querySelectorAll('.cell:not([hidden])')].map((cl) => { const l = cl.querySelector('.lab'), k = l.querySelector('.km'); return [...l.childNodes].filter((q) => q !== k).map((q) => q.textContent).join('') + '=' + (k && !k.hidden && k.offsetParent ? k.textContent : '-'); }).join(); })()`); };
+  const eq = async (tab, card, want, what) => { const got = await read(tab, card); ok(got === want, `knob marks / ${what}: ${card} ${got === want ? "" : `(${got}, want ${want})`}`); };
+  await E(`window.__app.unit.setEngine(0, 0).then(() => true)`); await c.sleep(400);
+  await U(`u.writeParam(0, 119, 0); u.writeParam(0, 43, 0); u.writeParam(0, 91, 0); u.writeParam(0, 37, 0)`);   // ANALOG, a wave with no shape input, TWIN FILTER off, LFO 1 free, POLY
+  await eq("envelope", "AMP ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,PITCH=1,SATURATION=2,ENV SYNC=3", "ANALOG, TIMBRE hidden");
+  await eq("envelope", "FILTER ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,MULTI CUTOFF=1,MULTI RES=2", "TWIN FILTER off");
+  await eq("envelope", "CYCLE ENV", "MODE=1,SYNC=2,RISE=3,FALL=4,CURVE=1,PAN=2,PITCH=-", "PITCH is K2 in DUEL, K3 in LAYER: no mark");
+  ok(/,MULTI CUTOFF=2,.*AMP=3$/.test(await read("lfo", "LFO 1")), `knob marks / ANALOG: LFO 1's AMP is K3 (${await read("lfo", "LFO 1")})`);
+  ok(/MULTI MODE=1$/.test(await read("lfo", "LFO 2")), `knob marks / TWIN FILTER off: LFO 2's MULTI MODE is K1 (${await read("lfo", "LFO 2")})`);
+  ok((await read("engine", "VOICE")).includes("TRANSPOSE=2") || (await read("engine", "VOICE")).includes("TRANSP=2"), `knob marks / POLY: TRANSPOSE is K2 (${await read("engine", "VOICE")})`);
+  // the marks follow a change on the page
+  await U(`u.writeParam(0, 91, 3)`);
+  ok(/WAVEFORM=1,TEMPO SYNC=2,FADE IN=3,/.test(await read("lfo", "LFO 1")), `knob marks: LFO 1 with SYNC on: RATE hidden, SYNC K2, FADE K3 (${await read("lfo", "LFO 1")})`);
+  await U(`u.writeParam(0, 119, 4); u.writeParam(0, 43, 1)`);
+  await eq("envelope", "AMP ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,PITCH=1,TIMBRE=2,SATURATION=3,ENV SYNC=4", "PWM, nothing hidden");
+  await eq("envelope", "FILTER ENV", "ATTACK=1,DECAY=2,SUSTAIN=3,RELEASE=4,MULTI CUTOFF=1,FILTER BLEND=2,FILTER DRIVE=3,MULTI RES=4", "TWIN FILTER on");
+  const fm6 = await E(`[...window.__app.cols[0].engSel.options].find((o) => o.textContent === 'FM6').value`);
+  await E(`window.__app.unit.setEngine(0, ${fm6}).then(() => true)`); await c.sleep(400);
+  ok(/ENV SYNC=1$/.test(await read("envelope", "AMP ENV")), `knob marks / FM6: the only AMP ENV DEST card is SYNC, K1 (${await read("envelope", "AMP ENV")})`);
   await c.close(); server.close();
 }
