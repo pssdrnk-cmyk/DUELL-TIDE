@@ -856,6 +856,75 @@ static void test_keeps_running_load(void)
     mods_run_put(0, 1u);
 }
 
+/* .. a sound of another engine: the engine changes first (ui.c select_engine), a panic of its own. The audio interrupt comes at every place where the load lets it in */
+static uint32_t pk_n;                                   /* the interrupts that came */
+static void pk_every(int on)
+{
+    static int32_t out[2 * CTL];
+    static int in;
+    if (in)
+        return;
+    (void)on;
+    in = 1;
+    pk_n++;
+    mix_block(out, CTL);
+    in = 0;
+}
+static void chord_latched(track_t *t)                   /* C E G played and let go under HOLD ALL, the arp on */
+{
+    uint32_t i;
+    t->p[P_AMODE] = 1;
+    t->p[P_AHOLD] = 2;
+    t->nheld = t->arp_phys = 0;
+    input_on(t, 60, 100); input_on(t, 64, 100); input_on(t, 67, 100);
+    input_off(t, 60); input_off(t, 64); input_off(t, 67);
+    for (i = 0; i < 40u; i++) mix_block(ob, CTL);
+    t->p[P_AHOLD] = 2;
+}
+static void test_keeps_running_engine(void)
+{
+    static const char *const WHO[3] = {"PATCHES", "a program change", "a bank slot"};
+    track_t *t = &trk[0];
+    uint32_t i, k, n, e, fk, from, to = UP_SLOTS;
+    char w[160];
+    for (k = 0; k < 3u; k++)
+        for (n = 0; n < 2u; n++) {                      /* (the interrupt between the two requests; at every place) */
+            boot();
+            song.sel = 0;
+            mods_run_put(0, 2u);
+            pl_load(pl_of_fac(ENGI_WAVE, 3u));
+            for (i = 0; i < 40u; i++) mix_block(ob, CTL);
+            for (i = 0, to = UP_SLOTS; i < UP_BANK && to == UP_SLOTS; i++)
+                if (!up_used(i) && sl_fac(i, &e, &fk) && e == ENGI_FM6)
+                    to = i;
+            chord_latched(t);
+            from = t->eng_req;
+            pk_seen = pk_n = 0;
+            host_irq_hook = n ? pk_every : pk_hook;
+            if (k == 0u) pl_load(pl_of_fac(ENGI_FM6, 2u));
+            else if (k == 1u) pc_recall(0, to, 0);
+            else sl_load(to);
+            host_irq_hook = 0;
+            for (i = 0; i < 40u; i++) mix_block(ob, CTL);
+            snprintf(w, sizeof w, "ARP KEEPS RUNNING, a sound of another engine by %s%s: the latched chord plays on (%u of 3 notes)", WHO[k],
+                     n ? ", the interrupt at every place it can come" : "", (unsigned)t->nheld);
+            expect(w, to < UP_SLOTS && from == ENGI_WAVE && t->eng_req == ENGI_FM6 && t->nheld == 3u && arp_mode(t) && (n ? pk_n > 4u : pk_seen == 1u));
+        }
+    boot();
+    song.sel = 0;
+    mods_run_put(0, 2u);
+    pl_load(pl_of_fac(ENGI_WAVE, 3u));
+    for (i = 0; i < 40u; i++) mix_block(ob, CTL);
+    chord_latched(t);
+    go_title("ENGINE");
+    frames(32);
+    from = t->eng_req;
+    turn(EN_K1, 1);
+    for (i = 0; i < 40u; i++) mix_block(ob, CTL);
+    expect("  .. the ENGINE knob is no sound load: the arp's notes go, as ever", t->eng_req != from && !t->nheld);
+    mods_run_put(0, 1u);
+}
+
 /* SEQ OFF in the step of a parameter lock: the lock ends with it, whatever it is on (a value of the sound's 127, an extension slot, a destination that has no stored value: mod.c lk_virt) */
 static int32_t lock_val(uint32_t id) { return id >= MOTION_VBASE ? lk_virt[0][id - MOTION_VBASE] : trk[0].p[id]; }
 static void test_seq_off_lock(void)
@@ -896,6 +965,7 @@ int main(void)
     setvbuf(stdout, NULL, _IONBF, 0);
     test_settings();
     test_keeps_running_load();
+    test_keeps_running_engine();
     test_seq_off_lock();
     test_arp();
     test_seq();
