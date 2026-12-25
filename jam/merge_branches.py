@@ -14,7 +14,7 @@ the commit it started from (what --changed compares with).
   felucca-base/firmware/src/jrny_ctx.h                   tests/jrny_ctx.c ("jrny_ctx gen", compiled as host_tests.sh jrnyctx does)
   felucca-base/tools/factory_multis/M*.bin               tools/factory_multis.py build
   felucca-base/tools/drone_multis/M*.bin                 tools/drone_pack.py
-  felucca-base/tests/{golden,multi_render_golden,union_golden}.txt   GOLDEN_UPDATE=1 / MULTI_RENDER_UPDATE=1 on regress / mrender / union (rows that changed are counted)
+  felucca-base/tests/{golden,multi_render_golden}.txt         GOLDEN_UPDATE=1 / MULTI_RENDER_UPDATE=1 on regress / mrender (rows that changed are counted)
   felucca-base/build/gen/*                               tools/build.py --gen-only (never tracked: always rebuilt before the tools run)
 
 options: --no-check (skip check.sh), --hand-from REF (hand-written conflicts take REF's file instead of stopping: replays a finished integration), --dry (list only)
@@ -31,7 +31,6 @@ KINDS = [  # (name, glob patterns, order)
     ("jrny", ["felucca-base/firmware/src/jrny_ctx.h"]),
     ("golden", ["felucca-base/tests/golden.txt"]),
     ("mrender", ["felucca-base/tests/multi_render_golden.txt"]),
-    ("union", ["felucca-base/tests/union_golden.txt"]),
 ]
 
 
@@ -82,8 +81,7 @@ def regen(kinds, env0):
             sys.exit("merge_branches: jrny_ctx gen failed:\n" + out.stdout[-1500:])
         notes["jrny"] = "jrny_ctx gen"
     for k, grp, var, f in (("golden", "regress", "GOLDEN_UPDATE", "felucca-base/tests/golden.txt"),
-                           ("mrender", "mrender", "MULTI_RENDER_UPDATE", "felucca-base/tests/multi_render_golden.txt"),
-                           ("union", "union", "GOLDEN_UPDATE", "felucca-base/tests/union_golden.txt")):
+                           ("mrender", "mrender", "MULTI_RENDER_UPDATE", "felucca-base/tests/multi_render_golden.txt")):
         if k in kinds:
             before = open(os.path.join(REPO, f), newline="").read().split("\n")
             subprocess.run(["sh", "host_tests.sh", grp], cwd=REPO, env=dict(env, **{var: "1"}), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
