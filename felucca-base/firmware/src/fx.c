@@ -881,7 +881,7 @@ static const uint8_t INS_HOLD[16] = {64, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5
 typedef struct {
     int32_t w;                          /* the wet share now, Q15 */
     uint8_t type;                       /* the type running */
-    uint8_t cnt;                        /* CRUSH: samples left of the held one */
+    uint8_t cnt;                        /* CRUSH: samples left of the held one; FLANG / CHOR: samples of the line's input fade so far (128: done) */
     uint16_t wp;                        /* FLANG / CHOR: the line's next write */
     uint32_t ph;                        /* the sweep's phase */
     int32_t hp, lp1, lp2, dc, hold;     /* low cut (Q8), the two low-passes, DC blocker (Q8), CRUSH's held sample */
@@ -1020,6 +1020,9 @@ static __attribute__((noinline)) void ins_swept(ins_t *s, const track_t *t, int3
     {
         int32_t chorus = s->type == IT_CHORUS, fbk = c * (chorus ? 103 : 219);   /* 0 .. 0.4 / 0 .. 0.85, Q15 */
         uint32_t dq = dep * 516u;                       /* DEPTH, Q16 */
+        /* a start (w still 0: the first block) under a sounding part: the line's input fades in over 128 samples, or its first sample comes out of the delay as a step when the
+         * wet share is up. f 128: x * f >> 9 is x >> 2 */
+        int32_t f = s->w ? s->cnt : PART_WAS((uint32_t)(t - trk) % NLIVE) ? 0 : 128;
         for (i = 0; i < n; i++, s->ph += inc) {
             int32_t x = b[i], r0, r1, v, fr;
             uint32_t d;                                 /* the delay, Q16 samples */
@@ -1034,12 +1037,14 @@ static __attribute__((noinline)) void ins_swept(ins_t *s, const track_t *t, int3
             r1 = (r0 - 1) & (int32_t)(IL_LEN - 1u);
             fr = (int32_t)((d >> 1) & 0x7FFFu);
             v = s->line[r0] + (((s->line[r1] - s->line[r0]) * fr) >> 15);
-            s->line[s->wp] = (int16_t)clamp((x >> 2) + softclip(mulq15(v, fbk)), -32767, 32767);
+            s->line[s->wp] = (int16_t)clamp((x * f >> 9) + softclip(mulq15(v, fbk)), -32767, 32767);
+            f += f < 128;
             s->wp = (uint16_t)((s->wp + 1u) & (IL_LEN - 1u));
             v *= 2;                                     /* (v: at a quarter) */
             s->dc += ((v * 256) - s->dc) >> 9;           /* DC blocker (the line's clip on a loud lopsided wave) */
             b[i] = pf_mix(x, (x >> 1) + v - (s->dc >> 8), s->w);   /* (dry + delayed) / 2 */
         }
+        s->cnt = (uint8_t)f;
     }
 }
 

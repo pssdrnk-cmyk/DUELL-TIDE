@@ -324,6 +324,87 @@ static void test_glide(void)
 }
 
 /* MIX and TYPE on a playing pattern: MIX automation (0 at step 1, 100 % at step 9), a TYPE lock (CRUSH on step 5) */
+/* CHORUS and FLANGER start under a sounding part: a held 220 Hz sine through the whole mix, the largest second difference from the change on, the worst of 8 blocks in a row (the
+ * sine's phase decides how loud a step is; its own is 7 to 9). The line starts empty, so the first sample that comes out of the delay used to be a step of the wet share: CHORUS
+ * 1356 at RATE 30, DEPTH 64, MIX 100, 1723 at SPREAD and MIX 127, FLANGER 406 */
+#define SC_AT 700u
+static int32_t sc_rec[2u * CTL * (SC_AT + 60u)];
+static int32_t sc_d2(uint32_t i, uint32_t e)         /* over samples i to e - 1, both channels */
+{
+    int32_t m = 0, d;
+    for (i *= 2u; i + 4u < 2u * e; i++) {
+        d = abs(sc_rec[i] - 2 * sc_rec[i + 2u] + sc_rec[i + 4u]);
+        m = d > m ? d : m;
+    }
+    return m;
+}
+static void test_start_click(void)
+{
+    static const struct { const char *nm; int spread, ty0, mix0, ty, c, mix, lim; } T[] = {
+        {"OFF to CHORUS, MIX 100", 0, IT_OFF, 100, IT_CHORUS, 0, 100, 60},
+        {"OFF to CHORUS, SPREAD and MIX 127", 0, IT_OFF, 127, IT_CHORUS, 127, 127, 60},
+        {"OFF to FLANGER, FEEDBACK and MIX 127", 0, IT_OFF, 127, IT_FLANGER, 127, 127, 90},
+        {"FLANGER to CHORUS", 0, IT_FLANGER, 100, IT_CHORUS, 0, 100, 60},
+        {"CHORUS, MIX 0 to 127", 0, IT_CHORUS, 0, IT_CHORUS, 0, 127, 60},
+        {"the part's SPREAD 80, OFF to CHORUS", 80, IT_OFF, 100, IT_CHORUS, 0, 100, 60},
+    };
+    static int32_t b[CTL];
+    track_t *t = &trk[0];
+    uint32_t i, k, n, at;
+    char w[160];
+    for (k = 0; k < sizeof T / sizeof T[0]; k++) {
+        int32_t own = 0, worst = 0, d;
+        for (at = SC_AT; at < SC_AT + 8u; at++) {
+            fresh(0, 0);
+            for (i = 0; i < P_E0; i++)
+                t->p[i] = TP[i].def;
+            ext_defaults(t);
+            for (i = 0; i < 8u; i++)
+                t->p[P_E0 + i] = ENGINES[0]->edit[i].def;
+            t->p[P_E0] = 3;                          /* SINE */
+            t->p[P_FREEA] = 70;
+            t->p[P_AMODE] = 0;
+            t->p[P_SUS] = 127;
+            t->p[P_LEVEL] = 100;
+            t->p[P_TRIM] = 90;
+            t->p[P_CHOR] = t->p[P_DLY] = t->p[P_REV] = 0;
+            t->p[P_SPRD] = (int16_t)T[k].spread;
+            set_ins(t, T[k].ty0, 30, 64, T[k].c, T[k].mix0);
+            for (n = 0; n < at + 50u; n++) {
+                if (n == 2u)
+                    trk_note_on(t, 57, 100);
+                if (n == at)
+                    set_ins(t, T[k].ty, 30, 64, T[k].c, T[k].mix);
+                mix_block(sc_rec + 2u * CTL * n, CTL);
+            }
+            d = sc_d2((at - 100u) * CTL, at * CTL);
+            own = d > own ? d : own;
+            d = sc_d2(at * CTL - 2u, (at + 50u) * CTL);
+            worst = d > worst ? d : worst;
+        }
+        snprintf(w, sizeof w, "%s under a held sine: second difference %d (its own %d), at most %d", T[k].nm, (int)worst, (int)own, T[k].lim);
+        ck(w, worst <= T[k].lim && own < 50 && own > 1);
+    }
+    /* what goes into the line at a start: the ramp over 128 samples under a part that sounded in the block before, the whole input at once with a part that starts to sound */
+    for (k = 0; k < 2u; k++) {
+        int ok = 1;
+        fresh(0, 0);
+        set_ins(t, IT_CHORUS, 30, 64, 0, 127);
+        memset(mx_ok, 0, sizeof mx_ok);
+        memset(sp_ok, 0, sizeof sp_ok);
+        mx_ok[0] = (uint8_t)k;
+        for (n = 0; n < 5u; n++) {
+            for (i = 0; i < CTL; i++)
+                b[i] = 8000;
+            track_insert(t, b, CTL);
+        }
+        for (i = 0; i < 5u * CTL; i++) {
+            int32_t v = ins[0].line[(ins[0].wp - 5u * CTL + i) & (IL_LEN - 1u)], want = !k || i >= 128u ? 2000 : 2000 * (int32_t)i / 128;
+            ok &= abs(v - want) <= 1;
+        }
+        ck(k ? "CHORUS starts under a sounding part: its line's input fades in over 128 samples" : "CHORUS starts with the part: its line takes the input at once", ok);
+    }
+}
 static void test_motion(void)
 {
     track_t *t = &trk[0];
@@ -1232,6 +1313,7 @@ int main(int argc, char **argv)
     test_identity();
     test_types();
     test_glide();
+    test_start_click();
     test_motion();
     test_stored();
     test_cost();
