@@ -4886,7 +4886,7 @@ static int c165_seg(uint32_t c, uint32_t i, uint32_t n, const char *what)   /* a
     return 1;
 }
 /* fix/load-undo (audit T01, T05, T06; owner decision D26): OCT- held + a PRESETS turn undoes the last sound load (again: redo), only where
- * PRESETS loads and never on the TIDE pages; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
+ * PRESETS loads, AUTO TIDE and TIDE SETTINGS among them; the PRESETS knob steps like PATCHES' K1 on every page; long lists accelerate */
 static int test_words(void)
 {
     static const char *const REC_L[3] = {"CLICK", "COUNT-IN", "CLICK LEVEL"};
