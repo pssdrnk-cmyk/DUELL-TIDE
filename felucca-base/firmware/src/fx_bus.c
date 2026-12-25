@@ -1183,7 +1183,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         e->sync = 0;
         e->ecnt = 0;
     }
-    BUS_FX.dly_g = 0;                                   /* (as dly_mod's) */
+    uint32_t g = BUS_FX.dly_g ? BUS_FX.dly_g : dlo << 15;   /* (the plain delay's read offset, Q15: a TIME slide runs on in the crossfade, dly_slide's step a sample) */
     if (mode)
         e->md = (uint8_t)mode;
     while (per < 2048u)
@@ -1267,10 +1267,12 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
             lpe = fe;
             if (e->x != (int32_t)xt || xt == 0u) {      /* the crossfade: the delay as it ran (its modulation stands still: the two taps where dly_mod left them), to / from the events */
                 int32_t xo, yo, so, fo, a, b;
-                uint32_t q = w16 - (dlo << 16);
+                int32_t gd = (int32_t)((dlo << 15) - g);
+                g += (uint32_t)clamp((gd >> 12) + (gd > 0), -16384, 16384);
+                uint32_t q = w16 - (g << 1);
                 e->x += clamp((int32_t)xt - e->x, -64, 64);
                 a = dly_tap(BUS_DLY, dmask, q - (uint32_t)BUS_FX.dm_xl);
-                b = mono ? a : dly_tap(BUS_DLY, dmask, q - (pp ? dlo << 16 : 0u) - (uint32_t)BUS_FX.dm_xr);
+                b = mono ? a : dly_tap(BUS_DLY, dmask, q - (pp ? g << 1 : 0u) - (uint32_t)BUS_FX.dm_xr);
                 if (pp) {
                     BUS_FX.dly_lp += mulq15u(b - BUS_FX.dly_lp, col);
                     xo = mulq15t(BUS_FX.dly_lp, fb);
@@ -1304,6 +1306,7 @@ static __attribute__((noinline)) void BUS_FN(dly_ev)(uint32_t dlo, uint32_t dl, 
         }
     }
     BUS_FX.dly_w = w;
+    BUS_FX.dly_g = e->x == 32768 ? 0 : g;               /* (only the events are heard: the plain delay comes back at its own TIME) */
     if (!mode && e->x == 0)
         e->on = 0;                                      /* the crossfade is down: the plain path takes over from the next block */
 }
