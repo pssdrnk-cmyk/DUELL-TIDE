@@ -433,15 +433,22 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
     MCC_UF,                                           /* WAVE UF (DUELL) */
     MCC_UF,                                           /* GROUND UF (TIDE) */
 };
+/* a CC's value v for wide id id of track t. While the track records, a value that sounds already makes no second record; otherwise it is the sound's own from then on, also when a
+ * lock or an event sounds the very same value now */
+static inline __attribute__((always_inline)) void midi_part_set(track_t *t, uint32_t id, int32_t v)
+{
+    if (t->p[id] == v && rec_on(t))
+        return;
+    t->p[id] = (int16_t)v;
+    (void)motion_capture(t, id, (int16_t)v);
+}
 /* a CC sets parameter id of track t as a knob would: 0..127 over its range */
 static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
 {
     const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
-    int32_t v = d->min + ((int32_t)value * (d->max - d->min) + 63) / 127;
-    if (d->max <= d->min || t->p[id] == v || id == P_DKSRC)   /* (DUCK SRC is the player's switch: PART on one part only, params.c; a CC does not set it) */
+    if (d->max <= d->min || id == P_DKSRC)              /* (DUCK SRC is the player's switch: PART on one part only, params.c; a CC does not set it) */
         return;
-    t->p[id] = (int16_t)v;
-    (void)motion_capture(t, id, (int16_t)v);
+    midi_part_set(t, id, d->min + ((int32_t)value * (d->max - d->min) + 63) / 127);
 }
 /* the extension slots' ranges (ext.h), the same scaling; End A only (XV is the part's current value, never End B) */
 static const int8_t MAP_XRANGE[NX][2] = {
@@ -453,8 +460,7 @@ static void midi_xv_set(track_t *t, uint32_t slot, uint32_t value)
     int32_t lo = MAP_XRANGE[slot][0], hi = MAP_XRANGE[slot][1], v = lo + ((int32_t)value * (hi - lo) + 63) / 127;
     if (hi <= lo)
         return;
-    XV(t, slot) = (int16_t)v;
-    (void)motion_capture(t, XWID(slot), (int16_t)v);
+    midi_part_set(t, XWID(slot), v);
 }
 /* a global value (the effects block) as a knob would, 0..127 over its range */
 static void midi_glob_set(uint32_t g, uint32_t value)

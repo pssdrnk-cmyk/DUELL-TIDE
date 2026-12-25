@@ -1306,10 +1306,18 @@ static int cc_lock_test(void)
                 queued(0xB0, L[k].cc, 90, 1);
                 i = motion_count(t);
                 ok = i == 1u && !motion_lock_count(t) && MOTION_TID(&motion.event[0]) == id && motion.event[0].value == 90 && t->p[id] == 90;
+                for (in = 1; in < 7; in++) {            /* (a controller that sends its value again and again) */
+                    for (after = 0; after < 20000 && t->seq_idx < (uint32_t)in; after++)
+                        events_block(CTL);
+                    queued(0xB0, L[k].cc, 90, 1);
+                }
+                after = (int)motion_count(t);
                 seq_stop();
                 song.rec = 0;
                 snprintf(s, sizeof s, "a CC on %s, armed and playing: recorded (%u records)", L[k].n, (unsigned)i);
                 bad += check(s, ok && t->p[id] == (k ? 37 : 21));   /* (its own value again: the CC was a record) */
+                snprintf(s, sizeof s, "  .. the same value sent again in the next six steps makes no more of them (%d)", after);
+                bad += check(s, after == 1);
                 motion_clear(t);
             }
             (void)motion_set_lock(t, 2, id, 111);
@@ -1330,6 +1338,19 @@ static int cc_lock_test(void)
             stop = t->p[id];
             snprintf(s, sizeof s, "a CC (90) on %s sent %s: after that step %d, after STOP %d", L[k].n, n ? "before the step of a lock on it" : "in the step of a lock on it", after, stop);
             bad += check(s, ok && in == (n ? 111 : 90) && after == 90 && stop == 90 && motion_count(t) == 1u);
+            if (!n) {                                   /* (.. the very value the lock sounds at that moment) */
+                seq_start();
+                for (i = 0; i < 20000u && !((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                    events_block(CTL);
+                ok = t->p[id] == 111 && motion_base_value(t, id) == 90;
+                queued(0xB0, L[k].cc, 111, 1);
+                for (i = 0; i < 20000u && ((motion_locked[0][id / 32u] >> (id % 32u)) & 1u); i++)
+                    events_block(CTL);
+                after = t->p[id];
+                seq_stop();
+                snprintf(s, sizeof s, "  .. with the value the lock sounds (111): after that step %d, after STOP %d", after, t->p[id]);
+                bad += check(s, ok && after == 111 && t->p[id] == 111);
+            }
             motion_clear(t);
         }
     midi_map_ready = 0;                                 /* (the map as shipped again) */
