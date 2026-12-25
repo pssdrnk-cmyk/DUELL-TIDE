@@ -3,7 +3,7 @@
 /* ANALOG: two band-limited oscillators (saw / square / tri / sine / PWM),
  * noise and drive. No filter of its own (TWIN_FILTER_DESIGN_2): its VCF is filter 1, the MULTI FILTER of the voice chain (voice.c uf_run;
  * ANALOG's softer RES floor became filter 1's). DRV stays here: it drives the oscillator mix before any filter (the Minimoog's overdriven mixer).
- * WAVE SYNC and SUB (#104, appended: WAVE 0..4 play as they always did) are two more oscillator pairs (analog_osc_x):
+ * WAVE SYNC and SUB (#104, appended: WAVE 0..4 play as they always did) are two more oscillator pairs (analog_render_x):
  *   SYNC  OSC 2 a saw hard-synced to OSC 1 (a saw): it restarts with OSC 1's every cycle, band-limited at the restart
  *         (polyBLEP scaled by the step the restart makes). DTN (shown SYNC) sets OSC 2 above OSC 1, 3/16 semitone a
  *         step (127: +23.8 semitones), and the SHP routings sweep it (ENV DEST / LFO DEST SHP, the matrix's SHP: 3/16
@@ -79,7 +79,7 @@ static __attribute__((noinline)) int32_t an_drive(int32_t s, int32_t drive, int3
 }
 
 /* WAVE SYNC / SUB: OSC 1 a saw, OSC 2 the synced saw / the sub square; then noise and drive as
- * analog_render. Its own function: analog_render's loop stays what it was */
+ * analog_osc. Its own function: the restart of OSC 2 needs both oscillators in one loop */
 static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, int32_t *out, uint32_t n,
                                                       const vmod_t *m)
 {
@@ -149,139 +149,109 @@ static inline int32_t osc_acsq(uint32_t ph, uint32_t inc)
     int32_t r = 32767 - (int32_t)(ph >> 16);
     return ((softclip(r * 40 + 78643) * 15) >> 4) + (r >> 4) + blep(ph, inc);
 }
-static __attribute__((noinline)) int32_t osc_acsq_n(uint32_t ph, uint32_t inc) { return osc_acsq(ph, inc); }   /* (one copy, in range Z: analog_osc's loop keeps its size) */
+static __attribute__((noinline)) int32_t osc_acsq_n(uint32_t ph, uint32_t inc) { return osc_acsq(ph, inc); }   /* (one copy, in range Z) */
 
 static __attribute__((noinline)) int32_t acid_edge(uint32_t ph, uint32_t inc, int32_t jh) { return mulq15(blep(ph, inc), jh); }   /* (in range Z too) */
 
-/* WAVE 0..4, ACID and ACSQ (the loop as it always was, less its filter) */
-static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t *v, int32_t *out, uint32_t n,
-                                                             const vmod_t *m)
+#ifdef FM1_KEEP                                         /* (hal/fm1_sys.h, the unit; the host has no hal) */
+#define AN_KEEP(x) FM1_KEEP(x)
+#else
+#define AN_KEEP(x) (void)0
+#endif
+/* One oscillator over the block: WAVE 0..4, ACID (the saw) or ACSQ from the phase ph, inc a sample, times g (Q15), added into w. bl is the increment its edges are rounded for (0: the plain
+ * wave, its edge comes later: acid_edge). One loop a wave, one copy of each. AN_KEEP between the tests: without it the compiler makes them a jump table, whose data the build's check
+ * of range X reads as a call through a pointer */
+static __attribute__((noinline)) void an_osc(int32_t *w, uint32_t wave, uint32_t ph, uint32_t inc, uint32_t bl, uint32_t pw, int32_t g, uint32_t n)
+{
+    int32_t *e = w + n;
+    if (wave == 1u || wave == 4u) {
+        pw = wave == 1u ? 0x80000000u : pw;
+        for (; w != e; ph += inc)
+            *w++ += mulq15(osc_pulse(ph, bl, pw), g);
+        return;
+    }
+    AN_KEEP(wave);
+    if (wave == 2u) {
+        for (; w != e; ph += inc)
+            *w++ += mulq15(osc_tri(ph), g);
+        return;
+    }
+    AN_KEEP(wave);
+    if (wave == 3u) {
+        for (; w != e; ph += inc)
+            *w++ += mulq15(osc_sine(ph), g);
+        return;
+    }
+    AN_KEEP(wave);
+    if (wave == AW_ACSQ) {
+        for (; w != e; ph += inc)
+            *w++ += mulq15(osc_acsq_n(ph, bl), g);
+        return;
+    }
+    for (; w != e; ph += inc)
+        *w++ += mulq15(osc_saw(ph, bl), g);
+}
+
+/* WAVE 0..4, ACID and ACSQ: the oscillators into a block, then the noise, the drive and the amp ramp, each a pass that runs only when it is on. DUELL MORPH (morph.c, core.h mxf): while
+ * WAVE 0..4 fades between the two ends, both waves of each oscillator are made and their sums cross-faded before the noise and the drive (SYNC / SUB never fade: the morph never rolls to or
+ * from them; ACID and ACSQ as the other end play their saw) */
+static __attribute__((noinline)) void analog_osc(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
     uint32_t wave = (uint32_t)p[P_E0], i;
-    int32_t mix = p[P_E2], noise = p[P_E3];
+    int32_t ww = MXF(t).on && wave < AW_SYNC ? MXF(t).w[MX_E0] : 0;   /* the other end's weight, 0: no fade */
+    int32_t mix = p[P_E2], nz = p[P_E3] * 200;
     int32_t drv = p[P_E6] + (wave >= ACID_WAVE ? v->acx >> 3 : 0);   /* (ACID: the upper half of ACCENT drives the accented note, DRV + 0..15) */
     int32_t drive = 32768 + drv * 512;                           /* 1x .. 3x */
     uint32_t inc1 = m->inc;
     uint32_t inc2 = an_inc2(p, m->pitch16, m->fine, inc1);       /* INT2 semitones, DTN cents */
     uint32_t pw = pulse_pw(m->shape, p[P_E4]);
     int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;                    /* osc mix Q15 */
+    uint32_t ph0 = v->ph[0], ph1 = v->ph[1];
+    int32_t s[CTL], jh;
     if (m->amask)                                               /* ARP TARGET: the units on the arp (SPEC 2.3) */
         atg_analog(m, p, &inc1, &inc2, &m1, &m2);
-    int32_t nz = noise * 200;
-    AMP_RUN(m, ag, ad);
-    uint32_t ph0 = v->ph[0], ph1 = v->ph[1];                  /* state in locals: out[] may alias v->s[] */
-    int32_t nst = v->s[2];
     /* DRV on a 303 wave alone (OSC 2 and the noise silent): the plain wave is driven and the finished edge band-limited (b22), jh its half height (the saw falls, the square rises); driving the band-limited wave made the edge hard again */
-    int32_t jh = wave >= ACID_WAVE && drv && !m2 && !nz ? an_drive(wave == AW_ACSQ ? m1 : -m1, drive, drv) : 0;
-    for (i = 0; i < n; i++) {
-        int32_t a, b, s;
-        switch (wave) {
-        case 1:
-            a = osc_pulse(ph0, inc1, 0x80000000u);
-            b = osc_pulse(ph1, inc2, 0x80000000u);
-            break;
-        case 2:
-            a = osc_tri(ph0);
-            b = osc_tri(ph1);
-            break;
-        case 3:
-            a = osc_sine(ph0);
-            b = osc_sine(ph1);
-            break;
-        case 4:
-            a = osc_pulse(ph0, inc1, pw);
-            b = osc_pulse(ph1, inc2, pw);
-            break;
-        case AW_ACSQ:
-            a = osc_acsq_n(ph0, jh ? 0 : inc1);
-            b = m2 ? osc_acsq_n(ph1, inc2) : 0;              /* (a 303 sound's OSC 2 is silent, MIX 0: not worked out) */
-            break;
-        default:
-            a = osc_saw(ph0, jh ? 0 : inc1);
-            b = osc_saw(ph1, inc2);
-            break;
-        }
-        s = mulq15(a, m1) + mulq15(b, m2);
-        if (nz)
-            s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
-        if (drv)
-            s = an_drive(s, drive, drv);
-        if (jh)
-            s += acid_edge(ph0, inc1, jh);
-        ph0 += inc1;
-        ph1 += inc2;
-        out[i] += voice_ampg(s, ag) * 2;
-        ag += ad;
+    jh = wave >= ACID_WAVE && drv && !m2 && !nz ? an_drive(wave == AW_ACSQ ? m1 : -m1, drive, drv) : 0;
+    memset(s, 0, sizeof s);
+    an_osc(s, wave, ph0, inc1, jh ? 0 : inc1, pw, m1, n);
+    if (m2)                                                     /* (MIX 0: OSC 2 is silent, not worked out) */
+        an_osc(s, wave, ph1, inc2, inc2, pw, m2, n);
+    if (ww) {
+        int32_t sb[CTL];
+        uint32_t wb = MXF(t).b[MX_E0];
+        wb = wb < AW_SYNC ? wb : 0u;
+        memset(sb, 0, sizeof sb);
+        an_osc(sb, wb, ph0, inc1, inc1, pw, m1, n);
+        if (m2)
+            an_osc(sb, wb, ph1, inc2, inc2, pw, m2, n);
+        for (i = 0; i < n; i++)
+            s[i] += ((sb[i] - s[i]) * ww) >> 15;
     }
-    v->ph[0] = ph0;
-    v->ph[1] = ph1;
-    v->s[2] = nst;
-}
-/* DUELL MORPH (morph.c, core.h mxf): WAVE 0..4 between the two ends (the filter TYPE fade went with the TYPE switch: MX_FTYPE stays a reserved index, nothing sets it). Both waves of each oscillator are
- * made and their sums cross-faded before the drive. Only while a fade is under way (MXF(t).w): its own copy of the loop, so
- * analog_osc stays what it was. (SYNC / SUB never fade: the morph never rolls to or from them) */
-#ifdef FELUCCA_OPEN
-__attribute__((always_inline))   /* the open clang calls it out of line: range X may not call the flash */
-#endif
-static inline int32_t analog_wave(uint32_t wave, uint32_t ph, uint32_t inc, uint32_t pw)
-{
-    switch (wave) {
-    case 1:
-        return osc_pulse(ph, inc, 0x80000000u);
-    case 2:
-        return osc_tri(ph);
-    case 3:
-        return osc_sine(ph);
-    case 4:
-        return osc_pulse(ph, inc, pw);
-    default:                                                     /* (ACID; ACSQ's 303 square is analog_osc's: during a fade, the saw) */
-        return osc_saw(ph, inc);
+    if (nz) {
+        int32_t nst = v->s[2];
+        for (i = 0; i < n; i++)
+            s[i] += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
+        v->s[2] = nst;
     }
-}
-static __attribute__((noinline)) void analog_render_m(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
-{
-    const int16_t *p = t->p;
-    uint32_t wa = (uint32_t)p[P_E0], wb = MXF(t).w[MX_E0] ? MXF(t).b[MX_E0] : wa, i;
-    int32_t ww = MXF(t).w[MX_E0];
-    int32_t mix = p[P_E2], noise = p[P_E3];
-    int32_t drive = 32768 + p[P_E6] * 512;
-    uint32_t inc1 = m->inc;
-    uint32_t inc2 = an_inc2(p, m->pitch16, m->fine, inc1);
-    uint32_t pw = pulse_pw(m->shape, p[P_E4]);
-    int32_t m2 = Q15_FROM_127(mix), m1 = 32767 - m2;
-    if (m->amask)
-        atg_analog(m, p, &inc1, &inc2, &m1, &m2);
-    int32_t nz = noise * 200, drv = p[P_E6];
+    if (drv)
+        for (i = 0; i < n; i++)
+            s[i] = an_drive(s[i], drive, drv);
+    if (jh) {
+        uint32_t ph = ph0;
+        for (i = 0; i < n; i++, ph += inc1)
+            s[i] += acid_edge(ph, inc1, jh);
+    }
     AMP_RUN(m, ag, ad);
-    uint32_t ph0 = v->ph[0], ph1 = v->ph[1];
-    int32_t nst = v->s[2];
-    for (i = 0; i < n; i++) {
-        int32_t s;
-        s = mulq15(analog_wave(wa, ph0, inc1, pw), m1) + mulq15(analog_wave(wa, ph1, inc2, pw), m2);
-        if (ww) {
-            int32_t sb = mulq15(analog_wave(wb, ph0, inc1, pw), m1) + mulq15(analog_wave(wb, ph1, inc2, pw), m2);
-            s += ((sb - s) * ww) >> 15;
-        }
-        ph0 += inc1;
-        ph1 += inc2;
-        if (nz)
-            s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
-        if (drv)
-            s = an_drive(s, drive, drv);
-        out[i] += voice_ampg(s, ag) * 2;
-        ag += ad;
-    }
-    v->ph[0] = ph0;
-    v->ph[1] = ph1;
-    v->s[2] = nst;
+    for (i = 0; i < n; i++, ag += ad)
+        out[i] += voice_ampg(s[i], ag) * 2;
+    v->ph[0] = ph0 + inc1 * n;
+    v->ph[1] = ph1 + inc2 * n;
 }
 
 static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
-    if (MXF(t).on && MXF(t).w[MX_E0] && t->p[P_E0] < AW_SYNC)
-        analog_render_m(t, v, out, n, m);               /* DUELL MORPH: a WAVE cross-fade */
-    else if (t->p[P_E0] == AW_SYNC || t->p[P_E0] == AW_SUB)
+    if (t->p[P_E0] == AW_SYNC || t->p[P_E0] == AW_SUB)
         analog_render_x(t, v, out, n, m);
     else
         analog_osc(t, v, out, n, m);
