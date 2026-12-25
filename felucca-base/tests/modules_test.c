@@ -856,11 +856,47 @@ static void test_keeps_running_load(void)
     mods_run_put(0, 1u);
 }
 
+/* SEQ OFF in the step of a parameter lock: the lock ends with it, whatever it is on (a value of the sound's 127, an extension slot, a destination that has no stored value: mod.c lk_virt) */
+static int32_t lock_val(uint32_t id) { return id >= MOTION_VBASE ? lk_virt[0][id - MOTION_VBASE] : trk[0].p[id]; }
+static void test_seq_off_lock(void)
+{
+    static const struct { uint32_t id; int16_t own, lock; const char *n; } L[3] = {
+        {P_REV, 21, 111, "REVERB SEND"}, {XWID(X_SUBLVL), 37, 111, "SUB LEVEL"}, {MOTION_VBASE + MD_PITCH, 0, 40, "PITCH"}};
+    track_t *t = &trk[0];
+    uint32_t i, k, ok;
+    int32_t in, off;
+    char w[160];
+    for (k = 0; k < 3u; k++) {
+        boot();
+        song.sel = 0;
+        for (i = 0; i < 16u; i++)
+            t->step[i] = (step_t){{(uint8_t)(48u + i)}, 1, ST_NOTE, 0, 100, 0};
+        t->p[P_SLEN] = 16;
+        t->p[P_AMODE] = 0;
+        if (k < 2u)
+            t->p[L[k].id] = L[k].own;
+        ok = !motion_set_lock(t, 2, L[k].id, L[k].lock);
+        transport_req = 1;
+        for (i = 0; i < 20000u && lock_val(L[k].id) != L[k].lock; i++)
+            rblocks(1);
+        in = lock_val(L[k].id);
+        set(MODS_SEQ, 1u);
+        rblocks(2000);
+        off = lock_val(L[k].id);
+        snprintf(w, sizeof w, "SEQ OFF in the step of a lock on %s: its own value is back (own %d, in the lock's step %d, SEQ OFF %d)", L[k].n, L[k].own, (int)in, (int)off);
+        expect(w, ok && song.playing && in == L[k].lock && off == L[k].own);
+        set(MODS_SEQ, 0u);
+        transport_req = 2;
+        rblocks(4);
+    }
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     test_settings();
     test_keeps_running_load();
+    test_seq_off_lock();
     test_arp();
     test_seq();
     test_sends(DM_STEREO);
