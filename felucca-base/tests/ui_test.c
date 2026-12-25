@@ -1926,6 +1926,47 @@ static int test_cancel_words(void)
     confirm_open(CF_SAVE_OVER, 0u); frame();
     press(B_HOME); frames(50);
     bad += check("HOME in the SAVE dialog: NOT SAVED", !ui.confirm && msg_is("NOT SAVED"));
+    {                                               /* OCT- (NO) answers as HOME does, in every dialog, the MENU's too */
+        static const struct { uint8_t kind, menu, saves; } D[] = {
+            {CF_CLEAR_SEQ, 0, 0}, {CF_CLEAR_TRK, 0, 0}, {CF_OVR_PROJ, 0, 1}, {CF_OVR_USER, 0, 1}, {CF_LOAD_PAT, 0, 0}, {CF_INIT_SOUND, 0, 0}, {CF_CLEAR_MOTION, 0, 0},
+            {CF_OVR_PSLOT, 0, 1}, {CF_SAVE_OVER, 0, 1}, {CF_HOLD_PSLOT, 0, 1}, {CF_HOLD_MULTI, 0, 1},
+            {CF_INIT_SOUND, 1, 0}, {CF_CLEAR_LEARN, 1, 0}, {CF_RESTORE_ALL, 1, 0}};
+        uint32_t i;
+        int ok = 1, ok2;
+        for (i = 0; i < sizeof D / sizeof D[0]; i++) {
+            ui.menu = D[i].menu;
+            ui.msg_t = 0;
+            confirm_open(D[i].kind, 0u);
+            frames(300);
+            press(B_OCTDN);
+            if (ui.confirm || ui.menu != D[i].menu || !msg_is(D[i].saves ? "NOT SAVED" : "CANCELLED")) {
+                printf("    dialog %u%s, NO: '%s'\n", (unsigned)D[i].kind, D[i].menu ? " (MENU)" : "", ui.msg_t ? ui.msg : "");
+                ok = 0;
+            }
+        }
+        bad += check("OCT- (NO) in every dialog: NOT SAVED where something was to be saved, else CANCELLED; the MENU stays open", ok);
+        menu_close();
+        frames(300);
+        ok = 1;
+        for (i = 0; i < 2u; i++) {
+            ui.msg_t = 0;
+            name_open(i ? NK_PATTERN : NK_PROJ_SAVE, 3u);
+            frames(300);
+            press(B_OCTDN);
+            ok &= !name_on() && msg_is("NOT SAVED");
+        }
+        ui.msg_t = 0;
+        confirm_open(CF_SAVE_OVER, 0u);             /* RENAME in the SAVE dialog: back to it, the rename CANCELLED */
+        frames(300);
+        turn(EN_K2, 1);
+        frames(600);
+        ok2 = name_on();
+        press(B_OCTDN);
+        ok2 &= !name_on() && ui.confirm == CF_SAVE_OVER && msg_is("CANCELLED");
+        bad += check("OCT- (NO) on the NAME screen: NOT SAVED; from RENAME back to the SAVE dialog, CANCELLED", ok && ok2);
+        press(B_OCTDN);
+        frames(300);
+    }
     return bad;
 }
 /* DUELL 0.2.16: KNOB ACCEL ON, PATCHES' K1 steps by the turn speed and loads only the sound the turn ends on (ui.c pl_step / pl_poll);

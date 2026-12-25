@@ -798,7 +798,7 @@ static void play_hold(uint32_t now)
 /* HOME / REC / SAVE: tap on release, hold 0.7 s fires once. t0 = press time | 1,
  * bit 1 = fired (or swallowed: then the release is no tap either) */
 enum { BT_NONE, BT_TAP, BT_HOLD };
-/* a dialog or NAME cancelled by HOME or a page button: nothing written. "NOT SAVED" for NAME and the save dialogs, "CANCELLED" for the others */
+/* a dialog or NAME cancelled by OCT-, HOME or a page button: nothing written. "NOT SAVED" for NAME and the save dialogs, "CANCELLED" for the others (ERASE DATA has its own words) */
 #define CF_SAVES ((1u << CF_OVR_PROJ) | (1u << CF_OVR_USER) | (1u << CF_OVR_PSLOT) | (1u << CF_SAVE_OVER) | (1u << CF_HOLD_PSLOT) | (1u << CF_HOLD_MULTI))
 __attribute__((noinline)) static void dlg_cancel(void)
 {
@@ -1050,12 +1050,12 @@ static void in_menu(uint32_t pressed, uint32_t oct)
     }
     if (ui.confirm) {                               /* .. and the rows that ask first (MI_ASK): OCT+ YES, OCT- NO; the menu stays open, its header says what was done */
         uint32_t kind = ui.confirm;
-        if (oct & 3u) {
+        if (oct & 2u) {
             ui.confirm = 0;
             ui_redraw();
-            if (oct & 2u)
-                confirm_do(kind);
-        }
+            confirm_do(kind);
+        } else if (oct & 1u)
+            dlg_cancel();
         enc_drop();
         return;
     }
@@ -1121,10 +1121,8 @@ static void in_confirm(uint32_t oct)
         ui.confirm = 0;
         ui_redraw();
         confirm_do(kind);
-    } else if (oct & 1u) {
-        ui.confirm = 0;
-        ui_redraw();
-    }
+    } else if (oct & 1u)
+        dlg_cancel();
     if (ui.confirm == CF_SAVE_OVER && ui.confirm_trk < 2u) {   /* SAVE held: K1 picks the slot the sound goes to (round the ends) */
         int32_t st = panel_enc(EN_K1);
         if (st) {
