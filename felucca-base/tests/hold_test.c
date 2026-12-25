@@ -236,6 +236,158 @@ static void step_under_held_note(void)
     }
 }
 
+/* one voice (MONO, LEGATO, UNISON), several notes held, the pattern's first step on one of them: the step sounds, then the note PRIO asks for is back, and the held notes keep the
+ * order they were pressed in (each one let go gives the one before it) */
+static uint32_t one_note(const track_t *t)          /* the pitch of the gated voices, 0 none, 255 more than one pitch */
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < NVOICE; i++)
+        if (t->v[i].active && t->v[i].gate)
+            n = !n || n == t->v[i].note ? t->v[i].note : 255u;
+    return n;
+}
+static void held_add(uint32_t src, uint32_t *mask, uint32_t k)
+{
+    if (src)
+        midi_event(0x90, 0, kb_map(&trk[0], k), 100);
+    else
+        keys(*mask |= 1u << k);
+    blocks(20);
+}
+static void held_del(uint32_t src, uint32_t *mask, uint32_t k)
+{
+    if (src)
+        midi_event(0x80, 0, kb_map(&trk[0], k), 0);
+    else
+        keys(*mask &= ~(1u << k));
+    blocks(4);
+}
+static void step_under_held_notes_one_voice(void)
+{
+    static const char *const VN[] = {"MONO", "LEGATO", "UNISON"};
+    static const uint8_t VM[] = {V_MONO, V_LEGATO, V_UNISON};
+    static const char *const HW[] = {"alone", "with a TIE after it", "with a SLIDE into another", "in four RATCH parts"};
+    static const uint8_t K[3] = {4, 9, 7};          /* pressed in this order; the step has the pitch of K[on] */
+    track_t *t = &trk[0];
+    uint32_t v, src, how, on, i, mask, ok, n[3];
+    char w[200];
+    for (v = 0; v < 3u; v++)
+        for (src = 0; src < 2u; src++)
+            for (how = 0; how < 4u; how++)
+                for (on = 0; on < 3u; on++) {
+                    reset(t, 0, 0);
+                    t->p[P_VOICE] = VM[v];
+                    t->p[P_PRIO] = 0;
+                    for (i = 0; i < 3u; i++)
+                        n[i] = kb_map(t, K[i]);
+                    memset(t->step, 0, sizeof t->step);
+                    t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)n[on]; t->step[0].vel = 90;
+                    if (how == 1u)
+                        t->step[1].time = ST_TIE;
+                    if (how == 2u) {
+                        t->step[0].flags = SF_SLIDE;
+                        t->step[1] = t->step[0];
+                        t->step[1].note[0] = (uint8_t)(n[1] + 5u);
+                        t->step[1].flags = 0;
+                    }
+                    if (how == 3u)
+                        step_set_ratchet(&t->step[0], 4);
+                    mask = 0;
+                    for (i = 0; i < 3u; i++)
+                        held_add(src, &mask, K[i]);
+                    ok = one_note(t) == n[2];
+                    transport_req = 1;
+                    blocks(20);
+                    ok &= one_note(t) == n[on];
+                    blocks(680);
+                    ok &= one_note(t) == n[2];
+                    transport_req = 2;
+                    blocks(4);
+                    ok &= one_note(t) == n[2];
+                    snprintf(w, sizeof w, "%s, three %s held, a step on the %s (%s): it sounds, then the one pressed last again", VN[v], src ? "MIDI notes" : "keys", on == 0u ? "first" : on == 1u ? "second" : "last", HW[how]);
+                    check(w, (int)ok);
+                    held_del(src, &mask, K[2]);
+                    ok = one_note(t) == n[1];
+                    held_del(src, &mask, K[1]);
+                    ok &= one_note(t) == n[0];
+                    held_del(src, &mask, K[0]);
+                    check("  .. let go one by one: each time the one pressed before it, then silence", (int)ok && !gated(t) && !t->nmono);
+                }
+    /* PRIO LOW / HIGH: the order does not count, the lowest / highest held note sounds before, through and after the step */
+    for (v = 1; v < 3u; v++)
+        for (on = 0; on < 3u; on++) {
+            uint32_t want = v == 1u ? 0u : 1u;      /* (K[0] is the lowest, K[1] the highest) */
+            reset(t, 0, 0);
+            t->p[P_VOICE] = V_MONO;
+            t->p[P_PRIO] = (int16_t)v;
+            for (i = 0; i < 3u; i++)
+                n[i] = kb_map(t, K[i]);
+            memset(t->step, 0, sizeof t->step);
+            t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)n[on]; t->step[0].vel = 90;
+            mask = 0;
+            for (i = 0; i < 3u; i++)
+                held_add(0, &mask, K[i]);
+            ok = one_note(t) == n[want];
+            transport_req = 1;
+            blocks(20);
+            ok &= one_note(t) == n[want];
+            blocks(680);
+            ok &= one_note(t) == n[want];
+            transport_req = 2;
+            blocks(4);
+            snprintf(w, sizeof w, "MONO, PRIO %s, three keys held, a step on the %s: the %s sounds on", v == 1u ? "LOW" : "HIGH", on == 0u ? "first" : on == 1u ? "second" : "last", v == 1u ? "lowest" : "highest");
+            check(w, (int)ok && one_note(t) == n[want]);
+            for (i = 0; i < 3u; i++)
+                held_del(0, &mask, K[i]);
+            check("  .. all up: silence", !gated(t) && !t->nmono);
+        }
+    /* the keys change while the step sounds: what was pressed last when it ends */
+    for (i = 0; i < 3u; i++) {
+        uint32_t a, b, c;
+        reset(t, 0, 0);
+        t->p[P_VOICE] = V_MONO;
+        t->p[P_PRIO] = 0;
+        t->p[P_SGATE] = 120;
+        a = kb_map(t, 4); b = kb_map(t, 9); c = kb_map(t, 7);
+        memset(t->step, 0, sizeof t->step);
+        t->step[0].time = ST_NOTE; t->step[0].n = 1; t->step[0].note[0] = (uint8_t)a; t->step[0].vel = 90;
+        mask = 0;
+        held_add(0, &mask, 4);
+        held_add(0, &mask, 9);
+        transport_req = 1;
+        blocks(20);
+        ok = one_note(t) == a;
+        if (i == 0u) {                              /* the step's own key let go and pressed again: it is the last one now */
+            held_del(0, &mask, 4);
+            held_add(0, &mask, 4);
+        } else if (i == 1u)                         /* a third key */
+            held_add(0, &mask, 7);
+        else                                        /* the other key let go */
+            held_del(0, &mask, 9);
+        blocks(600);
+        ok &= one_note(t) == (i == 1u ? c : a);
+        check(i == 0u ? "MONO, two keys held, the step's own key struck again while the step sounds: it is the last one and sounds on" :
+              i == 1u ? "MONO, two keys held, a third one struck while the step sounds: the third sounds on" : "MONO, two keys held, the last one let go while the step sounds: the step's key sounds on", (int)ok);
+        transport_req = 2;
+        blocks(4);
+        if (i == 0u) {
+            held_del(0, &mask, 4);
+            ok = one_note(t) == b;
+            held_del(0, &mask, 9);
+        } else if (i == 1u) {
+            held_del(0, &mask, 7);
+            ok = one_note(t) == b;
+            held_del(0, &mask, 9);
+            ok &= one_note(t) == a;
+            held_del(0, &mask, 4);
+        } else {
+            ok = 1;
+            held_del(0, &mask, 4);
+        }
+        check("  .. let go one by one: each time the one pressed before it, then silence", (int)ok && !gated(t) && !t->nmono);
+    }
+}
+
 int main(void)
 {
     track_t *t = &trk[0];
@@ -243,6 +395,7 @@ int main(void)
     host_tracks_init();
     hold_off_under_keys();
     step_under_held_note();
+    step_under_held_notes_one_voice();
 
     /* the parameter: three words, 0 / 1 as before */
     assert(TP[P_AHOLD].max == 2 && TP[P_AHOLD].def == 0);

@@ -119,14 +119,30 @@ static void mo_off(track_t *t, uint32_t note)
     if (midi_out_event(0x08u | (0x80u | mo_ch[i]) << 8 | note << 16))
         mo_bits[i][note >> 5] &= ~(1u << (note & 31u));   /* (an Off the ring dropped keeps the note marked) */
 }
+/* MONO, LEGATO, UNISON: a step on a held note's pitch puts it on top of the held notes (voice.c mono_stack); a second entry keeps its place in the order they were pressed in
+ * (seq_step; none when the 8 places are full). The step's end takes the top one away, and the note PRIO asks for sounds again, legato, as after a key's release (voice.c trk_note_off) */
+__attribute__((always_inline))   /* (on the audio path) */
+static inline void mono_back(track_t *t, uint32_t note)
+{
+    uint32_t i, k = 0, two = 0, next;
+    for (i = 0; i < t->nmono; i++)
+        if (t->mono_stack[i] != note || !two++)
+            t->mono_stack[k++] = t->mono_stack[i];
+    t->nmono = (uint8_t)k;
+    next = mono_pick(t);
+    if (two > 1u && t->mono_note == note && next != note && trk_vmode(t) != V_POLY)
+        mono_play(t, next, t->v[0].vel, 0, t->p[P_GLIDE] != 0);
+}
 /* the arp's / sequencer's own notes: the voice and MIDI out together. With NOTE_KEEP the note ends on MIDI out alone, its voice is a held note's too (seq_note_off) */
 #define NOTE_KEEP 0x100u
 static void arp_note_on(track_t *t, uint32_t note, uint32_t vel) { trk_note_on(t, note, vel); mo_on(t, note, vel); }
 static void arp_note_off(track_t *t, uint32_t note)
 {
-    if (!(note & NOTE_KEEP))
+    if (note & NOTE_KEEP)
+        mono_back(t, note &= ~NOTE_KEEP);
+    else
         trk_note_off(t, note);
-    mo_off(t, note & ~NOTE_KEEP);
+    mo_off(t, note);
 }
 
 /* the 27 keys from F: black or white, and the key's place among the keys of its colour (white 0..15, black
@@ -1474,8 +1490,17 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     if (!slide_in)
         seq_release(t);
     for (i = 0; i < m; i++)
-        if (!((sk >> i) & 1u))
+        if (!((sk >> i) & 1u)) {
+            uint32_t at = 0;
+            while (at < t->nmono && t->mono_stack[at] != nn[i])
+                at++;
             arp_note_on(t, nn[i], vv[i]);
+            if (at + 1u < t->nmono && t->nmono < sizeof t->mono_stack && t->mono_stack[t->nmono - 1u] == nn[i]) {   /* one voice, a held note went to the top: its old place too (mono_back) */
+                for (j = t->nmono++; j > at; j--)
+                    t->mono_stack[j] = t->mono_stack[j - 1u];
+                t->mono_stack[at] = nn[i];
+            }
+        }
     if (slide_in)                                   /* release what is not held over */
         for (i = 0; i < t->seq_n; i++) {
             for (j = 0; j < m && nn[j] != t->seq_notes[i]; j++)
