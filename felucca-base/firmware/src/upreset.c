@@ -1408,25 +1408,8 @@ static void up_ldv_rec(const track_t *t, uint8_t *bv)
     morph_ldv = t->user && t->user <= UP_SLOTS ? up_ldv(t->user - 1u, bv) : 0;
 }
 
-/* the patterns of the user presets (not listed by SAVE > PATTERNS: its list is the sixteen slots; kept for tests) */
-static int up_has_pat(uint32_t k) { return up_used(k) && !up_pat_empty(up_rec(k)); }
-
-__attribute__((unused)) static uint32_t up_pat_count(void)
-{
-    uint32_t k, n = 0;
-    for (k = 0; k < UP_SLOTS; k++)
-        n += (uint32_t)up_has_pat(k);
-    return n;
-}
-
-__attribute__((unused)) static uint32_t up_pat_nth(uint32_t n)         /* slot of the n-th one that holds a pattern (n < up_pat_count()) */
-{
-    uint32_t k;
-    for (k = 0; k < UP_SLOTS; k++)
-        if (up_has_pat(k) && !n--)
-            return k;
-    return 0;
-}
+/* a saved sound's record holds a pattern (not listed by SAVE > PATTERNS, its list is the sixteen slots: the tests ask) */
+__attribute__((unused)) static int up_has_pat(uint32_t k) { return up_used(k) && !up_pat_empty(up_rec(k)); }
 
 /* the engine a record's sound plays on (a retired engine's record: itself, the silent placeholder) */
 static uint32_t up_engine(uint32_t k) { return eng_safe(up_engine_raw(k)); }
