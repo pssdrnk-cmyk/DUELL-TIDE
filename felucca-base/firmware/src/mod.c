@@ -202,7 +202,7 @@ static __attribute__((noinline)) int mod_e_inert(const track_t *t, uint32_t k)
         return k == 4u && p[P_E0] != 4;                 /* PW (E4) sets PWM's width only */
     return 0;
 }
-/* REMOVED from the destination list: the EQ's three gains (EQ HIGH clicks badly) and
+/* REMOVED from the destination list: the EQ's three gains (they move in whole dB, each a glide over one block: a fast LFO on EQ HIGH is still heard as small steps) and
  * the engine slots that are a list of choices, every change a hard switch: ANALOG WAVE,
  * PHYS MODEL, NOISE MODE, FM6 ALG (WHEEL's REG and ROTR stay: the engine ramps them). The ids stay (append-only) and a stored route to one plays as
  * stored: the unit and the editor do not offer it (mod_dst_offered).
