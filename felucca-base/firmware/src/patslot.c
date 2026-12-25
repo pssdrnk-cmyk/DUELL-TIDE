@@ -599,13 +599,8 @@ static void ps_preview(uint32_t k, pat_pv_t *o)
     pv_rank(o->bar, ps_top, 16u);
     o->state = 1;
 }
-static void ps_label(char *b, uint32_t k)       /* "P01" .. "P32" (b: 4 bytes) */
-{
-    b[0] = 'P';
-    b[1] = (char)('0' + (k + 1u) / 10u);
-    b[2] = (char)('0' + (k + 1u) % 10u);
-    b[3] = 0;
-}
+static void tag_label(char *b, uint32_t k, char c);   /* multi.c */
+static void ps_label(char *b, uint32_t k) { tag_label(b, k, 'P'); }   /* "P01" .. "P32" (b: 4 bytes) */
 
 /* main loop (settings_poll): a changed object to flash once nothing plays (quiet: an erase stops the audio ~40 ms). The player asked for it and the
  * screen has said SAVED, so it does not wait for the reverb's tail (project.c notes_quiet): switched off a moment later, the slot is there.
