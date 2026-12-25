@@ -1716,7 +1716,7 @@ static void act_do(void)
             else if (mu_template_pick(k))
                 ;
             else if (project_used(k))
-                confirm_open(CF_OVR_PROJ, k);             /* OVERWRITE M05? */
+                confirm_open(CF_OVR_PROJ, k);             /* OVERWRITE M05 NAME? */
             else
                 name_open(NK_PROJ_SAVE, k);
         }
@@ -2481,7 +2481,7 @@ static void ui_input(void)
             ui_message("NOTHING ERASED");               /* saved as HOME does; a dialog is cancelled, nothing erased) and the button goes on to its */
         menu_close();                                   /* page like on any page (the same way as a dialog's, below). CALIBRATION is its own loop */
     }
-    save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: SAVE OVER (patch_save_ask) */
+    save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: the sound into its place (patch_save_ask) */
     if (!ui.menu && (ui.confirm || name_on()) && leave_pressed(pressed)) {   /* a page button in a dialog / NAME: cancelled (nothing */
         dlg_cancel();                                   /* written, before the layers look at it, so the button goes on to its
                                                          * page like on any page) */
@@ -2511,7 +2511,7 @@ static void ui_input(void)
         combo |= (pressed & ~ly_bit(ui.ly) &            /* (REC + PLAY: PLAY plays and REC let go soon is still */
                   ~(ui.ly == LAYER_REC ? 1u << panel.btn[B_PLAY] : 0u)) != 0u;   /* a tap, it arms) */
         notes = 0;                                      /* (the keys are the layer's, not the grid's or a step's) */
-        if (pressed & (1u << panel.btn[B_SAVE]))       /* no SAVE OVER, no page */
+        if (pressed & (1u << panel.btn[B_SAVE]))       /* no save, no page */
             ui.save_t0 |= 2u;
         if (pressed & (1u << panel.btn[B_HOME]))       /* no menu, no HOME */
             ui.home_t0 |= 2u;
@@ -2571,7 +2571,7 @@ static void ui_input(void)
     }
     if (save == BT_HOLD && !ui.confirm)                 /* SAVE held: the patch saved over itself, after its dialog */
         patch_save_ask();
-    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is SAVE OVER): the SAVE pages, */
+    else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold saves the sound: patch_save_ask): the SAVE pages, */
         open_family(FAM_SAVE);                          /* from every page (it saves nothing by itself) */
     if (ui.confirm) {                                   /* OCT- cancels, OCT+ does it; nothing else reacts */
         in_confirm(oct);
