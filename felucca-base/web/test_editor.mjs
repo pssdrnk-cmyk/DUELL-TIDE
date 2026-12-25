@@ -623,5 +623,12 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   ok(await rejects(() => u.learnSet(22, 0, ID.P_FREEC, { track: 1, id: ID.P_FREEB }), /already moves/) && u.learn.find((e) => e.cc === 22).id === ID.P_FREEA, "learn: a row gone stale takes no number that is another's by now");
 }
 
+// ---- the cheat sheet names the buttons as the unit and the emulator do
+{
+  const sheet = await readFile(new URL("./cheatsheet/index.html", import.meta.url), "utf8");
+  const row = sheet.split("\n").find((l) => l.includes("Switches between the modules.")) ?? "";
+  const names = [...row.matchAll(/<b>([^<]+)<\/b>/g)].map((x) => x[1]);
+  ok(names.join() === "FX,SCL,ENV,LFO,EDIT,GLO,ARP,SEQ", `cheat sheet: the module buttons are FX SCL ENV LFO EDIT GLO ARP SEQ (${names.join(" ")})`);
+}
 console.log(fails ? `\nEDITOR WEB TESTS FAILED (${fails})` : "\neditor web tests passed");
 process.exit(fails ? 1 : 0);
