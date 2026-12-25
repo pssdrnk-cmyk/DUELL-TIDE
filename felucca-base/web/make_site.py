@@ -209,7 +209,7 @@ def main():
     for src in [ROOT / "docs" / "tide-social.png", *sorted((ROOT / "docs" / "tide").glob("*.png"))]:
         shutil.copy(src, img / src.name)
 
-    shutil.copytree(HERE / "editor", out / "editor", ignore=shutil.ignore_patterns(".DS_Store", "*.wav"))   # (a test WAV of the librarian is not part of the site)
+    shutil.copytree(HERE / "editor", out / "editor", ignore=shutil.ignore_patterns(".DS_Store", "*.wav", "wavetable_demo.html"))   # (the librarian's test WAV and the wavetable try-out page are not part of the site)
     shutil.copytree(HERE / "cheatsheet", out / "cheatsheet", ignore=shutil.ignore_patterns(".DS_Store"))
 
     # installer page, the packages and the manifest the page reads
