@@ -13,7 +13,7 @@ Words. **frame** = one stereo sample pair (L and R); 44,100 a second. **FS** = f
 (a step or a spike in the waveform gives one big d2; a smooth tone or a smooth sweep gives a tiny one) is larger than an absolute floor, larger than
 CLICK_K times the average |d2| of the sound around it (10 ms either side, the 3 frames around the point left out; the larger side) AND larger than
 CLICK_M times the largest |d2| in the 40 ms either side (16 frames around the point left out): the sound's own edges, such as a saw's jump every
-period or a sync, are as large as their neighbours and so are not clicks. A train of small equal steps (zipper) is not either: see BENCH_STAGE2.md.
+period or a sync, are as large as their neighbours and so are not clicks. A train of small equal steps (zipper) is not either.
 Hits within 16 frames of each other, in either channel, are one click. **gap** = a run of at least GAP_MIN frames that are all the same frame
 (exact digital silence, or the last frame repeated, which is what a starved USB stream does) with sound right before it and right after it
 (within 8 frames the movement, measured from the held value, reaches GAP_LEVEL). A dropout also makes two jumps at its edges; those are counted as the gap, not as clicks.

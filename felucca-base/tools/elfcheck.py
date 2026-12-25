@@ -8,7 +8,7 @@ Why: bench build B (-flto) did not start on a real FM-1. The LTO plugin internal
 (bootguard, fm1_crash, settings), LLVM assumed their initial value was 0, shrank each 32-bit magic word to a
 one-byte flag and split the structs (symbols bootguard.0, fm1_crash.0, settings.0). .noinit is not zeroed at
 boot, so garbage read as "magic present", bootguard.failed counted up from garbage and fm1_cstart entered UBOOT
-(docs/BENCH_B_BOOT_STUDY.md, hal/fm1_irq.h). This reads the ELF (no tools, no dependencies) and fails when:
+(hal/fm1_irq.h). This reads the ELF (no tools, no dependencies) and fails when:
   (a) a .noinit object is split or shrunk: a .noinit symbol with a '.' in its name (name.0, name.b: LTO / GlobalOpt
       / SROA), an object the sources declare in .noinit missing or not of its size in NOINIT_OBJECTS, a .noinit
       object the table does not know (a new one: add it with its sizeof), or one the sources do not declare;

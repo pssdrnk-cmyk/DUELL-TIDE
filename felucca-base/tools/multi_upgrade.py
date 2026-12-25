@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Multi record converter, version 6 -> 7 (firmware/src/multi.c MU_VER 7; the cloud plan's job A, docs/design/EXTENSION_BLOCK_PLAN.md 3.6).
+"""Multi record converter, version 6 -> 7 (firmware/src/multi.c MU_VER 7; the cloud plan's job A).
 
     tools/multi_upgrade.py [--check] [FILE ...]      default: tools/factory_multis/M*.bin, in place
 

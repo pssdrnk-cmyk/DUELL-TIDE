@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """DUELL factory multis: tools/factory_multis/M01.bin..M16.bin (raw multi records, firmware/src/multi.c format) -> build/gen/duell_multis.h.
-TIDE adds the built-in drone multis tools/drone_multis/M17.bin, M18.bin (tools/drone_pack.py; ROM only, DF_SLOT 16 and 17).
+TIDE adds tools/drone_multis/M17.bin .. M27.bin (tools/drone_pack.py): the two drones, the multis past them and M27 EMPTY; DF_SLOT follows
+factory_multis.py DISPLAY_ORDER.
 
     tools/gen_duell_multis.py build/gen/duell_multis.h                 (tools/build.py generate(), DUELL/gen_only.py)
     DUELL_TEST_MODE=1 tools/gen_duell_multis.py ...  (or --test-mode)   the same sixteen multis; the header says DF_TEST_MULTIS 1
