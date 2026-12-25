@@ -1162,7 +1162,7 @@ static uint32_t exp2_neg(uint32_t x);                 /* (fx.c: 2^-x, x Q16, Q15
 #define UF_ACID(t) (!(t)->engine && (t)->p[P_E0] >= ACID_WAVE)   /* (acid_on, written out: the pictures do not make the audio path's inline copy a call) */
 #define UF_K(t, res) UF_KM(res, 1956u)                /* damping, Q12: 12 dB, 8192 (2.0) down to 592 (0.145) (t: a part on WAVE ACID / ACSQ is pictured as 24 dB, uf_pic) */
 #define UF_KM(res, m) ((int32_t)(exp2_neg((uint32_t)(res) * (m)) >> 2))
-/* The pictures of WAVE ACID / ACSQ (ui_graph.c, twin_graph.c, ui_live.c): the diode ladder (acid_lad) drawn as a 24 dB low-pass with this law, whatever MODE and SLOPE say
+/* The pictures of WAVE ACID / ACSQ (ui_curves.c, twin_graph.c, ui_live.c): the diode ladder (acid_lad) drawn as a 24 dB low-pass with this law, whatever MODE and SLOPE say
  * (a 303 has neither), its cutoff at most UF_PIC_TOP. The law takes RES on to the edge of self-oscillation, as a 303 does (Open303's TeeBee filter at full RES): the same
  * exponential law over a wider span, the 24 dB second stage 0.765 down to 0.0070 (UF_K24BA 3500: 2^-6.78): a peak of about +38 dB at RES 127. Every other sound
  * keeps its law bit for bit */

@@ -445,7 +445,7 @@ static void arp_off(track_t *t)                  /* the sounding arp note(s) end
 }
 
 /* the place in a note list of len notes that step i of an arp in MODE m plays (i counts from 0, the first note played); walk: WALK's place (kept between calls, any start); rnd: the source of
- * RANDOM's and WALK's numbers. One copy for the arp (arp_pick: rng) and for the ARP pages' picture (ui_graph.c graph_arp: a fixed sequence), so a new MODE added here shows in the picture
+ * RANDOM's and WALK's numbers. One copy for the arp (arp_pick: rng) and for the ARP pages' picture (ui_curves.c graph_arp: a fixed sequence), so a new MODE added here shows in the picture
  * (audit U06: the picture had its own copy, which had drifted: it started at step 1, so the first column showed the second note) */
 static __attribute__((noinline)) uint32_t arp_index(uint32_t m, uint32_t i, uint32_t len, uint32_t *walk, uint32_t (*rnd)(void))
 {

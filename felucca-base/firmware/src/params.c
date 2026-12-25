@@ -922,11 +922,11 @@ enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_
        GR_PERF,                      /* PERFORM's key map (ui_perform.c graph_perf) */
        GR_MODS,                      /* GLO's MODULES (ARP SEQ SENDS PART FX ON / OFF; ui_graph.c graph_mods: a line each) */
        GR_FXSUM,
-       GR_EQ,                        /* the part EQ's curve (EQ 1/2, 2/2; ui_graph.c graph_eq) */
+       GR_EQ,                        /* the part EQ's curve (EQ 1/2, 2/2; ui_curves.c graph_eq) */
        GR_COMP,                      /* .. COMPRESSOR's transfer curve and gain reduction (graph_comp) */
        GR_FILT,                      /* .. the filter's response: MULTI FILTER and the TWIN FILTER's three pages: both filters in one picture (graph_filt, twin_graph.c) */
-       GR_SUB,                       /* .. SUB OSC: the sub's wave small, with its octave copies when HARM is up (ui_graph.c graph_sub) */
-       GR_CYCLE                      /* .. CYCLE ENV 1/2, 2/2: the cycle's shapes, the curve (ui_graph.c graph_cycle) */
+       GR_SUB,                       /* .. SUB OSC: the sub's wave small, with its octave copies when HARM is up (ui_curves.c graph_sub) */
+       GR_CYCLE                      /* .. CYCLE ENV 1/2, 2/2: the cycle's shapes, the curve (ui_curves.c graph_cycle) */
        , GR_TIDE, GR_TIDELIST            /* TIDE hook (H10): HOME's TIDE and TIDE LIST (tide_ui.c) */
        };                   /* FX's SEND FX (the hint that a twist jumps to the effect's GLO page, and which effect is inactive for this part: ui.c off_module, the notice of ui_graph.c graph_off) */
 
@@ -971,7 +971,7 @@ static const page_t PAGES[] = {
     {"INSERT 1/2", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* the track's INSERT (fx.c) */
     {"INSERT 2/2", FAM_FX, SC_TRACK, GR_INS, {P_IMIX, 0xFF, 0xFF, 0xFF}},  /* .. its dry / wet */
     {"EQ 1/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQLF, P_EQLG, P_EQMF, P_EQMG}},   /* DUELL (SPEC 5c.3): the part's EQ after its INSERT. No ON / OFF switch, each band's frequency then its gain:
-                                                                             * K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; the panel draws the curve of the three bands (ui_graph.c graph_eq) */
+                                                                             * K1 LOW FREQ, K2 LOW GAIN, K3 MID FREQ, K4 MID GAIN; the panel draws the curve of the three bands (ui_curves.c graph_eq) */
     {"EQ 2/2", FAM_FX, SC_TRACK, GR_EQ, {P_EQMQ, P_EQHF, P_EQHG, P_DIST}},     /* .. K1 MID Q, K2 HIGH FREQ, K3 HIGH GAIN, K4 SATURATION (b22: it was the FX page's K1, DISTANCE's place now) */
     {"DUCK 1/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKSRC, P_DKRATE, P_DKDEP, 0xFF}},   /* DUELL (SPEC 5c.4): the part's sidechain; KNOB 2 is RATE / THR / NOTE by SRC (duck_ctx_id) */
     {"DUCK 2/2", FAM_FX, SC_TRACK, GR_NONE, {P_DKCRV, P_DKATK, P_DKRLS, 0xFF}},   /* the CURVE (a type) first, then the times */
@@ -1026,7 +1026,7 @@ static const page_t PAGES[] = {
     {"SHIMMER", FAM_GLO, SC_GLOBAL, GR_NONE, {G_SHPITCH, G_SHMOD, 0xFF, 0xFF}, VIS_SHIM},   /* SHIM's own page (ui.c page_visible: skipped by the page buttons and SELECT unless TYPE is SHIM): PITCH (UP, DOWN, BOTH), MOD */
     {"COMPRESSOR", FAM_GLO, SC_GLOBAL, GR_COMP, {G_CR, G_CT, G_CA, G_CL}},   /* the master compressor (fx.c comp_stage): K1 RATIO (OFF its lowest value: the stored 1:1, the stage not run;
                                                                              * turning it up switches it on), K2 THRESH, K3 ATTACK, K4 RELEASE; at OFF the other three have nothing to act on: their cards are not drawn; not in DUEL either
-                                                                             * (ui_draw.c card_hidden_vp); the panel: the transfer curve and the gain reduction (ui_graph.c graph_comp) */
+                                                                             * (ui_draw.c card_hidden_vp); the panel: the transfer curve and the gain reduction (ui_curves.c graph_comp) */
     {"MODULES", FAM_GLO, SC_MODS, GR_MODS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* K1 ARP, K2 SEQ, K3 SENDS, K4 PART FX, each ON / OFF (core.h MODS_*) */
     /* SAVE's taps (#173): PATCHES (one list of the sounds; SAVE's first tap), PATTERNS (Felucca's PHRASES, with DUELL's slots P01..P32), MULTI
      * (DUELL: Felucca's PROJECT, the multis M01..M26 and M27 EMPTY: SLOT, LOAD SAVE; project.c multi.c). INITIALIZE SOUND and DELETE ALL MY SOUNDS are rows of the MENU.
@@ -1037,7 +1037,7 @@ static const page_t PAGES[] = {
                                                                              * patslot.c) */
     {"MULTIS", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, G_LOAD, G_SAVE, 0xFF}},   /* KNOB 1 the multi, K2 LOAD, K3 SAVE */
     {"ARP 1/3", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_AHOLD, P_AORDER, P_AOCT}},   /* what it plays: MODE, HOLD (also REC outside the sequencer), ORD, OCT */
-    {"ARP 2/3", FAM_ARP, SC_TRACK, GR_ARP, {P_ARATE, P_AGATE, P_ASWING, P_APROB}},   /* ARP 1/3 and 2/3 draw the MODE's pattern (ui_graph.c graph_arp) */   /* .. then when: RATE, GATE, SWG, PROB */
+    {"ARP 2/3", FAM_ARP, SC_TRACK, GR_ARP, {P_ARATE, P_AGATE, P_ASWING, P_APROB}},   /* ARP 1/3 and 2/3 draw the MODE's pattern (ui_curves.c graph_arp) */   /* .. then when: RATE, GATE, SWG, PROB */
     {"ARP 3/3", FAM_ARP, SC_TRACK, GR_NONE, {P_ATGT, 0xFF, 0xFF, 0xFF}, VIS_ATGT},   /* DUELL: ARP TARGET (SPEC 2.3) */
     {"STEP", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},
     {"PARAMETER LOCKS", FAM_SEQ, SC_TRACK, GR_EVENTS, {0xFF, 0xFF, 0xFF, 0xFF}},  /* the locks, events, CHANCE and RATCH as a

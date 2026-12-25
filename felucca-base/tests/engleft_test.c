@@ -139,7 +139,7 @@ static void atg_tie(void)
     check("G07x ARP TARGET + SEQ: the rest after them closes it", t->atg_vel == 0);
 }
 
-/* U06: the places of every MODE from the first step (index 0) over a list of 3, and RANDOM / WALK in range over many steps; the picture (ui_graph.c graph_arp) calls the same arp_index with
+/* U06: the places of every MODE from the first step (index 0) over a list of 3, and RANDOM / WALK in range over many steps; the picture (ui_curves.c graph_arp) calls the same arp_index with
  * step i for its column i, so its first column is the first note the arp plays (it used to start at step 1: the first column showed the second note) */
 static uint32_t one_rnd(void) { return 0x5555u; }
 static void arp_modes(void)

@@ -119,7 +119,7 @@
 #include "menu_items.c"          /* MENU's rows and settings (ui_menu.c, editor_menu.c) */
 #include "icons.c"               /* parameter icons (FELUCCA_ICONS), used by ui_draw.c */
 #include "ui_graph.c"
-#include "twin_graph.c"            /* the TWIN FILTER's graph for the pages : uses ui_graph.c's filter helpers */
+#include "twin_graph.c"            /* the TWIN FILTER's graph for the pages : uses ui_curves.c's filter helpers */
 #include "ui_draw.c"
 #include "ui_menu.c"
 #include "ui_input.c"

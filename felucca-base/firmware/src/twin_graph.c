@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* The TWIN FILTER's graph (cloud job E, for the pages of job H): twin_graph_db(t, which, hz) is the magnitude of filter 1 (which 0), filter 2 (1) or the whole chain (2) at hz, in 1/16 dB, in closed
- * form from the settings alone (the knobs, no modulation; integer only, as ui_graph.c's pictures, whose helpers it uses: this file is included after ui_graph.c). Filter 1: graph_filt's MULTI
+ * form from the settings alone (the knobs, no modulation; integer only, as ui_curves.c's pictures, whose helpers it uses: this file is included after ui_graph.c). Filter 1: graph_filt's MULTI
  * FILTER (MODE, SLOPE, RES at CUT; flat at the open end with MODE LP). Filter 2: LP / BP / HP / NOTCH: an SVF (chain_f2.c f2_svf's damping law, so the resonance stops at Q 4: the softer top; the band-pass is
  * the SVF's plain band output times 1.37), LADDER 1 / |(1 + jx)^4 + k| (x = f / cutoff: the bass thins by 1 / (1 + k)), COMB the teeth of a feedback comb tuned to C3 (moved by
  * TUNE), damped by its loop's one-pole. DRIVE is not drawn. The whole chain: SERIES the two curves added (BLEND above 0 lets the unfiltered input in before filter 2, below 0 filter 1's output in after
