@@ -328,7 +328,7 @@ static void ml_toggle(void)
     ml_heard = 0;
     ui_message("MIDI LEARN ON");
 }
-/* a knob turned parameter id of track t (ui_input.c): picked while learning */
+/* a knob turned parameter id of track t (ui_knob.c): picked while learning */
 static void ml_knob(const track_t *t, uint32_t id)
 {
     if (!ui.ml.on || id >= EXT_P_LEN || id == P_DKSRC)   /* (DUCK's SOURCE is the player's switch: no CC sets it, midi_control.c midi_cc_set) */

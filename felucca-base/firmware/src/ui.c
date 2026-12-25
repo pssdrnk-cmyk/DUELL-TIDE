@@ -202,19 +202,19 @@ static void rp_put(uint32_t f, uint32_t v)
  * ALGORITHM's BOTH is not saved), bits 0-6 part 1's AMOUNT, [15][13] bits 0-6 part 2's
  * AMOUNT (bit 7 free, 0); an AMOUNT as 1 + its percent, 0 = the default (MORPH_AMOUNT_DEF, 15 %: every older setting, and the default
  * state writes nothing). An unknown code (> 101) reads as the default. The ends, seeds and faders are not kept
- * (ui_input.c morph_settings) */
+ * (ui_knob.c morph_settings) */
 #define ui_morph_set (&favorites.factory[15][12])
 /* the MORPH SET page's SMART / ARP / PITCH (morph.c MC_WILD, MC_ARP, MC_PIT: bit 0 WILD = SMART off, bit 1 ARP ON,
  * bit 2 PITCH ON) in [15][8], a byte no engine uses: 0 = SMART, ARP OFF, PITCH OFF (the default: every older setting) */
 #define ui_morph_cfg (favorites.factory[15][8])
 /* the output MODE (core.h DM_*, SPEC 5b.1) in a byte no engine uses, kept with the settings: 0 SPLIT (the
  * default: every older setting), 1 STEREO, 2 LAYER; an unknown code reads as SPLIT and is kept as saved until the mode is
- * changed (ui_input.c mode_settings) */
+ * changed (ui_knob.c mode_settings) */
 #define ui_mode_set (favorites.factory[15][9])
 /* the MODE page's (TIDE: the XFADE and SPLIT rows') KNOB 3..4 (core.h mix_xf, mix_split), two more bytes no engine uses, kept with the settings and in
  * each MULTI: [15][6] XFADE (0..100 %), [15][7] SPLIT (0 = OFF, 1..128 the note + 1, 129 MIDDLE). [15][5] is a SPARE byte,
  * neither read nor written (the settings record keeps its size and layout). 0 in every older setting = XFADE 0, SPLIT OFF (nothing changes);
- * an out-of-range byte reads as 0 / OFF and is kept as saved until the value is changed (ui_input.c mode_settings) */
+ * an out-of-range byte reads as 0 / OFF and is kept as saved until the value is changed (ui_knob.c mode_settings) */
 #define ui_mix_xf (favorites.factory[15][6])
 #define ui_mix_split (favorites.factory[15][7])
 /* MENU > MIDI: the parts' MIDI channels (seq.c midi_pch), kept with the settings in two more bytes no engine uses: [15][0] part 1,
@@ -305,12 +305,12 @@ static struct {
         int8_t dir;              /* +1: it went up (the old digit leaves upward), -1: down */
         uint8_t sig;             /* a card: what its value is of (label, unit, track, engine, palette) */
     } roll[5];
-    struct {                     /* the twist gestures (ui_input.c gesture_det): 0 MORPH ROLL, 1 PATCHES K3, 2 GLO MUTE 1, 3 GLO MUTE 2 */
+    struct {                     /* the twist gestures (ui_knob.c gesture_det): 0 MORPH ROLL, 1 PATCHES K3, 2 GLO MUTE 1, 3 GLO MUTE 2 */
         int8_t acc[TIDE_MG_N];   /* detents turned in this gesture, signed (a reversal starts anew); TIDE hook: 4 + GLIDE's */
         uint8_t fired[TIDE_MG_N];  /* the gesture fired: its further detents do nothing until the knob rests */
         uint32_t t[TIDE_MG_N];   /* fm1_ms of its last detent */
     } mg;
-    uint8_t tap_n;               /* TEMPO's TAP (ui_input.c tempo_tap): the taps counted (at most 4), their fm1_ms times (a rest of 2 s starts anew) */
+    uint8_t tap_n;               /* TEMPO's TAP (ui_knob.c tempo_tap): the taps counted (at most 4), their fm1_ms times (a rest of 2 s starts anew) */
     uint32_t tap_t[4];
     uint8_t mset_seen[3], mset_ok, mset_dirty;   /* 4b: the MORPH settings bytes as last synced (morph_settings) */
     uint32_t mset_t;             /* .. fm1_ms of the last change not saved yet */
@@ -500,7 +500,7 @@ static uint32_t mods_fade_vp(const int16_t *vp)
     return 0;
 }
 /* The module (MODS_*) whose switch in GLO > MODULES is OFF and whose function page pg is: such a page shows only a notice (ui_graph.c graph_off) and every knob of it jumps to MODULES
- * (ui_input.c off_knob); 0 for every other page and while the module is on. ARP: the ARP pages; SEQ: STEP, PARAMETER LOCKS, PATTERNS; SENDS: CHORUS + STEREO in DUEL (else its BASS MONO and WIDTH stay), DELAY 1/2, 2/2, REVERB, SHIMMER,
+ * (ui_knob.c off_knob); 0 for every other page and while the module is on. ARP: the ARP pages; SEQ: STEP, PARAMETER LOCKS, PATTERNS; SENDS: CHORUS + STEREO in DUEL (else its BASS MONO and WIDTH stay), DELAY 1/2, 2/2, REVERB, SHIMMER,
  * the part's SEND FX; PART FX: the part's FX, INSERT, EQ, DUCK pages (the quick layers ARP and SEQ: off_layer, ui_draw.c) */
 static uint32_t off_module(const page_t *pg)
 {
@@ -760,13 +760,13 @@ static int page_visible(uint32_t i)
  *   hot   the knobs (bit k) whose turn lights their column
  *   grid  the layout template ui_screen.c draws it with (0: by the generic rules there)
  *   knob  what the four knobs do (edit_param); 0: the page's own rules in edit_param
- *   reset what OCT- held + a knob does (knob_reset): 0 = nothing; the handlers are in ui_input.c */
+ *   reset what OCT- held + a knob does (knob_reset): 0 = nothing; the handlers are in ui_knob.c */
 typedef struct {
     uint8_t scope, hot, grid;
     void (*knob)(uint32_t slot, int32_t steps);
     int (*reset)(uint32_t k);
 } scope_ops_t;
-static void morph_knob(uint32_t slot, int32_t s);      /* (ui_input.c) */
+static void morph_knob(uint32_t slot, int32_t s);      /* (ui_knob.c) */
 static void mode_knob(uint32_t slot, int32_t s);
 static void test_knob(uint32_t slot, int32_t s);
 static void scale_knob(uint32_t slot, int32_t steps);
@@ -897,7 +897,7 @@ static void step_clear(step_t *st)
 }
 
 /* LEN: a NOTE step's length on the piano roll is the step and the TIE steps after it
- * (inside LEN, no wrap); SEQ > STEP's KNOB 3 on a note sets it (ui_input.c step_edit). Longer: the steps after it
+ * (inside LEN, no wrap); SEQ > STEP's KNOB 3 on a note sets it (ui_knob.c step_edit). Longer: the steps after it
  * become clean TIEs (a REST or an empty step; it stops at the next step holding notes, a REST's kept ones too,
  * which stays, and at LEN);
  * shorter: its last TIEs become RESTs (step_clear). The steps' locks stay. Returns the length it got */
@@ -1501,7 +1501,7 @@ static int param_kept_on(const track_t *t, uint32_t i) { (void)t; return param_k
 static void ds_seq_back(track_t *t);              /* (upreset.c: a patch's lent sequencer pattern back) */
 
 /* What the loads changed (undo.what) and the copy change places, so again = the loads again.
- * SAVE held saves the sound into its place (ui_input.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
+ * SAVE held saves the sound into its place (ui_knob.c patch_save_ask); the undo is OCT- held + a PRESETS turn (ui_input.c load_undo_gate). The sound: engine, preset, its parameters (not param_kept, but the arp and the chord keys where a load set them, UNDO_ARP) and its
  * extension slots (DISTANCE not where the loads left it alone, UNDO_NOFAR); the pattern: the steps and LEN DIV SWING GATE QUANTIZE (not for a lock or a step edit); a saved sound's own SEQ
  * pattern goes and comes with its sound, UNDO_SEQ. The mix (LEVEL PAN MUTE) stays: no load changes it */
 static const uint8_t *up_ldv(uint32_t k, uint8_t *bv);   /* (upreset.c) */

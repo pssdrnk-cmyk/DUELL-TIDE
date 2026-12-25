@@ -1552,7 +1552,7 @@ static void sweep_algo(void)
             }
             continue;
         }
-        if (page_global(&PAGES[i]) || PAGES[i].scope == SC_MODE) {   /* 0.2.24 (owner): a GLOBAL page edits no part: ALGORITHM does nothing there (no part switch, no colour switch); the MODE page counts as global (ui_draw.c screen_global, badge_lit; ui_input.c algo_input; items 128, 138) */
+        if (page_global(&PAGES[i]) || PAGES[i].scope == SC_MODE) {   /* 0.2.24 (owner): a GLOBAL page edits no part: ALGORITHM does nothing there (no part switch, no colour switch); the MODE page counts as global (ui_draw.c screen_global, badge_lit; ui_knob.c algo_input; items 128, 138) */
             turn(EN_ALGO, 1); turn(EN_ALGO, -1); turn(EN_ALGO, 1);
             ok &= song.sel == 0u && !SEL_BOTH && badge_lit() == 3u && ux.glob == 1u;
             SEL_BOTH = 1;

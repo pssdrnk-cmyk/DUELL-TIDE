@@ -473,7 +473,7 @@ static void turn(uint32_t role, int32_t s)
     frame();
     host_ticks += 200000u;                        /* (no knob acceleration between the turns) */
 }
-/* ALGORITHM on a BOTH page (ui_input.c algo_input): PART 1, the middle (BOTH, named by the PLAY MODE row), PART 2. ALGO_TO_P2: the detents from
+/* ALGORITHM on a BOTH page (ui_knob.c algo_input): PART 1, the middle (BOTH, named by the PLAY MODE row), PART 2. ALGO_TO_P2: the detents from
  * the first BOTH position (one right of PART 1) to PART 2, and from PART 2's left neighbour back to PART 1; the names those two BOTH positions show */
 #define ALGO_TO_P2 1
 #define ALGO_BOTH_SAY (PLS_NAME[play_pos()])

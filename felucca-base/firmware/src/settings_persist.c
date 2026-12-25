@@ -15,7 +15,7 @@
  * [15][10]: MENU > ANIM IDLE (ui.c ui_idle: bit 0; 0 = off, ANIM as its bit in MENU's flags says); bits 1..4:
  *   GLO > MODULES' ARP SEQ SENDS PART FX, a set bit = OFF (ui.c mods_*; every value valid, nothing to check); bit 5 MENU > PANEL > PERF LEAVE, set = KEEP (clear = FADE, the default; ui.c perf_keep); bit 6 (builds with KEY SENSE) MENU > PANEL > KEY VELOCITY, set = OFF (clear = ON, the default; ui.c keyvel_on); bit 7 AFTERTOUCH OFF (set = OFF); [15][22] bits 0..2 / 3..5 the KEY VELOCITY / AFTERTOUCH curve type + 1 (0 = NORMAL; ui.c ui_sense_type);
  * [15][12..13]: the MORPH's TARGET (bit 7 of [12]; reserved, kept as stored, never read) and each part's AMOUNT (bits 0-6: 1 + %, 0 = the default, 15 %;
- * ui.c ui_morph_set, ui_input.c morph_settings: read on any change, so an import needs nothing here);
+ * ui.c ui_morph_set, ui_knob.c morph_settings: read on any change, so an import needs nothing here);
  * [15][11]: PATCHES > TYPE (1..CAT_N-1 a category; CAT_N and up: an engine filter of 1.3.0 and older, read as none; ui.c ui_lcat:
  * 0 none = ALL / FAV as favorites.filter says); PATCHES > ENGINE is not here but with TIDE's settings (map_tail, tide_ui.c TS_ENG);
  * [15][14..23]: the bytes of a removed FX layer's key map (16 white keys x 5 bits): not read or written

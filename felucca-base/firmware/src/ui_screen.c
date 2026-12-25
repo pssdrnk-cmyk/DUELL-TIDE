@@ -29,7 +29,7 @@ static void engine_card(uint32_t c)
 }
 /* CONTROLS MOVE LEFT. On a parameter page, the cards a selection hides (card_hidden_vp: UNISON's DETUNE, SPREAD, the delay's MOD RATE in
  * RANDOM / OCT UP, DUCK's cards with SOURCE OFF, an external clock's TEMPO and TAP, ...) leave no hole: the cards that show take K1, K2, .. in the page's order
- * and the columns after them stay empty; K1..K4 address the n-th card that shows (ui_input.c edit_param, knob_reset), the stored ids and their order do not move.
+ * and the columns after them stay empty; K1..K4 address the n-th card that shows (ui_knob.c edit_param, knob_reset), the stored ids and their order do not move.
  * A page with nothing hidden is drawn as ever (its blank slots where they are). Not on the pages with cards of their own (PARAMETER LOCKS, the action pages, the
  * matrix, FM6's operators, the step page) nor in the QUICK layers, whose group cells sit over fixed knobs (ui_layer.c layer_quick).
  * -> n, the page slots K1..Kn show in vis[] */
@@ -502,7 +502,7 @@ static void cols_mods(void)
     uint32_t c;
     static const char *const L[4] = {"ARP", "SEQ", "SENDS", "PART FX"};
     for (c = 0; c < 4u; c++) {
-        const int box = notes_box && c < 2u;             /* (NOTES BOX: both rest, OFF and dim; their switches are kept: ui_input.c mods_knob says where they went) */
+        const int box = notes_box && c < 2u;             /* (NOTES BOX: both rest, OFF and dim; their switches are kept: ui_knob.c mods_knob says where they went) */
         uint32_t rv = box ? 0u : c < 2u ? mods_run_get(c) : ((mods_off >> c) & 1u) ? 0u : 1u;
         cell_seg_n = c < 2u ? 3u : 2u;
         cell_seg_i = (uint8_t)rv;
@@ -1228,7 +1228,7 @@ static void confirm_text(char *a, char *b)          /* a, b hold 32 */
         fmt_int(b, (int32_t)ml_count());
         str_cpy(b + str_len(b), " CC", 4);
         break;
-    case CF_SAVE_OVER: {                                /* SAVE held: the sound as a new one, or over a saved one (ui_input.c patch_save_ask; K1 picks the U place) */
+    case CF_SAVE_OVER: {                                /* SAVE held: the sound as a new one, or over a saved one (ui_knob.c patch_save_ask; K1 picks the U place) */
         char n[2][13], l[6], src[13];
         if (k >= 2u) {                                  /* both parts, each its own place */
             uint32_t i;

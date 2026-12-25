@@ -18,7 +18,7 @@ static void gut_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 }
 static void draw_menu(void);
 static int name_on(void);                              /* NAME (ui_name.c) */
-static int32_t morph_pending(uint32_t g);              /* the twists building up: MORPH's ROLL, GLO's MUTE 1, MUTE 2 (ui_input.c, 4b) */
+static int32_t morph_pending(uint32_t g);              /* the twists building up: MORPH's ROLL, GLO's MUTE 1, MUTE 2 (ui_knob.c, 4b) */
 static void name_draw(void);
 static int guide_seen(void);                          /* the first-start GUIDE (ui_guide.c, included with ui_layer.c) */
 static void guide_open(uint32_t from_menu);
@@ -236,7 +236,7 @@ static int32_t roll_text(uint32_t k, int32_t x, int32_t y, const char *s, uint16
 /* DUELL 1.1 OCTAVE page (PAGES_V1_octave.png, approved): after OCT - or OCT + moved the octave (ui_input.c oct_rel) a full page shows it for 1.5 s: the big figure and the seven positions */
 static uint32_t oct_show_t0;                           /* fm1_ms of the last octave change (0: none yet) */
 static uint32_t oct_press_t0;                          /* fm1_ms when OCT - or OCT + went down on a normal page (ui_input.c oct_rel) */
-static uint8_t oct_pend, oct_mod;                      /* (ui_input.c: a button is down / OCT - was used as a modifier) */
+static uint8_t oct_pend, oct_mod;                      /* (ui_knob.c: a button is down / OCT - was used as a modifier) */
 static int oct_show_on(void)
 {
     return oct_show_t0 && (uint32_t)(fm1_ms - oct_show_t0) < 1500u && !ui.menu && !ui.guide && !ui.uboot && !ui.confirm && !name_on() && !seq_counting();
@@ -427,7 +427,7 @@ static uint32_t badge_lit(void)
     const page_t *pg = cur_page();
     if (ui.layer)                                       /* a quick layer: the selected part alone, as it edits one part (also over a BOTH page); */
         return ui.layer == LAYER_GLO ? (1u << NSHOWN) - 1u : lit;   /* GLO's cards are per part: both (QUICK SCALE, whose three were global, is removed: change list A.7) */
-    if (page_global(pg) || TIDE_MODE_PG(pg))   /* (a GLOBAL page: the SCALE page's, GLO's; the MODE page counts as global as in screen_global and ui_input.c algo_input, one rule. A global screen draws no capsules, so nothing on the screen changes) */
+    if (page_global(pg) || TIDE_MODE_PG(pg))   /* (a GLOBAL page: the SCALE page's, GLO's; the MODE page counts as global as in screen_global and ui_knob.c algo_input, one rule. A global screen draws no capsules, so nothing on the screen changes) */
         return (1u << NSHOWN) - 1u;
     if (song.both && HOME_BOTH_PAGE(pg))                /* the part selection on BOTH lights both capsules on the HOME pages (and PERFORM); every other page shows and edits song.sel alone, as before */
         lit = (1u << NSHOWN) - 1u;
@@ -748,7 +748,7 @@ static void draw_frame(void)
 static uint32_t card_mot_mask[(P_COUNT + 31u) / 32u];
 static uint8_t card_mot_next, card_mot;
 /* An INAPPLICABLE card a control that does nothing for the current
- * selection is NOT DRAWN: no card, and its knob does nothing and says nothing (ui_input.c: card_hidden_vp). On a parameter page the cards that
+ * selection is NOT DRAWN: no card, and its knob does nothing and says nothing (ui_knob.c: card_hidden_vp). On a parameter page the cards that
  * show then close the gap (CONTROLS MOVE LEFT, below: K1..Kn address the n-th card shown; the QUICK layers keep fixed knobs). ONE mechanism: draw_column_hide(c) (below draw_column); the
  * predicate for a parameter's card is card_hidden_vp (below). */
 static uint8_t card_hide_next;
@@ -1827,7 +1827,7 @@ static int32_t twin_card(const track_t *t, const int16_t *vp, const param_desc_t
     }
     return -2;
 }
-/* the card of the parameter at vp does not apply for the current selection (ui_draw.c draws nothing, ui_input.c: the knob does nothing). Only what a
+/* the card of the parameter at vp does not apply for the current selection (ui_draw.c draws nothing, ui_knob.c: the knob does nothing). Only what a
  * selection makes impossible; a value of 0 is not a reason. MODULES OFF (the module's cards), DUEL (PAN, SPREAD of the voice and the delay's
  * SPREAD), the delay mode (params.c dly_mode_why: DIGI hides SPREAD, RAND and OCT+ hide MRATE; PING-PONG hides nothing), an external MIDI clock
  * (TEMPO), a synced LFO's RATE, INSERT A B C MIX with the INSERT OFF, the ADSR of an engine with its own envelopes (FM6) */

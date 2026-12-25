@@ -1429,7 +1429,7 @@ static __attribute__((noinline)) void eq_rest(track_t *t)
  * the live variables (the mode's dip, PERFORM's knobs and effects): nothing writes them between the parts and those stages.
  *   dm_split          the mix runs SPLIT    snd_st  MODULES SENDS state    mods_off  MODULES switches    sp_tap  SPACE's tap
  *   pf_mute, mute_tg  PERFORM: the parts whose mute is on and the mute's goal gain Q15 (0 held, 32768 free)
- *   (PERFORM's SELECT = BALANCE moves the parts' MIXER LEVELs, P_LEVEL, ui_input.c perf_balance)
+ *   (PERFORM's SELECT = BALANCE moves the parts' MIXER LEVELs, P_LEVEL, ui_knob.c perf_balance)
  *   (the voice budget, voice.c voices_busy / voice_room, is not in it: only the event stage uses it, live, a note-on changes it inside the block; counting it
  *   every block costs 10 host instructions a sample for a value no part stage reads) */
 typedef struct {

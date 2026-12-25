@@ -60,7 +60,7 @@ static int card_is(uint32_t c, const char *label, const char *val)   /* the card
     snprintf(want, sizeof want, "%s|%s", label, val);
     return card_match(c, want);
 }
-static int bal(int32_t base, int32_t pos, int k) { return perf_bal_level(base, pos, k == 0 ? pos > 0 : pos < 0); }   /* LEVEL k after BALANCE at detent pos (ui_input.c perf_balance) */
+static int bal(int32_t base, int32_t pos, int k) { return perf_bal_level(base, pos, k == 0 ? pos > 0 : pos < 0); }   /* LEVEL k after BALANCE at detent pos (ui_knob.c perf_balance) */
 static const char *title_now(void) { return cur_page()->title; }
 static int under_is(const char *t) { return str_eq(PAGES[ui.page].title, t); }
 static void perform_on(void) { hold(B_FX); frame(); }

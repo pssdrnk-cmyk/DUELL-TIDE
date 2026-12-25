@@ -271,7 +271,7 @@ static void fm6_env_look(uint32_t tr, int mode)
     }
     fm6_dok |= (uint8_t)(1u << tr);
 }
-/* a card is one of part t's four AMP ENV knobs on FM6: 0..3 (ATTACK .. RELEASE), else -1 (the reset puts such a knob on the number the patch gives, ui_input.c reset_desc) */
+/* a card is one of part t's four AMP ENV knobs on FM6: 0..3 (ATTACK .. RELEASE), else -1 (the reset puts such a knob on the number the patch gives, ui_knob.c reset_desc) */
 static int32_t fm6_env_knob(const track_t *t, const int16_t *vp)
 {
     if (t->eng_req != ENGI_FM6 || vp < &t->p[P_ATK] || vp > &t->p[P_REL])

@@ -1693,7 +1693,7 @@ static uint32_t slot_next(const track_t *t, uint32_t skip)
 static uint32_t slot_home(const track_t *t) { return slot_next(t, UP_SLOTS); }
 static uint32_t slot_both(uint32_t pi) { return slot_next(&trk[pi % NSHOWN], pi ? slot_home(&trk[0]) : UP_SLOTS); }   /* SAVE with BOTH: part 2's is not the one part 1 takes */
 
-/* ---- SAVE (hold SAVE, ui_input.c patch_save_ask) ---- */
+/* ---- SAVE (hold SAVE, ui_knob.c patch_save_ask) ---- */
 _Static_assert(UP_MB_N == MB_N, "morph.c MB_N");
 static void up_adopt(uint32_t pi, uint32_t k)    /* part pi's sound was written to slot k: it is that slot's now (the next save offers the same slot) */
 {

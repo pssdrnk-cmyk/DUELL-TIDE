@@ -500,7 +500,7 @@ static void wl_step(uint32_t k, int32_t a)
 }
 /* A part's tag, shared by the MORPH page and AUTO TIDE: its number at the knob-1 dot's x, centred on row y. The selected part (hot) in full colour, its number in a filled pill
  * (the cue that works on MONO and GREY too); the other plain and dimmed (its colour mixed 40 % into the background; MONO: its grey). ui_part_col is that colour, ui_part_hot says which:
- * the selected part, or both with the part selection on BOTH (ui_input.c part_select) */
+ * the selected part, or both with the part selection on BOTH (ui_knob.c part_select) */
 static int ui_part_hot(uint32_t k) { return song.both || k == song.sel; }
 static uint16_t ui_part_col(uint32_t k, int hot)
 {

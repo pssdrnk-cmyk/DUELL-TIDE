@@ -449,7 +449,7 @@ typedef struct {                 /* per-voice control-rate modulation, computed 
  * ui_mode_set; a learned MIDI CC, MODE has no shipped number): append-only.
  * duell_mode_req: what the UI (MODE page; TIDE: the MODE row of TIDE SETTINGS; the settings) or a learned MODE CC asks for; duell_mode: the mode the notes are routed by (the
  * audio ISR takes the request at a block start: seq.c mode_apply, every note let go); the mix follows it through a ~50 ms
- * dip (fx.c dm_step). The product's default is SPLIT: the settings byte 0 (ui_input.c mode_settings) and every power-on
+ * dip (fx.c dm_step). The product's default is SPLIT: the settings byte 0 (ui_knob.c mode_settings) and every power-on
  * (ui_power_on / the boot path). The bare DSP (hostsim, regress, the goldens) starts in STEREO, Felucca's mix bit for bit */
 enum { DM_SPLIT, DM_STEREO, DM_LAYER, DM_N };
 static volatile uint8_t duell_mode_req = DM_STEREO;
@@ -457,7 +457,7 @@ static uint8_t duell_mode = DM_STEREO;
 /* the morph's flag (rule 3b): PAN and SPREAD morph only while they are heard, in STEREO and LAYER (not in SPLIT) */
 #define duell_stereo (duell_mode != DM_SPLIT)
 /* the MODE page's other two (KNOB 3..4; TIDE: the XFADE and SPLIT rows of TIDE SETTINGS), kept with the settings ([15][6..7], ui.c) and in each MULTI; XFADE and SPLIT have no shipped CC number (MIDI_MAP_DEFAULTS.csv: typed lines only).
- * (PERFORM's SELECT = BALANCE moves the two MIXER LEVELs, ui_input.c perf_balance);
+ * (PERFORM's SELECT = BALANCE moves the two MIXER LEVELs, ui_knob.c perf_balance);
  * mix_xf: XFADE 0..100 % (0 = off; LAYER only: a note's velocity shares its level between the parts, seq.c xf_gain);
  * mix_split: SPLIT 0 = OFF, 1..128 the note + 1, SPLIT_MIDDLE the middle of the keys as played (seq.c split_note: the 14th of the 27 keys starts part 2, it moves with
  * OCT- / OCT+); LAYER: below it part 1 plays alone, at or above it part 2 (STEREO and DUEL too with the part selection on BOTH, the keys only) */
@@ -918,7 +918,7 @@ static inline int32_t chord_mode(const track_t *t) { return notes_box ? 0 : t->p
  * record that holds a scale is read and discarded). Kept with the settings,
  * favorites.factory[15][3] (bit 7 the format flag, bit 6 PLAY, bits 0-3 the scale) and [4] (the root): ui.c ui_scale_set / scale_sync;
  * a zero byte (a new unit, any older blob) is CHROMATIC, C, SNAP. EVERY consumer reads scale_of / root_of (or scale_mask, note_snap:
- * seq.c); the UI edits scale_g / root_g / offscale_g only (ui_input.c scale_knob, the SCL quick layer). A note already sounding keeps
+ * seq.c); the UI edits scale_g / root_g / offscale_g only (ui_knob.c scale_knob, the SCL quick layer). A note already sounding keeps
  * its pitch (every source remembers the notes it started) */
 enum { OS_SNAP, OS_PLAY, OS_N };
 static volatile int16_t scale_g, root_g;               /* the global SCALE (0 = CHROMATIC) and ROOT (0 = C) */

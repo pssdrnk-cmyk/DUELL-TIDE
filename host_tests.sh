@@ -426,11 +426,11 @@ for t in $want; do case $t in
                if $OUT/perflevel_mut > $OUT/last.log 2>&1; then echo "   PASS ($(tail -1 $OUT/last.log))"; else echo "   FAIL (the rule fails unmutated)"; grep ' FAIL$' $OUT/last.log | head; fail=1; fi
              elif $OUT/perflevel_mut > $OUT/last.log 2>&1; then echo "   FAIL (the mutation was NOT detected)"; fail=1; else echo "   PASS (detected: $(grep -c ' FAIL$' $OUT/last.log) checks failed)"; fi
            }
-           plm "control: the rule unmutated" firmware/src/ui_input.c ''
-           plm "a boost allowed (the part that goes up raised toward the table's top, +7.5 dB, not 0 dB)" firmware/src/ui_input.c 's/g0 = (int32_t)LEVEL_Q12\[PERF_BAL_HOME\];/g0 = (int32_t)LEVEL_Q12[127];/'
-           plm "the direction swapped (right toward part 1)" firmware/src/ui_input.c 's/pos = perf_bal_pos - s;/pos = perf_bal_pos + s;/'
-           plm "the total not kept (the part that goes up never raised)" firmware/src/ui_input.c 's/^    if (up)$/    if (0 \&\& up)/'
-           plm "a memory of its own (the MIXER's writes between the steps ignored)" firmware/src/ui_input.c 's/if (perf_bal_pos != 0 && (trk\[0\]/if (0 \&\& perf_bal_pos != 0 \&\& (trk[0]/' ;;
+           plm "control: the rule unmutated" firmware/src/ui_knob.c ''
+           plm "a boost allowed (the part that goes up raised toward the table's top, +7.5 dB, not 0 dB)" firmware/src/ui_knob.c 's/g0 = (int32_t)LEVEL_Q12\[PERF_BAL_HOME\];/g0 = (int32_t)LEVEL_Q12[127];/'
+           plm "the direction swapped (right toward part 1)" firmware/src/ui_knob.c 's/pos = perf_bal_pos - s;/pos = perf_bal_pos + s;/'
+           plm "the total not kept (the part that goes up never raised)" firmware/src/ui_knob.c 's/^    if (up)$/    if (0 \&\& up)/'
+           plm "a memory of its own (the MIXER's writes between the steps ignored)" firmware/src/ui_knob.c 's/if (perf_bal_pos != 0 && (trk\[0\]/if (0 \&\& perf_bal_pos != 0 \&\& (trk[0]/' ;;
   mode)    $CC "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/mode_test tests/mode_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run mode $OUT/mode_test ;;
   hang)    $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/hang_test tests/hang_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run hang $OUT/hang_test ;;
   atgt)    $CC -o $OUT/atgt_test tests/atgt_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run atgt $OUT/atgt_test ;;
@@ -830,7 +830,7 @@ static __attribute__((noinline)) void mod_voice(track_t *t, voice_t *v, vmod_t *
            grep "^pages: " "$OUT/last.log"
            [ $pg = 0 ] && echo "   PASS" || fail=1 ;;
   scope2)  $CC -O1 "-DFELUCCA_VERSION=\"$FV\"" -o $OUT/editor_scope2_test tests/editor_scope2_test.c -lm || { echo "== compile"; echo "   FAIL (does not compile)"; fail=1; false; } && run scope2 $OUT/editor_scope2_test ;;   # cloud job I: the editor protocol's scope 2 (the extension slots: GET, SET, DESC, CHANGED, TRACK_PARAM's scope byte; web/EDITOR_PROTOCOL.md)
-  # ---- cloud job G: EDITABLE B (docs/design/EDITABLE_B_DESIGN.md; morph.c morph_b_*, ui_input.c edit_param, ui_draw.c head_ab, PROJ_REV 7). The behaviour is tested in morph (the engine: marks, UNDO / ROLL orders, save re-make, the stored seeds' hash of
+  # ---- cloud job G: EDITABLE B (docs/design/EDITABLE_B_DESIGN.md; morph.c morph_b_*, ui_knob.c edit_param, ui_draw.c head_ab, PROJ_REV 7). The behaviour is tested in morph (the engine: marks, UNDO / ROLL orders, save re-make, the stored seeds' hash of
   # cloud/base3-wave3), morphui (the knob at 127, the letter, B FULL, SAME ON A AND B, B: NOT RECORDED, a patch round trip, the undo of loads), midictl and editor (a CC, a learned CC and an editor write at 127 go to A), multi, persist (power cycle),
   # project, uitest (the letter's room). This block: the three safety rules broken in a copy of the firmware, one run each; each must FAIL a test
   editb)   echo "== editb"; eb=0

@@ -82,7 +82,7 @@ static int check(const char *what, int ok)
     return ok ? 0 : 1;
 }
 
-/* T0227: the unit's save timer (ui_input.c morph_settings: ui.mset_dirty saved ~2 s after the last change), as the main loop runs it */
+/* T0227: the unit's save timer (ui_knob.c morph_settings: ui.mset_dirty saved ~2 s after the last change), as the main loop runs it */
 static void rest(void)
 {
     fm1_ms += 2100u;
@@ -627,7 +627,7 @@ int main(void)
         bad += check("the retired font weight is refused without a write", ed_ui_set(bold, sizeof bold) == 2);
     }
     {   /* MENU_SET (editor_menu.c): the same settings record, the same deferral, retry and idempotence. T0227 (flicker fix): as the unit's own knob, a two-value
-         * switch is saved at once, a setting of more values once it has rested ~2 s (ui.mset_dirty; ui_input.c morph_settings' timer, emulated here by rest()) */
+         * switch is saved at once, a setting of more values once it has rested ~2 s (ui.mset_dirty; ui_knob.c morph_settings' timer, emulated here by rest()) */
         const uint8_t leds_off[] = {4, 0, 64}, accel_on[] = {6, 1, 64}, hold_06[] = {5, 3, 64};
         persist_t q;
         uint32_t k;

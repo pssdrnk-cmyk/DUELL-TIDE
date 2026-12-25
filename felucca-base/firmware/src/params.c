@@ -52,7 +52,7 @@ static const param_desc_t ESYNC_DESC[6] = {   /* ATK DEC REL with ENV SYNC on: t
 };
 /* FM6's AMP ENV knobs: ATTACK DECAY SUSTAIN RELEASE show the DX7 numbers 0..99 of the loudest carrier operator (eng_fm6.c); the same range 0..127 and the
  * same direction as on every engine (a higher number is longer). Not times: no milliseconds, no ENV SYNC note values. The default is only for the descriptor: a reset puts the knob on the
- * number the patch gives (ui_input.c reset_desc) */
+ * number the patch gives (ui_knob.c reset_desc) */
 static const param_desc_t FM6_ENV_DESC[4] = {
     {"ATK", F_N99, 0, 0, 127, 10, 0},
     {"DEC", F_N99, 0, 0, 127, 70, 0},
@@ -291,7 +291,7 @@ static const param_desc_t TWD_CUTOFF = {"CUTOFF", F_FILT, 0, 0, UF_STEPS, UF_STE
 static const param_desc_t TWD_TUNE = {"TUNE", F_SEMI, 0, -24, 24, 0, 0};
 static const param_desc_t TWD_RES = {"RES", F_PCT, 0, 0, 127, 0, 0};
 static const param_desc_t TWD_FDBK = {"FDBK", F_BIPCT, 0, -64, 63, 0, 0};
-static const param_desc_t SCALE_D = PE("SCALE", N_SCALE, 0);     /* the instrument's SCALE and ROOT (core.h scale_g, root_g: the SCALE page, ui_input.c scale_knob): not parameters of a part, so no P_ id (25 and 26 are the TWIN FILTER's now) */
+static const param_desc_t SCALE_D = PE("SCALE", N_SCALE, 0);     /* the instrument's SCALE and ROOT (core.h scale_g, root_g: the SCALE page, ui_knob.c scale_knob): not parameters of a part, so no P_ id (25 and 26 are the TWIN FILTER's now) */
 static const param_desc_t ROOT_D = PD("ROOT", F_NOTE, 0, 11, 0);
 static const param_desc_t XFREE_D = PFREE;
 static const param_desc_t WV_SPEC_D = PE("SPECT", N_WV_SPEC, 0);   /* WAVE EDIT 2 K4: SPECTRAL as its list */
@@ -431,10 +431,10 @@ static const char *dly_mode_full(void)
     return N_DMODE_FULL[m >= DMD_N ? (uint32_t)DMD_DIGITAL : m];
 }
 
-/* A switch of MODE (the card's turn, its reset, ui_input.c). Into RANDOM / OCT UP with CHANCE (G_DMDEP) at 0: CHANCE starts at DMD_CHANCE_DEF and
+/* A switch of MODE (the card's turn, its reset, ui_knob.c). Into RANDOM / OCT UP with CHANCE (G_DMDEP) at 0: CHANCE starts at DMD_CHANCE_DEF and
  * dmd_auto remembers that the unit set it (returns 1: the caller says it). Back to DIGITAL / PING-PONG with that value untouched: the DEPTH of the delay's modulation goes back to
  * 0, so the delay sounds as it did before the visit (the same stored value is both). A DEPTH that is not 0 is left as it is (it becomes the CHANCE, or stays the
- * modulation). Any turn of that card clears dmd_auto (ui_input.c). Not stored: after a restart the value stays as it is */
+ * modulation). Any turn of that card clears dmd_auto (ui_knob.c). Not stored: after a restart the value stays as it is */
 static uint8_t dmd_auto;
 static uint32_t dly_mode_changed(int32_t was)
 {
@@ -898,13 +898,13 @@ static void param_shown(const param_desc_t *d, int32_t v, char *val, const char 
 enum { FAM_HOME, FAM_ENV, FAM_LFO, FAM_FX, FAM_SCL, FAM_EDIT, FAM_GLO, FAM_SAVE, FAM_ARP, FAM_SEQ, FAM_TRK,
        FAM_COUNT };
 enum { SC_TRACK, SC_GLOBAL, SC_ENGINE, SC_STEP, SC_TRK,   /* SC_TRK: unused (no page has it) */
-       SC_MORPH,         /* DUELL 4b: HOME's MORPH pages: no parameter, the morph's controls (ui_input.c morph_knob) */
-       SC_MODE,          /* DUELL step 5: HOME's MODE page: the output MODE, no parameter (ui_input.c mode_knob) */
-       SC_TEST,          /* GLO's TEST page (CPU test): no parameter, ui_input.c test_knob */
+       SC_MORPH,         /* DUELL 4b: HOME's MORPH pages: no parameter, the morph's controls (ui_knob.c morph_knob) */
+       SC_MODE,          /* DUELL step 5: HOME's MODE page: the output MODE, no parameter (ui_knob.c mode_knob) */
+       SC_TEST,          /* GLO's TEST page (CPU test): no parameter, ui_knob.c test_knob */
        SC_SCALE,         /* DUELL: the SCL button's first page, GLOBAL (core.h scale_g, root_g, offscale_g): K1 SCALE, K2 ROOT, K3 OFF-SCALE; no parameter id
-                          * (ui_input.c scale_knob); page_global() below: the header lights both parts */
+                          * (ui_knob.c scale_knob); page_global() below: the header lights both parts */
        SC_PERF,          /* the PERFORM mode's page (PERF_PAGE below; ui_perform.c perf_knob): no parameter id */
-       SC_MODS,          /* GLO's MODULES page (core.h MODS_*: four device switches, ui.c mods_put; ui_input.c mods_knob): no parameter id */
+       SC_MODS,          /* GLO's MODULES page (core.h MODS_*: four device switches, ui.c mods_put; ui_knob.c mods_knob): no parameter id */
        SC_FXSUM,
        SC_GMIX 
        , SC_TIDE         /* TIDE hook (H10): HOME's TIDE and TIDE LIST (tide_ui.c): no parameter id */
@@ -918,7 +918,7 @@ enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_
        GR_MODE,                   /* DUELL step 5: HOME's MODE (SPLIT / STEREO / LAYER, SPEC 5b.1) */
        GR_GLO,                    /* GLO's MIXER (MUTE 1, MUTE 2, the parts' LEVELs and the level meters). MIDI, MIDI LEARN and the sidechain's channels and notes are rows of the MENU (menu_items.c, tab MIDI) */
        GR_TEST,                      /* GLO's TEST page (the CPU test: multi, engines, patches, CPU load; ui_menu.c graph_test) */
-       GR_TEMPO,                     /* GLO's TEMPO page (KNOB 1 TEMPO, 2 TAP, 3 SWG, 4 CLK: ui_input.c tempo_tap) */
+       GR_TEMPO,                     /* GLO's TEMPO page (KNOB 1 TEMPO, 2 TAP, 3 SWG, 4 CLK: ui_knob.c tempo_tap) */
        GR_PERF,                      /* PERFORM's key map (ui_perform.c graph_perf) */
        GR_MODS,                      /* GLO's MODULES (ARP SEQ SENDS PART FX ON / OFF; ui_graph.c graph_mods: a line each) */
        GR_FXSUM,
@@ -945,7 +945,7 @@ enum { VIS_ALWAYS, VIS_SHIM,        /* SHIMMER: the reverb TYPE is SHIM */
        VIS_FM6,                     /* FM6's operator pages */
        VIS_M5 };                    /* MATRIX 5-8: slots 1..4 are all in use */
 
-#define TEMPO_TAP_SLOT 2u        /* TEMPO's TAP card: the knob that is no parameter (ui_input.c edit_param, tempo_tap; ui_screen.c) */
+#define TEMPO_TAP_SLOT 2u        /* TEMPO's TAP card: the knob that is no parameter (ui_knob.c edit_param, tempo_tap; ui_screen.c) */
 
 /* The title of the page that holds the chorus and the master's two stereo stages (header, tests, help) */
 #define CHORUS_PAGE_TITLE "CHORUS + STEREO"   /* K1 RATE, K2 DEPTH, K3 BASS MONO, K4 WIDTH: this exact title */
@@ -1012,7 +1012,7 @@ static const page_t PAGES[] = {
      * then the GLOBAL effects: CHORUS + STEREO (RATE, DEPTH, BASS MONO, WIDTH), DELAY 1/2, DELAY 2/2, TAILS, REVERB, SHIMMER (only while the reverb TYPE is SHIM), COMPRESSOR;
      * then MODULES. The MIDI settings are rows of the MENU (tab MIDI: menu_items.c); the ducker's channel and note also show on DUCK 1/2 while the part's SOURCE is MIDI.
      * MIXER (graph GR_GLO) is GLO's first page; HOME has no MIXER page */
-    {"MIXER", FAM_GLO, SC_GMIX, GR_GLO, {0xFF, 0xFF, 0xFF, 0xFF}},   /* the MIXER is GLO's FIRST page: K1 LEVEL 1, K2 LEVEL 2, K3 PAN 1, K4 PAN 2 (item 117; no parameter ids here, the order lives in ui_layer.c glo_knob, glo_cards and ui_input.c reset_desc: part = knob & 1, LEVEL for K1 K2, PAN for K3 K4), the parts' MUTE cells and the
+    {"MIXER", FAM_GLO, SC_GMIX, GR_GLO, {0xFF, 0xFF, 0xFF, 0xFF}},   /* the MIXER is GLO's FIRST page: K1 LEVEL 1, K2 LEVEL 2, K3 PAN 1, K4 PAN 2 (item 117; no parameter ids here, the order lives in ui_layer.c glo_knob, glo_cards and ui_knob.c reset_desc: part = knob & 1, LEVEL for K1 K2, PAN for K3 K4), the parts' MUTE cells and the
                                                                              * level meters (ui_layer.c layer_glo, drawn by draw_layer like the hold-GLO QUICK layer, the same layout); the mutes stay on OCT- / OCT+ with GLO held */
     {"TEMPO", FAM_GLO, SC_GLOBAL, GR_TEMPO, {G_CLOCK, G_BPM, 0xFF, G_SWING}},   /* K1 CLK (the source decides whether the tempo is live), K2 TEMPO, K3 TAP (TEMPO_TAP_SLOT), K4 SWG */
     {CHORUS_PAGE_TITLE, FAM_GLO, SC_GLOBAL, GR_NONE, {G_CRATE, G_CDEPTH, G_BM, G_WD}},   /* the chorus (a send effect: MODULES' SENDS) and the master's two stereo stages: K3 BASS MONO (where the low end goes mono), K4 WIDTH
@@ -1044,9 +1044,9 @@ static const page_t PAGES[] = {
                                                                              * list, PLAY and CLEAR (ui_events.c) */
     /* HOME's pages, in this order, a tap of HOME (or a SELECT detent) each, then
      * the round again (ui.c home_tap, page_select). DUELL 3.5 (SPEC 3.5): MORPH is the main page (KNOB 1 the fader A..B, 2
-     * ROLL A / B, 3 nothing, 4 AMOUNT: a twist past a detent, ui_input.c morph_knob), then MORPH SET (KNOB 1
+     * ROLL A / B, 3 nothing, 4 AMOUNT: a twist past a detent, ui_knob.c morph_knob), then MORPH SET (KNOB 1
      * SMART, 2 ARP, 3 PITCH, 4 empty: TARGET is ALGORITHM's BOTH), the output MODE (SPEC 5b.1: KNOB 1 SPLIT / STEREO / LAYER; core.h duell_mode, kept with
-     * the settings: ui_input.c mode_knob, mode_settings), the MIXER (MUTE PAN SPACE LEVEL: the mixer level). No P_* id: the morph is not a
+     * the settings: ui_knob.c mode_knob, mode_settings), the MIXER (MUTE PAN SPACE LEVEL: the mixer level). No P_* id: the morph is not a
      * parameter */
     {"MORPH", FAM_TRK, SC_MORPH, GR_MORPH, {0xFF, 0xFF, 0xFF, 0xFF}},
     {"AUTO TIDE", FAM_TRK, SC_TIDE, GR_TIDE, {0xFF, 0xFF, 0xFF, 0xFF}},      /* (AUTO TIDE 2nd, TIDE SETTINGS 3rd in HOME's round) */
@@ -1060,7 +1060,7 @@ static const page_t PAGES[] = {
 #define NPAGES (sizeof(PAGES) / sizeof(PAGES[0]))
 /* The CPU TEST screen: on no button and in no family's round (not in PAGES: the GLO group is MIXER, TEMPO, CHORUS + STEREO, DELAY 1/2, 2/2, TAILS, REVERB, SHIMMER, COMPRESSOR, MODULES).
  * MENU > SYSTEM > TEST (ui.menu 3, ui_menu.c) shows it by making this the current page (ui.c page_over) while it draws and takes the knobs: the multi, each
- * part's engine and patch, the CPU meter; K1 MORPH, K2 ROLL, K3 LOAD MULTI, K4 RESET (ui_input.c test_knob) */
+ * part's engine and patch, the CPU meter; K1 MORPH, K2 ROLL, K3 LOAD MULTI, K4 RESET (ui_knob.c test_knob) */
 #if DUELL_TEST_MODE                                      /* developer builds only (DUELL_TEST_MODE); SC_TEST / GR_TEST stay in the enums so no id moves */
 static const page_t TEST_PAGE = {"TEST", FAM_GLO, SC_TEST, GR_TEST, {0xFF, 0xFF, 0xFF, 0xFF}};
 #endif

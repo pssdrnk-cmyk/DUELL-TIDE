@@ -74,13 +74,13 @@
  * ramps over ~50 ms: continuous values glide, a changed choice / route dips its end's weight to 0 and back
  * (the other end's value in the middle: two values at a time, continuous). One ramp per part: an action while one runs
  * completes it at once (a roll of the other end). The parts are the part selection's: PART 1, PART 2 or BOTH (one fader, each part its own independent ends, the same AMOUNT).
- * TIDE: song.both, the one selection (ui_input.c part_select), no target state of the morph's own; the stored TARGET bytes (settings, multi, this block) carry BOTH and a load
+ * TIDE: song.both, the one selection (ui_knob.c part_select), no target state of the morph's own; the stored TARGET bytes (settings, multi, this block) carry BOTH and a load
  * restores it. Plain DUELL: morph.target, ALGORITHM's position on the MORPH page and in PERFORM, RAM only (the stored bytes are written and never read). Seeds: 1..65535, shown; morph_roll_seed with the
  * same Original, AMOUNT and seed gives the same end. The per-part seed is the shown one hashed with the part.
  *
  * v2 (SPEC 3.5): a sound load (morph_rebase_part) puts the fader at A and rolls End B (fresh, at the AMOUNT, or the B saved with
  * the patch: morph_ld, MB_N bytes = seed, AMOUNT, MC_* bits, which morph_roll_cfg regenerates exactly). Settings (morph.cfg,
- * ui_input.c morph_settings): SMART off = WILD (MC_WILD: the tags lose every exclusion, cap and fade, MK_STEP flips at the
+ * ui_knob.c morph_settings): SMART off = WILD (MC_WILD: the tags lose every exclusion, cap and fade, MK_STEP flips at the
  * middle of the fader, morph_rules is skipped; MF_NEVER items, the engine and the globals stay out), ARP (MF_ARP items: the
  * arp's mode / rate / octaves / gate, never its on / off), PITCH (MF_PIT and MF_ZERO items: out unless PITCH is on; on, WILD flips / rolls them, SMART draws them and sets no whole-number pitch value, no zero-lift, no ED_PIT / LD_PIT / L2PIT: MF_SW). The
  * roll reads them through mrc (morph_cfg_tag, fm_tag); every end remembers the bits and AMOUNT it was rolled with.
@@ -440,7 +440,7 @@ static struct {
     uint16_t seed;                                       /* the last roll's (shown) */
     uint32_t gen;                                        /* the seed generator */
 } morph;
-/* the part selection's BOTH: TIDE song.both, the one selection PART 1 / PART 2 / BOTH (ui_input.c part_select); plain DUELL morph.target, ALGORITHM's position.
+/* the part selection's BOTH: TIDE song.both, the one selection PART 1 / PART 2 / BOTH (ui_knob.c part_select); plain DUELL morph.target, ALGORITHM's position.
  * SEL_BOTH is the stored value, PART_BOTH() whether it is on */
 #define SEL_BOTH song.both
 #define PART_BOTH() (song.both)
@@ -1008,12 +1008,12 @@ static void h1_take(uint32_t pi)
     MORPH_UNLOCK();
 }
 #else
-/* the loaded sound's FILTER, RESONANCE and ECHO (HOME's MORPH page K2..K4, ui_input.c H1_PG: OCT- + the knob puts its value back; every parameter the genre macros move), taken when a sound is
+/* the loaded sound's FILTER, RESONANCE and ECHO (HOME's MORPH page K2..K4, ui_knob.c H1_PG: OCT- + the knob puts its value back; every parameter the genre macros move), taken when a sound is
  * loaded (morph_rebase), at a part's first use and when morph_ready finds another sound; not by a rebase of the same sound (HOME, KEEP: the edits stay the player's).
  * In the pool (main loop; .bss is the tighter) */
 static int16_t h1_orig[NSHOWN][KN_NP] __attribute__((section(".pool")));   /* (every parameter a genre macro can move, per part; the globals too, below) */
 static int16_t h1_gorig[KN_NID - KN_NP] __attribute__((section(".pool")));
-/* b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro (ui_input.c morph_knob, ui_screen.c morph_row); its loaded value for OCT- + K4 */
+/* b21: on a WAVE part K4 is WARP AMOUNT (P_E2) instead of the set's third macro (ui_knob.c morph_knob, ui_screen.c morph_row); its loaded value for OCT- + K4 */
 static int h1_wrp(const track_t *t) { return t->eng_req == ENGI_WAVE; }
 static int16_t h1_worig[NSHOWN] __attribute__((section(".pool")));
 static void h1_take(uint32_t pi)
@@ -1804,11 +1804,11 @@ static void morph_set_cfg(uint32_t bit, uint32_t on)      /* v2: SMART (on = bit
 }
 
 /* ------------------------------------------------- the page, MIDI, the matrix (4b) --- */
-/* The MORPH page (ui_input.c morph_knob), MIDI (midi_control.c midi_morph) and the matrix's MORPH source act through
+/* The MORPH page (ui_knob.c morph_knob), MIDI (midi_control.c midi_morph) and the matrix's MORPH source act through
  * these (the matrix reads the fader as t->mf, set by morph_begin before the part's block). A control acts on the parts of a mask: SELECTED the one part (the selected one from the page, the channel's
  * part from MIDI), BOTH every shown part (morph_mask). MIDI arrives in the audio ISR (events_block): a roll is too
  * heavy for it and the actions take the lock, so the ISR only queues (morph_push) and the main loop runs the queue in
- * order (morph_pop, ui_input.c morph_poll). */
+ * order (morph_pop, ui_knob.c morph_poll). */
 enum { MQ_FADER, MQ_AMOUNT, MQ_TARGET, MQ_ROLL, MQ_SMART, MQ_ARP, MQ_PITCH, MQ_GLIDE };   /* MQ_GLIDE: TIDE hook (GLIDE: tide_ui.c tide_midi). No KEEP, no UNDO. RAM only, never stored */
 #define MQ_N 16u
 static uint32_t mq_buf[MQ_N];                            /* kind | part << 8 | value << 16 */
@@ -1939,7 +1939,7 @@ static uint32_t morph_bu_undo(int32_t dir)
     return 1;
 }
 
-/* an action on the parts of mask, main loop. MQ_ROLL v: the end (0 A, 1 B); returns the seed. MQ_FADER 0..127, MQ_AMOUNT 0..100 % (MQ_TARGET, the part selection from MIDI, is ui_input.c morph_act's: part_select),
+/* an action on the parts of mask, main loop. MQ_ROLL v: the end (0 A, 1 B); returns the seed. MQ_FADER 0..127, MQ_AMOUNT 0..100 % (MQ_TARGET, the part selection from MIDI, is ui_knob.c morph_act's: part_select),
  * MQ_SMART / MQ_ARP / MQ_PITCH 0 / 1 */
 static uint32_t morph_do(uint32_t kind, uint32_t mask, uint32_t v)
 {

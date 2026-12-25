@@ -441,7 +441,7 @@ static void graph_scale(const track_t *t, uint16_t c)
 static void graph_test(void);                        /* MENU > SYSTEM > TEST (ui_menu.c: the CPU meter's code) */
 #endif
 static uint32_t test_sig(void);
-static uint32_t tempo_tapping(void);                   /* TEMPO's TAP: the taps of the last 2 s (ui_input.c) */
+static uint32_t tempo_tapping(void);                   /* TEMPO's TAP: the taps of the last 2 s (ui_knob.c) */
 /* CHORD, TEMPLATE 9 (CHORD_NEW_LAYOUT_V5.png): the keyboard, two octaves from the C below the chord's lowest note, on GLOBAL SCALE's rows. The chord's name is on
  * the knob-1 line (ui_draw.c k1_after_of); there is no "LOWEST KEY" name and no right caption (LAST, ON ROOT, ROOT ONLY, NEEDS SCALE). The lit mask is made apart from the drawing
  * (chord_keys, then chord_kb) so that the notes that sound can be passed in: lit = bit mask of the semitones counted from the C at `lo` (24 bits), root = the root

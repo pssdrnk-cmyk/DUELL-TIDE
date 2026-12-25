@@ -332,12 +332,12 @@ static int32_t ed_store(track_t *t, uint32_t wid, int32_t v)
     return v;
 }
 /* an editor write of v to part t's wide id wid, v being the value AS SHOWN (the editor shows the fader's values). The unit's knob decides
- * (ui_input.c, the knob turn and reset_desc): at the B end of a live morph (morph_b_mode 1) the value is End B's (morph_b_set, its messages, nothing
+ * (ui_knob.c, the knob turn and reset_desc): at the B end of a live morph (morph_b_mode 1) the value is End B's (morph_b_set, its messages, nothing
  * recorded); otherwise the stored Original is edited so that the shown value is v: set to v, then to the stored value the fader makes v of (as
- * reset_desc does for a reset under a live morph: ui_input.c reset_stored; where the morph moves nothing this is the plain store);
+ * reset_desc does for a reset under a live morph: ui_knob.c reset_stored; where the morph moves nothing this is the plain store);
  * a value both ends share at the B end says SAME ON A AND B. MOTION gets the value written, not the one read back: a lock's step may have started
  * during the search. Returns 1 when End B took it (no MOTION; the caller records no undo step) */
-static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d);   /* (ui_input.c) */
+static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d);   /* (ui_knob.c) */
 static int ed_put(track_t *t, uint32_t wid, int32_t v, const param_desc_t *d)
 {
     uint32_t k = (uint32_t)(t - trk), bm = k < NSHOWN ? morph_b_mode(k, wid) : 0u;

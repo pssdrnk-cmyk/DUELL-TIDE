@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.9: OCT- held + a knob turned = that card to its DEFAULT (ui_input.c knob_reset), and OCT- / OCT+ move the octave when LET GO (oct_rel).
+/* DUELL 0.2.9: OCT- held + a knob turned = that card to its DEFAULT (ui_knob.c knob_reset), and OCT- / OCT+ move the octave when LET GO (oct_rel).
  *   RESET      a plain parameter (AMP ENV ATK), PERFORM's four cards, MIXER's LEVEL 1 / LEVEL 2 / PAN 1 / PAN 2 (0.2.25: GLO's first page; item 117 order), MODE's BAL, TEMPO (BPM, SWG): to the table's default / the natural
  *              zero; once per gesture ("RESET .." in the header), the turn is not applied, further detents are ignored until the knob has been still ~300 ms
  *              (also after OCT- is let go); a card that is not drawn (MIXER PAN in DUEL mode) and an action page: nothing; normal turning is unchanged

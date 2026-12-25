@@ -113,7 +113,7 @@ static uint32_t ed_menu_save(void)
 }
 
 /* T0227 (flicker fix): a MENU_SET of a setting with many values (BASS MONO, WIDTH, COMP, SIDECHAIN, the MENU rows that are not two-value switches) is saved as
- * the unit's own knob saves it: ui.mset_dirty, written once the setting has rested ~2 s (ui_input.c morph_settings' timer; while something sounds the write waits:
+ * the unit's own knob saves it: ui.mset_dirty, written once the setting has rested ~2 s (ui_knob.c morph_settings' timer; while something sounds the write waits:
  * project.c settings_poll). A slider dragged in the editor so erases the flash once, not once per step (st_erase darkens the LED rows for 17..40 ms each time).
  * MODULES: mods_put queues it the same way. -> rc 0 nothing to save (the record holds it already), 4 queued, 3 RAM only (no flash, or a failed write waiting for its retry) */
 static uint32_t ed_menu_defer(void)

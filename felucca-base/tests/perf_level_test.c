@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 1.1 item 160 (owner decision, third rule 2026-10-29): PERFORM's SELECT = BALANCE moves a position p between -1 (part 2 only) and +1 (part 1 only), 0 the middle,
  * 32 detents from the middle to each end. It changes only the two MIXER levels (LEVEL 1 and LEVEL 2, P_LEVEL), computed again from the base levels and the position each
- * time (ui_input.c perf_balance): the part that goes down g' = g x (1 - |p|), the part that goes up g' = g + (g0dB - g) x |p|, in linear gain, then the nearest level-table
+ * time (ui_knob.c perf_balance): the part that goes down g' = g x (1 - |p|), the part that goes up g' = g + (g0dB - g) x |p|, in linear gain, then the nearest level-table
  * index. A turn to the right moves toward part 2 (p falls), to the left toward part 1. Built and run by DUELL/host_tests.sh (name: perflevel); the mutants: perflevelmut.
  *   AUDIO      every mode (DUEL, STEREO, LAYER, LAYER + XFADE, LAYER + SPLIT), a busy two-part render: the output hash at p = 0 equals what the sources before item 160 gave
  *              (PL_HASH); and the knob turned in the middle of a render = the same levels written straight into P_LEVEL at the same block, sample for sample

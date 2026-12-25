@@ -454,7 +454,7 @@ static void layer_keys(uint32_t keys)
 
 /* KNOB 1..4 in the open layer: its own (REC's settings), else its four (ly_page: SEQ's, the QUICK EDIT layers'; EDIT's
  * are CUT RES MODE REL), edited as on their page (edit_param: motion, MIDI LEARN) */
-/* OCT- held + a knob in a QUICK EDIT layer (EDIT, LFO, ENV, ARP): that card to its default, as on a page (ui_input.c knob_reset,
+/* OCT- held + a knob in a QUICK EDIT layer (EDIT, LFO, ENV, ARP): that card to its default, as on a page (ui_knob.c knob_reset,
  * "RESET <CARD>"). The turn is not applied, the knob's further detents are ignored until it has been still (kr_on), and OCT- used so is a
  * modifier: its release neither puts back (QUICK FILTER, layer_oct) nor moves the octave (LFO ENV ARP, oct_rel: oct_mod). OCT- pressed
  * and let go with no knob turned keeps its meaning (QUICK FILTER: put back; the others: the octave). 1: the turn was taken here */
@@ -521,7 +521,7 @@ static void layer_knob(uint32_t k, int32_t s)
 
 /* QUICK GLO's and the MIXER's knobs (TEMPLATE 4: the order follows the screen, part 1 left and part 2 right on both rows): KNOB 1 LEVEL 1, KNOB 2 LEVEL 2, KNOB 3 PAN 1, KNOB 4 PAN 2 (recorded as
  * on MIXER; MIDI LEARN picks all four). PAN in DUEL: its card is not drawn (part 1 is left, part 2 right: ui_draw.c card_hidden_vp) and the knob does nothing. The ONE place the order lives: glo_knob,
- * glo_cards (below) and ui_input.c reset_desc (the quick reset) read it the same way: part = k & 1, parameter = k >> 1 (0 LEVEL, 1 PAN) */
+ * glo_cards (below) and ui_knob.c reset_desc (the quick reset) read it the same way: part = k & 1, parameter = k >> 1 (0 LEVEL, 1 PAN) */
 static void glo_knob(uint32_t k, int32_t s)
 {
     track_t *t = &trk[k & 1u];
@@ -534,7 +534,7 @@ static void glo_knob(uint32_t k, int32_t s)
     ml_knob(t, id);                                     /* (MIDI LEARN: Tk LEVEL / Tk PAN picked) */
 }
 /* OCT- / OCT+ pressed while GLO is held (the mutes are on the keys, not the knobs): OCT- flips part 1's MUTE, OCT+ part 2's, at once (P_MUTE, latched; MIDI LEARN picks it);
- * the hold becomes a combo (GLO's release is no tap) and the key's release moves no octave (ui_input.c: oct_pend is not set). 1 = taken here. The quick reset (OCT- + a knob) never
+ * the hold becomes a combo (GLO's release is no tap) and the key's release moves no octave (ui_knob.c: oct_pend is not set). 1 = taken here. The quick reset (OCT- + a knob) never
  * applies to QUICK GLO (layer_quick_reset: the four quick EDIT layers only) */
 static int layer_glo_held(void) { return ui.ly == LAYER_GLO && ly_down(LAYER_GLO) && layer_allowed(); }
 static int layer_glo_oct(uint32_t b)

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* DUELL 0.2.24 (owner: on AMP ENV, OCT- + a knob did not reset): the quick-reset gesture (OCT- held + a knob turned = that card to its default,
- * ui_input.c knob_reset) walked over EVERY page of the table and every knob that has a value: the value is set off its default, the gesture is made,
+ * ui_knob.c knob_reset) walked over EVERY page of the table and every knob that has a value: the value is set off its default, the gesture is made,
  * the value must be the default and the header must say RESET. Pages that are no values (the action pages, STEP, AUTOMATION, ENGINE, PATCHES,
  * PATTERNS, MULTIS, TOOLS, the FM6 operator pages, TEST) are skipped and listed. Every engine's EDIT 1 / 2 pages are walked too, and AMP ENV with
  * ENV SYNC on and off. Built and run by DUELL/host_tests.sh (name: resetwalk). */
@@ -135,7 +135,7 @@ int main(void)
     expect("OCT- pressed and KNOB 2 turned in one frame: DEC reset", TSEL->p[P_DEC] == TP[P_DEC].def);
     btn_up(B_OCTDN); frame(); frame();
     /* the owner's case (0.2.24): a LIVE MORPH (End B rolled, the fader in the middle): the card shows live + (blend - Original), so the stored default alone is not what is
-     * shown or heard; the reset must land the SOUNDING value on the default (ui_input.c reset_desc moves the stored value by the difference) */
+     * shown or heard; the reset must land the SOUNDING value on the default (ui_knob.c reset_desc moves the stored value by the difference) */
     quiet();
     morph_act(MQ_ROLL, morph_mask(song.sel), 1u, song.sel); frames(64);
     morph_act(MQ_FADER, morph_mask(song.sel), 64u, song.sel); frames(300);

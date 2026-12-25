@@ -68,7 +68,7 @@ static int st_erase(uint32_t off) { (void)off; return -1; }
  * control counts as hidden here (the hide rule itself is checked in midimap_test and ui_test, which build the drawing code). Without it the four tests built
  * on this file (editor, menuproduct, scope2, fuzz) did not link */
 static int card_hidden_vp(const int16_t *vp) { (void)vp; return 0; }
-/* editor.c ed_put asks ui_input.c reset_stored for the stored value that shows a value between A and B; this harness has no ui_input.c (no knobs): here every stored value is tried, the nearest to the
+/* editor.c ed_put asks ui_knob.c reset_stored for the stored value that shows a value between A and B; this harness has no ui_input.c (no knobs): here every stored value is tried, the nearest to the
  * one asked for wins. That the unit's own search finds the same is checked in motion_test.c (shown_search) and morph_ui_test.c */
 static uint32_t step_in_search;                          /* (slot_writes: the next step starts, as from the audio interrupt, while the value is searched) */
 static int32_t reset_stored(uint32_t pi, uint32_t id, int32_t def, const param_desc_t *d)
@@ -1455,7 +1455,7 @@ static int map_protocol(void)
 
 #ifndef EDITOR_TEST_NO_MAIN                              /* (fuzz_*.c: this file is their base) */
 /* EDITABLE B in the editor. Cloud job G wrote A at the B end ("the web editor shows A"); item 159: the editor shows the values at the fader and writes as the
- * unit's knob writes (editor.c ed_put): at the B end End B's value (as ui_input.c's knob: morph_b_set), the stored Original unchanged; the STORED form
+ * unit's knob writes (editor.c ed_put): at the B end End B's value (as ui_knob.c's knob: morph_b_set), the stored Original unchanged; the STORED form
  * (TRACK_PARAM scope + 4, the librarian's copy) still writes A, End B and its list as they were */
 static int editb_editor(void)
 {

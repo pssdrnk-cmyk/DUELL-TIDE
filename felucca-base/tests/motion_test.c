@@ -969,7 +969,7 @@ static int lock_knob3(void)
     motion_clear(t);
     return bad;
 }
-/* The stored value that shows a value asked for with the fader between A and B (ui_input.c reset_stored: RESET's, and the editor's for any value, editor.c ed_put): as good as trying every one */
+/* The stored value that shows a value asked for with the fader between A and B (ui_knob.c reset_stored: RESET's, and the editor's for any value, editor.c ed_put): as good as trying every one */
 static int shown_search(void)
 {
     static const uint32_t ID[4] = {P_KTRK, P_REV, XWID(X_KTRK2), XWID(X_SUBLVL)};
