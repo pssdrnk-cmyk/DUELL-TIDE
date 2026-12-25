@@ -663,7 +663,7 @@ static void tide_sound_name(uint32_t pi, int32_t k, char *b)
 static int tide_foot_parts(void)
 {
     uint32_t g = cur_page()->graph;
-    return NSHOWN >= 2u && !ui.perf && !ui.layer && !ui.ml.on && (g == GR_TIDE || g == GR_TIDELIST || g == GR_MORPH);
+    return NSHOWN >= 2u && !ui.perf && !ui.layer && (g == GR_TIDE || g == GR_TIDELIST || g == GR_MORPH);
 }
 /* .. AUTO TIDE, TIDE SETTINGS and the MORPH page, whose footer has its two rows, the same on the three pages:
  * part 1 on row 1, part 2 on row 2, each its engine in its colour and the sound it plays (as AUTO TIDE does) */

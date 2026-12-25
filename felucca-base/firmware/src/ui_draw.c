@@ -1938,7 +1938,7 @@ static void sound_label(const track_t *t, char *b)
 }
 
 /* THE footer (every page, every layer, 202..240 = H_FOOT; the lint's rows: 2 and 19):
- *   row 1  y 2    the sequence's 16 step bars (the cursor's bank); the GRID's page and ACCENT; MIDI LEARN's line;
+ *   row 1  y 2    the sequence's 16 step bars (the cursor's bank); the GRID's page and ACCENT;
  *                 PATTERNS / MULTIS: what a held SAVE does there. A page never puts a keycap strip here (SPEC 1.1a: SELECT selects,
  *                 the knobs adjust; the footer says which page it is, not which button goes where)
  *   row 2  y 19   the engine's icon and name at x 8, the PATCH NAME after it, in full (the page's name is in the header, the
@@ -1946,12 +1946,13 @@ static void sound_label(const track_t *t, char *b)
   *                 its family) shows none. PERFORM: as on every page (PRESETS changes the sound there)
   * A layer shows the same footer, its kind ("SET", "HOLD") where the page's number is. While any part is armed for recording, a red dot and "REC"
   * stand in row 2 just left of that number (foot_rec_mark), on every page; the patch name gives way to it. The tempo (BPM; an external clock's measured one) stands left of
-  * the number, on every page; while a part is armed the REC mark has its room */
+  * the number, on every page; while a part is armed the REC mark has its room.
+  * MIDI LEARN: row 2 is its line (midi_learn.c ml_line) and [OCT+] DONE, the one way out, on every page; the names, the tempo and the number come back after it (the battery and the REC mark stay) */
 #define FT_R 232                                       /* the right margin (the left one is 8) */
 /* the footer's step strip (row 1: the 16 step bars, the playhead, the cursor) shows on the sequencer's pages only (hidden except on
  * sequencer pages): SEQ's STEP and PARAMETER LOCKS pages and its TOOLS layer, and the ARP pages while the selected part's arp
  * MODE is SEQ (the arp plays those steps); elsewhere row 1 is empty unless it has its own
- * line (MIDI LEARN, PERFORM's SELECT / ALGO, PATTERNS / MULTIS' SAVE hint, the GRID's page) */
+ * line (PERFORM's SELECT / ALGO, PATTERNS / MULTIS' SAVE hint, the GRID's page) */
 static int foot_arp_page(void)
 {
     return !ui.layer && !ui.perf && !page_over && cur_page()->fam == FAM_ARP;
@@ -2139,8 +2140,10 @@ static void draw_foot(void)
     int32_t ctp, rdot, tpen;
     uint32_t fnm;
     int foot_short;
+    const int ml = ui.ml.on && !ui.guide;              /* (the GUIDE takes the buttons: no OCT+ there) */
+    const khint_t mlk = {KC_OCTUP, "DONE"};
     pfl[0] = pfr[0] = 0;
-    if (!ui.ml.on && !ui.layer && !ui.guide && grid_on != 16)
+    if (!ui.layer && !ui.guide && grid_on != 16)
         (void)perf_foot(pfl, pfr);                     /* PERFORM: row 1 says what SELECT and ALGORITHM do there; row 2 as on every page (TEMPLATE 9: no first row, as PERFORM_NEW_LAYOUT_V4: SELECT = BALANCE is on knob 1's line) */
     TIDE_FOOT_NAME(t, pn);                                /* "#12 FOLD BASS": the slot's number, when the sound is in a slot */
     char pn1[20];
@@ -2154,7 +2157,7 @@ static void draw_foot(void)
     }
 #if TIDE_HOME
     char hfa[16];
-    const int hf = home_on();
+    const int hf = home_on() && !ml;
     if (hf) {                                          /* HOME as the sound: its own two words */
         home_foot(hfa, pn);
         ename = hfa;
@@ -2170,6 +2173,14 @@ static void draw_foot(void)
     } else {
         page_parts(ti, ct);                            /* the name (header) and "6/7" (OVERVIEW 5/5 on HOME) */
     }
+    const char *nm = pn;                               /* row 2's two words: ename, then nm */
+    if (ml) {                                          /* MIDI LEARN: what it waits for, the parameter picked */
+        const uint32_t n = ml_line(ln);
+        ln[n - 1u] = 0;
+        ename = ln;
+        nm = ln + n;
+        ct[0] = 0;
+    }
     str_cpy(s, eng_shown(ename), sizeof s);
     s[str_len(s) + 1u] = 0;
     s[str_len(s)] = (char)('1' + song.sel);
@@ -2180,34 +2191,34 @@ static void draw_foot(void)
         uint32_t ph = foot_playhead(t);
         sig += 0x57E9u + ph * 97u + (song.seq_mode && !foot_arp_page() ? ui.cursor : 0xFFu) * 3001u + steps_hash(t) + ui.bank * 7u + (uint32_t)t->p[P_SLEN] * 13u;
     }
-    save_hint = !ui.ml.on && !ui.layer && !off_screen() && !ui.guide && (grid_on != 16 || UT_T3_HINT) && (cur_page()->graph == GR_PATS || cur_page()->graph == GR_SLOTS || cur_page()->graph == GR_BROWSE)
+    save_hint = !ui.layer && !off_screen() && !ui.guide && (grid_on != 16 || UT_T3_HINT) && (cur_page()->graph == GR_PATS || cur_page()->graph == GR_SLOTS || cur_page()->graph == GR_BROWSE)
                     ? (cur_page()->graph == GR_PATS ? "HOLD SAVE = SAVE PATTERN" : cur_page()->graph == GR_BROWSE ? "HOLD SAVE = SAVE PATCH" : "HOLD SAVE = SAVE MULTI") : 0;
     if (save_hint)
         sig = str_hash(sig + 0x5A7Eu, save_hint);
-    if (ui.ml.on) {                                    /* MIDI LEARN (midi_learn.c): what is picked, its CC */
-        ml_line(ln);
-        sig += str_hash(0x1EA2u, ln);
-    }
+    if (ml)
+        sig = str_hash(sig + 0x1EA2u, nm);
     if (pfl[0])
         sig = str_hash(str_hash(sig + 0x9E2Fu, pfl), pfr);
     sig += (uint32_t)batt_shown() * 7777u;   /* (the battery and the tempo are in the footer) */
     sig = str_hash(str_hash(sig + (uint32_t)TIDE_FOOT_PART(song.sel) * 0x2F1Bu, en1), pn1);   /* TIDE hook (row 1: part 1) */
-    fnm = foot_names();
+    fnm = ml ? 3u : foot_names();
     sig += fnm * 3571u;
     ctp = FOOT_CT_R * 16 - (ct[0] ? text_w16(&AF_S, ct) : 0);   /* the counter's pen, 1/16 px */
+    if (ml)
+        ctp -= kh_w(mlk.key, mlk.act) * 16;            /* (.. the keycap's) */
     rdot = foot_rec_dot(ctp);                          /* (the REC mark's left edge: the patch name ends before it) */
     fmt_int(tp, song.g[G_BPM]);                                   /* the tempo (an external clock's measured one) before the number, the patch name ends before it; REC armed: the REC mark has the room */
     char tp1[6];                                                  /* the two-row footer (part 1 on row 1, part 2 on row 2) has the tempo on ROW 1, right-aligned above the
                                                                    * counter and the battery, so part 2's name on row 2 gets its room back; part 1's name ends before it */
     tp1[0] = 0;
-    if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {
+    if (pn1[0] && !pfl[0] && !save_hint) {
         str_cpy(tp1, tp, sizeof tp1);
         tp[0] = 0;
     }
-    if (rdot)
+    if (rdot || ml)
         tp[0] = 0;
     tpen = tp[0] ? ctp - FT_GAP * 16 - text_w16(&AF_S, tp) : rdot ? rdot * 16 : ctp;
-    const int32_t mk2 = tp[0] || (rdot && !tp1[0]) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
+    const int32_t mk2 = tp[0] || (rdot && !tp1[0] && !ml) ? (tpen >> 4) - TB_DOT_W : -1;   /* the sign before row 2's tempo (or the REC mark in its place; not where row 1 holds the tempo and the sign); the patch name ends 4 px before it */
     const int32_t nr16 = mk2 >= 0 ? (mk2 - 4 + UT_FOOT_WORD_GAP) * 16 : tpen;
 #if TIDE_HOME
     if (hf)
@@ -2215,14 +2226,14 @@ static void draw_foot(void)
 #endif
     sig += clock_src() * 7351u;                          /* (BPM or EXT) */
     sig += (uint32_t)song.g[G_BPM] * 4003u;
-    if (pn1[0] && !ui.ml.on && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */
+    if (pn1[0] && !pfl[0] && !save_hint) {   /* (row 1's part-1 name scrolls the same way: its offset is part of the picture) */
         int32_t x1, r1 = foot_row1(en1, tp1, &x1);
         sig += (uint32_t)foot_scroll(pn1, r1) * 137u;
     }
     {   /* a patch name wider than its room scrolls: the offset it has now is part of the picture */
         int32_t pen = UT_FOOT_X * 16 + ((fnm & 1u) ? text_w16(&AF_S, eng_shown(ename)) + UT_FOOT_WORD_GAP * 16 : 0);
         int32_t nw = (nr16 >> 4) - UT_FOOT_WORD_GAP - (pen >> 4);
-        sig += (uint32_t)foot_scroll(pn, nw) * 131u;
+        sig += (uint32_t)foot_scroll(nm, nw) * 131u;
     }
     if (!ui.force && sig == ui.foot_sig) {
         tide_beat_dot();
@@ -2231,16 +2242,10 @@ static void draw_foot(void)
     ui.foot_sig = sig;
     tide_dot_x = -1;                                     /* (row 1's tempo places it, below; or row 2's) */
     tide_dot_y = TB_DOT_Y;
-    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || ui.guide) && !ui.ml.on && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
+    foot_short = (grid_on == 1 || TIDE_GRID3 || grid_on == 4 || grid_on == 5 || grid_on == 7 || grid_on == 9 || grid_on == 12 || grid_on == 13 || grid_on == 14 || grid_on == 15 || grid_on == 16 || ui.guide) && !pfl[0] && !save_hint && !foot_steps() && !TIDE_FOOT_FULL();   /* TIDE hook: TIDE / TIDE SET keep both rows */   /* (DUELL 1.1 grid pages: row 1 is empty, the cards use its rows) */
     cv_begin(240, foot_short ? H_FOOT - 15 : pfl[0] ? H_FOOT + 15 : H_FOOT, T_BG);   /* (PERFORM's footer is 15 rows taller, its two hint lines on top) */
     cv_oy = foot_short ? -15 : pfl[0] ? 15 : 0;
-    if (ui.ml.on) {                               /* row 1: MIDI LEARN's line, OCT+ DONE at the right (the one way out) */
-        khint_t kh = {KC_OCTUP, "DONE"};
-        int32_t kw = kh_w(KC_OCTUP, "DONE");
-        int32_t f1 = UT_FOOT_BASE - 15 - Y_FOOT - AF_S_CAP_Y - AF_S_CAP_H + 1;   /* (row 1's baseline, as TIDE's part-1 row; at row 2 the capitals' last two rows were under row 2's names) */
-        cv_free_text(8, f1, &AF_S, ln, T_ACCENT, T_BG, 232 - kw - 8 - 8);
-        cv_key_row(232 - kw, 232, f1, &kh, 1, 1u, T_BG);
-    } else if (pfl[0]) {                               /* PERFORM: SELECT = BALANCE and */
+    if (pfl[0]) {                               /* PERFORM: SELECT = BALANCE and */
         cv_oy = 0;                                    /* (one line each, left aligned: both on one row are 265 px of 224) */
         cv_text(8, 0, &AF_S, pfl, T_MID);             /* ALGORITHM = the part(s) MORPH and ROLL act on (the steps are not the page's) */
         cv_text(8, 13, &AF_S, pfr, T_MID);
@@ -2291,13 +2296,13 @@ static void draw_foot(void)
 #endif
         if (fnm & 2u) {
             cv_scroll = 1;                              /* (a scrolled view: the lint knows the name runs on under the marks) */
-            cv_text_x16(pen - foot_scroll(pn, nw) * 16, fy, &AF_S, pn, T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
+            cv_text_x16(pen - foot_scroll(nm, nw) * 16, fy, &AF_S, nm, ml ? T_ACCENT : T_TEXT, T_BG);   /* (the name first: the margins, the engine and the marks are drawn over it) */
             cv_scroll = 0;
             cv_rect(0, fy, nx, 20, T_BG);
             cv_rect(nr, fy, 240 - nr, 20, T_BG);
         }
         if (fnm & 1u)
-            cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
+            cv_text_x16(UT_FOOT_X * 16, fy, &AF_S, eng_shown(ename), ml ? T_ACCENT : vt(T_PTHEME(TIDE_FOOT_PART(song.sel)), T_BG), T_BG);   /* (the selected part's colour on a global page too, not the global gradient's; TIDE hook: on TIDE / TIDE SET part 2's) */
         foot_rec_mark(ctp);
         cv_text_x16(tpen, fy, &AF_S, tp, T_FOOT, T_BG);
         if (mk2 >= 0) {                                  /* the sign before row 2's tempo or REC mark */
@@ -2306,6 +2311,8 @@ static void draw_foot(void)
         }
         if (ct[0])
             cv_text_x16(ctp, fy, &AF_S, ct, T_FOOT, T_BG);
+        if (ml)
+            cv_key_row(ctp >> 4, FOOT_CT_R, fy + 3, &mlk, 1, 1u, T_BG);   /* (the pill's rows start 3 under its word's: gfx.c cv_key_hint) */
         draw_battery();
     }
     if (tide_dot_x >= 0) {                               /* (the beat dot in the footer's own canvas: one write a pixel, no flash) */

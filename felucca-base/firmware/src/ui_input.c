@@ -2444,7 +2444,9 @@ static void in_knob(uint32_t k, int32_t s)
         ui.hot_t = 40;
     }
     knob_rec_begin(k);                              /* (record on: a lockable parameter's turn records a lock, motion.c) */
+    const uint32_t lm = ml_turn();
     edit_param(k, s);                               /* (song.sel's part only: the edit pages are single-part, part_select) */
+    ml_turned(lm);                                  /* (MIDI LEARN: nothing picked: NO LEARN HERE) */
     knob_rec_end();
 }
 /* one pass of the panel: the polls, then the layers' combos, dialogs and NAME, the buttons, the encoders and knobs (in_*) */
@@ -2536,7 +2538,9 @@ static void ui_input(void)
     for (k = 0; k < 4u; k++)
         if (ks[k]) {
             knob_rec_begin(k);                          /* (record on: a lockable parameter's turn records a lock) */
+            const uint32_t lm = ml_turn();
             layer_knob(k, ks[k]);
+            ml_turned(lm);
             knob_rec_end();
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;

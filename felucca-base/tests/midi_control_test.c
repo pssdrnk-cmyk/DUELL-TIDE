@@ -826,21 +826,21 @@ static int learn_test(void)
     cut = trk[0].p[P_FREEA];
     turn(EN_K1, -3);
     ok = ui.ml.pick && ui.ml.trk == 0u && ui.ml.id == P_FREEA && trk[0].p[P_FREEA] == cut - 3 && ml_arm;
-    { char b[40]; ml_line(b); ok &= str_eq(b, "PART 1 CUTOFF: SEND A CC"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "SEND A CC: CUTOFF"); }
     queued(0xB0, 1, 99, 1); queued(0xB0, 64, 127, 1); queued(0xB0, 64, 0, 1); queued(0xB0, 0, 5, 1);
     frame();
     ok &= !ml_count() && ui.ml.pick;                                   /* (CC1, CC64, CC0: never learned) */
     queued(0xB0, 26, 100, 1); frame();
     ok &= ml_count() == 1u && ml_entry(26, 0, P_FREEA) && msg_is("CC26 -> PART 1 CUTOFF") && !ui.ml.pick && !ml_arm;
     ok &= trk[0].p[P_FREEA] == cut - 3;                                /* (the learning CC sets nothing itself) */
-    { char b[40]; ml_line(b); ok &= str_eq(b, "LEARN: TURN A KNOB"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "LEARN: TURN A KNOB"); }
     bad += check("  EDIT 1 KNOB 2 picks T1 CUT; CC1 / CC64 / CC0 are passed over; CC26 is learned", ok);
     queued(0xB0, 26, 127, 1);
     ok = trk[0].p[P_FREEA] == UF_STEPS;
     queued(0xB1, 26, 0, 1);                                          /* (channel 2: part 2's, still T1 CUT) */
     ok &= trk[0].p[P_FREEA] == 0;
     turn(EN_K1, 1);
-    { char b[40]; ml_line(b); ok &= str_eq(b, "PART 1 CUTOFF = CC26"); }
+    { char b[56]; ml_line(b); ok &= str_eq(b, "CC26: CUTOFF"); }
     bad += check("  CC26 sets T1 CUT on any channel ROUT hears; the knob again shows its CC", ok);
     song.g[G_ROUTE] = 0; queued(0xB9, 26, 64, 1);
     bad += check("  ROUT CH1-4: CC26 on channel 10 is ignored as before", trk[0].p[P_FREEA] == 1);

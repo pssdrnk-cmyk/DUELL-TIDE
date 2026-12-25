@@ -5,7 +5,7 @@
  * On: a knob turned on any page (HOME, the sound's pages, MIXER: the parameter of a track it edits) picks its parameter on the selected
  * track, as it edits it; the next CC that comes (midi_control.c midi_map_cc: any channel ROUT hears) is written to the MIDI MAP as a line
  * of that parameter, and stays until something else is learned on it. Then turn the next knob. OCT- clears the picked parameter's CC,
- * OCT+ (or GLO + D4 again) is done. The footer's first row says what is picked and its CC (ml_line).
+ * OCT+ is done. The footer's row of names says what learn waits for, and the picked parameter (ml_line); a knob that cannot be learned says NO LEARN HERE.
  * THE MAP (midi_control.c midi_map, midi_map.h): one line per CC number. One CC moves one parameter and one parameter has one CC:
  * a number that moves something else is NOT taken (the learn refuses and says whose it is, "CC74 IS CUTOFF"; map_set's force takes it:
  * the editor, a later page's yes); a parameter learned on another number moves there. At most ML_N lines are LEARNED (a learned line is
@@ -266,7 +266,8 @@ static void map_merge_new(void)
 static uint32_t ml_row_code, ml_row_rule;                /* the editor's MAP_ARM: the row whose CC the next one heard becomes (while ml_row_on) */
 static uint8_t ml_row_on;
 static uint8_t ml_conflict_cc;                           /* the CC the last learn refused + 1, for the page's "take it?" (0 none) */
-static char ml_conflict_txt[56];                         /* .. and the footer's first row while it stands: "CC74 IS CUTOFF" */
+static char ml_conflict_txt[56];                         /* .. and the footer's line while it stands: "CC74 IS CUTOFF" */
+static uint8_t ml_took;                                  /* the knob being turned picked a parameter (ml_turn, ml_turned) */
 /* cc -> parameter id of track k, in place of what the parameter had; force takes a number that is another's.
  * 1 learned, 0 no room (ML_N others), 2 a CC never learned (or a parameter that is none), 3 the number is another's (refused) */
 static uint32_t ml_learn_f(uint32_t cc, uint32_t k, uint32_t id, uint32_t force, char *name)
@@ -330,8 +331,9 @@ static void ml_toggle(void)
 /* a knob turned parameter id of track t (ui_input.c): picked while learning */
 static void ml_knob(const track_t *t, uint32_t id)
 {
-    if (!ui.ml.on || id >= EXT_P_LEN)
+    if (!ui.ml.on || id >= EXT_P_LEN || id == P_DKSRC)   /* (DUCK's SOURCE is the player's switch: no CC sets it, midi_control.c midi_cc_set) */
         return;
+    ml_took = 1;
     ml_row_on = 0;
     ml_conflict_cc = 0;
     ui.ml.trk = (uint8_t)trk_index(t);
@@ -339,6 +341,26 @@ static void ml_knob(const track_t *t, uint32_t id)
     ui.ml.pick = 1;
     ml_heard = 0;
     ml_arm = 1;
+}
+static uint32_t act_cols(void);                          /* (ui.c) */
+/* around a knob's turn (ui_input.c, the pages' and the layers' knobs): while learning, a turn that picked nothing says so. What the turn said itself stays (GLO > MODULES names
+ * its switch), and the lists whose knobs only choose a row say nothing (act_cols: PATTERNS, MULTIS, PARAMETER LOCKS). ml_turn returns what ml_turned takes back: the message that stood before */
+static uint32_t ml_turn(void)
+{
+    const uint32_t was = ui.msg_t;
+    ml_took = 0;
+    if (ui.ml.on)
+        ui.msg_t = 0;
+    return was;
+}
+static void ml_turned(uint32_t was)
+{
+    if (!ui.ml.on || ui.msg_t)
+        return;
+    if (ml_took || act_cols())
+        ui.msg_t = (uint8_t)was;
+    else
+        ui_message("NO LEARN HERE");
 }
 /* the editor's MAP_ARM: the next CC heard becomes the line (code, rule) (a typed line: no cap); ml_off() cancels */
 static void ml_arm_row(uint32_t code, uint32_t rule)
@@ -446,24 +468,40 @@ static void ml_oct(uint32_t oct)
         settings_save();
     }
 }
-/* the footer's first row while learning: "TURN A KNOB", "PART 2 CUTOFF: SEND A CC", "PART 2 CUTOFF = CC74" */
-static void ml_line(char *b)
+/* the footer's line while learning, in the place of the names (b: 56 bytes): what learn waits for, then the parameter: "LEARN: TURN A KNOB", "SEND A CC: CUTOFF", "CC74: CUTOFF",
+ * "CC74 IS PART 1 CUTOFF" (refused). -> where the second half starts: the first half stands still, a second half too long for its room runs (ui_draw.c draw_foot). The part is not said (the
+ * message of a CC learned names it), but for the MIXER's three, which show both parts: LEVEL 2, PAN 1, MUTE 2 */
+static uint32_t ml_line(char *b)
 {
-    uint32_t cc;
+    char n[40];
+    const char *nm = n;
+    uint32_t cc, i;
     if (!ui.ml.pick) {
         str_cpy(b, "LEARN: TURN A KNOB", 24);
-        return;
+        return 7u;
     }
     if (ml_conflict_cc) {                                /* a CC was refused: whose number it is, until the next pick */
         str_cpy(b, ml_conflict_txt, 56);
-        return;
+        for (i = 0; b[i] && b[i] != 'S'; i++)            /* ("CC74 IS ") */
+            ;
+        return i + 2u;
     }
-    ml_name(b);
     cc = ml_row_on ? 0u : ml_cc_of(ui.ml.trk, ui.ml.id);
-    if (!cc) {
-        str_cpy(b + str_len(b), ": SEND A CC", 16);
-        return;
+    str_cpy(b, cc ? "CC" : "SEND A CC", 12);
+    if (cc)
+        fmt_int(b + 2, (int32_t)cc - 1);
+    i = str_len(b);
+    str_cpy(b + i, ": ", 4);
+    ml_name(n);
+    if (!ml_row_on) {
+        nm = n + 7;                                      /* (without "PART 1 ") */
+        if (ui.ml.id == P_LEVEL || ui.ml.id == P_PAN || ui.ml.id == P_MUTE) {
+            cc = str_len(n);
+            n[cc] = ' ';
+            n[cc + 1u] = n[5];
+            n[cc + 2u] = 0;
+        }
     }
-    str_cpy(b + str_len(b), " = CC", 6);
-    fmt_int(b + str_len(b), (int32_t)cc - 1);
+    str_cpy(b + i + 2u, nm, 40);
+    return i + 2u;
 }
