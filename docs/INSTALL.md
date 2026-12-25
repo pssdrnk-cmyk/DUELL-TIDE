@@ -2,7 +2,7 @@
 
 **TIDE**: built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments), GPL-3.0.
 
-> **Install at your own risk.** TIDE has been flashed to and run on **one** real FM-1, the fork owner's. The way back to the official firmware (V15) has worked on that unit and has not been tried on others. The FM-1 has a single-bank layout and there is no known rollback. No warranty. TIDE is not affiliated with OSCILL/R or M-VAVE, and M-VAVE's firmware is not distributed here. Read [RECOVERY.md](RECOVERY.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
+> **Install at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. The way back to the official firmware (V15) has worked on one of them and has not been tried on others. Newer FM-1 units (another flash chip, sold since autumn 2026) must not get `1.4.0-b6` or earlier ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). The FM-1 has a single-bank layout and there is no known rollback. No warranty. TIDE is not affiliated with OSCILL/R or M-VAVE, and M-VAVE's firmware is not distributed here. Read [RECOVERY.md](RECOVERY.md), [KNOWN_LIMITS.md](KNOWN_LIMITS.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md) first.
 
 > **TIDE (this fork) has its own installer page:** <https://pssdrnk-cmyk.github.io/DUELL-TIDE/install/>.
 > - It offers two builds.
@@ -108,7 +108,7 @@ If anything stops: replug the cable and press Install again. The device stays in
   - all the sounds you saved (the factory sounds stay)
   - your multis
   - your pattern slots
-  - the three user wave tables (USR1 to USR3)
+  - the three user wave tables (USER 1 to USER 3)
   - the FM6 voice bank the editor loaded
 
   The factory sounds come back. The factory multis M01 to M26 come back. The factory patterns come back. The unit starts as new: TIDE's colours, M02 DUB CHORD, STYLE DUB.

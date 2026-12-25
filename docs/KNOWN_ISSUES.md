@@ -27,5 +27,5 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **The unit holds 150 sounds of your own**, U1 to U150. One more shows STORE FULL and changes nothing; delete one in the web editor to make room.
 - **The second core is new:** part 2 runs on it with an automatic fallback to one core; there is no on-screen notice.
 - **MIDI** is untested with most controllers, sequencers and DAWs.
-- **User wavetables (USR1 to USR3)** are tested on the computer and one unit. A table is reduced to 19 frames x 64 harmonics, so sharp or noisy sources lose their top; ERASE DATA erases them.
+- **User wavetables (USER 1 to USER 3)** are tested on the computer and one unit. A table is reduced to 19 frames x 64 harmonics, so sharp or noisy sources lose their top; ERASE DATA erases them.
 - **The web editor cannot set** the output MODE, CROSSFADE, SPLIT, the MORPH fader and ROLL, SCALE, ROOT, OFF-SCALE or the MIDI channels. Set them on the unit.
