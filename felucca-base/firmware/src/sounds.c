@@ -10,7 +10,7 @@
  * (the PATCH TRIM; the player's mixer LEVEL is not a sound's), and an arp sound its arp: ds_arp).
  *
  * Identity: sound k of engine e (k = its factory index, append-only per engine in duell_sounds.py) is DS_SOUNDS[DS_ENG_AT[e]
- * + k]; t->preset holds k (as it held the preset number), favourites (favorites.c), saved copies (upreset.c up_shadow) and
+ * + k]; t->preset holds k (as it held the preset number), favourites (favorites.c), the slot list's factory places (upreset.c sl_fac) and
  * the End B seed (ds_seed) use (e, k). An engine with no sound: k is 0 and the sound is INIT (ui.c apply_preset_to).
  * The browse order is DS_LIST (category-major: BASS LEAD PAD PLUCK KEYS FX OTHER, then ENGINE_ORDER, then name), engines
  * this build hides (eng_ok) left out.

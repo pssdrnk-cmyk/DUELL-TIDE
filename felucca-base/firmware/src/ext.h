@@ -1,14 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* The extension block (docs/design/CLOUD_FEAT_PLAN.md section 3, docs/design/EXTENSION_BLOCK_PLAN.md
- * section 2A): the names and sizes of the extension slots and their hooks.
+/* The extension block: the names and sizes of the extension slots and their hooks.
  *
  * Included twice by core.h, on purpose: the first time (before the parameter ids) it gives the constants track_t needs; the second time
  * (after the types) it declares the hooks, which need track_t, voice_t and vmod_t. */
 #ifndef DUELL_EXT_H_CONST
 #define DUELL_EXT_H_CONST
 
-/* --- extension slots: 15 stored values that have no old parameter id (EXTENSION_BLOCK_PLAN 2A) --------------------------------- */
+/* --- extension slots: 15 stored values that have no old parameter id --------------------------------- */
 #define NX 29                   /* slots in a part's value list: X0 .. X28 used (X15 .. X26 are the DEST cards and the LFO LEVELs, X27 the chord keys' STRUM, X28 DISTANCE) */
 #define XW_BASE 128             /* wide id of slot 0: wide ids 0..126 are the core ids, 127 is reserved (the motion escape), 128.. the slots */
 #define XWID(k) (XW_BASE + (k)) /* the wide id of slot k (X_ROUTE 128 .. X_LFO2LVL 154) */

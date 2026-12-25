@@ -627,7 +627,7 @@ static void fm1_led_idle_start(uint32_t glow) { fm1__anim_begin(glow, 1); }
 static int fm1_led_idle_on(void) { return fm1__an_f != 0u && fm1__an_idle; }
 static void fm1_led_anim_stop(void) { fm1__an_f = 0; }   /* (the LEDs as the last frame left them: the UI writes them) */
 #if DUELL_VELO
-/* ---- KEY SENSE: the converter stage of the tick (docs/design/VELO_STUDY.md, sense.c, sense_cal.h). After Velo's method (Charles Vestal,
+/* ---- KEY SENSE: the converter stage of the tick (sense.c, sense_cal.h). After Velo's method (Charles Vestal,
  * github.com/charlesvestal/fm1-velocity, GPL-3.0-only): one converter reading per tick, started right after the column is latched and taken
  * at the next tick (the column is still latched then: the 595's outputs change only at the latch at the end of a tick). A frame is 11 ticks.
  * Slots: on an even frame row PA7 (notes 9..19, one key a column); on an odd frame row PA8 (notes 1 0 3 2 5 4 6 7 8 on columns 2..10), where
@@ -636,7 +636,7 @@ static void fm1_led_anim_stop(void) { fm1__an_f = 0; }   /* (the LEDs as the las
  * the digital read of that row in the next tick is skipped (the pull-up has not recovered): the debounce counts that frame neither way.
  * ONE converter: with this stage in the build the pot and the battery are read here too (master.c, main.c take fm1_an.pot / .batt), at the
  * blocking read's CON word (high impedance sources). With sense_enabled() off no key is read and no row is driven: the stage only does the pot and the battery.
- * Costs and what only the unit can show: docs/design/VELO_STUDY.md section 2.3 (the converter's timing with the LED lines, the pull-up's recovery). */
+ * What only the unit can show: the converter's timing with the LED lines, the pull-up's recovery. */
 #define FM1_AN_SLOW_MAX 4u                        /* ticks the pot or battery conversion may run before it is dropped */
 enum { FM1_AN_NONE, FM1_AN_KEY, FM1_AN_POT, FM1_AN_BATT };
 static struct {

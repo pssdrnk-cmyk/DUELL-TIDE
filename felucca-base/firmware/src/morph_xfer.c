@@ -2,7 +2,7 @@
 /* TIDE SMOOTH TRANSITIONS: how a part crosses the middle of its morph when the two ends differ in what cannot blend (the
  * operator structure of FM6, a wave, a filter type, a model, a sub's wave: MK_STEP values). Before this, every one of them
  * flipped inside one 32-sample block at the fader's middle while the voices sounded: a discontinuity (a click) and a jump.
- * Measured over every pair of factory sounds JOURNEY can pick (636 pairs, docs/design/TIDE_ROADMAP.md): nearly all switch
+ * Measured over every pair of factory sounds JOURNEY can pick (636 pairs): nearly all switch
  * something; 36 of the 80 FM6 pairs change the algorithm.
  *
  * The idea: a structural switch is made only while what it changes cannot be heard, and the sound around it moves smoothly

@@ -499,7 +499,7 @@ static int mod_is_src(uint32_t id) { return id >= P_M1SRC && id <= P_M4AMT ? (id
  * (AMP ENV to MULTI CUTOFF, FILTER ENV to TIMBRE, LFO 2 to PITCH / MULTI CUTOFF / TIMBRE) gets a matrix slot with the same source, destination and amount, and the card is set to 0 (the
  * engine no longer reads it). The units are the same (MX_AMT, the same sums in mod_voice_add and voice.c), so the sound is the same. Done as every sound loads (ui.c load_end) and as a
  * project or multi loads (project.c project_restore_runtime). The first free slot (SRC, DST and AMT all 0, after the packing) is used, in the order of the table. A patch with no free slot keeps
- * the value on its dead card (the sound changes) and is counted: the return is the number of routes not moved (the report lists such patches in PATCH_REVIEW.md). Not hot code */
+ * the value on its dead card (the sound changes) and is counted: the return is the number of routes not moved (the report lists such patches). Not hot code */
 static __attribute__((noinline)) uint32_t mod_legacy_move(track_t *t)
 {
     static const struct { uint8_t id, src, dst; } L[5] = {
@@ -796,7 +796,7 @@ static __attribute__((noinline)) void mod_voice(track_t *t, voice_t *v, vmod_t *
     }
 }
 
-/* THE SECOND LIST (EXTENSION_BLOCK_PLAN 3.4): what mod_voice and mod_voice_add (hot RAM, closed) do not know, in two cold functions that voice.c track_render and the chain call.
+/* THE SECOND LIST: what mod_voice and mod_voice_add (hot RAM, closed) do not know, in two cold functions that voice.c track_render and the chain call.
  * mod_begin took the slots whose destination is CUTOFF 2, or whose source is CYCLE with a per-note destination, out of the per-voice list (t->f2m, t->cym, t->f2add, t->cy); with the
  * second list empty they do nothing and mod_voice runs as it always did.
  *
@@ -891,7 +891,7 @@ static __attribute__((noinline)) const char *mod_dst_name(const track_t *t, int3
     }
     if (v == MD_BUS + 3 && dly_ev_ui())  /* DELAY MODE: the delay's DEPTH is CHANCE in RANDOM / OCT UP (shown DELAY CHANCE, item and card) */
         return "DELAY\nCHANCE";
-    if (v >= MD_CUT2 && v <= MD_SUBLVL) {  /* (FILTER_PAGES_PROPOSAL 5.1) filter 2's, two lines as FILTER RES where the DEST card has the room; on COMB the names of the type (TUNE, FEEDBACK) */
+    if (v >= MD_CUT2 && v <= MD_SUBLVL) {  /* filter 2's, two lines as FILTER RES where the DEST card has the room; on COMB the names of the type (TUNE, FEEDBACK) */
         int comb = t->p[P_TWTYPE] == TT_COMB;
         return v == MD_CUT2 ? (comb ? "TWIN\nTUNE" : "TWIN\nCUTOFF") : v == MD_RES2 ? (comb ? "TWIN\nFEEDBACK" : "TWIN\nRES") : v == MD_DRIVE ? "FILTER\nDRIVE" : v == MD_BLEND ? "FILTER\nBLEND" : "SUB\nLEVEL";
     }
@@ -904,7 +904,7 @@ static __attribute__((noinline)) const char *mod_dst_name(const track_t *t, int3
         return AT[v - MD_AATK];
     }
     switch (v) {                          /* the destinations' names in full words (N_MDST keeps the stored keys); a two-word name breaks into the card's two lines.
-                                           * What a card cannot hold in 49 px is cut by the card (ui_draw.c cv_text_fit), never shortened here (the rows: ui_graph.c graph_mod) */
+                                           * What a card cannot hold in 49 px is cut by the card (ui_draw.c cv_text_fit), never shortened here (the rows: ui_graph.c graph_mod_new) */
     case MD_SHP:    return "TIMBRE";      /* (the SHAPE input of every engine: per engine names need a table of the engines' own words, not built; the DEST line says the same) */
     case MD_DIST:   return "SATURATION";     /* (the destination and every card that modulates it say SATURATION; the effect is the SATURATOR and DRIVE is its control on the page EQ 2/2) */
     case MD_CHO:    return "CHORUS\nSEND";
@@ -987,9 +987,9 @@ static __attribute__((noinline)) int mod_dst_offered(const track_t *t, int32_t v
 
 /* the PARAMETER LOCKS page's parameter list IS the matrix destination list: the same entries, in the same order
  * (MDST_ORDER), under the same names (mod_dst_name, mod_dst_line), offered by the same rule (mod_dst_offered). This is the one shared table: destination -> the stored
- * parameter of the part that a lock or an automation event records (0 = the destination has no stored value of the part to record). OFF is not a destination to lock.
- * Without a stored value (so, not lockable): PITCH, TIMBRE and VOICE AMP (TREMOLO) are modulation inputs only; the bus values (CHORUS RATE / DEPTH, DELAY FEEDBACK /
- * MOD DEPTH / MOD RATE, REVERB DAMP) and SPACE are the instrument's, not the part's; SUB LEVEL is an extension slot (a motion record's id is 7 bits: MOTION_ESC is not built);
+ * parameter of the part that a lock or an automation event records, or its virtual target (below). OFF is not a destination to lock.
+ * SUB LEVEL is an extension slot, recorded by its wide id (core.h MOTION_XFLAG). Without a stored value: PITCH, TIMBRE and VOICE AMP (TREMOLO) are modulation inputs only, the bus values (CHORUS RATE / DEPTH, DELAY FEEDBACK /
+ * MOD DEPTH / MOD RATE, REVERB DAMP) and SPACE are the instrument's, not the part's: their lock is a virtual target, an AMOUNT (core.h MOTION_VBASE + the destination number);
  * the removed destinations (mod_dst_removed) are not offered anyway. Engine slots E1..E8 are P_E0..P_E7 (the engine's own labels) */
 static __attribute__((noinline)) uint32_t mod_lock_id(uint32_t d)
 {

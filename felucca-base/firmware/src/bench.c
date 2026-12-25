@@ -2,7 +2,7 @@
  * Copyright (C) 2026 OSCILL/R (DUELL). Part of DUELL, a modified version of Felucca. */
 /* DUELL BENCH: what each stage really costs on the unit (developer builds only: DUELL_BENCH=1). The normal build has none of it (core.h
  * DUELL_BENCH 0; felucca.c includes this file only then, in sections of its own placed after everything else: app.ld, app_hot.ld, app_ram.ld).
- * The guide: docs/BENCH_GUIDE.md (and release_drafts/BENCH_STAGE0.md for this line). Its host twin: tests/bench_sim.c (runs this file
+ * The guide: docs/BENCH_GUIDE.md. Its host twin: tests/bench_sim.c (runs this file
  * on the Mac: the list, the table, the log, and the host model's figure of every row, firmware/src/bench_model.h).
  *
  * The automated bench suite: the bench of wip/bench0226 (BENCH-A2's rows and screen) on the two-core line
@@ -404,7 +404,7 @@ static BENCH_FN void bench_line(char *b, uint32_t i)            /* one row as CS
     d = bench_num(d, (int32_t)BENCH_BOOTS);
     bench_put(d, "\r\n");
 }
-/* ---- core 1 (a DUELL_TWOCORE build): the session's mode and the runner's counters, for the log and the Mac's verdicts (BENCH_TWOCORE1.md).
+/* ---- core 1 (a DUELL_TWOCORE build): the session's mode and the runner's counters, for the log and the Mac's verdicts.
  * bench_tc_get copies them (tcs: twocore_run.c; tc: twocore.c). The Mac twin has no core 1; bench_sim.c supplies bench_tc_get (BENCH_TC_SIM)
  * so the format and the runner's rules are tested. A build with neither prints "-" for the mode and nothing for the counters. */
 #if !DUELL_TWOCORE   /* (bench_tc_why needs TCR_NAMES in every bench build, also the RAM1 + bench build) */
@@ -1240,8 +1240,8 @@ static BENCH_FN int bench_input(uint32_t pressed, uint32_t notes)
  *   bench reset                   begins a bench session (the owner's session is kept, to be put back) or restarts it: STOP ALL, every part and every
  *                                 global value from INIT (the bench's IDLE ST row), the timeline emptied; no run, the NOTES budget as the owner plays it
  *   bench end                     the session over: the owner's session put back, the keys sound again (also 3 minutes after the last word)
- *   bench load multi N            multi M01..M16 (as MULTI LOAD / MIDI program change: ui.c pc_recall); the reply has its name
- *   bench load patch PART NN      patch slot #NN (1..128) to part 1 or 2 (the sound only); the reply has its name
+ *   bench load multi N            multi M01..M27 (MU_SHOWN; as MULTI LOAD / MIDI program change: ui.c pc_recall); the reply has its name
+ *   bench load patch PART NN      patch slot #NN (1..192, UP_SLOTS) to part 1 or 2 (the sound only); the reply has its name
  *   bench mode DUEL|STEREO|LAYER
  *   bench set PART NAME VALUE     a part's value (PART 1 or 2; NAME is the label the unit shows, SRC8 DST8 AMT8 RATE2 WAVE2 CUT ..., or its id number;
  *   bench set g NAME VALUE        VALUE a number or an enum's name: LFO2, S&H, CUT ..) / a global value (BPM ..): clamped to the range, as the editor's
@@ -1258,7 +1258,7 @@ static BENCH_FN int bench_input(uint32_t pressed, uint32_t notes)
  *   bench run NAME MS             starts a test of MS ms (the timeline's time 0 is the next half); at its end one BTH (header) and one BT line (the
  *                                 result: CSV, fields below); `bench stop` ends it early (STOPPED)
  *   bench save-test               the same settings save at once
- * The per-test reset (bench_reset_phases below, the list is in release_drafts/BENCH_STAGE1.md) happens at the first half of a run, in the audio interrupt. */
+ * The per-test reset (bench_reset_phases below) happens at the first half of a run, in the audio interrupt. */
 
 #ifdef BENCH_HOST
 static uint8_t bench_noreset;
@@ -1293,7 +1293,7 @@ static struct {
 static BENCH_FN uint32_t bench_ms_to_h(uint32_t ms) { return (ms * 441u * 2u + 1280u) / 2560u; }   /* 44,100 / 128 halves a second, rounded */
 
 /* ---- the per-test reset: every random generator, LFO or modulation phase that runs without notes, back to its start value. Called from
- * bench_half at the first half of a run (the audio interrupt: nothing renders meanwhile). The list, and how it was found, is in BENCH_STAGE1.md */
+ * bench_half at the first half of a run (the audio interrupt: nothing renders meanwhile). */
 /* (a macro, not a function taking the buses' addresses: fx / hl are never passed around in the normal code, and an address given to a function of its own would let the
  * compiler assume less in the hot bus code, which then grows (the hot RAM block is full to its last 228 bytes)) */
 #define BENCH_RESET_BUS(f, h)                                                                                  \

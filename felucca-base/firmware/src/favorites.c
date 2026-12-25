@@ -5,7 +5,7 @@
 typedef struct {
     uint8_t factory[16][32]; /* engine 0..15, preset 0..255 */
     uint32_t user, filter;   /* user: the stored patches 0..31 (bits); filter: the FAV list */
-    uint32_t user_hi[3];     /* DUELL: the stored patches 32..127 (the store has 128 slots); appended, so settings of before still read */
+    uint32_t user_hi[3];     /* DUELL: the stored patches 32..127 (the bank has 128 slots); appended, so settings of before still read */
 } favorites_t;
 /* the word and bit of stored patch k */
 #define FAV_USER_WORD(k) ((k) < 32u ? &favorites.user : &favorites.user_hi[(k) / 32u - 1u])

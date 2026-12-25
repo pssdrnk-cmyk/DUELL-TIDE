@@ -142,9 +142,9 @@ static void track_lfo_tick(track_t *t) { lfo_tick(t, &t->lfo1, P_LRATE, P_LSYNC,
 
 #if DUELL_VCAP                                          /* (core.h: bench builds and the tests that measure it; the unit has the NOTES budget instead, budget.c) */
 /* VOICE CAP (SPEC 6.3): a heavy combination gets fewer voices per part, so the predicted
- * worst case of both parts stays under VC_BUDGET of the half (the loadcost scale of docs/CPU_ANALYSIS.md: model %, the device
+ * worst case of both parts stays under VC_BUDGET of the half (the loadcost scale: model %, the device
  * reads ~10-25 % lower). The cost of a voice (0.1 % of the half): the engine's (its heaviest factory sound, 8 voices held, minus the
- * idle mix over the voices it holds, CPU_ANALYSIS 2a, measured: tests/cpu_scenarios_test.c P), + the multimode filter
+ * idle mix over the voices it holds, measured: tests/cpu_scenarios_test.c P), + the multimode filter
  * 12 dB / 24 dB (2b: +14 / +28 % at 8 voices), and with the MORPH on that part:
  * + VC_MORPH (the hook), the filter as the heaviest of the sound and both ends (a bypassed filter that an end switches on counts,
  * SLOPE 12 / 24 dB that differ: 24, both stages run), + VC_FADE when an engine choice is cross-faded (both shapes made). The worst case: the
@@ -283,7 +283,7 @@ static void vcap_poll(void)                             /* main loop, every fram
 }
 #endif
 
-/* ACID: an ANALOG sound with WAVE ACID / ACSQ plays its accents like a 303 (work/b8/acid/DESIGN.md): an accent shortens ENV 2's decay, bursts the level with it and pushes the cutoff through a capacitor that stacks.
+/* ACID: an ANALOG sound with WAVE ACID / ACSQ plays its accents like a 303: an accent shortens ENV 2's decay, bursts the level with it and pushes the cutoff through a capacitor that stacks.
  * The slide is the sequencer's (SLIDE steps, a LEGATO sound with GLIDE in TIME mode). Every other sound never reaches the ACID code */
 static inline uint32_t acid_on(const track_t *t) { return !t->engine && t->p[P_E0] >= ACID_WAVE; }   /* (ENGINES[0] is ANALOG) */
 

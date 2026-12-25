@@ -12,7 +12,7 @@
 
 static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
 
-/* THE RING (AUDIO_RING; +2.9 ms latency; work/b15/cpu/cores/DESIGN.md). The interrupt renders one half AHEAD: at its entry it copies the half it
+/* THE RING (AUDIO_RING; +2.9 ms latency). The interrupt renders one half AHEAD: at its entry it copies the half it
  * rendered last time (rbuf) into the DMA's free half and acknowledges at once, then renders the next half into rbuf. A half is then late only when its interrupt ENTERS a
  * whole half after it came due (the copy is the deadline, not the render's end), so a render over 100 % borrows from the next half and a lighter one pays it back (Deluge's
  * output ring, research #1). The "debt" is how late an entry is: ring_due is when this interrupt came due (the entry of an on-time one, else the last due + a half: the DMA and

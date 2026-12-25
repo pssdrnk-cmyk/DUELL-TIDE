@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* TIDE (JAM before): MUSICAL MORPH v4, the dial model. An end is the Original turned on five dials, -1000..1000 each; a dial moves a set of
- * values together, each toward the edge of its role's band (where the factory sounds of that role play it: SOUND_STUDY.md, the
+ * values together, each toward the edge of its role's band (where the factory sounds of that role play it, the
  * 10..90 % ranges, always held around the Original and at least MM_MIN wide either way), with the answers built in:
  *   BRIGHT  the cutoff, the filter envelope's depth (half), the engine's bright values (half, up only a third of their reach: they
  *           turn metallic); resonance the other way (a third), so a brighter end is not a louder one
@@ -38,7 +38,7 @@ static int8_t mm_x = -1;                                 /* the end being rolled
 
 enum { MMR_BASS, MMR_LEAD, MMR_PAD, MMR_PLUCK, MMR_N };      /* the roles (KEYS, FX, OTHER play as LEAD: its bands are the widest) */
 enum { MB_CUT, MB_RES, MB_E2F, MB_ATK, MB_DEC, MB_REL, MB_LFO, MB_CHO, MB_DLY, MB_REV, MB_N };
-/* the bands, lo .. hi per role (SOUND_STUDY.md 2: the factory sounds' 10 .. 90 %; LEAD widened by KEYS'; audit P07: RES in the exponential law's steps of the same damping) */
+/* the bands, lo .. hi per role (the factory sounds' 10 .. 90 %; LEAD widened by KEYS'; audit P07: RES in the exponential law's steps of the same damping) */
 static const int8_t MM_BAND[MMR_N][MB_N][2] = {
     /*            CUT       RES       E2>F     ATK      DEC        REL        LFO>F    CHO       DLY      REV */
     /* BASS  */ {{27, 52}, {4, 24},  {0, 31}, {0, 10}, {70, 82},  {44, 60},  {0, 8}, {0, 0},   {0, 0},  {0, 6}},

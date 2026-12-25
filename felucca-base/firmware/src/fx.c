@@ -161,7 +161,7 @@ _Static_assert(sizeof rev_comb / 2u >= SP_LEN && sizeof rev_u.sp / 4u >= 4u * (S
  * its floors; unchanged in ROOM), which SHIM would otherwise keep sounding for ever.
  * Both are mono like ROOM (the return is the same on both channels; in SPLIT it is folded to the part's own side).
  * (JIANT's CLOUD, a 32 KB granular wash, is not ported: see the report / LICENSING.md) */
-#define SH_AMT 11000                     /* SHIM's feedback, Q15 (0.336): soft, with the low-passes of fx_bus.c sh_lp and sh_rlp, so the octave-up copy of ROOM's resonance near 7.7 kHz (15.3 kHz) does not whistle */
+#define SH_AMT 11000                     /* SHIM's feedback, Q15 (0.336): soft, with the low-pass of fx_bus.c sh_lp2, on the line and on the return, so the octave-up copy of ROOM's resonance near 7.7 kHz (15.3 kHz) does not whistle */
 #define SH_GATE 4                        /* the return's soft gate (-79 dBFS, low enough not to cut the shimmer part of the tail off at an audible level): a halo under it dies instead of ringing on for ever */
 #define SH_FADE 74                       /* PITCH changed: the return fades out and in, 32767 / 74 = 443 samples, 10 ms each way */
 #define SH_L1 28243u                     /* MOD's two sines, the phase a sample: 0.29 Hz and 0.47 Hz at 44.1 kHz (they never line up: no steady vibrato) */
@@ -496,7 +496,7 @@ static inline void hall_ap(int16_t *q, int32_t g, int32_t *x, uint32_t n)
 }
 /* a line's end over y[0 .. n) from b (no wrap; b[n] is still the line's: its mirror at the end): between b[i]
  * and b[i + 1], f / 256 of the way (rounded to the nearest: it stays between the two), times its gain g (Q14), rounded to the nearest.
- * A quiet line (two samples' sum under 32, HL_LOUD) is rounded to the nearest too, not towards zero: towards zero, at a line of a few LSB, is a
+ * A quiet line (two samples' sum under 32) is rounded to the nearest too, not towards zero: towards zero, at a line of a few LSB, is a
  * loss of up to 1 / 6 a pass (0.374 x 15 = 5.6 -> 5), and the tail would fall from its natural ~15..22 dB/s to ~200 dB/s once it was ~50 dB down
  * (tests/hall_tail_test.c). Rounded to the nearest everywhere, the tail
  * decays at its own rate to ~-75 dBFS and still ends in exact silence: the products of a line of 1 LSB round to 0 (0.374 < 0.5), the
@@ -1538,7 +1538,7 @@ static void room_far(uint32_t p, uint32_t n);
 static part_acc_t pacc[NLIVE];
 static uint8_t pacc_on[NLIVE];                          /* the part wrote its accumulators this block: bit 0 l / r, bits 1..3 the sends sc / sd / sr that are not 0, bit 4 the floors fc / fd / fr (a silent part writes none: mix_gather skips it) */
 
-/* The MORPH card's scope tap (docs/design/WAVE_DISPLAY_PLAN.md 3.1, reduced to the RAM there is: 512 entries, mono). Each part's finished block, as the meters see it (after PATCH LEVEL, DIST, INSERT, EQ, DUCK and PAN; before the sends
+/* The MORPH card's scope tap (reduced to the RAM there is: 512 entries, mono). Each part's finished block, as the meters see it (after PATCH LEVEL, DIST, INSERT, EQ, DUCK and PAN; before the sends
  * and the master), as ONE mono entry per two frames: the average of the pair of L and the pair of R, at half scale (a loud chord passes full scale before the master). In 8 bits, companded (wvr_code):
  * 12 bits of that half scale (4,096 steps, -72 dB) in a sign and 7 bits, 8 segments of 16 as A-law, so a quiet note or a decay keeps its shape (plain 1/128 steps
  * would turn a held chord into a flat line within half a second; the steps are 16 x finer at the bottom, 4 x coarser at the very top, under a pixel of the picture): 512 bytes a part, 23 ms at 22.05 kHz.
@@ -2413,7 +2413,7 @@ static __attribute__((noinline)) void track_dist_ramp(track_t *t, int32_t *b, ui
     if (!d && (w0 > 0 || w1 > 0))
         d = 1;                                           /* (hunt1: the followed SAT is between 0 and the integer 1, which it reaches at 128 / 256: the wet runs at SAT 1's drive from the first block and the blend goes
                                                           * from / to 0 in the line below. With the integer 0 as the bypass, the wet came in at the first block with the integer 1 from a cold start at a blend of 4 %:
-                                                          * a click out of SAT 0 (PHASE #31, FM6 #83, WAVE #61 in the bench), and a step into 0 on the way back. CLICK_HUNT1.md) */
+                                                          * a click out of SAT 0 (PHASE #31, FM6 #83, WAVE #61 in the bench), and a step into 0 on the way back) */
     if (!d) {
         t->dist_hp = DIST_OFF;                           /* (as track_dist: the bypass) */
         return;
@@ -2674,7 +2674,7 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
         space_tap(b, lvl, c, dl, r, n, ac, &pacc_on[m->pp]);
 }
 
-/* SPREAD's mix without a step (hunt1, release_drafts/CLICK_HUNT1.md). mix_spread (hot code) runs SAT at its integer and mixes a block at one set of gains: PATCH LEVEL, the
+/* SPREAD's mix without a step (hunt1). mix_spread (hot code) runs SAT at its integer and mixes a block at one set of gains: PATCH LEVEL, the
  * pan gains (mid and side) and the three sends step at the block boundary, and so does SAT's blend zone (SAT 0..12): a click on every jump (the MORPH fader's steps, an S&H
  * or a square LFO on the matrix), a 1.4 kHz zipper under an LFO. mix_ramp and track_dist_ramp ramp them for the plain mix, and only for the matrix. Two pieces, neither touches
  * mix_spread (hot RAM keeps its 232 B):
@@ -2810,7 +2810,7 @@ static __attribute__((noinline)) void spread_post(uint32_t pp, uint32_t n, const
  * NOTE is one note, or when the channel plays no part (midi_event: `plays`); with NOTE ANY on a channel that plays a part
  * (its own, or part 1's in LAYER, or any under SEL routing) the notes also play and trigger. Each part has its own
  * setup, so one channel can duck both parts, or two channels one part each. */
-/* The sidechain's MIDI setup (core.h SC_CH_DEF): per part its channel (0..15) and its note (0 ANY, 1..127), the device's, read from the settings bytes by ui_input.c sc_sync */
+/* The sidechain's MIDI setup (core.h SC_CH_DEF): per part its channel (0..15) and its note (0 ANY, 1..127), the device's, read from the settings bytes by ui.c midi_ch_sync */
 static uint8_t sc_midi[4] = {SC_CH_DEF, SC_NOTE_DEF, SC_CH_DEF, SC_NOTE_DEF};   /* P1 channel, P1 note, P2 channel, P2 note */
 static uint32_t duck_note(uint32_t ch, uint32_t note, uint32_t vel, uint32_t plays)   /* (vel 0: a note-off) */
 {

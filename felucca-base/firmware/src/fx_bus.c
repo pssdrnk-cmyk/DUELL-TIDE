@@ -313,7 +313,7 @@ static inline __attribute__((always_inline)) int32_t sh_grain(const int16_t *b, 
  * run through a 1 2 1 low-pass (zero at half the sample rate, -6 dB at a quarter, unity at DC); its two past inputs are the bus's own state.
  * Two such stages one after the other (1 4 6 4 1 over 16: -5.5 dB at 7.7 kHz, -12 dB at a quarter of the sample rate), and the same two stages on the return (sh_q). Both are plain
  * averages of the last samples: no recursion, so they add no ringing of their own and the tail still ends in exact silence */
-static inline int32_t BUS_FN(sh_lp2)(int32_t r, int32_t *z)   /* (sh_lp and sh_rlp share this body on two sets of states) */
+static inline int32_t BUS_FN(sh_lp2)(int32_t r, int32_t *z)   /* (the line's input and the return share this body on two sets of states) */
 {
     int32_t y = (r + 2 * z[0] + z[1] + 2) >> 2, y2;
     z[1] = z[0];

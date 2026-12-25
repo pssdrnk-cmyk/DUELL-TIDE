@@ -35,8 +35,8 @@
  * Envelope: an organ gate (the presets set A 0, S 127, a short R); the track ADSR still applies.
  * Cost: per sample and partial one table lookup and a multiply-add (a gain ramp only for the
  * partials whose gain moved: percussion, rotary, knobs); the bar levels, the rotor and the
- * percussion run once per block. State: the per-track rotor and bar gains (drw_trk) and the
- * per-voice phases / gains (drw_vc) live here, indexed by part and voice; voice_t is unused. */
+ * percussion run once per block. State: the per-track rotor and bar gains (drw_t) and the
+ * per-voice phases / gains (drw_v) live here, indexed by part and voice; voice_t is unused. */
 #define DRW_NP 9                 /* partials */
 #define DRW_FOLD 584366000u      /* ~6 kHz as a phase increment: partials above fold down an octave */
 #define DRW_XOVER 77915000u      /* ~800 Hz: below the low rotor, above the high rotor */
