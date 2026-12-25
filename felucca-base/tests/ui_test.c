@@ -3178,7 +3178,7 @@ static int test_item153_capsule(void)
     return bad;
 }
 /* item 157 (owner): (A) no "ENGINE <name>" header message on any page; (B) a MIDI program change of a sound says "#NN NAME" in the TITLE's place, face (T) and
- * baseline, in the part's colour, with an arrow (part 1 at its left pointing left, part 2 at its right pointing right), 40 frames; a LAYER multi's "LOADED M05" in the
+ * baseline, in the part's colour, with an arrow (part 1 at its left pointing left, part 2 at its right pointing right), a message's time; a LAYER multi's "LOADED M05" in the
  * title's face too (white, no arrow); the MULTI page's own LOAD keeps the message face (M) */
 static int i157_find(const char *s, uint32_t *at)       /* the header text s in txt_log (after screen_read) */
 {
@@ -3280,7 +3280,7 @@ static int test_item157_pc(void)
             pc_recall(part, i, i & 1u);                    /* (bank 0 and 1 alike) */
             ok_sel &= song.sel == s0 && slot_of(&trk[part]) == (sl_empty_user(i) ? k0 : i);
             i157_want(part, i, want);
-            ok_eng &= ui.msg_t == 40u && ui.msg[0] == (part ? MSG_PC2[0] : MSG_PC1[0]) && !strcmp(ui.msg + 1, want) && strncmp(ui.msg + 1, "ENGINE", 6);
+            ok_eng &= ui.msg_t == 40u + (strlen(want) > 10u ? 4u * (strlen(want) - 10u) : 0u) && ui.msg[0] == (part ? MSG_PC2[0] : MSG_PC1[0]) && !strcmp(ui.msg + 1, want) && strncmp(ui.msg + 1, "ENGINE", 6);
             if (text_w(&AF_T, want) + aw + ag > UT_TITLE_R - UT_TITLE_L) {   /* too wide for the room: shortened in T (counted) */
                 cut++;
                 continue;
@@ -3304,14 +3304,14 @@ static int test_item157_pc(void)
                 ok_arrow &= r > txt_log[at].x1 && l >= txt_log[at].x0 - 1 && i157_col(T_PTHEME(part), r) == 1 && i157_col(T_PTHEME(part), r - aw + 1) == AF_T_CAP_H && r <= 240 - UT_CAP_X - UT_CAP_W - 1;
         }
     printf("    item 157 B (info): %u of 256 program changes have a label too wide for T in the title room (shortened)\n", cut);
-    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch ('U26 EMPTY' for an empty USER place, b24), marked part 1 / part 2, for 40 frames; never an engine name", ok_eng);
+    bad += check("item 157 B: a program change (128 slots x 2 parts, bank 0 / 1) says '#NN NAME' of the loaded patch ('U26 EMPTY' for an empty USER place, b24), marked part 1 / part 2, for its length's frames; never an engine name", ok_eng);
     bad += check("item 157 B:   .. the selected part stays, the part gets slot n (an empty USER place: it keeps its sound, b24)", ok_sel);
     bad += check("item 157 B:   .. drawn in the title's face T, its capitals on the title's rows (as AUTO TIDE)", ok_face && ty0 > 0);
     bad += check("item 157 B:   .. inside the title room; no white ink there (the part's colour)", ok_fit && ok_col);
     bad += check("item 157 B:   .. the arrow: part 1 at the left pointing left, part 2 at the right pointing right (tip 1 px, base as tall as the capitals)", ok_arrow);
     ui.msg_t = 0;
     pc_recall(1, 9, 0);
-    frames(40 * 16);
+    frames(ui.msg_t * 16u);
     screen_read();
 #if TIDE_HOME
     home_title(want);
@@ -3319,7 +3319,7 @@ static int test_item157_pc(void)
     str_cpy(want, "MORPH", sizeof want);
 #endif
     ok_dur = !ui.msg_t && want[0] && i157_find(want, &ta);
-    bad += check("item 157 B:   .. after its 40 frames the title is back (HOME's: the sound's type and number)", ok_dur);
+    bad += check("item 157 B:   .. after its frames the title is back (HOME's: the sound's type and number)", ok_dur);
     /* a long name: shortened in T, never in a smaller face (the room minus the arrow; item 158: the cut text then placed as the title) */
     {
         ok = 0;
@@ -4883,6 +4883,26 @@ static int test_page_words(void)
 {
     int bad = 0, ok;
     uint32_t i;
+    ui_power_on();                                  /* a header message stays for a time that fits its length */
+    ui_message("LOCK ADDED");
+    ok = ui.msg_t == 40u;
+    ui_message("NOTHING TO UNDO");
+    ok &= ui.msg_t == 60u;
+    ui_say("UNDO/REDO PART ", "1");
+    ok &= ui.msg_t == 64u;
+    ui_say(MSG_PC1, "#2 LADDER BASS");              /* (the mark is no character) */
+    ok &= ui.msg_t == 56u;
+    ui_message("PARAMETER LOCKS CLEARED");
+    ok &= ui.msg_t == 92u;
+    for (i = 0; ui.msg_t && i < 200u; i++)
+        frame();
+    ok &= i == 92u;
+    ui_message("PARAMETER LOCKS CLEARED");
+    ui_message("DELETED");                          /* (another one replaces it, with its own time) */
+    ok &= ui.msg_t == 40u && msg_is("DELETED");
+    play_stop_all();
+    bad += check("a message stays 40 frames, 4 more for each character over 10; the next one takes its place; a time set by hand (STOP ALL) wins", ok && ui.msg_t == 50u);
+    transport_req = 0;
     ui_power_on();
     TSEL->p[P_AMODE] = AM_OFF;
     go_title("ARP 2/3");

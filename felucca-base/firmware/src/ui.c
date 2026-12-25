@@ -812,13 +812,16 @@ static uint32_t page_first(uint32_t fam)
 }
 
 /* transient message in the top bar, over the page title: a + b */
+/* a header message; it stays for a time that fits its length: 40 frames up to 10 characters, 4 more for each one over (about 0.65 s and up). A caller that needs another time sets msg_t after it */
 static void ui_say(const char *a, const char *b)
 {
     uint32_t n;
     str_cpy(ui.msg, a, sizeof ui.msg);
     n = str_len(ui.msg);
     str_cpy(ui.msg + n, b, sizeof ui.msg - n);
-    ui.msg_t = 40;
+    n = str_len(ui.msg);
+    n -= n && (uint8_t)ui.msg[0] < 32u;                 /* (MSG_PC1 ..: a mark, no character) */
+    ui.msg_t = (uint8_t)(40u + (n > 10u ? 4u * (n - 10u) : 0u));
     ui.msg2[0] = 0;
 }
 
@@ -2233,8 +2236,8 @@ static void preset_go(uint32_t n)                    /* load place n of the list
  * whatever TYPE the PATCHES page shows (a program number must not move with a browsing filter); loaded as the PRESETS knob loads it
  * (load_begin / load_end: the part's notes off, an engine change fades, the MORPH at A from the new sound), the part's other settings kept,
  * the selection too (the load's functions work on the selected part: it is pointed at pi for the load only).
- * The header says what was loaded, in the title's place, face and baseline (ui_draw.c head_title_msg), for the 40 frames of every
- * message, on every page: a sound "#NN NAME" in the part's colour with an arrow (part 1: at its left, pointing left; part 2: at its right, pointing
+ * The header says what was loaded, in the title's place, face and baseline (ui_draw.c head_title_msg), for a message's
+ * time (ui_say), on every page: a sound "#NN NAME" in the part's colour with an arrow (part 1: at its left, pointing left; part 2: at its right, pointing
  * right); a multi "LOADED M05" (multi.c project_load, pc_multi) in the title's white. Never an engine name */
 static uint8_t pc_multi;                             /* 1 while pc_recall runs a multi load (multi.c: its LOADED message in the title's face) */
 static void sound_label(const track_t *t, char *b);  /* (ui_draw.c: "#12 FOLD BASS") */
