@@ -182,10 +182,11 @@ static void test_zero(void)
     check(w, d <= 250);
     /* who glides: a band that is new in a part that sounded in the block before; a part that starts to sound, or whose PART FX come back (their own fade), takes the coefficients at
      * once, as a filter that ran on silence before */
-    for (k = 0; k < 5u; k++) {
-        static const char *const nm[5] = {"a part starts with its EQ on: the coefficients at once", "PART FX come back with the EQ on: the same",
+    for (k = 0; k < 6u; k++) {
+        static const char *const nm[6] = {"a part starts with its EQ on: the coefficients at once", "PART FX come back with the EQ on: the same",
                                           "a band is new in a part that sounds: it glides", "a band is new in a part that sounds through SPREAD: it glides",
-                                          "a note with other EQ values before the silence: the next one starts at its own at once"};
+                                          "a note with other EQ values before the silence: the next one starts at its own at once",
+                                          "bands set under a note without SPREAD: after the silence SPREAD's side starts at them at once"};
         static int32_t x[CTL], ref[2][CTL], got[2][CTL];
         uint32_t i, side, same = 1, rest = 1;
         for (i = 0; i < CTL; i++)
@@ -207,10 +208,15 @@ static void test_zero(void)
         mx_ok[0] = k == 1u || k == 2u;
         sp_ok[0] = k == 3u;
         pfx_x[0] = k == 1u ? 32768 : 0;
-        if (k == 4u) {                                  /* (through the mix: the first note, its tail, the silence) */
-            trk[0].p[P_EQHG] = -12;
-            trk[0].p[P_EQLG] = 9;
+        if (k >= 4u) {                                  /* (through the mix: the first note, its tail, the silence) */
+            trk[0].p[P_EQHG] = k == 4u ? -12 : 0;
+            trk[0].p[P_EQLG] = k == 4u ? 9 : 0;
             z_run(300);
+            if (k == 5u) {
+                trk[0].p[P_EQHG] = 6;
+                trk[0].p[P_EQLG] = -6;
+                z_run(100);
+            }
             trk_note_off(&trk[0], 57);
             z_run(1500);
             rest = !trk[0].eqlv && !mx_ok[0] && eqs[0].on;
@@ -219,7 +225,7 @@ static void test_zero(void)
         }
         for (side = 0; side < 2u; side++) {
             memcpy(got[side], x, sizeof x), track_eq(&trk[0], got[side], CTL, side);
-            same &= !memcmp(got[side], ref[side], sizeof x) == (k < 2u || k == 4u);
+            same &= !memcmp(got[side], ref[side], sizeof x) == (k < 2u || k >= 4u);
         }
         pfx_x[0] = 0;
         check(nm[k], same && rest);

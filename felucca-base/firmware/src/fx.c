@@ -1407,6 +1407,7 @@ static __attribute__((noinline)) void eq_rest(track_t *t)
 {
     uint32_t p = (uint32_t)(t - trk) % NLIVE;
     memset(eqs[p].s, 0, sizeof eqs[p].s);
+    memset(eqs[p].gl, 0, sizeof eqs[p].gl);             /* (nor does SPREAD's side glide in the next note, if it did not run in this one) */
     t->eqlv = 0;
 }
 /* does part t's EQ do anything now (a gain not 0) or hold a signal still */
