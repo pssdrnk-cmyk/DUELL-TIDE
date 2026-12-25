@@ -585,6 +585,11 @@ async function connect(opt = {}) { const m = new MockUnit(opt), u = new Unit(new
   u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.TRACK_DUMP && a[0] === 0) { m.parts[0].p = moved(1); for (let i = 45; i < 60; i++) u.push(CMD.TRACK_CHANGED, [0, i, ...v14(m.parts[0].p[i])]); } return r; };
   u.push(CMD.RELOAD, [m.parts[1].eng, m.parts[1].preset, 1]); await u.reading; u.req = real;
   ok(u.selected === 1 && seen.length === 0 && undo.canUndo(0), "undo: a part whose values move while it is read keeps its history");
+  // the poll sees the engine of the editor's own change before the part is read again: that is no load on the unit
+  await u.readBoth(); edit(); let poll = null;
+  u.req = async (c, a, t) => { const r = await real(c, a, t); if (c === CMD.SET && !poll) poll = u.readBoth(true); return r; };
+  await u.setEngine(0, u.parts[0].eng === E("WAVE") ? E("WHEEL") : E("WAVE")); await poll; u.req = real;
+  ok(poll && seen.length === 0 && undo.canUndo(0), "undo: an engine change the poll sees half-way keeps the history");
 }
 // ---- the MIDI MAP: a number that already moves something else is refused with its owner's name; a row that keeps its number is moved
 {

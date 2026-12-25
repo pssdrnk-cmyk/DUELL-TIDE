@@ -187,12 +187,13 @@ export class Unit {
       do {
         this.readAgain = false;
         for (let k = 0; k < 2; k++) {
-          const before = this.parts[k], was = before && { p: before.p.slice(), x: before.x?.slice() };   // (the values before the first request: the unit's pushes go on writing into before while it is read)
+          const eng0 = this.engChange?.[k] ?? 0, before = this.parts[k], was = before && { p: before.p.slice(), x: before.x?.slice() };   // (the values before the first request: the unit's pushes go on writing into before while it is read)
           const d = parseTrackDump(await this.req(CMD.TRACK_DUMP, [k]), L.P_COUNT);
           const x = await this.readX(k);
           const changed = !before || before.eng !== d.eng || before.preset !== d.preset || d.p.some((v, i) => i !== ID.P_LEVEL && i !== ID.P_PAN && i !== ID.P_MUTE && v !== before.p[i]) || x.some((v, i) => v !== before.x?.[i]);
           // a sound loaded on the unit: another engine or preset, or more than 6 values that are new and that nothing wrote into meanwhile (a value a push moved during the read is the MORPH's, not a load's)
-          const reloaded = byUnit && changed && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== was.p[i] && before.p[i] === was.p[i]).length + x.filter((v, i) => v !== was.x?.[i] && before.x?.[i] === was.x?.[i]).length > 6);
+          const own = eng0 % 2 === 1 || (this.engChange?.[k] ?? 0) !== eng0;
+          const reloaded = byUnit && changed && !own && before && (before.eng !== d.eng || before.preset !== d.preset || d.p.filter((v, i) => v !== was.p[i] && before.p[i] === was.p[i]).length + x.filter((v, i) => v !== was.x?.[i] && before.x?.[i] === was.x?.[i]).length > 6);
           this.parts[k] = { eng: d.eng, preset: d.preset, p: d.p, x, name: reloaded ? null : before?.name ?? null, slot: reloaded ? null : before?.slot ?? null, played: reloaded ? undefined : before?.played, fromUnit: reloaded || (!changed && !!before?.fromUnit) };
           if (reloaded) this.emit("sound", { part: k });   // (a sound loaded on the unit itself)
           if (changed) this.emit("reload", { part: k });
@@ -327,8 +328,12 @@ export class Unit {
   }
   async setEngine(part, eng) {
     await this.select(part); await this.idle();
-    await this.req(CMD.SET, [1, ID.G_ENGSEL, ...v14(eng)]);
-    await this.readPart(part);
+    const n = (this.engChange ||= [0, 0]);           // odd while the part's engine is being changed from here (readBoth: not a load on the unit)
+    n[part]++;
+    try {
+      await this.req(CMD.SET, [1, ID.G_ENGSEL, ...v14(eng)]);
+      await this.readPart(part);
+    } finally { n[part]++; }
   }
 
   // INIT (the unit's MENU > AUDIO > INITIALIZE SOUND, ui.c init_sound): the engine's first sound with every common setting at its default, then KEY TRACKING at
