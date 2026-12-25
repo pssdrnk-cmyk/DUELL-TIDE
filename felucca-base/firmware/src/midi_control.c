@@ -15,17 +15,19 @@ typedef struct {
 } midi_channel_t;
 static midi_channel_t midi_ch[16];
 /* Per channel and key 4 bits (1,024 B; two keys a byte, the even key low): bits 0..2 track + 1 (0: not held;
- * NPART is 2), bit 3 (MIDI_PEDAL_NOTE) key released, held by its channel's pedal. Read and written by the MIDI event path only (events_block, the audio
+ * NPART is 2) or MIDI_BOTH, bit 3 (MIDI_PEDAL_NOTE) key released, held by its channel's pedal. Read and written by the MIDI event path only (events_block, the audio
  * interrupt), so two keys sharing a byte never meet two writers. */
 static uint8_t midi_sel_on[16][64];
-_Static_assert(NPART < 8, "midi_control.c: a key's track + 1 is 3 bits");
+#define MIDI_BOTH 7u                         /* LAYER: a note of part 1 that part 2 plays its copy of. Set at the note-on, by what SPLIT and REC say then (lay_route): they may change while it is held */
+_Static_assert(NPART < MIDI_BOTH, "midi_control.c: a key's track + 1 is 3 bits");
 static uint32_t midi_note_get(uint32_t ch, uint32_t note) { return (midi_sel_on[ch][note >> 1] >> ((note & 1u) << 2)) & 15u; }
 static void midi_note_put(uint32_t ch, uint32_t note, uint32_t v)
 {
     uint32_t sh = (note & 1u) << 2;
     midi_sel_on[ch][note >> 1] = (uint8_t)((midi_sel_on[ch][note >> 1] & ~(15u << sh)) | (v & 15u) << sh);
 }
-#define MIDI_OWNER(v) ((v) & 7u)                 /* a key's track + 1 */
+#define MIDI_COPY(v) (((v) & 7u) == MIDI_BOTH)
+#define MIDI_OWNER(v) (MIDI_COPY(v) ? 1u : (v) & 7u)   /* a key's track + 1 */
 static uint16_t midi_owners[NTRK];           /* avoids rescanning all 2048 entries for CC123 */
 #define MIDI_PEDAL_NOTE 8u
 
@@ -83,14 +85,14 @@ static void midi_sel_change(void)
 /* a MIDI note of track t sounds note: one played as itself, or a tone of one played as a chord (chord.c) */
 static int midi_note_held(const track_t *t, uint32_t note)
 {
-    uint32_t ch, id = trk_index(t) + 1u, own = duell_mode == DM_LAYER && id == 2u ? 1u : id;   /* (LAYER: part 2's copy of part 1's) */
+    uint32_t ch, id = trk_index(t) + 1u;
     const uint8_t *k = &midi_sel_on[0][note >> 1];
     uint32_t any = 0;
     for (ch = 0; ch < 16u; ch++, k += 64)              /* no channel holds it (nearly every note of a chord): one pass, no owner to look up (b23: 4 us a tone on the unit before) */
         any |= *k;
     for (ch = any >> ((note & 1u) << 2) & 15u ? 0u : 16u; ch < 16u; ch++) {
-        uint32_t o = MIDI_OWNER(midi_note_get(ch, note));
-        if ((o == own || o == id) && !mchord_of(ch, note, id))   /* (LAYER, a note part 2 plays alone is part 2's own: midi_note_event) */
+        uint32_t v = midi_note_get(ch, note);
+        if ((MIDI_OWNER(v) == id || (id == 2u && MIDI_COPY(v))) && !mchord_of(ch, note, id))   /* (LAYER, a note part 2 plays alone is part 2's own: midi_note_event) */
             return 1;
     }
     return mchord_held(id, note);
@@ -117,7 +119,7 @@ static int midi_local_held(const track_t *t, uint32_t note)
 
 static void midi_release(uint32_t ch, uint32_t note)
 {
-    uint32_t id = MIDI_OWNER(midi_note_get(ch, note));
+    uint32_t v = midi_note_get(ch, note), id = MIDI_OWNER(v);
     midi_note_put(ch, note, 0);
     if (id) {
         midi_owners[id - 1u]--;
@@ -138,7 +140,7 @@ static void midi_release(uint32_t ch, uint32_t note)
         for (i = 0; i < n; i++)
             if (!midi_local_held(&trk[id - 1u], nn[i]))
                 input_off(&trk[id - 1u], nn[i]);  /* input_off also checks other MIDI owners */
-        if (duell_mode == DM_LAYER && id == 1u) {  /* part 2's copy, its own chord */
+        if (MIDI_COPY(v)) {                        /* part 2's copy, its own chord */
             mchord_t *m2 = mchord_of(ch, note, 2u);
             n = 1;
             nn[0] = (uint8_t)note;
@@ -282,10 +284,10 @@ static void midi_note_event(uint32_t ch, uint32_t note, uint32_t vel)
             midi_hint = (uint8_t)(trk_index(t) + 1u);
         /* LAYER with SPLIT, a note part 2 plays alone is owned by part 2, so its release (midi_release, id 2) leaves part 1 alone; kept
          * at the note-on, so a SPLIT moved while it is held cannot strand it */
-        uint32_t own = duell_mode == DM_LAYER && !(lay_route(note) & 1u) ? 1u : trk_index(t);
+        uint32_t rt = duell_mode == DM_LAYER ? lay_route(note) : 1u, own = rt & 1u ? trk_index(t) : 1u;
         c->targets |= (uint8_t)(1u << own);
         midi_play(t, ch, note, vel);
-        midi_note_put(ch, note, own + 1u);
+        midi_note_put(ch, note, rt == 3u ? MIDI_BOTH : own + 1u);
         midi_owners[own]++;
         c->owned[own]++;
     } else if (id) {
@@ -333,27 +335,30 @@ static void __attribute__((noinline)) midi_usb_gone(void)
 
 /* Preset/project panic and CC120 must discard ownership so a later pedal-up
  * or note-off cannot release notes subsequently started on another patch.
- * In LAYER part 1 owns the notes part 2 has its copy of (midi_release): forgetting part 1 hands them to part 2, as notes it plays alone
- * (midi_note_event), so its copy sounds on and still ends with the note-off. Who ends both parts forgets part 2 after part 1 */
+ * In LAYER part 1 owns the notes part 2 has its copy of (MIDI_BOTH): forgetting part 1 hands them to part 2, as notes it plays alone
+ * (midi_note_event), so its copy sounds on and still ends with the note-off; forgetting part 2 leaves them to part 1 alone. Who ends both parts forgets part 2 after part 1 */
 static void __attribute__((noinline)) midi_forget_track(uint32_t track)
 {
-    uint32_t ch, note, give = duell_mode == DM_LAYER && !track ? 2u : 0u;   /* part 2's owner id, and its bit in targets */
+    uint32_t ch, note;
     for (ch = 0; ch < 16u; ch++) {
         midi_channel_t *c = &midi_ch[ch];
-        if (!(c->targets & (1u << track)))
+        if (!c->targets)
             continue;
         for (note = 0; note < 128u; note++) {
             uint32_t v = midi_note_get(ch, note);
-            if (MIDI_OWNER(v) == track + 1u)
-                midi_note_put(ch, note, give ? give | (v & MIDI_PEDAL_NOTE) : 0u);
+            if (MIDI_COPY(v) && track < 2u) {       /* the other part's alone from now on */
+                midi_note_put(ch, note, (2u - track) | (v & MIDI_PEDAL_NOTE));
+                if (!track) {
+                    c->targets |= 2u;
+                    c->owned[1]++;
+                    midi_owners[1]++;
+                }
+            } else if (MIDI_OWNER(v) == track + 1u)
+                midi_note_put(ch, note, 0);
         }
-        c->targets = (uint8_t)((c->targets & ~(1u << track)) | give);
-        if (give)
-            c->owned[1] = (uint8_t)(c->owned[1] + c->owned[0]);
+        c->targets &= (uint8_t)~(1u << track);
         c->owned[track] = 0;
     }
-    if (give)
-        midi_owners[1] = (uint16_t)(midi_owners[1] + midi_owners[0]);
     midi_owners[track] = 0;
     mchord_forget(track);
     midi_bend_q8[track] = midi_bend_target[track] = 0;

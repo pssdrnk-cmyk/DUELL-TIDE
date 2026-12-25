@@ -388,6 +388,122 @@ static void step_under_held_notes_one_voice(void)
     }
 }
 
+/* LAYER: a MIDI note holds a step's pitch on a part when that part sounds it, whatever SPLIT and REC say of the pitch: the tones of a chord on the other side of the split, a note
+ * the scale moved there, a note played while a part records */
+static void layer_reset(uint32_t split)
+{
+    uint32_t p;
+    reset(&trk[0], 0, 0);
+    for (p = 0; p < 2u; p++) {
+        track_t *t = &trk[p];
+        t->p[P_VOICE] = V_POLY; t->p[P_AMODE] = 0; t->p[P_AHOLD] = 0; t->p[P_CHRD] = 0; t->p[P_TRANS] = 0; t->p[P_SLEN] = 16; t->p[P_SDIV] = 2; t->p[P_SGATE] = 64; XV(t, X_STRUM) = 0;
+        memset(t->step, 0, sizeof t->step);
+    }
+    duell_mode = duell_mode_req = DM_LAYER;
+    song.both = 1;
+    mix_split = (uint8_t)split;
+    mix_xf = 0;
+}
+static void step_at(track_t *t, uint32_t i, uint32_t note)
+{
+    t->step[i].time = ST_NOTE; t->step[i].n = 1; t->step[i].note[0] = (uint8_t)note; t->step[i].vel = 90;
+}
+static void step_under_layer_notes(void)
+{
+    track_t *t = &trk[0], *t2 = &trk[1];
+    uint32_t i, ok, g;
+    /* a chord across the split */
+    for (i = 0; i < 2u; i++) {
+        layer_reset(61);
+        t->p[P_CHRD] = CH_MIN7;
+        step_at(t, 0, 67);
+        if (i)
+            midi_event(0x90, 0, 57, 100);
+        else
+            keys(1u << 4);
+        blocks(20);
+        ok = gated_note(t, 57) && gated_note(t, 67) && !gated(t2);
+        transport_req = 1;
+        blocks(700);
+        check(i ? "LAYER with SPLIT, a MIDI chord of part 1 past the split, part 1's step on such a tone: the tone sounds on" : "LAYER with SPLIT, a key's chord of part 1 past the split, part 1's step on such a tone: the tone sounds on",
+              (int)ok && gated_note(t, 67) && gated(t) == 4u);
+        transport_req = 2;
+        blocks(4);
+        if (i)
+            midi_event(0x80, 0, 57, 0);
+        else
+            keys(0);
+        check("  .. its release ends the chord", !gated(t) && !gated(t2));
+    }
+    /* a note the scale moves across the split: 61 is part 2's, it plays 60 */
+    layer_reset(62);
+    scale_g = 1; root_g = 0; offscale_g = OS_SNAP;
+    step_at(t2, 0, 60);
+    midi_event(0x90, 0, 61, 100);
+    ok = gated_note(t2, 60) && !gated(t);
+    transport_req = 1;
+    blocks(700);
+    check("LAYER with SPLIT, a MIDI note of part 2 the scale moves below the split, part 2's step there: the note sounds on", (int)ok && gated_note(t2, 60));
+    transport_req = 2;
+    blocks(4);
+    midi_event(0x80, 0, 61, 0);
+    check("  .. the note-off ends it", !gated(t) && !gated(t2));
+    scale_g = 0;
+    /* REC on part 1 alone: part 2 does not get the note, also when REC goes off under it */
+    layer_reset(0);
+    step_at(t2, 8, 60);
+    song.rec = 1;
+    transport_req = 1;
+    blocks(100);
+    midi_event(0x90, 0, 60, 100);
+    blocks(100);
+    ok = gated_note(t, 60) && !gated(t2);
+    song.rec = 0;
+    for (i = g = 0; i < 2600u; i++) {
+        blocks(1);
+        g += (uint32_t)gated_note(t2, 60);
+    }
+    printf("hold: part 2 gated in %u of 2600 blocks\n", g);
+    check("LAYER, a MIDI note recorded into part 1 alone, still held when REC goes off: part 2's step on it ends as written", ok && gated_note(t, 60) && g > 40u && g < 200u);
+    transport_req = 2;
+    blocks(4);
+    midi_event(0x80, 0, 60, 0);
+    check("  .. the note-off ends it on part 1", !gated(t) && !gated(t2));
+    /* .. and part 2's copy stays its own when part 1 is armed under it */
+    layer_reset(0);
+    step_at(t2, 0, 60);
+    midi_event(0x90, 0, 60, 100);
+    ok = gated_note(t, 60) && gated_note(t2, 60);
+    song.rec = 1;
+    transport_req = 1;
+    blocks(700);
+    check("LAYER, part 1 armed for REC under a held MIDI note, part 2's step on it: part 2's copy sounds on", ok && gated_note(t2, 60));
+    song.rec = 0;
+    transport_req = 2;
+    blocks(4);
+    midi_event(0x80, 0, 60, 0);
+    check("  .. the note-off ends it on both parts", !gated(t) && !gated(t2));
+    /* a new sound on part 2 ends its copy: the note holds nothing there any more */
+    layer_reset(0);
+    step_at(t2, 0, 60);
+    midi_event(0x90, 0, 60, 100);
+    panic_req |= 2u;
+    blocks(4);
+    ok = gated_note(t, 60) && !gated(t2);
+    transport_req = 1;
+    blocks(20);
+    ok &= gated_note(t2, 60);
+    blocks(680);
+    check("LAYER, a new sound on part 2 under a held MIDI note, part 2's step on it: the step ends as written", ok && gated_note(t, 60) && !gated(t2));
+    transport_req = 2;
+    blocks(4);
+    midi_event(0x80, 0, 60, 0);
+    check("  .. the note-off ends it on part 1", !gated(t) && !gated(t2) && !midi_owners[0] && !midi_owners[1]);
+    mix_split = 0;
+    song.both = 0;
+    duell_mode = duell_mode_req = DM_STEREO;
+}
+
 int main(void)
 {
     track_t *t = &trk[0];
@@ -396,6 +512,7 @@ int main(void)
     hold_off_under_keys();
     step_under_held_note();
     step_under_held_notes_one_voice();
+    step_under_layer_notes();
 
     /* the parameter: three words, 0 / 1 as before */
     assert(TP[P_AHOLD].max == 2 && TP[P_AHOLD].def == 0);

@@ -1242,6 +1242,16 @@ static int layer_load_test(void)
     queued(0x80, 60, 0, 1);
     layer_on(0); queued(0x90, 60, 100, 1); panic_req |= 3u; events_block(CTL);
     bad += check("LAYER, both parts loaded at once: the note is forgotten on both", !part_gates(&trk[0]) && !part_gates(&trk[1]) && owners_clear());
+    /* SPLIT: a note part 1 plays alone is not part 2's to end: a load on part 1 forgets it, a key's note of that pitch on part 2 sounds on */
+    layer_on(0); mix_split = 61; trk[1].p[P_TRANS] = -12; events_block(CTL); queued(0x90, 48, 100, 1); load_part1(); ok = owners_clear(); fm1_in.notes = 1u << 7; events_block(CTL); ok = ok && gate_note(&trk[1], 48); queued(0x80, 48, 0, 1);
+    bad += check("LAYER with SPLIT, a load on part 1 under a note it plays alone: the late note-off cuts nothing on part 2", ok && gate_note(&trk[1], 48) && owners_clear());
+    fm1_in.notes = 0; events_block(CTL);
+    /* .. and without a load: the note-off of part 1's lone note leaves part 2's note, and its arp's count of keys, alone */
+    layer_on(1); trk[0].p[P_AMODE] = 0; mix_split = 61; events_block(CTL); queued(0x90, 72, 100, 1); queued(0x90, 74, 100, 1); queued(0x90, 48, 100, 1); queued(0x80, 48, 0, 1); queued(0x90, 50, 100, 1); queued(0x80, 50, 0, 1);
+    bad += check("LAYER with SPLIT, bass notes on part 1 alone: part 2's arp still counts its two keys", trk[1].nheld == 2u && trk[1].arp_phys == 2u);
+    queued(0x80, 72, 0, 1); queued(0x80, 74, 0, 1);
+    bad += check("  .. and none after their note-offs", !trk[1].nheld && !trk[1].arp_phys && owners_clear());
+    mix_split = 0;
     /* ARP KEEPS RUNNING on part 2, a new sound on both: the kept arp still hears the note-off */
     layer_on(1); trk[0].p[P_AMODE] = 0; mods_keep = MODK_ARP; events_block(CTL); queued(0x90, 60, 100, 1); panic_req |= 3u; panic_keep |= 3u; events_block(CTL); ok = trk[1].nheld == 1u; queued(0x80, 60, 0, 1);
     bad += check("LAYER, both parts loaded, part 2's arp kept running: the note-off still empties it", ok && !trk[1].nheld && !trk[1].arp_phys && owners_clear());

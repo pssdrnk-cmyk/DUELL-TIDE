@@ -1390,13 +1390,12 @@ static void seq_start(void)
 
 /* a step's note ends. A key or a MIDI note of the part still down on that pitch, or HOLD ALL's latched chord, shares its voice (one voice a pitch): the voice is theirs
  * and sounds on until their release (input_off) or the chord's end; on MIDI out the step's note ends all the same. With the arp on the keys have no voice of their own,
- * but for ARP TARGET. LAYER with SPLIT: a MIDI note the other part plays alone holds nothing here (midi_note_held counts part 1's notes for part 2) */
+ * but for ARP TARGET */
 __attribute__((always_inline))   /* (on the audio path) */
 static inline void seq_note_off(track_t *t, uint32_t note)
 {
     if ((!arp_mode(t) || atgt_bits(t)) &&
-        (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) ||
-         (midi_note_held(t, note) && (duell_mode != DM_LAYER || ((lay_route(note) >> trk_index(t)) & 1u)))))
+        (midi_local_held(t, note) || (hold_all_keys(t) && in_held(t, note)) || midi_note_held(t, note)))
         note |= NOTE_KEEP;
     arp_note_off(t, note);
 }
