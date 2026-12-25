@@ -81,7 +81,7 @@ static uint8_t tide_tail_saved[TIDE_TAIL_N] __attribute__((section(".pool")));
 static int tide_tail_ok(const uint8_t *t) { return t[0] == 'T' && t[1] == 'I' && t[2] == 'D' && t[3] == 'E' && t[4] <= TIDE_TAIL_N - 5u; }
 #define MAP_REC_VER 1u                    /* favorites.factory[14][0] */
 /* before the map: 4 words, the panel, bold, the favourites (16 x 32 bytes and 5 words); after it: + the 128 lines and the 64-byte tail, the 16 learn slots' 32 bytes now the header */
-_Static_assert(sizeof(persist_t) == 4u * 4u + sizeof(panel_t) + 4u + 16u * 32u + 4u * 5u + 2u * MAP_N + 64u, "persist_t: the settings record's size is fixed (tests/settings_test.c, tests/midimap_test.c)");
+_Static_assert(sizeof(persist_t) == 4u * 4u + sizeof(panel_t) + 4u + 16u * 32u + 4u * 5u + 2u * MAP_N + 64u, "persist_t: the settings record's size is fixed (tests/comp_test.c, tests/midimap_test.c)");
 
 /* Normalize in place; 1 = current, 0 = invalid (any other size or magic: the caller starts with the defaults). */
 static int settings_import(persist_t *p, int n)

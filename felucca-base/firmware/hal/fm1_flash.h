@@ -173,15 +173,6 @@ static RAMFN uint32_t fl_jedec_ram(void)
     return id;
 }
 
-static RAMFN uint32_t fl_status_ram(void)                /* SR1 | SR2 << 8 */
-{
-    fl_saved_t s; uint32_t v;
-    if (fl_enter(&s)) return 0xFFFFFFFFu;
-    v = fl_rdsr(0x05) | ((uint32_t)fl_rdsr(0x35) << 8);
-    fl_exit(&s);
-    return v;
-}
-
 static RAMFN int fl_erase4k_ram(uint32_t off, uint32_t *took_us)
 {
     fl_saved_t s; int rc;
@@ -291,14 +282,5 @@ static int fl_write(uint32_t off, const uint8_t *src_ram, uint32_t n)
         if (rc) return rc;
         off += chunk; src_ram += chunk; n -= chunk;
     }
-    return 0;
-}
-
-/* Read back through XIP (needs fl_plain_window_init) and compare. */
-static int fl_verify_xip(uint32_t off, const uint8_t *ref, uint32_t n)
-{
-    const volatile uint8_t *p = (const volatile uint8_t *)FL_XIP(off);
-    uint32_t i;
-    for (i = 0; i < n; i++) if (p[i] != ref[i]) return -(int)(i + 1);
     return 0;
 }

@@ -94,7 +94,6 @@ static void fm1_wdt_arm(uint8_t t)
     fm1_p33_or(FM1_P3_WDT_CON, 0x10);                        /* enable */
 }
 static void fm1_wdt_feed(void) { fm1_p33_or(FM1_P3_WDT_CON, 0x40); }
-static void fm1_wdt_stop(void) { fm1_p33_write(FM1_P3_WDT_CON, 0); }
 
 /* ------------------------------------------- TWO-CORE: the second core held, the supplies --- */
 /* DUELL builds with the second core only (DUELL_TWOCORE=1; hal/fm1_core1.h, src/twocore.c, docs/TWOCORE_STAGE1.md; from the bench's
@@ -212,7 +211,6 @@ static uint32_t fm1_supply_stock(void)
         return 0;
     return (fm1_supply_regs[1][2] & 7u) | (uint32_t)(fm1_supply_regs[1][3] & 15u) << 8;
 }
-static uint32_t fm1_supply_read(void) { return (fm1_p33_read(FM1_P3_ANA_CON6) & 7u) | (fm1_p33_read(FM1_P3_ANA_CON9) & 15u) << 8; }
 #else
 #define FM1_RESET_PREP() ((void)0)
 #endif

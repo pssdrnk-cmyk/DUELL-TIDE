@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DUELL 0.2.21: the chorus loop of the plain bus (fx_bus.c fx_buses_m) is left out of a block whose chorus input is all 0 while the whole chorus line is 0
+/* DUELL 0.2.21: the chorus loop (fx_bus.c cho_run, the same for every delay path) is left out of a block whose chorus input is all 0 while the whole chorus line is 0
  * (cho_zrun): the saved work is the second tap and the side, ~46 host instructions a sample in STEREO and LAYER. It must be INVISIBLE: bit for bit what the
  * loop gives. This file is built twice (host_tests.sh "chorusskip"): as it is (the skip on) and with -DCHO_NOSKIP (the firmware without the skip, the loop
  * of the stereo chorus as it was); both run the same long scenario and print a hash of every output sample and, every 64 blocks, of the chorus lines and
@@ -8,7 +8,7 @@
  *   SCENES    1 silence, DEPTH / RATE turned while it is silent (the glide's state moves on), a chord with the chorus send 0 (nothing reaches the bus),
  *             the send up (the line fills), a held chord with DEPTH and RATE turned, the release and the tails (the line empties, the skip starts again after
  *             2048 samples), short notes with gaps either side of the 2048 samples, the reverb alone (send 0 to the chorus, a reverb send), the delay (its tail
- *             goes through the plain bus), the delay's modulation and PING-PONG and RANDOM (the paths that always run the chorus; the counter still counts for the plain one after)
+ *             goes through the plain bus), the delay's modulation and PING-PONG and RANDOM (the other delay paths, which call cho_run too)
  *   FUZZ      6 s of random events per mode: note on / off of both parts, the chorus, delay and reverb sends, DEPTH, RATE, the delay MODE and modulation
  *   MODES     STEREO, LAYER and DUEL (SPLIT: buses A and B, each its own counter) */
 #define MODE_TEST_NO_MAIN 1

@@ -697,7 +697,7 @@ static int32_t pic_analog_at(const track_t *t, uint64_t ph)
 {
     uint32_t w = (uint32_t)clamp(t->p[P_E0], 0, 6), p0 = (uint32_t)ph, i1 = pitch_inc(PIC_NOTE16);
     int32_t m2 = Q15_FROM_127(clamp(t->p[P_E2], 0, 127)), m1 = 32767 - m2, det = clamp(t->p[P_E1], 0, 127), n2 = PIC_NOTE16 + clamp(t->p[P_E7], -24, 24) * 16, shape = 64 << 8, s;   /* n2: OSC 2's note, INT2 on */
-    if (w == 4u)                                                        /* PWM (analog_osc case 4) */
+    if (w == 4u)                                                        /* PWM (eng_analog.c an_osc, wave 4) */
         return osc_pulse(p0, 0u, pulse_pw(shape, t->p[P_E4])) * 2 * 1000 / 32768;
     if (w == 5u) {                                                      /* SYNC (analog_render_x, sub = 0) */
         uint32_t i2 = pitch_inc((uint32_t)clamp(n2 + det * 3 + (((shape - (64 << 8)) * 3) >> 8), 0, 2047));
@@ -2415,26 +2415,6 @@ static void mv_clock(void)                          /* once a pass (ui_draw), be
     }
 }
 static uint32_t mv_tick(void) { return (ui_prefs & PREF_ANIM_OFF) ? 0u : mv_n; }
-static void mv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)   /* 1 px (the box's rows) */
-{
-    int32_t dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1, dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
-    int32_t err = dx + dy, guard = 200;
-    while (guard--) {
-        int32_t e2 = 2 * err;
-        if (y0 >= MV_BY0 && y0 < MV_BY1)
-            cv_pset(x0, y0, c);
-        if (x0 == x1 && y0 == y1)
-            break;
-        if (e2 >= dy) {
-            err += dy;
-            x0 += sx;
-        }
-        if (e2 <= dx) {
-            err += dx;
-            y0 += sy;
-        }
-    }
-}
 /* part k's colour at pct (0 A .. 100 B), faded into the panel by fade %; POLICE: solid A or B */
 static int32_t mv_lean_to(uint32_t k);                   /* (tide_ui.c: the end part k's morph heads for, 0 A .. 100 B; -1 not gliding) */
 /* a ridge further back leans toward the colour the morph is heading for; back 0 (the front) .. 256 (the back): up to 60 % of the way */
@@ -2537,24 +2517,6 @@ static void graph_off(uint32_t bit)
         cv_blit(0, UT_OFF_Y0);
     }
 }
-/* MORPH SET: what TARGET means now (in words), and SMART, ARP and PITCH */
-static void graph_morphset(void)
-{   /* MORPH SET (TEXT_STRUCTURE_V1_A.png): the four facts as a table, the cards SMART, ARP, PITCH under it */
-    uint32_t pi = song.sel;
-    const char *t = PART_BOTH() ? "Moves both" : pi ? "Moves part 2" : "Moves part 1";
-    static const char *const K[4] = {"MORPH", "SMART", "ARP", "PITCH"};
-    const char *v[4];
-    uint32_t i;
-    v[0] = t;
-    v[1] = morph.cfg & MC_WILD ? "Anything may change" : "Nothing stupid";
-    v[2] = morph.cfg & MC_ARP ? "On" : "Off";
-    v[3] = morph.cfg & MC_PIT ? "On" : "Off";
-    for (i = 0; i < 4u; i++) {
-        cv_text(12, 2 + 18 * (int32_t)i, &AF_S, K[i], T_MID);          /* (four rows of 18 px in the 76 px card, the label and its text on one baseline: S and M 15 have the same capitals) */
-        cv_text(72, 2 + 18 * (int32_t)i, &AF_M, v[i], T_TEXT);
-    }
-}
-
 /* the ENGINE page's list while K1 turns: the engine before, the engine, the engine after (template 3's rows); grid_on 5 in the picture's place, 15 in the top cell's */
 static void graph_eng_list(const track_t *t)
 {

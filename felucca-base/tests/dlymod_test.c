@@ -152,13 +152,15 @@ int main(void)
     printf("dlymod: DUEL part 1 alone, DEPTH 60: the right channel's peak %d\n", peak_of(rec_r, rec_n));
     expect("DUEL, part 1 alone: the right channel stays digital silence (no coupling of the buses), the left moves against the plain delay",
            peak_of(rec_r, rec_n) == 0 && diff_rms(rec_l, keep_l, rec_n) > 100.0);
-    {
+    if (!instr_now()) {
+        printf("dlymod: note: no instruction counter on this host (macOS only): the modulation's cost was not measured\n");
+    } else {
         double c0 = cost(DM_STEREO, 0, 0), c1 = cost(DM_STEREO, 0, 60), p0 = cost(DM_STEREO, 1, 0), p1 = cost(DM_STEREO, 1, 60);
         double d0 = cost(DM_SPLIT, 0, 0), d1 = cost(DM_SPLIT, 0, 60);
         printf("dlymod: COST instructions / sample (whole mix, a held chord): STEREO off %.1f, on %.1f (+%.1f); PING-PONG off %.1f, on %.1f (+%.1f); DUEL off %.1f, on %.1f (+%.1f for two buses)\n",
                c0, c1, c1 - c0, p0, p1, p1 - p0, d0, d1, d1 - d0);
         expect("COST: the modulation adds under 65 instructions per sample (STEREO: two taps and the side; PING-PONG: under 35; DUEL: under 45 for its two buses)",
-               c0 == 0.0 || (c1 - c0 < 65.0 && p1 - p0 < 35.0 && d1 - d0 < 45.0));
+               c1 - c0 < 65.0 && p1 - p0 < 35.0 && d1 - d0 < 45.0);
     }
     printf("dlymod: %d checks, %d failed\n", ncheck, bad);
     return bad ? 1 : 0;

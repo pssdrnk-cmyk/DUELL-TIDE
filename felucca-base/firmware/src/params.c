@@ -1206,7 +1206,7 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
 /* The name a card SHOWS, where it is not the stored label. The stored labels stay
  * the keys (the icons, the tests, the factory sound tool, the editor's tables); only the screen and the header say these. The rule: the full word when it fits the card
  * (50 px), a two-word name that does not fit breaks into two lines at its space (ui_draw.c label_split: the value on the third line, no gauge), a single word that does
- * not fit keeps its accepted short form (THRESH, FREQ, ALLOC, FDBK, DAMP, POL, OCT, TRANSP, POS, PW, PERC, RES, Q). A "\n" is a break chosen here. One thing, one word:
+ * not fit keeps its accepted short form (FDBK, OCT, RES). A "\n" is a break chosen here. One thing, one word:
  * DETUNE everywhere, KEY TRACK everywhere, CUTOFF for every filter's cutoff and depth, FILTER ENV for the second (filter) envelope */
 static const char *const LBL_SHOWN[][2] = {
     {"ATK", "ATTACK"}, {"DEC", "DECAY"}, {"SUS", "SUSTAIN"}, {"REL", "RELEASE"},
@@ -1218,14 +1218,14 @@ static const char *const LBL_SHOWN[][2] = {
     {"SAT", "SATURATION"}, {"FAR", "DISTANCE"}, {"CHO", "CHORUS"}, {"DLY", "DELAY"}, {"REV", "REVERB"},
     {"INSRT", "TYPE"}, {"LPF", "LOW-PASS"},
     {"SRC", "SOURCE"}, {"THR", "THRESHOLD"}, {"THRESH", "THRESHOLD"}, {"RLS", "RELEASE"},
-    {"VOIC", "VOICING"}, {"TRN", "TRANSPOSE"}, {"TRANSP", "TRANSPOSE"}, {"TRGT", "TARGET"}, {"ORD", "ORDER"},
-    {"KTRK", "KEY TRACK"}, {"MKTRK", "MULTI\nKEY TRACK"}, {"KTR", "KEY TRACK"}, {"TRK", "KEY TRACK"},
+    {"VOIC", "VOICING"}, {"TRN", "TRANSPOSE"}, {"TRGT", "TARGET"}, {"ORD", "ORDER"},
+    {"KTRK", "KEY TRACK"}, {"MKTRK", "MULTI\nKEY TRACK"},
     {"KTRK2", "KEY TRACK"}, {"ENV2", "FILTER ENV\nDEPTH"}, {"LFO1", "LFO 1\nDEPTH"}, {"LFO2", "LFO 2\nDEPTH"},   /* the TWIN MOD page (XTP's stored labels are the keys) */
     {"CUT", "CUTOFF"}, {"VCE", "MODE"}, {"PRIO", "PRIORITY"}, {"GLMOD", "GLIDE MODE"}, {"GLD", "GLIDE"}, {"SPRD", "SPREAD"},
     {"DTUNE", "DETUNE"}, {"DTN", "DETUNE"}, {"DTUN", "DETUNE"},
     {"SWG", "SWING"}, {"CLK", "CLOCK"}, {"COLR", "COLOR"}, {"CRT", "RATE"}, {"CDP", "DEPTH"},
     {"MRATE", "MOD RATE"}, {"MDEPTH", "MOD DEPTH"}, {"LOCUT", "LOW CUT"}, {"CLFO", "COLOR LFO"}, {"ERTR", "ECHO TO\nROOM"}, {"KDUCK", "KICK\nDUCK"},
-    {"LVL", "LEVEL"}, {"SCL", "SCALE"}, {"LEN", "LENGTH"}, {"DIV", "DIVISION"},
+    {"LVL", "LEVEL"}, {"LEN", "LENGTH"}, {"DIV", "DIVISION"},
     /* the engines (EDIT 1 / EDIT 2 and their mode-dependent cards) */
     {"NOIS", "NOISE"}, {"DRV", "DRIVE"},
     {"CRSH", "CRUSH"}, {"VIB", "VIBRATO"},
@@ -1236,7 +1236,6 @@ static const char *const LBL_SHOWN[][2] = {
     /* a label is a full word wherever one fits: the editor's own word, where it is one plain word */
     {"QNTZ", "QUANTIZE"}, {"ARP", "ARPEGGIO"}, {"PW", "PULSE WIDTH"}, {"POS", "POSITION"}, {"PERC", "PERCUSSION"}, {"CLICK", "KEY\nCLICK"}, {"Q", "RESONANCE"},   /* (WHEEL, PHYSICAL) */ {"DAMP", "DAMPING"}, {"HARM", "HARMONICS"},
     {"SYMP", "STRINGS"}, {"INS A", "INSERT A"}, {"INS B", "INSERT B"}, {"INS C", "INSERT C"}, {"ROUT", "ROUTING"},
-    {"CRS", "COARSE"}, {"STG", "STAGE"},                                 /* FM6's operator pages (ui_fm6op.c) */
     {"WMODE", "WARP\nMODE"}, {"PSPRD", "POSITION\nSPREAD"}, {"SPECT", "SPECTRAL"},             /* WAVE (b21) */
     {"E2WRP", "FILTER ENV\nTO WARP"}, {"E2POS", "FILTER ENV\nTO POSITION"},   /* WAVE EDIT 2 (b21-wenv): ENV 2 is shown as FILTER ENV (its page's title) */
 };
@@ -1276,7 +1275,7 @@ static const char *const VAL_SHOWN[][3] = {
     {"SRC", "PUMP", "TEMPO\nPUMP"}, {"SRC", "PART", "OTHER\nPART"}, {"SRC", "MIDI", "MIDI\nNOTE"},
     {"TRIG", "FREE", "FREE\nRUNNING"}, {"TRIG2", "FREE", "FREE\nRUNNING"},
     {"TRGT", "OP1", "OPERATOR 1"}, {"TRGT", "OP2", "OPERATOR 2"}, {"TRGT", "OP3", "OPERATOR 3"}, {"TRGT", "OP4", "OPERATOR 4"}, {"TRGT", "OP5", "OPERATOR 5"},
-    {"TRGT", "OP6", "OPERATOR 6"}, {"TRGT", "OSC1", "OSC 1"}, {"TRGT", "OSC2", "OSC 2"}, {"TRGT", "OSC3", "OSC 3"}, {"TRGT", "A", "OSC A"}, {"TRGT", "B", "OSC B"},
+    {"TRGT", "OP6", "OPERATOR 6"}, {"TRGT", "A", "OSC A"}, {"TRGT", "B", "OSC B"},
 };
 static const char *val_shown(const param_desc_t *d, const char *n)
 {

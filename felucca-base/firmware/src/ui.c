@@ -318,7 +318,7 @@ static struct {
     uint8_t play_go; uint32_t play_t0, play_last;  /* PLAY STOP: its press time | 1 while down and not fired; the last press (double press: ui_input.c play_hold) */
     uint8_t mode_seen, mode_ok;  /* the MODE's settings byte as last synced (mode_settings; its save: mset_*) */
     struct {                     /* MIDI LEARN (midi_learn.c; here, not loose globals: the audio ISR's data keeps its
-                                  * layout and its cost, tests/target_budget.py) */
+                                  * layout and its cost) */
         uint8_t on;              /* MIDI LEARN is on */
         uint8_t pick, trk, id;   /* a parameter picked (1): its track and P_* id */
         volatile uint8_t io[2];  /* midi_control.c ml_arm, ml_heard */
@@ -776,7 +776,6 @@ static void glo_knob(uint32_t k, int32_t s);
 static int reset_morph(uint32_t k);
 static int reset_perf(uint32_t k);
 static int reset_scale(uint32_t k);
-static int reset_midi(uint32_t k);
 static int reset_mods(uint32_t k);
 static int reset_glo(uint32_t k);
 #if DUELL_TEST_MODE
@@ -1640,7 +1639,7 @@ static __attribute__((noinline)) void undo_swap(void)
     ui_redraw();
 }
 
-/* one step of the pattern tables' format (a note 0 = rest; flags 1 accent, 2 slide, 4 tie): PATTERNS[] (the slots' defaults, patslot.c), user presets */
+/* one step of the pattern tables' format (a note 0 = rest; flags 1 accent, 2 slide, 4 tie): PATTERNS[] (the slots' defaults, patslot.c) */
 static void pat_make_step(step_t *s, uint8_t n, uint8_t fl)
 {
     s->note[0] = n;
@@ -1650,14 +1649,6 @@ static void pat_make_step(step_t *s, uint8_t n, uint8_t fl)
     s->flags = n ? (fl & (SF_ACCENT | SF_SLIDE | SF_RATCH)) : 0;
     s->vel = n ? 96 : 0;
     s->probability = 0;
-}
-/* a 16-step pattern (user presets' format) into steps 1..16, the rest empty, LEN 16 */
-static void load_pat16(track_t *t, const uint8_t *note, const uint8_t *flags)
-{
-    uint32_t i;
-    for (i = 0; i < NSTEP; i++)
-        pat_make_step(&t->step[i], i < 16u ? note[i] : 0, i < 16u ? flags[i] : 0);
-    t->p[P_SLEN] = 16;
 }
 
 /* default pattern k (PATTERNS[k]) into track t: the steps, LEN and DIV (a part's power-on pattern: TRK_DEF; all are 0 = none today) */

@@ -39,8 +39,7 @@ static void tide_seq_ghost_start(void);
 static volatile int8_t tarc_flt;
 static uint32_t tide_play_idx(const track_t *t);
 #define TIDE_PLAY_IDX(t) tide_play_idx(t)   /* (the pages: the step playing now, an ARP SEQ part's arp step) */
-/* H20 (seq.c): live recording into an ARP SEQ part and the MIDI hooks. TIDE_LIVEREC: the sections of seq.c only TIDE has (rec_put, arp_dur, rec_arp_note ..); a hook that returns, returns from the function it stands in */
-#define TIDE_LIVEREC 1
+/* H20 (seq.c): live recording into an ARP SEQ part and the MIDI hooks; a hook that returns, returns from the function it stands in */
 /* B16: the player's ROLL has one undo on the load undo's gesture (morph.c morph_bu_undo): OCT- held + PRESETS, back the roll, forward the roll again */
 static void morph_bu_stale(void);
 static uint32_t morph_bu_undo(int32_t dir);

@@ -132,7 +132,6 @@ static int32_t chain_uc(const engine_t *e, track_t *t, voice_t *v, vmod_t *m, in
     v->msl = (uint16_t)msl;
     uc = uc_eff(t, v, m, ucut0, &m->ucn);
     m->cutoff = accent_lift(ACCENT_VEL(v), m->envq15);
-    m->ucut = uc;                                       /* (NOISE's loudness make-up reads it) */
     if (v == &t->v[t->m_vi % NVOICE])
         t->lvc = (uint8_t)(uc >> 7);                    /* TIDE live graphs (ui_live.c); written only */
     return uc;
