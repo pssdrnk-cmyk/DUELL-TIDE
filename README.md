@@ -6,6 +6,8 @@ A morph that plays and evolves by itself. Firmware for the M-VAVE FM-1.
 
 TIDE for FM-1 by pssdrnk. Built on DUELL (OSCILL/R) and Felucca (Hügelton Instruments). GPL-3.0. Not made or endorsed by OSCILL/R or M-VAVE.
 
+This page describes the development line (the `1.4.0` betas). The stable `1.3.0` has older pages, sounds and numbers: [its README](https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/tide-1.3.0/README.md).
+
 [Install](#install) · [Try it in the browser](https://pssdrnk-cmyk.github.io/DUELL-TIDE/emu/) · [Web editor](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/) · [Play it](docs/TIDE_GUIDE.md) · [All documents](docs/DOCS_INDEX.md) · [Issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues)
 
 ## What TIDE is
@@ -50,7 +52,6 @@ How the tide behaves. **Knob 1** picks a row, **OCT+** and **OCT-** change its v
 - **STYLE:** one pick for the whole feel: DUB, DEEP, MINIMAL, AMBIENT, PEAK or DRONE. It sets MODE, TIME, WAIT and ARC and how a trip breathes. Changing any of those by hand makes it CUSTOM.
 - **MODE:** EVOLVE or TRAVEL, the same as knob 2 on AUTO TIDE.
 - **ARC:** OFF, RISE or DROP. A long shape of 8-bar phrases: the sound rises brighter, holds a peak, eases into a softer breakdown and recovers (40 to 64 bars); the notes play as stored.
-- **KNOBS:** does nothing now; the first page's knobs follow the sound.
 - **AMOUNT:** how far a new random End B may go (0 to 100 %, start at 15 %).
 - Then **REC**, **PLAY MODE**, **XFADE** and **SPLIT**, covered below. Settings are saved over a power cycle.
 
@@ -72,7 +73,7 @@ More: [the first page in the guide](docs/TIDE_GUIDE.md#1-sound-the-first-page).<
 <img align="right" src="docs/tide/multis.png" width="240" alt="The MULTIS page with M03 DUB MINIMAL picked: the list, and below it both parts' sounds with their first 16 steps">
 
 The FM-1 has two **parts**, each a sound with its own pattern. A **multi** holds both parts, their effects, arps, patterns, mode and morph settings. There are 26 factory multis, in genre order (dub, house, techno, acid, electro, ambient, and two drones), and a blank one after them, **M27 EMPTY**, for playing live. You can save over the factory multis.
-- **Load one:** short-press **SAVE** (it opens MULTIS in LAYER), turn **knob 1** to the multi, press **OCT+**. The preview shows both parts' sounds and their first 16 steps before you load.
+- **Load one:** short-press **SAVE** and pick **MULTIS** (SELECT moves between the SAVE pages), turn **knob 1** to the multi, press **OCT+**. The preview shows both parts' sounds and their first 16 steps before you load.
 - **ALGORITHM** picks PART 1, both parts (the middle) or PART 2 on the HOME pages. The middle plays the mode set by the PLAY MODE row: **LAYER** (both parts on every key), **STEREO** or **DUEL** (part 1 left, part 2 right). **SPLIT** divides the keys between the parts; **XFADE** crossfades them by velocity in LAYER.
 
 More: [the idea](docs/TIDE_GUIDE.md#the-idea) and [QUICKSTART](docs/QUICKSTART.md).<br clear="right">
@@ -94,7 +95,7 @@ More: [QUICKSTART](docs/QUICKSTART.md).<br clear="right">
 Hold **SEQ** and tap **REC** to arm recording (a tap of REC disarms), press PLAY, and play: your notes go into the pattern and a red dot shows in the footer. **REC** ADD adds notes to a step that already has some; REPLACE takes their place (a row of TIDE SETTINGS).
 - Hold **SEQ** for the sequence tools: **C4: SWELL** writes new notes in the key, **D4: RIPPLE** moves a few notes and keeps the rhythm. Both change the part at once and say how many steps changed.
 - Every press is one undo step: **OCT-** and a turn of **PRESETS**. **G4: KEEP** (also with SEQ held) makes the sound you hear the part's own.
-- TIDE plays your patterns as you wrote them: it evolves the sound, never the notes (since b21; the live assist's TAKE + ANSWER went with it).
+- TIDE plays your patterns as you wrote them: it evolves the sound, never the notes.
 
 More: [REC in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-forget).
 
@@ -108,15 +109,15 @@ More: [REC in the guide](docs/TIDE_GUIDE.md#3-tide-settings-set-and-forget).
 
 <img align="right" src="docs/tide/save.png" width="240" alt="The SAVE confirm dialog: OVERWRITE BOTH PATCHES? #80 + #131, with OCT- NO and OCT+ YES">
 
-**Hold SAVE** on a page to save what it edits: a patch, a pattern or a multi; the dialog says where it goes, **OCT+** says yes, **OCT-** no, knob 1 picks another place. A sound that began as a factory sound becomes a new one of yours, U26 and on; the factory sound stays. A short press opens the SAVE page that fits where you are (PATTERNS from a sequencer page, otherwise MULTIS in LAYER and PATCHES in DUEL and STEREO); SELECT moves between PATCHES, PATTERNS, MULTIS and TOOLS. Saving needs the transport stopped. SAVE keeps the sound as you loaded it, not the one TRAVEL moved it to: to keep what you hear, use KEEP first. The 188 factory sounds are #1 to #188, up to 150 of yours come after them as U1, U2 and so on ([all numbers](docs/PATCH_NUMBERS.md)). [Back up](docs/RECOVERY.md) before you update.<br clear="right">
+**Hold SAVE** on a page to save what it edits: a patch, a pattern or a multi; the dialog says where it goes, **OCT+** says yes, **OCT-** no, knob 1 picks another place. A sound that began as a factory sound becomes a new one of yours, U26 and on; the factory sound stays. A short press opens the SAVE page you used last (from a sequencer page PATTERNS); SELECT moves between PATCHES, PATTERNS and MULTIS. Saving needs the transport stopped. SAVE keeps the sound as you loaded it, not the one TRAVEL moved it to: to keep what you hear, use KEEP first. The 188 factory sounds are #1 to #188, up to 150 of yours come after them as U1, U2 and so on ([all numbers](docs/PATCH_NUMBERS.md)). [Back up](docs/RECOVERY.md) before you update.<br clear="right">
 
 ## Install
 
-**Stable: [`1.3.0`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.3.0)** (branch [`stable`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/tree/stable); played and validated on the fork owner's unit). **Beta:** none newer than the stable right now. [Which is which, and building it yourself](docs/BUILDS.md).
+**Stable: [`1.3.0`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.3.0)** (branch [`stable`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/tree/stable); played and validated on the fork owner's unit). **Beta:** [`1.4.0-b6`](https://github.com/pssdrnk-cmyk/DUELL-TIDE/releases/tag/tide-1.4.0-b6). [Which is which, and building it yourself](docs/BUILDS.md).
 
 Use the **installer page** (Chrome or Edge): <https://pssdrnk-cmyk.github.io/DUELL-TIDE/install/>. It offers both channels, saves a backup of the unit first, then writes the package. Use a **data** USB cable straight into the computer (no hub). Steps, the checklist and the way back: [docs/INSTALL.md](docs/INSTALL.md).
 
-> **Use at your own risk.** TIDE has run on **one FM-1, the fork owner's**. The FM-1 has a single copy of its firmware and no known rollback; a failed write can leave it dark, and then only a hardware recovery helps ([docs/RECOVERY.md](docs/RECOVERY.md)). [Back up first](docs/RECOVERY.md). No warranty.
+> **Use at your own risk.** TIDE has run on **two FM-1s, both the fork owner's**. Newer FM-1 units (another flash chip, sold since autumn 2026) must not get `1.4.0-b6` or earlier, so neither published build ([KNOWN_ISSUES](docs/KNOWN_ISSUES.md)). The FM-1 has a single copy of its firmware and no known rollback; a failed write can leave it dark, and then only a hardware recovery helps ([docs/RECOVERY.md](docs/RECOVERY.md)). [Back up first](docs/RECOVERY.md). No warranty.
 
 > **TIDE is by pssdrnk, not by OSCILL/R.** The links on OSCILL/R's site (installer, emulator, editor, releases) install and show plain DUELL, not TIDE. Please send TIDE problems to this fork's [issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues), not to the DUELL author.
 
@@ -129,7 +130,7 @@ Use the **installer page** (Chrome or Edge): <https://pssdrnk-cmyk.github.io/DUE
 | Edit sounds on the computer | The [web editor](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/) (Chrome or Edge, USB data cable): edit sounds, sort your patches and save them as files. [Try it without a unit](https://pssdrnk-cmyk.github.io/DUELL-TIDE/editor/?mock=1). Guide: [docs/EDITOR_LIBRARIAN.md](docs/EDITOR_LIBRARIAN.md) |
 | Fix a problem or recover | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md), [docs/RECOVERY.md](docs/RECOVERY.md) |
 | Know the limits | [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md), [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
-| See what changed | [CHANGELOG-TIDE.md](CHANGELOG-TIDE.md), [what TIDE changes from DUELL 1.1](docs/WHAT_CHANGED.md) |
+| See what changed | [CHANGELOG-TIDE.md](CHANGELOG-TIDE.md) |
 | Know all the builds | [docs/BUILDS.md](docs/BUILDS.md) |
 | Read the full design | [SPEC.md](SPEC.md) |
 | Find any other document | [docs/DOCS_INDEX.md](docs/DOCS_INDEX.md) |

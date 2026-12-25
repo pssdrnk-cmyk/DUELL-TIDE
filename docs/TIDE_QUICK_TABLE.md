@@ -1,6 +1,6 @@
 # TIDE settings at a glance
 
-One page: what each TIDE setting does, in short. The full detail is in the [TIDE guide](TIDE_GUIDE.md), section 2 (AUTO TIDE) and 3 (TIDE SETTINGS). This is the page of b22 and later: eight rows (KNOBS went in b22, when the first page became the sound; AMOUNT came from the MORPH page in b7; TARGET, ANSWER and ANSWER ON went in b21, when TIDE stopped varying notes). Up to 1.0.0-b6 VARY BARS, TURNS, POLY, OFFBEAT, WASH, ROLL ARP and ROLL PITCH were rows too; DRONE is new in b4.
+One page: what each TIDE setting does, in short. The full detail is in the [TIDE guide](TIDE_GUIDE.md), section 2 (AUTO TIDE) and 3 (TIDE SETTINGS). This page describes the development line (the `1.4.0` betas); the stable `1.3.0` differs ([its guide](https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/tide-1.3.0/docs/TIDE_GUIDE.md)).
 
 **Where:** HOME's round is the sound (the first page) → AUTO TIDE → TIDE SETTINGS.
 
@@ -29,13 +29,13 @@ TIME (K3) is how many bars one trip takes; WAIT (K4) is how many bars it rests a
 | **ARC** | OFF, **RISE**, DROP | A long shape in 8-bar phrases in the sound: builds up (brighter, PERFORM's filter opening), peaks, eases into a breakdown (softer, the low end out), recovers. DROP also drops out on some arcs; PEAK's first arc always drops. Hand drop: hold OCT- and turn K2 on AUTO TIDE. |
 | **AMOUNT** | 0 to 100 % (**15 %**) | How far a roll may go (the selected part's; BOTH moves each part by the same steps). Not part of a STYLE. |
 | **REC** | **ADD**, REPLACE | Live recording into a step that holds notes: add to them, or take their place. Not part of a STYLE. |
-| **PLAY MODE** | **LAYER**, STEREO, DUEL | The output mode; It is what ALGORITHM's middle plays; changing it moves ALGORITHM to the middle (held notes let go). |
+| **PLAY MODE** | **LAYER**, STEREO, DUEL | The output mode. It is what ALGORITHM's middle plays; changing it moves ALGORITHM to the middle (held notes let go). |
 | **XFADE** | **0** to 100 % | Velocity crossfade between the parts (LAYER only). |
 | **SPLIT** | **OFF**, MIDDLE, then a note | Key split point: below it part 1. MIDDLE = the middle of the keys, moving with OCT- / OCT+. Acts in ALGORITHM's middle. |
 
 ARC acts in EVOLVE or TRAVEL; in another mode its value is dim and knob 1's line says NEEDS EVOLVE.
 
-**Set by STYLE (no row):** *wash* (filter dip and send swell where sounds cross). Vary bars, poly and offbeat, the pattern's feel until b21, are gone with TIDE's note variation.
+**Set by STYLE (no row):** *wash* (filter dip and send swell where sounds cross).
 
 ## The six STYLEs
 
@@ -46,6 +46,6 @@ ARC acts in EVOLVE or TRAVEL; in another mode its value is dim and knob 1's line
 | MINIMAL | EVOLVE | 8 | OFF | OFF | OFF | Quick, small changes. |
 | AMBIENT | TRAVEL | 64 | 8 | OFF | HIGH | Very slow, washy. |
 | PEAK | TRAVEL | 8 | OFF | DROP | OFF | Fast changes, drops. |
-| DRONE | EVOLVE | 64 | OFF | OFF | HIGH | For a held drone chord: always moving, slowly, around your own sound. Since 1.0.0-b4. |
+| DRONE | EVOLVE | 64 | OFF | OFF | HIGH | For a held drone chord: always moving, slowly, around your own sound. |
 
 Move the MORPH fader by hand and TIDE lets you play; 8 bars after you let go it carries on by itself.

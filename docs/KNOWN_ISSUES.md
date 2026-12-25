@@ -13,7 +13,7 @@ Fixed in earlier builds: see [CHANGELOG-TIDE](../CHANGELOG-TIDE.md) (every beta'
 - **Live recording on an ARP SEQ part:** a key sets one note per step (no chords), a 1- or 2-step pattern in REPLACE can split a chord across steps, and at a POLY stretch change a key can land one step off.
 - **The step display can show a hit that doesn't play:** seen once in tens of thousands of look-aheads in the step test (ARC DROP under WANDER). Picture only.
 - **Newer FM-1 units** (another flash chip, sold since autumn 2026): don't install TIDE 1.4.0-b6 or earlier on them. It plays but saves nothing, and it cannot start an update, so the only way out is the chip's own USB boot mode ([RECOVERY.md](RECOVERY.md)). Later builds support the chip; TIDE has not run on one yet.
-- **One unit:** TIDE has run on one FM-1, the fork owner's. Other units, cables and USB hubs are untested; use a data cable straight into the computer, no hub.
+- **Two units:** TIDE has run on two FM-1s, both the fork owner's. Other units, cables and USB hubs are untested; use a data cable straight into the computer, no hub.
 - **Old backups:** a backup from before `1.0.0-b1` holds no TIDE settings; restoring it leaves the unit's TIDE settings as they are.
 
 ## Open from DUELL (OSCILL/R's notes that still hold)

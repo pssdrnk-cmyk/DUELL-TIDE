@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Symptom, then fix. For a failed or interrupted flash read [RECOVERY.md](RECOVERY.md).
+Symptom, then fix. For a failed or interrupted flash read [RECOVERY.md](RECOVERY.md). This page describes the development line (the `1.4.0` betas); for the stable `1.3.0` read [the page at its tag](https://github.com/pssdrnk-cmyk/DUELL-TIDE/blob/tide-1.3.0/docs/TROUBLESHOOTING.md).
 
 | Symptom | Fix |
 |---|---|
@@ -21,10 +21,11 @@ Symptom, then fix. For a failed or interrupted flash read [RECOVERY.md](RECOVERY
 | The computer does not show the FM-1 as an audio input / sound card | USB AUDIO is OFF (its default): hold HOME, SYSTEM tab, USB AUDIO ON. The unit leaves the bus for a moment and comes back. |
 | A sound does not change when I turn SELECT | SELECT switches sub-pages and moves rows; knobs 1-4 adjust. See [QUICKSTART.md](QUICKSTART.md). |
 | MIDI notes play the wrong part | Part 1 listens on channel 1 and part 2 on channel 2. In LAYER, channel 1 plays both parts. |
+| No arp, steps, scale or chords; ARP, SEQ, SCL and REC only show a message | MENU > MIDI > NOTES is BOX. Set it to UNIT (hold HOME, the MIDI tab). |
 | SAVE ERROR | The flash failed to write: try again, and report it if it repeats. |
 | STORE FULL | The unit holds 150 sounds of your own. A new one past that is refused and nothing is written. Saving over one of yours always works; delete one (web editor, **Delete**) to make room ([KNOWN_LIMITS.md](KNOWN_LIMITS.md)). |
 | The tide does not move | It moves only while the transport plays: press PLAY (STOP pauses it). Twist knob 1 on AUTO TIDE to start a glide. If you moved the fader by hand, that stopped the glide. See [TIDE_GUIDE.md](TIDE_GUIDE.md). |
-| ARC (or STYLE's pattern feel) does nothing | It acts only while the tide runs by itself on a pattern: MODE EVOLVE or TRAVEL, TARGET SEQ or BOTH, the music playing. With the tide stopped, or TARGET SOUND, your pattern plays as written. |
+| ARC does nothing | It acts only while the tide runs by itself (MODE EVOLVE or TRAVEL, the music playing). It changes the sound, not the notes. |
 | TIDE SETTINGS shows STYLE CUSTOM | You changed one of the rows a style sets; your values are kept. Pick a style again to set them all. |
 | STOP TO SAVE | Saving needs the transport stopped. Press PLAY/STOP. |
 | Anything else | TIDE, or this fork's installer, emulator and editor: open a bug report on [this fork's issues](https://github.com/pssdrnk-cmyk/DUELL-TIDE/issues/new/choose). A problem that plain DUELL has too: OSCILL/R's [bug report form](https://github.com/oscillr/DUELL/issues/new/choose). |
