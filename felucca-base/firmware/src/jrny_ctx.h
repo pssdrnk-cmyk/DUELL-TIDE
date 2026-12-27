@@ -69,7 +69,7 @@ static const uint8_t JRNY_CTX[198] = {
     211,   /* 0 61 CHESS PLUCK: -11.1 dB, 455 Hz */
     108,   /* 0 62 MUTED HORN: -24.3 dB, 836 Hz */
     211,   /* 0 63 OPEN WATER: -11.4 dB, 578 Hz */
-    194,   /* 0 64 NINTH SKY: -13.4 dB, 342 Hz */
+    202,   /* 0 64 NINTH SKY: -12.3 dB, 331 Hz */
     195,   /* 0 65 NIGHT TRAIN: -13.2 dB, 581 Hz */
     180,   /* 0 66 DUST CHORD: -15.2 dB, 798 Hz */
      27,   /* 0 67 SUS GATE: -34.0 dB, 542 Hz */

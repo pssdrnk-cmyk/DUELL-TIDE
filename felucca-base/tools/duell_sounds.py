@@ -2339,8 +2339,8 @@ SOUNDS = [
     # One key is a wide ninth with no third: root, fifth and octave, a ninth over each (INT2 14), on triangles: open, it goes under any chord played above it. LFO 2 leans from one oscillator to the other.
     dict(engine='ANALOG', idx=64, name='NINTH SKY', cat='PAD', bseed=2102, bamt=25,  # #190
          p={
-            'CHRD': 'POW', 'VOIC': 0, 'ATK': 92, 'DEC': 100, 'SUS': 124, 'REL': 104, 'KTRK': 24, 'CHOR': 60, 'DLY': 30, 'REV': 92, 'SPRD': 90, 'FREEA': 74, 'FREEB': 4, 'FREED': 1,
-            'L2RATE': 12, 'L2WAVE': 1, 'TRIM': 87, 'E1': 2, 'E2': 8, 'E3': 60, 'E8': 14,
+            'CHRD': 'POW', 'VOIC': 0, 'ATK': 92, 'DEC': 100, 'SUS': 124, 'REL': 104, 'KTRK': 24, 'CHOR': 44, 'DLY': 30, 'REV': 74, 'SPRD': 30, 'FREEA': 74, 'FREEB': 4, 'FREED': 1,
+            'L2RATE': 12, 'L2WAVE': 1, 'TRIM': 89, 'E1': 2, 'E2': 8, 'E3': 60, 'E8': 14,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E3', 14), 'MOD3': ('LFO2', 'CUT', 6), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 74, 'CHOR': 96, 'REV': 110}),
