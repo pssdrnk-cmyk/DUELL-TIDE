@@ -43,14 +43,14 @@ def refused(change, *words):
 
 show, own, save, first = gen.number_tables(sounds, lst, engines)
 check("the list as it is: every factory sound once, 192 places of the player's, 150 to save, U26 the first new one",
-      sorted(show) == list(range(len(sounds))) and len(show) == 188 and len(own) == 192 and (save, first) == (150, 25))
+      sorted(show) == list(range(len(sounds))) and len(show) == 198 and len(own) == 192 and (save, first) == (150, 25))
 check("  #n is the sound the list names n-th", [sounds[g]["name"] for g in show] == [f[0] for f in D["factory"]])
 runs = {}
 for n, g in enumerate(show, 1):
     runs.setdefault(sounds[g]["cat"], []).append(n)
 check("  the types' runs", {t: (v[0], v[-1], len(v)) for t, v in runs.items()} == {
-    "BASS": (1, 24, 24), "ACID": (25, 32, 8), "LEAD": (33, 54, 22), "PAD": (55, 91, 37), "PLUCK": (92, 112, 21), "KEYS": (113, 151, 39), "FX": (152, 188, 37)})
-check("  the last eight kept their numbers, #181 .. #188", [f[0] for f in D["factory"][180:]] == ["NIGHT STREET", "FLYOVER", "BLACK TIDE", "WHALE CALL", "SONAR ROOM", "WHISTLERS", "NOBODY", "ENDLESS"])
+    "BASS": (1, 25, 25), "ACID": (26, 33, 8), "LEAD": (34, 55, 22), "PAD": (56, 97, 42), "PLUCK": (98, 118, 21), "KEYS": (119, 161, 43), "FX": (162, 198, 37)})
+check("  the last eight are still the last, #191 .. #198", [f[0] for f in D["factory"][190:]] == ["NIGHT STREET", "FLYOVER", "BLACK TIDE", "WHALE CALL", "SONAR ROOM", "WHISTLERS", "NOBODY", "ENDLESS"])
 
 F = D["factory"]
 check("a wrong name stops the build and is named", refused(lambda d: d["factory"][4].__setitem__(0, "BEEHIVE"), "#5", "BEEHIVE"))
@@ -66,7 +66,7 @@ def swap(a, b):
     return f
 
 
-check("two sounds of different types changed over: a type in two runs", refused(swap(23, 24), "unbroken run"))
+check("two sounds of different types changed over: a type in two runs", refused(swap(24, 25), "unbroken run"))
 check("a place of the player's twice", refused(lambda d: d["own"].__setitem__(3, d["own"][4]), "own"))
 
 

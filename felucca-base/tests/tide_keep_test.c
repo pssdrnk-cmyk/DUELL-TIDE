@@ -361,7 +361,7 @@ static void t_limit(void)
     up_ui_named(2, TIDE_PT_END, "FULL", CAT_PAD);
     CHECK("limit: named save reports STORE FULL", msg_is("STORE FULL") && !up_used(TIDE_PT_END));
     CHECK("  .. an overwrite still fits", up_store(10, "AGAIN") == 0 && up_used(10));
-    CHECK("limit: 192 slots to browse (b12: every factory sound and the 4 USER slots)", UP_SLOTS == 192u);
+    CHECK("limit: 192 slots (b12: #1 to #188 of the first list and the 4 USER slots; the sounds added after them have none)", UP_SLOTS == 192u);
 }
 
 static void t_keep_macros(void)

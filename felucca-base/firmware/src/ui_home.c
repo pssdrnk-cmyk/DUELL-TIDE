@@ -89,7 +89,7 @@ static uint32_t home_sound(uint32_t pi, char *nm, char *no)
     uint32_t i = 0;
     tide_part_name(pi, b);
     no[0] = 0;
-    if (to >= 0 ? b[0] == '#' : slot_place(t) != PL_NONE) {   /* (the label starts with the number: "#57 SLOW TIDE", "U1 MY BASS") */
+    if (to >= 0 ? b[0] == '#' : slot_place(t) != PL_NONE) {   /* (the label starts with the number: "#58 SLOW TIDE", "U1 MY BASS") */
         for (; b[i] && b[i] != ' ' && i < 5u; i++)
             no[i] = b[i];
         no[i] = 0;

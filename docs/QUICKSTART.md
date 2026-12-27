@@ -84,9 +84,9 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
    - STYLE DUB is the default.
 
    To hear it: on AUTO TIDE hold **OCT+** and turn knob 1 right (stopped, this starts PLAY too): the parts' sounds evolve by themselves while the patterns play as stored. With no notes coming in TIDE plays its own chord on C; send or hold one note to set its key. The [TIDE guide](TIDE_GUIDE.md) has the rest.
-4. Press **SAVE**. The first page is **PATCHES**: the 188 factory sounds, #1 to #188, then the sounds you saved, U1, U2 and so on.
+4. Press **SAVE**. The first page is **PATCHES**: the 198 factory sounds, #1 to #198, then the sounds you saved, U1, U2 and so on.
 
-   - The factory sounds are sorted by type: basses #1 to #24, acid #25 to #32, leads #33 to #54, pads #55 to #91, plucks #92 to #112, keys #113 to #151, effects #152 to #188. They always stay in the list. You can save up to 150 sounds of your own.
+   - The factory sounds are sorted by type: basses #1 to #25, acid #26 to #33, leads #34 to #55, pads #56 to #97, plucks #98 to #118, keys #119 to #161, effects #162 to #198. They always stay in the list. You can save up to 150 sounds of your own.
    - **Hold SAVE** asks where the sound goes. On a factory sound it makes a new one of yours at the next free number, `SAVE AS U26?`. On one of yours it asks `OVERWRITE U2 NAME?`.
      - Turn **knob 1** in the dialog to pick another number.
      - Turn **knob 2 (RENAME)** to give the sound a new name first: the NAME screen opens; OCT+ there brings you back to the dialog with the new name. OCT+ says yes.
@@ -96,7 +96,7 @@ Defaults worth knowing: KNOB ACCELERATION ON, CLICK REC (the metronome only whil
    **Tip:** a short press of SAVE opens the SAVE page you used last, with its list where you left it. From a sequencer page (STEP, PARAMETER LOCKS) it opens PATTERNS; the first press after power-on opens MULTIS in LAYER and PATCHES in DUEL and STEREO. SELECT moves between PATCHES, PATTERNS and MULTIS. Hold SAVE on PATTERNS or MULTIS saves over the slot you picked (`OVERWRITE P01 DUB CHORD?`, OCT+ yes); an empty multi slot asks for a name first.
 
 ## Saving things
-- **PATCHES**: the 188 factory sounds, #1 to #188, then the sounds you saved, U1 and on ([every number, with its MIDI program](PATCH_NUMBERS.md)). Up to 150 sounds of your own fit; after that SAVE says STORE FULL. Every sound can have a star, yours and the factory one it began as each their own.
+- **PATCHES**: the 198 factory sounds, #1 to #198, then the sounds you saved, U1 and on ([every number, with its MIDI program](PATCH_NUMBERS.md)). Up to 150 sounds of your own fit; after that SAVE says STORE FULL. Every sound can have a star, yours and the factory one it began as each their own.
   - **The list order:** the numbers. An empty place is not listed. After the last of yours comes #1 again.
   - A new sound gets the next free number from U26 on, then from U1 on. A deleted number is free again; the others keep theirs.
   - **Knob 1 PATCH** steps the list you see and loads each sound.

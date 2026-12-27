@@ -185,7 +185,7 @@ static void t_pairs(void)
                 if (bad_u || bad_r)
                     printf("undo:   %s part %u%s: %u undos and %u redos of %u wrong\n", MN[m], p + 1u, turned ? " (a slot turned)" : "", bad_u, bad_r, (unsigned)DS_N);
                 miss_say();
-                uk(w, DS_N == 188u && !bad_u && !bad_r);
+                uk(w, DS_N == 198u && !bad_u && !bad_r);
                 if (!m && !p && !turned)
                     printf("undo:   (%u of the undos and redos: mixer or pattern settings are not the sound's; they stay, as for every load undo)\n", kept_n);
             }

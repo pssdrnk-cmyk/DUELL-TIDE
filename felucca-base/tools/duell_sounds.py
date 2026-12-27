@@ -2327,4 +2327,85 @@ SOUNDS = [
          bend={
             'E3': 12, 'E4': 108, 'REV': 70,
          }),
+    # ---- ten sounds after a comparison with the FM-1 firmware PEAK (work of ArchivOne, MPL-2.0): the roles this list had empty. Built from TIDE's own engines with values of their own.
+    # One key is an open minor seventh: the power chord's root, fifth and octave, and in every note the second saw a minor tenth up (INT2 15), so a third never sits low. Two slow filters, a wide room.
+    dict(engine='ANALOG', idx=63, name='OPEN WATER', cat='PAD', bseed=2101, bamt=25,  # #189
+         p={
+            'CHRD': 'POW', 'VOIC': 0, 'ATK': 84, 'DEC': 100, 'SUS': 120, 'REL': 100, 'KTRK': 16, 'CHOR': 84, 'DLY': 16, 'REV': 70, 'SPRD': 70, 'FREEA': 36, 'FREEB': 8, 'FREED': 2,
+            'E2ATK': 92, 'E2DEC': 104, 'E2SUS': 80, 'E2REL': 98, 'E2FLT': 10, 'LRATE': 14, 'LWAVE': 1, 'LD_FLT': 7, 'TRIM': 91, 'E1': 0, 'E2': 12, 'E3': 60, 'E8': 15,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 54, 'E2': 24, 'REV': 92}),
+    # One key is a wide ninth with no third: root, fifth and octave, a ninth over each (INT2 14), on triangles: open, it goes under any chord played above it. LFO 2 leans from one oscillator to the other.
+    dict(engine='ANALOG', idx=64, name='NINTH SKY', cat='PAD', bseed=2102, bamt=25,  # #190
+         p={
+            'CHRD': 'POW', 'VOIC': 0, 'ATK': 92, 'DEC': 100, 'SUS': 124, 'REL': 104, 'KTRK': 24, 'CHOR': 60, 'DLY': 30, 'REV': 92, 'SPRD': 90, 'FREEA': 74, 'FREEB': 4, 'FREED': 1,
+            'L2RATE': 12, 'L2WAVE': 1, 'TRIM': 87, 'E1': 2, 'E2': 8, 'E3': 60, 'E8': 14,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E3', 14), 'MOD3': ('LFO2', 'CUT', 6), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 74, 'CHOR': 96, 'REV': 110}),
+    # A pad that breathes with the beat by itself: LFO 1, a saw on every beat, holds the LEVEL 12 dB down where the kick is and lets it swell back (counted from PLAY, not from the key); LFO 2 opens the filter over four bars.
+    dict(engine='ANALOG', idx=65, name='NIGHT TRAIN', cat='PAD', bseed=2103, bamt=25,  # #191
+         p={
+            'ATK': 60, 'DEC': 100, 'SUS': 124, 'REL': 92, 'KTRK': 20, 'CHOR': 50, 'DLY': 26, 'REV': 34, 'SPRD': 60, 'FREEA': 54, 'FREEB': 16, 'FREED': 2,
+            'LWAVE': 2, 'LSYNC': 5, 'L2WAVE': 1, 'L2SYNC': 1, 'L2FLT': 20, 'TRIM': 99, 'E1': 0, 'E2': 22, 'E3': 58, 'E8': 0,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'MOD3': ('LFO1', 'AMP', 63), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 58, 'DLY': 66, 'E2': 34}),
+    # A soft minor seventh on triangles in falling dust: noise over the chord whose level jumps at random (LFO 2, sample and hold), so the grit crackles and never repeats.
+    dict(engine='ANALOG', idx=66, name='DUST CHORD', cat='KEYS', bseed=917, bamt=20,  # #192
+         p={
+            'CHRD': 'MIN7', 'VOIC': 1, 'ATK': 30, 'DEC': 100, 'SUS': 90, 'REL': 88, 'KTRK': 12, 'CHOR': 60, 'DLY': 34, 'REV': 66, 'SPRD': 50, 'FREEA': 60, 'FREEB': 18, 'FREED': 1,
+            'LWAVE': 1, 'LRATE': 20, 'LD_FLT': 8, 'L2WAVE': 4, 'L2RATE': 104, 'TRIM': 93, 'E1': 2, 'E2': 18, 'E4': 60, 'E7': 20,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('LFO2', 'E4', 63), 'MOD3': ('VEL', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 50, 'REV': 90, 'E4': 48}),
+    # A gate on one key: a suspended second, pulse and saw, LFO 1 (a square, two a beat) switching the LEVEL: silent on the beat, there between the beats; LFO 2 leaning on the filter over a bar; the echo fills the holes.
+    dict(engine='ANALOG', idx=67, name='SUS GATE', cat='KEYS', bseed=2105, bamt=20,  # #193
+         p={
+            'CHRD': 'SUS2', 'VOIC': 1, 'ATK': 6, 'DEC': 100, 'SUS': 120, 'REL': 60, 'KTRK': 20, 'CHOR': 44, 'DLY': 58, 'REV': 40, 'SPRD': 60, 'FREEA': 46, 'FREEB': 26, 'FREED': 2,
+            'LWAVE': 3, 'LSYNC': 6, 'LD_AMP': 127, 'L2WAVE': 1, 'L2SYNC': 2, 'L2FLT': 16, 'TRIM': 98, 'E1': 4, 'E2': 14, 'E3': 56, 'E5': 24, 'E8': 12,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 12), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 56, 'DLY': 88}),
+    # The wrong note on purpose: a power chord whose second oscillator sits a minor ninth up (INT2 13), on squares, driven, through a filter leaning to band-pass that snaps shut, into the echo. Short: the rub, then the space.
+    dict(engine='ANALOG', idx=68, name='CLASH STAB', cat='KEYS', bseed=2106, bamt=20,  # #194
+         p={
+            'CHRD': 'POW', 'VOIC': 0, 'ATK': 4, 'DEC': 84, 'SUS': 0, 'REL': 62, 'KTRK': 20, 'CHOR': 30, 'DLY': 92, 'REV': 74, 'SPRD': 50, 'FREEA': 36, 'FREEB': 40, 'FREEC': 30, 'FREED': 1,
+            'E2ATK': 0, 'E2DEC': 62, 'E2SUS': 0, 'E2REL': 60, 'E2FLT': 26, 'TRIM': 116, 'E1': 1, 'E2': 14, 'E3': 70, 'E7': 44, 'E8': 13,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 20), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 54, 'E7': 84, 'DLY': 108}),
+    # Lamps on black water: a small round bell an octave up, the table CHIME struck by a sine (warp FM, ENV 2) and softened at once, long in the echo and the room; each strike a little different (RAND).
+    dict(engine='WAVE', idx=45, name='PIER LIGHTS', cat='KEYS', bseed=2107, bamt=20,  # #195
+         p={
+            'ATK': 0, 'DEC': 104, 'SUS': 0, 'REL': 94, 'KTRK': 30, 'CHOR': 30, 'DLY': 84, 'REV': 88, 'SPRD': 90, 'FREEA': 62, 'FREEB': 2, 'FREED': 1,
+            'E2ATK': 0, 'E2DEC': 84, 'E2SUS': 0, 'E2REL': 70, 'TRIM': 126, 'E1': 12, 'E2': 44, 'E3': 10, 'E5': 2, 'E6': 6,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('ENV2', 'E3', 30), 'MOD3': ('VEL', 'E3', 16), 'MOD4': ('RAND', 'E3', 8), 'TRANS': 12, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'E3': 16, 'REV': 110, 'DLY': 100}),
+    # Strings off a tape that has been played too often: two saws, no deep end and a closed top, the pitch wandering by itself (LFO 1 CHAOS) and the tape's own flutter (INSERT TAPE).
+    dict(engine='ANALOG', idx=69, name='WORN TAPE', cat='PAD', bseed=2108, bamt=25,  # #196
+         p={
+            'ATK': 78, 'DEC': 100, 'SUS': 118, 'REL': 96, 'KTRK': 20, 'CHOR': 84, 'DLY': 14, 'REV': 74, 'SPRD': 76, 'FREEA': 46, 'FREEB': 10, 'FREED': 1,
+            'LWAVE': 5, 'LRATE': 40, 'LD_PIT': 4, 'L2WAVE': 1, 'L2RATE': 12, 'L2FLT': 6, 'ITYPE': 'TAPE', 'IA': 60, 'IB': 60, 'IC': 100, 'TRIM': 104, 'E1': 0, 'E2': 26, 'E3': 64, 'E8': 0,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'FREEC': 36, 'EQLG': -4, 'EQLF': 16, 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 60, 'E2': 44, 'REV': 92}),
+    # Hold a chord and it walks: LFO 1 jumps to another place of the table on every eighth (CHAOS STEP), LFO 2 leans on the filter over two bars. The colour is the rhythm, the level stays.
+    dict(engine='WAVE', idx=46, name='TIDE STEPS', cat='PAD', bseed=2109, bamt=25,  # #197
+         p={
+            'ATK': 50, 'DEC': 100, 'SUS': 122, 'REL': 90, 'KTRK': 24, 'CHOR': 60, 'DLY': 50, 'REV': 56, 'SPRD': 70, 'FREEA': 64, 'FREEB': 14, 'FREED': 1,
+            'LWAVE': 6, 'LSYNC': 6, 'LD_SHP': 60, 'L2WAVE': 1, 'L2SYNC': 2, 'L2FLT': 10, 'TRIM': 105, 'E1': 14, 'E2': 60, 'E6': 16,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 8), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 64, 'DLY': 76}),
+    # The rolling line under a techno kick, for 16ths on one note: saw and pulse, driven hard, a short closed snap, the filter leaning in and out once a bar so no two bars are alike.
+    dict(engine='ANALOG', idx=70, name='LOW ROLLER', cat='BASS', bseed=4153, bamt=20,  # #198
+         p={
+            'VOICE': 1, 'ATK': 0, 'DEC': 78, 'SUS': 56, 'REL': 34, 'KTRK': 10, 'REV': 6, 'FREEA': 30, 'FREEB': 28, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 50, 'E2SUS': 0, 'E2REL': 40, 'E2FLT': 16,
+            'LWAVE': 1, 'LSYNC': 3, 'LD_FLT': 8, 'TRIM': 98, 'E1': 0, 'E2': 7, 'E3': 50, 'E7': 84, 'SUB LEVEL': 42, 'SUB OCTAVE': 0,
+            'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 16), 'LTRIG': 1, 'L2TRIG': 1,
+         },
+         bend={'FREEA': 34, 'E7': 104}),
 ]

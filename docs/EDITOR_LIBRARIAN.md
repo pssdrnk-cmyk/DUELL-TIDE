@@ -9,7 +9,7 @@ The editor's **PATCHES** tab (GLOBAL column) is a library for the sounds on your
 
 The list is the unit's own:
 
-- **#1 to #188**, the factory sounds, sorted by type ([PATCH_NUMBERS](PATCH_NUMBERS.md)). They are always there and are never written over. You can recall one, download it, copy it, and save it under a name of your own.
+- **#1 to #198**, the factory sounds, sorted by type ([PATCH_NUMBERS](PATCH_NUMBERS.md)). They are always there and are never written over. You can recall one, download it, copy it, and save it under a name of your own.
 - **U1, U2 and so on**, the sounds you saved. A number without a sound is not listed. **Delete** takes one off the unit.
 - **A new sound gets the next free number** from U26 on, as on the unit. 150 fit, U1 to U150. Past that the editor says so and writes nothing.
 - **A number box** takes `5` or `#5` for a factory sound and `U3` for one of yours.

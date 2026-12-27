@@ -42,7 +42,7 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 | Document | Audience | Status | Purpose |
 |---|---|---|---|
 | [SPEC.md](../SPEC.md) | contributor, player | reference | OSCILL/R's full specification of DUELL, with a note at the top for what this fork changes. |
-| [docs/PATCH_NUMBERS.md](PATCH_NUMBERS.md) | player | current | The 188 factory sounds by number, with the MIDI bank and program of each and of your own U1 to U150 (written by `felucca-base/tools/patch_numbers.py`, checked by `jam/check_docs.py`). |
+| [docs/PATCH_NUMBERS.md](PATCH_NUMBERS.md) | player | current | The 198 factory sounds by number, with the MIDI bank and program of each and of your own U1 to U150 (written by `felucca-base/tools/patch_numbers.py`, checked by `jam/check_docs.py`). |
 | [docs/MIDI_MAP_DEFAULTS.csv](MIDI_MAP_DEFAULTS.csv) | player, contributor | current | The shipped MIDI CC map (the README table is generated from it). |
 | [docs/VOICE_CONTROLS.md](VOICE_CONTROLS.md) | player | reference | When each VOICE control is heard. |
 | [docs/MOD_INERT_TABLE.md](MOD_INERT_TABLE.md) | player, contributor | reference | Which modulation depths do nothing on which engine. |
@@ -64,7 +64,7 @@ Audiences: **player** (uses the unit), **installer** (flashes it), **contributor
 | [docs/JAM11_TEST_BASELINE.md](JAM11_TEST_BASELINE.md) | contributor, maintainer | reference | The host-test results at named checkpoints. |
 | [docs/BUDGET_HONEST.md](BUDGET_HONEST.md) | contributor | reference | What the NOTES budget's figures rest on, and what only the unit can confirm. |
 | [soundlab/README.md](../felucca-base/tools/soundlab/README.md), [METRICS.md](../felucca-base/tools/soundlab/METRICS.md) | contributor | current | The sound-check tool and its figures. |
-| [soundlab atlas](../felucca-base/tools/soundlab/atlas/INDEX.md) | contributor | reference | The measured profile of the factory patterns, 171 of the 188 factory sounds and 24 of the 26 multis (written by the tool, which stops at those two numbers: `NSOUNDS` and `build_multis` in `atlas.py`). |
+| [soundlab atlas](../felucca-base/tools/soundlab/atlas/INDEX.md) | contributor | reference | The measured profile of the factory patterns, 171 of the 198 factory sounds and 24 of the 26 multis (written by the tool, which stops at those two numbers: `NSOUNDS` and `build_multis` in `atlas.py`). |
 | [DEADPARAMS.md](../felucca-base/tools/soundlab/DEADPARAMS.md), [INVENTORY.md](../felucca-base/tools/soundlab/INVENTORY.md), [REPRODUCE.md](../felucca-base/tools/soundlab/REPRODUCE.md) | contributor | historical | Records of the sound-check work. |
 | [docs/JAM11_SOUND_REFERENCES.md](JAM11_SOUND_REFERENCES.md) | contributor | reference | How the sound reference hashes were re-based for DUELL 1.1. |
 | [docs/MIDI_MAP_ENGINE.md](MIDI_MAP_ENGINE.md) | contributor | reference | How the MIDI map table and MIDI LEARN work in the code. |

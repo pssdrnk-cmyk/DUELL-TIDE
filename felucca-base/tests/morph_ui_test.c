@@ -1268,7 +1268,7 @@ static void t_save(void)
     turn(EN_K4, 20);
     turn(EN_K2, MORPH_DET); settle();                   /* ROLL B at AMOUNT 45 */
     turn(EN_K1, 70);
-    expect("a factory sound is at its place in the list, the list is the 188 factory sounds; SAVE's place is U26, which no factory sound has",
+    expect("a factory sound is at its place in the list, the list is the 198 factory sounds; SAVE's place is U26, which no factory sound has",
            preset_at(pos) == slot_place(&trk[0]) && preset_at(pos) >= PL_FAC && slot_of(&trk[0]) < UP_SLOTS && total == DS_N && sl == OWN_SLOT[25] && sl != slot_of(&trk[0]));
     hold(B_SAVE);
     expect("SAVE held on MORPH: the dialog for part 1, offering U26 (nothing saved yet); OCT- cancels",
@@ -1281,7 +1281,7 @@ static void t_save(void)
     expect("  OCT+: SAVED U26, still on MORPH; one record, in that slot; the part plays that slot now",
            up_count() == 1u && up_used(sl) && !strncmp(ui.msg, "SAVED", 5) && str_eq(cur_page()->title, "MORPH") && trk[0].user == sl + 1u &&
            up_rec(sl)->engine == e && up_value(up_rec(sl), P_REL) == trk[0].p[P_REL]);
-    expect("the browser: the saved sound follows the 188 factory sounds (one more than before), the part is on it", preset_pos(&t2) == t2 - 1u && t2 == DS_N + 1u && preset_at(t2 - 1u) == sl);
+    expect("the browser: the saved sound follows the 198 factory sounds (one more than before), the part is on it", preset_pos(&t2) == t2 - 1u && t2 == DS_N + 1u && preset_at(t2 - 1u) == sl);
     turn(EN_K4, -30);                                   /* AMOUNT 15, another B, another sound */
     turn(EN_PRESET, -1);                                /* (the factory sound before it) */
     frames(32);
