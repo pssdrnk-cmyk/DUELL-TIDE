@@ -2404,7 +2404,7 @@ SOUNDS = [
     dict(engine='ANALOG', idx=70, name='LOW ROLLER', cat='BASS', bseed=4153, bamt=20,  # #198
          p={
             'VOICE': 1, 'ATK': 0, 'DEC': 78, 'SUS': 56, 'REL': 34, 'KTRK': 10, 'REV': 6, 'FREEA': 30, 'FREEB': 28, 'FREED': 2, 'E2ATK': 0, 'E2DEC': 50, 'E2SUS': 0, 'E2REL': 40, 'E2FLT': 16,
-            'LWAVE': 1, 'LSYNC': 3, 'LD_FLT': 8, 'TRIM': 98, 'E1': 0, 'E2': 7, 'E3': 50, 'E7': 84, 'SUB LEVEL': 42, 'SUB OCTAVE': 0,
+            'LWAVE': 1, 'LSYNC': 3, 'LD_FLT': 8, 'TRIM': 98, 'E1': 0, 'E2': 7, 'E3': 50, 'E7': 84, 'SUB LEVEL': 42, 'SUB OCTAVE': 1,
             'MOD1': ('AT', 'CUT', 12), 'MOD2': ('VEL', 'CUT', 16), 'LTRIG': 1, 'L2TRIG': 1,
          },
          bend={'FREEA': 34, 'E7': 104}),
