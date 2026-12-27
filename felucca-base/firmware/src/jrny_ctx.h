@@ -4,7 +4,7 @@
  * (B = log2 Hz - 6, 0..7) in its class's pattern (tests/jrny_ctx.c): what TIDE JOURNEY reads to stay near the Original (tide_ui.c jctx_near). */
 #ifndef JRNY_CTX_H
 #define JRNY_CTX_H
-static const uint8_t JRNY_CTX[188] = {
+static const uint8_t JRNY_CTX[198] = {
     113,   /* 0 0 LADDER BASS: -22.9 dB, 137 Hz */
     155,   /* 0 1 SQUARE 303: -18.3 dB, 520 Hz */
     114,   /* 0 2 BEHIVE: -23.2 dB, 316 Hz */
@@ -68,6 +68,14 @@ static const uint8_t JRNY_CTX[188] = {
     129,   /* 0 60 SOFT SQUARE: -20.6 dB, 116 Hz */
     211,   /* 0 61 CHESS PLUCK: -11.1 dB, 455 Hz */
     108,   /* 0 62 MUTED HORN: -24.3 dB, 836 Hz */
+    211,   /* 0 63 OPEN WATER: -11.4 dB, 578 Hz */
+    202,   /* 0 64 NINTH SKY: -12.3 dB, 331 Hz */
+    195,   /* 0 65 NIGHT TRAIN: -13.2 dB, 581 Hz */
+    180,   /* 0 66 DUST CHORD: -15.2 dB, 798 Hz */
+     27,   /* 0 67 SUS GATE: -34.0 dB, 542 Hz */
+    212,   /* 0 68 CLASH STAB: -10.5 dB, 824 Hz */
+    204,   /* 0 69 WORN TAPE: -11.6 dB, 788 Hz */
+    130,   /* 0 70 LOW ROLLER: -20.6 dB, 218 Hz */
      96,   /* 7 0 PEDAL BASS: -25.1 dB, 57 Hz */
     155,   /* 7 1 SMOKE RING: -18.1 dB, 431 Hz */
     195,   /* 7 2 CHOIR LOFT: -13.3 dB, 578 Hz */
@@ -188,6 +196,8 @@ static const uint8_t JRNY_CTX[188] = {
     212,   /* 14 42 DEEP BLUE: -10.7 dB, 911 Hz */
     188,   /* 14 43 STRING STAB: -13.6 dB, 927 Hz */
      81,   /* 14 44 NIGHT REESE: -27.4 dB, 113 Hz */
+    251,   /* 14 45 PIER LIGHTS: -5.6 dB, 462 Hz */
+    172,   /* 14 46 TIDE STEPS: -15.9 dB, 962 Hz */
      97,   /* 15 0 WAREHOUSE: -25.1 dB, 91 Hz */
      96,   /* 15 1 HYPNO TUNNEL: -24.7 dB, 86 Hz */
     112,   /* 15 2 PSY RUNNER: -23.4 dB, 59 Hz */
@@ -197,5 +207,5 @@ static const uint8_t JRNY_CTX[188] = {
 /* the list it was measured on: engine e's rows are JRNY_CTX_AT[e] .. JRNY_CTX_AT[e + 1] - 1 (tide_ui.c jctx_of: a sound past them,
  * as in a test build with a sound added, has no row and is treated as unmeasured; host_tests.sh jrnyctx checks them against DS_ENG_AT) */
 #define JRNY_CTX_NE 16u
-static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 63, 63, 63, 63, 63, 63, 63, 76, 88, 101, 101, 115, 138, 138, 183, 188};
+static const uint16_t JRNY_CTX_AT[JRNY_CTX_NE + 1u] = {0, 71, 71, 71, 71, 71, 71, 71, 84, 96, 109, 109, 123, 146, 146, 193, 198};
 #endif

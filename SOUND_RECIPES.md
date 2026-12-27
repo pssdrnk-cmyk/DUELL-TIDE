@@ -36,7 +36,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **AENV:** A 0, D ~0.2-1 s or percussive, S high, R very short. [G]
 - **FX:** distortion/overdrive (often a pedal or overdriven mixer input) and a delay (dotted 8th or 1/16 feedback ~30-40%). [S for distortion, G for the delay]
 - **Arp/seq:** a 16-step repeating pattern with accents and slides is the instrument; cutoff and resonance are moved live. [S]
-- **b13 (2026-11-15), measured ranges:** Open303 (Robin Schmidt, MIT; the x0x engine's `bass303.c` port) gives the numbers: cutoff knob 314 .. 2394 Hz (exponential), ENV MOD sweeps 0.8 .. 4.6 octaves (its measured mapping), the filter decay is a time constant of 200 .. 2000 ms, an accent forces the shortest decay, the amp decays with tau 1230 ms (flat over a step) and releases in 1 ms; no key tracking. [S: source code] On TIDE (ANALOG WAVE ACID / ACSQ; b13 also takes their RES to the edge of self-oscillation and their SAT harder): CUT 22 .. 45 as the resting floor, E2FLT 7 .. 42, E2DEC 94 .. 126, RES up to ~118, KTRK 0, MIX 0, LEGATO + GLIDE TIME. The voices: **#26 SAW 303** (CUT 30, RES 90, E2FLT 24, E2DEC 98: Chicago), **#25 SQUARE 303** (CUT 26, RES 84, E2FLT 20, E2DEC 94: deep and rubbery), **#32 SCREAM 303** (CUT 28, RES 118, E2FLT 40, DRV 24, DIST 45: Hardfloor / Josh Wink). Multis M09 .. M11 use them.
+- **b13 (2026-11-15), measured ranges:** Open303 (Robin Schmidt, MIT; the x0x engine's `bass303.c` port) gives the numbers: cutoff knob 314 .. 2394 Hz (exponential), ENV MOD sweeps 0.8 .. 4.6 octaves (its measured mapping), the filter decay is a time constant of 200 .. 2000 ms, an accent forces the shortest decay, the amp decays with tau 1230 ms (flat over a step) and releases in 1 ms; no key tracking. [S: source code] On TIDE (ANALOG WAVE ACID / ACSQ; b13 also takes their RES to the edge of self-oscillation and their SAT harder): CUT 22 .. 45 as the resting floor, E2FLT 7 .. 42, E2DEC 94 .. 126, RES up to ~118, KTRK 0, MIX 0, LEGATO + GLIDE TIME. The voices: **#27 SAW 303** (CUT 30, RES 90, E2FLT 24, E2DEC 98: Chicago), **#26 SQUARE 303** (CUT 26, RES 84, E2FLT 20, E2DEC 94: deep and rubbery), **#33 SCREAM 303** (CUT 28, RES 118, E2FLT 40, DRV 24, DIST 45: Hardfloor / Josh Wink). Multis M09 .. M11 use them.
 - **b22 (2026-12-22), the knobs of a 303 on TIDE (WAVE ACID or ACSQ):** CUTOFF CC74 (sweep it all the way: the ladder stays in at the top, 7 kHz), RESONANCE CC71, **ACCENT CC49** (EDIT 1/2; stored -64 .. 63, 0 = the usual accent), GLIDE TIME = the slide, DRV CC50. Measured on SAW 303, an accented A2 against a plain one: ACCENT lowest +0 dB, -32 +4 dB, middle +7 dB. From b23 the upper half also makes the accent louder, more resonant and more driven, DRV at 0 included: +32 +9 dB, top +11 dB (in b22 only the filter opened further there). RES at 0 gives the top little to work with (about +1 dB with CUTOFF open); from RES 60 up it bites. The slide's 90 % by GLIDE TIME: 11 ms at 40, 53 at 61 (and at 0), 212 at 80. ACCENT is a matrix destination: a slow LFO on it makes accents that come and go. Keep MIX and NOIS at 0: DRV is clean only then.
 
 ## 1.3 Sub bass
@@ -166,7 +166,7 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 - **Operators:** carrier sine, one modulator at 1:1 or 2:1 ratio with moderate feedback; modulator envelope with slow decay and level that follows velocity, giving a singing lead; light vibrato. [G; the Plugin Boutique "80s Brass" recipe (triangle carrier and modulator, modulator envelope peaks at the attack then reduces, darker at low velocity) is the closest sourced example: [Plugin Boutique](https://www.pluginboutique.com/articles/1873-FM-Synthesis-Cookbook-Five-Classic-FM-Sounds-and-How-They-Work)]
 - **Brightness:** modulator output level is the "cutoff" of FM. [G, standard FM practice]
 - **AENV:** A 0-10 ms, S 100%, R 80-200 ms. **FX:** chorus + delay. [G]
-- **DUELL's brass solo (#45 HAN SOLO):** the BRASS SECT patch on ALG 16 (a single carrier, OP 1, with three modulator branches: the classic FM brass tree). The patch's own attack swells the note, FILTER ENV on MLVL (the modulator level) rises with it over ~120 ms and settles high, VMOD makes it darker at low velocity. Three detuned carriers (the patch's own ALG 5) beat once in a few seconds at C3 and dropped the level by 15 dB, so they are not used for a solo. [G]
+- **DUELL's brass solo (#46 HAN SOLO):** the BRASS SECT patch on ALG 16 (a single carrier, OP 1, with three modulator branches: the classic FM brass tree). The patch's own attack swells the note, FILTER ENV on MLVL (the modulator level) rises with it over ~120 ms and settles high, VMOD makes it darker at low velocity. Three detuned carriers (the patch's own ALG 5) beat once in a few seconds at C3 and dropped the level by 15 dB, so they are not used for a solo. [G]
 
 ## 2.7 Formant / vocal lead
 - **Source:** a buzzy saw/pulse glottal-style source into 3-5 band-pass resonances at vowel formants; morph the vowel with LFO/envelope or pitch. Reference male values (Hz): /a/ 700/1200/2500, /e/ 410/2000/2570, /i/ 215/1900/2630, /o/ 440/750/2160, /u/ 290/750/2300 (F1/F2/F3). [S: Cantor Digitalis table via search ([PMC table](https://pmc.ncbi.nlm.nih.gov/articles/PMC6090560/table/T1) listed in results; I did not verify which of the listed tables holds these numbers)] DUELL's own VOICE engine uses Hillenbrand 1995 male means instead (/a/ 768/1333/2522, /i/ 342/2322/3000 ...), so the two sets differ by up to ~20%; vowel data vary by speaker. [S: eng_formant.c comment]
@@ -403,11 +403,11 @@ Purpose: typical settings of classic synth patches, in generic synth terms, as a
 ---
 
 ## 5.12 Air under the music (TIDE b22: the Atmosphere role; one long note, NOISE and ATMOS)
-- **What they share:** they fade in over a third to half a second (so a new root that starts as the old one ends leaves no hole) and are 20 dB down within a second of the key; every slow movement is a CHAOS LFO or the weather itself, so nothing comes round in 32 bars; a fixed low cut leaves the lows to the bass; no event stands more than about 10 dB over the level around it. Play one root and hold it, set the part low, let the part's DUCKER take them down on the kick. CC7 for 12 LU under a pad as it loads (a minor triad on eleven factory pads: -17.8 LUFS in the middle; pad and air at velocity 80, the air at C3 to B3; half a dB a step): #161 98, #166 84, #177 96, #178 96, #162 98, #164 100, #165 95, #180 97, #179 96. There none of them adds more than 0.2 dB under 500 Hz to a pad and a kick. A velocity over 110 is an accent and opens their filters, as on every sound.
-- **#161 VENT SHAFT:** soft brown noise into filter 2's COMB an octave over the key (TUNE +12, RES 57): root and fifth lead a row of partials, exactly in tune. A PHASER whose RATE is moved by LFO 2 (CHAOS over 4 bars) turns the shaft, CYCLE at 3 Hz on the level is the fan. Low shelf -9 dB at 270 Hz. [G]
-- **#166 HISS CHORD:** the same comb two octaves up on three voices (CHRD POW), behind a 24 dB band-pass at 2.4 kHz (nothing under 1 kHz); LFO 2 (sine, one round a beat, PHASE 270, TRIG NOTE: lowest where the note starts, so on the beat; FREE it sat wherever the sound was loaded, with a clock but no START) on AMP LEVEL makes it swell 7 dB between the kicks; the part's DUCKER stays free. [G]
-- **#177 CITY RAIN (ATMOS RAIN):** AMOUNT 76, CLOSE 72, SIZE 58, WIND 60, KEY 64 (half pulled onto the note), a low-pass, a chorus, a hall. **#178 NIGHT WIND (ATMOS WIND):** FORCE 108, GUSTS 92, WHISTLE 60, KEY 110, a high-pass at about 260 Hz. **#180 INSECT NIGHT (ATMOS INSECTS):** SWARM 104, FAR 36, AIR 44. **#179 LEAVES (ATMOS WIND):** FORCE 118, no WHISTLE, LEAVES 127, a high-pass at 700 Hz. [G]
-- **The older three:** #162 MOOR WIND and #164 DUST BED CHAOS LFOs instead of triangles, #162 and #165 TAPE HISS a deep low shelf, #162 filter 1 as a band-pass and a phaser whose speed wanders; #164's VINYL insert went down to DUST 40, NOISE 40 (it stood there from the first sample and for 4 s after the release). Measured with `soundlab texture`, 40 bars at 120 BPM.
+- **What they share:** they fade in over a third to half a second (so a new root that starts as the old one ends leaves no hole) and are 20 dB down within a second of the key; every slow movement is a CHAOS LFO or the weather itself, so nothing comes round in 32 bars; a fixed low cut leaves the lows to the bass; no event stands more than about 10 dB over the level around it. Play one root and hold it, set the part low, let the part's DUCKER take them down on the kick. CC7 for 12 LU under a pad as it loads (a minor triad on eleven factory pads: -17.8 LUFS in the middle; pad and air at velocity 80, the air at C3 to B3; half a dB a step): #171 98, #176 84, #187 96, #188 96, #172 98, #174 100, #175 95, #190 97, #189 96. There none of them adds more than 0.2 dB under 500 Hz to a pad and a kick. A velocity over 110 is an accent and opens their filters, as on every sound.
+- **#171 VENT SHAFT:** soft brown noise into filter 2's COMB an octave over the key (TUNE +12, RES 57): root and fifth lead a row of partials, exactly in tune. A PHASER whose RATE is moved by LFO 2 (CHAOS over 4 bars) turns the shaft, CYCLE at 3 Hz on the level is the fan. Low shelf -9 dB at 270 Hz. [G]
+- **#176 HISS CHORD:** the same comb two octaves up on three voices (CHRD POW), behind a 24 dB band-pass at 2.4 kHz (nothing under 1 kHz); LFO 2 (sine, one round a beat, PHASE 270, TRIG NOTE: lowest where the note starts, so on the beat; FREE it sat wherever the sound was loaded, with a clock but no START) on AMP LEVEL makes it swell 7 dB between the kicks; the part's DUCKER stays free. [G]
+- **#187 CITY RAIN (ATMOS RAIN):** AMOUNT 76, CLOSE 72, SIZE 58, WIND 60, KEY 64 (half pulled onto the note), a low-pass, a chorus, a hall. **#188 NIGHT WIND (ATMOS WIND):** FORCE 108, GUSTS 92, WHISTLE 60, KEY 110, a high-pass at about 260 Hz. **#190 INSECT NIGHT (ATMOS INSECTS):** SWARM 104, FAR 36, AIR 44. **#189 LEAVES (ATMOS WIND):** FORCE 118, no WHISTLE, LEAVES 127, a high-pass at 700 Hz. [G]
+- **The older three:** #172 MOOR WIND and #174 DUST BED CHAOS LFOs instead of triangles, #172 and #175 TAPE HISS a deep low shelf, #172 filter 1 as a band-pass and a phaser whose speed wanders; #174's VINYL insert went down to DUST 40, NOISE 40 (it stood there from the first sample and for 4 s after the release). Measured with `soundlab texture`, 40 bars at 120 BPM.
 
 # 6. PERC (batch R: the PERC sounds of the retired SLICE replaced)
 
@@ -438,20 +438,20 @@ seed search) and its list place (the list group PERC or OTHER stays, so no brows
 asks of a factory sound: TRIM (the level), AT to the cutoff (not on FX), LFO triggers FREE.
 - **Felucca's own engine presets** (Leo Kuroshita, Hügelton Instruments, GPL-3.0: the `PRESETS` tables in `firmware/src/eng_*.c`, which
   the unit no longer reads), their values as the engine loads them (E1..E8, the amp envelope, ENV to filter, the four sends):
-  #146 PHASE ORGAN (PHASE ORGAN), #102 KALIMBA (PHYS KALIMBA), #178 NIGHT WIND (NOISE WIND), #107 RETRO ZAP (NOISE ARCADE: a pitched 7-bit
-  chip buzz, a one-shot, OTHER), #169 STEEL NOISE (NOISE METAL), #122 PIXEL ARP (LOFI ARP 8BIT), #123 AAH CHOIR (the VOICE engine's
-  CHOIR AAH), #104 MARIMBA (PHYS MARIMBA).
+  #152 PHASE ORGAN (PHASE ORGAN), #108 KALIMBA (PHYS KALIMBA), #188 NIGHT WIND (NOISE WIND), #113 RETRO ZAP (NOISE ARCADE: a pitched 7-bit
+  chip buzz, a one-shot, OTHER), #179 STEEL NOISE (NOISE METAL), #122 PIXEL ARP (LOFI ARP 8BIT), #123 AAH CHOIR (the VOICE engine's
+  CHOIR AAH), #110 MARIMBA (PHYS MARIMBA).
 - **Clipper's HYBRID patches** (3dSam, <https://github.com/isod89/clipper-fm1>, GPL-3.0-only, `firmware/src/hybrid_patches.h`), set on
   TIDE's engines (the recipe, no code): #18 NIGHT REESE (REESE: two saws 27 cents apart, a sine sub an octave under at 70, the 24 dB
   low-pass at 56, drive), #6 FAT MONO (MOOG BASS: three saws, two an octave under, the low-pass with a snappy envelope, drive, mono
-  with glide), #63 PWM STRINGS (STRINGS: pulses an octave apart, 8 cents of detune, the width moved by LFO 2, a slow attack, chorus).
-- **#127 HOUSE PIANO:** the imported DX7 voice Keys_17 of YM2612-Dexed-Presets (MIT), see 4.15.
+  with glide), #64 PWM STRINGS (STRINGS: pulses an octave apart, 8 cents of detune, the width moved by LFO 2, a slow attack, chorus).
+- **#133 HOUSE PIANO:** the imported DX7 voice Keys_17 of YM2612-Dexed-Presets (MIT), see 4.15.
 
 
 ## 6.6 Weak sounds replaced by human-made patches (b13 PR 2, 2026-11-14)
 Owner: "not attached to all 170 sounds" and "a real sound". Sounds no factory multi plays, mostly novelty or outside his genres, gave
 their places to Felucca's own engine presets (as in 6.5: the values as the engine loads them; added only TRIM, AT, LFO triggers; End B
-from the seed, four re-picked by the audit's seed search) and two imported FM6 voices (#133 FM HAZE -> FM STRINGS: YM2612-Dexed-Presets Synth_04, MIT, F14). The engines' dearest sounds
+from the seed, four re-picked by the audit's seed search) and two imported FM6 voices (FM HAZE -> FM STRINGS: YM2612-Dexed-Presets Synth_04, MIT, F14). The engines' dearest sounds
 (bench_model.h BENCH_DEAR: GLASS SHARDS, DOO WOP, LESLIE STORM ...) stay: the CPU budget is calibrated on them. Identity, seed and list place stay (no number moves).
 #14 BULLFROG -> WOW BASS (VOICE WOW BASS), #23 KICK BASS -> ODD BASS (WAVE ODD BASS),
 #42 SCREAMER -> SAW PAD (WAVE SAW PAD), #67 ISLAND STEEL -> BRASS STAB (FM6 F13: YM2612-Dexed-Presets Brass_14, MIT; its name and OKS
@@ -463,7 +463,7 @@ TONE -> ARP LEAD (TRIO ARP LEAD).
 
 # 7. FACTORY MULTIS (DUELL 0.2.11: M05..M10; 0.2.12: driven by the keys; 0.2.13: in M01, M02, M07..M10; 0.2.23: all sixteen slots)
 
-**DUELL 0.2.25: the owner's edited multis M02..M06 are the factory multis** (his backup of 2026-10-17, imported by `tools/import_owner_edits.py`, byte for byte; no value changed). M02 NIGHT ORGAN and M03 PAD SPLIT have no split any more (M03's part 1 is #80 EVOLVING PAD, was #14 PLUCK BASS), M04 DUB CHORD and M05 WHISPER TIDE are edited, M06 is now his TINE STRINGS (#54 STRING MACH + #124 TINE ROOM, 77 BPM) in place of COLD CHAPEL; the 0.2.23 TINE STRINGS (7.11) is VELVET TINES in the spare list. The descriptions of M02..M06 (7.2, 7.7, 7.8, 7.10) are deleted: they described sounds he has since changed; names, parts and tempos stay, the records are the truth.
+**DUELL 0.2.25: the owner's edited multis M02..M06 are the factory multis** (his backup of 2026-10-17, imported by `tools/import_owner_edits.py`, byte for byte; no value changed). M02 NIGHT ORGAN and M03 PAD SPLIT have no split any more (M03's part 1 is #81 EVOLVING PAD, was #14 PLUCK BASS), M04 DUB CHORD and M05 WHISPER TIDE are edited, M06 is now his TINE STRINGS (#54 STRING MACH + #130 TINE ROOM, 77 BPM) in place of COLD CHAPEL; the 0.2.23 TINE STRINGS (7.11) is VELVET TINES in the spare list. The descriptions of M02..M06 (7.2, 7.7, 7.8, 7.10) are deleted: they described sounds he has since changed; names, parts and tempos stay, the records are the truth.
 
 **DUELL 0.2.25 (owner): his HAZY TENSOR is M08** ("Mono-dual is out"): his multi file, byte for byte (`felucca-base/tools/factory_multis/M08.bin`, 7.17). MONO DUEL (7.12), which was M08 and the only factory multi in DUEL, is spare data now (`tests/scenes/spare/M08_MONO_DUEL.bin`, the generator's SPARE list). No factory multi uses DUEL since.
 
@@ -481,14 +481,14 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 - House organ stab: an organ (the Korg M1's organ patches are the classic source) as a minor-seventh chord from one key, short attack and decay, no sustain, on the off-beats between the kicks. [S: [MusicRadar, classic rave chord stab](https://musicradar.com/how-to/rave-chord-stab), [MusicRadar, classic dance sounds](https://musicradar.com/how-to/classic-dance-sounds), [The Producer School, chord stabs](https://theproducerschool.com/blogs/featured-blogs/how-to-make-chord-stabs-like-modern-rave-the-hard-house-and-uk-garage-sound)] House bass: on the off-beats between the kicks (16-step positions 3, 7, 11, 15), the "double off-beat" pairs (3-4, 7-8, ...), the root with octave or fifth moves; swing about 8-20 %. [S: [Violet Recording, house beats](https://violetrecording.com/how-to-make-house-beats/), [The Producer School, hard house bass patterns](https://theproducerschool.com/blogs/featured-blogs/5-essential-bass-patterns-that-define-hard-house-and-trance-music), [Amped Studio, house drum patterns](https://ampedstudio.com/blog/how-tomake-a-house-beat/)]
 
 ## 7.1 M13 COLD CHAPEL (the owner's original; ambient, slow, LAYER, 71 BPM; M05 until 0.2.12, M07 in 0.2.13 .. 0.2.22, M06 in 0.2.24, M13 since 0.2.25 in the slot of BASILDON: byte for byte the 0.2.22 record)
-- **Part 1: #80 EVOLVING PAD** (WAVE; 3.4 / 5.6): the slow drone bed, its own two slow LFOs on the scan. Per part: HOLD ALL (the keys latch, the next chord replaces it), arp OFF, REV 81, DLY 37, LEVEL 90. Matrix slot 8 MORPH -> CUT +37 % (End B opens its low-pass) [G]; End B seed 38479. [G]
-- **Part 2: #74 SINGING BOWL** (PHYS; 3.7): the bowed metal texture, an octave up (TRN +12), its own chord keys POW / OPEN (fifths). **0.2.12: an arp on the latched chord**: MODE UP, RATE 1/2, GATE 115 (90 %: one bowl note rings into the next), OCT 1, HOLD ALL (it goes on after the keys are let go; the next chord replaces it), VOICE MONO (one bowl at a time: the PHYS voices were the CPU's 96 %). REV 87, DLY 27, LEVEL 93; slot 8 MORPH -> BRIT (E3) +27 % [G]; End B seed 19072. [G]
+- **Part 1: #81 EVOLVING PAD** (WAVE; 3.4 / 5.6): the slow drone bed, its own two slow LFOs on the scan. Per part: HOLD ALL (the keys latch, the next chord replaces it), arp OFF, REV 81, DLY 37, LEVEL 90. Matrix slot 8 MORPH -> CUT +37 % (End B opens its low-pass) [G]; End B seed 38479. [G]
+- **Part 2: #75 SINGING BOWL** (PHYS; 3.7): the bowed metal texture, an octave up (TRN +12), its own chord keys POW / OPEN (fifths). **0.2.12: an arp on the latched chord**: MODE UP, RATE 1/2, GATE 115 (90 %: one bowl note rings into the next), OCT 1, HOLD ALL (it goes on after the keys are let go; the next chord replaces it), VOICE MONO (one bowl at a time: the PHYS voices were the CPU's 96 %). REV 87, DLY 27, LEVEL 93; slot 8 MORPH -> BRIT (E3) +27 % [G]; End B seed 19072. [G]
 - **Playing:** a chord: the pad holds it, the bowl walks up its notes (and their fifths) a half note each. End B opens both.
 - **Globals:** delay 1/4 dotted, FDBK 71, MIX 97, PING-PONG on, delay modulation 17 % (a slow tape-like drift); HALL, SIZE 117, DAMP 57 (3.7 / 5.6: a large reverb and a feedback delay [G]). No steps.
 - Loudness -20.2 dB (C4 E4 G4); End B -19.7 dB and brighter (x1.5 of the RMS frequency).
 
 ## 7.2 M05 WHISPER TIDE (the owner's, LAYER, 77 BPM; M06 until 0.2.12, M02 in 0.2.13 .. 0.2.22)
-- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #81 DIGITAL PAD + #52 WHISPER PAD. No description here: the record is the truth.
+- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #82 DIGITAL PAD + #52 WHISPER PAD. No description here: the record is the truth.
 
 ## 7.3 M14 GARGLE ACID (bass, fast, LAYER, 127 BPM; M07 until 0.2.12, M08 in 0.2.13 .. 0.2.22, out in 0.2.23, back as M14 in 0.2.24: the owner's, byte for byte)
 - **Part 1: #20 GROWL BASS** (WAVE; 1.7): **0.2.12: plays the held key**, two octaves down (TRN -24; LEGATO, its own), arp OFF, HOLD OFF. The moving vowel (LFO 2 at 1/2 on the table) plus a gargle: LFO 1 synced to 1/8 (it already warps the read) also opens the multimode low-pass through matrix slot 8 (LFO1 -> CUT +27 %), the low-pass at about 700 Hz (CUT 41), RES 31 % [S 1.7: the filters moved by the same LFO; the numbers G]. LEVEL 110.
@@ -506,7 +506,7 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 - **0.2.13 (owner: "End B barely changes anything" at the sounds' AMOUNT 7 %): AMOUNT 17 % on both parts**, End B rolled again at 17 % (part 1 seed 11710, part 2 seed 41045; `gen_factory_multis search` / `eval`): End B is clearly brighter, its level the same. Measured (`eval 1`, both faders at B): C4 E4 G4 -18.4 dB / 411 Hz at End A, -18.6 dB / 638 Hz at End B (brightness +55 %); C4 -19.8 / 378 Hz, -19.6 / 550 Hz (+46 %); the Reese alone +91 % (part 1 at B: more DIST, its filter MODE and the table position moved, less detune), the acid line alone +18 %. Before (7 %, seeds 5220 / 17703): End B -19.3 dB and 18 % darker (334 Hz). CPU (`cpuscen` Q, 4 + 4 notes): 34.6 % at A, 39.0 % at the fader's middle, 39.1 % at B.
 
 ## 7.5 M09 NIGHT ORGAN of 0.2.11 .. 0.2.22 (house, calm, LAYER, 121 BPM; 0.2.23: rebuilt as a split, 7.7)
-- **Part 1: #145 DRAWBARS** (WAVE; 4.5): the organ stab. Chord keys MIN7 / CLOSE (a held key plays a minor seventh, the classic house stab; MIN7 rather than DIA7, which needs the global scale). **0.2.12 (owner: the 16th stabs were too fast): a SEQUENCER arp of 8 steps at 1/8** that re-strikes the chord of the held key on the off-beats of beats 1 and 3 (a half-time feel), GATE 100 (78 % of an eighth, about 190 ms), HOLD OFF; DLY 17, REV 21, LEVEL 106. Pattern (8):
+- **Part 1: #151 DRAWBARS** (WAVE; 4.5): the organ stab. Chord keys MIN7 / CLOSE (a held key plays a minor seventh, the classic house stab; MIN7 rather than DIA7, which needs the global scale). **0.2.12 (owner: the 16th stabs were too fast): a SEQUENCER arp of 8 steps at 1/8** that re-strikes the chord of the held key on the off-beats of beats 1 and 3 (a half-time feel), GATE 100 (78 % of an eighth, about 190 ms), HOLD OFF; DLY 17, REV 21, LEVEL 106. Pattern (8):
   `. 0 . . . 0(acc) . .`.
 - **Part 2: #2 LADDER BASS** (ANALOG; 1.1): the off-beat house bass (SEQUENCER arp, 8 steps at 1/8, TRN -12), the key on every off-beat 8th, the last an octave up (SPEC 3.7's P03 OFFBEAT idiom [S]). GATE 80, HOLD OFF, LEVEL 99. Pattern (8):
   `. 0 . 0 . 0 . +12`.
@@ -514,44 +514,44 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 - Loudness -18.4 dB (C4 E4 G4: three MIN7 chords), -17.9 dB (C4).
 
 ## 7.6 M07 FINAL REEL (the owner's, LAYER, 71 BPM; M10 until 0.2.22, M08 in 0.2.23, refined by him in 0.2.25)
-- The owner's multi (he refined it on his unit; imported byte for byte in 0.2.25 from his `duell-multis` file, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #91 BRASS PAD + #54 STRING MACH. No description here: the record is the truth. (The 0.2.11 version, brass and strings latched with HOLD ALL, HALL, 71 BPM, is in git.)
+- The owner's multi (he refined it on his unit; imported byte for byte in 0.2.25 from his `duell-multis` file, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #92 BRASS PAD + #54 STRING MACH. No description here: the record is the truth. (The 0.2.11 version, brass and strings latched with HOLD ALL, HALL, 71 BPM, is in git.)
 
 ## 7.7 M02 NIGHT ORGAN (the owner's, LAYER, 121 BPM; 0.2.23, edited by him in 0.2.25)
-- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #13 PEDAL BASS + #145 DRAWBARS. No description here: the record is the truth.
+- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #13 PEDAL BASS + #151 DRAWBARS. No description here: the record is the truth.
 
 ## 7.8 M03 PAD SPLIT (the owner's, LAYER, 97 BPM; 0.2.23, edited by him in 0.2.25)
-- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #80 EVOLVING PAD + #58 EMBER GLOW. No description here: the record is the truth.
+- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #81 EVOLVING PAD + #59 EMBER GLOW. No description here: the record is the truth.
 
 ## 7.9 BOWL & WIND (cinematic drone, LAYER, 71 BPM; M07 in 0.2.23 under the name COLD CHAPEL; 0.2.24: spare, `tests/scenes/spare/M07_BOWL_AND_WIND.bin`, the record still says COLD CHAPEL)
 - A drone: a bowed metal bowl and wind, both latched, a large hall and a long ping-pong delay with a slow drift (3.7 / 5.3 / 5.6: slow, long, lots of reverb [S, the ambient sources above]).
-- **Part 1: #74 SINGING BOWL** (PHYS; 3.7): HOLD ALL, TRN -12 (an octave down; its own POW / OPEN chord keys), REV 87, DLY 27; slot 8 MORPH -> E3 +27 %; End B rolled again (seed 7869 at 27 %: End B within 0.2 dB, brighter); LEVEL 95.
-- **Part 2: #162 MOOR WIND** (NOISE; 5.3): HOLD ALL (the wind does not follow the key: TRK 0), REV 71, DLY 17; slot 8 MORPH -> CUT +17 %; LEVEL 97.
+- **Part 1: #75 SINGING BOWL** (PHYS; 3.7): HOLD ALL, TRN -12 (an octave down; its own POW / OPEN chord keys), REV 87, DLY 27; slot 8 MORPH -> E3 +27 %; End B rolled again (seed 7869 at 27 %: End B within 0.2 dB, brighter); LEVEL 95.
+- **Part 2: #172 MOOR WIND** (NOISE; 5.3): HOLD ALL (the wind does not follow the key: TRK 0), REV 71, DLY 17; slot 8 MORPH -> CUT +17 %; LEVEL 97.
 - **Globals:** delay 1/4 dotted FDBK 71 MIX 97, PING-PONG, MDEPTH 17; HALL SIZE 117 DAMP 57. Loudness -17.1 dB, End B -17.3 dB and brighter.
 
 ## 7.10 M04 DUB CHORD (the owner's, LAYER, 117 BPM; 0.2.23, edited by him in 0.2.25)
-- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #133 BIG STAB + #6 TIDAL SUB. No description here: the record is the truth.
+- The owner's multi (he edited it on his unit; imported byte for byte in 0.2.25, `felucca-base/tools/factory_multis/Mnn.bin`). Parts: #139 BIG STAB + #6 TIDAL SUB. No description here: the record is the truth.
 
 ## 7.11 VELVET TINES (named TINE STRINGS until 0.2.24; electric piano and strings, LAYER, XFADE 37, 77 BPM; M06 in 0.2.23; 0.2.24: spare, `tests/scenes/spare/M06_TINE_STRINGS.bin`)
 - The 80s / 90s keyboard layer: a DX electric piano over a string pad, the velocity bringing the piano forward [G]; a velocity crossfade blends two layers by how hard the key is played [S: [VSL forum on velocity crossfade](https://forum.vsl.co.at/post/132242)].
-- **Part 1: #61 VELVET BOW** (ANALOG; 3.3, the PWM strings): REV 47; slot 8 MORPH -> CUT +33 %; End B rolled again (seed 25230 at 27 %: within 0.4 dB, brighter); LEVEL 101.
-- **Part 2: #124 TINE ROOM** (FM6; 4.1): DLY 11, REV 31; AMOUNT 27 %; LEVEL 112.
+- **Part 1: #62 VELVET BOW** (ANALOG; 3.3, the PWM strings): REV 47; slot 8 MORPH -> CUT +33 %; End B rolled again (seed 25230 at 27 %: within 0.4 dB, brighter); LEVEL 101.
+- **Part 2: #130 TINE ROOM** (FM6; 4.1): DLY 11, REV 31; AMOUNT 27 %; LEVEL 112.
 - **XFADE 37 %:** soft notes lean to the strings, hard ones to the tines (keys count as velocity 100). **Globals:** delay 1/4 dotted FDBK 27 MIX 71; PLATE SIZE 77 DAMP 61. Loudness -16.7 dB, End B -16.4 dB.
 
 ## 7.12 MONO DUEL (two mono voices for outboard effects, DUEL, 117 BPM; M09 in 0.2.23, M08 in 0.2.24 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M08_MONO_DUEL.bin`: the owner's HAZY TENSOR has M08; it was the only factory multi in DUEL)
 - DUEL puts part 1 hard left and part 2 hard right, nothing of one on the other's side (SPEC 5b.1): two dry mono synths for two pedal chains [G].
-- **Part 1: #2 LADDER BASS** (ANALOG; b23, until then #15 BREADBIN, the record in tests/scenes/spare still holds that one): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #36 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
+- **Part 1: #2 LADDER BASS** (ANALOG; b23, until then #15 BREADBIN, the record in tests/scenes/spare still holds that one): LEGATO, TRN -12, no sends, no ducker; LEVEL 117. **Part 2: #37 SQUARE LEAD** (ANALOG; 2.12, the square lead with glide): LEGATO, no sends; LEVEL 117.
 - The keys play the selected part (ALGORITHM picks it), MIDI channel 2 plays part 2. Loudness (part 1) -20.4 dB.
 
 ## 7.13 BASILDON (tribute: Essex synth-pop, LAYER, 117 BPM; M13 in 0.2.23 .. 0.2.25; spare since 0.2.25, `tests/scenes/spare/M13_BASILDON.bin`)
 - A tribute (owner: at most 2 or 3 tribute multis): early synth-pop, a step-sequenced bass in 8ths under a metallic riff [S: [MusicRadar, Depeche Mode synths](https://www.musicradar.com/how-to/depeche-mode-synths) (16-step sequencing, the ARP 2600), [Syntorial, Everything Counts bass](https://www.syntorial.com/preset-recipe/depeche-mode-everything-counts-bass/)]; no melody copied.
 - **Part 1: #9 FM BASS 2** (FM6; 1.15): TRN -12, a SEQUENCER arp at 1/8, GATE 71: `0(acc) 0 0 0 0 0 0 +7` (SPEC 3.7 P06 8TH PULSE); LEVEL 109.
-- **Part 2: #120 PIPE STAB** (b23; until then TIN TOLL, TRIO and later ANALOG, which the record in tests/scenes/spare still holds; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
+- **Part 2: #126 PIPE STAB** (b23; until then TIN TOLL, TRIO and later ANALOG, which the record in tests/scenes/spare still holds; 4.3, ring modulation: the metal): a SEQUENCER arp at 1/16, GATE 57: `+12(acc) . +19 +12 . +22 +19 . +12(acc) . +15 +17 . +19 . +10` (root, fifth, octave, minor seventh, third and fourth: a minor riff an octave over the bass); DLY 31, REV 41; LEVEL 101.
 - **Globals:** delay 1/8 dotted, PING-PONG, FDBK 31; PLATE SIZE 71 DAMP 57 (the 80s plate [G]). Loudness -18.4 dB.
 
 ## 7.14 SEVENOAKS (tribute: Kent's rave-era duo, LAYER, 127 BPM; M14 in 0.2.23; 0.2.24: spare, `tests/scenes/spare/M14_SEVENOAKS.bin`)
 - A tribute: a fast arpeggio over several octaves cascading over a held pad, a dotted delay on it [S: [MusicRadar, Jupiter-style arpeggio](https://musicradar.com/how-to/how-to-create-a-jupiter-style-synth-arpeggio), [Tunee, arpeggio production](https://www.tunee.ai/music-generator/arpeggio-production)]; no melody copied.
-- **Part 1: #79 LAMPLIGHT** (on PHASE until TIDE b22, WAVE since; 3.3): chord keys OFF (the player's chord), REV 57; slot 8 MORPH -> SHP +27 % (DCW opens); LEVEL 90.
-- **Part 2: #130 FROST BELLS** (FM6; 4.3): an arp UP at 1/16 over 2 octaves, GATE 71, DLY 37, REV 47; LEVEL 93.
+- **Part 1: #80 LAMPLIGHT** (on PHASE until TIDE b22, WAVE since; 3.3): chord keys OFF (the player's chord), REV 57; slot 8 MORPH -> SHP +27 % (DCW opens); LEVEL 90.
+- **Part 2: #136 FROST BELLS** (FM6; 4.3): an arp UP at 1/16 over 2 octaves, GATE 71, DLY 37, REV 47; LEVEL 93.
 - **Globals:** delay 1/8 dotted PING-PONG FDBK 41; HALL SIZE 97 DAMP 61. Loudness -18.3 dB.
 
 ## 7.15 M15 WOOD & SKIN (drum-less percussion, LAYER, 107 BPM; 0.2.23)
@@ -561,7 +561,7 @@ Sources for the playing styles (fetched 2026-10-14, data only):
 - **Globals:** delay 1/8 dotted FDBK 27 MIX 71; ROOM SIZE 61. Loudness -17.6 dB.
 
 ## 7.16 M16 STRESS TEST (a CPU test, not music; 0.2.23 until U2 B: since then the test scene tests/scenes/M16_STRESS_TEST.bin, and M16 is CELLAR TAPE)
-- The owner plays it to see how many notes the unit takes (docs/TESTING.md). The two dearest sounds by the host count (`cpu_scenarios_test` per voice: PHYS about 17 to 20 %, WAVE about 8 to 9.5 %): **#47 PAN WHISTLE** (PHYS, POLY) and **#81 DIGITAL PAD** (WAVE, POLY, an arp UP 1/16 over 2 octaves, GATE 127, its long release overlapping). Both: the multimode filter HP 24 dB at 61 Hz (RES 17: it runs, the sound barely changes), an insert (FLANG / CHOR, MIX 97), SAT 41, EQ +4 / -3 / +3 dB, the DUCK PUMP 1/4 DEPTH 41 %, CHO 71, DLY 61, REV 71, LEVEL 112. **Globals:** 137 BPM, chorus DEPTH 77, the delay RANDOM (CHANCE 71 %) 1/8 FDBK 61, SHIM SIZE 107 with PITCH BOTH and MOD 51. The master COMP is the unit's (turn it on by hand). Host model (`CPU_SCEN=S`): LAYER 1 key 78 %, 2 keys 110 %, 3 and more 136 % (8 voices); DUEL with part 2 on channel 2: 92 / 124 / 150 %.
+- The owner plays it to see how many notes the unit takes (docs/TESTING.md). The two dearest sounds by the host count (`cpu_scenarios_test` per voice: PHYS about 17 to 20 %, WAVE about 8 to 9.5 %): **#48 PAN WHISTLE** (PHYS, POLY) and **#82 DIGITAL PAD** (WAVE, POLY, an arp UP 1/16 over 2 octaves, GATE 127, its long release overlapping). Both: the multimode filter HP 24 dB at 61 Hz (RES 17: it runs, the sound barely changes), an insert (FLANG / CHOR, MIX 97), SAT 41, EQ +4 / -3 / +3 dB, the DUCK PUMP 1/4 DEPTH 41 %, CHO 71, DLY 61, REV 71, LEVEL 112. **Globals:** 137 BPM, chorus DEPTH 77, the delay RANDOM (CHANCE 71 %) 1/8 FDBK 61, SHIM SIZE 107 with PITCH BOTH and MOD 51. The master COMP is the unit's (turn it on by hand). Host model (`CPU_SCEN=S`): LAYER 1 key 78 %, 2 keys 110 %, 3 and more 136 % (8 voices); DUEL with part 2 on channel 2: 92 / 124 / 150 %.
 
 ---
 
@@ -677,20 +677,36 @@ Read from `felucca-base/firmware/src/eng_*.c` (headers, `edit[]` tables, render 
 
   | Sound | SCENE | Its four knobs | KEY | BEAT | Sends | End B |
   |---|---|---|---|---|---|---|
-  | #177 CITY RAIN | RAIN | AMOUNT 76, CLOSE 72, SIZE 58, WIND 60 | 64 | FREE | chorus 30, reverb 55 | AMOUNT 112, CLOSE 104, reverb 75 |
-  | #178 NIGHT WIND | WIND | FORCE 108, GUSTS 92, WHISTLE 60, LEAVES 12 | 110 | FREE | chorus 30, delay 20, reverb 80 | FORCE 104, WHISTLE 84, LEAVES 30 |
-  | #180 INSECT NIGHT | INSECTS | SWARM 104, SPEED 60, FAR 36, AIR 44 | 90 | FREE | chorus 20, reverb 40 | SWARM 50, FAR 76, AIR 84, reverb 60 |
-  | #179 LEAVES | WIND | FORCE 118, GUSTS 90, WHISTLE 0, LEAVES 127 | 100 | FREE | chorus 24, reverb 30 | FORCE 110, LEAVES 127, reverb 50 |
-  | #181 NIGHT STREET | CITY | TRAFFIC 58, SPEED 52, FAR 46, WET 70 | 110 | 2 BAR | reverb 34 | TRAFFIC 112, WET 116, reverb 56 |
-  | #182 FLYOVER | PLANE | JET 85, HEIGHT 60, HOLLOW 80, HOLD 50 | 110 | 4 BAR | reverb 34 | HOLLOW 110, HOLD 127, reverb 70 |
-  | #183 BLACK TIDE | SEA | SWELL 80, BREAK 86, PEBBLES 72, FAR 25 | 110 | 4 BAR | reverb 30 | BREAK 50, FAR 104, reverb 72 |
-  | #184 WHALE CALL | WHALE | CALLS 64, BEND 64, ROUGH 44, DEPTH 75 | 110 | FREE | reverb 58 | CALLS 104, BEND 96, DEPTH 112 |
-  | #185 SONAR ROOM | SONAR | PING 48, ECHO 80, HULL 60, DEPTH 65 | 110 | 2 BAR | reverb 40 | ECHO 112, HULL 110, DEPTH 108 |
-  | #186 WHISTLERS | SPACE | STORM 48, FALL 85, TONES 72, HISS 70 | 110 | 2 BAR | reverb 48 | STORM 112, TONES 110, reverb 70 |
-  | #187 NOBODY | UNCANNY | VOWEL 60, SIZE 56, AIR 60, WRONG 68 | 110 | 2 BAR | reverb 48 | AIR 24, WRONG 127 |
-  | #188 ENDLESS | ENDLESS | CLIMB 100, ANCHOR 80, BODY 72, SPLIT 64 | 110 | 2 BAR | chorus 30, reverb 50 | ANCHOR 12, BODY 108, reverb 70 |
+  | #187 CITY RAIN | RAIN | AMOUNT 76, CLOSE 72, SIZE 58, WIND 60 | 64 | FREE | chorus 30, reverb 55 | AMOUNT 112, CLOSE 104, reverb 75 |
+  | #188 NIGHT WIND | WIND | FORCE 108, GUSTS 92, WHISTLE 60, LEAVES 12 | 110 | FREE | chorus 30, delay 20, reverb 80 | FORCE 104, WHISTLE 84, LEAVES 30 |
+  | #190 INSECT NIGHT | INSECTS | SWARM 104, SPEED 60, FAR 36, AIR 44 | 90 | FREE | chorus 20, reverb 40 | SWARM 50, FAR 76, AIR 84, reverb 60 |
+  | #189 LEAVES | WIND | FORCE 118, GUSTS 90, WHISTLE 0, LEAVES 127 | 100 | FREE | chorus 24, reverb 30 | FORCE 110, LEAVES 127, reverb 50 |
+  | #191 NIGHT STREET | CITY | TRAFFIC 58, SPEED 52, FAR 46, WET 70 | 110 | 2 BAR | reverb 34 | TRAFFIC 112, WET 116, reverb 56 |
+  | #192 FLYOVER | PLANE | JET 85, HEIGHT 60, HOLLOW 80, HOLD 50 | 110 | 4 BAR | reverb 34 | HOLLOW 110, HOLD 127, reverb 70 |
+  | #193 BLACK TIDE | SEA | SWELL 80, BREAK 86, PEBBLES 72, FAR 25 | 110 | 4 BAR | reverb 30 | BREAK 50, FAR 104, reverb 72 |
+  | #194 WHALE CALL | WHALE | CALLS 64, BEND 64, ROUGH 44, DEPTH 75 | 110 | FREE | reverb 58 | CALLS 104, BEND 96, DEPTH 112 |
+  | #195 SONAR ROOM | SONAR | PING 48, ECHO 80, HULL 60, DEPTH 65 | 110 | 2 BAR | reverb 40 | ECHO 112, HULL 110, DEPTH 108 |
+  | #196 WHISTLERS | SPACE | STORM 48, FALL 85, TONES 72, HISS 70 | 110 | 2 BAR | reverb 48 | STORM 112, TONES 110, reverb 70 |
+  | #197 NOBODY | UNCANNY | VOWEL 60, SIZE 56, AIR 60, WRONG 68 | 110 | 2 BAR | reverb 48 | AIR 24, WRONG 127 |
+  | #198 ENDLESS | ENDLESS | CLIMB 100, ANCHOR 80, BODY 72, SPLIT 64 | 110 | 2 BAR | chorus 30, reverb 50 | ANCHOR 12, BODY 108, reverb 70 |
 
 - Roles: the upper half of an **Atmosphere** part, over GROUND or a pad, low in the mix.
+
+## Ten sounds after the comparison with PEAK (1.4.0-b26)
+[PEAK](https://github.com/infoarchivio01-cpu/peak-fm1) (ArchivOne, MPL-2.0) is another firmware for the FM-1. Its demo recordings and TIDE's sounds were measured side by side, and these are the roles TIDE's list had empty. No code and no patch was taken: the engines and the values are TIDE's own. Every one has an End B; values in `felucca-base/tools/duell_sounds.py`.
+
+| Sound | Type | What it does | How |
+|---|---|---|---|
+| OPEN WATER | PAD | one key is an open, wide minor seventh | CHORD POWER, the second saw 15 semitones up in every note: the third never sits low |
+| NINTH SKY | PAD | one key is a ninth without a third, it goes under any chord | the same with 14 semitones, on triangles |
+| NIGHT TRAIN | PAD | sinks on each beat and swells back | LFO 1 a saw per beat on the level, counted from PLAY |
+| WORN TAPE | PAD | strings off a tired tape | LFO 1 CHAOS on the pitch, INSERT TAPE, a high-pass |
+| TIDE STEPS | PAD | the colour jumps on every eighth, the level stays | WAVE, LFO 1 CHAOS STEP on the table's place |
+| DUST CHORD | KEYS | a soft minor seventh in dust that never repeats | noise whose level a sample-and-hold LFO 2 throws about |
+| SUS GATE | KEYS | silent on the beat, a sus2 chord between the beats | LFO 1 a square on the level, the echo fills the holes |
+| CLASH STAB | KEYS | a rub on purpose, then the echo | CHORD POWER, the second oscillator 13 semitones up, driven |
+| PIER LIGHTS | KEYS | a small round bell far off | WAVE table CHIME, FM warp from ENV 2, each strike a little different |
+| LOW ROLLER | BASS | 16ths on one note under a kick | saw and pulse driven hard, the filter leaning once a bar |
 
 ## Engines by recipe category (summary)
 - **BASS:** ANALOG (Moog, 303, sub, Reese, pluck; fat chip bass), FM6 (FM bass, fretless), WHEEL (organ bass), PHYS (fingered electric bass), WAVE (harmonic-count, growl, wow, resonant, Reese).

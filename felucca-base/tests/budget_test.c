@@ -923,6 +923,7 @@ static void t_pure(void)
 #define AIR_REF 0x473de112e04dc6a3ull     /* (b22: NOISE's two air sounds, #49 VENT SHAFT and #51 HISS CHORD) */
 #define ATMOS_REF 0xbb9ca19afbc9c806ull   /* (b22: the twelve sounds of ATMOS; the four knobs and TRIM are not in it, the filters, EQ and sends are. RE-BASED 2026-12-23: NOBODY lost its chorus, before that the eight new sounds got their sends with their knobs; with the sound list of before it is still 0xb83aae531b99d043) */
 #define GROUND_REF 0x1f9990d5742283afull  /* RE-BASED 2026-12-23 (b23: DUB FLOOR is GROUND's fifth sound; was 0x27fb90ae3c34c843). (b22) */
+#define NEW10_REF 0x85991df30868c986ull   /* 1.4.0-b26: the ten sounds past UP_SLOTS as loaded, both parts, three modes */
 #define MOVED_REF 0x48dba21447e344cfull   /* RE-BASED 2026-12-24 (b28, eight WAVE sounds use SPECTRAL and new matrix slots; with the sounds file before it the value before comes back, no sound's note count moved; was 0x0dd16fb3c444e8cf). RE-BASED 2026-12-24 (b24, WAVE with DTN charged 30 more a voice: with BD_WDTN=0 the value before comes back; was 0xfc2ba8faab36c28f). RE-BASED 2026-12-23 (b23: the cut engines' sounds that b23 replaced are out of the list, 17 of them are left; was 0x8cfceca713d96766). (b22: without WOW FLUTTER, VESPERS and CHIP CHAPEL, whose places the air took: the list of before without those three gives this number too; was 0xf333b14427dd4dcf; the factory sounds of cut engines as they are now, tools/duell_sounds.py `was`: LOFI's ten, TRIO's fifteen, VOICE's eight, PHASE's eighteen) */
 static uint64_t lh = 1469598103934665603ull;
 static void lput(uint32_t v)
@@ -1014,7 +1015,8 @@ static void t_loaded(void)
     uint32_t m, s, nl = 0, nm = 0, ng = 0;
     uint64_t lg = 1469598103934665603ull, lm = 1469598103934665603ull;
     uint64_t la = 1469598103934665603ull, lt = 1469598103934665603ull;
-    uint32_t nc = 0, na = 0, nt = 0;
+    uint64_t ls = 1469598103934665603ull;
+    uint32_t nc = 0, na = 0, nt = 0, ns = 0;
     bd_t b, bo;
     uint32_t tide_n[2][4] = {{0}}, tide_parts = 0, tide_valley = 0;      /* A01: parts whose cap TIDE's items lower, by 0, 1, 2, 3+ notes: [rule][drop] (rule 0 one core, 1 two cores) */
     printf("budget: --- item 142: every factory patch AS LOADED (both parts, LAYER / STEREO / DUEL; its MORPH End B rolled by the load): the items, the caps and the deadline items as before\n");
@@ -1028,9 +1030,12 @@ static void t_loaded(void)
             {
                 uint64_t was = lh;                       /* (b22: GROUND's and ATMOS's sounds and those of an engine that was cut have hashes of their own, so the reference of every other sound says that none moved) */
                 uint32_t gr = trk[0].eng_req == ENGI_GROUND, at = trk[0].eng_req == ENGI_ATMOS, ai = ENGINES[trk[0].eng_req] == &ENG_NOISE && (trk[0].preset == 13u || trk[0].preset == 6u), mv = 0, q;
+                const uint32_t nw = s >= UP_SLOTS;       /* (1.4.0-b26: the ten sounds past #188 of the memory places, so the reference of the 188 before them says that none moved) */
                 for (q = 0; q < DS_NMOVED; q++)
                     mv |= DS_MOVED[q][2] == trk[0].eng_req && DS_MOVED[q][3] == trk[0].preset;
-                if (gr)
+                if (nw)
+                    lh = ls;
+                else if (gr)
                     lh = lg;
                 else if (at)
                     lh = lt;
@@ -1039,7 +1044,9 @@ static void t_loaded(void)
                 else if (mv)
                     lh = lm;
                 items_put(&b);
-                if (gr)
+                if (nw)
+                    ls = lh, lh = was, ns++;
+                else if (gr)
                     lg = lh, lh = was, ng++;
                 else if (at)
                     lt = lh, lh = was, nt++;
@@ -1067,6 +1074,8 @@ static void t_loaded(void)
     printf("budget:     GROUND: %u loads, items hash 0x%016llx\n", ng, (unsigned long long)lg);
     printf("budget:     ATMOS: %u loads, items hash 0x%016llx\n", nt, (unsigned long long)lt);
     printf("budget:     NOISE's air: %u loads, items hash 0x%016llx\n", na, (unsigned long long)la);
+    printf("budget:     the ten sounds of 1.4.0-b26: %u loads, items hash 0x%016llx\n", ns, (unsigned long long)ls);
+    bchk("1.4.0-b26: the sounds past the 188 as loaded give the items of their own reference", ls == NEW10_REF && ns == 3u * (UP_VSLOTS - UP_SLOTS));
     printf("budget:     sounds of cut engines: %u loads, items hash 0x%016llx\n", nc, (unsigned long long)lm);
     bchk("b22: the sounds of an engine that was cut, converted, give the items of their own reference", lm == MOVED_REF && nc == 3u * DS_NMOVED);
     bchk("b22: the two air sounds of NOISE as loaded give the items of their own reference", la == AIR_REF && na == 6u);

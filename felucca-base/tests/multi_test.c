@@ -1654,7 +1654,7 @@ int main(void)
                 midi_in_event(0x0Cu | 0xC1u << 8 | pr[i] << 16);
                 events_block(CTL); frame();
                 good += sl_fac(UP_BANK + UP_NUSER + pr[i], &fe, &fk) && trk[1].eng_req == fe && trk[1].preset == fk && !trk[1].user &&
-                        slot_of(&trk[1]) == UP_BANK + UP_NUSER + pr[i] && slot_place(&trk[1]) == pl_of_fac(fe, fk);
+                        slot_of(&trk[1]) == (UP_BANK + UP_NUSER + pr[i] < UP_SLOTS ? UP_BANK + UP_NUSER + pr[i] : UP_SLOTS) && slot_place(&trk[1]) == pl_of_fac(fe, fk);
             }
             midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 2u << 24);
             midi_in_event(0x0Cu | 0xC1u << 8 | (last + 1u) << 16);   /* past the last place */
@@ -1662,7 +1662,7 @@ int main(void)
             midi_in_event(0x0Cu | 0xC1u << 8 | 0u << 16);
             events_block(CTL); frame();
             ck("BANK SELECT 2 + PC n on ch 2 = the place 129 + n (first, a middle one, the last); past the last, and bank 5: nothing",
-               good == 3u && last >= 31u && slot_of(&trk[1]) == UP_BANK + UP_NUSER + last);
+               good == 3u && last >= 31u && slot_place(&trk[1]) == pl_of_fac(fe, fk));
             midi_in_event(0x0Bu | 0xB1u << 8 | 32u << 16 | 0u << 24);   /* back to bank 0 for the rest */
         }
 

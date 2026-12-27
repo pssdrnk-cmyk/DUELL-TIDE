@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* b24: THE NUMBERS on the screen. The 188 factory sounds are #1 .. #188 without a gap, each type one run; the player's saved sounds are U1 .. (tools/sound_numbers.json,
+/* b24: THE NUMBERS on the screen. The 198 factory sounds are #1 .. #198 without a gap, each type one run; the player's saved sounds are U1 .. (tools/sound_numbers.json,
  * gen_duell_sounds.py: DS_SHOW, OWN_SLOT). Only the number shown is new: a record, a MIDI program, a project and a multi go by the slot as ever.
  * A player with 25 sounds in the 25 places of U1 .. U25 (made-up ones; their factory sounds are listed too), against simulated flash (patch_test.c's):
  *   1  no jump in ALL and in each TYPE's factory run, with 0, 25 and 150 saved; the number on the footer and on HOME is the list's, for every sound
@@ -131,9 +131,9 @@ static void walk(uint32_t saved)
         else bad_f += f != DS_N || n != DS_N + saved;
     }
     list_set(0);
-    snprintf(what, sizeof what, "1  %u saved: ALL is #1 .. #188, then U1 .. U%u, no jump; every saved sound under its own type too", saved, saved);
-    nk(what, DS_N == 188u && !bad_f && !bad_u);
-    nk("   each TYPE's factory sounds are one run of numbers, and together they are the 188", !bad_run && all_f == DS_N && next == DS_N + 1u);
+    snprintf(what, sizeof what, "1  %u saved: ALL is #1 .. #198, then U1 .. U%u, no jump; every saved sound under its own type too", saved, saved);
+    nk(what, DS_N == 198u && !bad_f && !bad_u);
+    nk("   each TYPE's factory sounds are one run of numbers, and together they are the 198", !bad_run && all_f == DS_N && next == DS_N + 1u);
     song.sel = 0;
     for (i = 0; i < DS_N + saved; i++) {
         uint32_t p = preset_at(i);
@@ -243,7 +243,7 @@ static void t_programs(uint32_t saved)
     song.sel = 0;
     printf("numbers:   %u program changes: %u right, %u of them saved sounds; %u empty USER places, %u past the last\n", tried, good, own, empty, none);
     snprintf(what, sizeof what, "2  %u saved: each program change loads the sound of its place in the pin, or the saved one, and names it by the new number", saved);
-    nk(what, good == tried && own >= saved && tried == 500u && none == nok);
+    nk(what, good == tried && own >= saved && tried == 520u && none == nok);
     nk("   an empty USER place says U26 EMPTY .. U29 EMPTY and changes nothing", empty == 8u && eok == empty);
 }
 
@@ -640,7 +640,7 @@ int main(void)
     make25();
     nk("(25 made-up sounds saved in the places of U1 .. U25)", up_count() == N25);
     t_lists();
-    nk("(tools/sound_numbering.pin read: 188 places)", read_pin());
+    nk("(tools/sound_numbering.pin read: 198 places)", read_pin());
     restart_empty();
     t_programs(0u);
     start25();

@@ -1818,7 +1818,7 @@ static int sound_numbers(void)
             const uint32_t p = pl_of_fac(w[at], w[at + 1]), s = (uint32_t)ed_rv(w + at + 2);
             pl_label(b, p);
             ok &= p == PL_FAC + DS_SHOW[k + i] && !seen[DS_SHOW[k + i]]++ && b[0] == '#' && (uint32_t)atoi(b + 1) == k + i + 1u;
-            ok &= s < UP_SLOTS && sl_fac(s, &e, &fk) && e == w[at] && fk == w[at + 1];   /* (its slot: the one that holds it while no sound is saved there) */
+            ok &= s < UP_VSLOTS && sl_fac(s, &e, &fk) && e == w[at] && fk == w[at + 1];   /* (its slot: the one that holds it while no sound is saved there) */
             ok &= w[at + 4] == pl_cat(p) && w[at + 5] == (k + i == 20u);
             ok &= !strncmp((const char *)w + at + 6, ds_name(e, fk), 12);
             at += 6u + (uint32_t)strlen((const char *)w + at + 6) + 1u;
@@ -1898,7 +1898,7 @@ static int sound_numbers(void)
             up_bv_take(0, bv2); bb += up_bv_n != bn || memcmp(bv, bv2, sizeof bv); up_bv_in = 0; up_bv_n = 0;
         }
         if (bp + bx + bf + bb + bs) printf("  differ: %u values, %u extension values, %u FM6 patches, %u End Bs, %u stores\n", bp, bx, bf, bb, bs);
-        bad += check("  each of the 188 loaded with PRESET, stored with UP_STORE and loaded again: values (arp too), extension values, FM6 patch, End B and category the same", !bp && !bx && !bf && !bb && !bs);
+        bad += check("  each of the 198 loaded with PRESET, stored with UP_STORE and loaded again: values (arp too), extension values, FM6 patch, End B and category the same", !bp && !bx && !bf && !bb && !bs);
         up_put(s[0], 0);
     }
     up_put(OWN_SLOT[27], 0);

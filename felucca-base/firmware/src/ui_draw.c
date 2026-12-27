@@ -884,7 +884,7 @@ static uint16_t part_col(uint32_t k)                    /* part k's ONE colour (
 #define RAIL_GAP 2                                      /* between two tracks */
 #define RAIL_LG 5                                       /* a letter -> the track */
 #define RAIL_MAX 56                                     /* (fixed, so B never moves with the text's bar count) */
-#define RAIL_MIN 39                                     /* (the widest name of the factory sounds, "#156 GLASS SHARDS", still fits beside it) */
+#define RAIL_MIN 39                                     /* (the widest name of the factory sounds, "#166 GLASS SHARDS", still fits beside it) */
 static int32_t k1_rail_room(void)                       /* the widest text the line's right end takes beside the rail at its shortest */
 {
     return UT_A_K1_R - UT_A_K1_AFTER_GAP - UT_A_K1_LBL_X - RAIL_MIN - 2 * RAIL_LG - text_w(&AF_S, "A") - text_w(&AF_S, "B");

@@ -1967,7 +1967,7 @@ static void select_engine(uint32_t e)
     ui_refresh();
 }
 
-/* PATCHES (SPEC 3.6): ONE list: the factory sounds by their number, #1..#188 (sounds.c DS_SHOW), then the player's saved sounds by theirs, U1.. (OWN_SLOT). Its entries are
+/* PATCHES (SPEC 3.6): ONE list: the factory sounds by their number, #1..#198 (sounds.c DS_SHOW), then the player's saved sounds by theirs, U1.. (OWN_SLOT). Its entries are
  * PLACES (PL_FAC below): a saved sound is its slot, a factory sound is itself, by engine and index, so one is in the list also when a saved sound has its slot.
  * The numbers are for the eye only: a record, the editor's slot id and a MIDI program (bank 0 / 1: slot n + 1; bank 2: slot 129 + n) go by the slot. The PRESETS knob and the
  * PATCHES page step this list. A part whose sound is in neither (an INIT sound, the editor's) is at no place of it: total is returned (the browser shows "--", a step goes

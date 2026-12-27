@@ -143,8 +143,8 @@
 }
 },
 "parts": [
-"#119 CHORD ECHO",
-"#60 WARM WASH"
+"#125 CHORD ECHO",
+"#61 WARM WASH"
 ]
 },
 {
@@ -291,8 +291,8 @@
 }
 },
 "parts": [
-"#133 BIG STAB",
-"#57 SLOW TIDE"
+"#139 BIG STAB",
+"#58 SLOW TIDE"
 ]
 },
 {
@@ -441,7 +441,7 @@
 }
 },
 "parts": [
-"#60 WARM WASH",
+"#61 WARM WASH",
 "#3 RUBBER BAND"
 ]
 },
@@ -590,8 +590,8 @@
 }
 },
 "parts": [
-"#124 TINE ROOM",
-"#84 AIR SHIMMER"
+"#130 TINE ROOM",
+"#85 AIR SHIMMER"
 ]
 },
 {
@@ -740,7 +740,7 @@
 }
 },
 "parts": [
-"#127 HOUSE PIANO",
+"#133 HOUSE PIANO",
 "#9 FM BASS 2"
 ]
 },
@@ -896,7 +896,7 @@
 },
 "parts": [
 "#8 FOLD BASS",
-"#69 FM STRINGS"
+"#70 FM STRINGS"
 ]
 },
 {
@@ -1046,8 +1046,8 @@
 }
 },
 "parts": [
-"#118 LOW STAB",
-"#79 LAMPLIGHT"
+"#124 LOW STAB",
+"#80 LAMPLIGHT"
 ]
 },
 {
@@ -1195,8 +1195,8 @@
 }
 },
 "parts": [
-"#114 SUNDAY KEYS",
-"#149 SYNTH BRASS"
+"#120 SUNDAY KEYS",
+"#155 SYNTH BRASS"
 ]
 },
 {
@@ -1353,8 +1353,8 @@
 }
 },
 "parts": [
-"#25 SQUARE 303",
-"#56 FOG BANK"
+"#26 SQUARE 303",
+"#57 FOG BANK"
 ]
 },
 {
@@ -1500,8 +1500,8 @@
 }
 },
 "parts": [
-"#32 SCREAM 303",
-"#25 SQUARE 303"
+"#33 SCREAM 303",
+"#26 SQUARE 303"
 ]
 },
 {
@@ -1652,8 +1652,8 @@
 }
 },
 "parts": [
-"#26 SAW 303",
-"#77 DEEP BLUE"
+"#27 SAW 303",
+"#78 DEEP BLUE"
 ]
 },
 {
@@ -1802,7 +1802,7 @@
 },
 "parts": [
 "#2 LADDER BASS",
-"#90 VOWEL PAD"
+"#91 VOWEL PAD"
 ]
 },
 {
@@ -1953,8 +1953,8 @@
 }
 },
 "parts": [
-"#109 DIGI PLUCK",
-"#85 PWM PAD"
+"#115 DIGI PLUCK",
+"#86 PWM PAD"
 ]
 },
 {
@@ -2101,8 +2101,8 @@
 }
 },
 "parts": [
-"#147 WAVE CHIMES",
-"#78 TAPE CLOUD"
+"#153 WAVE CHIMES",
+"#79 TAPE CLOUD"
 ]
 },
 {
@@ -2254,7 +2254,7 @@
 },
 "parts": [
 "#3 RUBBER BAND",
-"#73 CHOIR LOFT"
+"#74 CHOIR LOFT"
 ]
 },
 {
@@ -2401,8 +2401,8 @@
 }
 },
 "parts": [
-"#130 FROST BELLS",
-"#80 EVOLVING PAD"
+"#136 FROST BELLS",
+"#81 EVOLVING PAD"
 ]
 },
 {
@@ -2548,8 +2548,8 @@
 }
 },
 "parts": [
-"#70 HORN SWELL",
-"#76 VOID SHIMMER"
+"#71 HORN SWELL",
+"#77 VOID SHIMMER"
 ]
 },
 {
@@ -2696,7 +2696,7 @@
 },
 "parts": [
 "#19 REESE BASS",
-"#154 NIGHT DRONE"
+"#164 NIGHT DRONE"
 ]
 },
 {
@@ -2850,7 +2850,7 @@
 },
 "parts": [
 "#16 HARM BASS",
-"#69 FM STRINGS"
+"#70 FM STRINGS"
 ]
 },
 {
@@ -3003,8 +3003,8 @@
 }
 },
 "parts": [
-"#92 SUB PLUCK",
-"#146 PHASE ORGAN"
+"#98 SUB PLUCK",
+"#152 PHASE ORGAN"
 ]
 },
 {
@@ -3156,7 +3156,7 @@
 }
 },
 "parts": [
-"#144 SOFT EP",
+"#150 SOFT EP",
 "#9 FM BASS 2"
 ]
 },
@@ -3314,7 +3314,7 @@
 },
 "parts": [
 "#6 FAT MONO",
-"#63 PWM STRINGS"
+"#64 PWM STRINGS"
 ]
 },
 {
@@ -3461,8 +3461,8 @@
 }
 },
 "parts": [
-"#62 SILK CHORUS",
-"#103 GHOST HARP"
+"#63 SILK CHORUS",
+"#109 GHOST HARP"
 ]
 },
 {
@@ -3610,8 +3610,8 @@
 }
 },
 "parts": [
-"#110 FAKE KOTO",
-"#92 SUB PLUCK"
+"#116 FAKE KOTO",
+"#98 SUB PLUCK"
 ]
 }
 ]

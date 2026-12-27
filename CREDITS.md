@@ -15,6 +15,9 @@ Thank you. Each line names the source, the link, the licence and what DUELL uses
 - **DUELL** 1.1 by **OSCILL/R**, <https://github.com/oscillr/DUELL>, GPL-3.0-only.
 - **Felucca** by Leo Kuroshita (@kurogedelic), Hügelton Instruments, <https://github.com/hugelton/Felucca>, GPL-3.0. DUELL is a modified version of it.
 
+**An idea that came into TIDE**
+- **PEAK** by **ArchivOne**, <https://github.com/infoarchivio01-cpu/peak-fm1>, MPL-2.0. Listening to what its demos do pointed at ten roles TIDE's sound list had empty (1.4.0-b26). No code and no patch of it is used.
+
 **Ideas and code that came into DUELL**
 - **Velo** (fm1-velocity) by **Charles Vestal**, <https://github.com/charlesvestal/fm1-velocity>, GPL-3.0-only. The method of key velocity and aftertouch (KEY SENSE). The code is written again for DUELL; none is copied.
 - **JIANT** by juanjiant-bit, <https://github.com/juanjiant-bit/JIANT>, GPL-3.0. The SHIM and RESO reverbs.

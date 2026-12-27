@@ -481,7 +481,9 @@ def build(data):
 
 NUMBERS = Path(__file__).resolve().parent / "sound_numbers.json"
 TYPE_ORDER = ["BASS", "ACID", "LEAD", "PAD", "PLUCK", "KEYS", "FX"]   # the TYPE knob's (ui.c LIST_ORDER)
-N_USER, ROOM_LOW, ROOM_HIGH = 4, 126, 24          # the USER slots after place 124 (tide.h UP_NUSER); the saved sounds each of the store's two rooms holds: slots 1..128, and the ones past them (tide.h)
+N_USER = 4                                        # the USER slots after place 124 (tide.h UP_NUSER)
+N_SLOTS = 192                                     # the places a saved sound can have (core.h UP_SLOTS): fixed. Factory sounds past #188 have a place in the list and a MIDI program, no slot of their own
+ROOM_LOW, ROOM_HIGH = 126, 24                      # the saved sounds each of the store's two rooms holds: slots 1..128, and the ones past them (tide.h)
 
 
 def number_tables(sounds, lst, engines, d=None):
@@ -507,8 +509,8 @@ def number_tables(sounds, lst, engines, d=None):
     if types != sorted(types, key=TYPE_ORDER.index):
         die(f"{NUMBERS.name}: a type is not one unbroken run, in the order {' '.join(TYPE_ORDER)}")
     own, save, first = d["own"], d["own_save"], d["own_first"]
-    if sorted(own) != list(range(len(lst) + N_USER)):
-        die(f"{NUMBERS.name}: own must name each of the {len(lst) + N_USER} slots once")
+    if sorted(own) != list(range(N_SLOTS)):
+        die(f"{NUMBERS.name}: own must name each of the {N_SLOTS} slots once")
     low = sum(k < 128 for k in own[:save])
     if (low, save - low) != (ROOM_LOW, ROOM_HIGH) or not 0 <= first < save:
         die(f"{NUMBERS.name}: own_save / own_first: the first {save} places must be {ROOM_LOW} below slot 128 and {ROOM_HIGH} from it on (what the store holds)")
@@ -624,7 +626,7 @@ def table(sounds, lst, engines):
 
 
 PIN = Path(__file__).resolve().parent / "sound_numbering.pin"
-N_PIN = 188                       # places 1 .. 188: shipped (the bank's 128 slots, MIDI programs, the saved sounds' slot numbers): append-only, never moved. Not the number shown: sound_numbers.json
+N_PIN = 198                       # places 1 .. 198: shipped (the bank's 128 slots, MIDI programs, the saved sounds' slot numbers): append-only, never moved. Not the number shown: sound_numbers.json
 
 
 def pin_lines(sounds, lst, engines):
@@ -632,7 +634,7 @@ def pin_lines(sounds, lst, engines):
 
 
 def check_pin(sounds, lst, engines):
-    """Finding 10 (audit 2026-11-08): the memory places 1..188 (n, engine, idx, name) equal tools/sound_numbering.pin. A new sound
+    """Finding 10 (audit 2026-11-08): the memory places 1..198 (n, engine, idx, name) equal tools/sound_numbering.pin. A new sound
     goes at the END of duell_sounds.py (a later place, the next idx of its engine); changing the pin is a change of what a user has stored
     and of what a MIDI program calls. The number a sound SHOWS is another table (number_tables), free to change."""
     got = pin_lines(sounds, lst, engines)

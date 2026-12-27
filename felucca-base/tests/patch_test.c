@@ -1156,7 +1156,7 @@ int PATCH_TEST_MAIN(void)
                (unsigned)PT_WORST, (unsigned)PT_W_SEQ, (unsigned)PT_W_PLAIN, (unsigned)PT_K, (unsigned)PT_NCH, (unsigned)PT_MAX, (unsigned)PT_CAP,
                (unsigned)(PT_CAP + ST_PAYLOAD_OFF));
         ck("PT_MAX = chunks x records per chunk (b12: 25 x 6 = 150 of the 192 slots), a chunk of PT_K worst records fits its payload",
-           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 192u && UP_SLOTS == UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
+           PT_MAX == PT_NCH * PT_K && UP_SLOTS == 192u && UP_SLOTS <= UP_VSLOTS && PT_K * PT_WORST + PT_HDR <= PT_CAP && PT_K == 6u &&
            PT_NCH == 25u && NSAVE == 150u);
         ck("  the payload ends at sector offset 0xF00 (the updater's scan), 16 more A/B pairs at 0xA6000..0xC5FFF (the last one the old TIDE settings'), b12: chunks 21..24 at 0xF4000..0xFBFFF",
            PT_CAP + ST_PAYLOAD_OFF == 0xF00u && pt_obj(20u) == OBJ_PATCHX0 + 14u && pt_obj(21u) == OBJ_PATCHY0 && st_sector(pt_obj(21u), 0) == 0xF4000u &&
@@ -1467,7 +1467,7 @@ int PATCH_TEST_MAIN(void)
     {
         uint32_t fe, fk, same = 0, named = 0;
         ck("a fresh unit: nothing saved, no chunk written, the factory sounds fill the bank's 128 (ds_list_n() = 128 + UP_NXTRA) and the sounds past it (UP_NXTRA) have slots after the USER ones (b12: 175)",
-           up_count() == 0u && pt_bytes() == 0u && ds_list_n() == UP_BANK + UP_NXTRA && UP_BANK == 128u && UP_VSLOTS == UP_BANK + UP_NUSER + UP_NXTRA && UP_SLOTS == UP_VSLOTS);
+           up_count() == 0u && pt_bytes() == 0u && ds_list_n() == UP_BANK + UP_NXTRA && UP_BANK == 128u && UP_VSLOTS == UP_BANK + UP_NUSER + UP_NXTRA && UP_SLOTS <= UP_VSLOTS);
         for (k = 0; k < UP_USER0; k++) {   /* (U1: the factory sounds of the slots before the USER ones) */
             char nmk[13];
             int16_t v1[P_COUNT];
@@ -1761,7 +1761,7 @@ int PATCH_TEST_MAIN(void)
        PAGES[ui.page + 3u].fam != FAM_SAVE);
     (void)pl_cursor(&total);
     (void)preset_pos(&occ);
-    ck("ONE list of the 188 factory sounds: no empty place, no tail, the cursor on the sound the part plays", total == DS_N && DS_N == 188u && occ == DS_N &&
+    ck("ONE list of the 198 factory sounds: no empty place, no tail, the cursor on the sound the part plays", total == DS_N && DS_N == 198u && occ == DS_N &&
        preset_at(pl_cursor(&total)) == slot_place(&trk[0]) && slot_place(&trk[0]) == fac_pl(slot_of(&trk[0])));
     ok = 1;
     const uint32_t S28 = OWN_SLOT[27];               /* U28 */
@@ -2278,7 +2278,7 @@ int PATCH_TEST_MAIN(void)
         }
         sl_load(UP_USER0);
         (void)pl_cursor(&total);
-        ck("  the record is the list's last place, after the 188", up_used(UP_USER0) && total == DS_N + 1u && pl_cursor(&total) == DS_N && preset_at(DS_N) == UP_USER0);
+        ck("  the record is the list's last place, after the 198", up_used(UP_USER0) && total == DS_N + 1u && pl_cursor(&total) == DS_N && preset_at(DS_N) == UP_USER0);
     }
 
     {   /* the factory sounds past the bank's 128 (tools/duell_sounds.py N_BASE): no browse position of the 128 moves, the others are the slots after the displaced ones */
@@ -2303,8 +2303,8 @@ int PATCH_TEST_MAIN(void)
         }
         ck("  each is a slot 129.. (b12) with its name, engine and its number in the list, nothing stored", !bad4 && !sl_fac(UP_VSLOTS, &fe3, &fk3));
         sl_load(UP_VSLOTS - 1u);
-        ck("  loading the last plays that sound, in its own slot, its place in the list is found again",
-           trk[0].eng_req == ds_list_at(ds_list_n() - 1u, &k3) && trk[0].preset == k3 && !trk[0].user && slot_of(&trk[0]) == UP_VSLOTS - 1u && slot_place(&trk[0]) == fac_pl(UP_VSLOTS - 1u) &&
+        ck("  loading the last plays that sound (past #188: no slot of its own, so none to save over), its place in the list is found again",
+           trk[0].eng_req == ds_list_at(ds_list_n() - 1u, &k3) && trk[0].preset == k3 && !trk[0].user && slot_of(&trk[0]) == (UP_VSLOTS - 1u < UP_SLOTS ? UP_VSLOTS - 1u : UP_SLOTS) && slot_place(&trk[0]) == fac_pl(UP_VSLOTS - 1u) &&
            slot_home(&trk[0]) == UP_USER0 + 1u && up_used(UP_USER0));
     }
 
@@ -2327,7 +2327,7 @@ int PATCH_TEST_MAIN(void)
             pl_label(tg, preset_at(i));
             ok &= label_is(tg, '#', i + 1u);
         }
-        ck("order, nothing saved: ALL is the factory sounds, #1 to #188 without a gap, and no empty place", ok && preset_at(tot) == PL_NONE);
+        ck("order, nothing saved: ALL is the factory sounds, #1 to #198 without a gap, and no empty place", ok && preset_at(tot) == PL_NONE);
         /* save in the USER slots 1 and 3 (U26, U28) and in slot 12, the last one in between */
         song.sel = 0;
         sl_load(7u);
@@ -2353,8 +2353,8 @@ int PATCH_TEST_MAIN(void)
         pl_label(tg, preset_at(DS_N + 2u));
         ok &= label_is(tg, 'U', own_no(S88) + 1u);
         pl_label(tg, preset_at(DS_N - 1u));
-        ok &= str_eq(tg, "#188");
-        ck("  the labels: #188, then U26, U28 and slot 12's U number", ok);
+        ok &= str_eq(tg, "#198");
+        ck("  the labels: #198, then U26, U28 and slot 12's U number", ok);
         /* the part's own place: it plays the saved sound of slot 12 now; the cursor is on it, K1 steps on from there */
         go_title("PATCHES");
         sl_load(UP_USER0);

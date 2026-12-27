@@ -1157,7 +1157,7 @@ static int up_put(uint32_t k, const up_rec_t *r)
     return rc;
 }
 
-/* THE NUMBERS (b24). A sound shows "#1".."#188" (a factory sound: its place in DS_SHOW) or "U1".. (a saved one: its slot's place in OWN_SLOT). Every label is made here (b holds 5) */
+/* THE NUMBERS (b24). A sound shows "#1".."#198" (a factory sound: its place in DS_SHOW) or "U1".. (a saved one: its slot's place in OWN_SLOT). Every label is made here (b holds 5) */
 static void num_label(char *b, char c, uint32_t n)       /* n from 0 */
 {
     *b++ = c;

@@ -1,4 +1,4 @@
-# n ENGINE idx NAME : the memory places 1..188 of the factory sounds (NOT the number shown: sound_numbers.json), append-only (tools/gen_duell_sounds.py check_pin; regenerate only on purpose: --print-pin)
+# n ENGINE idx NAME : the memory places 1..198 of the factory sounds (NOT the number shown: sound_numbers.json), append-only (tools/gen_duell_sounds.py check_pin; regenerate only on purpose: --print-pin)
 1 ANALOG 2 BEHIVE
 2 ANALOG 16 FOLD BASS
 3 ANALOG 0 LADDER BASS
@@ -187,3 +187,13 @@
 186 ATMOS 9 WHISTLERS
 187 ATMOS 10 NOBODY
 188 ATMOS 11 ENDLESS
+189 ANALOG 63 OPEN WATER
+190 ANALOG 64 NINTH SKY
+191 ANALOG 65 NIGHT TRAIN
+192 ANALOG 66 DUST CHORD
+193 ANALOG 67 SUS GATE
+194 ANALOG 68 CLASH STAB
+195 WAVE 45 PIER LIGHTS
+196 ANALOG 69 WORN TAPE
+197 WAVE 46 TIDE STEPS
+198 ANALOG 70 LOW ROLLER
